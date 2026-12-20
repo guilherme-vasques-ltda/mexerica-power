@@ -35,6 +35,7 @@ export function useImageZoom(source: string | undefined) {
   // The node, for effects to scroll; the state, to re-run them when it is replaced.
   const node = useRef<HTMLDivElement | null>(null)
   const image = useRef<HTMLImageElement>(null)
+  const wheelDisabledRef = useRef(false)
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null)
   const anchor = useRef<{ point: Point; scale: number; left: number; top: number } | null>(null)
   /** Where the image was drawn before a zoom that eases into place. */
@@ -136,6 +137,7 @@ export function useImageZoom(source: string | undefined) {
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return
       event.preventDefault()
+      if (wheelDisabledRef.current) return
       const bounds = element.getBoundingClientRect()
 
       factor *= wheelZoomFactor(event.deltaY)
@@ -200,5 +202,6 @@ export function useImageZoom(source: string | undefined) {
     stepZoom,
     handleKey,
     handleViewportKey,
+    wheelDisabledRef,
   }
 }

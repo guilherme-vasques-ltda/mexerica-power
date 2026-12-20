@@ -12,6 +12,8 @@ import { toast } from '../../components/ui/toast'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
 import { renderTeamIcon } from '../../mexerica/renderTeamIcon'
+import { ChatPreviewsCard } from '../../mexerica/chat-ui/ChatPreviewsCard'
+import { RecallByokCard } from '../../mexerica/meetings/RecallByokCard'
 import { TeamIconPicker } from '../../mexerica/TeamIconPicker'
 
 import { AllowedEmailDomainCard } from './AllowedEmailDomainCard'
@@ -216,6 +218,8 @@ export function GeneralSection({
 
           <AllowedEmailDomainCard team={team} userEmail={userEmail} onTeamUpdated={onTeamUpdated} />
           <GoogleOAuthClientCard key={team.id} team={team} />
+          <RecallByokCard key={`recall:${team.id}`} team={team} />
+          <ChatPreviewsCard key={`previews:${team.id}`} team={team} />
 
           <DataMigrationCard team={team} />
 

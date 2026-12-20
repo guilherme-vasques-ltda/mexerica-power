@@ -1,0 +1,1745 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 1745] -- Keep generation changes, approval, and dispatch in one state machine. */
+import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
+
+import { createApprovalSlot } from '../../../../../../packages/skyberga/src/approval.ts'
+import {
+  CROP_TTL_MS,
+  DEFAULT_MODE,
+  isExecutionMode,
+  isActionResultFor,
+  SKYBERGA_MAX_PINS,
+  checkPointPaste,
+  isBounds,
+  isCropRef,
+  isPointPasteFacts,
+  isPointPin,
+  isPointPinCommand,
+  isPointRegion,
+  isPointReply,
+  isPointReplyCommand,
+  confirmsCurrentCrop,
+  isActionIntent,
+  isCuaGateResult,
+  DECISION_ERRORS,
+  decisionErrorFor,
+  isDecisionConfig,
+  isErrorForSource,
+  isGuardEvent,
+  isPointingSelection,
+  isSessionCommand,
+  isSessionSnapshot,
+  isSkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type {
+  ActionEvidence,
+  ActionIntent,
+  ActionResult,
+  ApprovalChallenge,
+  ApprovalResponse,
+  CommandReply,
+  CuaGateResult,
+  DecisionConfig,
+  PointingSelection,
+  PointPin,
+  PointPinResult,
+  PointReply,
+  PointReplyResult,
+  SessionSnapshot,
+  SessionCommand,
+  SkybergaErrorCode,
+  SkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+import { isSurfaceIdentity, matchesProtectedApp, sameGrant, sameSurface } from './safety-gate.ts'
+import type { CaptureAdmission, CaptureSurface, SurfaceIdentity } from './safety-gate.ts'
+
+import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
+import { redactAxLabel } from './decision-client.ts'
+import type { DecisionFailure } from './decision-client.ts'
+import { withinPointWindow } from './point-capture.ts'
+import type { PointBounds, PointOverlayGeometry, PointPinCapture } from './point-capture.ts'
+import { pointReplyFailure } from './point-reply.ts'
+import type { PointReplyActions, PointWindow } from './point-reply.ts'
+
+export type SessionOwner = Pick<SkybergaGrant, 'deviceId' | 'userId' | 'conversationId'>
+export type PauseReason = Extract<SessionSnapshot, { state: 'paused_human' }>['pauseReason']
+type Summary = Extract<SessionSnapshot, { state: 'stopped' }>['summary']
+type Mode = SkybergaGrant['mode']
+type Timer = ReturnType<typeof setTimeout> | number
+type Recipient = { id: string; name: string }
+type Crop = { selection: PointingSelection; bytes: Uint8Array }
+type PendingCapture = { job: AbortController; surface: CaptureSurface }
+type PointScope = Pick<SkybergaGrant, 'sessionId' | 'generation'>
+type StoredPin = {
+  pin: PointPin
+  surface: CaptureSurface
+  bytes: Uint8Array
+  expiresAt: number
+  timer?: Timer
+}
+type Job = {
+  intent: ActionIntent
+  finish: (result: ActionResult) => void
+  dispatched: boolean
+  done: boolean
+}
+type Approval = {
+  challenge: ApprovalChallenge
+  initial: Observation
+  wake: (decision: ReturnType<ReturnType<typeof createApprovalSlot>['respond']>) => void
+}
+
+export type Observation = {
+  intent: ActionIntent
+  /** Unredacted, local-only identity from the trusted locator. */
+  identity: string
+  geometryExpiresAt: number
+  /** Native capability, private to main and obtained again after approval. */
+  elementToken?: string
+  redactedSummary?: string
+  lock?: ApprovalChallenge['lock'] | null
+}
+export type DriverResult =
+  | 'verified'
+  | 'not_dispatched'
+  | 'unknown'
+  | 'mismatch'
+  | {
+      verification: 'verified' | 'unknown' | 'mismatch'
+      evidence: ActionEvidence & Pick<ActionResult, 'via'>
+    }
+
+export type SessionDependencies = {
+  show?: (
+    intent: ActionIntent,
+    signal: AbortSignal,
+    geometryExpiresAt: number,
+  ) => Promise<(() => boolean) | null>
+  enabled: () => boolean
+  blockingReason: () => PauseReason | null
+  actionGate: (intent: ActionIntent) => CuaGateResult
+  captureGate: (grant: SkybergaGrant) => CaptureAdmission
+  resolve?: (
+    intent: ActionIntent,
+    signal: AbortSignal,
+  ) => Promise<
+    Observation | { error: SkybergaErrorCode } | { decisionFailure: DecisionFailure } | null
+  >
+  observe: (intent: ActionIntent, signal: AbortSignal) => Promise<Observation | null>
+  dispatch: (
+    observation: Observation,
+    signal: AbortSignal,
+    beforeWrite: (stillReady?: () => boolean) => boolean,
+  ) => Promise<DriverResult>
+  /** Synchronously request termination. Resolve only after the actual executor is reaped and input is released. */
+  interrupt: () => Promise<boolean>
+  cleanupBlocked?: () => boolean
+  recover?: (signal: AbortSignal) => Promise<boolean>
+  generationChanged?: (grant: SkybergaGrant | null) => void
+  capturePointing: (
+    recipient: Recipient,
+    signal: AbortSignal,
+    surface: SurfaceIdentity,
+  ) => Promise<Crop | null>
+  confirmCrop: (
+    recipient: Recipient,
+    bytes: Uint8Array,
+    delivery: {
+      grant: SkybergaGrant
+      selectionId: string
+      signal: AbortSignal
+      expiresAt: number
+    },
+  ) => void | Promise<void>
+  pointPinCapture?: PointPinCapture
+  pointReplyActions?: PointReplyActions
+  decisionSettings?: () => DecisionConfig
+  /** The mode a new session opens in. Only Act or Show me; anything else opens in Show me. */
+  startMode?: () => Mode
+  now?: () => number
+  monotonicNow?: () => number
+  setTimer?: (work: () => void, delay: number) => Timer
+  clearTimer?: (timer: Timer) => void
+}
+
+const noDecision: DecisionConfig = { source: 'cloud', consent: false, availability: 'offline' }
+const denied = (error: SkybergaErrorCode | 'busy_session'): CommandReply => ({ ok: false, error })
+const emptySummary = (): Summary => ({
+  shown: 0,
+  completed: 0,
+  approved: 0,
+  cancelled: 0,
+  uncertain: 0,
+})
+/** Each blocker keeps its own cause, so a missing signal never reads as "you are using the Mac". */
+const blockerError = (reason: PauseReason): SkybergaErrorCode =>
+  reason === 'secureInput'
+    ? 'secure_input'
+    : reason === 'tapLost'
+      ? 'tap_lost'
+      : reason === 'disconnected'
+        ? 'comm_error'
+        : 'busy_human'
+
+/** A gate answer, or a blocker on this Mac named by its own cause. */
+type Admission = CuaGateResult | { kind: 'blocked'; error: SkybergaErrorCode }
+const gateError = (gate: Exclude<Admission, { kind: 'allowed' }>): SkybergaErrorCode =>
+  gate.kind === 'blocked' ? gate.error : gate.kind
+
+export class SkybergaSessionController {
+  private readonly deps: SessionDependencies
+  private readonly slot: ReturnType<typeof createApprovalSlot>
+  private readonly now: () => number
+  private readonly monotonicNow: () => number
+  private overlayExpiresAt?: number
+  private readonly setTimer: NonNullable<SessionDependencies['setTimer']>
+  private readonly clearTimer: NonNullable<SessionDependencies['clearTimer']>
+  private readonly listeners = new Set<
+    (
+      snapshot: SessionSnapshot,
+      geometryExpiresAt?: number,
+      pointGeometry?: PointOverlayGeometry,
+    ) => void
+  >()
+  private readonly queue: Job[] = []
+  private generation = 0
+  private revision = 0
+  private owner: SessionOwner | null = null
+  private sessionId: string | null = null
+  private mode: Mode = DEFAULT_MODE
+  private decision = noDecision
+  private sessionOptOut = false
+  private openedByPerson = false
+  private consentRevision = 0
+  private state: SessionSnapshot | null = null
+  private summary = emptySummary()
+  private generationAbort = new AbortController()
+  private cleanup: Promise<void> | null = null
+  private cleanupFailed = false
+  private recovering = false
+  private active?: Job
+  private lastGrant: SkybergaGrant | null = null
+  private approval?: Approval
+  private approvalTimer?: Timer
+  private cropTimer?: Timer
+  private readonly pins: StoredPin[] = []
+  private pendingPin?: PendingCapture
+  private drag?: { bounds: PointBounds; expiresAt: number }
+  private pointAnswer?: { reply: PointReply; window: PointWindow | null }
+  private pasting?: AbortSignal
+  private crop?: Crop & { surface: CaptureSurface }
+  private pendingCrop?: PendingCapture
+  private recipient?: Recipient
+  private cropRecipient?: Recipient
+
+  constructor(deps: SessionDependencies) {
+    this.deps = deps
+    this.now = deps.now ?? Date.now
+    this.monotonicNow = deps.monotonicNow ?? (() => performance.now())
+    this.setTimer = deps.setTimer ?? setTimeout
+    this.clearTimer = deps.clearTimer ?? clearTimeout
+    this.slot = createApprovalSlot(this.now)
+  }
+
+  owns(owner: SessionOwner): boolean {
+    return (
+      !!this.owner &&
+      this.owner.deviceId === owner.deviceId &&
+      this.owner.userId === owner.userId &&
+      this.owner.conversationId === owner.conversationId
+    )
+  }
+
+  decisionConsentRevision(): number {
+    return this.consentRevision
+  }
+
+  snapshot(owner: SessionOwner): SessionSnapshot | null {
+    return this.owns(owner) && this.state ? structuredClone(this.state) : null
+  }
+
+  async shutdown(): Promise<void> {
+    const grant = this.grant()
+
+    if (grant)
+      await this.command(grant, {
+        type: 'stop',
+        sessionId: grant.sessionId,
+        generation: grant.generation,
+      })
+    await this.cleanup
+  }
+
+  grant(): SkybergaGrant | null {
+    if (!this.owner || !this.sessionId || this.state?.state === 'stopped') return null
+
+    return {
+      ...this.owner,
+      sessionId: this.sessionId,
+      generation: this.generation,
+      mode: this.mode,
+    }
+  }
+
+  signalFor(grant: SkybergaGrant): AbortSignal | null {
+    const current = this.grant()
+
+    return current && sameGrant(current, grant) ? this.generationAbort.signal : null
+  }
+
+  acceptsLegacy(grant: SkybergaGrant): boolean {
+    return (
+      !!this.signalFor(grant) &&
+      !this.active &&
+      !this.pasting &&
+      !this.cleanup &&
+      !this.cleanupFailed &&
+      (this.state?.state === 'idle' || this.state?.state === 'observing') &&
+      !this.reason()
+    )
+  }
+
+  subscribe(
+    listener: (
+      snapshot: SessionSnapshot,
+      geometryExpiresAt?: number,
+      pointGeometry?: PointOverlayGeometry,
+    ) => void,
+  ): () => void {
+    this.listeners.add(listener)
+
+    return () => this.listeners.delete(listener)
+  }
+
+  revokeOnDisconnect(): void {
+    if (this.grant()) {
+      this.pointAnswer = undefined
+      this.pause('disconnected')
+    }
+  }
+
+  /** The person opened this session from the app, so their own mouse and keys never pause it. */
+  personStarted(): boolean {
+    return this.openedByPerson && this.grant() !== null
+  }
+
+  handleGuardEvent(event: unknown, classification?: 'mouse' | 'keyboard' | 'pointing'): void {
+    if (!isGuardEvent(event) || !this.current(event)) return
+    if (
+      event.type === 'takeover' &&
+      (classification === 'mouse' || classification === 'keyboard') &&
+      this.personStarted()
+    )
+      return
+    const reason = event.type === 'takeover' ? (classification ?? 'takeover') : event.type
+
+    this.pause(reason)
+  }
+
+  /** Trusted gesture bridge. Chrome/IPC callers cannot supply a native coordinate. */
+  beginPointing(): void {
+    if (!this.grant() || !this.deps.enabled() || this.cleanupFailed || this.reason()) return
+    this.invalidate()
+    this.mode = DEFAULT_MODE
+    this.pointAnswer = undefined
+    this.publish('pointing', 'selecting')
+  }
+
+  endPointing(): void {
+    if (this.state?.state !== 'pointing') return
+    this.pause('pointingEnded')
+  }
+
+  setPointingRecipient(recipient: Recipient | null): void {
+    if (this.recipient?.id === recipient?.id && this.recipient?.name === recipient?.name) return
+    this.recipient = recipient ? { ...recipient } : undefined
+    if (this.state?.state === 'confirming_crop') this.pause('pointingEnded')
+    else if (this.pendingCrop || this.pins.length || this.pendingPin || this.drag) {
+      this.clearCrop()
+      this.clearPins()
+      this.republish()
+    }
+  }
+
+  /** Trusted pointing gesture source. The pin IPC is for the final region only. */
+  setPointDragRegion(scope: PointScope, region: unknown): boolean {
+    const grant = this.grant()
+
+    if (!grant || !this.current(scope) || this.state?.state !== 'pointing') return false
+    const bounds = isPointRegion(region) && this.captureAdmission(grant) ? region : null
+
+    if (!bounds && !this.drag) return region === null
+    this.drag = bounds
+      ? { bounds: { ...bounds }, expiresAt: this.monotonicNow() + AX_GEOMETRY_TTL_MS }
+      : undefined
+    this.republish()
+
+    return !!bounds || region === null
+  }
+
+  async pointPins(
+    owner: SessionOwner,
+    input: unknown,
+    authorized = () => true,
+  ): Promise<PointPinResult> {
+    if (!isPointPinCommand(input)) return denied('invalid_command')
+    if (!this.owns(owner) || !this.deps.enabled() || !authorized()) return denied('policy_denied')
+    if (!this.current(input)) return denied('stale_generation')
+    if (input.type === 'clearPins') {
+      this.clearPins()
+      this.republish()
+
+      return this.reply()
+    }
+    if (input.type === 'removePin') {
+      const index = this.pins.findIndex(({ pin }) => pin.pinId === input.pinId)
+
+      if (index < 0) return { ok: false, error: 'pin_not_found' }
+      this.erasePin(index)
+      this.republish()
+
+      return this.reply()
+    }
+    const grant = this.grant()
+    const capture = this.deps.pointPinCapture
+
+    if (!grant || !capture || this.state?.state !== 'pointing') return denied('policy_denied')
+    const before = this.captureAdmission(grant)
+
+    if (!before) return denied('policy_denied')
+    if (this.pins.length >= SKYBERGA_MAX_PINS) return { ok: false, error: 'pin_limit' }
+    const pinBlocker = this.reason()
+
+    if (pinBlocker) return denied(blockerError(pinBlocker))
+    if (this.pendingPin || this.cleanup || this.cleanupFailed) return denied('busy_human')
+
+    const job = new AbortController()
+
+    this.pendingPin = { job, surface: before }
+    const { signal } = job
+    const region = input.type === 'addRegionPin' ? { ...input.bounds } : undefined
+    const current = (): SkybergaErrorCode | null => {
+      if (!this.current(input)) return 'stale_generation'
+      if (signal.aborted || this.state?.state !== 'pointing') return 'cancelled'
+      if (!authorized()) return 'policy_denied'
+      const surface = this.captureAdmission(grant)
+
+      return !surface ? 'policy_denied' : !sameSurface(before, surface) ? 'target_changed' : null
+    }
+
+    let bytes: Uint8Array | null = null
+
+    try {
+      const target = await capture.locate(grant, { ...before }, region, signal)
+      const rejected = current()
+
+      if (rejected) return denied(rejected)
+      if (
+        !target ||
+        !isBounds(target.bounds) ||
+        !isBounds(target.windowBounds) ||
+        !withinPointWindow(target.bounds, target.windowBounds) ||
+        (region && !isDeepStrictEqual(target.bounds, region)) ||
+        !isFreshGeometry(target.geometryExpiresAt, this.monotonicNow())
+      )
+        return denied('target_changed')
+
+      const capturedAt = this.now()
+      const pinId = randomUUID()
+      const bounds = { ...target.bounds }
+      const appName = redactAxLabel(target.appName) || 'App'
+      const elementLabel = region ? '' : redactAxLabel(target.elementLabel)
+
+      bytes = await capture.crop(
+        grant,
+        { ...before },
+        { ...bounds },
+        signal,
+        () => current() === null && isFreshGeometry(target.geometryExpiresAt, this.monotonicNow()),
+      )
+      const invalid = current()
+
+      if (invalid) return denied(invalid)
+      if (!bytes?.byteLength) return denied('driver_error')
+      if (!isFreshGeometry(target.geometryExpiresAt, this.monotonicNow()))
+        return denied('target_changed')
+      const ttl = capturedAt + CROP_TTL_MS - this.now()
+
+      if (ttl <= 0 || ttl > CROP_TTL_MS) return denied('target_changed')
+
+      const pin = {
+        pinId,
+        index: this.pins.length + 1,
+        kind: region ? 'region' : 'ax',
+        bounds,
+        appName,
+        elementLabel,
+        capturedAt,
+        cropRef: 'crop-' + pinId,
+      }
+
+      if (!isPointPin(pin)) return denied('driver_error')
+      const saved: StoredPin = { pin, surface: before, bytes, expiresAt: target.geometryExpiresAt }
+
+      saved.timer = this.setTimer(() => {
+        const index = this.pins.indexOf(saved)
+
+        if (index < 0) return
+        this.erasePin(index)
+        this.republish()
+      }, ttl)
+      this.pins.push(saved)
+      bytes = null
+      this.drag = undefined
+      this.republish()
+
+      return this.reply()
+    } catch {
+      return denied(current() ?? 'driver_error')
+    } finally {
+      bytes?.fill(0)
+      if (this.pendingPin?.job === job) this.pendingPin = undefined
+    }
+  }
+
+  /** Accept the trusted conversation response and the target bound by the pointing flow. */
+  setPointReply(scope: PointScope, reply: unknown, window: PointWindow | null): boolean {
+    if (!this.deps.enabled() || !this.current(scope) || !isPointReply(reply)) return false
+    if (
+      window &&
+      !isPointPasteFacts({
+        expectedWindow: window,
+        currentWindow: window,
+        targetProtected: false,
+        sensitiveInput: false,
+      })
+    )
+      return false
+    const safeReply: PointReply =
+      reply.canPasteToTarget && !window
+        ? { ...reply, canPasteToTarget: false, pasteBlockedReason: 'target_unavailable' }
+        : structuredClone(reply)
+
+    this.pointAnswer = { reply: safeReply, window: window && { ...window } }
+    this.republish()
+
+    return true
+  }
+
+  async pointReply(
+    owner: SessionOwner,
+    input: unknown,
+    authorized = () => true,
+  ): Promise<PointReplyResult | null> {
+    if (!isPointReplyCommand(input)) return null
+    const fail = (reason: Exclude<PointReplyResult, { ok: true }>['reason']) =>
+      pointReplyFailure(input, reason)
+
+    if (!this.owns(owner) || !this.deps.enabled() || !authorized()) return fail('policy_denied')
+    if (!this.current(input)) return fail('stale_generation')
+    const answer = this.pointAnswer
+    const actions = this.deps.pointReplyActions
+
+    if (!answer || answer.reply.id !== input.replyId) return fail('stale_reply')
+
+    try {
+      if (input.action === 'copy') {
+        if (!actions) return fail('comm_error')
+        actions.copy(answer.reply.text)
+      } else if (input.action === 'open_conversation') {
+        if (!actions?.openConversation) return fail('comm_error')
+        actions.openConversation({
+          conversationId: owner.conversationId,
+          sessionId: input.sessionId,
+          generation: input.generation,
+          replyId: input.replyId,
+        })
+      } else {
+        const grant = this.grant()
+
+        if (grant?.mode === 'background') return fail('paste_not_allowed')
+        const window = answer.window
+        let blocked: Exclude<PointReplyResult, { ok: true }>['reason'] = 'paste_not_allowed'
+        const authorize = () => {
+          if (!this.deps.enabled() || !authorized()) {
+            blocked = 'policy_denied'
+
+            return false
+          }
+          if (!this.current(input)) {
+            blocked = 'stale_generation'
+
+            return false
+          }
+          if (this.pointAnswer !== answer) {
+            blocked = 'stale_reply'
+
+            return false
+          }
+          let live
+
+          try {
+            live = grant && window && actions?.pasteFacts?.(grant, { ...window })
+          } catch {
+            blocked = 'target_unavailable'
+
+            return false
+          }
+          const check = checkPointPaste(
+            this.state,
+            input,
+            live && {
+              expectedWindow: window,
+              currentWindow: live.currentWindow,
+              targetProtected: live.targetProtected,
+              sensitiveInput: live.sensitiveInput,
+            },
+          )
+
+          if (!check.allowed) {
+            blocked = check.reason === 'invalid_command' ? 'policy_denied' : check.reason
+
+            return false
+          }
+          const age = this.now() - answer.reply.createdAt
+
+          if (age < 0 || age >= CROP_TTL_MS) {
+            blocked = 'target_unavailable'
+
+            return false
+          }
+          if (live?.allowed !== true || this.cleanup || this.cleanupFailed || this.active) {
+            blocked = 'paste_not_allowed'
+
+            return false
+          }
+
+          return true
+        }
+
+        if (this.pasting || !actions?.preparePaste) return fail('paste_not_allowed')
+        if (!authorize() || !window) return fail(blocked)
+        const signal = this.generationAbort.signal
+
+        this.pasting = signal
+        let prepared
+
+        try {
+          prepared = await actions.preparePaste(answer.reply.text, { ...window }, signal)
+          if (!authorize()) return fail(blocked)
+          if (!prepared) return fail('target_unavailable')
+          const write = typeof prepared === 'function' ? prepared : prepared.write
+
+          if (!(await write())) return fail('comm_error')
+        } finally {
+          if (prepared && typeof prepared !== 'function') prepared.discard()
+          if (this.pasting === signal) this.pasting = undefined
+        }
+      }
+
+      return { ...input, ok: true }
+    } catch {
+      return fail('comm_error')
+    }
+  }
+
+  async capturePointing({ endOnFailure = false } = {}): Promise<boolean> {
+    const grant = this.grant()
+    const recipient = this.recipient
+    const failed = () => {
+      if (endOnFailure) this.endPointing()
+
+      return false
+    }
+
+    if (this.pendingCrop) return false
+    if (
+      !grant ||
+      !recipient ||
+      this.cleanup ||
+      this.cleanupFailed ||
+      this.state?.state !== 'pointing'
+    )
+      return failed()
+    const before = this.captureAdmission(grant)
+
+    if (!before) return failed()
+
+    const pending = { job: new AbortController(), surface: before }
+
+    this.pendingCrop = pending
+    const { signal } = pending.job
+    let crop: Crop | null = null
+
+    try {
+      try {
+        crop = await this.deps.capturePointing(recipient, signal, { ...before })
+      } catch {
+        // A failed capture follows the same gesture handling as an empty result.
+      }
+      if (signal.aborted) return false
+      if (!crop) return failed()
+      const now = this.now()
+      const after = this.captureAdmission(grant)
+
+      if (
+        signal.aborted ||
+        this.recipient !== recipient ||
+        this.state?.state !== 'pointing' ||
+        !after ||
+        !sameSurface(before, after) ||
+        !isPointingSelection(crop.selection) ||
+        crop.selection.windowId !== before.windowId ||
+        crop.selection.appPid !== before.appPid ||
+        crop.selection.recipientName !== recipient.name ||
+        now < crop.selection.createdAt ||
+        now >= crop.selection.createdAt + CROP_TTL_MS
+      ) {
+        crop.bytes.fill(0)
+        crop = null
+        if (!signal.aborted) this.endPointing()
+
+        return false
+      }
+      const stored = {
+        selection: structuredClone(crop.selection),
+        bytes: crop.bytes,
+        surface: before,
+      }
+
+      crop = null
+      this.pendingCrop = undefined
+      this.crop = stored
+      this.cropRecipient = recipient
+      this.cropTimer = this.setTimer(
+        () => {
+          if (this.crop === stored) this.pause('pointingEnded')
+        },
+        stored.selection.createdAt + CROP_TTL_MS - now,
+      )
+      this.publish('confirming_crop', 'preview', { selection: stored.selection })
+
+      return true
+    } finally {
+      // A capture adapter can return pixels after its abort has already been delivered.
+      crop?.bytes.fill(0)
+      if (this.pendingCrop === pending) this.pendingCrop = undefined
+    }
+  }
+
+  readCropPreview(owner: SessionOwner, ref: string): Uint8Array | null {
+    if (!this.owns(owner) || !isCropRef(ref)) return null
+    const index = this.pins.findIndex(({ pin }) => pin.cropRef === ref)
+    const pinned = this.pins[index]
+
+    if (pinned) {
+      const grant = this.grant()
+      const current = grant && this.captureAdmission(grant)
+      const age = this.now() - pinned.pin.capturedAt
+
+      if (!current) return null
+      if (age < 0 || age >= CROP_TTL_MS || !sameSurface(current, pinned.surface)) {
+        this.erasePin(index)
+        this.republish()
+
+        return null
+      }
+
+      return Uint8Array.from(pinned.bytes)
+    }
+    const crop = this.crop
+
+    if (
+      !this.owns(owner) ||
+      !crop ||
+      this.cropRecipient !== this.recipient ||
+      crop.selection.cropPreviewRef !== ref
+    )
+      return null
+    const grant = this.grant()
+    const surface = grant && this.captureAdmission(grant)
+
+    if (
+      !surface ||
+      !sameSurface(surface, crop.surface) ||
+      this.now() >= crop.selection.createdAt + CROP_TTL_MS
+    ) {
+      this.pause('pointingEnded')
+
+      return null
+    }
+
+    return Uint8Array.from(crop.bytes)
+  }
+
+  async command(owner: SessionOwner, input: unknown): Promise<CommandReply> {
+    if (!isSessionCommand(input)) return denied('invalid_command')
+    if (input.type === 'start') {
+      if (!this.deps.enabled() || input.conversationId !== owner.conversationId)
+        return denied('policy_denied')
+      if (this.grant()) return denied('busy_session')
+      if (this.cleanup || this.cleanupFailed) return denied('comm_error')
+      const sessionId = randomUUID()
+      const mode: Mode = this.deps.startMode?.() === 'act' ? 'act' : DEFAULT_MODE
+      const grant = { ...owner, sessionId, generation: this.generation + 1, mode }
+
+      if (!isSkybergaGrant(grant)) return denied('invalid_command')
+      const settings = this.deps.decisionSettings?.() ?? noDecision
+
+      if (!isDecisionConfig(settings)) return denied('comm_error')
+      this.owner = { ...owner }
+      this.sessionId = sessionId
+      this.mode = mode
+      this.sessionOptOut = false
+      this.openedByPerson = true
+      this.decision = { ...settings }
+      this.summary = emptySummary()
+      this.recipient = undefined
+      this.pointAnswer = undefined
+      this.advance()
+      this.publish('idle', 'none')
+
+      return this.reply()
+    }
+    if (!this.owns(owner)) return denied('policy_denied')
+    if (!this.current(input)) return denied('stale_generation')
+    if (input.type !== 'stop' && !this.deps.enabled()) {
+      this.refreshResumeAvailability()
+
+      return denied('policy_denied')
+    }
+
+    switch (input.type) {
+      case 'stop':
+        this.pointAnswer = undefined
+        this.invalidate()
+        this.publish('stopped', 'none', { summary: { ...this.summary } })
+        break
+      case 'pause':
+        this.pause('manual')
+        break
+      case 'resume': {
+        if (this.state?.state !== 'paused_human' && this.state?.state !== 'error')
+          return denied('invalid_command')
+        // An error has no Resume button. Preserve explicit recovery for that command.
+        if (this.state.state === 'error' && (this.cleanupFailed || this.reason() === 'tapLost')) {
+          await this.recoverForResume()
+          if (!this.current(input)) return denied('stale_generation')
+        }
+        const blocked = this.resumeError()
+
+        if (blocked || (this.state.state === 'paused_human' && !this.state.canResume)) {
+          this.refreshResumeAvailability()
+
+          return denied(blocked ?? 'busy_human')
+        }
+        this.advance()
+        this.publish('idle', 'none')
+        break
+      }
+      case 'setMode': {
+        if (input.mode === this.mode) break
+        if (this.state?.state === 'pointing' || this.state?.state === 'confirming_crop')
+          return denied('busy_human')
+        const modeBlocker = isExecutionMode(input.mode) ? this.reason() : null
+
+        if (modeBlocker) return denied(blockerError(modeBlocker))
+        if (isExecutionMode(input.mode) && (this.cleanup || this.cleanupFailed))
+          return denied('busy_human')
+        const previous = this.state
+
+        this.invalidate()
+        this.mode = input.mode
+        if (previous?.state === 'paused_human') {
+          this.publish('paused_human', 'none', { pauseReason: previous.pauseReason })
+        } else {
+          this.publish('idle', 'none')
+        }
+        break
+      }
+      case 'beginPointing': {
+        const blocker = this.reason()
+
+        if (blocker) return denied(blockerError(blocker))
+        if (this.cleanupFailed) return denied('busy_human')
+        this.beginPointing()
+        break
+      }
+      case 'endPointing':
+        if (this.state?.state !== 'pointing') return denied('invalid_command')
+        this.endPointing()
+        break
+      case 'confirmPointingCrop':
+        return this.confirm(input)
+      case 'respondApproval':
+        return this.respond(input)
+      case 'configureDecision': {
+        const saved = this.deps.decisionSettings?.()
+
+        if (saved && (input.source !== saved.source || (input.consent && !saved.consent)))
+          return denied('policy_denied')
+        const candidate = saved ?? {
+          source: input.source,
+          consent: input.consent,
+          availability: 'offline',
+        }
+
+        if (!isDecisionConfig(candidate)) return denied('comm_error')
+        this.sessionOptOut = !input.consent
+        this.applyDecision(candidate)
+      }
+    }
+
+    return this.reply()
+  }
+
+  run(intent: ActionIntent): Promise<ActionResult> {
+    if (!isActionIntent(intent)) throw new TypeError('Invalid Skyberga intent')
+    const grant = this.grant()
+
+    if (!grant || !this.current(intent.grant))
+      return Promise.resolve(this.actionFailure(intent, 'stale_generation', false))
+    if (!sameGrant(grant, intent.grant))
+      return Promise.resolve(this.actionFailure(intent, 'policy_denied', false))
+    if (this.cleanup || this.cleanupFailed)
+      return Promise.resolve(this.actionFailure(intent, 'comm_error', false))
+    if (this.pasting) return Promise.resolve(this.actionFailure(intent, 'busy_human', false))
+    const blocker = this.reason()
+
+    if (blocker) return Promise.resolve(this.actionFailure(intent, blockerError(blocker), false))
+    if (
+      this.state?.state === 'paused_human' ||
+      this.state?.state === 'pointing' ||
+      this.state?.state === 'confirming_crop' ||
+      this.state?.state === 'error'
+    )
+      return Promise.resolve(this.actionFailure(intent, 'busy_human', false))
+    const gate = this.admit(intent)
+
+    if (gate.kind !== 'allowed')
+      return Promise.resolve(this.actionFailure(intent, gateError(gate), false))
+    if (this.queue.length >= 32)
+      return Promise.resolve(this.actionFailure(intent, 'busy_human', false))
+
+    return new Promise((finish) => {
+      this.queue.push({ intent: structuredClone(intent), finish, dispatched: false, done: false })
+      this.pump()
+    })
+  }
+
+  private reason(): PauseReason | null {
+    try {
+      return this.deps.blockingReason()
+    } catch {
+      return 'tapLost'
+    }
+  }
+
+  private resumeError(): SkybergaErrorCode | null {
+    try {
+      if (!this.deps.enabled()) return 'policy_denied'
+      if (this.cleanup || this.cleanupFailed || this.recovering || this.deps.cleanupBlocked?.())
+        return 'comm_error'
+      const blocker = this.reason()
+
+      return blocker ? blockerError(blocker) : null
+    } catch {
+      return 'comm_error'
+    }
+  }
+
+  /** Only the availability changes. A healthy signal never grants a generation. */
+  refreshResumeAvailability(): void {
+    const paused = this.state
+
+    if (paused?.state !== 'paused_human' || !this.current(paused)) return
+    const canResume = this.resumeError() === null
+
+    if (paused.canResume !== canResume)
+      this.setSnapshot({ ...paused, canResume, revision: ++this.revision })
+  }
+
+  private needsRecovery(): boolean {
+    const blocker = this.reason()
+
+    if (blocker) return blocker === 'tapLost'
+
+    return this.cleanupFailed || Boolean(this.deps.cleanupBlocked?.())
+  }
+
+  /** Recovery can run while the button is disabled. Never resume from this callback. */
+  async recoverForResume(): Promise<void> {
+    this.refreshResumeAvailability()
+    if (this.state?.state !== 'paused_human' && this.state?.state !== 'error') return
+    if (this.cleanup || this.recovering || !this.deps.recover) return
+    const signal = this.generationAbort.signal
+
+    try {
+      if (!this.deps.enabled() || !this.needsRecovery()) return
+      this.recovering = true
+      const recovered = await this.deps.recover(signal)
+
+      if (!signal.aborted) this.cleanupFailed = !recovered
+    } catch {
+      // A failed attempt leaves the session paused until recovery is confirmed.
+      if (!signal.aborted) this.cleanupFailed = true
+    } finally {
+      this.recovering = false
+      this.refreshResumeAvailability()
+    }
+  }
+
+  private current(scope: { sessionId: string; generation: number }): boolean {
+    return (
+      this.state?.state !== 'stopped' &&
+      scope.sessionId === this.sessionId &&
+      scope.generation === this.generation
+    )
+  }
+
+  private reply(): CommandReply {
+    return this.state
+      ? { ok: true, snapshot: structuredClone(this.state) }
+      : denied('invalid_command')
+  }
+
+  private notifyGrant(grant: SkybergaGrant | null): void {
+    if (isDeepStrictEqual(this.lastGrant, grant)) return
+    this.lastGrant = grant
+    try {
+      this.deps.generationChanged?.(grant ? { ...grant } : null)
+    } catch {
+      this.cleanupFailed = true
+    }
+  }
+
+  private advance(): void {
+    this.generation++
+    this.revision = 0
+    this.generationAbort = new AbortController()
+  }
+
+  private invalidate(): void {
+    const previous = this.generationAbort
+
+    this.generation++
+    this.revision = 0
+    this.generationAbort = new AbortController()
+    this.slot.revoke()
+    this.clearApproval()
+    this.clearCrop()
+    this.clearPins()
+    this.pasting = undefined
+    const executing = this.active
+
+    this.active = undefined
+    if (executing) this.finishInterrupted(executing)
+    for (const queued of this.queue.splice(0)) this.finishInterrupted(queued)
+    previous.abort()
+    // New state is published only after the interrupt has been requested.
+    const pending = this.cleanup
+
+    try {
+      const current = this.deps.interrupt()
+
+      this.trackCleanup(Promise.all([pending, current]).then(([, ok]) => ok))
+    } catch {
+      this.cleanupFailed = true
+    }
+    this.notifyGrant(null)
+  }
+
+  private trackCleanup(result: Promise<boolean>): void {
+    const wait = result
+      .then(
+        (ok) => {
+          if (!ok) this.cleanupFailed = true
+        },
+        () => {
+          this.cleanupFailed = true
+        },
+      )
+      .finally(() => {
+        if (this.cleanup !== wait) return
+        this.cleanup = null
+        this.refreshResumeAvailability()
+      })
+
+    this.cleanup = wait
+  }
+
+  private pause(reason: PauseReason): void {
+    this.invalidate()
+    this.publish('paused_human', 'none', { pauseReason: reason })
+  }
+
+  private publish(
+    state: SessionSnapshot['state'],
+    activity: SessionSnapshot['activity'],
+    specific = {},
+    geometryExpiresAt?: number,
+  ): void {
+    this.setSnapshot(
+      {
+        sessionId: this.sessionId,
+        generation: this.generation,
+        revision: ++this.revision,
+        mode: this.mode,
+        state,
+        activity,
+        jevSource: this.decision.source,
+        decision: this.decision,
+        pauseReason: null,
+        error: null,
+        approval: null,
+        selection: null,
+        overlay: null,
+        ...specific,
+        ...(state === 'paused_human' ? { canResume: this.resumeError() === null } : {}),
+      },
+      geometryExpiresAt,
+    )
+  }
+
+  private setSnapshot(value: unknown, geometryExpiresAt?: number): void {
+    const { pins: _pins, dragRegion: _drag, pointReply: _reply, ...base } = value as SessionSnapshot
+    const config = base.decision
+    const errors =
+      config.source === 'gemini' || config.source === 'openai'
+        ? DECISION_ERRORS[config.source]
+        : null
+    const availability =
+      errors && base.state === 'error'
+        ? base.error === errors.missing_key
+          ? 'missing_key'
+          : base.error === errors.invalid_key
+            ? 'invalid_key'
+            : base.error === errors.failed || base.error === errors.unavailable
+              ? 'offline'
+              : config.availability
+        : config.availability
+    const point = {
+      ...base,
+      decision: { ...config, availability },
+      ...(this.pins.length ? { pins: this.pins.map(({ pin }) => pin) } : {}),
+      ...(this.drag && base.state === 'pointing' ? { dragRegion: this.drag.bounds } : {}),
+      ...(this.pointAnswer && base.state !== 'stopped'
+        ? { pointReply: this.pointAnswer.reply }
+        : {}),
+    }
+
+    if (!isSessionSnapshot(point)) throw new Error('Invalid internal Skyberga snapshot')
+    const snapshot: SessionSnapshot =
+      point.state === 'observing' &&
+      point.overlay &&
+      !isFreshGeometry(geometryExpiresAt ?? NaN, this.monotonicNow())
+        ? { ...point, activity: 'resolving', overlay: null }
+        : point
+    // Keep AX timing in main. It is never attached to the frozen renderer snapshot.
+    const displayExpiresAt = snapshot.overlay ? geometryExpiresAt : undefined
+
+    this.state = snapshot
+    this.overlayExpiresAt = displayExpiresAt
+    const authorizing =
+      snapshot.state === 'idle' ||
+      snapshot.state === 'observing' ||
+      snapshot.state === 'acting' ||
+      snapshot.state === 'awaiting_approval' ||
+      snapshot.state === 'pointing' ||
+      snapshot.state === 'confirming_crop'
+
+    const pointGeometry =
+      snapshot.pins || snapshot.dragRegion
+        ? {
+            pins: this.pins.map(({ pin, expiresAt }) => ({ pinId: pin.pinId, expiresAt })),
+            dragExpiresAt: this.drag?.expiresAt,
+          }
+        : undefined
+
+    this.notifyGrant(authorizing ? this.grant() : null)
+    for (const listener of this.listeners) {
+      try {
+        listener(
+          structuredClone(snapshot),
+          displayExpiresAt,
+          pointGeometry && structuredClone(pointGeometry),
+        )
+      } catch {
+        // A disappearing renderer cannot invalidate the native controller.
+      }
+    }
+  }
+
+  // The host calls this synchronously after a settings write, even while the grant is paused.
+  refreshDecisionSettings(): void {
+    if (!this.grant()) return
+    const saved = this.deps.decisionSettings?.()
+
+    if (isDecisionConfig(saved)) this.applyDecision(saved)
+  }
+
+  private applyDecision(saved: DecisionConfig): void {
+    const next = { ...saved, consent: saved.consent && !this.sessionOptOut }
+
+    if (isDeepStrictEqual(this.decision, next)) return
+    if (!next.consent || next.source !== this.decision.source || next.model !== this.decision.model)
+      this.consentRevision++
+    this.decision = next
+    this.republish()
+  }
+
+  private republish(): void {
+    if (this.state)
+      this.setSnapshot(
+        {
+          ...this.state,
+          ...(this.state.state === 'paused_human'
+            ? { canResume: this.resumeError() === null }
+            : {}),
+          // A failure from the previous provider cannot be attributed to the newly selected one.
+          ...(this.state.error && !isErrorForSource(this.decision.source, this.state.error)
+            ? { error: 'comm_error' }
+            : {}),
+          decision: this.decision,
+          jevSource: this.decision.source,
+          revision: ++this.revision,
+        },
+        this.overlayExpiresAt,
+      )
+  }
+
+  /** Trusted settings and policy sources call this when publishing protected apps. */
+  pointProtectionChanged(protectedApps: readonly string[]): void {
+    if (!protectedApps.length) return
+    const affected = (surface: CaptureSurface) =>
+      !surface.bundleId || matchesProtectedApp(protectedApps, surface)
+    const pending =
+      this.pendingPin && affected(this.pendingPin.surface) ? this.pendingPin : undefined
+
+    if (pending) this.pendingPin = undefined
+    const revokeCrop =
+      (this.crop && affected(this.crop.surface)) ||
+      (this.pendingCrop && affected(this.pendingCrop.surface))
+    let changed = !!pending || !!revokeCrop
+
+    for (let index = this.pins.length - 1; index >= 0; index--) {
+      if (!affected(this.pins[index]!.surface)) continue
+      this.erasePin(index)
+      changed = true
+    }
+    if (!changed) return
+    this.drag = undefined
+    if (revokeCrop) this.clearCrop()
+    pending?.job.abort()
+    this.publishCaptureRevocation()
+  }
+
+  private publishCaptureRevocation(): void {
+    if (this.state?.state === 'confirming_crop' && !this.crop) this.publish('pointing', 'selecting')
+    else this.republish()
+  }
+
+  private erasePin(index: number): void {
+    const [item] = this.pins.splice(index, 1)
+
+    if (!item) return
+    if (item.timer !== undefined) this.clearTimer(item.timer)
+    item.bytes.fill(0)
+    this.pins.forEach((entry, i) => {
+      entry.pin = { ...entry.pin, index: (i + 1) as PointPin['index'] }
+    })
+  }
+
+  private clearPins(): void {
+    const pending = this.pendingPin
+
+    this.pendingPin = undefined
+    this.drag = undefined
+    // Older snapshots can hold the small immutable descriptors, never the bytes.
+    for (const { bytes, timer } of this.pins.splice(0)) {
+      if (timer !== undefined) this.clearTimer(timer)
+      bytes.fill(0)
+    }
+    pending?.job.abort()
+  }
+
+  private clearCrop(): void {
+    const pending = this.pendingCrop
+
+    this.pendingCrop = undefined
+    if (this.cropTimer !== undefined) this.clearTimer(this.cropTimer)
+    this.cropTimer = undefined
+    this.crop?.bytes.fill(0)
+    this.crop = undefined
+    this.cropRecipient = undefined
+    pending?.job.abort()
+  }
+
+  private async confirm(
+    input: Extract<SessionCommand, { type: 'confirmPointingCrop' }>,
+  ): Promise<CommandReply> {
+    const current = this.state
+    const crop = this.crop
+    const recipient = this.cropRecipient
+
+    if (
+      current?.state !== 'confirming_crop' ||
+      !crop ||
+      !recipient ||
+      current.selection.selectionId !== input.selectionId
+    )
+      return denied('invalid_command')
+    const grant = this.grant()
+    const surface = input.confirmed && grant && this.captureAdmission(grant)
+    const confirmed =
+      current === this.state &&
+      crop === this.crop &&
+      recipient === this.recipient &&
+      confirmsCurrentCrop(current, input, this.now()) &&
+      !!surface &&
+      sameSurface(crop.surface, surface)
+    const bytes = confirmed ? Uint8Array.from(crop.bytes) : null
+
+    this.pause('pointingEnded')
+    if (bytes) {
+      try {
+        const paused = this.grant()
+        const signal = this.generationAbort.signal
+
+        if (
+          this.recipient !== recipient ||
+          !paused ||
+          !grant ||
+          paused.sessionId !== grant.sessionId ||
+          paused.generation !== grant.generation + 1 ||
+          this.state?.state !== 'paused_human'
+        ) {
+          bytes.fill(0)
+
+          return denied('cancelled')
+        }
+        await this.deps.confirmCrop(recipient, bytes, {
+          grant: paused,
+          signal,
+          selectionId: input.selectionId,
+          expiresAt: current.selection.createdAt + CROP_TTL_MS,
+        })
+        if (signal.aborted || this.recipient !== recipient) return denied('cancelled')
+      } catch {
+        bytes.fill(0)
+
+        return denied('comm_error')
+      }
+    }
+
+    return input.confirmed && !confirmed ? denied('cancelled') : this.reply()
+  }
+
+  private respond(input: ApprovalResponse): CommandReply {
+    const approval = this.approval
+
+    if (!approval || this.state?.state !== 'awaiting_approval') return denied('approval_invalid')
+    const result = this.slot.respond(input)
+
+    if (result === 'denied') this.pause('approvalDeclined')
+    else if (result === 'approval_expired') this.pause('approvalExpired')
+    else if (result === 'reobserve') {
+      this.summary.approved++
+      this.publish('observing', 'resolving')
+    }
+    if (result === 'approval_invalid') return denied(result)
+    approval.wake(result)
+
+    return result === 'approval_expired' ? denied(result) : this.reply()
+  }
+
+  private clearApproval(): void {
+    if (this.approvalTimer !== undefined) this.clearTimer(this.approvalTimer)
+    this.approvalTimer = undefined
+    const approval = this.approval
+
+    this.approval = undefined
+    approval?.wake('approval_invalid')
+  }
+
+  private captureAdmission(grant: SkybergaGrant): CaptureSurface | null {
+    try {
+      const current = this.grant()
+
+      if (
+        this.deps.enabled() &&
+        grant.mode !== 'background' &&
+        current &&
+        sameGrant(current, grant)
+      ) {
+        const result = this.deps.captureGate(grant)
+
+        if (result.kind === 'allowed' && isSurfaceIdentity(result.surface)) {
+          const { windowId, appPid, identity, bundleId, appName } = result.surface
+
+          return {
+            windowId,
+            appPid,
+            identity,
+            ...(bundleId === undefined ? {} : { bundleId }),
+            ...(appName === undefined ? {} : { appName }),
+          }
+        }
+      }
+    } catch {
+      // Unavailable capture evidence is a denial too.
+    }
+    // Secure Input and a newly protected surface can be sampled before a native event arrives.
+    if (this.crop || this.pendingCrop || this.pins.length || this.pendingPin || this.drag) {
+      this.clearCrop()
+      this.clearPins()
+      this.publishCaptureRevocation()
+    }
+
+    return null
+  }
+
+  private admit(intent: ActionIntent): Admission {
+    try {
+      const grant = this.grant()
+
+      if (!this.deps.enabled() || !grant || !sameGrant(grant, intent.grant))
+        return { kind: 'policy_denied', status: 403 }
+      if (this.cleanup || this.cleanupFailed) return { kind: 'comm_error' }
+      const blocker = this.reason()
+
+      if (blocker) return { kind: 'blocked', error: blockerError(blocker) }
+      const result = this.deps.actionGate(intent)
+
+      return isCuaGateResult(result) ? result : { kind: 'comm_error' }
+    } catch {
+      return { kind: 'comm_error' }
+    }
+  }
+
+  private pump(): void {
+    if (this.active || !this.queue.length) return
+    const job = this.queue.shift()!
+
+    this.active = job
+    void this.execute(job, this.generationAbort.signal)
+      .catch(() => {
+        if (!job.done) {
+          this.complete(job, this.actionFailure(job.intent, 'driver_error', job.dispatched))
+          this.invalidate()
+          this.publish('error', 'none', { error: 'driver_error' })
+        }
+      })
+      .finally(() => {
+        if (this.active === job) this.active = undefined
+        this.pump()
+      })
+  }
+
+  private async execute(job: Job, signal: AbortSignal): Promise<void> {
+    const request = job.intent
+    const read = request.action === 'show' || request.action === 'get_browser_state'
+
+    this.publish('observing', 'resolving')
+    if (signal.aborted) return
+    const gate = this.admit(request)
+
+    if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
+    if (signal.aborted) return
+    const consentRevision = this.consentRevision
+    const observed = await (this.deps.resolve ?? this.deps.observe)(request, signal)
+
+    if (job.done || signal.aborted) return
+    if (consentRevision !== this.consentRevision) return this.failJob(job, 'cancelled')
+    if (observed && !('intent' in observed)) {
+      const error = 'error' in observed ? observed.error : observed.decisionFailure
+
+      return this.failJob(job, this.resolutionError(error))
+    }
+    if (
+      !observed ||
+      !isFreshGeometry(observed.geometryExpiresAt, this.monotonicNow()) ||
+      !this.sameIntent(request, observed.intent, !!this.deps.resolve)
+    )
+      return this.failJob(job, 'target_changed')
+    const initial = { ...observed, intent: structuredClone(observed.intent) }
+    const observedGate = this.admit(initial.intent)
+
+    if (observedGate.kind !== 'allowed') return this.failJob(job, gateError(observedGate))
+    if (request.action === 'show') {
+      this.publish(
+        'observing',
+        'highlighting',
+        { overlay: initial.intent.target },
+        initial.geometryExpiresAt,
+      )
+      if (job.done || signal.aborted) return
+      const visible = await this.deps.show?.(initial.intent, signal, initial.geometryExpiresAt)
+
+      if (job.done || signal.aborted) return
+      const gate = this.admit(initial.intent)
+
+      if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
+      if (!isFreshGeometry(initial.geometryExpiresAt, this.monotonicNow()))
+        return this.failJob(job, 'target_changed')
+      if (!visible?.()) return this.failJob(job, 'driver_error')
+      this.summary.shown++
+      this.complete(job, this.verified(job))
+
+      return
+    }
+    if (read) return this.dispatch(job, initial, signal)
+    if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
+    if (initial.lock === null) return this.dispatch(job, observed, signal)
+    const challenge = this.slot.issue(initial.intent, initial.redactedSummary, initial.lock)
+    const answer = new Promise<ReturnType<typeof this.slot.respond>>((wake) => {
+      this.approval = { challenge, initial, wake }
+    })
+
+    this.approvalTimer = this.setTimer(
+      () => {
+        if (this.approval?.challenge.ticketId === challenge.ticketId) this.pause('approvalExpired')
+      },
+      Math.max(0, challenge.expiresAt - this.now()),
+    )
+    this.publish(
+      'awaiting_approval',
+      'approval',
+      {
+        approval: challenge,
+        overlay: initial.intent.target,
+      },
+      initial.geometryExpiresAt,
+    )
+    if ((await answer) !== 'reobserve' || job.done || signal.aborted) return
+    const reobserveGate = this.admit(initial.intent)
+
+    if (reobserveGate.kind !== 'allowed') return this.failJob(job, gateError(reobserveGate))
+    if (job.done || signal.aborted) return
+    const fresh = await this.deps.observe(initial.intent, signal)
+
+    if (job.done || signal.aborted) return
+    if (
+      !fresh ||
+      !isFreshGeometry(fresh.geometryExpiresAt, this.monotonicNow()) ||
+      !this.sameIntent(initial.intent, fresh.intent) ||
+      fresh.identity !== initial.identity ||
+      (initial.intent.browser === null &&
+        (!fresh.elementToken || fresh.elementToken === initial.elementToken))
+    )
+      return this.failJob(job, 'target_changed')
+    const freshGate = this.admit(fresh.intent)
+
+    if (freshGate.kind !== 'allowed') return this.failJob(job, gateError(freshGate))
+    await this.dispatch(job, fresh, signal, challenge.ticketId)
+  }
+
+  private sameIntent(a: ActionIntent, b: unknown, resolve = false): b is ActionIntent {
+    if (!isActionIntent(b)) return false
+    const { snapshotId: _a, ...first } = a.target
+    const { snapshotId: _b, ...second } = b.target
+
+    return (
+      a.action === b.action &&
+      a.requestId === b.requestId &&
+      isDeepStrictEqual(a.grant, b.grant) &&
+      isDeepStrictEqual(a.args, b.args) &&
+      isDeepStrictEqual(a.browser, b.browser) &&
+      (resolve
+        ? first.windowId === second.windowId && first.appPid === second.appPid
+        : isDeepStrictEqual(first, second))
+    )
+  }
+
+  private async dispatch(
+    job: Job,
+    observed: Observation,
+    signal: AbortSignal,
+    ticketId?: string,
+  ): Promise<void> {
+    const { action, target } = observed.intent
+    const observing = action === 'get_browser_state'
+    const fresh = () => isFreshGeometry(observed.geometryExpiresAt, this.monotonicNow())
+
+    if (!fresh()) return this.failJob(job, 'target_changed')
+    if (!observing)
+      this.publish('acting', 'preparing', { action, overlay: target }, observed.geometryExpiresAt)
+    if (signal.aborted || job.done) return
+    const gate = this.admit(observed.intent)
+
+    if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
+    let rejection: SkybergaErrorCode | undefined
+    const answer = await this.deps.dispatch(observed, signal, (stillReady) => {
+      if (signal.aborted || job.done || job.dispatched || rejection) return false
+      const currentGate = this.admit(observed.intent)
+
+      if (currentGate.kind !== 'allowed') {
+        rejection = gateError(currentGate)
+
+        return false
+      }
+      if (!fresh()) {
+        rejection = 'target_changed'
+
+        return false
+      }
+      if (ticketId) {
+        const consumed = this.slot.consume(ticketId, observed.intent)
+
+        if (consumed !== 'approved') {
+          rejection = consumed
+
+          return false
+        }
+        this.clearApproval()
+      }
+      if (!observing)
+        this.publish(
+          'acting',
+          'dispatching',
+          { action, overlay: target },
+          observed.geometryExpiresAt,
+        )
+      if (
+        signal.aborted ||
+        job.done ||
+        this.admit(observed.intent).kind !== 'allowed' ||
+        stillReady?.() === false ||
+        !fresh()
+      )
+        return false
+      job.dispatched = true
+
+      return true
+    })
+
+    if (signal.aborted || job.done) return
+    if (!job.dispatched)
+      return this.failJob(job, rejection ?? (fresh() ? 'driver_error' : 'target_changed'))
+    const verification = typeof answer === 'string' ? answer : answer.verification
+    const evidence = typeof answer === 'object' && !observing ? answer.evidence : {}
+
+    if (verification !== 'verified') {
+      const result = {
+        ...this.resultFields(job.intent),
+        ...evidence,
+        status: 'failed',
+        verification: verification === 'mismatch' ? 'mismatch' : 'unknown',
+        uncertainExecution: true,
+        error: 'verification_failed',
+      } as const
+      const validated = isActionResultFor(job.intent, result)
+
+      this.complete(
+        job,
+        validated ? result : this.actionFailure(job.intent, 'verification_failed', true),
+      )
+      this.invalidate()
+      this.publish('error', 'none', {
+        error: 'verification_failed',
+        ...(validated ? evidence : {}),
+      })
+
+      return
+    }
+    if (!observing)
+      this.publish('acting', 'verifying', { action, overlay: target }, observed.geometryExpiresAt)
+    if (signal.aborted || job.done) return
+    const result = { ...this.verified(job), ...evidence }
+
+    if (!isActionResultFor(job.intent, result)) {
+      this.complete(job, this.actionFailure(job.intent, 'verification_failed', true))
+      this.invalidate()
+      this.publish('error', 'none', { error: 'verification_failed' })
+
+      return
+    }
+    this.complete(job, result)
+    this.publish(
+      observing ? 'observing' : 'idle',
+      observing ? 'highlighting' : 'none',
+      observing ? { overlay: target } : evidence,
+      observed.geometryExpiresAt,
+    )
+  }
+
+  private resolutionError(error: SkybergaErrorCode | DecisionFailure): SkybergaErrorCode {
+    const source = this.decision.source
+    const reason =
+      (error === 'budget_exhausted' ||
+        error === 'cloud_unavailable' ||
+        error === 'byok_unavailable') &&
+      !isErrorForSource(source, error)
+        ? 'offline'
+        : error
+
+    return decisionErrorFor(source, reason)
+  }
+
+  private failJob(job: Job, error: SkybergaErrorCode): void {
+    this.slot.revoke()
+    this.clearApproval()
+    this.complete(job, this.actionFailure(job.intent, error, false))
+    if (error === 'approval_expired') this.pause('approvalExpired')
+    else {
+      this.invalidate()
+      this.publish('error', 'none', { error })
+    }
+  }
+
+  private resultFields(intent: ActionIntent) {
+    return {
+      sessionId: intent.grant.sessionId,
+      generation: intent.grant.generation,
+      requestId: intent.requestId,
+      action: intent.action,
+    }
+  }
+
+  private verified(job: Job): ActionResult {
+    return {
+      ...this.resultFields(job.intent),
+      status: 'completed',
+      verification: 'verified',
+      uncertainExecution: false,
+    }
+  }
+
+  private actionFailure(
+    intent: ActionIntent,
+    error: SkybergaErrorCode,
+    dispatched: boolean,
+  ): ActionResult {
+    const base = { ...this.resultFields(intent), status: 'failed' as const, error }
+
+    return dispatched
+      ? { ...base, verification: 'unknown', uncertainExecution: true }
+      : { ...base, verification: 'not_dispatched', uncertainExecution: false }
+  }
+
+  private finishInterrupted(job: Job): void {
+    const base = {
+      ...this.resultFields(job.intent),
+      status: 'cancelled' as const,
+      error: 'cancelled' as const,
+    }
+
+    this.complete(
+      job,
+      job.dispatched
+        ? { ...base, verification: 'unknown', uncertainExecution: true }
+        : { ...base, verification: 'not_dispatched', uncertainExecution: false },
+    )
+  }
+
+  private complete(job: Job, result: ActionResult): void {
+    if (job.done) return
+    job.done = true
+    if (result.uncertainExecution) this.summary.uncertain++
+    else if (result.status === 'cancelled') this.summary.cancelled++
+    else if (result.status === 'completed' && job.intent.action !== 'show') this.summary.completed++
+    job.finish(result)
+  }
+}

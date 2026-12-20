@@ -1,48 +1,9 @@
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 
 import { enforceConfiguredConnectionPolicy } from './connection-policy-store'
+import { hasDuplicateKeys } from './strict-json'
 
 import type { AgentRef } from '@/lib/agents/identity'
-
-/** Whether any object in valid JSON text names one key twice, which parsers resolve differently. */
-function hasDuplicateKeys(text: string): boolean {
-  const scopes: (Set<string> | null)[] = []
-  let expectKey = false
-
-  let i = 0
-
-  while (i < text.length) {
-    const char = text[i]
-
-    if (char === '"') {
-      let end = i + 1
-
-      while (text[end] !== '"') end += text[end] === '\\' ? 2 : 1
-      const keys = scopes.at(-1)
-
-      if (keys && expectKey) {
-        const key = JSON.parse(text.slice(i, end + 1)) as string
-
-        if (keys.has(key)) return true
-        keys.add(key)
-        expectKey = false
-      }
-      i = end
-    } else if (char === '{') {
-      scopes.push(new Set())
-      expectKey = true
-    } else if (char === '[') {
-      scopes.push(null)
-    } else if (char === '}' || char === ']') {
-      scopes.pop()
-    } else if (char === ',') {
-      expectKey = scopes.at(-1) instanceof Set
-    }
-    i += 1
-  }
-
-  return false
-}
 
 /** What a client sends to negotiate or list, which reads no data of the account. */
 const UNCHECKED_REQUESTS = new Set([

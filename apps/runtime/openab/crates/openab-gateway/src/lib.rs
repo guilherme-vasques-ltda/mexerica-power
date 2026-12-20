@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 pub mod adapters;
+pub(crate) mod http_client;
 pub(crate) mod media;
 pub mod schema;
 pub mod store;
@@ -53,10 +54,12 @@ pub type AcpSessionSnapshot = Arc<
         + Send
         + Sync,
 >;
+pub type SteerDeliveryGuard = Arc<dyn Fn() -> bool + Send + Sync>;
 pub type AcpSessionSteer = Arc<
     dyn Fn(
             String,
             serde_json::Value,
+            SteerDeliveryGuard,
         ) -> std::pin::Pin<
             Box<dyn std::future::Future<Output = Result<serde_json::Value, (i32, String)>> + Send>,
         > + Send
@@ -183,6 +186,8 @@ pub struct AppState {
     pub acp_session_operations: Arc<adapters::session_operations::SessionOperations>,
     pub acp_session_states: adapters::session_snapshot::SessionSnapshots,
     pub acp_session_requests: adapters::session_requests::SessionRequests,
+    pub acp_wait_deliveries: Arc<adapters::acp_server::PendingDeliveries>,
+    pub acp_resume_fences: adapters::acp_server::ResumeFences,
     pub acp_reply_registry: Option<adapters::acp_server::AcpReplyRegistry>,
     pub acp_tunnel_registry: Option<adapters::acp_server::AcpTunnelRegistry>,
     #[cfg(feature = "lineworks")]
@@ -211,9 +216,17 @@ pub struct AppState {
     pub acp_pool_liveness: Option<AcpPoolLivenessTx>,
     pub acp_pool_config: Option<tokio::sync::mpsc::Sender<AcpPoolConfigRequest>>,
     /// Ends a session for good (`session/close`): the pool resets the thread key it is sent.
-    pub acp_pool_close: Option<tokio::sync::mpsc::Sender<String>>,
+    pub acp_pool_close: Option<tokio::sync::mpsc::Sender<AcpPoolCloseRequest>>,
     /// Reads what a new session of the agent offers: `(model, reply)`.
     pub acp_fresh_config: Option<AcpFreshConfigTx>,
+}
+
+/// Queued pool-side close/reset request carrying the fence seal that authorized the close.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AcpPoolCloseRequest {
+    pub thread_key: String,
+    pub channel_id: String,
+    pub close_seal: Option<u64>,
 }
 pub type AcpFreshConfigTx = tokio::sync::mpsc::Sender<(
     Option<String>,
@@ -267,6 +280,8 @@ impl AppState {
             acp_session_operations: Default::default(),
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
+            acp_wait_deliveries: Default::default(),
+            acp_resume_fences: Default::default(),
             acp_reply_registry: None,
             acp_tunnel_registry: None,
             acp_pool_cancel: None,
@@ -285,8 +300,13 @@ impl AppState {
             )),
             lineworks_ingress_queue: Arc::new(Semaphore::new(LINEWORKS_INGRESS_QUEUE_MAX)),
             trust_probe: None,
-            client: reqwest::Client::new(),
+            client: crate::http_client::client(),
         }
+    }
+
+    pub fn settle_forwarded_wait(&self, event_json: &str, forwarded: bool) {
+        self.acp_wait_deliveries
+            .settle_event_json(event_json, forwarded);
     }
 
     /// Build AppState from environment variables.
@@ -368,7 +388,7 @@ impl AppState {
             Arc::new(adapters::lineworks::LineWorksAdapter::new(config))
         });
 
-        let client = reqwest::Client::builder()
+        let client = crate::http_client::client_builder()
             .timeout(std::time::Duration::from_secs(30))
             .build()
             .expect("HTTP client must build");
@@ -405,6 +425,8 @@ impl AppState {
             acp_session_operations: Default::default(),
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
+            acp_wait_deliveries: Default::default(),
+            acp_resume_fences: adapters::acp_server::ResumeFences::from_env(),
             acp_reply_registry,
             acp_tunnel_registry,
             acp_pool_cancel: None,
@@ -999,7 +1021,7 @@ pub async fn serve(config: ServeConfig) -> anyhow::Result<()> {
         app = app.route(&path, post(adapters::lineworks::webhook));
     }
 
-    let client = reqwest::Client::builder()
+    let client = crate::http_client::client_builder()
         .timeout(std::time::Duration::from_secs(30))
         .build()
         .expect("HTTP client must build");
@@ -1040,6 +1062,8 @@ pub async fn serve(config: ServeConfig) -> anyhow::Result<()> {
         acp_session_operations: Default::default(),
         acp_session_states: Default::default(),
         acp_session_requests: Default::default(),
+        acp_wait_deliveries: Default::default(),
+        acp_resume_fences: adapters::acp_server::ResumeFences::from_env(),
         acp_reply_registry,
         acp_tunnel_registry,
         acp_pool_cancel: None,
@@ -1177,17 +1201,33 @@ async fn handle_oab_connection(state: Arc<AppState>, socket: axum::extract::ws::
 
     let (mut ws_tx, mut ws_rx) = socket.split();
     let mut event_rx = state.event_tx.subscribe();
+    let send_state = state.clone();
 
     info!("OAB client connected via WebSocket");
 
     let send_task = tokio::spawn(async move {
         loop {
-            tokio::select! {
-                Ok(event_json) = event_rx.recv() => {
-                    if ws_tx.send(Message::Text(event_json.into())).await.is_err() {
+            match event_rx.recv().await {
+                Ok(event_json) => {
+                    if ws_tx
+                        .send(Message::Text(event_json.clone().into()))
+                        .await
+                        .is_ok()
+                    {
+                        send_state.settle_forwarded_wait(&event_json, true);
+                    } else {
+                        // Drop our receiver first so another live WS connection can still deliver.
+                        drop(event_rx);
+                        if send_state.event_tx.receiver_count() == 0 {
+                            send_state.settle_forwarded_wait(&event_json, false);
+                        }
                         break;
                     }
                 }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                    warn!(skipped = n, "OAB event_rx lagged");
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
             }
         }
     });
@@ -1196,7 +1236,7 @@ async fn handle_oab_connection(state: Arc<AppState>, socket: axum::extract::ws::
     let reaction_state: Arc<Mutex<HashMap<String, Vec<String>>>> =
         Arc::new(Mutex::new(HashMap::new()));
     let recv_task = tokio::spawn(async move {
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
         while let Some(Ok(msg)) = ws_rx.next().await {
             if let Message::Text(text) = msg {
                 match serde_json::from_str::<schema::GatewayReply>(&text) {
@@ -1701,5 +1741,35 @@ mod redact_channel_tests {
                 "redact_channel and redact_id must tag {id} identically"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod http_client_tests {
+    /// reqwest 0.13 moved `form` and `query` behind features; the adapters' token and file
+    /// requests must still encode exactly as they did.
+    #[test]
+    fn forms_and_queries_encode_as_before() {
+        let request = crate::http_client::client()
+            .post("https://api.example/token")
+            .query(&[("file_id", "a b&c")])
+            .form(&[
+                ("grant_type", "client_credentials"),
+                ("scope", "bot bot.message"),
+            ])
+            .build()
+            .unwrap();
+        assert_eq!(
+            request.url().as_str(),
+            "https://api.example/token?file_id=a+b%26c"
+        );
+        assert_eq!(
+            request.headers()[reqwest::header::CONTENT_TYPE],
+            "application/x-www-form-urlencoded"
+        );
+        assert_eq!(
+            request.body().unwrap().as_bytes().unwrap(),
+            b"grant_type=client_credentials&scope=bot+bot.message"
+        );
     }
 }

@@ -5,6 +5,8 @@ import { logError } from '@/lib/observability'
 import { notifyAgent } from './channel-chat'
 import { readChannelMessages } from './db/channels'
 import { agentConversations } from './db/shared'
+import { lastTurnTooLong } from './reply-failed'
+import { TRIGGER_SENDER_PREFIX } from './trigger-missed-runs'
 
 import type { AgentConversation } from './db'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
@@ -24,7 +26,7 @@ export function wakeOnRuntime(teamId: string, endpoint: TeamRuntimeEndpoint): Pr
 /**
  * Whether the agent may have missed a post in the channel: it is in it and was woken there
  * before (otherwise nothing it was sent went missing), and its last turn there did not fail as
- * too long for its model, as every turn would until it answers there or is moved (#6296).
+ * too long for its model (#6296).
  */
 function missedIn(
   channel: AgentConversation,
@@ -34,12 +36,7 @@ function missedIn(
     channel.teamId !== undefined &&
     channel.agentSessionIds?.includes(sessionId) === true &&
     channel.agentReadIndex?.[sessionId] !== undefined &&
-    !channel.timelineEvents?.some(
-      (event) =>
-        event.kind === 'agent_reply_failed' &&
-        event.agentId === sessionId &&
-        event.cause === 'context_too_long',
-    )
+    !lastTurnTooLong(channel, sessionId)
   )
 }
 
@@ -81,13 +78,18 @@ export async function wakeMissedPosts(filter: Record<string, unknown>): Promise<
         // the next wake and does not hold back the others (#4831).
         try {
           const { messages } = await readChannelMessages(channel, sessionId, channel.userId, true)
-          const fromPerson = messages.some((message) => message.sender?.type === 'user')
+          const immediate = messages.some(
+            (message) =>
+              message.sender?.type === 'user' ||
+              (message.sender?.type === 'system' &&
+                message.sender.id.startsWith(TRIGGER_SENDER_PREFIX)),
+          )
 
           // Every post wakes the other agents online (#5454), so one it missed does too. Agents'
           // posts alone wait for its running turn to end, as online, and its waiting notice keeps
           // every reconnect to one wake.
-          if (fromPerson || messages.some((message) => message.sender?.type === 'agent'))
-            await notifyAgent(channel, sessionId, !fromPerson)
+          if (immediate || messages.some((message) => message.sender?.type === 'agent'))
+            await notifyAgent(channel, sessionId, !immediate)
         } catch (error) {
           logError('agent.channel.missed_wake_failed', error, {
             channel_id: channel.sessionId,

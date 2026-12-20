@@ -9,6 +9,7 @@ import type { UIMessage } from 'ai'
 export type AgentChatBody = {
   id: string
   teamId?: string
+  clientMessageId?: string
   messages: UIMessage[]
   /** Absolute transcript index of messages[0]. When > 0 the client holds only
    *  a tail of the transcript (paginated open) and the server prepends the
@@ -44,12 +45,26 @@ export type AgentChatBody = {
   mexericaProjectGroupId?: string
   /** The open question this message answers; it is resolved when the turn is admitted. */
   decisionReplyTo?: string
+  /**
+   * Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. Used
+   * only when the computer is offline; `intentId` makes a retried request the same wait.
+   */
+  computerWait?: { intentId: string }
+  /**
+   * Mexerica (MEP-796): `ask` makes a send that would queue for an offline computer answer
+   * `409 computer_wait_available` instead, with nothing queued, so the sender can choose.
+   */
+  offlineComputerPolicy?: 'ask'
   clientCapabilities?: {
     localTools?: boolean
     /** The client draws the secure input card for a secret the agent asks for, as the phone apps do. */
     secretCard?: boolean
     /** The client reads a 202 for a queued message. Without it, a queued send gets an SSE that ends at once. */
     serverQueue?: boolean
+    /** Chart types this client can render (e.g. `['area', 'bar', 'line', 'pie', 'donut']`). */
+    chartTypes?: string[]
+    /** Chat UI blocks this client draws, as catalog ids (e.g. `['callout@1']`); MEP-1091. */
+    uiCatalog?: string[]
   }
 }
 
@@ -64,11 +79,12 @@ export type InternalChatCtx = {
   // Shared external threads keep a single durable conversation owned by the
   // user who created it. Omitted for ordinary single-user turns.
   conversationOwnerUserId?: string
-  nuphosToken: string
   locale: string
   currentUrl: string | null
   localToolsEnabled: boolean
   secretCardEnabled?: boolean
+  chartTypes?: string[]
+  uiCatalog?: string[]
   /** The app that sent the turn (requestClient), for the record of settings it picks. */
   client?: string
   // Kubeconfig context the desktop's current workspace tab is bound to (sent
@@ -78,6 +94,7 @@ export type InternalChatCtx = {
   kubeContext: string | undefined
   // Architecture diagram the desktop's current tab has open (X-Atlas-Diagram-Id).
   // When present, the agent gets the arch_* editing tools scoped to this diagram.
+  canvasContext?: string
   diagramId: string | undefined
   // Whether this turn originated from an interactive in-app session (the Nuphos
   // web/desktop UI) vs. an automated trigger or external channel (cron, Slack,
@@ -93,6 +110,7 @@ export type InternalChatCtx = {
   // in the user's text loses to the explicit instructions around it.
   chatSurface?: string
   signedIn?: boolean
+  catalogSignInId?: string
 }
 
 export type AgentRunSubscriber = {

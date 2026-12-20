@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { cmdShell } from './cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
 import { pastedAddress } from './opencode-login.mjs'
 import { networkEnv } from './network-env.mjs'
 
@@ -101,7 +101,7 @@ function dshVersion() {
   return new Promise((resolve) => {
     const command = cmdShell(DSH_EXECUTABLE, ['--version'])
     const child = spawn(command.file, command.args, {
-      shell: command.shell,
+      ...cmdLaunchOptions(command),
       stdio: ['ignore', 'pipe', 'ignore'],
     })
     let output = ''
@@ -120,19 +120,19 @@ export async function startSignIn({ method }) {
   const version = await dshVersion()
   // The patch is in the temporary directory, whose path has spaces on Windows.
   const command = cmdShell(DSH_EXECUTABLE, ['--profile', 'acp', '--patch', patch])
+  // Not the gateway's environment: no transport keys or session tokens.
+  const env = {
+    ...networkEnv(),
+    HOME,
+    DSH_HOME,
+    PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
+    TERM: 'dumb',
+    NUPHOS_DSH_SIGN_IN: method,
+    ...(port ? { NUPHOS_DSH_SIGN_IN_PORT: String(port) } : {}),
+    ...(version ? { NUPHOS_DSH_VERSION: version } : {}),
+  }
   const child = spawn(command.file, command.args, {
-    shell: command.shell,
-    // Not the gateway's environment: no transport keys or session tokens.
-    env: {
-      ...networkEnv(),
-      HOME,
-      DSH_HOME,
-      PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
-      TERM: 'dumb',
-      NUPHOS_DSH_SIGN_IN: method,
-      ...(port ? { NUPHOS_DSH_SIGN_IN_PORT: String(port) } : {}),
-      ...(version ? { NUPHOS_DSH_VERSION: version } : {}),
-    },
+    ...cmdLaunchOptions(command, env),
     cwd: HOME,
     // In this helper's process group, so stopping the sign-in stops DSH too.
     stdio: ['pipe', 'ignore', 'ignore', 'pipe'],

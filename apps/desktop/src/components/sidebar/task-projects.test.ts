@@ -96,3 +96,19 @@ test('one project can own many workspaces. Tasks and nested subtasks stay flat u
   ])
   assert.equal(rows.find((item) => item.key === 'change X')?.projectPath, '/Titanos/api')
 })
+
+test('worktree chats group under their source project and retain their execution directories', () => {
+  const items = withProjects(
+    [task('a', '/worktrees/a/apps/site'), task('b', '/worktrees/b/apps/site')],
+    [],
+    () => ({}),
+    [],
+    [
+      { workspacePath: '/worktrees/a/apps/site', sourceRoot: '/source/site' },
+      { workspacePath: '/worktrees/b/apps/site', sourceRoot: '/source/site' },
+    ],
+  )
+
+  assert.deepEqual(shape(items), ['site', '  a', '  b'])
+  assert.equal(items.find((entry) => entry.key === 'a')?.projectPath, '/worktrees/a/apps/site')
+})

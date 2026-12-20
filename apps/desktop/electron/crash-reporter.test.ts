@@ -122,9 +122,8 @@ test('uploads plain minidumps to the backend with non-identifying annotations', 
   // A hash, never the raw device id.
   assert.match(started?.globalExtra.device ?? '', /^[a-f0-9]{32}$/)
   assert.ok(!JSON.stringify(started).includes('hardware-uuid-1234'))
-  for (const key of ['heap_used_mb', 'heap_limit_mb', 'uptime_s']) {
-    assert.match(extra.get(key) ?? '', /^\d+$/, key)
-  }
+  assert.deepEqual(Object.keys(started?.globalExtra ?? {}).toSorted(), ['arch', 'device'])
+  assert.equal(extra.size, 0)
 })
 
 test('a self-hosted backend gets crash reports and never starts usage analytics', async () => {

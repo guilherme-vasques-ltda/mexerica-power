@@ -35,6 +35,7 @@ export function makeAttachmentTurn(
     mentions,
     previews,
     handoff,
+    draftMessageId,
   }: {
     turnKind?: Message['turnKind']
     currentUser?: UserInfo | null
@@ -43,10 +44,11 @@ export function makeAttachmentTurn(
     previews?: Readonly<Record<string, string>>
     /** An instruction for the bot that the chat never draws. */
     handoff?: CloudSetupHandoffPart
+    draftMessageId?: string
   } = {},
 ) {
   const trimmed = text.trim()
-  const messageId = uid()
+  const messageId = draftMessageId ?? uid()
 
   markMessageSent(messageId)
   const createdAt = Date.now()
@@ -63,13 +65,13 @@ export function makeAttachmentTurn(
       ...(previews?.[p] ? { previewUrl: previews[p] } : {}),
     })),
   })
-  const buildUserMsg = (uploadPart: TransferUploadPart | null): Message => ({
+  const buildUserMsg = (uploadPart: TransferUploadPart | TransferUploadPart[] | null): Message => ({
     id: messageId,
     role: 'user',
     parts: [
       ...(trimmed ? [{ type: 'text' as const, text: trimmed }] : []),
       ...(handoff ? [handoff] : []),
-      ...(uploadPart ? [uploadPart] : []),
+      ...(Array.isArray(uploadPart) ? uploadPart : uploadPart ? [uploadPart] : []),
     ],
     createdAt,
     ...(metadata ? { metadata } : {}),

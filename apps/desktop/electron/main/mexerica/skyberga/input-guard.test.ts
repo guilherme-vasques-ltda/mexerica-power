@@ -1,0 +1,145 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import { PassThrough } from 'node:stream'
+import { test } from 'node:test'
+import type { GuardEvent, SessionSnapshot } from '../../../../../../packages/skyberga/src/v1.2.ts'
+
+import { InputGuard, dispatchWithInputGuard } from './input-guard.ts'
+
+const scope = { sessionId: 'live', generation: 1 }
+const snapshot: SessionSnapshot = {
+  ...scope,
+  revision: 1,
+  mode: 'act',
+  jevSource: 'cloud',
+  decision: { source: 'cloud', consent: false, availability: 'offline' },
+  state: 'idle',
+  activity: 'none',
+  pauseReason: null,
+  error: null,
+  approval: null,
+  selection: null,
+  overlay: null,
+}
+const child = { pid: 123, exitCode: null, signalCode: null }
+
+function fixture() {
+  const pipe = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+  })
+  const commands: Record<string, unknown>[] = []
+  const events: GuardEvent[] = []
+  const gestures: string[] = []
+
+  pipe.stdin.on('data', (v) => commands.push(JSON.parse(String(v))))
+  const guard = new InputGuard(pipe, {
+    onEvent: (event) => events.push(event),
+    onPointing: (gesture) => gestures.push(gesture),
+  })
+  const send = (payload: unknown) => pipe.stdout.write(JSON.stringify(payload) + '\n')
+  const health = (tapActive: boolean, secureInput: boolean, human = false) =>
+    send({ kind: 'health', tapActive, secureInput, human })
+  const ack = (ok: boolean) => send({ kind: 'ack', id: commands.at(-1)?.id, ok })
+  const event = (type: GuardEvent['type'], generation = 1) =>
+    send({ kind: 'event', event: { ...scope, generation, type, timestamp: 5, source: 'eventTap' } })
+
+  guard.update(snapshot)
+
+  return { pipe, guard, commands, events, gestures, send, event, health, ack }
+}
+
+test('guard blocks until the native tap is healthy and denies dispatch after Secure Input or tap loss', async () => {
+  const f = fixture()
+
+  try {
+    assert.equal(f.guard.blockingReason(), 'tapLost')
+    assert.equal(await f.guard.arm(scope, child), false)
+    f.health(true, false)
+    const pending = f.guard.arm(scope, child)
+
+    assert.equal(f.commands.at(-1)?.pid, 123)
+    f.ack(true)
+    assert.equal(await pending, true)
+    f.event('secureInput')
+    assert.equal(f.guard.blockingReason(), 'secureInput')
+    assert.equal(await f.guard.arm(scope, child), false)
+    f.health(true, false)
+    f.event('tapLost')
+    assert.equal(f.guard.blockingReason(), 'tapLost')
+    assert.equal(await f.guard.arm(scope, child), false)
+    assert.deepEqual(
+      f.events.map((event) => event.type),
+      ['secureInput', 'tapLost'],
+    )
+  } finally {
+    f.guard.close()
+  }
+})
+
+test('old events cannot revoke a new generation and gesture frames must match the current scope', () => {
+  const f = fixture()
+
+  try {
+    f.guard.update({ ...snapshot, generation: 2 })
+    f.health(true, false)
+    f.event('tapLost')
+    f.send({ kind: 'gesture', gesture: 'begin', ...scope })
+    assert.deepEqual(f.events, [])
+    assert.deepEqual(f.gestures, [])
+    f.send({ kind: 'gesture', gesture: 'begin', ...scope, generation: 2 })
+    f.send({ kind: 'gesture', gesture: 'end', ...scope, generation: 2 })
+    assert.deepEqual(f.gestures, ['begin', 'end'])
+  } finally {
+    f.guard.close()
+  }
+})
+
+test('transport drop fails closed and abort before native arm acknowledgement prevents OS dispatch', async () => {
+  const f = fixture()
+
+  f.health(true, false)
+  const cancel = new AbortController()
+  const pending = dispatchWithInputGuard(f.guard, scope, child, cancel.signal, async () => {
+    assert.fail('an aborted action reached the executor')
+  })
+
+  cancel.abort()
+  f.ack(true)
+  assert.equal(await pending, 'not_dispatched')
+  const stopped = f.guard.interrupt()
+
+  assert.equal(f.commands.at(-1)?.op, 'revoke')
+  f.pipe.emit('exit', 1)
+  assert.equal(await stopped, false)
+  assert.equal(f.events.at(-1)?.source, 'watchdog')
+  assert.equal(f.guard.blockingReason(), 'tapLost')
+})
+
+test('the native guard learns whether the person opened the session with every scope', () => {
+  const pipe = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+  })
+  const commands: Record<string, unknown>[] = []
+  let opened = false
+
+  pipe.stdin.on('data', (v) => commands.push(JSON.parse(String(v))))
+  const guard = new InputGuard(pipe, {
+    onEvent: () => undefined,
+    onPointing: () => undefined,
+    personStarted: () => opened,
+  })
+
+  guard.update(snapshot)
+  opened = true
+  guard.update({ ...snapshot, generation: 2 })
+  const scopes = commands.filter((command) => command.op === 'scope')
+
+  assert.deepEqual(
+    scopes.map((command) => command.personStarted),
+    [false, true],
+  )
+  guard.close()
+})

@@ -1,0 +1,308 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the caption lines add their wiring */
+import { isDeepStrictEqual } from 'node:util'
+import {
+  isLiveCommand,
+  isLiveErrorFor,
+  isLiveStartReplyFor,
+  resolveLiveConfig,
+} from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type {
+  LiveAudioFacts,
+  LiveCommandReply,
+  LiveConfig,
+  LiveError,
+  LivePauseReason,
+  LiveSnapshot,
+  SkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.4.ts'
+
+import {
+  liveMediaFacts,
+  makeLiveSnapshot,
+  pauseError,
+  sameScope,
+  startError,
+} from './live-snapshot.ts'
+import type { Scope } from './live-snapshot.ts'
+import { createCaptionHub } from './live-captions.ts'
+import { connectMedia } from './live-media.ts'
+import { createLiveMeter } from './live-meter.ts'
+import type { Media, LiveOptions } from './live-media.ts'
+import { LiveFault, refused } from './live-transport.ts'
+
+type Stream = Media & { grant: SkybergaGrant; abort: AbortController; tools: number }
+const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
+
+export function createLiveController(options: LiveOptions) {
+  const now = options.now ?? (() => performance.now())
+  const listeners = new Set<(value: LiveSnapshot) => void>()
+  const captions = createCaptionHub(
+    (grant) => !!stream && isDeepStrictEqual(stream.grant, grant) && sameScope(scope, grant),
+  )
+  let scope: Scope | null = null
+  let snapshot: LiveSnapshot | null = null
+  let config: LiveConfig | null = null
+  let stream: Stream | undefined
+  let revision = 0
+  let framesSent = 0
+  let lastBargeInMs = 0
+  let pause: LivePauseReason | null = null
+  let muted = false
+  let speaking = false
+  let connecting = false
+  const meter = createLiveMeter(now, options.capCents)
+
+  function publish() {
+    if (!scope) return null
+    snapshot = makeLiveSnapshot(
+      scope,
+      ++revision,
+      config,
+      { connecting, muted, speaking, pause },
+      { framesSent, lastBargeInMs, ...meter.metrics() },
+    )
+    for (const listener of listeners) listener(snapshot)
+
+    return snapshot
+  }
+
+  function close() {
+    const old = stream
+
+    meter.land()
+    stream = undefined
+    speaking = false
+    connecting = false
+    if (!old) return
+    clearInterval(old.timer)
+    old.audio?.close()
+    old.abort.abort()
+    old.clearVideo?.()
+    old.transport?.close()
+    if (old.tools) options.cancelTools(old.grant)
+  }
+
+  function suspend(reason: LivePauseReason) {
+    if (!config || pause === reason) return
+    if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return
+    pause = reason
+    close()
+    publish()
+  }
+
+  function sync(next: Scope | null) {
+    if (
+      sameScope(scope, next) ||
+      (scope && next && scope.sessionId === next.sessionId && next.generation < scope.generation)
+    )
+      return
+    if (stream) suspend('window_lost')
+    if (pause === 'mic_muted') pause = 'window_lost'
+    if (scope?.sessionId !== next?.sessionId) {
+      config = null
+      pause = null
+      muted = false
+      framesSent = 0
+      lastBargeInMs = 0
+      meter.reset()
+    }
+    scope = next
+    if (next) publish()
+    else snapshot = null
+  }
+
+  function check(active: Stream, selected: LiveConfig) {
+    if (active !== stream || active.abort.signal.aborted) return false
+    try {
+      const reason = isDeepStrictEqual(options.grant(), active.grant)
+        ? options.blocked(active.grant, selected)
+        : 'window_lost'
+
+      if (!reason) return true
+      suspend(reason)
+    } catch {
+      suspend('consent_revoked')
+    }
+
+    return false
+  }
+
+  async function interrupt() {
+    const active = stream
+
+    if (!active) return
+    if (!speaking) {
+      if (active.tools) suspend('user_interrupted')
+
+      return
+    }
+    const start = now()
+    const flushed = active.audio?.interrupt()
+
+    active.transport?.interrupt()
+    speaking = false
+    if (stream === active) publish()
+    await flushed
+    if (stream === active && active.tools) suspend('user_interrupted')
+    if (stream !== active || !sameScope(scope, active.grant) || !config) return
+    lastBargeInMs = Math.max(0, now() - start)
+    publish()
+  }
+
+  async function start(grant: SkybergaGrant, selected: LiveConfig): Promise<LiveCommandReply> {
+    if (stream) return fail('live_policy_denied')
+    if (options.consent && !options.consent(selected)) return fail('live_consent_revoked')
+    if (meter.reached()) return fail('live_cost_cap')
+    config = selected
+    pause = null
+    muted = false
+    connecting = true
+    framesSent = 0
+    lastBargeInMs = 0
+    const active: Stream = { grant, abort: new AbortController(), tools: 0 }
+    const signal = active.abort.signal
+
+    stream = active
+    const failure = () => fail(startError(sameScope(scope, grant), pause, selected))
+    const admitted = (): LiveAudioFacts | null =>
+      check(active, selected) ? liveMediaFacts(grant, selected) : null
+
+    publish()
+    try {
+      if (!check(active, selected)) return failure()
+      // Consent and protected-window changes also cancel a pending provider handshake.
+      active.timer = setInterval(() => check(active, selected), 100)
+      active.timer.unref()
+      const activate = await connectMedia(active, selected, signal, {
+        check: () => check(active, selected),
+        current: () => active === stream,
+        connect: options.connect,
+        openAudio: options.openAudio,
+        capture: (captureSignal) => options.capture(grant, captureSignal),
+        admitted,
+        snapshot: () => snapshot!,
+        now,
+        speaking: (value) => {
+          if (stream !== active || speaking === value) return
+          speaking = value
+          publish()
+        },
+        interrupt: () => {
+          if (stream === active) void interrupt()
+        },
+        pause: (reason) => {
+          if (stream === active) suspend(reason)
+        },
+        caption: (speaker, text) => stream === active && captions.publish(grant, speaker, text),
+        frameSent: () => {
+          if (stream !== active) return
+          framesSent++
+          publish()
+        },
+        tool: async (call) => {
+          if (!snapshot?.broadcast.active || !check(active, selected)) return refused('live_paused')
+          if (active.tools) return refused('busy')
+          active.tools++
+          try {
+            const outcome = await options.tool(snapshot, grant, call, signal)
+
+            return outcome.ok && !check(active, selected) ? refused('live_paused') : outcome
+          } finally {
+            active.tools--
+          }
+        },
+      })
+
+      if (!activate || !check(active, selected)) return failure()
+      clearInterval(active.timer)
+      connecting = false
+      const value = publish()!
+
+      if (stream !== active) return failure()
+      // Closing the stream lands the meter, so a tick always belongs to this stream.
+      meter.air(selected, (reached) => (reached ? suspend('cost_cap') : publish()))
+      activate()
+
+      return stream === active ? { ok: true, snapshot: value } : failure()
+    } catch (error) {
+      if (stream !== active) return failure()
+      suspend('provider_disconnected')
+
+      return fail(
+        error instanceof LiveFault && isLiveErrorFor(selected, error.code)
+          ? error.code
+          : 'live_comm_error',
+      )
+    }
+  }
+
+  return {
+    sync,
+    recheck: () => stream && config && check(stream, config),
+    suspend,
+    interrupt,
+    snapshot: () => snapshot,
+    subscribe(listener: (snapshot: LiveSnapshot) => void) {
+      listeners.add(listener)
+
+      return () => listeners.delete(listener)
+    },
+    caption: { step: captions.step, subscribe: captions.subscribe },
+    mintFor(grant: SkybergaGrant, selected: LiveConfig) {
+      return (
+        !!stream &&
+        connecting &&
+        isDeepStrictEqual(stream.grant, grant) &&
+        isDeepStrictEqual(config, resolveLiveConfig(selected)) &&
+        check(stream, selected)
+      )
+    },
+    async command(command: unknown): Promise<LiveCommandReply> {
+      if (!isLiveCommand(command)) return fail('live_policy_denied')
+      if (!sameScope(command, scope)) return fail('live_stale_generation')
+      const grant = options.grant()
+
+      if (command.type === 'startLive') {
+        if (!grant || !sameScope(command, grant)) return fail('live_stale_generation')
+        const result = await start(grant, resolveLiveConfig(command.config)!)
+
+        return isLiveStartReplyFor(command, result) ? result : fail('live_comm_error')
+      }
+      if (command.type === 'stopLive') {
+        config = null
+        pause = null
+        close()
+      } else if (command.type === 'bargeIn') await interrupt()
+      else if (
+        command.type === 'unmuteMic' &&
+        pause === 'mic_muted' &&
+        config &&
+        grant &&
+        sameScope(command, grant)
+      )
+        return start(grant, config)
+      else {
+        if (!stream?.audio || !config || !check(stream, config)) return fail(pauseError(pause))
+        muted = command.type === 'muteMic'
+        if (muted && !config.videoEnabled) suspend('mic_muted')
+        else {
+          stream.audio.mute(muted)
+          if (muted) stream.transport?.mute()
+        }
+      }
+
+      return sameScope(command, scope)
+        ? { ok: true, snapshot: publish()! }
+        : fail('live_stale_generation')
+    },
+    dispose() {
+      close()
+      scope = null
+      snapshot = null
+      config = null
+      listeners.clear()
+      captions.clear()
+    },
+  }
+}

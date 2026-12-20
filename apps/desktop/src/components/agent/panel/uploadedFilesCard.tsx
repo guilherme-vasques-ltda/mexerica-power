@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { CircleAlert, File, Folder, Loader2 } from 'lucide-react'
 
 import { t } from '../../../i18n'
+import { Button } from '../../ui/button'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
 
+import { attachmentDraftActions } from './attachmentDraft'
 import { filesBesidePreviews, previewKind } from './transferDownloads'
 import { TransferPreviews } from './transferPreviews'
 import { UploadingPreviews } from './UploadingPreviews'
@@ -26,6 +29,7 @@ export function UploadedFilesCard({
   /** Right-aligned, as the viewer's own files are. */
   alignEnd?: boolean
 }) {
+  if (part.draftId) return <PendingAttachments part={part} />
   const previewTeam =
     part.status !== 'uploading' &&
     part.status !== 'error' &&
@@ -58,6 +62,67 @@ export function UploadedFilesCard({
         }}
       </TransferPreviews>
     </div>
+  )
+}
+
+function PendingAttachments({ part }: { part: TransferUploadPart }) {
+  const actions = part.draftId ? attachmentDraftActions(part.draftId) : undefined
+
+  return (
+    <ul className="flex max-w-[480px] flex-col gap-1.5 self-end">
+      {part.files.map((file, i) => {
+        const index = file.draftIndex ?? i
+        const pending = file.status === 'uploading' || file.status === 'pending'
+        const failed = file.status === 'failed' || file.status === 'cancelled'
+        const status =
+          file.status === 'done'
+            ? t('Ready')
+            : file.status === 'confirming'
+              ? t('Checking')
+              : file.status === 'cancelled'
+                ? t('Cancelled')
+                : file.status === 'failed'
+                  ? t('Upload failed')
+                  : pending
+                    ? t('Uploading…')
+                    : t('Waiting')
+
+        return (
+          <li
+            key={index}
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-line-control px-3 py-2 text-xs"
+          >
+            <span className="break-all">{file.fileName}</span>
+            <span role="status" className="text-tertiary">
+              {status}
+            </span>
+            {pending && (
+              <progress
+                aria-label={file.fileName}
+                className="h-2 w-16"
+                max={100}
+                value={file.progress}
+              />
+            )}
+            {pending && actions && (
+              <Button size="xs" variant="ghost" onClick={() => actions.cancel(index)}>
+                {t('Cancel')}
+              </Button>
+            )}
+            {failed && actions && (
+              <>
+                <Button size="xs" variant="ghost" onClick={() => actions.retry(index)}>
+                  {t('Retry')}
+                </Button>
+                <Button size="xs" variant="ghost" onClick={() => actions.remove(index)}>
+                  {t('Remove')}
+                </Button>
+              </>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

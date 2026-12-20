@@ -6,6 +6,8 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { approvalEnabled } from '@/mexerica/vault-approval/approval'
+import { refuseRetiredWrites, restartEnabled } from '@/mexerica/vault-restart/generation'
+import { vaultPasswordEnabled, vaultPasswordRoutes } from '@/mexerica/vault-password/routes'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { MAX_DEVICES } from '@/lib/vault'
@@ -26,6 +28,8 @@ export type VaultEntryDeps = {
   remove: typeof deleteVaultEntry
   putFile: typeof putVaultFile
   getFile: typeof getVaultFile
+  /** Refuses a write from a session tied to a device a restart retired (MEP-539). */
+  refuseRetired: MiddlewareHandler<{ Variables: AuthVariables }>
 }
 
 const liveDeps: VaultEntryDeps = {
@@ -36,6 +40,7 @@ const liveDeps: VaultEntryDeps = {
   remove: deleteVaultEntry,
   putFile: putVaultFile,
   getFile: getVaultFile,
+  refuseRetired: refuseRetiredWrites,
 }
 
 /** What this server supports, present only when on: an old app reads none of it. */
@@ -92,7 +97,10 @@ function idParam(c: Context): string {
 
 /** The signed-in routes, mounted under /mexerica-vault. */
 export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
-  const { settings, list, get, put, remove, putFile, getFile } = { ...liveDeps, ...deps }
+  const { settings, list, get, put, remove, putFile, getFile, refuseRetired } = {
+    ...liveDeps,
+    ...deps,
+  }
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.use('*', requireAuth)
@@ -101,8 +109,13 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
       ...vaultEntryCapabilities(settings()),
       // Mexerica: approving and removing a Vault device take another enrolled device (MEP-539).
       ...(approvalEnabled() ? { vaultApproval: 2 } : {}),
+      // Starting the Vault again after losing every device in it (MEP-539).
+      ...(restartEnabled() ? { vaultRestart: 1 } : {}),
+      // A new device joins with the Vault password, without another device (MEP-1017).
+      ...(vaultPasswordEnabled() ? { vaultPassword: 1 } : {}),
     }),
   )
+  app.route('/password', vaultPasswordRoutes(refuseRetired))
   const ready: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, next) => {
     if (!settings().enabled)
       throw new AppError(
@@ -111,7 +124,7 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
         'This server does not support this',
       )
     personOnly(c)
-    await next()
+    await refuseRetired(c, next)
   }
 
   app.use('/entries', ready)

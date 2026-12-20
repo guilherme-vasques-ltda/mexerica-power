@@ -44,7 +44,7 @@ export function previewPinOrder<T extends { key: string }>(
   before: string | null | undefined,
 ): T[] {
   if (!dragged) return pins
-  if (before === undefined && pins.some((pin) => pin.key === dragged.key)) return pins
+  if (before === undefined && pins.length > 0) return pins
   const rest = pins.filter((pin) => pin.key !== dragged.key)
   const index = before ? rest.findIndex((pin) => pin.key === before) : -1
 

@@ -75,6 +75,10 @@ const post = z
       .describe(
         'The index of the one message you answer: your post quotes it, as in its thread, unless it is the newest message.',
       ),
+    inThread: z
+      .boolean()
+      .optional()
+      .describe('In Slack, answer inside a thread under the message identified by replyTo.'),
     refs: z
       .array(entityRef)
       .max(10)
@@ -149,7 +153,8 @@ async function createChannel(ctx: PreviewToolContext, input: z.infer<typeof crea
   }
 }
 
-export function channelToolModule(): PreviewToolModule {
+/** `inChat`: the conversation is in a chat, so its replies go out with channel_post. */
+export function channelToolModule(inChat = false): PreviewToolModule {
   return {
     definitions: [
       {
@@ -186,8 +191,12 @@ export function channelToolModule(): PreviewToolModule {
           'of a next step ("Want me to also run the tests?"), goes in a request_user_decision ' +
           'card, with at most one short post pointing to it, never a post that ends on the ' +
           'question: pass it here as `decision` to post and open the card in one call. Ask ' +
-          'other members in a post.',
+          'other members in a post. In Slack, pass inThread with replyTo to answer in a thread ' +
+          'instead of posting in the channel.',
         inputSchema: toolInputJsonSchema(post),
+        // Claude Code defers MCP tools behind ToolSearch; a Bot woken in a chat replies
+        // with this one, so only a chat loads it up front and elsewhere it stays deferred.
+        ...(inChat ? { _meta: { 'anthropic/alwaysLoad': true } } : {}),
       },
       {
         name: 'channel_create',
@@ -239,7 +248,7 @@ export function channelToolModule(): PreviewToolModule {
             // The files are the ones this session pushed, whoever it speaks as.
             const parts = await agentFileParts(self, files)
             // Before the post, so it carries the card; the post goes out even if the card fails.
-            const asked = decision && (await askOwner(ctx, decision))
+            const asked = decision && (await askOwner(ctx, decision, channel.external ? [] : parts))
             const requestId = (asked as { requestId?: unknown } | undefined)?.requestId
             const cards =
               typeof requestId === 'string' ? [{ kind: 'decision' as const, id: requestId }] : []
@@ -256,6 +265,8 @@ export function channelToolModule(): PreviewToolModule {
               replyTo,
               undefined,
               self.sessionId,
+              false,
+              parsed.data.inThread === true,
             ).catch(async (err: unknown) => {
               // A card whose post never went out points at nothing.
               if (typeof requestId === 'string')

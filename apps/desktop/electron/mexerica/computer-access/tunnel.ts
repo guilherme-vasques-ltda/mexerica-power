@@ -1,11 +1,17 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Standing-access wiring for a computer's tunnel (MEP-393): the switches in
 // the status, the instances method that changes them, and the Mac-side gates
 // on the tool streams. Shared by the Desktop and the CLI host.
 import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 
 import {
+  announceStopMarks,
   computerAccessAllows,
+  computerStopMarks,
+  computerUsePaused,
+  onComputerAccessRevoked,
   readComputerAccess,
+  readComputerPreferences,
   withComputerAccessRequest,
 } from '../../main/local-runtime/computer-access.ts'
 import { localToolStreams } from '../../main/local-runtime/cua-stream.ts'
@@ -28,7 +34,13 @@ export function withComputerAccessTunnel(
   changed: () => void,
 ): ComputerAccessTunnel {
   return {
-    status: () => ({ ...tunnel.status(), computerAccess: readComputerAccess(dataDir) }),
+    status: () => ({
+      ...tunnel.status(),
+      computerAccess: readComputerAccess(dataDir),
+      stopMarks: computerStopMarks(dataDir),
+      computerPaused: computerUsePaused(dataDir),
+      computerPreferences: readComputerPreferences(dataDir),
+    }),
     instances: withComputerAccessRequest(tunnel.instances, dataDir, changed),
   }
 }
@@ -44,14 +56,27 @@ export function gatedToolStreams(
   const gate = (kind: 'screen' | 'apps' | 'terminal', chat = false) =>
     computerAccessAllows(readComputerAccess(dataDir), kind, humanHolds(), chat)
 
-  const streams = localToolStreams(bundleRoot, ask, platform, gate, (chat) =>
-    gate('terminal', chat),
+  const streams = localToolStreams(
+    bundleRoot,
+    ask,
+    platform,
+    gate,
+    (chat) => gate('terminal', chat),
+    undefined,
+    (listener) => onComputerAccessRevoked(dataDir, listener),
+    (kind) => computerStopMarks(dataDir)[kind],
+    () => computerUsePaused(dataDir),
   )
 
   return {
     connectExec: streams.connectExec as () => SocketLike,
     ...(streams.connectCua ? { connectCua: streams.connectCua } : {}),
-    connectTerminal: () => createDockTerminalStream((chat) => gate('terminal', chat)),
+    connectTerminal: () =>
+      createDockTerminalStream(
+        (chat) => gate('terminal', chat),
+        () => computerStopMarks(dataDir).terminal,
+        () => computerUsePaused(dataDir),
+      ),
   }
 }
 
@@ -68,6 +93,8 @@ export function computerAccessTunnelDeps(args: {
   platform: Parameters<typeof localToolStreams>[2]
   humanHolds: () => boolean
 }): ComputerAccessTunnel & ReturnType<typeof gatedToolStreams> {
+  announceStopMarks(args.dataDir, args.changed)
+
   return {
     ...withComputerAccessTunnel(args.tunnel, args.dataDir, args.changed),
     ...gatedToolStreams(args.bundleRoot, args.ask, args.platform, args.dataDir, args.humanHolds),

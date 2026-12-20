@@ -5,7 +5,7 @@ description: How to run your own Mexerica — the minimal service set (MongoDB r
 tags: [operations, self-hosting, docker-compose, helm, railway, deployment]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-16T19:42:30.984Z
 sources:
   - id: openwiki-source-dd585fac04b577a955b69bc3
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/RuntimeEngine.kt
@@ -15,30 +15,88 @@ sources:
     resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
     resource: repo://apps/backend/src/config.ts
+  - id: openwiki-source-3f550ed4465f88d61893bfce
+    resource: repo://apps/backend/src/config/bot-bridge.test.ts
+  - id: openwiki-source-23537932f90430f90e5069aa
+    resource: repo://apps/backend/src/config/bot-bridge.ts
+  - id: openwiki-source-dfc3f3d00be60b2fcf4da454
+    resource: repo://apps/backend/src/config/meetings.test.ts
+  - id: openwiki-source-1bbc2aedfd7b3c68e0ae8cd8
+    resource: repo://apps/backend/src/config/meetings.ts
+  - id: openwiki-source-251f5d5bf38fbe86d343721a
+    resource: repo://apps/backend/src/config/mexerica-ai-gateway.test.ts
+  - id: openwiki-source-9471657797dc5a48adaa85bb
+    resource: repo://apps/backend/src/config/mexerica-ai-gateway.ts
   - id: openwiki-source-2dc6ca9ddc5e9d11c6bc7afc
     resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
+  - id: openwiki-source-57b490f9f2d10d0695359964
+    resource: repo://apps/backend/src/config/mexerica-computer-use.ts
+  - id: openwiki-source-5be6ada05c747a4b1dcd0f3e
+    resource: repo://apps/backend/src/config/mexerica-gmail-review.ts
   - id: openwiki-source-285debd9e1273ddf4e5c523f
     resource: repo://apps/backend/src/config/mexerica-memory.ts
+  - id: openwiki-source-0bfe0d42df0c2f65d778f043
+    resource: repo://apps/backend/src/config/mexerica-skyberga.ts
   - id: openwiki-source-e6f563f6dad85595ca2a8209
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-ad3c8569febff608c6143140
+    resource: repo://apps/backend/src/lib/agent/trigger-service/read.ts
+  - id: openwiki-source-c5b8396f84cef8ff839d2ad0
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts
+  - id: openwiki-source-ddcc452f58ca32e914c00ec0
+    resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
+  - id: openwiki-source-c3df7a11f4c330313568b718
+    resource: repo://apps/backend/src/lib/meetings/credits.test.ts
+  - id: openwiki-source-777deb6c028f7784ddddad09
+    resource: repo://apps/backend/src/lib/meetings/meetings-join.test.ts
+  - id: openwiki-source-5cc06334eb06d1f46550a80b
+    resource: repo://apps/backend/src/lib/meetings/recall.test.ts
+  - id: openwiki-source-9404a09545525b671ebb879b
+    resource: repo://apps/backend/src/lib/meetings/recall.ts
+  - id: openwiki-source-ba75cd839b15343ba78b2266
+    resource: repo://apps/backend/src/lib/meetings/voice-output.test.ts
+  - id: openwiki-source-6719860b1600b915f87fb128
+    resource: repo://apps/backend/src/mexerica/agent-prompt/index.test.ts
   - id: openwiki-source-446f635f2fd4957faed4cf70
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
+  - id: openwiki-source-4da57cc5993592a854cd9fc3
+    resource: repo://apps/backend/src/mexerica/composio-catalog-index.ts
+  - id: openwiki-source-1080b0df113cf93bbfe9c550
+    resource: repo://apps/backend/src/mexerica/composio-catalog.test.ts
+  - id: openwiki-source-f4db49f4007a530e96493c45
+    resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
+  - id: openwiki-source-8efa56156771aebfa1028e31
+    resource: repo://apps/backend/src/mexerica/lean-tools.test.ts
+  - id: openwiki-source-2593994bf77610b0cc9ca478
+    resource: repo://apps/backend/src/mexerica/lean-tools.ts
+  - id: openwiki-source-908eef8df792c1b29db82b37
+    resource: repo://apps/backend/src/mexerica/outside-content.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-ba4f6469bddeb1486b57063e
     resource: repo://apps/backend/src/mexerica/projects/area-routes.ts
+  - id: openwiki-source-c890698005169e0b1ac33da9
+    resource: repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
+  - id: openwiki-source-4020b418e55c329bbc305685
+    resource: repo://apps/backend/src/routes/tool-credits.ts
+  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
+  - id: openwiki-source-b68942ff05af14b5b086f753
+    resource: repo://apps/desktop/src/mexerica/billing/ToolCreditsCard.test.tsx
+  - id: openwiki-source-a3e3d80476b037311aa4634f
+    resource: repo://apps/desktop/src/mexerica/meetings/RecallByokCard.test.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
@@ -51,6 +109,8 @@ sources:
     resource: repo://deploy/helm/README.md
   - id: openwiki-source-502f218d23390c966904f648
     resource: repo://deploy/mexerica/README.md
+  - id: openwiki-source-555b712697d7337c79673626
+    resource: repo://deploy/mexerica/backup/README.md
   - id: openwiki-source-b91cc9a9e395ed2f7bee2b8d
     resource: repo://deploy/mexerica/backup/backup.sh
   - id: openwiki-source-36804fffab892e468fd6ab51
@@ -67,8 +127,14 @@ sources:
     resource: repo://deploy/railway/README.md
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
+  - id: openwiki-source-e073780f6d66e3d719abfb70
+    resource: repo://scripts/mexerica/backend-image-smoke.sh
+  - id: openwiki-source-3d8df34d26d91e1495ed0d20
+    resource: repo://scripts/mexerica/pr-checks.test.sh
   - id: openwiki-source-95cfeea9cbda7d8e0c657428
     resource: repo://scripts/mexerica/receita-flags.sh
+  - id: openwiki-source-6c28bebb92691ea8c8a3a2b7
+    resource: repo://scripts/release-workflows.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -133,6 +199,13 @@ stay private and stable across redeploys. Smoke tests are in `smoke.py` and
 
 ## First user and team
 
+Build the backend image from the repository root with `apps/backend/Dockerfile`.
+The final image needs `packages/skyberga/src` even when Skyberga is disabled:
+the server loads the shared contract before deciding which routes to register.
+Run `bash scripts/mexerica/backend-image-smoke.sh LOCAL_IMAGE` against a local
+build to check startup imports and status route registration with the feature
+off and on. This offline check does not exercise a live deployment.
+
 The backend image ships the `mexerica-admin` operator tool
 (`apps/backend/bin/mexerica-admin` → `scripts/nuphos-admin.ts`):
 
@@ -181,21 +254,123 @@ For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
 
+### Follow-up notices
+
+`MEXERICA_FOLLOW_UP_END_NOTE` defaults to `true` in the backend and Compose
+overlay. Turning it off suppresses the conversation note, not the end date.
+
+### Outside content notes
+
+`MEXERICA_OUTSIDE_CONTENT_NOTES` defaults to `true` in the backend and
+Compose overlay. Set it to `false` to omit the notes on external MCP
+results and meeting transcript reads without changing the underlying data.
+
+### Bot base prompt
+
+`MEXERICA_AGENT_CORE_PROMPT` defaults to `true` in the backend and Compose
+overlay. Set it to `false` to use the original localized base template
+without changing individual Bot settings.
+
+### Connector catalog index
+
+The server offers the full Mexerica Plugins catalog by default. It reuses
+the list for six hours, then serves the cached list while refreshing it.
+After a week it requires a fresh read and returns HTTP 503 if that fails.
+Disabling the index keeps [paged search](../backend/integrations-and-credentials.md#connector-search-on-desktop)
+available.
+
+### External Bot bridge
+
+The [Grok Bot bridge](../backend/bots.md#connecting-an-external-grok-bot)
+is off by default. The server requires both `MEXERICA_GROK_BRIDGE_ENABLED`
+and an exact team and account match in `MEXERICA_GROK_BRIDGE_ALLOWLIST`.
+An allowlist alone does not enable the integration.
+
 ### Embedded engine availability
 
 `MEXERICA_ENGINE_ENABLED` defaults to false. Enabling it advertises
 `mexericaEngine: 1` and supported platforms. Desktop has a separate build
-switch: setting a runtime environment variable cannot change an installed
+switch, enabled by default: setting a runtime environment variable cannot change an installed
 build. Mobile catalog support and the CLI build feature are also off by
 default. Return trial Bots to their prior connection before disabling the
 server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
+### Meeting settings
+
+The Compose overlay forwards the meeting configuration to the backend,
+including region, team access, duration and concurrency limits, transcription
+and speech output. The recipe check requires blank examples for these
+options but makes one exception: the overlay and example default
+`MEETING_NEW_JOINS_PAUSED` to `true`. Set it to `false` to allow new joins
+subject to the usual account and workspace checks. Without the overlay,
+the backend treats an unset or blank value, `false` or `0` as unpaused.
+Other nonempty values pause new joins, including typos.
+
+Without `MEXERICA_BILLING_URL`, self-hosted deployments make no tool-credit
+requests and Desktop hides the balance card. When configured, **Settings →
+Billing** shows the workspace balance and usage by tool. Only a signed-in
+team administrator can start checkout. The card also links to the option
+to connect a team-owned meeting account.
+
+Optional spoken replies use Google text-to-speech and the meeting provider's
+audio output. The server supports a dedicated speech configuration. Output
+voices cover all ten app languages; this is independent of the transcription
+language. For Traditional Mandarin, request `zh-TW` explicitly for transcription.
+
+Meeting transcription defaults to multilingual recognition on one mixed
+audio stream, with speaker identification. A call can specify its language.
+Separate speaker streams are optional. See [spoken mentions](../backend/acp-runtime-bridge.md#meeting-participation).
+
+An empty `RECALL_ALLOWED_TEAMS` list excludes all teams from the shared
+server account. A team can instead connect its own Recall.ai account in
+Desktop **Settings → General**. Administrators can select a supported region,
+test the connection or remove it. Other members see a read-only notice.
+A rejected team connection is flagged, not silently replaced with the
+server account. The defaults allow one concurrent Bot and 20
+joins per team per day, with five-minute limits for the waiting room and
+for nobody joining, and a two-hour call limit. Reaching the duration limit
+triggers departure. These settings do not replace [individual approval](../backend/acp-runtime-bridge.md#meeting-participation).
+
+### Own account plugins setting
+
+`MEXERICA_COMPOSIO_CUSTOM_TOOLKITS` defaults to true in the backend example and
+Compose overlay. Set it to false to stop listing plugins connected to an
+account in the Mexerica Plugins catalog.
+
+### Lean tool list for Codex and OpenCode
+
+`MEXERICA_LEAN_TOOLS_CODEX` defaults to true in the backend and Compose overlay.
+When enabled, Codex and OpenCode receive the tools most turns use in full. The
+rest are reached through the same dispatcher Antigravity uses, so every tool
+can still be found and run. Set it to false to send the full tool list again.
+
 ### Feature settings
 
-`MEXERICA_VAULT_APPROVAL_V2` defaults to false in both the backend and the
-deployment recipe. When enabled, `/mexerica-vault/capabilities` advertises
-`vaultApproval: 2` independently of typed entries. See
+`MEXERICA_SKYBERGA_ENABLED` defaults to true. Set it to false to disable
+[Skyberga on macOS](../desktop/local-runtime.md#skyberga-on-macos).
+Availability is separate from the saved account preference, starting a
+session and consenting to actions or Live media.
+
+`MEXERICA_GMAIL_REVIEW` defaults to false. The deployment overlay passes
+the setting to the backend. Enabling it allows the
+[Gmail review flow](../backend/integrations-and-credentials.md#gmail-review-before-sending)
+without changing a pending proposal into an automatic send.
+
+`MEXERICA_AI_GATEWAY_L2_PRUNE` defaults to false. The deployment overlay
+passes it to the backend. It affects only eligible outgoing requests, not
+stored conversations. See [gateway context budget](../backend/conversations-and-turns.md#gateway-context-budget).
+
+`MEXERICA_CUA_ALLOWED_APPS` is optional. An empty list leaves app filtering
+off. When configured, [Computer Use](../desktop/local-runtime.md#computer-use-permissions)
+rejects whole-screen capture, JavaScript and unlisted apps. Computers that
+do not advertise list enforcement cannot receive these requests.
+
+`MEXERICA_VAULT_RESTART` and `MEXERICA_VAULT_APPROVAL_V2` default to false.
+The first enables [starting over](../backend/data-model-and-persistence.md#starting-the-vault-again)
+and advertises `vaultRestart: 1`. Both must be enabled for
+`/mexerica-vault/capabilities` to advertise `vaultApproval: 2`.
+These switches are independent of typed entries. See
 [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 `MEXERICA_PROJECTS_AREA` defaults to false. When disabled, the server omits
@@ -242,6 +417,12 @@ It skips unfinished `.partial` files. Allow space for a full copy on each run:
 the files are already encrypted and compress poorly. This volume copy does
 not cover a separately configured object bucket. The disposable restore test
 checks file contents, ownership and permissions for both Bot and Vault files.
+
+Restore preview checks each volume archive in an isolated container without
+mounting the destination or stopping the stack. The required image must
+already be available locally. Before clearing any volume, restore checks the
+archive checksums again. An empty file inventory is valid: empty directories,
+ownership and permissions are restored too.
 
 Follow [the deployment recipe](../../deploy/mexerica/README.md) for the
 Mexerica overlay. Compare `env.exemplo` with `docker-compose.override.yml`:

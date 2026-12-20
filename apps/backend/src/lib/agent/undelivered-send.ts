@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A person's send that will not run is never just gone: it stays in its
 // conversation, followed by why, for everyone who reads it.
 import { randomUUID } from 'node:crypto'
 
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { logError, logEvent } from '@/lib/observability'
+import { keepUndeliveredComputerWait } from '@/mexerica/computer-wait/notice'
+import { isLateApprovalNotice, markLateApprovalDelivery } from '@/mexerica/decision-cards/store'
 
 import { channelIdOf } from './channel-wake'
 import { noteReplyFailed } from './reply-failed'
@@ -77,20 +80,24 @@ export async function reopenUndeliveredAnswer(
  * clears `lastOutcome` when it takes a prompt and sets it when the prompt ends,
  * so a runtime back on the air that is not running the turn and has no outcome
  * restarted under it (an OOMKill, an update): the turn is gone.
+ *
+ * MEP-781: what that says of the turn. `kept` only when the runtime proves it: back on the air
+ * and running it or holding its outcome. `unknown` when nothing does: no reattach under way, one
+ * superseded or shutting down, or a state that tells neither.
  */
-export async function runtimeRestarted(data: {
+export async function lostTurnFate(data: {
   teamId?: string
   targetSessionId: string
-}): Promise<boolean> {
+}): Promise<'restarted' | 'kept' | 'unknown'> {
   const session = sessionsByConversation.get(`${data.teamId}:${data.targetSessionId}`)
 
-  if (!session?.reattached) return false
+  if (!session?.reattached) return 'unknown'
   // A reattach that gave up lost the turn as surely as a restart (#5543).
   const back = await session.reattached.catch(() => 'gave up' as const)
 
-  if (back === 'gave up') return true
+  if (back === 'gave up') return 'restarted'
   // False means superseded or shutting down; only a session back on the air says anything.
-  if (!back) return false
+  if (!back) return 'unknown'
   const { state, lastOutcome } = await session.client.getSessionExecutionState(
     session.openabSessionId,
   )
@@ -100,8 +107,18 @@ export async function runtimeRestarted(data: {
     state,
     outcome: Boolean(lastOutcome),
   })
+  if (lastOutcome) return 'kept'
+  if (state === 'idle' || state === 'dormant' || state === 'interrupted') return 'restarted'
 
-  return (state === 'idle' || state === 'dormant' || state === 'interrupted') && !lastOutcome
+  return state === 'active' ? 'kept' : 'unknown'
+}
+
+/** Whether a restart lost the turn; anything short of that proof reads as no. */
+export async function runtimeRestarted(data: {
+  teamId?: string
+  targetSessionId: string
+}): Promise<boolean> {
+  return (await lostTurnFate(data)) === 'restarted'
 }
 
 /** A person's turn in the app that its runtime's restart cut off: the conversation says so. */
@@ -155,6 +172,16 @@ export async function keepUndelivered(
   /** The failure, which decides whether a signed-out Bot's owner is told; none uses reason. */
   error?: unknown,
 ): Promise<void> {
+  if (
+    reason !== LOST_TURN &&
+    isLateApprovalNotice(message) &&
+    (await markLateApprovalDelivery(
+      { sessionId: data.targetSessionId, teamId: data.teamId, userId: data.userId },
+      message.id,
+      'failed',
+    ))
+  )
+    return
   const channelId = channelIdOf(message)
 
   if (channelId) {
@@ -166,7 +193,10 @@ export async function keepUndelivered(
     })
     await noteReplyFailed(channelId, data.targetSessionId, error ?? new Error(reason))
   }
-  if (message.chat) await keepUndeliveredSend(data, message, `This message ${reason}`)
+  // A send held for its computer is said without its text, which its sender gets back as a draft.
+  if (message.chat && message.computerWait)
+    await keepUndeliveredComputerWait({ ...message, computerWait: message.computerWait }, reason)
+  else if (message.chat) await keepUndeliveredSend(data, message, `This message ${reason}`)
   // An answer whose turn a restart cut off was read: it stays answered (#5109), see requeuedAfter.
   if (message.answers && reason !== LOST_TURN)
     await reopenUndeliveredAnswer(data, message.answers, reason)

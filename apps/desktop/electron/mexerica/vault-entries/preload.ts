@@ -16,4 +16,10 @@ export const vaultEntriesPreloadApi: VaultEntriesWindowApi = {
   vaultEntriesRotate: () => ipcRenderer.invoke('vaultEntries:rotate'),
   vaultEntryPickFile: () => ipcRenderer.invoke('vaultEntries:pickFile'),
   vaultEntrySaveFileCopy: (id) => ipcRenderer.invoke('vaultEntries:saveFileCopy', id),
+  // A login's one-time code (MEP-804): its state, setup window, confirmation and removal only.
+  // Saving the link is not here: only the setup window's own preload sends it.
+  vaultTotpState: (id) => ipcRenderer.invoke('vaultTotp:state', id),
+  vaultTotpSetup: (id, revision) => ipcRenderer.invoke('vaultTotp:setup', id, revision),
+  vaultTotpConfirm: (id, revision) => ipcRenderer.invoke('vaultTotp:confirm', id, revision),
+  vaultTotpRemove: (id) => ipcRenderer.invoke('vaultTotp:remove', id),
 }

@@ -110,9 +110,13 @@ export type NavigationSnapshot = {
   // Optional: older persisted snapshots omit it and restore to the list view.
   awsDetail?: AwsResourceDetailRef | null
   // Open architecture diagram drill-down — encoded into the URL so it round-trips.
-  architectureDetail?: { diagramId: string; diagramName: string } | null
+  architectureDetail?: {
+    diagramId: string
+    diagramName: string
+    focus?: { view: string; step: string }
+  } | null
   // Open design drill-down — encoded into the URL so it round-trips.
-  designDetail?: { designId: string; designName: string } | null
+  designDetail?: { designId: string; designName: string; approval?: string } | null
   // Selected dashboard — encoded into the URL so it round-trips.
   nuphosDashboard?: NuphosDashboardRef | null
   // Linear page drill-down — encoded into the URL so it round-trips.

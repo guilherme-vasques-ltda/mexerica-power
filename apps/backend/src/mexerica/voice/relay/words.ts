@@ -30,6 +30,9 @@ export const SAID = {
   typeIt: fixedText(
     'The request did not go to the Bot again. Do not ask the person to repeat it: tell them to type it in the app.',
   ),
+  closed: fixedText(
+    'The request did not go to the Bot: this Bot takes no requests by voice. Do not ask the person to repeat it: tell them to type it in the app.',
+  ),
   allowed: fixedText('The card was allowed once.'),
   denied: fixedText('The card was refused.'),
   stays: fixedText('The call goes on: the server did not take that as a goodbye from the person.'),
@@ -50,6 +53,7 @@ export function botStatus(working: boolean, card: string | number) {
 /** What the voice model is told of a request just sent: with the Bot, queued behind a turn, or not sent. */
 export function sentNote(sent: Sent | null) {
   if (!sent) return SAID.notSent
+  if (sent.closed) return SAID.closed
   if (sent.queued) return SAID.queued
 
   return sent.done ? SAID.sent : SAID.appLater

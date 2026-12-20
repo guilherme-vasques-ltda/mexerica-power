@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -8,44 +9,47 @@ import AppKit
 /// Palette that follows the system appearance. Every color here has a light
 /// and a dark value; views never force a color scheme.
 enum Theme {
-    // Nuphos Design System v0.6, November 2026.
-    static let canvas = adaptive(light: 0xF5F4F2, dark: 0x141312)
-    static let surface = adaptive(light: 0xFCFBF9, dark: 0x1A1917)
-    static let sunken = adaptive(light: 0xEEECE8, dark: 0x272624)
+    // Mirrors DESIGN.md: neutral light (#F4F5F6) and Ardósia dark (#0F1113) across all platforms.
+    static let canvas = adaptive(light: 0xF4F5F6, dark: 0x0F1113)
+    static let surface = adaptive(light: 0xFFFFFF, dark: 0x171A1D)
+    static let sunken = adaptive(light: 0xEEEFF1, dark: 0x282C31)
     /// Cards that ask for an action, as the composer: lifted by a ring, not a tint.
-    static let raised = adaptive(light: 0xFFFFFE, dark: 0x242321)
-    static let heading = adaptive(light: 0x1C1A17, dark: 0xF2F0EC)
-    static let body = adaptive(light: 0x5C5852, dark: 0xB8B4AD)
-    static let muted = adaptive(light: 0x69645D, dark: 0xA09C95)
-    static let link = adaptive(light: 0x2F4F7F, dark: 0x7C9CCB)
-    static let success = adaptive(light: 0x2B7346, dark: 0x5FB57E)
+    static let raised = adaptive(light: 0xFFFFFF, dark: 0x23272B)
+    static let heading = adaptive(light: 0x242424, dark: 0xF3F4F6)
+    static let body = adaptive(light: 0x494B4E, dark: 0xAEB4BC)
+    static let muted = adaptive(light: 0x5E6064, dark: 0x9AA1AA)
+    static let link = adaptive(light: 0x9A4805, dark: 0xF58A1F)
+    /// Mexerica brand action color (`action.primary` in DESIGN.md).
+    static let actionPrimary = adaptive(light: 0xB4530A, dark: 0xF58A1F)
+    /// Accessible text on `actionPrimary` and `danger` (`text.inverse` in DESIGN.md).
+    static let textInverse = adaptive(light: 0xFFF8EE, dark: 0x171A1D)
+    static let success = adaptive(light: 0x3A7023, dark: 0x7DBB5B)
+    static let warning = adaptive(light: 0xA04606, dark: 0xF5A623)
+    static let danger = adaptive(light: 0xB91C1C, dark: 0xF06757)
     static let attention = adaptive(light: 0xB83A0A, dark: 0xF47A3F)
-    /// The Bot widget's card: `sunken`, a step lighter in the dark so it stands off the Home Screen.
-    static let widgetCard = adaptive(light: 0xEEECE8, dark: 0x2A2927)
+    /// The Bot widget's card: `sunken`/`raised`, aligned with Ardósia in dark.
+    static let widgetCard = adaptive(light: 0xEEEFF1, dark: 0x23272B)
     /// A Bot widget's speech bubble: always a step lighter than the card under it.
-    static let widgetBubble = adaptive(light: 0xFFFFFF, dark: 0x383633)
-    static let warning = attention
+    static let widgetBubble = adaptive(light: 0xFFFFFF, dark: 0x30353B)
     /// A schedule set aside: amber, apart from what waits on someone (#6602).
-    static let paused = adaptive(light: 0xA04606, dark: 0xF5A623)
+    static let paused = warning
     static let unread = heading
     static let badge = attention
 
     // Compatibility names keep existing controls on the shared palette.
     static let chatCanvas = surface
     static let bubble = sunken
-    static let brand = heading
+    static let brand = actionPrimary
     static let brandText = link
-    static let violet500 = body
-    static let violet700 = heading
     static let selected = sunken
     static let control = sunken
     static let faint = muted
     static let outline = heading.opacity(0.12)
     static let hairline = heading.opacity(0.08)
     static let separator = heading.opacity(0.08)
-    /// A Bots or Tasks row's preview, and its time and chevron.
-    static let preview = heading.opacity(0.52)
-    static let stamp = heading.opacity(0.28)
+    /// A Bots or Tasks row's preview, and its time and chevron (AA >= 4.5:1 in light and dark).
+    static let preview = body
+    static let stamp = muted
 
     /// The disc behind a Bot's character; none, unset or a tint this build doesn't know is white.
     static func avatarBackground(_ name: String?) -> Color { Color(hex: BotAvatars.backgroundHex(name)) }
@@ -208,7 +212,7 @@ extension View {
     }
 }
 
-/// Shared filled action: ink, 10pt corners and a stable native touch target.
+/// Shared filled action: Mexerica orange, 10pt corners and a stable native touch target.
 struct DesignPrimaryButtonStyle: ButtonStyle {
     var minimumHeight: CGFloat = 48
     @Environment(\.isEnabled) private var enabled
@@ -217,8 +221,8 @@ struct DesignPrimaryButtonStyle: ButtonStyle {
             .font(.callout.weight(.medium))
             .padding(.horizontal, 16)
             .frame(minHeight: minimumHeight)
-            .foregroundStyle(enabled ? Theme.surface : Theme.muted)
-            .background(enabled ? Theme.heading : Theme.sunken, in: RoundedRectangle(cornerRadius: 10))
+            .foregroundStyle(enabled ? Theme.textInverse : Theme.muted)
+            .background(enabled ? Theme.actionPrimary : Theme.sunken, in: RoundedRectangle(cornerRadius: 10))
             .scaleEffect(configuration.isPressed && enabled ? 0.97 : 1)
     }
 }

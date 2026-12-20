@@ -4,6 +4,8 @@
 // the others the tool asks here: Full Access lets the call through, Auto Mode parks it
 // on the chat card. An agent whose own shell the runtime denies (OpenCode, for API-model
 // Bots) is asked every time, so a tool cannot hand back the shell its runtime took away.
+import { randomUUID } from 'node:crypto'
+
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { activeRunForSession, runChannels } from '@/lib/agent/run-admission'
@@ -17,12 +19,29 @@ import { askChatCardOutcome, defaultAccessCardDeps } from './access-card'
 import type { LocalExecDevice, LocalExecTurn } from '@/lib/agent/tools-skilled/local-tools'
 
 /** Agents that send a permission request for each Mexerica tool call. Any other, or none known, is asked here. */
-const ASKS_PER_TOOL_CALL: ReadonlySet<string> = new Set(['claude-code', 'codex', 'antigravity'])
+const ASKS_PER_TOOL_CALL: ReadonlySet<string> = new Set(['claude-code', 'antigravity'])
 
 /** Agents whose own shell the runtime denies (MEP-497). */
 const SHELL_DENIED: ReadonlySet<string> = new Set(['opencode'])
 
-export type CommandApproval = (device: LocalExecDevice, action: string) => Promise<string | null>
+export type CommandApproval = (
+  device: LocalExecDevice,
+  action: string,
+  justification?: string,
+  protectedCard?: boolean,
+) => Promise<string | null>
+
+const MAX_JUSTIFICATION_CHARS = 200
+
+function cleanJustification(raw: string | undefined): string {
+  if (typeof raw !== 'string') return ''
+
+  return raw
+    .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .slice(0, MAX_JUSTIFICATION_CHARS)
+}
 
 export type CommandApprovalDeps = {
   bypass: (conversationId: string, userId: string) => Promise<boolean>
@@ -105,8 +124,8 @@ export const COMMAND_CARD_WAIT_MS = 45_000
 export const SHOWN_COMMAND_CHARS = 1000
 
 export const NOT_APPROVED = 'Not run: the command was not approved in the conversation.'
-export const NOT_ANSWERED = `Not run: the approval did not arrive in time (${String(COMMAND_CARD_WAIT_MS / 1000)} s). Tell the person the command needs their approval in the chat, then ask again.`
-export const NOT_ANSWERED_UNATTENDED = `Not run: nobody approved the command in time (${String(COMMAND_CARD_WAIT_MS / 1000)} s). Do not ask for it again in this turn: tell the person it needs their approval, and they can ask for it when they are here.`
+export const NOT_ANSWERED = `Not run: the approval did not arrive in time (${String(COMMAND_CARD_WAIT_MS / 1000)} s). The card remains open for a late reply. Tell the person they can still answer it, and do not ask again in this turn.`
+export const NOT_ANSWERED_UNATTENDED = `Not run: nobody approved the command in time (${String(COMMAND_CARD_WAIT_MS / 1000)} s). Do not ask for it again in this turn: tell the person they can still answer the card in the chat.`
 
 /** Commands an automatic turn already asked for without an answer, so it does not ask again. */
 const unanswered = new Map<string, number>()
@@ -143,8 +162,9 @@ export function commandApproval(
 ): CommandApproval | undefined {
   if (agentRuntime && ASKS_PER_TOOL_CALL.has(agentRuntime)) return undefined
   const alwaysAsk = agentRuntime !== undefined && SHELL_DENIED.has(agentRuntime)
+  const turnKey = turn.turnKey ?? randomUUID()
 
-  return async (device, action) => {
+  return async (device, action, justification, protectedCard) => {
     const owner = turn.conversationOwnerUserId ?? turn.userId
 
     if (!alwaysAsk && (await deps.bypass(turn.sessionId, owner).catch(() => false))) return null
@@ -156,11 +176,13 @@ export function commandApproval(
     const chat = attended ? null : await deps.ownerBotChat(turn.sessionId, owner).catch(() => null)
 
     if (!attended && !chat) return UNATTENDED_REFUSAL
-    const repeatKey = `${turn.sessionId}:${turn.turnKey ?? ''}:${device.deviceId}:${action}`
+    const repeatKey = `${turn.sessionId}:${turnKey}:${device.deviceId}:${action}`
 
-    if (!attended && askedUnanswered(repeatKey)) return NOT_ANSWERED_UNATTENDED
+    if (askedUnanswered(repeatKey)) return attended ? NOT_ANSWERED : NOT_ANSWERED_UNATTENDED
     const actor = attended ? turn.userId : owner
     const from = chat?.schedule ? `Scheduled by "${chat.schedule}", not a message from you. ` : ''
+    const why = cleanJustification(justification)
+    const reasonSuffix = why ? ` — ${why}` : ''
     const outcome = await deps
       .ask(
         {
@@ -172,23 +194,23 @@ export function commandApproval(
         },
         {
           toolName: 'local_exec',
-          line: `${from}Allow on ${device.label}: ${action}`,
+          line: `${from}Allow on ${device.label}: ${action}${reasonSuffix}`,
           deviceId: device.deviceId,
           access: 'command',
+          ...(protectedCard && { protectedCard }),
         },
       )
       .catch(() => 'rejected' as const)
 
     if (outcome === 'approved') return null
     if (outcome !== 'unanswered') return NOT_APPROVED
-    if (attended) return NOT_ANSWERED
     unanswered.set(repeatKey, Date.now())
     for (const oldest of unanswered.keys()) {
       if (unanswered.size <= UNANSWERED_KEPT) break
       unanswered.delete(oldest)
     }
 
-    return NOT_ANSWERED_UNATTENDED
+    return attended ? NOT_ANSWERED : NOT_ANSWERED_UNATTENDED
   }
 }
 
@@ -232,7 +254,11 @@ export function gateComputerTools(
               (candidate) =>
                 candidate.deviceId === pickDevice(devices, text(input.device) || undefined),
             )
-            const refusal = action !== null && device ? await approve(device, action) : null
+            const justification = name === 'local_exec' ? text(input.justification) : undefined
+            const refusal =
+              action !== null && device
+                ? await approve(device, action, justification, name === 'vault_get')
+                : null
 
             return refusal ? { error: refusal } : inner.execute(input, options)
           },

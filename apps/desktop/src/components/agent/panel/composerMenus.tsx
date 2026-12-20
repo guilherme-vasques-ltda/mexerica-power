@@ -176,10 +176,11 @@ export function BypassControlMenu({
       ) : (
         <MenuTrigger
           aria-label={t('Authorization mode')}
+          aria-description={active ? t('Full Access') : t('Auto Mode')}
           aria-hidden={active === undefined || undefined}
           className={clsx(
             'flex items-center gap-1.5 flex-shrink-0 rounded-full transition-colors',
-            hero ? 'h-8 px-1.5 @[400px]:px-3' : 'h-7 px-1.5 @[400px]:px-2.5',
+            hero ? 'h-8 px-1.5 @[540px]:px-3' : 'h-7 px-1.5 @[540px]:px-2.5',
             'text-secondary hover:text-main hover:bg-state-hover',
             active === undefined && 'invisible',
           )}
@@ -196,20 +197,20 @@ export function BypassControlMenu({
                 )}
               >
                 {full ? (
-                  <Unlock className="w-3.5 h-3.5 @[400px]:hidden" strokeWidth={2} aria-hidden />
+                  <Unlock className="w-3.5 h-3.5 @[540px]:hidden" strokeWidth={2} aria-hidden />
                 ) : (
-                  <Lock className="w-3.5 h-3.5 @[400px]:hidden" strokeWidth={2} aria-hidden />
+                  <Lock className="w-3.5 h-3.5 @[540px]:hidden" strokeWidth={2} aria-hidden />
                 )}
-                <span className="hidden @[400px]:inline @[520px]:hidden">
+                <span className="hidden @[540px]:inline @[660px]:hidden">
                   {full ? t('Full') : t('Auto')}
                 </span>
-                <span className="hidden @[520px]:inline">
+                <span className="hidden @[660px]:inline">
                   {full ? t('Full Access') : t('Auto Mode')}
                 </span>
               </span>
             ))}
           </span>
-          <ChevronDown className="w-3 h-3 opacity-60 hidden @[400px]:block" strokeWidth={2} />
+          <ChevronDown className="w-3 h-3 opacity-60 hidden @[540px]:block" strokeWidth={2} />
         </MenuTrigger>
       )}
       <MenuContent side={asRow ? 'bottom' : 'top'} align={asRow ? 'end' : 'start'} className="w-64">

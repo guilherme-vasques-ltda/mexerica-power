@@ -93,6 +93,9 @@ const SCRIPTS_BYPASS_ALLOWLIST = new Set([
   'scripts/agent-drive.ts',
   'scripts/test-deploy-flow.ts',
   'scripts/xtrace-webhook.ts',
+  // Mexerica: the behaviour ruler, run by hand. Its endpoint, model and spending cap are knobs
+  // for one run; it also seeds the two values config needs to build a prompt offline.
+  'scripts/agent-eval/run.ts',
 ])
 
 /**
@@ -252,6 +255,11 @@ function isTestFile(path: string): boolean {
 }
 
 describe('.env.example ⇄ config module sync', () => {
+  test('documents the L2 rollout flag with its disabled default', () => {
+    expect(configEnvKeys().has('MEXERICA_AI_GATEWAY_L2_PRUNE')).toBe(true)
+    expect(readFileSync(ENV_EXAMPLE_PATH, 'utf8')).toMatch(/^MEXERICA_AI_GATEWAY_L2_PRUNE=false$/m)
+  })
+
   test('every config-module env key is documented in .env.example', () => {
     const undocumented = [...configEnvKeys()]
       .filter((k) => !INFRA_ALLOWLIST.has(k))

@@ -6,4 +6,12 @@
     <string name="vault_confirm_body">在 %1$s 上開啟保險庫，確認它顯示的代碼與此相同：\n\n%2$s\n\n僅在一致時確認：之後你在這裡儲存的內容也能在那裡開啟。</string>
     <string name="vault_confirm_match">一致</string>
     <string name="vault_remove_elsewhere">你的其他裝置開啟保險庫時將不再信任它。如果它遺失或被竊，也請結束它的工作階段。</string>
+    <string name="vault_removed_session_ended">%1$s 已退出保險庫，它的工作階段已結束。如果它還以其他方式登入，請在「已登入的裝置」中結束這些工作階段。</string>
+    <string name="vault_removed_session_kept">%1$s 已退出保險庫，但它的工作階段沒有結束。如果它遺失或被竊，請在「已登入的裝置」中結束它的工作階段。</string>
+    <string name="vault_removed_this_device">此裝置已退出保險庫。你仍登入著此帳號。</string>
+    <string name="vault_error_approver_required">請在已加入保險庫的另一台裝置上操作</string>
+    <string name="vault_error_proof_failed">無法確認此裝置，請再試一次</string>
+    <string name="vault_error_proof_limit">嘗試次數過多，請幾分鐘後再試</string>
+    <string name="vault_error_last_enrolled">這是你保險庫中的最後一台裝置，不能移除</string>
+    <string name="vault_error_session_required">請在此裝置上登入後再操作</string>
 </resources>

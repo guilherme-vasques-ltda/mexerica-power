@@ -44,6 +44,7 @@ const person: Entry = {
 }
 
 function setup(stored: Entry = site) {
+  const totpCalls: string[] = []
   const saves: { input: Entry; at: unknown }[] = []
   const board = { text: '' }
   const timers: (() => void)[] = []
@@ -75,9 +76,15 @@ function setup(stored: Entry = site) {
       assert.equal(ms, CLIPBOARD_CLEAR_MS)
       timers.push(run)
     },
+    totp: async () => ({
+      remove: async (id: string) => totpCalls.push(`remove ${id}`),
+      reconcile: async () => {
+        totpCalls.push('reconcile')
+      },
+    }),
   })
 
-  return { channels, saves, board, timers, rotated: () => rotated }
+  return { channels, saves, board, timers, rotated: () => rotated, totpCalls }
 }
 
 test('opening shows the Bot-visible fields and names the masked ones, never their values', async () => {
@@ -232,4 +239,33 @@ test('a document keeps its file on an edit, and takes a newly picked one by its 
     at,
   )
   assert.deepEqual(saves[1]!.input.file, next)
+})
+
+test("deleting a login deletes this device's one-time code too; listing reconciles", async () => {
+  const { channels, totpCalls } = setup()
+
+  await channels['vaultEntries:remove'](null, ID.toUpperCase(), 3)
+  await channels['vaultEntries:list']()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(totpCalls, [`remove ${ID}`, 'reconcile'])
+})
+
+test('no channel reveals or copies a one-time code field (MEP-804)', async () => {
+  const login: Entry = {
+    v: 2,
+    type: 'login',
+    title: 'Conta',
+    fields: { username: 'ana', password: SECRET },
+  }
+  const { channels, board } = setup(login)
+
+  for (const field of ['totpUri', 'totpSecret', 'allowedDomains']) {
+    await assert.rejects(channels['vaultEntries:reveal'](null, ID, field))
+    await assert.rejects(channels['vaultEntries:copy'](null, ID, field))
+  }
+  assert.equal(board.text, '')
+  const view = await channels['vaultEntries:open'](null, ID)
+
+  assert.deepEqual(view.masked, ['password'])
+  assert.deepEqual(view.shown, { username: 'ana' })
 })

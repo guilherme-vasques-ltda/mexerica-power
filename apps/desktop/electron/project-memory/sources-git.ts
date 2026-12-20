@@ -12,12 +12,23 @@ export function digest(data: string | Buffer) {
   return createHash('sha256').update(data).digest('hex')
 }
 
+export function sanitizedGitEnv() {
+  return {
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.toUpperCase().startsWith('GIT_')),
+    ),
+    GIT_OPTIONAL_LOCKS: '0',
+    GIT_CONFIG_GLOBAL: devNull,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_NO_LAZY_FETCH: '1',
+    GIT_ALLOW_PROTOCOL: '',
+  }
+}
+
 // Git is only used for metadata and the index. Never invoke diff, checkout,
 // textconv or filters on a repository supplied by a project.
 async function git(root: string, ...args: string[]) {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.toUpperCase().startsWith('GIT_')),
-  )
   const { stdout } = await run(
     'git',
     ['-c', 'core.fsmonitor=false', '-c', `core.hooksPath=${devNull}`, '-C', root, ...args],
@@ -25,15 +36,7 @@ async function git(root: string, ...args: string[]) {
       windowsHide: true,
       timeout: 3000,
       maxBuffer: 512 * 1024,
-      env: {
-        ...env,
-        GIT_OPTIONAL_LOCKS: '0',
-        GIT_CONFIG_GLOBAL: devNull,
-        GIT_CONFIG_NOSYSTEM: '1',
-        GIT_TERMINAL_PROMPT: '0',
-        GIT_NO_LAZY_FETCH: '1',
-        GIT_ALLOW_PROTOCOL: '',
-      },
+      env: sanitizedGitEnv(),
     },
   )
 

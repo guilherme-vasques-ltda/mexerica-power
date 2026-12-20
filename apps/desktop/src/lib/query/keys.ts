@@ -7,6 +7,12 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
+  visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
+  visualMap: (teamId: string, id: string) =>
+    [...queryKeys.architectureDiagrams(teamId), id] as const,
+  architectureDiagrams: (teamId: string) =>
+    [...queryKeys.team(teamId), 'architecture-diagrams'] as const,
   wikiSearch: (teamId: string, userId: string, query: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>
@@ -26,6 +32,8 @@ export const queryKeys = {
     [...queryKeys.teamMembers(teamId), 'with-removed'] as const,
   /** The Chats the sidebar lists: the viewer's agents and the channels they joined. */
   agentSessions: (teamId: string) => [...queryKeys.team(teamId), 'agent-sessions'] as const,
+  catalogApproval: (teamId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'mcp-catalog-approval', sessionId] as const,
   /** The people in one chat. */
   participants: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'participants', sessionId] as const,

@@ -1,0 +1,544 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 560] -- Keep interruption and input cleanup under one executor owner. */
+import {
+  isActionIntent,
+  isPointPasteFacts,
+  isSkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createRequire } from 'node:module'
+import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
+
+import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
+import { isWindowInput } from './live-keys.ts'
+import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
+import { SkybergaSessionController } from './session-controller.ts'
+
+import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
+import type { InputGuard, InputGuardOptions } from './input-guard.ts'
+import type { PointWindow } from './point-reply.ts'
+import type { LiveKeysInput } from './live-keys.ts'
+import type { QuickInput, QuickInputOutcome } from './quick-input.ts'
+import type { SafetyDependencies, LegacyRequest } from './safety-gate.ts'
+import type { DriverResult, Observation, SessionDependencies } from './session-controller.ts'
+import type { ChildProcess } from 'node:child_process'
+
+type Child = Pick<ChildProcess, 'pid' | 'exitCode' | 'signalCode' | 'kill' | 'once'>
+type Dispatch = {
+  child: Child
+  eventTag?: number
+  send: () => Promise<DriverResult>
+  canWrite?: () => boolean
+  /** Retire an owned transport when a prepared write was never sent. */
+  discard: () => void
+}
+type Options = Omit<
+  SessionDependencies,
+  | 'blockingReason'
+  | 'cleanupBlocked'
+  | 'actionGate'
+  | 'captureGate'
+  | 'dispatch'
+  | 'interrupt'
+  | 'recover'
+> &
+  Omit<SafetyDependencies, 'enabled' | 'currentGrant' | 'health'> & {
+    /** Server transport and native guard are supplied by main, never by the HUD. */
+    connected: () => boolean
+    /** Current backend-confirmed grant, cached only for this exact generation and mode. */
+    grantAllowed: (grant: SkybergaGrant) => boolean
+    deferGuard?: boolean
+    launchGuard: (options: InputGuardOptions) => InputGuard
+    /** The Onda A native release hook. The main process can invoke it without the watchdog. */
+    releaseInputOnInterrupt: ReleaseCuaInput
+    inputCleanup?: CuaInputCleanup
+    interruptBrowser?: () => Promise<boolean>
+    /** Prepare the driver RPC locally. The returned closure does the actual write. */
+    prepareProtectedPaste?: (
+      text: string,
+      target: import('./point-reply.ts').PointWindow,
+      signal: AbortSignal,
+    ) => Promise<Dispatch | null> | Dispatch | null
+    prepareDispatch: (observation: Observation, signal: AbortSignal) => Promise<Dispatch | null>
+    /** Prepare one closed Quick input for the admitted front window. The closure does the write. */
+    prepareQuickInput?: (
+      input: QuickInput | LiveKeysInput,
+      target: PointWindow,
+      signal: AbortSignal,
+    ) => Promise<Dispatch | null> | Dispatch | null
+  }
+
+const denied = { kind: 'policy_denied', status: 403 } as const
+const offline = { kind: 'comm_error' } as const
+const busy = { kind: 'busy_human', status: 409 } as const
+
+/** Dedicated runtime per desktop. Instantiate only after the backend advertises the feature. */
+export function createSkybergaRuntime(options: Options) {
+  let guard: InputGuard | undefined
+  let disposed = false
+  let disconnected = false
+  const connected = () => !disposed && !disconnected && options.connected()
+  let binding: ReturnType<typeof bindSkybergaInputGuard> | undefined
+  let activeExecutor: Dispatch | undefined
+  const inputCleanup = options.inputCleanup ?? cuaInputCleanup
+  const stoppedExecutors = new WeakMap<Child, Promise<boolean>>()
+  const surfaceReads = new Set<string>()
+  const turnKey = (grant: SkybergaGrant, turnId: string) =>
+    JSON.stringify([grant.deviceId, grant.userId, grant.conversationId, turnId])
+  const validTurn = (turnId: unknown) =>
+    typeof turnId === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(turnId)
+  const gate = new SafetyGate({
+    enabled: options.enabled,
+    currentGrant: () => controller.grant(),
+    health: () => guard?.health() ?? { tapActive: false, secureInput: false, human: false },
+    surface: options.surface,
+    mandatoryApps: options.mandatoryApps,
+    userForbiddenApps: options.userForbiddenApps,
+    browserAllowed: options.browserAllowed,
+    browserPage: options.browserPage,
+    hadSurfaceRead: (grant, turnId) =>
+      surfaceReads.has(turnKey(grant, turnId)) || options.hadSurfaceRead(grant, turnId),
+    consumeExecApproval: options.consumeExecApproval,
+  })
+
+  function stopExecutor(child: Child): Promise<boolean> {
+    const stopping = stoppedExecutors.get(child)
+
+    if (stopping) return stopping
+    const release = inputCleanup.begin(options.releaseInputOnInterrupt)
+    let timeout: ReturnType<typeof setTimeout>
+    const result = new Promise<boolean>((resolve) => {
+      const reaped = () => {
+        if (activeExecutor?.child === child) activeExecutor = undefined
+        void release().then(resolve, () => resolve(false))
+      }
+
+      timeout = setTimeout(() => resolve(false), 2_500)
+      timeout.unref()
+      if (child.exitCode !== null || child.signalCode !== null) {
+        reaped()
+
+        return
+      }
+      child.once('exit', reaped)
+      try {
+        child.kill('SIGKILL')
+      } catch {
+        // Keep the input lock until this owned child actually exits.
+      }
+    }).finally(() => clearTimeout(timeout))
+
+    stoppedExecutors.set(child, result)
+
+    return result
+  }
+
+  async function interruptDriver(): Promise<boolean> {
+    const executor = activeExecutor
+
+    if (executor && !guard?.isAvailable()) return stopExecutor(executor.child)
+    const stopped = (await guard?.interrupt()) ?? false
+
+    if (stopped && activeExecutor === executor) activeExecutor = undefined
+
+    return !stopped && executor ? stopExecutor(executor.child) : stopped
+  }
+
+  async function interrupt(): Promise<boolean> {
+    const driver = interruptDriver()
+    const browser = options.interruptBrowser?.() ?? Promise.resolve(true)
+    const results = await Promise.allSettled([driver, browser])
+
+    return results.every((result) => result.status === 'fulfilled' && result.value)
+  }
+
+  function launchGuard(): InputGuard {
+    binding?.dispose()
+    binding = bindSkybergaInputGuard(controller, options.launchGuard)
+    guard = binding.guard
+    const grant = controller.grant()
+    const snapshot = grant && controller.snapshot(grant)
+
+    if (snapshot) guard.update(snapshot)
+
+    return guard
+  }
+
+  async function recover(signal: AbortSignal): Promise<boolean> {
+    if (!(await inputCleanup.recover()) || signal.aborted || !connected()) return false
+
+    if (options.interruptBrowser && !(await options.interruptBrowser())) return false
+    if (signal.aborted) return false
+
+    return (guard?.isAvailable() ? guard : launchGuard()).recover()
+  }
+
+  function checkCapture(grant: SkybergaGrant) {
+    if (!connected() || inputCleanup.blocked) return offline
+
+    return options.grantAllowed(grant) ? gate.capture(grant) : denied
+  }
+
+  const controller: SkybergaSessionController = new SkybergaSessionController({
+    enabled: options.enabled,
+    cleanupBlocked: () => inputCleanup.blocked,
+    blockingReason: () => {
+      if (!connected()) return 'disconnected'
+
+      return guard ? guard.blockingReason() : 'tapLost'
+    },
+    actionGate: (intent) => {
+      if (!connected() || inputCleanup.blocked) return offline
+
+      return options.grantAllowed(intent.grant) ? gate.action(intent) : denied
+    },
+    captureGate: checkCapture,
+    resolve: options.resolve,
+    observe: options.observe,
+    show: options.show,
+    async dispatch(observed, signal, beforeWrite) {
+      const watchdog = guard
+
+      if (!watchdog || signal.aborted || !connected() || inputCleanup.blocked)
+        return 'not_dispatched'
+      const pending = await options.prepareDispatch(observed, signal)
+
+      if (!pending) return 'not_dispatched'
+      if (signal.aborted || watchdog !== guard || !watchdog.isAvailable() || activeExecutor) {
+        pending.discard()
+
+        return 'not_dispatched'
+      }
+      activeExecutor = pending
+      let sent = false
+      let verified = false
+
+      try {
+        const result = await dispatchWithInputGuard(
+          watchdog,
+          observed.intent.grant,
+          pending.child,
+          signal,
+          () => {
+            if (
+              !connected() ||
+              pending.canWrite?.() === false ||
+              !beforeWrite(pending.canWrite) ||
+              signal.aborted
+            )
+              return Promise.resolve('not_dispatched' as const)
+            sent = true
+
+            return pending.send()
+          },
+          pending.eventTag,
+        )
+
+        verified =
+          result === 'verified' ||
+          (typeof result === 'object' && result.verification === 'verified')
+        if (pending.eventTag !== undefined && (!sent || verified)) {
+          if (
+            !(await watchdog.disarm(observed.intent.grant, pending.child.pid, pending.eventTag))
+          ) {
+            if (sent) {
+              verified = false
+
+              return 'unknown'
+            }
+          }
+        }
+
+        return result
+      } finally {
+        // Keep the child reachable if a sent request throws or has an uncertain outcome.
+        if (activeExecutor === pending && (!sent || verified)) activeExecutor = undefined
+        if (!sent || (verified && pending.eventTag !== undefined)) pending.discard()
+      }
+    },
+    interrupt,
+    recover,
+    generationChanged: options.generationChanged,
+    capturePointing: options.capturePointing,
+    confirmCrop: options.confirmCrop,
+    pointPinCapture: options.pointPinCapture,
+    pointReplyActions: {
+      copy:
+        options.pointReplyActions?.copy ??
+        ((text) =>
+          (
+            createRequire(import.meta.url)('electron') as typeof import('electron')
+          ).clipboard.writeText(text)),
+      openConversation: options.pointReplyActions?.openConversation,
+      preparePaste: options.prepareProtectedPaste
+        ? async (text, target, signal) => {
+            const watchdog = guard
+            const grant = controller.grant()
+
+            if (!watchdog || !grant || grant.mode !== 'act' || activeExecutor || signal.aborted)
+              return null
+            const pending = await options.prepareProtectedPaste!(text, target, signal)
+
+            if (!pending) return null
+            const eventTag = pending.eventTag
+
+            if (eventTag === undefined || activeExecutor || signal.aborted) {
+              pending.discard()
+
+              return null
+            }
+            activeExecutor = pending
+            let armed = false
+            let sent = false
+            let verified = false
+            const discard = () => {
+              if (activeExecutor !== pending) return
+              void (async () => {
+                if (sent && !verified) {
+                  await interruptDriver()
+                } else if (!armed || (await watchdog.disarm(grant, pending.child.pid, eventTag))) {
+                  activeExecutor = undefined
+                  pending.discard()
+                } else await stopExecutor(pending.child)
+              })()
+            }
+
+            armed = await watchdog.arm(grant, pending.child, eventTag, true)
+            if (!armed || signal.aborted) {
+              discard()
+
+              return null
+            }
+
+            return {
+              write: async () => {
+                if (activeExecutor !== pending || signal.aborted || pending.canWrite?.() === false)
+                  return false
+                sent = true
+                const result = await pending.send()
+
+                verified =
+                  typeof result === 'object' &&
+                  result.verification === 'verified' &&
+                  result.evidence.via === 'paste-protected'
+
+                return verified
+              },
+              discard,
+            }
+          }
+        : options.pointReplyActions?.preparePaste,
+      pasteFacts: (grant, target) => {
+        const live = gate.pointPasteTarget()
+
+        if (!live) return null
+        const readAdapter = options.pointReplyActions?.pasteFacts
+        const adapter = readAdapter?.(grant, { ...target })
+
+        if (
+          readAdapter &&
+          (!adapter ||
+            typeof adapter.allowed !== 'boolean' ||
+            !isPointPasteFacts({
+              expectedWindow: target,
+              currentWindow: adapter.currentWindow,
+              targetProtected: adapter.targetProtected,
+              sensitiveInput: adapter.sensitiveInput,
+            }))
+        )
+          return null
+        // Either sample can detect a window switch. Keep that identity for checkPointPaste.
+        const adapterWindow = adapter?.currentWindow
+        const currentWindow =
+          adapterWindow &&
+          (adapterWindow.windowId !== target.windowId ||
+            adapterWindow.appPid !== target.appPid ||
+            adapterWindow.surfaceIdentity !== target.surfaceIdentity)
+            ? adapterWindow
+            : live.currentWindow
+
+        return {
+          currentWindow,
+          targetProtected: live.targetProtected || adapter?.targetProtected === true,
+          sensitiveInput: live.sensitiveInput || adapter?.sensitiveInput === true,
+          allowed:
+            live.allowed &&
+            connected() &&
+            !inputCleanup.blocked &&
+            options.grantAllowed(grant) &&
+            (!readAdapter || adapter?.allowed === true),
+        }
+      },
+    },
+    decisionSettings: options.decisionSettings,
+    startMode: options.startMode,
+    now: options.now,
+    monotonicNow: options.monotonicNow,
+    setTimer: options.setTimer,
+    clearTimer: options.clearTimer,
+  })
+
+  if (!options.enabled()) throw new Error('Skyberga is disabled')
+  if (!options.deferGuard) launchGuard()
+
+  // Health frames update immediately. A dead tap may send no more frames, and
+  // shared cleanup can finish in another host. Retry only while paused.
+  let retry: ReturnType<typeof setInterval> | undefined
+  const unsubscribe = controller.subscribe((snapshot) => {
+    if (snapshot.state !== 'paused_human') {
+      clearInterval(retry)
+      retry = undefined
+    } else if (!retry) {
+      retry = setInterval(() => void controller.recoverForResume(), 1000)
+      retry.unref()
+    }
+  })
+
+  function checkLegacy(request: LegacyRequest): CuaGateResult {
+    try {
+      if (!isSkybergaGrant(request.grant) || !validTurn(request.turnId) || !options.enabled())
+        return denied
+      if (!connected() || inputCleanup.blocked) return offline
+      if (!options.grantAllowed(request.grant)) return denied
+      if (!controller.acceptsLegacy(request.grant)) return busy
+
+      return gate.legacy(request)
+    } catch {
+      return offline
+    }
+  }
+
+  /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
+  async function quickInput(
+    grant: SkybergaGrant,
+    input: QuickInput | LiveKeysInput,
+    target: PointWindow,
+    signal: AbortSignal,
+  ): Promise<QuickInputOutcome> {
+    const watchdog = guard
+    const allowed = () =>
+      !signal.aborted && grant.mode === 'act' && checkCapture(grant).kind === 'allowed'
+
+    if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
+      return 'refused'
+    if (!allowed()) return 'refused'
+    const pending = await options.prepareQuickInput(input, target, signal)
+
+    if (!pending) return 'refused'
+    const eventTag = pending.eventTag
+
+    if (eventTag === undefined || activeExecutor || !allowed()) {
+      pending.discard()
+
+      return 'refused'
+    }
+    activeExecutor = pending
+    let armed = false
+    const release = async () => {
+      if (!armed || (await watchdog.disarm(grant, pending.child.pid, eventTag))) {
+        if (activeExecutor === pending) activeExecutor = undefined
+        pending.discard()
+      } else await stopExecutor(pending.child)
+    }
+
+    armed = await watchdog.arm(grant, pending.child, eventTag, true)
+    if (!armed || !allowed() || pending.canWrite?.() === false) {
+      await release()
+
+      return 'refused'
+    }
+    const result = await pending.send()
+
+    if (typeof result === 'object' && result.evidence.via === 'pid-events') {
+      await release()
+
+      return 'sent'
+    }
+    if (result === 'not_dispatched') {
+      await release()
+
+      return 'refused'
+    }
+    await interruptDriver()
+
+    return 'unknown'
+  }
+
+  return {
+    controller,
+    checkCapture,
+    quickInput,
+    checkAction(intent: unknown) {
+      if (
+        !isActionIntent(intent) ||
+        !connected() ||
+        inputCleanup.blocked ||
+        !options.grantAllowed(intent.grant)
+      )
+        return denied
+
+      return gate.action(intent)
+    },
+    /** Invoke when the main-owned protected-app policy changes outside settings IPC. */
+    pointProtectionChanged() {
+      controller.pointProtectionChanged([
+        ...(options.mandatoryApps?.() ?? []),
+        ...(options.userForbiddenApps?.() ?? []),
+      ])
+    },
+    ensureGuard() {
+      if (!disposed && !guard?.isAvailable()) launchGuard()
+    },
+    async releaseGuard() {
+      if (controller.grant()) return
+      await controller.shutdown()
+      if (!controller.grant() && !disposed) {
+        binding?.dispose()
+        binding = undefined
+        guard = undefined
+      }
+    },
+    get guard() {
+      return guard!
+    },
+    /** Invoke for every scoped legacy route before its adapter writes or starts a process. */
+    dispatchLegacy<T>(request: unknown, send: (admitted: LegacyRequest, signal: AbortSignal) => T) {
+      if (!isLegacyRequest(request)) return { gate: denied }
+      const exact = structuredClone(request)
+      const result = checkLegacy(exact)
+      const signal = controller.signalFor(exact.grant)
+
+      if (result.kind !== 'allowed') return { gate: result }
+      if (!signal || signal.aborted) return { gate: busy }
+      if (exact.route !== 'local_exec') surfaceReads.add(turnKey(exact.grant, exact.turnId))
+
+      return { gate: result, value: send(exact, signal) }
+    },
+    submit(intent: unknown, turnId: string) {
+      if (!isActionIntent(intent) || !validTurn(turnId))
+        throw new TypeError('Invalid Skyberga intent or turn')
+      // All logical actions can read the target before dispatch, including actions later refused.
+      if (controller.signalFor(intent.grant)) surfaceReads.add(turnKey(intent.grant, turnId))
+
+      return controller.run(intent)
+    },
+    finishTurn(grant: SkybergaGrant, turnId: string) {
+      surfaceReads.delete(turnKey(grant, turnId))
+    },
+    disconnect: () => {
+      disconnected = true
+      controller.revokeOnDisconnect()
+    },
+    reconnect: () => {
+      disconnected = false
+      controller.refreshResumeAvailability()
+    },
+    dispose: () => {
+      disposed = true
+      unsubscribe()
+      clearInterval(retry)
+      controller.revokeOnDisconnect()
+      binding?.dispose()
+    },
+  }
+}

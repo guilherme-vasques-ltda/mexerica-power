@@ -1,4 +1,3 @@
-import { publicProtocol } from '../../../backend/src/mexerica/app-link.ts'
 import {
   catalogProject,
   catalogSlug,
@@ -9,6 +8,7 @@ import {
 import { parseAtlasError } from '../../src/api/errors.ts'
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
+import { appCallbackUrl } from './app-callback.ts'
 import { readCatalogCapabilities, teamPath } from './composio-catalog-reads.ts'
 
 import type { SignedIn } from '../account-request.ts'
@@ -58,8 +58,7 @@ function prune() {
 }
 
 /**
- * `by: 'key'` is the member's own key on the hosted page; `space: 'team'` an announced team one,
- * which names the stopped connection it reconnects only on a server that reconnects in place.
+ * A team reconnect names the stopped connection only on a server that reconnects in place.
  */
 export async function beginCatalogConnection(
   teamId: string,
@@ -67,9 +66,13 @@ export async function beginCatalogConnection(
   reconnect?: string,
   by?: 'key',
   space?: 'team',
+  requireReplacement?: true,
 ) {
   const account = await signedIn()
   const team = space ? await readCatalogCapabilities(account) : undefined
+
+  if (requireReplacement && space && reconnect && !team?.teamReconnect)
+    throw new Error('This server cannot reconnect a team connection in place.')
   const again = space && !team?.teamReconnect ? undefined : reconnect
   const route = space
     ? catalogStartRoute(toolkit) === 'start' && team?.teamConnections && 'team/start'
@@ -172,9 +175,7 @@ export function removeCatalogConnection(teamId: string, id: string): Promise<voi
 }
 
 function parse(rawUrl: string): URL | null {
-  const url = URL.parse(rawUrl)
-
-  return url?.protocol === publicProtocol && url.hostname === HOST ? url : null
+  return appCallbackUrl(rawUrl, HOST)
 }
 
 export function isCatalogConnectionUrl(rawUrl: string): boolean {

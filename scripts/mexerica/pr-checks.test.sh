@@ -462,6 +462,40 @@ printf 'MEXERICA_ENGINE_ENABLED=false\n' >>"$ligada/deploy/mexerica/env.exemplo"
 expect 1 "receita: Engine ligado no override falha" bash "$flags" "$ligada"
 expect_output "receita: identifica o Engine" "receita liga por padrao: MEXERICA_ENGINE_ENABLED"
 
+reuniao="$work/receita-reuniao"
+mkdir -p "$reuniao/apps/backend/src/config" "$reuniao/deploy/mexerica" "$reuniao/deploy/compose"
+printf "const a = bool('MEXERICA_REUNIAO_OK', false)\n" >"$reuniao/apps/backend/src/c.ts"
+printf "const k = optional('RECALL_FICTICIA_KEY')?.trim()\nconst n = boundedInt(\n  'RECALL_FICTICIO_TETO',\n  1,\n  { min: 1, max: 9 },\n)\n" >"$reuniao/apps/backend/src/config/meetings.ts"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_REUNIAO_OK: x\n      RECALL_FICTICIA_KEY: ${RECALL_FICTICIA_KEY:-}\n' >"$reuniao/deploy/mexerica/docker-compose.override.yml"
+printf 'RECALL_FICTICIA_KEY=\nRECALL_FICTICIO_TETO=\n' >"$reuniao/deploy/mexerica/env.exemplo"
+: >"$reuniao/deploy/compose/docker-compose.yml"
+expect 1 "receita: uma configuracao de reuniao lida e nao repassada falha" bash "$flags" "$reuniao"
+expect_output "receita: diz qual configuracao de reuniao falta" "falta na receita: RECALL_FICTICIO_TETO"
+printf '      RECALL_FICTICIO_TETO: ${RECALL_FICTICIO_TETO:-3}\n' >>"$reuniao/deploy/mexerica/docker-compose.override.yml"
+expect 1 "receita: configuracao de reuniao com padrao preenchido falha" bash "$flags" "$reuniao"
+expect_output "receita: diz qual reuniao vem preenchida" "receita liga por padrao: RECALL_FICTICIO_TETO"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_REUNIAO_OK: x\n      RECALL_FICTICIA_KEY: ${RECALL_FICTICIA_KEY:-}\n      RECALL_FICTICIO_TETO: ${RECALL_FICTICIO_TETO:-}\n' >"$reuniao/deploy/mexerica/docker-compose.override.yml"
+printf 'RECALL_FICTICIA_KEY=sk-ficticia\nRECALL_FICTICIO_TETO=\n' >"$reuniao/deploy/mexerica/env.exemplo"
+expect 1 "receita: configuracao de reuniao preenchida no env.exemplo falha" bash "$flags" "$reuniao"
+expect_output "receita: diz qual reuniao falta vazia no env.exemplo" "falta vazia no env.exemplo: RECALL_FICTICIA_KEY"
+printf 'RECALL_FICTICIA_KEY=\nRECALL_FICTICIO_TETO=\n' >"$reuniao/deploy/mexerica/env.exemplo"
+expect 0 "receita: configuracoes de reuniao repassadas vazias passam" bash "$flags" "$reuniao"
+
+printf "const paused = optional('MEETING_NEW_JOINS_PAUSED')\n" >>"$reuniao/apps/backend/src/config/meetings.ts"
+expect 1 "receita: exige o repasse da pausa de entradas" bash "$flags" "$reuniao"
+expect_output "receita: indica a pausa ausente" "receita nao pausa novas entradas por padrao: MEETING_NEW_JOINS_PAUSED"
+printf '      MEETING_NEW_JOINS_PAUSED: ${MEETING_NEW_JOINS_PAUSED:-false}\n' >>"$reuniao/deploy/mexerica/docker-compose.override.yml"
+printf 'MEETING_NEW_JOINS_PAUSED=false\n' >>"$reuniao/deploy/mexerica/env.exemplo"
+expect 1 "receita: recusa fallback sem pausa quando falta configuracao" bash "$flags" "$reuniao"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_REUNIAO_OK: x\n      RECALL_FICTICIA_KEY: ${RECALL_FICTICIA_KEY:-}\n      RECALL_FICTICIO_TETO: ${RECALL_FICTICIO_TETO:-}\n      MEETING_NEW_JOINS_PAUSED: ${MEETING_NEW_JOINS_PAUSED:-true}\n' >"$reuniao/deploy/mexerica/docker-compose.override.yml"
+printf 'RECALL_FICTICIA_KEY=\nRECALL_FICTICIO_TETO=\nMEETING_NEW_JOINS_PAUSED=\n' >"$reuniao/deploy/mexerica/env.exemplo"
+expect 1 "receita: recusa pausa vazia no exemplo" bash "$flags" "$reuniao"
+printf 'RECALL_FICTICIA_KEY=\nRECALL_FICTICIO_TETO=\nMEETING_NEW_JOINS_PAUSED=true\n' >"$reuniao/deploy/mexerica/env.exemplo"
+expect 1 "receita: recusa voltar a pausar novas entradas no exemplo" bash "$flags" "$reuniao"
+expect_output "receita: indica que o exemplo precisa liberar entradas explicitamente" "receita nao libera novas entradas explicitamente: MEETING_NEW_JOINS_PAUSED"
+printf 'RECALL_FICTICIA_KEY=\nRECALL_FICTICIO_TETO=\nMEETING_NEW_JOINS_PAUSED=false\n' >"$reuniao/deploy/mexerica/env.exemplo"
+expect 0 "receita: aceita liberar no exemplo com fallback em pausa" bash "$flags" "$reuniao"
+
 admin="$work/receita-admin"
 mkdir -p "$admin/apps/backend/src" "$admin/apps/backend/scripts" "$admin/deploy/mexerica" "$admin/deploy/compose"
 printf "const a = bool('MEXERICA_ADMIN_OK', false)\n" >"$admin/apps/backend/src/c.ts"
@@ -477,6 +511,17 @@ if grep -qE 'mexerica-admin: (bootstrap|join-token|remove-registered-runtimes)' 
 else
   echo "ok   - receita: comandos que existem ou estao em admin_antigo passam"
 fi
+
+# ---- layer import ratchet ----------------------------------------------------
+expect 0 "layers: unit tests pass" node --test "$root/scripts/check-layer-imports.test.mjs"
+expect 0 "layers: repo stays within layer import ceilings" node "$root/scripts/check-layer-imports.mjs"
+
+# ---- path case collision check -----------------------------------------------
+expect 0 "path-case: testes unitarios passam" node --test "$root/scripts/check-path-case.test.mjs"
+expect 0 "path-case: sem colisoes de caixa no repositorio" node "$root/scripts/check-path-case.mjs" "$root"
+
+# ---- GitHub release drafts ---------------------------------------------------
+expect 0 "github-release: testes unitarios passam" node --test "$root/scripts/mexerica/github-release.test.mjs"
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."

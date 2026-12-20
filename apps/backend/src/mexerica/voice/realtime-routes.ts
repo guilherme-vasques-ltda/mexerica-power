@@ -3,7 +3,7 @@ import { createMiddleware } from 'hono/factory'
 
 import { AppError } from '@/lib/errors'
 
-import { VOICE_LIVE_PROVIDERS } from './capabilities'
+import { liveProviderAllowed } from './capabilities'
 import { voiceProvider } from './keys'
 import { LIVE_MODELS, realtimeModelText, realtimeVoiceText } from './live-catalog'
 import { speakWithGeminiLive, speakWithOpenAILive } from './live-preview'
@@ -80,7 +80,7 @@ export function mountRealtimeRoutes(
   })
 
   const liveOn = (provider: VoiceProvider) => {
-    if (!settings.realtime || !VOICE_LIVE_PROVIDERS.includes(provider)) {
+    if (!liveProviderAllowed(settings, provider)) {
       throw new AppError(404, 'not_found', 'Live calls are not available')
     }
   }

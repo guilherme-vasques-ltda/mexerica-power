@@ -6,4 +6,12 @@
     <string name="vault_confirm_body">เปิดตู้นิรภัยบน %1$s แล้วดูว่าแสดงรหัสเดียวกันนี้หรือไม่:\n\n%2$s\n\nยืนยันเฉพาะเมื่อตรงกัน หลังจากนั้นสิ่งที่คุณบันทึกที่นี่จะเปิดที่นั่นได้ด้วย</string>
     <string name="vault_confirm_match">ตรงกัน</string>
     <string name="vault_remove_elsewhere">อุปกรณ์อื่นของคุณจะเลิกเชื่อถือเครื่องนี้เมื่อเปิดตู้นิรภัย หากเครื่องหายหรือถูกขโมย ให้ปิดเซสชันของเครื่องด้วย</string>
+    <string name="vault_removed_session_ended">%1$s ออกจากตู้นิรภัยแล้ว และเซสชันของเครื่องถูกปิดแล้ว หากเครื่องนั้นลงชื่อเข้าใช้ด้วยวิธีอื่น ให้ปิดเซสชันเหล่านั้นในอุปกรณ์ที่ลงชื่อเข้าใช้</string>
+    <string name="vault_removed_session_kept">%1$s ออกจากตู้นิรภัยแล้ว แต่เซสชันของเครื่องยังไม่ถูกปิด หากเครื่องหายหรือถูกขโมย ให้ปิดเซสชันในอุปกรณ์ที่ลงชื่อเข้าใช้</string>
+    <string name="vault_removed_this_device">อุปกรณ์นี้ออกจากตู้นิรภัยแล้ว คุณยังลงชื่อเข้าใช้บัญชีนี้อยู่</string>
+    <string name="vault_error_approver_required">ทำรายการนี้จากอุปกรณ์อื่นที่อยู่ในตู้นิรภัยของคุณแล้ว</string>
+    <string name="vault_error_proof_failed">ยืนยันอุปกรณ์นี้ไม่ได้ ลองอีกครั้ง</string>
+    <string name="vault_error_proof_limit">ลองหลายครั้งเกินไป ลองอีกครั้งในอีกไม่กี่นาที</string>
+    <string name="vault_error_last_enrolled">นี่คืออุปกรณ์เครื่องสุดท้ายในตู้นิรภัยของคุณ จึงต้องคงไว้</string>
+    <string name="vault_error_session_required">ลงชื่อเข้าใช้ในอุปกรณ์นี้เพื่อทำรายการนี้</string>
 </resources>

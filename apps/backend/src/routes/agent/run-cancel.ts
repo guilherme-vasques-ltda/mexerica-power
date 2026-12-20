@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession, requestAgentRunCancellation } from '@/lib/agent/run-store'
 import { sessionReleased } from '@/lib/agent/session-released'
@@ -5,8 +6,9 @@ import { revokeStandingAccessForActor } from '@/lib/claude-code-preview/computer
 import { abandonPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
 import { cancelConversationRuntime } from '@/lib/claude-code-preview/session-execution-state'
-import { leaveMeeting } from '@/lib/meetings/recall'
+import { leaveMeetingByBotId } from '@/lib/meetings/leave'
 import { logError } from '@/lib/observability'
+import { cancelApprovalWaits } from '@/mexerica/decision-cards/store'
 
 import { agentRunKey, agentRuns } from './run-registry'
 
@@ -56,7 +58,7 @@ export async function stopConversationTurn(
   // The call's next sentence would start the turn again, so its bot leaves.
   // Not awaited: Stop never waits on Recall.
   if (conversation.meeting)
-    void leaveMeeting(conversation.meeting.botId).catch((error: unknown) => {
+    void leaveMeetingByBotId(conversation.meeting.botId).catch((error: unknown) => {
       logError('meeting.leave_failed', error, { session_id: sessionId })
     })
   // Stop also cuts the computer access the turn holds (MEP-393); never waited on.
@@ -67,6 +69,16 @@ export async function stopConversationTurn(
     conversation.sessionId,
   )
   const runStopped = await cancelSessionRun(userId, sessionId)
+
+  if (
+    conversation.approvalCards?.some(
+      (card) => card.status === 'waiting' || card.status === 'timed_out',
+    )
+  )
+    await cancelApprovalWaits({ userId, sessionId, teamId: conversation.teamId }).catch(
+      (error: unknown) =>
+        logError('agent.decision_cards.cancel_failed', error, { session_id: sessionId }),
+    )
 
   try {
     await cancelConversationRuntime(conversation)

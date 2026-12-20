@@ -69,6 +69,12 @@ internal class SkillPacksModel(private val api: SkillPacksApi, private val teamI
     }
 
     fun toggle(name: String) {
+        val available = when (val current = step) {
+            Step.List -> false
+            is Step.Install -> current.preview.skills.any { it.name == name && it.problem == null }
+            is Step.Updates -> current.updates.updates.any { it.name == name && it.updatable }
+        }
+        if (!available) return
         selected = if (name in selected) selected - name
         else if (selected.size < SkillPacksContract.MAX_NAMES) selected + name else selected
     }
@@ -95,11 +101,12 @@ internal class SkillPacksModel(private val api: SkillPacksApi, private val teamI
         when (val current = step) {
             Step.List -> Unit
             is Step.Install -> run(R.string.mexerica_skill_packs_install_failed) {
-                val names = current.preview.skills.map { it.name }.filter { it in selected }
+                val names = current.preview.skills.filter { it.problem == null && it.name in selected }.map { it.name }
                 finish(Done(R.string.mexerica_skill_packs_installed_count, api.install(teamId, current.pack.id, personal, current.preview, names)))
             }
             is Step.Updates -> run(R.string.mexerica_skill_packs_update_failed) {
                 val names = current.updates.updates.filter { it.updatable && it.name in selected }.map { it.name }
+                if (names.isEmpty()) return@run
                 finish(Done(R.string.mexerica_skill_packs_updated_count, api.update(teamId, current.pack.id, personal, current.updates, names)))
             }
         }
@@ -125,7 +132,7 @@ internal class SkillPacksModel(private val api: SkillPacksApi, private val teamI
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             val code = (e as? AgentChatApi.Conflict.Other)?.code
             if (code == "skill_pack_review_required") { step = Step.List; selected = emptySet() }
-            problem = title to reason(code)
+            problem = title to reason(code, updating = title == R.string.mexerica_skill_packs_update_failed)
             if (e !is AgentChatApi.Conflict) uncertain = true
         } finally {
             busy = false
@@ -138,11 +145,22 @@ internal class SkillPacksModel(private val api: SkillPacksApi, private val teamI
 
     companion object {
         /** Why an action failed, for the codes the pack routes answer; null shows only the title. */
-        fun reason(code: String?): Int? = when (code) {
+        fun reason(code: String?, updating: Boolean = false): Int? = when (code) {
+            "scan_blocked", "secret" -> if (updating) R.string.mexerica_skill_packs_scan_update
+                else R.string.mexerica_skill_packs_scan_blocked
+            "scan_review" -> if (updating) R.string.mexerica_skill_packs_scan_update
+                else R.string.mexerica_skill_packs_scan_review
+            "scan_incomplete" -> if (updating) R.string.mexerica_skill_packs_scan_incomplete_update
+                else R.string.mexerica_skill_packs_scan_incomplete
+            "exists" -> R.string.mexerica_skill_packs_already_installed
+            "too_large", "too_many_files" -> R.string.mexerica_skill_packs_skill_too_large
+            "invalid_name", "reserved_name" -> R.string.mexerica_skill_packs_invalid_name
+            "unsafe_path", "malformed" -> R.string.mexerica_skill_packs_unsafe_path
             "skill_pack_review_required" -> R.string.mexerica_skill_packs_review_again
             "skill_pack_busy" -> R.string.mexerica_skill_packs_busy
-            "skill_edited" -> R.string.mexerica_skill_packs_half_written
-            else -> null
+            "skill_edited" -> R.string.mexerica_skill_packs_edited
+            null -> null
+            else -> R.string.mexerica_skill_packs_scan_generic
         }
     }
 }

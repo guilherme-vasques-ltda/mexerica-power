@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the notebook store plus quoted channel posts */
 import { randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
@@ -51,6 +52,8 @@ export type NotebookEntry = Pick<
   audience?: 'project' | 'me'
   projectId?: string
   sealed?: true
+  /** Someone else's channel post the owner copied in: data, never the owner's words. */
+  quote?: { sessionId: string; messageId: string }
 } & Partial<Record<'ciphertext' | 'nonce' | 'keyId' | 'alg', string>>
 
 export const entries = () => db().collection<NotebookEntry>('mexerica_notebook_entries')
@@ -142,6 +145,7 @@ function summary(grant: Grant, row: NotebookEntry) {
     forgottenAt: row.forgottenAt?.toISOString() ?? null,
     canManage,
     share: canManage ? audienceOffer(grant, row) : undefined,
+    ...(row.quote ? { quoted: true } : {}),
   }
 }
 
@@ -214,7 +218,7 @@ async function commit<T>(
   return result
 }
 
-export async function create(resolve: Resolve, input: Input) {
+export async function create(resolve: Resolve, input: Input, quote?: NotebookEntry['quote']) {
   await indexes()
 
   return commit(resolve, async (grant, session) => {
@@ -230,6 +234,7 @@ export async function create(resolve: Resolve, input: Input) {
       invited: grant.invited,
       publicEpoch: grant.publicEpoch,
       hashes: [hash(grant, input)],
+      ...(quote ? { quote } : {}),
       version: 1,
       createdAt: new Date(),
       ...(await fields(grant, input)),

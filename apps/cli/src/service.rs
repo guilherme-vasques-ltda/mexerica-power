@@ -208,10 +208,7 @@ fn plist(exe: &Path, vars: &[(&str, String)], join: Option<&str>, log: &Path) ->
     let escape = |text: &str| text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     let string = |text: &str| format!("<string>{}</string>", escape(text));
     let join: Vec<(&'static str, String)> = match join {
-        Some(token) => vec![
-            ("MEXERICA_JOIN_TOKEN", token.to_owned()),
-            ("NUPHOS_JOIN_TOKEN", token.to_owned()),
-        ],
+        Some(token) => vec![("MEXERICA_JOIN_TOKEN", token.to_owned()), ("NUPHOS_JOIN_TOKEN", token.to_owned())],
         None => Vec::new(),
     };
     let env: String = vars
@@ -331,10 +328,7 @@ fn unit(exe: &Path, env: &Path) -> String {
 
 fn env_file(vars: &[(&str, String)], join: Option<&str>) -> String {
     let join: Vec<(&'static str, String)> = match join {
-        Some(token) => vec![
-            ("MEXERICA_JOIN_TOKEN", token.to_owned()),
-            ("NUPHOS_JOIN_TOKEN", token.to_owned()),
-        ],
+        Some(token) => vec![("MEXERICA_JOIN_TOKEN", token.to_owned()), ("NUPHOS_JOIN_TOKEN", token.to_owned())],
         None => Vec::new(),
     };
     vars.iter().cloned().chain(join).map(|(key, value)| format!("{key}={value}\n")).collect()
@@ -399,9 +393,8 @@ mod tests {
     #[test]
     fn the_service_keeps_the_xdg_config_path_of_the_saved_sign_in() {
         let env = service_env(|key| (key == "XDG_CONFIG_HOME").then(|| "/tmp/isolated config".to_owned()));
-        assert!(plist(Path::new("/n"), &env, None, Path::new("/log")).contains(
-            "<key>XDG_CONFIG_HOME</key><string>/tmp/isolated config</string>"
-        ));
+        assert!(plist(Path::new("/n"), &env, None, Path::new("/log"))
+            .contains("<key>XDG_CONFIG_HOME</key><string>/tmp/isolated config</string>"));
         assert!(env_file(&env, None).contains("XDG_CONFIG_HOME=/tmp/isolated config\n"));
     }
 

@@ -46,9 +46,9 @@ installQueuedTurnStarter(startQueuedTurn)
 
 const said = (n: number) =>
   handleRecallEvent(randomUUID(), {
-    event: 'transcript.data',
+    event: 'participant_events.chat_message',
     data: {
-      data: { words: [{ text: `point ${String(n)}` }], participant: { name: 'Can' } },
+      data: { data: { text: `@Nuphos point ${String(n)}` }, participant: { name: 'Can' } },
       bot: { id: 'recall-bot' },
     },
   })

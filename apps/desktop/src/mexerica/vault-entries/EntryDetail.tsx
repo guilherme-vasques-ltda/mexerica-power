@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { vaultItemsQuery } from '../../lib/query/vault'
 
 import { ENTRY_FIELDS, fieldLabel } from './entryTypes'
+import { TotpPanel } from './TotpPanel'
 
 import type { EntryView } from './contract'
 
@@ -123,6 +124,7 @@ export function EntryDetail({
           </Button>
         </div>
       )}
+      {view.type === 'login' && <TotpPanel id={id} revision={view.revision} />}
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" size="sm" variant="secondary" onClick={() => onEdit(view)}>
           {t('Edit')}

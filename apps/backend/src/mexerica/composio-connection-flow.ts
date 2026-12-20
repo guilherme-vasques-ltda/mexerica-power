@@ -28,7 +28,7 @@ import { completeConnection } from './composio-connection-complete'
 import { genericKeyConfigFor, genericKeyToolkit, genericKeysEnabled } from './composio-generic-keys'
 import { retireOrigins } from './composio-google-migrated'
 import { googleToolkitOpen } from './composio-google-toolkits'
-import { reconnectComposioId } from './composio-reconnect'
+import { reconnectComposioTarget } from './composio-reconnect'
 import { departureRevoker, queueRevocation } from './composio-revocation-queue'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
@@ -38,6 +38,11 @@ import {
   redactPersonalKeyError,
   requirePersonalKeyConfig,
 } from './composio-personal-key'
+import {
+  customAuthConfigId,
+  forgetCustomAuthConfig,
+  isCustomSlug,
+} from './composio-custom-toolkits'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { leavingAmong } from './composio-team-connections'
 import { closeRemovedCatalogPolicies } from './composio-removed-policies'
@@ -101,7 +106,7 @@ export function createComposioConnectionStore(
     }
     await ready()
 
-    const reconnectOf = await reconnectComposioId(args)
+    const reconnectTarget = await reconnectComposioTarget(args)
 
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
@@ -117,7 +122,9 @@ export function createComposioConnectionStore(
         )
       : prepared
         ? await preparedPersonalKeyConfig(request, prepared.toolkit, prepared.id)
-        : await authConfig(toolkit)
+        : isCustomSlug(toolkit)
+          ? await customAuthConfigId(toolkit, request)
+          : await authConfig(toolkit)
     const state = randomBytes(32).toString('base64url')
     const openedAt = new Date()
     const expiresAt = new Date(openedAt.getTime() + PENDING_TTL_MS)
@@ -137,7 +144,7 @@ export function createComposioConnectionStore(
       ...(personalKey || projectCandidate
         ? { personalKeyAlias: `mx-${randomBytes(16).toString('hex')}` }
         : {}),
-      ...(reconnectOf ? { reconnectOf } : {}),
+      ...reconnectTarget,
       // An earlier build never mints a code for it, so only a team completion adopts it.
       ...(args.space ? { space: args.space, codeHash: '' } : {}),
       openedAt,
@@ -155,6 +162,7 @@ export function createComposioConnectionStore(
         ...(reserved.personalKeyAlias ? { alias: reserved.personalKeyAlias } : {}),
       },
     ).catch(async (error: unknown) => {
+      if (isCustomSlug(toolkit)) forgetCustomAuthConfig(toolkit)
       if (!reserved.personalKeyAlias || definitivePersonalKeyRefusal(error))
         await discardReservation(state)
       throw reserved.personalKeyAlias ? redactPersonalKeyError(error) : error

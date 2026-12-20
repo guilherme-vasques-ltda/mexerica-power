@@ -20,6 +20,9 @@ const save = mock(async (_runtime: string, _input: unknown, _instanceId: string)
 const engineSave = mock(async (_team: string, _input: unknown) => ({
   runtimeId: 'embedded-fixture',
 }))
+const engineRename = mock(async (_id: string, _label: string) => {})
+const engineRemove = mock(async (_id: string) => {})
+const engineAdoptLegacy = mock(async (_team: string, _id: string) => null)
 let engine: LocalEngine | null = null
 let enabled = true
 let externalProtocol: CompatibleProtocol = 'anthropic-messages'
@@ -30,6 +33,9 @@ Object.assign(dom, {
     localRuntimeCheckCustomProvider: legacyCheck,
     localRuntimeSetCustomProvider: save,
     engineConnect: engineSave,
+    engineRename,
+    engineRemove,
+    engineAdoptLegacy,
   },
 })
 for (const [key, value] of Object.entries({
@@ -53,6 +59,7 @@ mock.module('../../hooks/useThisComputer', () => ({
 }))
 mock.module('../../hooks/useLocalRuntimeState', () => ({
   useLocalRuntimeState: () => ({
+    agents: { opencode: {} },
     instanceProviders: {
       [link.instanceId]: {
         baseUrl: address,
@@ -66,9 +73,16 @@ mock.module('../../hooks/useLocalRuntimeState', () => ({
 mock.module('../engine/useEngineOffer', () => ({
   useEngineOffer: () => ({ data: engine, isError: false, isLoading: false, refetch: mock() }),
 }))
-mock.module('./state', () => ({ useConnectAiLinks: () => [link], setConnectAiLinks: mock() }))
+mock.module('./state', () => ({
+  useConnectAiLinks: () => [link],
+  useConnectAiCard: () => undefined,
+  useLegacyAiLinks: () => ({ data: [link] }),
+  setConnectAiLinks: mock(),
+}))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
-mock.module('../engine/useEngineEnabled', () => ({ useEngineEnabled: () => enabled }))
+mock.module('../engine/useEngineEnabled', () => ({
+  useEngineCapability: () => ({ available: enabled, checking: false }),
+}))
 mock.module('./mexerica-ai-offer', () => ({
   useMexericaAiModels: () => ({ data: [] }),
   useLegacyAiOffer: () => false,
@@ -94,10 +108,17 @@ async function openSettings() {
   const root = createRoot(container as unknown as HTMLElement)
 
   await act(() => root.render(<ConnectAiSection teamId="fixture-team" />))
-  async function click(label: string) {
-    const button = [...container.querySelectorAll('button')].find((item) =>
-      item.textContent?.startsWith(label),
-    )
+  async function click(
+    label: string,
+    scope: Pick<typeof container, 'querySelectorAll'> = container,
+  ) {
+    const button = [...scope.querySelectorAll('button')].find((item) => {
+      const shown = item.cloneNode(true) as typeof item
+
+      shown.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove())
+
+      return shown.textContent?.startsWith(label)
+    })
 
     assert.ok(button, `Missing ${label}`)
     assert.equal(button.disabled, false)
@@ -117,85 +138,40 @@ async function fill(input: unknown, value: string) {
   })
 }
 
-test('reopening Connect your AI keeps the protocol of a saved Messages card when replacing its key', async () => {
-  dropDraft()
-  const initial = await openSettings()
+const text = (ui: { container: { textContent: string | null } }) => ui.container.textContent ?? ''
 
-  try {
-    await initial.click('Other compatible AI')
-  } finally {
-    await initial.close()
-  }
-  const reopened = await openSettings()
-
-  try {
-    await reopened.click('Replace')
-    assert.equal(check.mock.calls.length, 0)
-    const protocol = reopened.container.querySelector('select[aria-label="Protocol"]')
-
-    assert.ok(protocol instanceof dom.HTMLSelectElement)
-    assert.equal(protocol.value, 'anthropic-messages')
-    assert.equal(reopened.container.querySelector('input[type=url]')?.value, address)
-
-    await fill(
-      reopened.container.querySelector('input[type=password]'),
-      'fixture-replacement-value',
-    )
-    assert.equal(check.mock.calls.length, 0)
-    await reopened.click('Test key')
-    assert.equal(check.mock.calls[0]?.[0].protocol, 'anthropic-messages')
-    await reopened.click('Save')
-    const [runtime, settings, id] = save.mock.calls[0]
-
-    assert.equal(runtime, 'opencode')
-    assert.equal(id, link.instanceId)
-    assert.deepEqual(
-      { ...(settings as Record<string, unknown>), apiKey: undefined },
-      {
-        baseUrl: address,
-        models: [model],
-        type: 'anthropic-messages',
-        name: new URL(address).hostname,
-        apiKey: undefined,
-      },
-    )
-  } finally {
-    await reopened.close()
+test('a saved OpenCode card is neither edited nor created by Connect your AI', async () => {
+  for (const supported of [false, true]) {
+    enabled = supported
+    check.mockClear()
+    save.mockClear()
+    legacyCheck.mockClear()
+    engineSave.mockClear()
     dropDraft()
+    const ui = await openSettings()
+
+    try {
+      await ui.click('Add connection')
+      if (supported) await ui.click('Other compatible AI')
+      else assert.doesNotMatch(text(ui), /Other compatible AI/)
+      assert.doesNotMatch(text(ui), /Replace key/)
+      assert.equal(check.mock.calls.length, 0)
+      assert.equal(legacyCheck.mock.calls.length, 0)
+      assert.equal(save.mock.calls.length, 0)
+      assert.equal(engineSave.mock.calls.length, 0)
+    } finally {
+      await ui.close()
+      dropDraft()
+    }
   }
 })
 
-test('without support the original form verifies automatically and saves to the same OpenCode', async () => {
+test('the direct card opens its own protocol without reusing the paired OpenCode address', async () => {
+  enabled = true
   check.mockClear()
   save.mockClear()
-  enabled = false
-  keepDraft({ selected: 'other', url: address, model: '' })
-  const ui = await openSettings()
-
-  try {
-    await ui.click('Replace')
-    assert.match(ui.container.textContent, /Model \(optional\)/)
-    assert.doesNotMatch(ui.container.textContent, /Test key|Protocol/)
-    await fill(ui.container.querySelector('input[type=password]'), 'fixture-replacement-value')
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 650)))
-    assert.equal(legacyCheck.mock.calls.length, 1)
-    assert.equal(check.mock.calls.length, 0)
-    await ui.click('Save')
-    assert.equal(save.mock.calls[0]?.[0], 'opencode')
-    assert.equal(save.mock.calls[0]?.[2], link.instanceId)
-    assert.equal(engineSave.mock.calls.length, 0)
-  } finally {
-    enabled = true
-    await ui.close()
-    dropDraft()
-  }
-})
-
-test('the direct Engine card opens its own protocol without reusing the paired OpenCode address', async () => {
-  check.mockClear()
-  save.mockClear()
+  engineSave.mockClear()
   externalProtocol = 'openai-chat'
-  keepDraft({ selected: 'other', url: address, model: '' })
   engine = {
     build: 'fixture',
     profiles: [
@@ -215,7 +191,9 @@ test('the direct Engine card opens its own protocol without reusing the paired O
   const ui = await openSettings()
 
   try {
-    await ui.click('Replace')
+    await ui.click('Direct card')
+    assert.match(text(ui), /Connect your AI.*Direct card/s)
+    await ui.click('Replace key')
     const protocol = ui.container.querySelector('select[aria-label="Protocol"]')
     const url = ui.container.querySelector('input[type=url]')
 
@@ -240,6 +218,7 @@ test('the direct Engine card opens its own protocol without reusing the paired O
     const settings = (input as { value: { type: string; baseUrl: string; models: string[] } }).value
 
     assert.equal(team, 'fixture-team')
+    assert.equal((input as { instanceId: string }).instanceId, 'engine-fixture')
     assert.equal(settings.type, 'anthropic-messages')
     assert.equal(settings.baseUrl, replacement)
     assert.deepEqual(settings.models, ['fixture-direct-model'])
@@ -250,4 +229,159 @@ test('the direct Engine card opens its own protocol without reusing the paired O
     engine = null
     externalProtocol = 'anthropic-messages'
   }
+})
+
+test('the provider counts both profiles and edits only the selected connection', async () => {
+  enabled = true
+  engineSave.mockClear()
+  engineRename.mockClear()
+  engineRemove.mockClear()
+  engine = {
+    build: 'fixture',
+    profiles: [1, 2].map((number) => ({
+      instanceId: `engine-${number}`,
+      runtimeId: `embedded-${number}`,
+      label: `Maritaca AI - Connection ${number}`,
+      kind: 'card',
+      card: 'maritaca',
+      ready: true,
+      primary: true,
+      number,
+      model,
+    })),
+  }
+  const ui = await openSettings()
+
+  try {
+    const rows = [...ui.container.querySelectorAll('ol[aria-label="Connections"] > li')]
+
+    assert.equal(rows.length, 2)
+    assert.match(rows[0].textContent ?? '', /Connection 1/)
+    assert.match(rows[1].textContent ?? '', /Connection 2/)
+    await ui.click('Maritaca AI - Connection 2', rows[1])
+    await ui.click('Rename')
+    await fill(ui.container.querySelector('input'), 'Studio')
+    await ui.click('Save')
+    assert.deepEqual(engineRename.mock.calls, [['engine-2', 'Studio']])
+    await ui.click('Connect your AI')
+    await ui.click('Add connection')
+    assert.match(text(ui), /Maritaca AI2 connections/)
+    await ui.click('Maritaca AI')
+    assert.match(text(ui), /Add connection.*Maritaca AI/s)
+    assert.ok(ui.container.querySelector('input[type=password]'))
+    assert.equal(engineSave.mock.calls.length, 0)
+    assert.equal(engineRemove.mock.calls.length, 0)
+  } finally {
+    await ui.close()
+    dropDraft()
+    engine = null
+  }
+})
+
+test('an old saved key is offered inside its provider page, with no extra banner or internal name', async () => {
+  enabled = true
+  engineAdoptLegacy.mockClear()
+  engineSave.mockClear()
+  engine = {
+    build: 'fixture',
+    profiles: [],
+    legacy: [{ instanceId: 'legacy-card', card: 'maritaca' }],
+  }
+  const ui = await openSettings()
+
+  try {
+    assert.doesNotMatch(text(ui), /saved key|Engine/i)
+    await ui.click('Add connection')
+    assert.match(text(ui), /Maritaca AIKey already saved/)
+    await ui.click('Maritaca AI')
+    assert.match(text(ui), /Use the saved key/)
+    assert.doesNotMatch(text(ui), /Engine|OpenCode|\bPi\b/)
+    assert.equal(ui.container.querySelector('input[type=password]'), null)
+    const choice = ui.container.querySelector('[role="checkbox"]')
+
+    assert.equal(choice?.getAttribute('aria-checked'), 'true')
+    const connect = [...ui.container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Connect',
+    )
+
+    assert.ok(connect && !connect.disabled)
+    await act(async () => connect.click())
+    assert.deepEqual(engineAdoptLegacy.mock.calls, [['fixture-team', 'legacy-card']])
+    const box = ui.container.querySelector<HTMLInputElement>('input[type=checkbox]')
+
+    assert.ok(box)
+    await act(async () => box.click())
+    assert.ok(ui.container.querySelector('input[type=password]'))
+    assert.equal(engineSave.mock.calls.length, 0)
+  } finally {
+    await ui.close()
+    dropDraft()
+    engine = null
+  }
+})
+
+test('a gateway card says the conversation goes to it with the person’s key', async () => {
+  enabled = true
+  engine = { build: 'fixture', profiles: [] }
+  for (const [selected, name] of [
+    ['impossibl', 'Impossibl'],
+    ['concentrate', 'Concentrate AI'],
+    ['openrouter', undefined],
+  ] as const) {
+    keepDraft({ selected, url: '', model: '' })
+    const ui = await openSettings()
+
+    try {
+      assert.equal(
+        ui.container.textContent?.includes('The conversation content goes to'),
+        name !== undefined,
+      )
+      if (name)
+        assert.ok(
+          ui.container.textContent?.includes(
+            `The conversation content goes to ${name} using your key.`,
+          ),
+        )
+    } finally {
+      await ui.close()
+      dropDraft()
+    }
+  }
+})
+
+test('only the Vercel card explains the Token Pass and how the key is billed', async () => {
+  enabled = true
+  engine = { build: 'fixture', profiles: [] }
+  for (const [selected, shown] of [
+    ['vercel-ai-gateway', true],
+    ['openrouter', false],
+  ] as const) {
+    keepDraft({ selected, url: '', model: '' })
+    const ui = await openSettings()
+
+    try {
+      const note = ui.container.querySelector('[role="note"]')
+
+      if (!shown) {
+        assert.equal(note, null, selected)
+        continue
+      }
+      assert.ok(note)
+      assert.match(note.textContent ?? '', /Vercel Token Pass/)
+      assert.match(note.textContent ?? '', /billed separately/)
+      assert.match(note.textContent ?? '', /Restrict to Token Pass only/)
+      const link = note.querySelector('a')
+
+      assert.equal(
+        link?.getAttribute('href'),
+        'https://vercel.com/docs/ai-gateway/token-pass/getting-started',
+      )
+      assert.equal(link?.getAttribute('target'), '_blank')
+      assert.equal(link?.getAttribute('rel'), 'noopener noreferrer')
+    } finally {
+      await ui.close()
+      dropDraft()
+    }
+  }
+  engine = null
 })

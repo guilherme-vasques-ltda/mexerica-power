@@ -1,12 +1,23 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+
 import { teamConnectionApi } from '../mexerica/composio/team-api.ts'
 
+import type { MapPatch, MapContents } from '../architecture/schema'
+import type { DashboardViewRange } from '../dashboards/schema'
+import type { DesignOp, DesignPage, ReviewRequest } from '../design/schema.ts'
 import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'
 import type { CatalogConnectionResult, CatalogProject } from '../mexerica/composio/contract'
 import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
 import type { GmailChange } from '../mexerica/gmail-contract'
+import type {
+  ChangelogState,
+  PersonalCredentialDeepLinkPayload,
+  PersonalCredentialProvider,
+  SocialProvider,
+  UpdaterState,
+} from '../types/team.ts'
 import type {
   AgentChatDeepLinkPayload,
   AgentChatSkillId,
@@ -18,16 +29,6 @@ import type {
   PastedAttachmentPayload,
 } from './app-types.ts'
 import type { SkillScope } from './plan-types.ts'
-import type { Diagram } from '../architecture/schema.ts'
-import type { DashboardViewRange } from '../dashboards/schema'
-import type { DesignOp, DesignPage } from '../design/schema.ts'
-import type {
-  ChangelogState,
-  PersonalCredentialDeepLinkPayload,
-  PersonalCredentialProvider,
-  SocialProvider,
-  UpdaterState,
-} from '../types/team.ts'
 
 export const appApi = {
   authUpdateProfile: (input: {
@@ -50,7 +51,7 @@ export const appApi = {
   atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>
     window.api.atlasWriteGmailAccount(teamId, change),
   atlasCatalogCapabilities: () => window.api.atlasCatalogCapabilities(),
-  atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
+  atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string; all?: true }) =>
     window.api.atlasCatalogServices(query),
   atlasCatalogConnections: (teamId: string) => window.api.atlasCatalogConnections(teamId),
   atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
@@ -176,16 +177,17 @@ export const appApi = {
   archListDiagrams: (teamId: string) => window.api.archListDiagrams(teamId),
   archGetDiagram: (teamId: string, diagramId: string) =>
     window.api.archGetDiagram(teamId, diagramId),
-  archCreateDiagram: (teamId: string, name: string) => window.api.archCreateDiagram(teamId, name),
-  archSaveDiagram: (
-    teamId: string,
-    diagramId: string,
-    patch: { name?: string; nodes?: Diagram['nodes']; views?: Diagram['views'] },
-  ) => window.api.archSaveDiagram(teamId, diagramId, patch),
+  archStamp: (teamId: string, id: string) => window.api.archStamp(teamId, id),
+  archCreateDiagram: (teamId: string, name: string, contents?: MapContents) =>
+    window.api.archCreateDiagram(teamId, name, contents),
+  archSaveDiagram: (teamId: string, diagramId: string, patch: MapPatch) =>
+    window.api.archSaveDiagram(teamId, diagramId, patch),
   archDeleteDiagram: (teamId: string, diagramId: string) =>
     window.api.archDeleteDiagram(teamId, diagramId),
   designsList: (teamId: string) => window.api.designsList(teamId),
   designsStamp: (teamId: string, designId: string) => window.api.designsStamp(teamId, designId),
+  designsReview: (teamId: string, designId: string, input: ReviewRequest) =>
+    window.api.designsReview(teamId, designId, input),
   designsGet: (teamId: string, designId: string) => window.api.designsGet(teamId, designId),
   designsCreate: (teamId: string, input: { name?: string; pages?: DesignPage[] }) =>
     window.api.designsCreate(teamId, input),

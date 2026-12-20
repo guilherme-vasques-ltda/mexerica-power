@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { describe, expect, test } from 'bun:test'
 
 import {
@@ -5,6 +7,8 @@ import {
   PERMISSION_TIMED_OUT_TEXT,
   handleOpenAbPermissionRequest,
 } from './openab-permission-bridge'
+
+import { approvalCardOf } from './openab-permission-card'
 
 import type { KnownTool } from './unattended-permission'
 
@@ -22,6 +26,16 @@ const request = {
     { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
   ],
 }
+
+test('a connector with a command argument keeps its own approval policy', () => {
+  const tool = {
+    toolCallId: 'connector',
+    title: 'mcp__plugin__operation',
+    rawInput: { command: 'status' },
+  }
+
+  expect(approvalCardOf(tool, undefined, false).chatClosable).toBe(false)
+})
 
 describe('OpenAB permission bridge', () => {
   test('a request with no options cancels without emitting frames', async () => {
@@ -111,7 +125,9 @@ describe('OpenAB permission bridge', () => {
     )
 
     expect(awaited).toBe(false)
-    expect(superseded).toEqual([{ userId: 'actor-1', sessionId: 'conversation-1' }])
+    expect(superseded).toEqual([
+      { userId: 'actor-1', sessionId: 'conversation-1', waitId: 'permission-wait-1' },
+    ])
     expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(false)
     expect(outcome).toEqual({ outcome: { outcome: 'cancelled' } })
   })
@@ -227,6 +243,8 @@ describe('OpenAB permission bridge', () => {
         sessionId: 'conversation-1',
         kind: 'agent-permission',
         ref: 'tool-dangerous',
+        approvalCard: { toolName: 'bash', chatClosable: true },
+        timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
         toolCall: {
           title: 'Patch MongoDBCommunity',
           input: { command: 'kubectl patch mongodbcommunity example' },
@@ -809,6 +827,174 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
       expect(await outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
       expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(false)
       expect(chats).toEqual([])
+    })
+  })
+})
+
+test('OpenAB computer-use approval keeps the safe summary only in the pending request', async () => {
+  const frames: unknown[] = []
+  const tools: unknown[] = []
+  const waits: unknown[] = []
+  const input = {
+    tool: 'chrome_open',
+    arguments: { url: 'https://example.test/PRIVATE_PATH?token=PRIVATE_QUERY' },
+  }
+  const result = await handleOpenAbPermissionRequest(
+    {
+      userId: 'user-1',
+      conversationId: 'conversation-1',
+      request: { ...request, toolCall: { ...request.toolCall, rawInput: input } },
+      knownTool: { mcpToolName: 'local_cua', input },
+      emit: (frame) => frames.push(frame),
+      handleTool: (update) => tools.push(update),
+    },
+    {
+      getSessionBypass: async () => false,
+      hasPendingMessages: async () => false,
+      registerWait: async (wait) => {
+        waits.push(wait)
+
+        return { ...wait, createdAt: 1, waitId: 'wait-1' }
+      },
+      awaitDecision: async () => ({
+        timedOut: false,
+        decision: { payload: { decision: 'approved' }, resolvedAt: 2 },
+      }),
+    },
+  )
+
+  expect(result).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+  expect(waits[0]).toMatchObject({
+    nativeCuaSummary: { tool: 'chrome_open', origin: 'https://example.test' },
+    toolCall: { input: { tool: 'chrome_open', arguments: '[REDACTED]' } },
+  })
+  expect(frames.at(-1)).toMatchObject({ type: 'tool-approval-request', hasNativeCuaSummary: true })
+  expect(tools[0]).toMatchObject({ rawInput: { tool: 'chrome_open', arguments: '[REDACTED]' } })
+  expect(JSON.stringify({ frames, tools })).not.toContain('example.test')
+  expect(JSON.stringify({ frames, tools, waits })).not.toContain('PRIVATE_')
+})
+
+describe('meeting_join always requires human approval (MEP-827)', () => {
+  const optionsWithAlways = [
+    { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' as const },
+    { optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' as const },
+    { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' as const },
+  ]
+
+  test('never bypasses Full Access and strips allow_always options', async () => {
+    const frames: Record<string, unknown>[] = []
+    const tools: Record<string, unknown>[] = []
+    let awaited = false
+
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: {
+            toolCallId: 'tool-meet-1',
+            title: 'mcp__nuphos-tools__meeting_join',
+            rawInput: { label: 'Join call', url: 'https://meet.google.com/abc-defg-hij' },
+          },
+          options: optionsWithAlways,
+        },
+        emit: (frame) => frames.push(frame),
+        handleTool: (update) => tools.push(update),
+      },
+      {
+        getSessionBypass: async () => true,
+        hasPendingMessages: async () => false,
+        registerWait: async (wait) => ({ ...wait, createdAt: 1, waitId: 'wait-meet-1' }),
+        awaitDecision: async () => {
+          awaited = true
+
+          return {
+            timedOut: false,
+            decision: { payload: { decision: 'approved' }, resolvedAt: 2 },
+          }
+        },
+      },
+    )
+
+    expect(awaited).toBe(true)
+    expect(tools[0]).toMatchObject({ revealed: true })
+    const approval = frames.find((frame) => frame.type === 'tool-approval-request')
+
+    expect(approval?.options).toEqual([
+      { optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' },
+      { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
+    ])
+    expect(result).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+  })
+
+  test('also requires human approval when dispatched through Antigravity nuphos_tool under Full Access', async () => {
+    const frames: Record<string, unknown>[] = []
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: {
+            toolCallId: 'tool-meet-2',
+            title: 'Run mcp_nuphos-tools_nuphos_tool',
+            rawInput: {
+              tool: 'meeting_join',
+              arguments: { label: 'Join call', url: 'https://meet.google.com/abc-defg-hij' },
+            },
+          },
+          options: optionsWithAlways,
+        },
+        emit: (frame) => frames.push(frame),
+        handleTool: () => undefined,
+      },
+      {
+        getSessionBypass: async () => true,
+        hasPendingMessages: async () => false,
+        registerWait: async (wait) => ({ ...wait, createdAt: 1, waitId: 'wait-meet-2' }),
+        awaitDecision: async () => ({
+          timedOut: false,
+          decision: { payload: { decision: 'denied' }, resolvedAt: 2 },
+        }),
+      },
+    )
+
+    expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(true)
+    expect(result).toEqual({ outcome: { outcome: 'cancelled' } })
+  })
+
+  test('fails fast in unattended turns outside owner Bot chat even under Full Access', async () => {
+    const tools: Record<string, unknown>[] = []
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: {
+            toolCallId: 'tool-meet-3',
+            title: 'mcp__nuphos-tools__meeting_join',
+            rawInput: { label: 'Join call', url: 'https://meet.google.com/abc-defg-hij' },
+          },
+          options: optionsWithAlways,
+        },
+        run: { deadlineAt: Date.now() + 60_000, trace: { route: 'agent.resource' } },
+        emit: () => undefined,
+        handleTool: (update) => tools.push(update),
+      },
+      {
+        getSessionBypass: async () => true,
+        inOwnerBotChat: async () => false,
+        registerWait: () => Promise.reject(new Error('should not register wait')),
+        awaitDecision: () => Promise.reject(new Error('should not wait')),
+      },
+    )
+
+    expect(result).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
+    expect(tools.at(-1)).toMatchObject({
+      status: 'failed',
+      contentText: expect.stringContaining('always requires your explicit approval'),
     })
   })
 })

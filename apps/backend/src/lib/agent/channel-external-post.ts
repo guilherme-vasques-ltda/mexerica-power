@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { CHANNEL_BLOCK_MAX_CHARS, blocksToText } from '@/mexerica/chat-ui/to-channel'
+import { savedLanguage } from '@/mexerica/push-copy'
+
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 
@@ -11,7 +15,11 @@ export async function externalPost(
   text: string,
   files: object[],
   quote: MessageMetadata['replyTo'],
+  /** Open a thread under the message answered when it is in the channel itself. */
+  inThread = false,
 ): Promise<{ id: string; telegramThreadId?: number }> {
+  if (text.includes('mexerica-ui'))
+    text = blocksToText(text, CHANNEL_BLOCK_MAX_CHARS, await savedLanguage(channel.userId))
   // Lazy so importing this does not pull in either client.
   if (channel.external === 'telegram') {
     const { postToTelegram } = await import('@/lib/telegram/external-chat-post')
@@ -27,5 +35,5 @@ export async function externalPost(
   if (files.length > 0) throw new Error('Files cannot be posted to a Slack channel yet.')
   const { postToSlack } = await import('@/lib/slack/external-chat-post')
 
-  return { id: await postToSlack(channel, agent, text, quote) }
+  return { id: await postToSlack(channel, agent, text, quote, inThread) }
 }

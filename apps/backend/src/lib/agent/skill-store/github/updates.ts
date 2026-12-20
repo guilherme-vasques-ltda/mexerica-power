@@ -6,6 +6,8 @@ import {
   skillPackageEtags,
 } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
+import { scanProblemError } from '@/mexerica/skill-validation/problem'
+import { sameSkillEtags } from '@/mexerica/skill-validation/store-snapshot'
 
 import { discoverSkills } from './discover'
 import { assess, fetchRepoArchive } from './install'
@@ -47,12 +49,6 @@ export type Tracked = { origin: SkillOrigin; current: Record<string, string> }
 
 const NO_CHANGES = { added: [], changed: [], removed: [] }
 
-function sameEtags(a: Record<string, string>, b: Record<string, string>): boolean {
-  const keys = Object.keys(a)
-
-  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
-}
-
 /** A stale file saved again just before its delete stays, as one saved before the check does. */
 function keepIfEdited(err: unknown) {
   if (!(err instanceof AppError && err.code === 'skill_edited')) throw err
@@ -86,7 +82,7 @@ async function inspect(
     path: origin.path,
     installedCommit: origin.commitSha,
     latestCommit: archive.commitSha,
-    edited: !sameEtags(current, origin.installedEtags),
+    edited: !sameSkillEtags(current, origin.installedEtags),
   }
 
   if (!found) {
@@ -102,11 +98,13 @@ async function inspect(
   const upstream = { ...found, name: origin.name }
   const unchanged = skillContentHash(found.files) === origin.contentHash
   const empty = { builtin: new Set<string>(), existing: new Set<string>() }
+  const problem = unchanged ? null : await assess(upstream, empty)
   const report: GithubSkillUpdate = {
     ...base,
+    path: problem ? '' : base.path,
     status: unchanged ? 'up_to_date' : 'update_available',
-    changes: changesSince(origin, skillFileHashes(found.files)),
-    problem: unchanged ? null : await assess(upstream, empty),
+    changes: problem ? NO_CHANGES : changesSince(origin, skillFileHashes(found.files)),
+    problem,
   }
 
   return { report, origin, upstream, current }
@@ -121,7 +119,7 @@ function sourceGone({ origin, current }: Tracked): Inspected {
     installedCommit: origin.commitSha,
     latestCommit: null,
     status: 'source_missing',
-    edited: !sameEtags(current, origin.installedEtags),
+    edited: !sameSkillEtags(current, origin.installedEtags),
     changes: NO_CHANGES,
     problem: null,
   }
@@ -175,18 +173,18 @@ export async function checkGithubSkillUpdates(
 }
 
 function assertUpdatable(entry: Inspected | undefined, name: string, overwrite: string[]) {
-  if (!entry) throw new AppError(404, 'skill_not_tracked', `${name} was not installed from GitHub`)
+  if (!entry)
+    throw new AppError(404, 'skill_not_tracked', 'This skill was not installed from GitHub')
   const { report } = entry
 
   if (report.status !== 'update_available' || !entry.upstream)
-    throw new AppError(409, 'no_update', `${name} has no update to apply`)
-  if (report.problem)
-    throw new AppError(409, 'skill_not_installable', `${name}: ${report.problem.message}`)
+    throw new AppError(409, 'no_update', 'This skill has no update to apply')
+  if (report.problem) throw scanProblemError(report.problem)
   if (report.edited && !overwrite.includes(name))
     throw new AppError(
       409,
       'skill_edited',
-      `${name} was edited in Nuphos; confirm to replace the edits`,
+      'The installed skill was edited; confirm to replace the edits',
     )
 
   return { ...entry, upstream: entry.upstream }
@@ -214,6 +212,8 @@ export async function updateGithubSkills(
     const upstream = entry?.upstream
     const written = upstream ? await appliedPut(mutationOf(name, 'put')) : null
 
+    if (entry?.report.problem) throw scanProblemError(entry.report.problem)
+
     // A retry after this request's write resumes the cleanup and origin, unless the
     // origin already records the update, in which case it reports it as done.
     if (!entry || !upstream || !written)
@@ -224,7 +224,7 @@ export async function updateGithubSkills(
       throw new AppError(
         409,
         'skill_edited',
-        `${name} was edited in Nuphos; confirm to replace the edits`,
+        'The installed skill was edited; confirm to replace the edits',
       )
     else chosen.push({ ...entry, upstream })
   }
@@ -232,8 +232,12 @@ export async function updateGithubSkills(
   for (const { origin, upstream, report, current } of chosen) {
     const now = await skillPackageEtags(scope, origin.name)
 
-    if (!sameEtags(now, current) && !input.overwriteEdited.includes(origin.name))
-      throw new AppError(409, 'skill_edited', `${origin.name} changed while updating; check again`)
+    if (!sameSkillEtags(now, current) && !input.overwriteEdited.includes(origin.name))
+      throw new AppError(
+        409,
+        'skill_edited',
+        'The installed skill changed while updating; check again',
+      )
     const writes = [...upstream.files].map(([path, data]) => ({
       key: skillObjectKeyForName(origin.name, path),
       body: Buffer.from(data),
@@ -242,7 +246,11 @@ export async function updateGithubSkills(
     const step = (suffix: string) => ({ ...context, mutationId: mutationOf(origin.name, suffix) })
 
     // Conditional writes: a file saved since `now` makes the write fail instead of being replaced.
-    const saved = await putSkillObjects(scope, writes, step('put'), { expectedEtags: now })
+    const removeKeys = Object.keys(now).filter((key) => !keys.has(key))
+    const saved = await putSkillObjects(scope, writes, step('put'), {
+      expectedEtags: now,
+      removeKeys,
+    })
     const after = await skillPackageEtags(scope, origin.name)
 
     // A stale file edited since `now` stays, and the next check reports the skill as edited.

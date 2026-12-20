@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
-import { setActiveDiagramId } from '../activeDiagram'
+import { mapPatch, mapWriteMode, readMapUpdate } from '../mapProtocol'
 
 import type { Snapshot } from './helpers'
 import type { Diagram } from '../schema'
@@ -16,6 +16,8 @@ type Args = {
   setDiagram: Dispatch<SetStateAction<Diagram>>
   diagramRef: RefObject<Diagram>
   onRenameRef: RefObject<((name: string) => void) | undefined>
+  setPast: Dispatch<SetStateAction<Snapshot[]>>
+  setFuture: Dispatch<SetStateAction<Snapshot[]>>
   dragSnap: RefObject<Snapshot | null>
 }
 
@@ -27,89 +29,96 @@ export function useDiagramSync({
   diagramRef,
   onRenameRef,
   dragSnap,
+  setPast,
+  setFuture,
 }: Args) {
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
-  const firstRender = useRef(true)
-  // For reconciling external edits (e.g. the agent drawing into this diagram):
-  // `baselineUpdatedAt` is the updatedAt we're in sync with; `skipNextSave`
-  // suppresses the autosave that a poll-driven reload would otherwise trigger;
-  // `savingRef` lets the poll avoid clobbering an in-flight local edit.
-  const baselineUpdatedAt = useRef(initial.updatedAt)
-  const skipNextSave = useRef(false)
-  const savingRef = useRef(false)
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const baseline = useRef(initial)
+  const saving = useRef(false)
+  const [tick, setTick] = useState(0)
+  const retry = () => setTick((n) => n + 1)
 
-  // --- autosave (debounced) ------------------------------------------------
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false
+    onRenameRef.current?.(diagram.name)
+  }, [diagram.name, onRenameRef])
 
-      return
-    }
-    // A reload caused by an external edit (poll) shouldn't echo back a save.
-    if (skipNextSave.current) {
-      skipNextSave.current = false
+  // Serialize writes. An edit made in flight is diffed against the last acknowledged snapshot.
+  useEffect(() => {
+    if (saving.current || diagram === baseline.current) return
+    const base = baseline.current
+
+    if (mapWriteMode(base) === 'read-only') return
+    const patch = mapPatch(base, diagram)
+
+    if (!patch) {
+      // Undo before the debounce can restore the same contents with a new object.
+      setDiagram(baseline.current)
+      setSaveState('idle')
 
       return
     }
     setSaveState('saving')
-    savingRef.current = true
     const timer = setTimeout(() => {
+      saving.current = true
       api
-        .archSaveDiagram(teamId, diagram.id, {
-          name: diagram.name,
-          nodes: diagram.nodes,
-          views: diagram.views,
-        })
+        .archSaveDiagram(teamId, diagram.id, patch)
         .then((saved) => {
-          baselineUpdatedAt.current = saved.updatedAt
+          baseline.current = {
+            ...diagram,
+            updatedAt: saved.updatedAt,
+            capabilities: saved.capabilities,
+          }
+          setDiagram((local) => (local === diagram ? saved : local))
+          if (diagramRef.current === diagram) baseline.current = saved
           setSaveState('saved')
+          retry()
         })
         .catch((e: unknown) => {
-          setSaveState('idle')
+          setSaveState('error')
           toast.apiError(t('Failed to save diagram'), e)
         })
         .finally(() => {
-          savingRef.current = false
+          saving.current = false
         })
-    }, 700)
+    }, 600)
 
     return () => clearTimeout(timer)
-  }, [diagram, teamId])
+  }, [diagram, teamId, tick, setDiagram, diagramRef])
 
-  // Report the loaded diagram's name up so the breadcrumb is correct even when
-  // we arrived via a deep link (which carries only the id, with a placeholder
-  // name) rather than by clicking a row in the list.
+  // A stale poll must never replace a local draft, even during the debounce or after a failure.
   useEffect(() => {
-    onRenameRef.current?.(initial.name)
-  }, [initial.id, initial.name, onRenameRef])
+    let alive = true
+    let reading = false
+    const poll = async () => {
+      const base = baseline.current
+      const clean = () =>
+        alive &&
+        !saving.current &&
+        !dragSnap.current &&
+        baseline.current === base &&
+        diagramRef.current === base
 
-  // --- track open diagram + reflect external edits (agent drawing) ----------
-  useEffect(() => {
-    setActiveDiagramId(initial.id)
-    const iv = setInterval(() => {
-      // Don't fight an in-flight local save or an active drag.
-      if (savingRef.current || dragSnap.current) return
-      api
-        .archGetDiagram(teamId, initial.id)
-        .then((remote) => {
-          if (!remote || remote.updatedAt === baselineUpdatedAt.current) return
-          const previousName = diagramRef.current.name
+      if (reading || !clean()) return
+      reading = true
+      try {
+        const remote = await readMapUpdate(base, api)
 
-          baselineUpdatedAt.current = remote.updatedAt
-          skipNextSave.current = true
-          setDiagram(remote)
-          // An agent rename arrives via the poll, not local input — keep the
-          // breadcrumb/list label (owned by the parent) in sync.
-          if (remote.name !== previousName) onRenameRef.current?.(remote.name)
-        })
-        .catch(() => {})
-    }, 1500)
+        if (!remote || !clean()) return
+        baseline.current = remote
+        setPast([])
+        setFuture([])
+        setDiagram(remote)
+      } finally {
+        reading = false
+      }
+    }
+    const timer = setInterval(() => void poll().catch(() => {}), 2000)
 
     return () => {
-      clearInterval(iv)
-      setActiveDiagramId(null)
+      alive = false
+      clearInterval(timer)
     }
-  }, [teamId, initial.id, diagramRef, dragSnap, onRenameRef, setDiagram])
+  }, [teamId, dragSnap, diagramRef, setPast, setFuture, setDiagram])
 
-  return saveState
+  return { saveState, retry }
 }

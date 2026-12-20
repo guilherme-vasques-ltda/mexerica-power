@@ -7,9 +7,11 @@ import { postFileTransfer } from '../atlas'
 
 import { collectEntries, deriveArchiveName } from './local-entries'
 import { uploadEntriesIndividually } from './upload-entries.ts'
+import { putWithProgress } from './upload-progress.ts'
 import { zipEntriesToFile } from './zip'
 
-import type { CreatedTransfer, LocalEntry, TransferGroup } from './types'
+import type { CreatedTransfer, LocalEntry, PostTransfer, TransferGroup } from './types'
+import type { UploadProgress } from './upload-progress'
 
 let uploadTmpSeq = 0
 
@@ -23,12 +25,15 @@ const MAX_FILES_PER_TRANSFER = 20
 //    file name are packed into ONE .zip object that the agent extracts after
 //    pull (structure kept, no OS junk, mirrors the download archive).
 // Bytes go Electron-main → S3 directly; the backend only signs URLs.
-export async function uploadFiles(args: {
-  teamId: string
-  sessionId?: string
-  filePaths: string[]
-  label?: string
-}): Promise<TransferGroup> {
+export async function uploadFiles(
+  args: {
+    teamId: string
+    sessionId?: string
+    filePaths: string[]
+    label?: string
+  },
+  control?: UploadProgress & { post: PostTransfer },
+): Promise<TransferGroup> {
   const { teamId, sessionId, filePaths, label } = args
   const entries = await collectEntries(filePaths)
 
@@ -40,7 +45,15 @@ export async function uploadFiles(args: {
   const distinctNames = new Set(entries.map((e) => e.relPath)).size === entries.length
 
   if (stats.every((s) => s.isFile()) && entries.length <= MAX_FILES_PER_TRANSFER && distinctNames) {
-    return uploadEntriesIndividually(teamId, sessionId, entries, postFileTransfer, label)
+    return uploadEntriesIndividually(
+      teamId,
+      sessionId,
+      entries,
+      control?.post ?? postFileTransfer,
+      label,
+      control?.signal,
+      control?.progress,
+    )
   }
   const singleDir = filePaths.length === 1 && stats[0].isDirectory()
 
@@ -50,6 +63,7 @@ export async function uploadFiles(args: {
     entries,
     deriveArchiveName(filePaths, singleDir, label),
     label,
+    control,
   )
 }
 
@@ -60,6 +74,7 @@ async function uploadEntriesAsArchive(
   entries: LocalEntry[],
   archiveName: string,
   label?: string,
+  control?: UploadProgress & { post: PostTransfer },
 ): Promise<TransferGroup> {
   const tmpZip = join(
     tmpdir(),
@@ -68,8 +83,10 @@ async function uploadEntriesAsArchive(
 
   try {
     await zipEntriesToFile(entries, tmpZip)
+    control?.signal?.throwIfAborted()
     const size = (await fs.stat(tmpZip)).size
-    const created = await postFileTransfer<CreatedTransfer>(teamId, sessionId, '', {
+    const post = control?.post ?? postFileTransfer
+    const created = await post<CreatedTransfer>(teamId, sessionId, '', {
       direction: 'upload',
       ...(label ? { label } : {}),
       files: [
@@ -79,20 +96,30 @@ async function uploadEntriesAsArchive(
     const item = created.files[0]
 
     if (!item) throw new Error('Upload was not accepted by the server')
-    const res = await fetch(item.uploadUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/zip' },
-      body: await fs.readFile(tmpZip),
-    })
+    if (control) {
+      await putWithProgress(
+        { path: tmpZip, size, contentType: 'application/zip' },
+        item.uploadUrl,
+        control,
+      )
+    } else {
+      const res = await fetch(item.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/zip' },
+        body: await fs.readFile(tmpZip),
+      })
 
-    if (!res.ok) throw new Error(`Upload failed for ${archiveName}: HTTP ${String(res.status)}`)
-    const group = await postFileTransfer<TransferGroup>(
-      teamId,
-      sessionId,
-      `/${created.groupId}/finalize`,
-    )
+      if (!res.ok) throw new Error(`Upload failed for ${archiveName}: HTTP ${String(res.status)}`)
+    }
+    control?.signal?.throwIfAborted()
+    const group = await post<TransferGroup>(teamId, sessionId, `/${created.groupId}/finalize`)
 
-    return { ...group, archive: true, archiveEntryCount: entries.length }
+    return {
+      ...group,
+      archive: true,
+      archiveEntryCount: entries.length,
+      ...(control ? { expiresAt: created.expiresAt } : {}),
+    }
   } finally {
     await fs.unlink(tmpZip).catch(() => {})
   }

@@ -1,4 +1,19 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # External MCP tools
+
+The conversation runtime uses a separate, conversation-scoped MCP proxy. On the
+local development stack, the Linux Desktop development client can search tools
+from selected servers that exceed the 32 KiB declaration budget. A normal
+remote tool uses its existing connection policy and an individual approval
+showing the actual target and arguments. An unclassified action is refused
+when its connection only allows selected effects. Legacy access requires an
+explicit server selection in that conversation and approval of the exact call.
+
+The catalog does not add destinations, grant connector access, or enable
+device-assisted sign-in. Results from normal remote MCP calls are marked as
+external data before reaching the agent. Packaged and older clients keep the
+existing behavior, and the public `/mcp` contract is unchanged.
 
 Connect an MCP client to `POST /mcp` using its authenticated session, MCP OAuth token or CLI token. A Bot's agent token (from `POST /auth/cli-tokens`) acts as that Bot and is held to its team, so its tools reach only that team and the prompts it sends are attributed to the Bot. A token bound to one Bot (`nuphos bots NAME --token`) drives that Bot's own Tasks only: it can ask, check, follow events, stop, manage the waiting queue, and list sessions, all held to Tasks under its Bot. New sessions start as Tasks of that Bot in its permission mode on the Bot's own agent, with no `runtime_id`, `model`, `effort`, `full_access` or `webhook_id`, and it answers questions but not approvals or credential asks. Changing a session, credentials, archiving, webhooks and files are not available to it. The token stops working when its Bot is archived or no longer a Bot. A personal CLI token acts as its person. An agent run's token, or an agent token not bound to a Bot, acts for its person but leaves their decisions to them: it does not answer their questions or tool approvals, change Full Access or change a session's credentials with `nuphos_update_credentials`, and a new session it starts with `nuphos_ask` starts without Full Access. `nuphos_list_teams` lists the teams the caller can access. Tools cannot grant access the caller does not have.
 

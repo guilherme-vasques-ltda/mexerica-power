@@ -1,7 +1,32 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+import type { MapPatch, MapContents, Diagram, MapList } from '../architecture/schema'
+import type { DashboardViewRange } from '../dashboards/schema'
+import type {
+  Design,
+  DesignOp,
+  DesignPage,
+  DesignSummary,
+  ReviewRequest,
+} from '../design/schema.ts'
 import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
 import type { MexericaWindowApi } from '../mexerica/window-api'
+import type { SocialOption } from '../types/app-misc.ts'
+import type {
+  AccountSummary,
+  AtlasTeam,
+  AuthStatus,
+  ChangelogState,
+  PersonalCredential,
+  PersonalCredentialDeepLinkPayload,
+  PersonalCredentialProvider,
+  MfaSetup,
+  MfaStatus,
+  SignInSession,
+  SocialProvider,
+  UpdaterState,
+  UserInfo,
+} from '../types/team.ts'
 import type {
   AgentChatDeepLinkPayload,
   AgentChatSkillId,
@@ -30,25 +55,6 @@ import type {
   TeamSkillObject,
   TeamSkillObjectDetail,
 } from './plan-types.ts'
-import type { Diagram, DiagramSummary } from '../architecture/schema.ts'
-import type { DashboardViewRange } from '../dashboards/schema'
-import type { Design, DesignOp, DesignPage, DesignSummary } from '../design/schema.ts'
-import type { SocialOption } from '../types/app-misc.ts'
-import type {
-  AccountSummary,
-  AtlasTeam,
-  AuthStatus,
-  ChangelogState,
-  PersonalCredential,
-  PersonalCredentialDeepLinkPayload,
-  PersonalCredentialProvider,
-  MfaSetup,
-  MfaStatus,
-  SignInSession,
-  SocialProvider,
-  UpdaterState,
-  UserInfo,
-} from '../types/team.ts'
 
 /** Whether the OS opens Nuphos at login (macOS and Windows releases only). */
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
@@ -164,17 +170,18 @@ export type WindowAppApi = MexericaWindowApi &
     changelogGetState(): Promise<ChangelogState>
     onChangelogStatus(cb: (state: ChangelogState) => void): () => void
     atlasListTeams(): Promise<AtlasTeam[]>
-    archListDiagrams(teamId: string): Promise<DiagramSummary[]>
+    archListDiagrams(teamId: string): Promise<MapList>
     archGetDiagram(teamId: string, diagramId: string): Promise<Diagram>
-    archCreateDiagram(teamId: string, name: string): Promise<Diagram>
-    archSaveDiagram(
-      teamId: string,
-      diagramId: string,
-      patch: { name?: string; nodes?: Diagram['nodes']; views?: Diagram['views'] },
-    ): Promise<Diagram>
+    archStamp(teamId: string, id: string): Promise<{ updatedAt: string }>
+    archCreateDiagram(teamId: string, name: string, contents?: MapContents): Promise<Diagram>
+    archSaveDiagram(teamId: string, diagramId: string, patch: MapPatch): Promise<Diagram>
     archDeleteDiagram(teamId: string, diagramId: string): Promise<void>
     designsList(teamId: string): Promise<DesignSummary[]>
-    designsStamp(teamId: string, designId: string): Promise<{ updatedAt: string }>
+    designsStamp(
+      teamId: string,
+      designId: string,
+    ): Promise<{ updatedAt: string; reviewId?: string }>
+    designsReview(teamId: string, designId: string, input: ReviewRequest): Promise<Design>
     designsGet(teamId: string, designId: string): Promise<Design>
     designsCreate(teamId: string, input: { name?: string; pages?: DesignPage[] }): Promise<Design>
     boardsCreate(teamId: string, input: { title: string; html: string }): Promise<{ id: string }>
@@ -273,6 +280,21 @@ export type WindowAppApi = MexericaWindowApi &
       file: { filename: string; bytes: Uint8Array; contentType?: string },
       prompt?: string,
     ): Promise<{ text: string; language: string | null }>
+    globalDictationGetState?(): Promise<{ enabled: boolean; shortcut: string }>
+    globalDictationConfigure?(patch: { enabled?: boolean; shortcut?: string }): Promise<{
+      ok: boolean
+      error?: string
+      state: { enabled: boolean; shortcut: string }
+    }>
+    globalDictationMic?(
+      action: 'claim' | 'release',
+      kind: 'chat' | 'global' | 'meeting',
+    ): Promise<{ ok: boolean }>
+    globalDictationCopy?(text: string): Promise<{ ok: boolean }>
+    onGlobalDictationTriggered?(
+      listener: (payload: { pausedForMeeting: boolean }) => void,
+    ): () => void
+    onGlobalDictationCancel?(listener: (payload: { meeting: boolean }) => void): () => void
     localSetupStatus(teamId: string): Promise<LocalSetupStatus>
     localSetupSync(teamId: string): Promise<LocalSetupResult>
     localSetupApproveLinks(

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import SwiftUI
 
 /// A chat: people and agents talking, as the desktop's `ChannelPane` shows it.
@@ -142,8 +144,37 @@ struct ChannelView: View {
 
     private var rows: [ChatRow] {
         ChannelPost.items(posts: channel.posts, events: channel.events, typing: typing,
-                          questions: channel.questions.list, cards: cards, replyFailures: channel.showsReplyFailures)
+                          questions: channel.questions.list, cards: cards, fallback: fallbackBot,
+                          replyFailures: channel.showsReplyFailures)
             .map { ChatRow.channel(id: $0.id, item: $0.item) }
+    }
+
+    /// Compact fallback indicator when this 1:1 Bot's main Task or a sub-Task runs
+    /// and the chat renders no other in-progress indicator.
+    private var fallbackBot: ChannelAgent? {
+        guard channel.loaded, channel.loadError == nil, let botId = channel.botId else { return nil }
+        let team = channel.teamId
+        let botRow = store.botsById[botId] ?? store.historyById[botId]
+        let botObs = store.observations.value(team: team, session: botId)
+        let descendants = BotChatFallback.descendants(of: botId, in: store.conversations)
+        let show = BotChatFallback.shouldShow(
+            botId: botId,
+            channelId: channel.channelId,
+            botRow: botRow,
+            botObservation: botObs,
+            botPresenceState: botPresenceState,
+            descendants: descendants,
+            observationOf: { store.observations.value(team: $0.teamId ?? team, session: $0.sessionId) },
+            indicatorOf: { store.indicator(for: $0, team: $0.teamId ?? team) },
+            hasLiveTyping: !typing.isEmpty || !inTurn.isEmpty,
+            hasBottomRunningTaskCard: BotChatFallback.hasBottomRunningTaskCard(posts: channel.posts, entities: channel.entities),
+            isWaking: channel.wakingPostId != nil || channel.wakeFailed
+        )
+        return show ? (channel.agents.first { $0.sessionId == botId } ?? botRow.map {
+            ChannelAgent(sessionId: botId, title: $0.displayTitle, ownerId: "",
+                         provider: $0.agentRuntime, avatar: $0.avatar,
+                         avatarBackground: $0.avatarBackground)
+        }) : nil
     }
 
     /// What the Bot made in its own conversation, which its posts here never carry (#5272).
@@ -569,8 +600,8 @@ struct ChannelView: View {
                 HintRow(text: reason.text, isError: true, onRetry: channel.readOnly || channel.resendable == nil ? nil : { channel.retryReplyFailure() })
                     .padding(.horizontal, 12)
                     .accessibilityIdentifier("channel.replyFailed")
-            case .typing(let agents):
-                TypingRow(agents: agents, teamId: channel.teamId)
+            case .typing(let agents, let fallback):
+                TypingRow(agents: agents, teamId: channel.teamId, fallback: fallback)
             case .card(let card):
                 ToolCardView(card: card) { openCard = card }
             case .question(let question):
@@ -832,7 +863,7 @@ private struct ChannelPostRow: View {
                 AgentAvatar(agentId: post.senderId, runtime: post.runtime, size: Self.avatar)
             } else {
                 AvatarView(user: NuphosUser(id: post.senderId, email: "", name: post.name, username: "",
-                                            avatarURL: post.avatar?.absoluteString ?? ""), size: Self.avatar)
+                                            avatarURL: post.avatar?.absoluteString ?? "", removed: post.removed), size: Self.avatar)
             }
             Text(post.name).font(Theme.Text.caption.weight(.medium)).foregroundStyle(Theme.body).lineLimit(1)
             if post.isAgent {
@@ -899,6 +930,7 @@ private struct PausedLine: View {
 private struct TypingRow: View {
     let agents: [ChannelAgent]
     let teamId: String
+    var fallback = false
     @Environment(AgentStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
@@ -917,8 +949,9 @@ private struct TypingRow: View {
             : String(localized: "\(first), \(second) and \(rest) others are working…")
     }
 
-    private var crew: String { agents.map(\.sessionId).joined(separator: " ") }
+    private var crew: String { fallback ? "" : agents.map(\.sessionId).joined(separator: " ") }
     private var words: String {
+        if fallback { return "" }
         if agents.count > 1 { return Self.crowd(agents.map(\.title)) }
         let observation = agents.first.flatMap { store.observations.value(team: teamId, session: $0.sessionId) }
         return RuntimeObservation.heldWords(previous: crew == heldCrew ? heldWords : "", observation, open: agents.count == 1)

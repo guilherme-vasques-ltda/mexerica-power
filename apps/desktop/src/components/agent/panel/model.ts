@@ -5,7 +5,12 @@ import { AGENT_PHASE_LABELS } from './agentPhase'
 import type { AgentPhase } from './agentPhase'
 import type { Part } from './parts'
 import type { AgentConversation, AgentCredentialSelection, AgentSlackThread } from '../../../api'
+import type { SessionConfigPick } from '../../../api/session-config-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type {
+  ComputerWaitRecovery,
+  ComputerWaitRef,
+} from '../../../mexerica/computer-wait/contract.ts'
 import type { AgentProvider } from '../../../types/runtime'
 
 export type MessageRating = 'up' | 'down'
@@ -34,6 +39,7 @@ export type AgentPromptSeed = {
   text: string
   nonce: number
   filePaths?: string[]
+  mentions?: import('../../../api/agent-types').AgentMessageMention[]
   deferAttachmentPreview?: boolean
   autoSend?: boolean
   newChat?: boolean
@@ -96,12 +102,15 @@ export type Tab = {
   /** The runtime's guess at the next prompt; Tab accepts it. */
   promptSuggestion?: string | null
   /** Answered questions still waiting for the agent, refreshed with every detail read. */
+  answeredInChat?: import('../../../api/agent-types').AgentConversation['answeredInChat']
+  approvalCards?: import('../../../api/agent-types').AgentConversation['approvalCards']
   waitingAnswers?: import('../../../api/agent-types').AgentConversation['waitingAnswers']
   /** When this tab loaded the session; timeline events after it animate in. */
   openedAt?: number
   /** The server has stored this session: a frame of its run arrived, or it was
    *  queued. Unlike `connected`, a turn's end does not clear it. */
   stored?: boolean
+  heldInitialSessionConfig?: SessionConfigPick
   /** Label of the agent this session is being moved to, until the move lands. */
   movingTo?: string
   runtimeState?: import('../../../lib/runtimeExecution').RuntimeExecution
@@ -183,9 +192,11 @@ export type Tab = {
   queued?: QueuedMessage[]
   // The server queue waits for the agent's usage to reset, at `until` when known.
   queueHeld?: { until?: string }
-  // The failed request whose held message was taken back (`failureOf`); it
-  // explains nothing once the runtime reports another outcome.
-  withdrawnFailure?: string
+  /** Mexerica (MEP-796): this person's held sends that did not run, to take back as drafts. */
+  computerWaitRecovery?: ComputerWaitRecovery[]
+  /** A send refused mid-way because its computer is offline; the server offered to hold it. */
+  computerWaitOffer?: OfferedSend
+  heldOutcome?: { epoch?: string; outcome?: string; refusal: boolean }
   // Deterministic-failure detector: the last normalized error that latched and
   // how many times in a row it did. Deliberately NOT cleared when a new turn
   // dispatches (a retry into the same broken transcript must escalate, not
@@ -194,6 +205,15 @@ export type Tab = {
   // progress. Optional so persisted snapshots from older builds keep loading.
   lastErrorKey?: string | null
   errorStreak?: number
+}
+
+/** What the person sent, kept to hold it, send it normally, or put it back in the composer. */
+export type OfferedSend = {
+  text: string
+  filePaths: string[]
+  turnKind?: Message['turnKind']
+  mentions?: import('../../../api/agent-types').AgentMessageMention[]
+  offer: import('../../../mexerica/computer-wait/contract').ComputerWaitOffer
 }
 
 // A user message parked in a tab's queue while the agent is mid-turn.
@@ -205,6 +225,13 @@ export type QueuedMessage = {
   turnKind?: Message['turnKind']
   /** Why it was not sent: the server never held it, so it waits here to be sent again. */
   failed?: string
+  /** Held on the server for its offline computer, until `expiresAt` on this computer's clock (MEP-796). */
+  computerWait?: ComputerWaitRef
+  pendingComputerWait?: boolean
+  cancellingComputerWait?: boolean
+  /** Ordinary, waiting for its offline computer since then; its sender may hold it 24 hours. */
+  offlineSince?: string
+  promotingComputerWait?: boolean
 }
 
 export type { Tab as AgentSessionSnapshot }

@@ -4,7 +4,7 @@ import type { GithubSkillUpdate } from '../../api/plan-types.ts'
 export const MAX_UPDATE_NAMES = 50
 
 export const canUpdate = (update: GithubSkillUpdate): boolean =>
-  update.status === 'update_available' && !update.problem
+  update.status === 'update_available' && !update.problem && Boolean(update.latestCommit)
 
 /** Update all: every skill with an update except those edited in Nuphos. */
 export function defaultUpdateSelection(updates: GithubSkillUpdate[]): string[] {
@@ -26,7 +26,7 @@ export function reviewedCommits(
 ): Record<string, string> {
   return Object.fromEntries(
     updates.flatMap((u) =>
-      selected.includes(u.name) && u.latestCommit ? [[u.name, u.latestCommit]] : [],
+      canUpdate(u) && selected.includes(u.name) && u.latestCommit ? [[u.name, u.latestCommit]] : [],
     ),
   )
 }

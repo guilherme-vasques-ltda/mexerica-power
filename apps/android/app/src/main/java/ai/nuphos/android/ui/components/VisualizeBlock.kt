@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.components
 
 import android.annotation.SuppressLint
@@ -114,7 +115,26 @@ internal object Visualize {
             ":where(.nx-muted){color:var(--nuphos-text-secondary)}</style>"
 
     // ES5, like the Desktop bridge. NuphosBridge is the native side: height, prompt and open.
-    private val BRIDGE = """$TRUSTED_TYPES_DEFAULT
+    internal const val SANDBOX_FRAME_GUARD = """(function(){
+var uncurry=Function.prototype.bind.bind(Function.prototype.call),gop=Object.getOwnPropertyDescriptor,Watch=MutationObserver;
+function get(proto,name){return uncurry(gop(proto,name).get)}
+function fn(proto,name){return uncurry(proto[name])}
+var added=get(MutationRecord.prototype,'addedNodes'),nodeType=get(Node.prototype,'nodeType'),tag=get(Element.prototype,'tagName'),
+count=get(NodeList.prototype,'length'),remove=fn(Element.prototype,'remove'),find=fn(Element.prototype,'querySelectorAll'),
+observe=fn(Watch.prototype,'observe'),attach=fn(Element.prototype,'attachShadow');
+var FRAMES='iframe,frame,object,embed,fencedframe',deep={childList:true,subtree:true};
+function strip(node){
+if(nodeType(node)!==1)return;var t=tag(node);
+if(t==='IFRAME'||t==='FRAME'||t==='OBJECT'||t==='EMBED'||t==='FENCEDFRAME'){remove(node);return}
+var found=find(node,FRAMES);for(var i=0,n=count(found);i<n;i++)remove(found[i])}
+var watch=new Watch(function(records){for(var i=0;i<records.length;i++){var nodes=added(records[i]);for(var j=0,n=count(nodes);j<n;j++)strip(nodes[j])}});
+observe(watch,document,deep);
+Element.prototype.attachShadow=function(init){var root=attach(this,init);observe(watch,root,deep);return root};
+delete Element.prototype.setHTMLUnsafe;delete ShadowRoot.prototype.setHTMLUnsafe;delete Document.parseHTMLUnsafe;
+Document.prototype.write=Document.prototype.writeln=function(){};
+})();"""
+
+    private val BRIDGE = """$TRUSTED_TYPES_DEFAULT$SANDBOX_FRAME_GUARD
 (function(){
 var max=$PROMPT_MAX,listeners=[];
 ['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel'].forEach(function(k){try{delete window[k];window[k]=undefined}catch(e){}});
@@ -163,7 +183,20 @@ root.setAttribute('data-theme',api.theme);
             "<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\">" +
             "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
             themeStyle(dark, vars) + "<script>${BRIDGE.replace("__THEME__", if (dark) "dark" else "light")}</script></head>" +
-            html
+            stripResourceHints(html)
+
+    private val LINK_TAG = Regex("<link(?=[\\s/>])(?:\"[^\"]*\"|'[^']*'|[^>\"'])*+>", RegexOption.IGNORE_CASE)
+    private val ATTRIBUTE = Regex("""([^\s="'<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?""")
+    private val HINTS = setOf("dns-prefetch", "preconnect", "prefetch", "prerender", "preload", "modulepreload")
+
+    private val SHADOW_ROOT_MODE = Regex("""(?<![\w-])shadowrootmode(?=\s*=)""", RegexOption.IGNORE_CASE)
+
+    fun stripResourceHints(html: String): String =
+        LINK_TAG.replace(SHADOW_ROOT_MODE.replace(html, "data-removed-shadowrootmode")) { link ->
+            val rel = ATTRIBUTE.findAll(link.value, 5).firstOrNull { it.groupValues[1].equals("rel", ignoreCase = true) }
+            val tokens = rel?.groupValues?.drop(2)?.firstOrNull { it.isNotEmpty() }?.split(Regex("\\s+"))
+            if (tokens?.any { it.lowercase() in HINTS } == true) "" else link.value
+        }
 
     /** What the running page is told when the app's theme changes. */
     fun themeMessage(dark: Boolean, vars: Map<String, String>): String = buildJsonObject {

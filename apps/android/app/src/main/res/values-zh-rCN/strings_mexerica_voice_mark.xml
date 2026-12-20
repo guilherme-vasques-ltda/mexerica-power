@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">通过语音发送</string>
+    <string name="mexerica_voice_mark_delegated">来源：通话</string>
+    <string name="mexerica_voice_suspended">完全访问已因语音请求而暂停。</string>
+    <string name="mexerica_voice_suspended_type">完全访问已因语音请求而暂停。输入新的请求即可恢复。</string>
+    <string name="mexerica_voice_suspended_type_waiting">完全访问已因语音请求而暂停。任务完成后，输入新的请求即可恢复。</string>
+    <string name="mexerica_voice_not_run">此语音请求未执行。请在应用中输入请求。</string>
+</resources>

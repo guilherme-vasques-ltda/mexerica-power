@@ -5,6 +5,10 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 
 import { hasRecentAutoSend, recordAutopilotAudit } from './autopilot-audit'
+import {
+  CONSECUTIVE_BLOCK_THRESHOLD,
+  countConsecutiveAutoNudges,
+} from './autopilot-block-threshold'
 import { evaluateAutoEligibility, issueAutoAuthorization } from './autopilot-auto-policy'
 import { deliverAutopilotReply } from './autopilot-deliver'
 import {
@@ -55,6 +59,12 @@ export type AutoNudgeDeps = {
   readBriefPrefs: (scope: Scope) => Promise<BriefPreferences>
   findProposal: (scope: Scope, id: string) => Promise<AutopilotProposalDoc | null>
   hasRecentAutoSend: (scope: Scope, sessionId: string, since: Date) => Promise<boolean>
+  consecutiveSameReasonCount: (
+    scope: Scope,
+    sessionId: string,
+    reasonCode: AutopilotProposalDoc['reasonCode'],
+    lastHumanMessageId: string,
+  ) => Promise<number>
   reserveAutoSlot: (
     scope: Scope,
     day: string,
@@ -80,6 +90,7 @@ const defaultAutoDeps: AutoNudgeDeps = {
   findProposal: (scope, id) =>
     autopilotProposals().findOne({ _id: id, teamId: scope.teamId, userId: scope.userId }),
   hasRecentAutoSend,
+  consecutiveSameReasonCount: countConsecutiveAutoNudges,
   reserveAutoSlot: reserveAutoSendSlot,
   recordAutoSuccess: recordAutoSendSuccess,
   refundAutoSlot: refundAutoSendSlot,
@@ -176,6 +187,18 @@ async function attemptProposal(
 
   if (recent) {
     await auditAutoRefusal(deps, scope, proposal, 'refused_cooldown', 'cooldown_active')
+
+    return 'refused'
+  }
+  const repeated = await deps.consecutiveSameReasonCount(
+    scope,
+    proposal.sessionId,
+    proposal.reasonCode,
+    proposal.lastHumanMessageId,
+  )
+
+  if (repeated >= CONSECUTIVE_BLOCK_THRESHOLD) {
+    await auditAutoRefusal(deps, scope, proposal, 'refused_policy', 'repeated_block_threshold')
 
     return 'refused'
   }

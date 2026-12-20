@@ -1,9 +1,8 @@
-import { Palette, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { api } from '../api'
 import { ContextMenu } from '../components/ContextMenu'
-import { EmptyState } from '../components/EmptyState'
 import { Table } from '../components/Table'
 import { toast } from '../components/ui/toast'
 import { DesignCanvas } from '../design/canvas/DesignCanvas'
@@ -11,9 +10,14 @@ import { RenamePageDialog } from '../design/canvas/dialogs'
 import { useToolbarPrimaryAction } from '../hooks/useToolbarPrimaryAction'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { useRowLinkActions } from '../lib/workspaceRowLink'
 
 import { buildDesignColumns } from './designs/designColumns'
 import { useResetOnKey } from './useResetOnKey'
+import { useVisualProjects } from './useVisualProjects'
+import { ApprovalDialog } from './VisualLinks'
+import { screenStart } from './visualExamples'
+import { VisualStart } from './VisualStart'
 
 import type { Design, DesignSummary } from '../design/schema'
 import type { TeamMember } from '../types'
@@ -25,14 +29,14 @@ type Props = {
   onCount?: (n: number) => void
   onLoading?: (loading: boolean) => void
   // Drill-down lives on the workspace tab so the global breadcrumb owns it.
+  approval?: string
   openDesignId?: string | null
   /** What the breadcrumb shows for it; a deep link only knows a placeholder. */
   openDesignName?: string | null
   onOpenDesign?: (id: string, name: string) => void
   onCloseDesign?: () => void
   onRenameDesign?: (name: string) => void
-  /** Open a fresh agent chat and auto-send the given prompt. */
-  onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
+  onOpenAgentChat?: (prompt: string, options?: { send?: boolean; draftTask?: boolean }) => void
 }
 
 export function DesignsView({
@@ -41,6 +45,7 @@ export function DesignsView({
   filter = '',
   onCount,
   onLoading,
+  approval,
   openDesignId = null,
   openDesignName = null,
   onOpenDesign,
@@ -59,6 +64,8 @@ export function DesignsView({
   const [members, setMembers] = useState<TeamMember[]>([])
   const membersById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
   const { isActive } = useWorkspaceTab()
+  const project = useVisualProjects({ teamId, path: 'designs' })
+  const links = useRowLinkActions<DesignSummary>((row) => `/teams/${teamId}/designs/${row.id}`)
 
   // Removed members included, so a design by a former teammate still shows who made it.
   useEffect(() => {
@@ -78,10 +85,13 @@ export function DesignsView({
     }
   }, [teamId])
 
-  async function createDesign() {
+  async function createDesign(example = false) {
     setCreating(true)
     try {
-      const design = await api.designsCreate(teamId, {})
+      const design = await api.designsCreate(teamId, {
+        name: example ? t('Store pickup') : t('New design'),
+        pages: screenStart(example),
+      })
 
       onOpenDesign?.(design.id, design.name)
     } catch (e) {
@@ -187,14 +197,23 @@ export function DesignsView({
     }
 
     return (
-      <DesignCanvas
-        key={loaded.id}
-        teamId={teamId}
-        initial={loaded}
-        shownName={openDesignName}
-        onRename={(name) => onRenameDesign?.(name)}
-        onOpenAgentChat={onOpenAgentChat}
-      />
+      <>
+        {approval && isActive && (
+          <ApprovalDialog
+            close={() => onOpenDesign?.(loaded.id, openDesignName ?? loaded.name)}
+            design={loaded}
+            approval={approval}
+          />
+        )}
+        <DesignCanvas
+          key={loaded.id}
+          teamId={teamId}
+          initial={loaded}
+          shownName={openDesignName}
+          onRename={(name) => onRenameDesign?.(name)}
+          onOpenAgentChat={onOpenAgentChat}
+        />
+      </>
     )
   }
 
@@ -212,6 +231,7 @@ export function DesignsView({
           y={menu.y}
           onClose={() => setMenu(null)}
           items={[
+            ...links(menu.row),
             {
               key: 'rename',
               label: t('Rename'),
@@ -240,31 +260,19 @@ export function DesignsView({
           }}
         />
       )}
-      {!listLoading && designs.length === 0 ? (
-        <EmptyState
-          icon={Palette}
-          title={t('Designs')}
-          description={t(
-            "Lay out a product's screens on one canvas: live HTML frames, sections, notes and the flow between them. Start from scratch, or let Nuphos sketch the screens.",
-          )}
-          primaryAction={{
-            label: t('New design'),
-            icon: Plus,
-            onClick: () => void createDesign(),
-            disabled: creating,
-          }}
-          agentAction={{
-            label: t('Sketch my screens for me'),
-            prompt: t(
-              'Use the design-canvas skill to create a design for this product: look at the codebase or ask me what we are building, then lay out the main screens as frames on one page with the flow between them.',
-            ),
-          }}
-          onOpenAgentChat={onOpenAgentChat}
+      {!listLoading && (
+        <VisualStart
+          empty={designs.length === 0}
+          busy={creating}
+          create={(example) => void createDesign(example)}
+          ask={onOpenAgentChat}
         />
-      ) : (
+      )}
+      {designs.length > 0 && project.filter}
+      {(designs.length > 0 || listLoading) && (
         <Table<DesignSummary>
           columns={columns}
-          rows={visible}
+          rows={visible.filter(project.includes)}
           rowKey={(d) => d.id}
           onPrimaryAction={(d) => onOpenDesign?.(d.id, d.name)}
           onRowContextMenu={(row, e) => setMenu({ row, x: e.clientX, y: e.clientY })}

@@ -10,6 +10,7 @@ pub mod facade;
 pub mod flow;
 pub mod meta_tool;
 pub mod oauth;
+pub mod output_cap;
 #[allow(deprecated)]
 pub mod runtime;
 #[allow(deprecated)]
@@ -196,20 +197,24 @@ pub fn mcp_tool_def() -> ToolDef {
         name: MCP_TOOL_NAME.to_string(),
         description: "Talk to configured MCP servers. Call with \
              {action: 'help'} first to see the available actions \
-             (help, list_servers, list_tools, describe_tool, call, status)."
+             (help, list_servers, list_tools, search_tools, describe_tool, call, status)."
             .to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["help", "list_servers", "list_tools",
+                    "enum": ["help", "list_servers", "list_tools", "search_tools",
                              "describe_tool", "call", "status"],
                     "description": "Which meta-tool action to invoke"
                 },
                 "server": {
                     "type": "string",
-                    "description": "Server name (required by list_tools / describe_tool / call; optional filter for status)"
+                    "description": "Server name (required by list_tools / describe_tool / call; optional filter for search_tools / status)"
+                },
+                "query": {
+                    "type": "string",
+                    "description": "Case-insensitive search terms matched against tool name and description (used by search_tools)"
                 },
                 "tool": {
                     "type": "string",
@@ -273,7 +278,9 @@ pub fn format_system_prompt_appendix(manager: &McpRuntimeManager) -> String {
     let mut out = String::from(
         "\n\n## MCP tool\n\n\
          Use the `mcp` tool to talk to configured MCP servers. Key actions: \
+         `search_tools(query, server?)` finds matching tools across servers, \
          `list_tools(server)` discovers a server's tools, \
+         `describe_tool(server, tool)` loads one input schema, \
          `call(server, tool, arguments)` invokes one. Servers auto-connect \
          on first use — `status: \"idle\"` means ready (not broken); \
          `status: \"failed\"` carries the error reason in `last_error`. \

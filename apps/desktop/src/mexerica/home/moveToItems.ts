@@ -3,6 +3,7 @@ import { createElement } from 'react'
 
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { announce } from '../a11y/announce'
 
 import { MAX_SECTIONS, rowSessionId, sectionOf } from './sections'
 import { openSessionDialog } from './sessionDialogs'
@@ -16,11 +17,11 @@ import type { BotSectionsSnapshot } from './sections'
 const here = createElement(Check, { className: 'size-3.5', strokeWidth: 2.4 })
 
 /**
- * "Move to" in a Bot's menu: each Session, "No session" and a new Session with the Bot in it. It
+ * "Move to" in a Bot's menu: each Session, "My Bots" and a new Session with the Bot in it. It
  * does what dragging the row does, without dragging. Nothing when Sessions are off, and for a row
  * that is no Bot of its own (a Task a Bot opened). It reads what the Bots list already holds, so
  * a menu opened on a row has what that list shows. A pinned Bot is out of the list, so
- * picking a Session or "No session" for it unpins it first, as dragging it there does.
+ * picking a Session or "My Bots" for it unpins it first, as dragging it there does.
  */
 export function moveToItems(
   teamId: string,
@@ -48,6 +49,16 @@ export function moveToItems(
     if (favoriteMatch?.(item)) toggleFavorite?.(item)
   }
   const current = sectionOf(sessionId, sections)?.id ?? null
+  // The row moves where a sighted person sees it; a screen reader hears it once it is saved.
+  const move = (sectionId: string | null, place: string) => {
+    beforeMove()
+    void edit({ kind: 'move', sessionId, sectionId }).then(() => {
+      const now = queryClient.getQueryData<BotSectionsSnapshot>(homeKeys.sections(teamId, userId))
+
+      if (now && (sectionOf(sessionId, now.sections)?.id ?? null) === sectionId)
+        announce(t('{bot} moved to {place}', { bot: item.label, place }))
+    })
+  }
 
   return [
     { key: 'move-to', header: true, label: t('Move to') },
@@ -55,19 +66,13 @@ export function moveToItems(
       key: `move-to:${section.id}`,
       label: section.name,
       hint: current === section.id ? here : undefined,
-      onSelect: () => {
-        beforeMove()
-        void edit({ kind: 'move', sessionId, sectionId: section.id })
-      },
+      onSelect: () => move(section.id, section.name),
     })),
     {
       key: 'move-to:none',
-      label: t('No session'),
+      label: t('My Bots'),
       hint: current === null ? here : undefined,
-      onSelect: () => {
-        beforeMove()
-        void edit({ kind: 'move', sessionId, sectionId: null })
-      },
+      onSelect: () => move(null, t('My Bots')),
     },
     ...(sections.length < MAX_SECTIONS
       ? [

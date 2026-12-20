@@ -1,10 +1,7 @@
-import clsx from 'clsx'
-import { ChevronDown, ChevronRight, FolderPlus, MoreHorizontal, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, FolderPlus, MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 
-import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
 import { SidebarSectionList } from '../../components/sidebar/sections-list'
-import { SIDEBAR_GROUP_TITLE_CLASS } from '../../components/SidebarNavItem'
 import { IconButton } from '../../components/ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
@@ -13,16 +10,33 @@ import { MAX_SECTIONS, groupBots, rootSessionIds, rowSessionId } from './section
 import { SessionDialogHost } from './SessionDialogHost'
 import { openSessionDialog } from './sessionDialogs'
 import { SessionDropTarget } from './SessionDropTarget'
+import { SidebarStatusBadges } from './SidebarStatusBadges'
+import {
+  countSidebarStatuses,
+  groupStatusCountsByRow,
+  hasStatusCounts,
+} from './sidebarStatusCounts'
+import { useSidebarStatusCounters } from './sidebarStatusPreference'
 
-import type { BotSection, BotSectionsEdit } from './sections'
 import type { Item, Section } from '../../components/sidebar/types'
+import type { BotSection, BotSectionsEdit } from './sections'
 import type { ComponentProps } from 'react'
 
 type ListProps = Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
 
-const hintKey = (teamId: string) => `mexerica.sessions.hint.${teamId}`
+export function NewSessionButton({ teamId, count }: { teamId: string; count: number }) {
+  if (count >= MAX_SECTIONS) return null
 
-const HEADER = clsx(SIDEBAR_GROUP_TITLE_CLASS, 'flex min-w-0 flex-1 items-center gap-1.5')
+  return (
+    <IconButton
+      label={t('New Session')}
+      icon={<FolderPlus strokeWidth={1.8} />}
+      size="sm"
+      className="titlebar-no-drag mr-1"
+      onClick={() => openSessionDialog({ kind: 'create', teamId })}
+    />
+  )
+}
 
 function GroupTitle({
   name,
@@ -43,7 +57,7 @@ function GroupTitle({
       aria-expanded={!collapsed}
       aria-label={t('{name}, {count} Bots', { name, count })}
       onClick={onToggle}
-      className={clsx(HEADER, 'text-left hover:text-secondary')}
+      className="flex h-6 min-w-0 flex-1 items-center gap-1 rounded-md px-2 text-left text-[11.5px] font-normal text-tertiary hover:text-secondary focus-visible:ring-1 focus-visible:ring-line-focus"
     >
       <Chevron className="size-3 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{name}</span>
@@ -89,32 +103,9 @@ function SessionMenu({
   )
 }
 
-function Hint({ teamId }: { teamId: string }) {
-  const [shown, setShown] = useState(() => readLocalStorage(hintKey(teamId)) !== 'dismissed')
-
-  if (!shown) return null
-
-  return (
-    <div className="mx-0.5 mb-2 flex items-start gap-2 rounded-xl border border-line-control/60 bg-surface-sunken px-3 py-2 text-[12.5px] leading-snug text-secondary">
-      <p className="min-w-0 flex-1">
-        {t("Drag a Bot onto a Session. Click a Session's name to open or close it.")}
-      </p>
-      <IconButton
-        label={t('Close')}
-        size="sm"
-        icon={<X strokeWidth={1.8} />}
-        onClick={() => {
-          writeLocalStorage(hintKey(teamId), 'dismissed')
-          setShown(false)
-        }}
-      />
-    </div>
-  )
-}
-
 /**
  * The Bots list grouped into the person's Sessions (MEP-413), as the phone shows it: each Session
- * with its Bots, then "No session". A Bot's row is dragged onto a Session or onto "No session";
+ * with its Bots, then "My Bots". A Bot's row is dragged onto a Session or onto "My Bots";
  * "Move to" in its menu does the same. The Bots on screen are the only ones a Session can place:
  * what a Session lists beyond them is ignored, never fetched.
  */
@@ -137,6 +128,7 @@ export function BotSessionGroups({
   pinned?: { items: Item[]; unpin: (item: Item) => void }
 }) {
   const [looseCollapsed, setLooseCollapsed] = useState(false)
+  const countersShown = useSidebarStatusCounters()
   const bots: Item[] = sections.flatMap((section) =>
     section.title === undefined ? section.items : [],
   )
@@ -154,24 +146,33 @@ export function BotSessionGroups({
     void sessions.edit({ kind: 'move', sessionId, sectionId })
   }
   const list = (items: Item[]) => <SidebarSectionList {...listProps} sections={[{ items }]} />
+  const withStatusBadges = (items: Item[]) => {
+    const perRow = groupStatusCountsByRow(items)
+
+    return items.map((item) => {
+      const counts = perRow.get(item.key) ?? countSidebarStatuses([item])
+
+      if (!countersShown || !hasStatusCounts(counts) || (counts.waiting <= 1 && !counts.failed))
+        return item
+      // The row's own gray alert gives way to the one danger mark the counters draw.
+      const trailing = item.failed && item.trailing ? undefined : item.trailing
+
+      return {
+        ...item,
+        trailing: (
+          <>
+            {trailing}
+            <SidebarStatusBadges counts={counts} variant="row" />
+          </>
+        ),
+      }
+    })
+  }
 
   return (
     <>
       {others.length > 0 && <SidebarSectionList {...listProps} sections={others} />}
-      <div className="flex items-center justify-end pb-1">
-        {sessions.sections.length < MAX_SECTIONS && (
-          <button
-            type="button"
-            onClick={() => openSessionDialog({ kind: 'create', teamId })}
-            className="titlebar-no-drag flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12.5px] text-tertiary outline-none hover:bg-state-hover hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus"
-          >
-            <FolderPlus className="size-3.5" strokeWidth={1.8} aria-hidden />
-            {t('New Session')}
-          </button>
-        )}
-      </div>
-      {hasSessions && <Hint teamId={teamId} />}
-      {!hasSessions && list(bots)}
+      {!hasSessions && list(withStatusBadges(bots))}
       {hasSessions &&
         groups.map(({ section, items, count }) => {
           const toggle = () =>
@@ -185,7 +186,6 @@ export function BotSessionGroups({
             <SessionDropTarget
               key={section.id}
               teamId={teamId}
-              className="mb-1"
               onDropSession={(sessionId) => drop(sessionId, section.id)}
             >
               <div className="flex items-center">
@@ -196,33 +196,28 @@ export function BotSessionGroups({
                   onToggle={toggle}
                 />
                 <SessionMenu teamId={teamId} section={section} onToggle={toggle} />
+                {section.collapsed && (
+                  <SidebarStatusBadges counts={countSidebarStatuses(items)} className="ml-1 mr-2" />
+                )}
               </div>
-              {!section.collapsed &&
-                (items.length > 0 ? (
-                  list(items)
-                ) : (
-                  <p className="mx-0.5 mb-1 flex h-14 items-center justify-center rounded-xl border border-dashed border-line-control text-[12.5px] text-tertiary">
-                    {t('Drag Bots here')}
-                  </p>
-                ))}
+              {!section.collapsed && items.length > 0 && list(withStatusBadges(items))}
             </SessionDropTarget>
           )
         })}
       {hasSessions && (
-        <SessionDropTarget
-          teamId={teamId}
-          className="mb-1"
-          onDropSession={(sessionId) => drop(sessionId, null)}
-        >
+        <SessionDropTarget teamId={teamId} onDropSession={(sessionId) => drop(sessionId, null)}>
           <div className="flex items-center">
             <GroupTitle
-              name={t('No session')}
+              name={t('My Bots')}
               count={loose.count}
               collapsed={looseCollapsed}
               onToggle={() => setLooseCollapsed((value) => !value)}
             />
+            {looseCollapsed && (
+              <SidebarStatusBadges counts={countSidebarStatuses(loose.items)} className="mr-2" />
+            )}
           </div>
-          {!looseCollapsed && loose.items.length > 0 && list(loose.items)}
+          {!looseCollapsed && loose.items.length > 0 && list(withStatusBadges(loose.items))}
         </SessionDropTarget>
       )}
       <SessionDialogHost listed={listed} />

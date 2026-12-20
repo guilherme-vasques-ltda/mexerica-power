@@ -1,6 +1,7 @@
 // The IPC behind the typed Vault screens (MEP-561). A masked value leaves the main process only
 // for the one field the person reveals; copying writes the clipboard here and clears it after a
 // while, when it still holds that value. An edit that leaves a masked field blank keeps it.
+// A login's one-time code is never a field here: it lives on this device only (vault-totp/).
 import { clipboard } from 'electron'
 
 import { getItem } from '../../vault/vault.ts'
@@ -15,11 +16,14 @@ import type { EntryForm, EntrySaved, EntryView } from '../../../src/mexerica/vau
 export const CLIPBOARD_CLEAR_MS = 30_000
 
 type Clip = { readText: () => string | Promise<string>; writeText: (text: string) => void }
+/** A login's one-time code on this device (MEP-804), kept apart from the entry. */
+type LocalTotp = { remove: (id: string) => Promise<unknown>; reconcile: () => Promise<void> }
 export type EntryChannelDeps = {
   client: ReturnType<typeof createEntryClient>
   clip: Clip
   legacy: (name: string) => Promise<string>
   later: (run: () => void, ms: number) => void
+  totp: () => Promise<LocalTotp>
 }
 
 const maskedIds = (entry: Entry) =>
@@ -83,13 +87,27 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
     later: (run, ms) => {
       setTimeout(run, ms).unref()
     },
+    totp: async () => (await import('../vault-totp/live.ts')).totpStore,
     ...deps,
   }
+  // Never fails the entry's own call: a code left behind is deleted on a later list.
+  const withTotp = (run: (totp: LocalTotp) => Promise<unknown>) =>
+    d
+      .totp()
+      .then(run)
+      .catch(() => null)
 
   return {
     'vaultEntries:available': () => d.client.available(),
     'vaultEntries:documents': () => d.client.documents(),
-    'vaultEntries:list': () => d.client.list(),
+    'vaultEntries:list': async () => {
+      const listed = await d.client.list()
+
+      // Online now: the codes of logins deleted on another device go too.
+      void withTotp((totp) => totp.reconcile())
+
+      return listed
+    },
     'vaultEntries:open': async (_e: unknown, id: string) => viewOf(id, await d.client.read(id)),
     'vaultEntries:reveal': async (_e: unknown, id: string, field: string) =>
       maskedValue((await d.client.read(id)).entry, field),
@@ -134,8 +152,10 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
           at,
         )
       }),
-    'vaultEntries:remove': (_e: unknown, id: string, revision: number) =>
-      d.client.remove(id, revision),
+    'vaultEntries:remove': async (_e: unknown, id: string, revision: number) => {
+      await d.client.remove(id, revision)
+      await withTotp((totp) => totp.remove(id.toLowerCase()))
+    },
     'vaultEntries:fromLegacy': (_e: unknown, name: string, title: string) =>
       saved(async () =>
         d.client.save({ v: 2, type: 'api_key', title, fields: { key: await d.legacy(name) } }),

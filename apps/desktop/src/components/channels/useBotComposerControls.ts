@@ -1,42 +1,59 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useQuery } from '@tanstack/react-query'
+import { useSyncExternalStore } from 'react'
 
-import { participantsQuery } from '../../lib/query/team'
+import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { currentModel } from '../agent/panel/creditNotice'
 import { useSessionConfig } from '../agent/panel/useSessionConfig'
-import { nameFrom } from '../agent/presenceReason'
 
-import { offlineMembers, offlineNotice } from './botPresenceRuntime'
+import { failedReplyNotice } from './botPresenceRuntime'
 import { useBotRuntimeControl } from './useBotRuntimeControl'
 
 import type { RuntimeControl } from '../agent/panel/RuntimeSelector'
+import type { ModelSession } from '../agent/panel/useSessionConfig'
 
 /**
- * The Bot's runtime, for its details to pick, and what the chat's composer only reports about its
- * agent: offline, signed out or gone. A Bot's runtime and model are changed in its details, which
- * `openBot` opens for a group chat's member Bot.
+ * The Bot's runtime, for its details to pick, and what the chat's composer reports about its
+ * agent: offline, signed out or gone. Its owner also picks its runtime and model under its own
+ * chat's composer; a group chat's member Bot is changed in its details, which `openBot` opens.
+ * A group chat says nothing about its member Bots here: most are other people's, which only
+ * their owners can bring back; its members list shows their state.
  */
 export function useBotComposerControls(
   args: Parameters<typeof useBotRuntimeControl>,
   openBot?: (bot: string) => void,
 ) {
-  const [teamId, bot, , user, , chat] = args
+  const [teamId, bot, owned] = args
   const runtime = useBotRuntimeControl(...args)
-  const agents = bot ? [] : (chat?.agents ?? [])
-  // An owner is named only from the people in the chat, as the Share card and mobile do, and
-  // only for a member Bot that cannot reply, so only then is the chat's list read.
-  const people = useQuery({
-    ...participantsQuery(teamId, chat?.id ?? ''),
-    enabled: Boolean(chat?.id) && offlineMembers(agents).length > 0,
-  }).data?.participants
-  const offlineAgent = bot ? undefined : offlineNotice(agents, user.id, nameFrom(people), openBot)
+  const botState = useSyncExternalStore(subscribeRuntimeStates, () => runtimeStateOf(bot))
+  // A Bot's own chat says why its last reply failed.
+  const offlineAgent = bot
+    ? failedReplyNotice(botState, owned, openBot && (() => openBot(bot)))
+    : undefined
   const model = useBoxModel(teamId, bot, runtime)
+  // Mexerica: the owner picks the Bot's runtime and model under its own chat's composer too.
+  const picks = Boolean(bot && owned && runtime)
   let runtimeControl: RuntimeControl | undefined
 
-  if (runtime) runtimeControl = { ...runtime, statusOnly: true, ...(model ? { model } : {}) }
+  if (runtime)
+    runtimeControl = {
+      ...runtime,
+      ...(picks ? {} : { statusOnly: true }),
+      ...(model ? { model } : {}),
+      ...(offlineAgent ? { offlineAgent } : {}),
+    }
   else if (offlineAgent) runtimeControl = { value: null, offlineAgent, statusOnly: true }
 
-  return { runtime, runtimeControl }
+  return { runtime, runtimeControl, modelSession: botModelSession(teamId, bot, picks, runtime) }
+}
+
+/** The Bot's own task, for the composer's model picker: only its owner's chat picks. */
+function botModelSession(
+  teamId: string,
+  bot: string | undefined,
+  picks: boolean,
+  runtime: RuntimeControl | undefined,
+): ModelSession | undefined {
+  return bot && picks ? { sessionId: bot, teamId, runtimeId: runtime?.value?.id } : undefined
 }
 
 /**

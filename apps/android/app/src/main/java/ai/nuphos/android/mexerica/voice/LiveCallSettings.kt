@@ -41,12 +41,13 @@ import kotlin.coroutines.resumeWithException
 
 /** Settings > Voice > Live: the provider, model and voice of calls with the Bot, saved per account. */
 @Composable
-internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: String?) {
+internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: String?, titled: Boolean = true) {
     val relay = offer.relay ?: return
     val context = LocalContext.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     val usable = LiveCallChoice.usable(offer, VoiceOffer.keys)
-    Text(stringResource(R.string.mexerica_live_title), style = MaterialTheme.typography.titleSmall,
+    // On the Voice screen in blocks, the block above already names the call.
+    if (titled) Text(stringResource(R.string.mexerica_live_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("mexerica-live-settings"))
     Text(stringResource(R.string.mexerica_live_help), style = MaterialTheme.typography.bodySmall)
     if (usable.isEmpty()) {

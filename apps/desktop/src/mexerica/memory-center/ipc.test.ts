@@ -104,3 +104,16 @@ test('unknown operations, ambiguous segments, unsafe deletes and invalid revisio
   await assert.rejects(request({ op: 'targets' }, '.'), TypeError)
   assert.deepEqual(calls, [])
 })
+
+test('taking a post home sends only its three ids, and rejects ambiguous ones', async () => {
+  calls.length = 0
+  const take = { sourceChannelId: 'c/1', messageId: 'm?', targetBotSessionId: 'b' }
+
+  await request({ op: 'takeHome', ...take, kind: 'decision', text: 'other' } as CenterCommand)
+  for (const bad of [
+    { ...take, messageId: '..' },
+    { ...take, targetBotSessionId: ' ' },
+  ])
+    await assert.rejects(request({ op: 'takeHome', ...bad }), TypeError)
+  assert.deepEqual(calls, [['POST', '/agent/notebooks/a%2Fb/take-home', take]])
+})

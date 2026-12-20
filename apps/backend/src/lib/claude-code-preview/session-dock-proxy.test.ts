@@ -1,3 +1,4 @@
+import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -92,7 +93,11 @@ describe('the dock proxy', () => {
       headers: { accept: 'text/html' },
     })
     expect(fake.sent[0]).not.toHaveProperty('document')
-    expect(new Set(fake.audits)).toEqual(new Set(['[browser] phone open http://localhost:3000/']))
+    expect(new Set(fake.audits)).toEqual(
+      new Set(
+        skybergaEnabled() ? ['local_browser'] : ['[browser] phone open http://localhost:3000/'],
+      ),
+    )
   })
 
   test("a page's own assets are not audited one by one", async () => {

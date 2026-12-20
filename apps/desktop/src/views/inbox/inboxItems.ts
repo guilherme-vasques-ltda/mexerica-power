@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pendingToolApprovals } from '../../components/channels/toolApprovals.ts'
 import { t } from '../../i18n/index.ts'
 import { attentionInputRequests, isSnoozed } from '../../lib/agentInputRequests.ts'
@@ -38,7 +39,10 @@ function toolApprovalRows(
     .flatMap((conversation) => {
       const bot = botOf?.(conversation)
 
-      return pendingToolApprovals(states.get(conversation.sessionId)).map((approval) => ({
+      return pendingToolApprovals(
+        states.get(conversation.sessionId),
+        conversation.approvalCards,
+      ).map((approval) => ({
         conversation,
         bot,
         request: {
@@ -49,6 +53,8 @@ function toolApprovalRows(
             : t('Authorization required'),
           body: approval.description || undefined,
           toolCallId: approval.toolCallId,
+          approvalWaitId: approval.persistent ? approval.waitId : undefined,
+          approvalTimedOut: approval.timedOut,
           input: approval.input,
           askedAt: new Date(approval.at).toISOString(),
           status: 'open' as const,

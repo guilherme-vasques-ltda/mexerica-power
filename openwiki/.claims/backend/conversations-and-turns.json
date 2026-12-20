@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a43168c28513a482c33c92d99eb1e49e30a901a8dc5053db547f5b8ebb4b9099",
+  "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L261-L270",
-          "version": "repo-lines-v1:sha256:887ea36116b3a356912cbc400e54b8f0cd1fcb2854557aeebc60af195e3a54cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjI4NzkwNzMyYjc0NGVmMzY5NjIwZTBmZjYyODhlNzg5YTI5NWJlNWFkZTcyYjAzM2NkNTkwNzgyZjhiNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MGQxNmJhNTljMDZkNTYwYzFiMDZhNWQ0NGMzOGVjNGI4M2VmNWUzNTM4YmMxZDI3M2FmZGFhNmRlNGIxMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1NGI4ZjYyMTliZTM1Y2ZlZjUzMzc1OTI3NWU5NTYxNDQ3Nzc2NWFhYzliNzY5NDhmOTA4MWQzYmZhYWU5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhOWRlZDYxODA4NmQxZTIyOTEzYWUwZWE4MzQ3NmVkZDE5Y2IyNGI0NDJmOThmYzU3ZGYyODdkYThkNmQ3MDYifQ"
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L286-L295",
+          "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:40375529f12895cfaaa512ccbdb9488ef12f171261829005301ace5b13bd4af4"
+          "version": "repo-file-v1:sha256:d8335ce39c9782b29e82e3ee2d722b6739b444b10e80d6a0734715dcd33196aa"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L95-L135",
-          "version": "repo-lines-v1:sha256:0fd985882d1810c112faec861fdc3fd8e118d1a777c89d8e0ab88a3d4c395548:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NDA2YTljM2VlMjhmY2QyNTI1MTg3YWU5N2JjNTc1ZDRiMzg0NDU5MGQ1MzA4YWQ0NzliNGJhZWRhNGUyOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwNzU2MDA5YTUxMjUzNWNlYzU5YTI1NGEyOTljNGU1ZjEyNTE4NzIyNWQ2Y2Q4NTBiMzU2MzY2NDA5NTE3OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzYzAwMzkwYjBjNDQ0ODQxZmQxYjhlZjhhZWExY2VlNGMwMjZiMDkwODUzNTJjN2Y5MTAzMGVjNWY5M2UwNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5ZjA5ZDc0NDgxM2Q5YjY2OWNhMWMxZDBiNDUwMGVhNTBiZjcwODZhMGIxZTI3M2M2NGVjNWI2ZTQyNzk3MzIifQ"
+          "version": "repo-lines-v1:sha256:467408cca489bc76177ca345429ac6766edf07d320c55fdfd6062e52644ec146:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDYyYTkyMjQ1NGVhM2YwZjFhNjg4NjY1ZjhhYTE5MWM5YzJlMjRiM2U4Zjc3MmIyYjBiZWNhOTgyNWUxYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiZGEwYzdhYWE3OTc0NGIzYmI3NmRkNDg0NWM2MGZlMzMxMmFiOGYxYWVmOThjNWE2ZmViYWRiYzhmZjQwN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMDY3M2ZhMDYzYjhhM2M1ZTM1YjU3MmRmYmVmOThhYzc1NDkzMzU5YjMxYjdiMThmOWIxZGYyZjM4MWIzNmEifQ"
         }
       ]
     },
@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/pending-messages.ts#L1-L40",
-          "version": "repo-lines-v1:sha256:2775e053c4957b28f22825a5329b23ae80e68926956ccca64235b95a76cb02e1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYTFlZGVlYjBhYzg1YjlkYzZjMzhjOTIxOGUzNDA1MWQyZjA1YjgxZDJmODdmOTU4ZjdlOTQ0ZjI1MTZkZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzZGZjZjBiOTRkMzBhNGQwMmU1NWE1NDUxMjdkY2Y4ZmEwNDNmN2JmOTMwZmFmMDg0NjdjMTM2YzRkOWMxZTkifQ"
+          "version": "repo-lines-v1:sha256:c8e50082335038f4a11f74ddf071755c8a9d790f4d58c716393b525c5986a62d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxYzgyYzVmZjhkOGYzMzg5Yzg4NGE1OWYxMGU3ZTY1ZjJmMDEyMDNjYWM0NzcwM2YwNjhmMDJjMjczM2JjMGIifQ"
         }
       ]
     },
@@ -57,12 +57,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L105-L125",
-          "version": "repo-lines-v1:sha256:66446fa3f9fddd01d3f716f6380f57898948cbc994aaacd2c51749dfdbf334fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjFkMTk2M2ZhMGMzZmU4YjBiYTNmZTFjMzk2NWZiYThlYjY4NWNiMzgwZTU3NWMwZWQyNDA0MTVjN2U3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMWY4MzIzMzUwYjNkNDkyOTg4ZmIwM2E0MTJiMDRmYWRkOTIyNTFhNGI3OTUzNTc5ZmZjMTE5YWQzZGU4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTZlYTNmM2QxMjE1MGUwOGMxZTUwNzkwNTY5OWZmMWIwNTg2MWE5NmNmYTM2OThjYzkzN2M4MTZkYmNjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzVmMWI0ZTMwYjMzYjA1NWVlZTVmMmU5ZTgzOTg4MzllMjE4YzJiMWFhNjZjMzRjMzAxZWMyMjg0YWFiY2QifQ"
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L125-L193",
+          "version": "repo-lines-v1:sha256:30085ff25aa130af7a394656275b05a175ef49d05e224a3bc2b97ce585cd1006:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5M2Y2M2Y0ZDM5MmQ1ODMzZDc2NWU0ODU1ODVjNTI5M2NlNGEwOTlhMTY1YmUwOTNlM2IwNTJiM2Y2ZmY1NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MmQ2ZTI5MjE5YWZjNGY3Yzg1MjFmNDA0MDIwNDcyYTQzMWI1MmI0MjRiYTQzNWM1Y2Q1ZmQ2YjExNTViNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZWFiMTZiNjlhNTc1MWMxMWEzOTgxNTBmYjY0MDljMzQyZTk0NzQ1OGU0YmY2ZDQ3NWZlMWJjMWQzMWI0OWIifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:baa50a8e00d5e9bbb96d02aea890d33f7b9f8b0ede5a955be72df26e538f7cfd"
+          "version": "repo-file-v1:sha256:0d74ba9b2c45e3b5e2044c5639c8b572f6230e138eb9f5054e8d20fc2300ba4f"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts",
-          "version": "repo-file-v1:sha256:c30b8643aea4c54b320b6830272a51b59ba18e1f8a4318cb824d3586c2b89ab5"
+          "version": "repo-file-v1:sha256:6bb73fcdc5c90e072d0828bdb6185a13eca97f33d9735b77057d922dae4149ac"
         }
       ]
     },
@@ -96,11 +96,11 @@
         },
         {
           "resource": "repo://apps/cli/src/config.rs",
-          "version": "repo-file-v1:sha256:288c6d47998d3ba9450cdc3f204d83eb97ddeb8236e89ad5a3d1dae5226ea9cb"
+          "version": "repo-file-v1:sha256:35527ff583940ac4ec5ade7e603e292cbaea9dbb731aeb799d64b107f85634d4"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/AgentStore.swift",
-          "version": "repo-file-v1:sha256:6ee02f71cdfb33d950ef1bc73d7b2efe1c9c7851df02f0eb99d39f0cdaebfdba"
+          "version": "repo-file-v1:sha256:0cbbe7e981b236564eb50b3a2af6a0cc3aa80d5f35780ecb1609a6b26cb9ff32"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts",
@@ -110,19 +110,19 @@
     },
     {
       "id": "claim_3466d34b3b8b9746719bcb177cf84014",
-      "statement": "Unattended command approval requires an eligible owner chat. Schedule labels use one plain line truncated after 40 characters. The repeat guard keeps at most 500 unanswered requests and expires them after 30 minutes. User turns can retry.",
+      "statement": "Unattended command approval requires an eligible owner chat. Schedule labels use one plain line truncated after 40 characters. The repeat guard keeps at most 500 unanswered requests and expires them after 30 minutes. A timeout leaves the card available without a second request in the turn.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:00f03146cecd6c93b9b7e3d78ac349c9af6c03ce3a48b7df92312cad339d0cfe"
+          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
-          "version": "repo-file-v1:sha256:9a616e8be4ecd1038f2a46421fda32038e6edd2bdd4e5a4655743496653bd8d8"
+          "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts",
-          "version": "repo-file-v1:sha256:08ad5ae6ad6941bf1a6a7e63fef0ed8148dfb227b7bb0076dd73bf97eea1c788"
+          "version": "repo-file-v1:sha256:41dd3a3527d58b951e501ebb858baf65a77e4ed1626fb26984e48cb9196cd2b1"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts",
@@ -136,7 +136,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/chat.test.ts",
-          "version": "repo-file-v1:sha256:6180f2a619aeeb728558ca279cec8b6096ecd1f501947704faeb3750acaf9c18"
+          "version": "repo-file-v1:sha256:95be12a634c64cdb6697e9dc7d176a1e08d23ceeab5fdea8d51f15100d72c445"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/actions.test.ts",
@@ -150,19 +150,19 @@
     },
     {
       "id": "claim_88ee61496b698a08ed35bc272337f35f",
-      "statement": "In a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note. A message queued behind a busy turn is followed by its own id to a turn that started after it for the same person; the turn already running and a teammate's turn are never read.",
+      "statement": "With an eligible engine in a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note. A message queued behind a busy turn is followed by its own id to a turn that started after it for the same person; the turn already running and a teammate's turn are never read.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
-          "version": "repo-file-v1:sha256:6d097c424851c8680c5c574cdb7215db43710fce65bada99082692c6a44aab17"
+          "version": "repo-file-v1:sha256:c4448e25c1f50fc63186d41eec40800f9ec3a29af21f3d8e5b81e30a2a5c6dab"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
-          "version": "repo-file-v1:sha256:e3ef7362037dca184950ca96056abd9e7daa3b62e9886a2ae0239852348e38f1"
+          "version": "repo-file-v1:sha256:17696a22050ef6f3c0e6ad77941fbb413c7dc26dea0f8c407dcff5f899f28c1f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
-          "version": "repo-file-v1:sha256:c0bcf57ca3f26cd1888a368d6c3e2aad3a15cb16ac1548d7ac0e416114961932"
+          "version": "repo-file-v1:sha256:c5c84ca89f8efc94cd4561e925aa1a48b6fed1102f693ef031766181b9a6164c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/router.ts",
@@ -170,7 +170,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:8e46b5cb5e0c7dcade5311dcfbbc559456fedbae86b51da8fdc7cdb2e47f8083"
+          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -178,7 +178,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b9b1bf69c873034c3407438c4f9d1bf124ba5a9e19e6e4d900e2e3907c8e3098"
+          "version": "repo-file-v1:sha256:4eb1fd1385cb36907ec3433ab0cd44ac2cd910f7cb865e6c3d10c40f03eba9c4"
         }
       ]
     },
@@ -188,35 +188,35 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts",
-          "version": "repo-file-v1:sha256:902bc06af296c5c4276addd39a72bba987029485f7327a476a83052e2de59b37"
+          "version": "repo-file-v1:sha256:635719e385a165407e5ef09935a85cbd7a4193fba35e602b6ab292d1695de781"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx",
-          "version": "repo-file-v1:sha256:c4edf69a1d17cba296aaee86546819eb553a4437be78f054e7691e78ee935c21"
+          "version": "repo-file-v1:sha256:8844f62a6cafe2b79dd95c5967642b5e98e05e1aee2e9e045cd3e296f41744e1"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift",
-          "version": "repo-file-v1:sha256:42975236d72655ff42812ba189ba42320120ef940455f488f7293f19d315173a"
+          "version": "repo-file-v1:sha256:1474a3c1f834bfc0bb0989a6291f4e62d912443cecb9d3736f9e2bbf7dcdec8f"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt",
-          "version": "repo-file-v1:sha256:f1b097f6cc915c8d5ec245dc7c6cb5eac362376271e89f7f1afcc6125c552b23"
+          "version": "repo-file-v1:sha256:875e1c134b0732a10cb42e6c51ebd09931f15a9e97c1210d1eace83ac625b68d"
         }
       ]
     },
     {
       "id": "claim_a497ca9d768c533792587eb22a15d2c9",
-      "statement": "Berga can report team activity in a call, but a spoken turn does not inherit the owner's typed-message authorization for forwarding, stopping or proposing a Bot.",
+      "statement": "With an eligible engine, Berga can report team activity in a call, but a spoken turn does not inherit the owner's typed-message authorization for forwarding, stopping or proposing a Bot.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts#L130-L187",
-          "version": "repo-lines-v1:sha256:5fa9718e969d44911deabaadf1764b42aa17b0b52eb3756ac62d6cd5a3ba95c9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTAwZDk1YzMyMjFiODQ1MTdiYWI2NTBmNWViNDdmZjcwOTEwYWIwYWU3ZmM5MWFlYWUxYjU2YzMyZjdlYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwYjZkYTFjM2QwN2IwYTE0ODIzNjlmMmE2M2QxYTFlYTIwZDRhNzUwNjIxNjJlNmQ4MzBhZmRjYTJiMmUzNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyY2RmNDNkZjdhZTViNzFhYzUyZmQwODE5NmVmMzA3ODlmMDkxYjVhMTdhZjNhM2M5OTI0YjE4NTJhY2EwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjZTA1NDUyNGRmNDQ0ZThlMWE3NDJhODRkNzE5NWRmYmVkZDY0Y2Q3YTUxNGI5YjJkZTQ4ZWNiMDc0MWFhNjEifQ"
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts#L148-L205",
+          "version": "repo-lines-v1:sha256:7a292e5bff1b8b8ecbeb17f806682fed7d3ab00bd41932fb0e3e0224db1c952f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTAwZDk1YzMyMjFiODQ1MTdiYWI2NTBmNWViNDdmZjcwOTEwYWIwYWU3ZmM5MWFlYWUxYjU2YzMyZjdlYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNzc0ZmVkYjhjMTQzMDAzY2IwNTE5ZmNkNWNhODg5NTYyOTcxMjQ1OWFmMWI4MTk0NGRhYTdiMjk1YTZkODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyY2RmNDNkZjdhZTViNzFhYzUyZmQwODE5NmVmMzA3ODlmMDkxYjVhMTdhZjNhM2M5OTI0YjE4NTJhY2EwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjNzIyNThlMzZkZmY4NTA3MTcxN2UxMzZlZDYzYTUxM2I1OWM4MjMzYTQwZjQ1YzMzM2IzNTUwMmM3Njg5MzIifQ"
         }
       ]
     },
     {
       "id": "claim_46543b0ec838ca7989ddb168f545ccd7",
-      "statement": "Behind a server switch that is off by default, a Gemini Live call reaches the Bot only for a person who allowed it at the current version of a choice of its own, checked by the server; otherwise it only talks. With it, Gemini calls a function without arguments and the server takes the request from the person's words; no card is answered by voice.",
+      "statement": "With an eligible engine and a server switch that is off by default, a Gemini Live call reaches the Bot only for a person who allowed it at the current version of a choice of its own, checked by the server; otherwise it only talks. With it, Gemini calls a function without arguments and the server takes the request from the person's words; no card is answered by voice.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts",
@@ -228,11 +228,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:8e46b5cb5e0c7dcade5311dcfbbc559456fedbae86b51da8fdc7cdb2e47f8083"
+          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:83b1fc80352a6f67ea595028910080dc044a4f6f510345436dfd1c6d46667074"
+          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
         }
       ]
     },
@@ -250,7 +250,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.test.ts",
-          "version": "repo-file-v1:sha256:f38b8fd86665245961dff2526d3837e153f180fa1341268205422641840697a0"
+          "version": "repo-file-v1:sha256:a2a7ba3cb33a1145b8d8808ec4663fcb007279305043eb6bbee8fc0ae498a05a"
         }
       ]
     },
@@ -260,7 +260,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.ts",
-          "version": "repo-file-v1:sha256:d2e69daa02966a8643df129db55ca8d166c426ab432b8c080aa2215490ebec6c"
+          "version": "repo-file-v1:sha256:431ecb33d998f4b54ecef6da048e32d56fddc22f60b64e09e59f02829705e10c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.test.ts",
@@ -268,17 +268,621 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b85a673d85bbfe5edc24804ab6eb1b24e404ba447996edd08a2d973d01f46b8d"
+          "version": "repo-file-v1:sha256:304b5b1d24f8d8965e99882103f5c6aae6720277458860a08d66f3c329c518b9"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
-          "version": "repo-file-v1:sha256:960ec042c9053d12609699ed680f76b35eaf16a6cc29934cf1b380f9aeae20f7"
+          "version": "repo-file-v1:sha256:1069d78f58841b14956e86afdf0d2c6862bdd659524c2aaf2761f0e2d73c6568"
+        }
+      ]
+    },
+    {
+      "id": "claim_aae4ff12ca491a2e4ed0615f93756554",
+      "statement": "Visual selections stay with the queued turn; suggestions do not create documents and team edits require permission and an explicit request.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/visual-work.ts",
+          "version": "repo-file-v1:sha256:9be1abbcef0d1fc4fbd9967b9ad30cb7effa53312fd0900924d70f6ac9be59cf"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/session-queue-turn.test.ts",
+          "version": "repo-file-v1:sha256:d2e82ee5ed4600e88b3a1d615c1fcddadc3c2f24088013b0ac6c00a35f9cd892"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts",
+          "version": "repo-file-v1:sha256:8dbe6c40e491d37b073253b71ca95cbd4ca310e698b9d2b253dcf657b7f9db07"
+        }
+      ]
+    },
+    {
+      "id": "claim_116867173e2d46ad1086a8a3ae86cd6c",
+      "statement": "Map writes require a base revision and check team access before competing writes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/diagram-ops.test.ts",
+          "version": "repo-file-v1:sha256:3ce7da8104b8ad2f41dd9ed29cc094be512186733b6ccbae8f4151ff5a2f420e"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/architecture-diagrams.test.ts",
+          "version": "repo-file-v1:sha256:0cb15392184df11ed5199dbb3a78f139c9dfeb839fd6fefadf9b7a1fd02e600b"
+        }
+      ]
+    },
+    {
+      "id": "claim_6db733dc7012770987f68ff7639f6745",
+      "statement": "The backend marks spoken requests and does not apply Full Access to voice-origin work, including queued, resumed and delegated turns. The saved preference is unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
+          "version": "repo-file-v1:sha256:038abdd67a5ac0650fa3d13afca1f46b2666f2e230030196309b9156ad49c061"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-mark.ts",
+          "version": "repo-file-v1:sha256:e2528e665e57c9aceab27e32b67a4b335193019a51a7b97cff7f29c32bcef011"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/held-delivery.ts",
+          "version": "repo-file-v1:sha256:f5c95227ced845a20c126024f6af7f81e2e4f33e8811e10c52cfe4a133107112"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:01ae47310e10ed794371a030f5e944316bc7144f2b1f1d21a2ed30d80547b331"
+        }
+      ]
+    },
+    {
+      "id": "claim_5662c71a2c23c71b0afb309fda26c7c1",
+      "statement": "A report retains the voice restriction recorded with the Task's result when delivered later to its parent, even after an intervening typed message.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/task-reports.ts#L124-L137",
+          "version": "repo-lines-v1:sha256:30cf64b2be643965ce27dc832a3ccf8c4d7a4d450ae5f2976f4f0a6e16b31733:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTQ5OTljOWQ5M2U3MDU3NTJhYWQwMWY3N2JmYzc3NWQ0MzUwZTQ0MzhiOTg4ZTE3NWE2OWU2NDY3NjFiN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjODg2OWIxOTM0OWFiNDAzYmZhOGY2ZTkwODMwZjE0YTU0ODk0NTkzNDFjMzkzMDFhNzAxZjY2YjRhYjlmZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3ODY1MTllNWFjNDdmYjc4ZjE5NTI3MGYwZWQyNDcwZjk5NDkyNmU4YjYzMWRlMDY2Y2Y2NzA1MTBjM2Q5M2YifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/task-report-delivery.ts#L46-L66",
+          "version": "repo-lines-v1:sha256:b1a828e3cc5994e9e8b8eb72bf50fc891f38f319c40e1d0b011d9cd58704aec7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZDE3NDA5ZmIzOTYxM2E3OWU1ODYyZjA0NTI2NjY1MTkwNzEzNzVmMWUzNGU0NWQ2MWM0ODBhNDY5NzExYjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmZjY1YzMzMjdlNmMyYzdlZTBkMjQ5ZmI4MDhmOWMxZGRhNGY3ZWFiYjM5ZjhlMGQ5Y2YwODM5MDk5YTZlYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2ZjNmNzY3YzM0NjhlODA3NjViMGYyNGNmYWFmNTNjZTk4MmFiOTk4ZmRjMzI1NmQyYzEzNDllNmQxZTk0MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzOWM3M2NiNmRkZDczOWNlMDNjNjJiMjkyMDk4YmIwYWJhNWVmN2EwMDE5ODY5NDc4OGI0ZDQzNmIxMmVhMTkifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:01ae47310e10ed794371a030f5e944316bc7144f2b1f1d21a2ed30d80547b331"
+        }
+      ]
+    },
+    {
+      "id": "claim_25e08448ade921119b82639defc0c7ef",
+      "statement": "Claude Code is the only eligible engine for live-call turns, and only a runtime announcing the restricted profile can receive a disposable turn. Resumed or ambiguous voice work is refused rather than replayed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engine-list.ts",
+          "version": "repo-file-v1:sha256:24d8fbd32044c9bf84abc1674f1182d5b42cfd73c05aec809ebb824b65942642"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engines.ts",
+          "version": "repo-file-v1:sha256:81e13a7f4e984f176fa728b2a089e03d339603e865b6b5520b2dba83de589525"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:01ae47310e10ed794371a030f5e944316bc7144f2b1f1d21a2ed30d80547b331"
+        }
+      ]
+    },
+    {
+      "id": "claim_690256397de4cc7ed3124a0c4be2501c",
+      "statement": "A justification on a command card is limited to 200 characters. Approval is single-use; human sign-in steps are completed in the service.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
+          "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts",
+          "version": "repo-file-v1:sha256:abc87752cc97b18d27d4a531f7a75e4a82e0b7b3b2f511ca3b185090dc3f9d32"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/tools-skilled/decision-tools.ts",
+          "version": "repo-file-v1:sha256:45ab4c353e2c27e16bb4432b1a51b73d4e3929a649dc664925a0b95d031ca632"
+        }
+      ]
+    },
+    {
+      "id": "claim_d345e6fb1b234887bf11332157e8aadd",
+      "statement": "A staged, unadvertised receipt path is separate from ordinary chat admission. A durable receipt binds an authenticated actor and conversation to an immutable intent; repeats can return that receipt before entering turn or permission logic. The transaction holds the ordinary message and one pending delivery. A worker may claim the delivery only once, and uncertainty after a launch attempt does not authorize a second launch. Old clients keep the existing chat path. This does not expose a new active offline delivery capability or promise atomicity of work done by external services. The transfer laboratory is an unmounted route factory that requires a simulated adapter. It reserves and verifies tickets against the existing group and part without production registration or a public capability announcement.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/acceptance.ts",
+          "version": "repo-file-v1:sha256:c3ae67e0edb99ded02057571bb305ba0e445723006410695732b17dabe9dae8b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/chat-gate.ts",
+          "version": "repo-file-v1:sha256:ef660e750e2f54e319f178180d1948126e5254be4520a7bdfd4e865c9f93cfea"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/delivery.ts",
+          "version": "repo-file-v1:sha256:3771b6c76eee0411c03de622261d17e49ec01928748cce78153721139ed69818"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/transcript.ts",
+          "version": "repo-file-v1:sha256:cd55937a6c7a0ddcd226135c9cb12351662eda20659375774741229539c40e1a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/upload-lab.ts",
+          "version": "repo-file-v1:sha256:d7e3f268eb08841ac50effafd25bff18f76d30dec804fe76ad87217609447784"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/upload-lab-store.ts",
+          "version": "repo-file-v1:sha256:72f109c88a3b708f4670d0cae4fc7c476e12555784a0faf2eedaeb96bd89c904"
+        }
+      ]
+    },
+    {
+      "id": "claim_f985c39416144ca5a5ddd2b28fe6e7fc",
+      "statement": "A voice hold limits server tools to allowed reads and replies in the verified owner chat. An unknown conversation state does not allow actions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/tool-guard.ts",
+          "version": "repo-file-v1:sha256:1a6b773247a0e19d0f75a79e199fe1f4293367ea835db87307a4386bfc315810"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/tool-guard.test.ts",
+          "version": "repo-file-v1:sha256:b073ebccf9390eea6678cbb835ba027507bb30e05c5cbb8d6b10552a31398de4"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:01ae47310e10ed794371a030f5e944316bc7144f2b1f1d21a2ed30d80547b331"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a2ec662406931d5ebaa6f70e2bfbb13",
+      "statement": "Resuming checks the last inputs for voice origin. Spoken requests cannot be steered into a running turn and held cards cannot grant a standing answer.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
+          "version": "repo-file-v1:sha256:038abdd67a5ac0650fa3d13afca1f46b2666f2e230030196309b9156ad49c061"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:01ae47310e10ed794371a030f5e944316bc7144f2b1f1d21a2ed30d80547b331"
+        }
+      ]
+    },
+    {
+      "id": "claim_81cbbe6c047e8049b61d32b73206f99a",
+      "statement": "Berga passes held step reports by reference. The coordinator still requires owner intent for actions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
+          "version": "repo-file-v1:sha256:bd17e39840c5fe203a83acd861fbb35f141d676ec821ff3721d4dd919d4b4fd8"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts",
+          "version": "repo-file-v1:sha256:d094e9b98b0b5d4788f1012a0deb78592cfe404acb2a5784ec085322f23b0e8f"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf30ddd56acba527ae62edc239e90917",
+      "statement": "The server distinguishes stored Full Access from a voice suspension, reports outstanding work and supplies an owner-only typing hint when applicable. Refused turns carry a localization code.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/suspension.ts",
+          "version": "repo-file-v1:sha256:ac207c26f0931588a056078b95462b505ee720d7818b5fb6b91b51f08ed43685"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engines.ts",
+          "version": "repo-file-v1:sha256:81e13a7f4e984f176fa728b2a089e03d339603e865b6b5520b2dba83de589525"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-auto-mode.test.ts",
+          "version": "repo-file-v1:sha256:523b3c4a1f37f1a4ef638b682c2a3b9f5997555a889cae4c0ba09cfa9b085c06"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-auto-mode.ts",
+          "version": "repo-file-v1:sha256:cd56564d74c912b9ab6b0940bcdac15e1fca14494b1917632c0de71d34fcc62e"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e3b526ce164996847cf22a9b090dbab",
+      "statement": "History compatibility tests cover persisted tool states, attribution, surface rendering and continuation from reloaded messages.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/ai-sdk-history-compat.test.ts",
+          "version": "repo-file-v1:sha256:2f76ef9c54e424e784151fed38d70a04fb8926e21f7afc6985623111195a7021"
+        }
+      ]
+    },
+    {
+      "id": "claim_26ccfdc060122b9dd06fbdd3e2483a73",
+      "statement": "Recovery jobs do not reclaim answers released by a failed turn; normal triggers still deliver them.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
+          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/deliver-waiting-answers.ts",
+          "version": "repo-file-v1:sha256:5393c1e848b6e56751e239c3808b5f0af9add8518e1de9ce8ac86eb4316d132a"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/waiting-answers.mongo.test.ts",
+          "version": "repo-file-v1:sha256:ac3cd377a8722ef50eeafc0ec52616712d61d509e9e2657190a91207a23b0104"
+        }
+      ]
+    },
+    {
+      "id": "claim_4112e7f3a61a75aa2017f9dc70054a20",
+      "statement": "Decision cards only show live finished transfers belonging to the owner and source session, and channel posts pass only their admitted attachments.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
+          "version": "repo-file-v1:sha256:f2fee9fcc132870dc9e7e8577b0d476696791ba21e2bd2fa27733876fa742a24"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/decision-requests.ts",
+          "version": "repo-file-v1:sha256:e707db7a972eb28fbc1fc22decbb56aea2df4c22a297302e30a0d0b0dad0e880"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/decisions.test.ts",
+          "version": "repo-file-v1:sha256:13cd32aee2cabf9b96ee0050ecbbf6058aec049f2e395dfbb241a050e88fc25b"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts",
+          "version": "repo-file-v1:sha256:6b4afc2a8953921a4020be4614a467bcfd433b107f75db7fec1e33971c17e469"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e7d8c8fd7aed8c2dadd00ebef3247a5",
+      "statement": "Timed-out approvals can take a late answer for seven days without reviving the old call. Concurrent answers produce one intent and admitted messages close only eligible cards.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/store.ts",
+          "version": "repo-file-v1:sha256:decb521854eceb87273b64e8861093d68667379f5f03a22e76f6d39ec23d894b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/late-answer.ts",
+          "version": "repo-file-v1:sha256:9695f7ef1b2754e0fe211e8584fac1463062fa987c4ab5883aebe8cd72c07048"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/lifecycle.mongo.test.ts",
+          "version": "repo-file-v1:sha256:639ab37b961557c29e078680607a95c385dabf8f7ada3a3f2a4282b754b48420"
+        }
+      ]
+    },
+    {
+      "id": "claim_37d4c50cc8ee5fc3b38471e7e164adbd",
+      "statement": "Optional pruning shortens older tool results only in outgoing non-hosted requests, retains two recent steps and does not rewrite the transcript. Oversized bodies still fail before reservation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/context-budget.ts",
+          "version": "repo-file-v1:sha256:c90d12a1eb60b346e20cbdd5cf485b60d1ef519a738a28725a77de2252284414"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/context-budget.test.ts",
+          "version": "repo-file-v1:sha256:c59524199e551ea213954e1ada6df6b5493181d15674fce78348d178f1589e2c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:75753cb34a13169a3e33b5862c3cb4d05f7eeccc40c337098fb5d0ba769a1439"
+        }
+      ]
+    },
+    {
+      "id": "claim_39122f17646c9c9ba03568d620ca1a36",
+      "statement": "An opt-in computer wait lasts up to 24 hours, pins queue order and is rechecked within a minute or at expiry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/rules.test.ts",
+          "version": "repo-file-v1:sha256:90cd7da14eb8e60baea43bee286059a5f9ed05fb9b5fc256990c602eff961ade"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
+          "version": "repo-file-v1:sha256:ff0a15e2babeb34e348ac443672b9228bc75762e8495fa744786b74a925bb674"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/barrier.ts",
+          "version": "repo-file-v1:sha256:283a3be4416d46692a5190de71383cbf5c186095cc5dadf89a1467c316b17e7b"
+        }
+      ]
+    },
+    {
+      "id": "claim_8de6c9fdbb2605a9ee9d714afff065af",
+      "statement": "An uncertain runtime receipt requires manual recovery.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/receipts.ts",
+          "version": "repo-file-v1:sha256:d4cff0ea888d544878754e43f796d892ff2168b83de06406bdc0a06bff68bba3"
+        },
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/computer_wait.rs",
+          "version": "repo-file-v1:sha256:907e15194c5a88cf012b84929640e146b096148b02569eae564c3bcbc8127a56"
+        }
+      ]
+    },
+    {
+      "id": "claim_82dce5ea4f6dc81103b29322a0244174",
+      "statement": "Chat admission checks sign-in and runtime availability before starting a turn.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-post-admission.ts",
+          "version": "repo-file-v1:sha256:c31d8f350a3c30608668ee8a2ddd8d0c5e8dd1a597d94e0f03c1f8868999fc51"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post-new-conversation.test.ts",
+          "version": "repo-file-v1:sha256:a7861acc789e86de90f566924c026f0c70d813b8639581f9eb23b08df539c6f4"
+        }
+      ]
+    },
+    {
+      "id": "claim_f204dbb6bfa11c19d40b593adb4d1804",
+      "statement": "Bot prompt assembly falls back to the original localized template if expected anchors are missing.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.ts",
+          "version": "repo-file-v1:sha256:db75cb874fbdfac9157d5a0cac3706405b27db38364aef73b106951a8cf07671"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
+          "version": "repo-file-v1:sha256:4422fd934062db30e2ec64a0c214df218d29f44b6bf7214d45d6d49338bd51cd"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
+          "version": "repo-file-v1:sha256:444ed48c3615d29a2b56672d067b07a3e0bda82bb7a6e82512923f05f4a37c04"
+        }
+      ]
+    },
+    {
+      "id": "claim_f35c0c374b11e117eac799ab58cef036",
+      "statement": "Delegation determines the task role. An unattended automation turn requires all inputs, including queued ones, to be automation triggers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/roles.ts",
+          "version": "repo-file-v1:sha256:e4ac91125d44d032ecdc4c420fb445f806ec04b656fbf38d0d1d5c9f651f0598"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended.ts",
+          "version": "repo-file-v1:sha256:525eb32abfa162d287df42f80ebf70ee25bd4caecf262913210443a1f7cd49b0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts",
+          "version": "repo-file-v1:sha256:f1fafbca1e071be5a592d11ab063bb222910a120be4e2a149126d04ddbd8aa82"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts",
+          "version": "repo-file-v1:sha256:289d31695828af907c0bb91c197d68dd1fa951979dced75f6ed3cbb3d371b11c"
+        }
+      ]
+    },
+    {
+      "id": "claim_86ed263d11817483a18dbe9290ef892d",
+      "statement": "The embedded Engine uses a separate core between the chat marker and instructions. A missing or disabled core preserves the original flow, and core-only changes do not update open sessions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
+          "version": "repo-file-v1:sha256:fa547f0c4452d7f288f825e35d46b9bab4caa6b2975bb07d93eef60af6b0c574"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/instructions.ts",
+          "version": "repo-file-v1:sha256:ee5325ebe9301d4e1367b709a1caf163e1fb2d82c38ac323270973f278e32ab8"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts",
+          "version": "repo-file-v1:sha256:fcfce5d7fa4d72730fae0c356a74bf47c38cafcceb108b7878f0fec10a90f210"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a32680d2de437f8d3077b62d41fb5ba",
+      "statement": "An approval given through the dispatcher covers only that call, and tool names are normalized before the approval check.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/dispatched-tool/permission-name.ts",
+          "version": "repo-file-v1:sha256:ebe278179a0ee29580c8e1541c59d91000dd828b9dff41c23bb2af1696c2e443"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/dispatched-tool/call-shape.ts",
+          "version": "repo-file-v1:sha256:24970edb2e920c3b859d86ee77daa17bf9f10e175fbd1194de755a3f38937e44"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/dispatched-tool/dispatched-tool.test.ts",
+          "version": "repo-file-v1:sha256:abece5f9a02e3245fb61c3913c6b89877958bf1db0060c1a3e870289851bed32"
+        }
+      ]
+    },
+    {
+      "id": "claim_ceb9e0ad562a2a0e6f2c96dd59f8f249",
+      "statement": "Unattended command approval requires an eligible owner chat. Schedule labels use one plain line truncated after 40 characters. The repeat guard keeps at most 500 unanswered requests and expires them after 30 minutes. A timeout leaves the card available without a second request in the turn.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
+          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
+          "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts",
+          "version": "repo-file-v1:sha256:41dd3a3527d58b951e501ebb858baf65a77e4ed1626fb26984e48cb9196cd2b1"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts",
+          "version": "repo-file-v1:sha256:786a560456a7ae4ee7260ccbb5c7b6bbe5b91dfe3ec9c5835edd64f1075efcf2"
+        }
+      ]
+    },
+    {
+      "id": "claim_00e1d0002d2627b67076cdcf573cc151",
+      "statement": "With an eligible engine, Berga can report team activity in a call, but a spoken turn does not inherit the owner's typed-message authorization for forwarding, stopping or proposing a Bot.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts#L148-L205",
+          "version": "repo-lines-v1:sha256:7a292e5bff1b8b8ecbeb17f806682fed7d3ab00bd41932fb0e3e0224db1c952f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTAwZDk1YzMyMjFiODQ1MTdiYWI2NTBmNWViNDdmZjcwOTEwYWIwYWU3ZmM5MWFlYWUxYjU2YzMyZjdlYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNzc0ZmVkYjhjMTQzMDAzY2IwNTE5ZmNkNWNhODg5NTYyOTcxMjQ1OWFmMWI4MTk0NGRhYTdiMjk1YTZkODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyY2RmNDNkZjdhZTViNzFhYzUyZmQwODE5NmVmMzA3ODlmMDkxYjVhMTdhZjNhM2M5OTI0YjE4NTJhY2EwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjNzIyNThlMzZkZmY4NTA3MTcxN2UxMzZlZDYzYTUxM2I1OWM4MjMzYTQwZjQ1YzMzM2IzNTUwMmM3Njg5MzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3acd9c5a0203e827aa1708b8f3f70cf8",
+      "statement": "With an eligible engine and a server switch that is off by default, a Gemini Live call reaches the Bot only for a person who allowed it at the current version of a choice of its own, checked by the server; otherwise it only talks. With it, Gemini calls a function without arguments and the server takes the request from the person's words; no card is answered by voice.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts",
+          "version": "repo-file-v1:sha256:030d755c55da2511d01ccee5969675208e06490fa1c7558e305d9c91ca17f380"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/upstream/gemini-live-messages.ts",
+          "version": "repo-file-v1:sha256:26ff78dbe6e53ff36c5004a79657f397928dc7f852481f078fd8087ed9a24729"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
+          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
+          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
+        }
+      ]
+    },
+    {
+      "id": "claim_592c72e49abf52b79abe6290ee7ef810",
+      "statement": "Claude Code is the only eligible engine for live-call turns, and only a runtime announcing the restricted profile can receive a disposable turn. Resumed or ambiguous voice work is refused rather than replayed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engine-list.ts",
+          "version": "repo-file-v1:sha256:24d8fbd32044c9bf84abc1674f1182d5b42cfd73c05aec809ebb824b65942642"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engines.ts",
+          "version": "repo-file-v1:sha256:81e13a7f4e984f176fa728b2a089e03d339603e865b6b5520b2dba83de589525"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:01ae47310e10ed794371a030f5e944316bc7144f2b1f1d21a2ed30d80547b331"
+        }
+      ]
+    },
+    {
+      "id": "claim_0beb1df55fa2f2696e7d9135bd9e6aeb",
+      "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L125-L193",
+          "version": "repo-lines-v1:sha256:30085ff25aa130af7a394656275b05a175ef49d05e224a3bc2b97ce585cd1006:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5M2Y2M2Y0ZDM5MmQ1ODMzZDc2NWU0ODU1ODVjNTI5M2NlNGEwOTlhMTY1YmUwOTNlM2IwNTJiM2Y2ZmY1NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MmQ2ZTI5MjE5YWZjNGY3Yzg1MjFmNDA0MDIwNDcyYTQzMWI1MmI0MjRiYTQzNWM1Y2Q1ZmQ2YjExNTViNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZWFiMTZiNjlhNTc1MWMxMWEzOTgxNTBmYjY0MDljMzQyZTk0NzQ1OGU0YmY2ZDQ3NWZlMWJjMWQzMWI0OWIifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
+          "version": "repo-file-v1:sha256:0d74ba9b2c45e3b5e2044c5639c8b572f6230e138eb9f5054e8d20fc2300ba4f"
+        }
+      ]
+    },
+    {
+      "id": "claim_f80349cf10375276ef0dcbda6a04d824",
+      "statement": "With an eligible engine in a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note. A message queued behind a busy turn is followed by its own id to a turn that started after it for the same person; the turn already running and a teammate's turn are never read.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
+          "version": "repo-file-v1:sha256:c4448e25c1f50fc63186d41eec40800f9ec3a29af21f3d8e5b81e30a2a5c6dab"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
+          "version": "repo-file-v1:sha256:17696a22050ef6f3c0e6ad77941fbb413c7dc26dea0f8c407dcff5f899f28c1f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
+          "version": "repo-file-v1:sha256:c5c84ca89f8efc94cd4561e925aa1a48b6fed1102f693ef031766181b9a6164c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/router.ts",
+          "version": "repo-file-v1:sha256:6ed278d6b86b84eb3f03d8fd38d020446c24051915f235f800100731d73e2419"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
+          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
+          "version": "repo-file-v1:sha256:cb025511cdaa1cdd520892e0d029d1d2c2edeb47a1b07d15f7e008b094ec8d83"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.mongo.test.ts",
+          "version": "repo-file-v1:sha256:4eb1fd1385cb36907ec3433ab0cd44ac2cd910f7cb865e6c3d10c40f03eba9c4"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc35599393c9b7c913182cd2769660e9",
+      "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L286-L295",
+          "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f868d008e4434c7042fcf24810a919c4",
+      "statement": "An AgentConversation carries owner, team, title and counters, Bot avatar and instructions, participants, general access, watchers, read markers, timeline events, an uncapped settings history guarded by a revision, a parent session id for Tasks, and archive markers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
+          "version": "repo-file-v1:sha256:d8335ce39c9782b29e82e3ee2d722b6739b444b10e80d6a0734715dcd33196aa"
+        }
+      ]
+    },
+    {
+      "id": "claim_e00a6d569125509df7f827a7518ab767",
+      "statement": "claimAgentRunForSession combines an in-process reservation with a Redis reservation so replicas never run the same conversation at once, and refuses runtime moves or deletion without Redis outside development.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L95-L135",
+          "version": "repo-lines-v1:sha256:467408cca489bc76177ca345429ac6766edf07d320c55fdfd6062e52644ec146:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDYyYTkyMjQ1NGVhM2YwZjFhNjg4NjY1ZjhhYTE5MWM5YzJlMjRiM2U4Zjc3MmIyYjBiZWNhOTgyNWUxYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiZGEwYzdhYWE3OTc0NGIzYmI3NmRkNDg0NWM2MGZlMzMxMmFiOGYxYWVmOThjNWE2ZmViYWRiYzhmZjQwN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMDY3M2ZhMDYzYjhhM2M1ZTM1YjU3MmRmYmVmOThhYzc1NDkzMzU5YjMxYjdiMThmOWIxZGYyZjM4MWIzNmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cca0f9683fa766cd632137cf0b602709",
+      "statement": "Words without a time that arrive just after the Bot's voice stopped are not sent, as a possible late echo, and a bare yes or no while a card waits never becomes a message to the Bot.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/turns.ts",
+          "version": "repo-file-v1:sha256:9a246224df16e041d6647aff287971b83d2978d9ed84b7efe6be0347b5aee88c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/consent.ts",
+          "version": "repo-file-v1:sha256:01e95c8558f01a8fff6e385a87e536ac52c71105d8a9df4d00c3543ac8aab9fe"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.test.ts",
+          "version": "repo-file-v1:sha256:a2a7ba3cb33a1145b8d8808ec4663fcb007279305043eb6bbee8fc0ae498a05a"
+        }
+      ]
+    },
+    {
+      "id": "claim_cafa7484ec5f1ce0d4e26e74a50020a5",
+      "statement": "The verified typed owner request runs separately. Waiting messages run afterward in order without inheriting authorization. Steering requires server-side proof of the typed send.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/owner-typed.ts",
+          "version": "repo-file-v1:sha256:431ecb33d998f4b54ecef6da048e32d56fddc22f60b64e09e59f02829705e10c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/owner-typed.test.ts",
+          "version": "repo-file-v1:sha256:1a0a374333fbd2a25a6baae84a589bd42e40e651d38c80409360cb1e3932c93f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts",
+          "version": "repo-file-v1:sha256:304b5b1d24f8d8965e99882103f5c6aae6720277458860a08d66f3c329c518b9"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
+          "version": "repo-file-v1:sha256:1069d78f58841b14956e86afdf0d2c6862bdd659524c2aaf2761f0e2d73c6568"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-15T00:20:20.706Z"
   }
 }

@@ -161,7 +161,7 @@ struct BotAccessCard: View {
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showModes) {
-            PermissionModeSheet(mode: Binding(get: { bot.permissionMode }, set: { bot.setPermissionMode($0) }))
+            PermissionModeSheet(mode: Binding(get: { bot.shownPermissionMode }, set: { bot.setPermissionMode($0) }), suspension: bot.voiceSuspension)
         }
         .task { await store.loadCredentialOptions() }
     }
@@ -179,7 +179,7 @@ struct BotAccessCard: View {
     }
 
     private func mode(opens: Bool) -> some View {
-        row(LocalizedStringKey(bot.permissionMode.title), "", opens: opens) {
+        row(LocalizedStringKey(bot.shownPermissionMode.title), "", opens: opens) {
             Image(systemName: "slider.horizontal.3").font(.system(size: 12))
         }
     }

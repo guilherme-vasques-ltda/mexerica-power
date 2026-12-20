@@ -47,6 +47,7 @@ export function PluginPlanRow({
       </button>
       {open && (
         <PluginPlanCard
+          inRow
           plan={plan}
           destinations={destinations}
           busy={busy}

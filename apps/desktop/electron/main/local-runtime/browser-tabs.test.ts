@@ -48,6 +48,20 @@ class Page extends EventEmitter {
   }
   destroyed = false
   isDestroyed = () => this.destroyed
+  /** Its debugger, which answers every command at once. */
+  readonly debugger = Object.assign(new EventEmitter(), {
+    attached: false,
+    attach(this: { attached: boolean }) {
+      this.attached = true
+    },
+    detach(this: { attached: boolean }) {
+      this.attached = false
+    },
+    isAttached(this: { attached: boolean }) {
+      return this.attached
+    },
+    sendCommand: () => Promise.resolve({}),
+  })
   getURL = () => this.url
   getTitle = () => ''
   isLoading = () => this.loading
@@ -342,6 +356,44 @@ test('show brings the dock tab on screen and opens no new window', async () => {
   assert.deepEqual(focused.at(-1), { action: 'focus', session: 'show-1', team: 't1', dockTab })
 })
 
+test("a Bot answering a chat opens, shows and closes its tab in that chat's dock, and hands back to itself", async () => {
+  const result = runBrowserCall({
+    action: 'open',
+    team: 't1',
+    session: 'bot-1',
+    dock: 'bot-chat-1',
+    url: 'https://example.com/sign-in',
+  })
+
+  await tick()
+  const page = [...dockTabs.values()].at(-1)
+
+  assert.ok(page)
+  page.finish()
+  await result
+  const dockTab = dockTabOf(page)
+
+  assert.deepEqual(opens.at(-1)?.args, ['bot-chat-1', 't1', 'https://example.com/sign-in'])
+  // The Bot still lists and drives the tab as its own; the chat does not.
+  assert.deepEqual(await listed('bot-1'), [page.id])
+  assert.deepEqual(await listed('bot-chat-1'), [])
+  await runBrowserCall({ action: 'show', team: 't1', session: 'bot-1', tab: page.id })
+  assert.deepEqual(focused.at(-1), { action: 'focus', session: 'bot-chat-1', team: 't1', dockTab })
+  handBacks.length = 0
+  onScreen(page, true)
+  onScreen(page, false)
+  assert.deepEqual(handBacks, [
+    { route: '/agent/conversations/bot-1/browser/hand-back?teamId=t1', body: { tab: page.id } },
+  ])
+  await runBrowserCall({ action: 'close', team: 't1', session: 'bot-1', tab: page.id })
+  assert.deepEqual(closedDockTabs.at(-1), {
+    action: 'close',
+    session: 'bot-chat-1',
+    team: 't1',
+    dockTab,
+  })
+})
+
 test('leaving or closing a shown tab hands the browser back once; leaving an unshown one never', async () => {
   const left = await opened('hand-back-1')
   const closed = await opened('hand-back-2')
@@ -583,4 +635,15 @@ test('eval fails after the call timeout when the page never answers', async (t) 
 
   t.mock.timers.tick(30_000)
   await assert.rejects(result, /did not finish within 30s/)
+})
+
+test('a recording tab that is destroyed lets its recording and debugger go at once (MEP-804)', async () => {
+  const { page } = await opened('record-gone')
+
+  await runBrowserCall({ action: 'record_start', team: 't1', session: 'record-gone', tab: page.id })
+  assert.equal(page.debugger.attached, true)
+  assert.equal(page.debugger.listenerCount('message'), 1)
+  page.destroy()
+  assert.equal(page.debugger.attached, false)
+  assert.equal(page.debugger.listenerCount('message'), 0)
 })

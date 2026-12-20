@@ -232,7 +232,7 @@ export function registerTeamManagementRoutes(teamScoped: Hono<{ Variables: TeamA
   // ADMINISTRATOR gate just rejects non-admins early with a clean 403.
   teamScoped.delete('/', requireTeamRole('ADMINISTRATOR'), async (c) => {
     const boxes = await listTeamBoxes(c.get('teamId'))
-    const result = await deleteTeam(c.get('teamId'), c.get('userId'))
+    const result = await deleteTeam(c.get('teamId'), c.get('userId'), boxes)
 
     if (result === 'deleted') {
       await deleteTeamBoxes(c.get('teamId'), boxes)

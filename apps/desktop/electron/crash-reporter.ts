@@ -11,13 +11,11 @@
 // Usage data goes to Nuphos's own analytics, so it is only sent while the
 // backend is Nuphos Cloud. Crash reports go to the backend itself.
 // Electron itself adds ver, _version, platform and
-// process_type; we add arch, a hashed device id (rate limiting only) and the
-// heap / uptime numbers that tell a slow leak from a sudden spike.
+// process_type; we add arch and a hashed device id for rate limiting only.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { getHeapStatistics } from 'node:v8'
 
 import { app, BrowserWindow, crashReporter, ipcMain } from 'electron'
 
@@ -27,8 +25,6 @@ import { authSession } from './auth-session.ts'
 import { readDeviceIdentity } from './main/device-identity.ts'
 import { isDev } from './main/env.ts'
 
-const ANNOTATE_EVERY_MS = 60_000
-const mb = (bytes: number) => String(Math.round(bytes / 1024 / 1024))
 const settingFile = () => path.join(app.getPath('userData'), 'diagnostics.json')
 let sendDiagnostics = false
 // The backend Crashpad uploads to. It is read once, at start.
@@ -146,15 +142,4 @@ export function watchCrashes(): void {
     },
   })
   crashpadApi = apiUrl()
-  const startedAt = Date.now()
-  const annotate = () => {
-    const heap = getHeapStatistics()
-
-    crashReporter.addExtraParameter('heap_used_mb', mb(heap.used_heap_size))
-    crashReporter.addExtraParameter('heap_limit_mb', mb(heap.heap_size_limit))
-    crashReporter.addExtraParameter('uptime_s', String(Math.round((Date.now() - startedAt) / 1000)))
-  }
-
-  annotate()
-  setInterval(annotate, ANNOTATE_EVERY_MS).unref()
 }

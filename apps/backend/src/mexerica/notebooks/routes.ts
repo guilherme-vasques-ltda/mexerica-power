@@ -6,6 +6,7 @@ import { json, parsed, personOnly } from '@/mexerica/bot-storage/http'
 
 import { humanGrant, targets } from './access'
 import { change, create, inputSchema, search } from './store'
+import { takeHome, takeHomeSchema } from './take-home'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -53,7 +54,13 @@ function resolve(c: Context<Env>) {
 export function createNotebookRoutes() {
   const app = new Hono<Env>()
 
-  app.get(root, async (c) => c.json({ targets: await targets(identity(c)) }))
+  // `takeHome` tells clients this server copies channel posts into a Bot notebook.
+  app.get(root, async (c) => c.json({ targets: await targets(identity(c)), takeHome: true }))
+  app.post(`${root}/take-home`, async (c) => {
+    const person = identity(c)
+
+    return c.json({ item: await takeHome(person, parsed(takeHomeSchema, await json(c))) }, 201)
+  })
   app.get(notebook, async (c) => {
     const access = resolve(c)
     const { query: text, state } = parsed(query, c.req.query())

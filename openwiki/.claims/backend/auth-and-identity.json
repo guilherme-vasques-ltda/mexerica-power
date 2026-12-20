@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e34c5808f06a11e32f8e1be8a7379883fd4233daf3bd6d4383da9d4f61a5507d",
+  "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf",
   "claims": [
     {
       "id": "claim_9fab3849569446589d00c31317f4c904",
-      "statement": "requireAuth accepts a Bearer token that is either a CLI token or a session/run token, refuses limited principals on routes they may not call, requires a recent verification on step-up routes for normal sessions, enforces the AI consent version header, and stores the user and token details on the request context.",
+      "statement": "requireAuth checks bearer credentials, the per-route limits on CLI and agent-run credentials, the step-up policy, and AI consent before setting the user and token details on the request context. Registering or editing a team MCP server requires a human session.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:f52520b0c8e1974a86d31b9c405e815aeeadf2c800d91f08ac5f24fb20aec278"
+          "version": "repo-file-v1:sha256:bf787344e4a8a06ee046411e232127e506f39931a16d67b064124d1ad6f5bcc6"
         }
       ]
     },
@@ -54,11 +54,19 @@
     },
     {
       "id": "claim_e98ebb9271c04c54a99f8191639b5aed",
-      "statement": "A session counts as recently verified for 10 minutes after sign-in or after a re-authentication, and binding connector routes are among the step-up routes.",
+      "statement": "For team MCP registration and edits, MFA uses the existing 10-minute verification window and reauth_required MFA response. A human session without MFA follows the existing connector policy and receives no additional challenge; CLI and agent-run tokens may not register or edit.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/identity/step-up.ts#L8-L41",
-          "version": "repo-lines-v1:sha256:df4f81ceb144c545ed4e46c366d9ece8d12bdb770ae78d9f7d0229b9da3b6f21:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4NTE1NjgxN2MxNmRjZjA0N2FiMmQ3NzFmOTFiMzY0ZmVhZjZjZGZlMjJiNzk3NjhlNDFkMWNmMDRhNDYxY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjNGUzMTE0Mjg2MzBiZGYyMjVjNTIxMjMzNmJkNzU3YzJjMjRhM2MzOWEyNDUwMmYyZDljZDM2OTAzZmE0ZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5YWE1YzVjZjE0NDY5ZGFhMmU4NGQ3NTRhNzI2YmYzYjAwOTVkYjg5NTM2NDQ0YzlmMDk2ODNmMjUwOWVhZTYifQ"
+          "resource": "repo://apps/backend/src/lib/identity/step-up.ts",
+          "version": "repo-file-v1:sha256:d9a222eab00de5d866392e68deb42884d1e13c7e49bb91110f0cd7f5d44c4497"
+        },
+        {
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts",
+          "version": "repo-file-v1:sha256:bf787344e4a8a06ee046411e232127e506f39931a16d67b064124d1ad6f5bcc6"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
+          "version": "repo-file-v1:sha256:5a75e5cdb016323a0a8f14c4593b5815e570749dc1eb03a3890dac11c65adb62"
         }
       ]
     },
@@ -85,7 +93,7 @@
           "version": "repo-lines-v1:sha256:66d38cca4a3b4bc3f35e4417242f70bb2fa27a32c59fdb72c5f280d311130646:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkODNkMWJkY2E1MjNkYmU0NWViMTE4NjA2NDM0Nzg0OGFhMDgyYTFhYjVhYTdhMDM3NTc0MDY0NmVjOWZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZkMTBjMjliZWUzMTVkZWQ0NjhkOWUxYjVhYzRlOWJmNDY0ZDE0MTYyZmYxNDE2ODc0ZWQ0ZjFkNTI1YjU5ZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L86-L127",
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L97-L138",
           "version": "repo-lines-v1:sha256:53df5c72ab5b8672f8d8a4c2b0d42125e900b72fc7dcb86f2342599a875933a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0OTRlZWZlZmFlYWM4YWFlYTAxYzhjNTNlMzUyN2E3OGU0MDE1YzNlNzk5ZDUxMzg3OTZlNWJjYzkxODM4NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlMmNmODNmMjU1NDIwODc3NTQ2MDAwZTdiOGQwODY2Y2ZkZjhiYWI4ODBjYWM5M2M0NjY1Y2EwZTUxNTRiYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyOWYzYzM0ZDk2NWFkNTVhYTQxNWQyYTI4NGMwMTZjNGRlZDNjMmZhZjNlYzdjOWE3NDNhODcwYzE1ZDhmMTYifQ"
         }
       ]
@@ -106,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/mfa.ts",
-          "version": "repo-file-v1:sha256:003e215dea2d77efddedf3710f6ea68ffa2390c5edc78e9d4079a5dc2789e70f"
+          "version": "repo-file-v1:sha256:bb3c4b6bf7d38cf9c68a8b8fa4047cb0fc92cba28b10f07db08c27609e194142"
         },
         {
           "resource": "repo://apps/backend/src/lib/identity/mfa-codes.ts",
@@ -182,13 +190,31 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/team-role-capabilities.test.ts",
-          "version": "repo-file-v1:sha256:42a745667153a788f93d1295845258b02a13ee34ee00f3e5a52364ee0fdcf4b1"
+          "version": "repo-file-v1:sha256:8226a65baa9ee24e3c721c4f78e9df73b44058dd214afbfa75414a7fb93ffcc3"
+        }
+      ]
+    },
+    {
+      "id": "claim_45624c72b16c2ec7ccd8fc7ba14dc24d",
+      "statement": "Password sign-in maintains a local request limit during a Redis outage and resumes shared counting after recovery.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/password.ts",
+          "version": "repo-file-v1:sha256:b80000a0b460614cefb1942fc81b16469e539c62f3b2b1dd38847f89cb0ff429"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/identity/password.test.ts",
+          "version": "repo-file-v1:sha256:f4d8b063040d251b8c743e661f2800c3ab0ea01495b1e145e247b7f3ab686c83"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/download-handoff-rate-limit.ts",
+          "version": "repo-file-v1:sha256:5e1ae11bb54ec989d01c5e444aadec7286a48854d4b19ce1eea1121f33128763"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-16T14:23:19.709Z"
   }
 }

@@ -1,0 +1,855 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, StrictMode, useState } from 'react'
+
+import type { RuntimeInstance, RuntimeQuota } from '../../../types/runtime'
+import type { ComposerSend } from './composerMentionChips'
+import type { ModelControl } from './ModelSelector'
+import type { ReactNode } from 'react'
+
+const noop = () => 0
+const dom = new Window({ url: 'https://composer.test/' })
+const globals: Record<string, unknown> = {
+  window: dom,
+  Event: dom.Event,
+  KeyboardEvent: dom.KeyboardEvent,
+  MouseEvent: dom.MouseEvent,
+  navigator: dom.navigator,
+  localStorage: dom.localStorage,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) globals[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(globals))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+const runtime = {
+  id: 'local_u_mac_codex',
+  label: 'Codex',
+  provider: 'codex',
+  kind: 'local',
+  status: 'active',
+  local: {
+    deviceId: 'mac',
+    ownerUserId: 'u',
+    deviceLabel: 'Work laptop',
+    signedIn: true,
+    online: true,
+  },
+} satisfies RuntimeInstance
+const windowUsage = {
+  id: 'secondary',
+  label: 'Weekly',
+  usedPercent: 8,
+  resetsAt: '2099-01-01T00:00:00Z',
+}
+const quota: RuntimeQuota = {
+  runtimeId: runtime.id,
+  provider: 'codex',
+  fetchedAt: '2026-01-01',
+  plan: 'Plus',
+  available: true,
+  windows: [windowUsage],
+}
+const control = { value: runtime, options: [runtime], quotas: new Map([[runtime.id, quota]]) }
+const picker: ModelControl = {
+  runtimeId: runtime.id,
+  open: false,
+  setOpen: noop,
+  refresh: noop,
+  select: noop,
+  loading: false,
+  saving: false,
+  slow: false,
+  data: {
+    status: 'ready',
+    options: [
+      {
+        kind: 'model',
+        id: 'model',
+        name: 'Model',
+        currentValue: 'astra',
+        options: [
+          { value: 'astra', name: 'OpenAI/Astra' },
+          { value: 'small', name: 'OpenAI/Small' },
+        ],
+      },
+      {
+        kind: 'effort',
+        id: 'effort',
+        name: 'Effort',
+        currentValue: 'medium',
+        options: [
+          { value: 'medium', name: 'Medium' },
+          { value: 'high', name: 'High' },
+        ],
+      },
+    ],
+  },
+}
+const session = { sessionId: 'chat', teamId: 'team', runtimeId: runtime.id }
+const idle = {
+  schemaVersion: 2,
+  state: 'idle',
+  phase: 'idle',
+  epoch: 'outer',
+  providerEpoch: 'inner',
+  actions: { send: true, cancel: false, steer: false },
+  contextUsage: { model: 'astra', usedTokens: 409200, limitTokens: 1000000 },
+} as const
+const cli = { installed: true, loggedIn: true, apiKey: false }
+const local = {
+  deviceId: 'mac',
+  userId: 'u',
+  agents: { codex: { cli }, 'claude-code': { cli: null }, opencode: { cli: null } },
+}
+const voice = mock(noop)
+const stop = mock(noop)
+const send = mock(() => true)
+const bypass = { active: false, onSelect: mock(noop) }
+const common = { runtimeControl: control, onSend: send, onStop: stop }
+const chat = { ...common, modelSession: session, runtimeState: idle }
+
+// Skip the greeting animation. happy-dom rejects its cancellation on StrictMode remount.
+mock.module('./homeAnimation', () => ({
+  AgentHomeAnimation: () => null,
+  DelayedPanelReveal: ({ children }: { children: ReactNode }) => children,
+}))
+mock.module('../../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => local }))
+mock.module('../../../hooks/useAgentUpdates', () => ({ useAgentUpdates: () => new Map() }))
+mock.module('./useVoiceDictation', () => ({
+  useVoiceDictation: () => ({ available: true, phase: { kind: 'idle' }, start: voice }),
+}))
+Object.assign(window, {
+  api: {
+    agentGetSessionConfig: async () => picker.data,
+    attachmentDirectoryPaths: async () => [],
+    mexericaVoiceCapabilities: async () => ({
+      version: 1,
+      keys: [],
+      call: [],
+      realtime: [],
+      stt: [],
+      tts: [],
+      speechVoices: [],
+    }),
+    localRuntimeRefreshModels: async () => true,
+  },
+})
+const { createRoot } = await import('react-dom/client')
+const { Composer } = await import('./Composer')
+const { EMPTY_CREDENTIAL_ACCESS, EMPTY_CREDENTIAL_OPTIONS } = await import('./constants')
+const { MexericaLiveCall } = await import('../../../mexerica/voice/live-call/LiveCall')
+const { AgentHomePage } = await import('./AgentHomePage')
+const { AnswerField } = await import('./AnswerField')
+const { ComposerPlan } = await import('./ComposerPlan')
+const { ownsPermissionMode } = await import('./permissionModeMenu')
+const { setAttachmentDragData } = await import('./attachmentDrag')
+const { claimComposerDrafts, clearComposerDrafts, loadComposerDraft, saveComposerDraft } =
+  await import('./composerDrafts')
+const { insertTextIntoEditor } = await import('./composerSerialize')
+const { mentionedChips } = await import('./messageMentionText')
+const { useComposerActions } = await import('./useComposerActions')
+const { useComposerState } = await import('./useComposerState')
+
+async function mount(ui: ReactNode) {
+  const host = document.createElement('div')
+
+  document.body.append(host)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const root = createRoot(host)
+  const render = async (node: ReactNode) =>
+    act(async () => {
+      root.render(
+        <StrictMode>
+          <QueryClientProvider client={client}>{node}</QueryClientProvider>
+        </StrictMode>,
+      )
+    })
+
+  await render(ui)
+  const close = async () => {
+    await act(async () => root.unmount())
+    client.clear()
+    host.remove()
+  }
+
+  return { host, render, close }
+}
+
+for (const surface of ['Chat', 'Home', 'Berga']) {
+  test(`${surface} opens on two lines with every control on the row under the text, inside the card`, async () => {
+    const home = surface === 'Home'
+    const permissions = ownsPermissionMode({ sessionId: surface, berga: surface === 'Berga' })
+      ? bypass
+      : undefined
+    const credentialSelector =
+      surface === 'Berga'
+        ? undefined
+        : {
+            value: EMPTY_CREDENTIAL_ACCESS,
+            options: EMPTY_CREDENTIAL_OPTIONS,
+            saving: false,
+            onOpen: noop,
+            onChange: noop,
+          }
+    const { host, close } = await mount(
+      home ? (
+        <AgentHomePage
+          {...common}
+          credentialSelector={credentialSelector}
+          newConversationModelControl={picker}
+          bypassControl={permissions}
+        />
+      ) : (
+        <Composer {...chat} credentialSelector={credentialSelector} bypassControl={permissions} />
+      ),
+    )
+
+    try {
+      const box = host.querySelector('.composer-surface')
+
+      assert.ok(box)
+      assert.equal(box.nextElementSibling, null, 'nothing hangs below the card')
+      const card = box.querySelector('.composer-two-lines')
+      const [text, footer] = [card?.firstElementChild, card?.lastElementChild]
+
+      assert.ok(text?.querySelector('[aria-label="Message"]'), 'the text comes first')
+      assert.ok(footer && footer !== text)
+      assert.equal(footer.firstElementChild?.getAttribute('aria-label'), 'Add attachment')
+      for (const label of ['Add attachment', 'Voice input', 'Send'])
+        assert.ok(footer.querySelector(`[aria-label="${label}"]`), label)
+      const model = footer.querySelector('[data-model-chip]')
+
+      assert.equal(model?.getAttribute('aria-label'), 'Model settings: Astra Medium')
+      assert.ok(model?.querySelector('svg'))
+      const meter = footer.querySelector('[role=meter]')
+
+      assert.equal(meter?.children.length, 8)
+      assert.equal(meter?.getAttribute('aria-valuenow'), '92')
+      assert.match(
+        meter?.parentElement?.getAttribute('aria-label') ?? '',
+        /Codex.*Plus.*Week.*92% left.*resets in/,
+      )
+      assert.ok(footer.querySelector('[data-keep]'))
+      assert.equal(
+        Boolean(footer.querySelector('[aria-label="Authorization mode"]')),
+        surface !== 'Berga',
+      )
+      for (const label of ['Credentials', 'Computers']) {
+        assert.equal(Boolean(footer.querySelector(`[aria-label="${label}"]`)), surface !== 'Berga')
+      }
+      const ring = footer.querySelector('[aria-label*="conversation space used"]')
+
+      assert.equal(Boolean(ring), !home)
+      if (!home) {
+        assert.equal(ring?.querySelectorAll('circle').length, 2)
+        assert.equal(
+          ring?.getAttribute('aria-label'),
+          '41% of the conversation space used. 590,800 left of 1,000,000.',
+        )
+        assert.equal(ring?.getAttribute('tabindex'), '0')
+      }
+    } finally {
+      await close()
+    }
+  })
+}
+
+test('Inbox replies keep dictation and submit together without inventing a session', async () => {
+  const answer = mock(noop)
+  const { host, close } = await mount(
+    <AnswerField text="Proceed" onText={noop} onSend={answer} onClose={noop} />,
+  )
+
+  try {
+    const form = host.querySelector('form.composer-surface')
+
+    assert.ok(form?.querySelector('input'))
+    assert.ok(form.querySelector('[aria-label="Voice input"]'))
+    await act(async () => form.querySelector<HTMLButtonElement>('[type=submit]')?.click())
+    assert.deepEqual(answer.mock.calls, [['Proceed']])
+  } finally {
+    await close()
+  }
+})
+
+test('the meter rejects API accounts, unrelated, invalid and monetary windows, including stale data', async () => {
+  const { host, render, close } = await mount(null)
+  const show = async (patch: Partial<RuntimeQuota>, model?: string) => {
+    const value = { ...runtime, provider: patch.provider ?? 'codex' }
+
+    await render(
+      <ComposerPlan
+        control={{
+          value,
+          model,
+          options: [value],
+          quotas: new Map([[value.id, { ...quota, ...patch }]]),
+        }}
+        open={false}
+        onOpen={noop}
+      />,
+    )
+
+    return host.querySelector('[role=meter]')?.getAttribute('aria-valuenow')
+  }
+
+  try {
+    assert.equal(await show({}), '92')
+    assert.equal(
+      await show({
+        windows: [windowUsage, { ...windowUsage, id: 'primary', label: '5-hour', usedPercent: 92 }],
+      }),
+      '8',
+    )
+    assert.ok(host.querySelector('button.text-warning'))
+
+    const go = { provider: 'opencode', plan: 'go' } as const
+
+    assert.equal(await show(go, 'openrouter/other'), undefined)
+    assert.equal(await show(go, 'opencode-go/kimi'), '92')
+    cli.apiKey = true
+    assert.equal(await show({}), undefined)
+    cli.apiKey = false
+    for (const patch of [
+      { plan: undefined },
+      { plan: 'API key' },
+      { plan: 'pay-as-you-go' },
+      { runtimeId: 'another' },
+      { available: false },
+      { offline: true },
+      { windows: [] },
+      { windows: [{ ...windowUsage, usedPercent: NaN }] },
+      { windows: [{ ...windowUsage, remainingUsd: 1 }] },
+      { windows: [{ ...windowUsage, id: 'free_credit' }] },
+    ]) {
+      assert.equal(await show(patch), undefined, JSON.stringify(patch))
+    }
+    assert.equal(
+      await show({
+        provider: 'claude-code',
+        plan: undefined,
+        windows: [{ ...windowUsage, id: 'seven_day', usedPercent: 100 }],
+      }),
+      '0',
+    )
+  } finally {
+    cli.apiKey = false
+    await close()
+  }
+})
+
+test('a dropped attachment and the editor reach Send, and voice and Stop remain wired', async () => {
+  const drop = { current: null as ((data: DataTransfer) => void) | null }
+  const { host, render, close } = await mount(<Composer {...chat} dropRegisterRef={drop} />)
+
+  try {
+    const data = new DataTransfer()
+
+    setAttachmentDragData(data, ['/project/composer.txt'])
+    await act(async () => drop.current?.(data))
+    assert.ok(host.querySelector('.composer-surface [data-attachment-path]'))
+    const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+    assert.ok(editor)
+    await act(async () => {
+      editor.textContent = 'Review'
+      editor.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label="Voice input"]')?.click(),
+    )
+    assert.equal(voice.mock.calls.length, 1)
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Send"]')?.click())
+    assert.deepEqual(send.mock.calls[0]?.slice(0, 2), ['Review', ['/project/composer.txt']])
+    await render(<Composer {...chat} canStop />)
+    await act(async () => host.querySelector<HTMLButtonElement>('[title=Stop]')?.click())
+    assert.equal(stop.mock.calls.length, 1)
+  } finally {
+    await close()
+  }
+  assert.equal(drop.current, null)
+})
+test('Cmd/Ctrl+Shift+V still sends a pasted secret to review instead of the editor', async () => {
+  const secretLine = 'DATABASE_URL=postgres://ana:senha-ficticia@db.exemplo.com.br/app'
+
+  for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+    const { host, close } = await mount(<Composer {...chat} />)
+
+    try {
+      const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+      assert.ok(editor)
+      await act(async () => {
+        editor.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'V',
+            code: 'KeyV',
+            shiftKey: true,
+            bubbles: true,
+            ...modifier,
+          }),
+        )
+        const paste = new Event('paste', { bubbles: true, cancelable: true })
+
+        Object.defineProperty(paste, 'clipboardData', {
+          value: { files: [], items: [], getData: () => secretLine },
+        })
+        editor.dispatchEvent(paste)
+      })
+      assert.ok(!editor.textContent?.includes('senha-ficticia'))
+      assert.equal(editor.textContent, '')
+      assert.ok(
+        Array.from(host.querySelectorAll('button')).some(
+          (button) => button.textContent?.trim() === 'DATABASE_URL',
+        ),
+      )
+    } finally {
+      await close()
+    }
+  }
+})
+
+test('keyboard focus opens token and quota details and permissions remain selectable', async () => {
+  const { host, close } = await mount(<Composer {...chat} bypassControl={bypass} />)
+
+  try {
+    for (const [selector, detail] of [
+      ['[aria-label*="conversation space used"]', /590,800 left of 1,000,000/],
+      ['button[aria-label*="92% left"]', /resets in/],
+    ] as const) {
+      const target = host.querySelector<HTMLElement>(selector)
+
+      assert.ok(target)
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+        target.focus()
+      })
+      assert.match(document.querySelector('[data-base-ui-portal]')?.textContent ?? '', detail)
+      await act(async () => target.blur())
+    }
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label="Authorization mode"]')?.click(),
+    )
+    const full = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find((item) =>
+      item.textContent.includes('Full Access'),
+    )
+
+    assert.ok(full)
+    await act(async () => full.click())
+    assert.deepEqual(bypass.onSelect.mock.calls, [[true]])
+  } finally {
+    await close()
+  }
+})
+
+test('the plan opens the runtime menu and can switch computers', async () => {
+  const onSelect = mock(noop)
+  const other = {
+    ...runtime,
+    id: 'other',
+    provider: 'claude-code' as const,
+    label: 'Claude Code',
+    local: { ...runtime.local, deviceId: 'second', deviceLabel: 'Studio' },
+  }
+  const { host, close } = await mount(
+    <Composer {...chat} runtimeControl={{ ...control, options: [runtime, other], onSelect }} />,
+  )
+
+  try {
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('button[aria-label*="92% left"]')?.click(),
+    )
+    assert.equal(host.querySelector('[data-keep]')?.getAttribute('aria-expanded'), 'true')
+    assert.equal(onSelect.mock.calls.length, 0)
+    const box = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find((item) =>
+      item.textContent.includes('Studio'),
+    )
+
+    assert.ok(box)
+    await act(async () => box.click())
+    const target = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find((item) =>
+      item.textContent.includes('Claude Code'),
+    )
+
+    assert.ok(target, 'missing runtime option')
+    await act(async () => target.click())
+    assert.equal(onSelect.mock.calls[0]?.[0], 'other')
+  } finally {
+    await close()
+  }
+})
+
+test('the composer picker dispatches effort and model selections', async () => {
+  const select = mock(noop)
+
+  function Home() {
+    const [open, setOpen] = useState(false)
+
+    return (
+      <Composer
+        {...common}
+        newChat
+        newConversationModelControl={{ ...picker, select, open, setOpen }}
+      />
+    )
+  }
+  const { host, close } = await mount(<Home />)
+
+  try {
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-model-chip]')?.click())
+    const slider = document.querySelector<HTMLInputElement>('input[type=range]')
+
+    assert.ok(slider)
+    await act(async () => {
+      slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    })
+    const small = [...document.querySelectorAll<HTMLElement>('[role=option]')].find((item) =>
+      item.textContent.includes('Small'),
+    )
+
+    assert.ok(small)
+    await act(async () => small.click())
+    assert.deepEqual(
+      select.mock.calls.map((call) => call[0]),
+      [
+        { configId: 'model', value: 'small' },
+        { configId: 'effort', value: 'high' },
+      ],
+    )
+  } finally {
+    await close()
+  }
+})
+
+test('a channel can report a runtime without exposing its move menu', async () => {
+  const { host, close } = await mount(
+    <Composer {...common} runtimeControl={{ ...control, statusOnly: true }} />,
+  )
+
+  try {
+    assert.ok(host.querySelector('[role=img][aria-label*="Work laptop"]'))
+    assert.equal(host.querySelector('[data-keep]'), null)
+    assert.equal(host.querySelector('button[aria-label*="92% left"]'), null)
+    assert.equal(host.querySelector('[aria-label*="conversation space used"]'), null)
+  } finally {
+    await close()
+  }
+})
+
+test('the live voice button stays beside dictation for a callable conversation', async () => {
+  const { host, close } = await mount(
+    <>
+      <MexericaLiveCall
+        tab={{
+          id: 'chat',
+          sessionId: session.sessionId,
+          title: 'Chat',
+          messages: [],
+          streaming: false,
+          connected: true,
+          streamId: null,
+          streamStartedAt: null,
+          error: null,
+          autoResumeAttempts: 0,
+          credentialAccess: EMPTY_CREDENTIAL_ACCESS,
+        }}
+        panel={{ visible: true }}
+      />
+      <Composer {...chat} />
+    </>,
+  )
+
+  try {
+    const box = host.querySelector('.composer-surface')
+
+    assert.ok(box?.querySelector('[aria-label="Voice input"]'))
+    assert.ok(box.querySelector('[aria-label="Live voice"]'))
+  } finally {
+    await close()
+  }
+})
+
+test('offline text can be queued explicitly, but attachments keep the draft local', async () => {
+  const drop = { current: null as ((data: DataTransfer) => void) | null }
+  const queue = mock(async (_text: string) => true)
+  const onSend = mock(() => true)
+  const { host, close } = await mount(
+    <Composer
+      {...chat}
+      onSend={onSend}
+      dropRegisterRef={drop}
+      outbox={{ isOffline: true, queue }}
+    />,
+  )
+  const action = () =>
+    [...host.querySelectorAll('button')].find((button) => button.textContent === 'Send when online')
+
+  try {
+    const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+    assert.ok(editor)
+    const type = async (text: string) => {
+      await act(async () => {
+        editor.textContent = text
+        editor.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    }
+
+    assert.equal(action(), undefined)
+    await type('Send later')
+    assert.ok(host.querySelector<HTMLButtonElement>('[aria-label="Send"]')?.disabled)
+    const submit = action()
+
+    assert.ok(submit)
+    assert.ok(!submit.closest('.composer-surface'))
+    await act(async () => submit.click())
+    assert.deepEqual(queue.mock.calls, [['Send later']])
+    assert.equal(editor.textContent, '')
+    await type('Keep local')
+    const data = new DataTransfer()
+
+    setAttachmentDragData(data, ['/project/notes.txt'])
+    await act(async () => drop.current?.(data))
+    assert.ok(host.querySelector('.composer-surface [data-attachment-path]'))
+    assert.equal(action(), undefined)
+    assert.equal(editor.textContent, 'Keep local')
+    assert.equal(queue.mock.calls.length, 1)
+    assert.equal(onSend.mock.calls.length, 0)
+  } finally {
+    await close()
+  }
+})
+
+test('a computer wait requires a click and clears only the accepted draft', async () => {
+  const offlineRuntime = { ...runtime, local: { ...runtime.local, online: false } }
+  const offline = { value: offlineRuntime, options: [offlineRuntime] }
+  let complete: ((accepted: boolean) => void) | undefined
+  const onSend = mock<ComposerSend>((_text, _files, _mentions, options) => {
+    complete = options?.completeWait
+
+    return true
+  })
+  const { host, close } = await mount(
+    <Composer
+      {...chat}
+      runtimeControl={offline}
+      onSend={onSend}
+      outbox={{ isOffline: false, computerWait: true }}
+    />,
+  )
+
+  try {
+    const editor = host.querySelector<HTMLElement>('[aria-label="Message"]')
+
+    assert.ok(editor)
+    await act(async () => {
+      editor.textContent = 'Hold this until the computer reconnects'
+      editor.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const action = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Send and wait for the computer to come back online',
+    )
+
+    assert.ok(action)
+    assert.equal(onSend.mock.calls.length, 0)
+    await act(async () => action.click())
+    await act(async () => action.click())
+    assert.equal(onSend.mock.calls.length, 1)
+    assert.equal(onSend.mock.calls[0]?.[3]?.mode, 'computerWait')
+    assert.equal(editor.textContent, 'Hold this until the computer reconnects')
+    await act(async () => complete?.(true))
+    assert.equal(editor.textContent, '')
+  } finally {
+    await close()
+  }
+})
+
+function mentionChipNode(displayName: string, id: string) {
+  const chip = document.createElement('span')
+
+  chip.setAttribute('data-mention-user-id', id)
+  chip.contentEditable = 'false'
+  chip.textContent = `@${displayName}`
+
+  return chip
+}
+
+test('an earlier held-send acknowledgement preserves a newly selected same-name teammate and clears only unchanged source drafts', async () => {
+  const offlineRuntime = { ...runtime, local: { ...runtime.local, online: false } }
+  const offline = { value: offlineRuntime, options: [offlineRuntime] }
+  let complete: ((accepted: boolean) => void) | undefined
+  const onSend = mock<ComposerSend>((_text, _files, _mentions, options) => {
+    complete = options?.completeWait
+
+    return true
+  })
+  const draftKey = 'test:wait-mention-swap'
+  const secondKey = 'test:wait-switched-chat'
+
+  claimComposerDrafts('u')
+  saveComposerDraft(draftKey, { text: '', filePaths: [], folderPaths: [] })
+  saveComposerDraft(secondKey, {
+    text: 'Ask @Sam',
+    filePaths: [],
+    folderPaths: [],
+    mentions: [{ id: 'sam-b', displayName: 'Sam' }],
+    mentionSpans: [{ offset: 4, id: 'sam-b', displayName: 'Sam' }],
+  })
+  const { host, render, close } = await mount(
+    <Composer
+      {...chat}
+      draftKey={draftKey}
+      runtimeControl={offline}
+      onSend={onSend}
+      outbox={{ isOffline: false, computerWait: true }}
+    />,
+  )
+
+  try {
+    const editor = host.querySelector<HTMLDivElement>('[aria-label="Message"]')
+
+    assert.ok(editor)
+    const selectSam = async (id: string) =>
+      act(async () => {
+        editor.replaceChildren(document.createTextNode('Ask '), mentionChipNode('Sam', id))
+        editor.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+
+    await selectSam('sam-a')
+    const action = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Send and wait for the computer to come back online',
+    )
+
+    assert.ok(action)
+    await act(async () => action.click())
+    await selectSam('sam-b')
+    window.dispatchEvent(new Event('pagehide'))
+    await act(async () => complete?.(true))
+    assert.deepEqual(mentionedChips(editor), [{ id: 'sam-b', displayName: 'Sam' }])
+    assert.deepEqual(loadComposerDraft(draftKey)?.mentions, [{ id: 'sam-b', displayName: 'Sam' }])
+
+    // Switching away before acknowledgement keeps destination draft and clears accepted source draft on return.
+    await act(async () => action.click())
+    await render(
+      <Composer
+        {...chat}
+        draftKey={secondKey}
+        runtimeControl={offline}
+        onSend={onSend}
+        outbox={{ isOffline: false, computerWait: true }}
+      />,
+    )
+    assert.equal(editor.textContent, 'Ask @Sam')
+    await act(async () => complete?.(true))
+    assert.equal(editor.textContent, 'Ask @Sam')
+    assert.equal(loadComposerDraft(secondKey)?.text, 'Ask @Sam')
+    assert.equal(loadComposerDraft(draftKey), null)
+    await render(
+      <Composer
+        {...chat}
+        draftKey={draftKey}
+        runtimeControl={offline}
+        onSend={onSend}
+        outbox={{ isOffline: false, computerWait: true }}
+      />,
+    )
+    assert.equal(editor.textContent, '')
+
+    // Plain @Sam prefix plus repeated same-name chips A, B, A retain exact identity through send & recovery.
+    await act(async () => {
+      editor.replaceChildren(
+        document.createTextNode('@Sam: '),
+        mentionChipNode('Sam', 'sam-a'),
+        document.createTextNode(', '),
+        mentionChipNode('Sam', 'sam-b'),
+        document.createTextNode(', and '),
+        mentionChipNode('Sam', 'sam-a'),
+      )
+      editor.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const sendWait = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Send and wait for the computer to come back online',
+    )
+
+    assert.ok(sendWait)
+    await act(async () => sendWait.click())
+    const sentMentions = onSend.mock.calls.at(-1)?.[2]
+
+    assert.deepEqual(sentMentions, [
+      { id: 'sam-a', displayName: 'Sam', offset: 6 },
+      { id: 'sam-b', displayName: 'Sam', offset: 12 },
+      { id: 'sam-a', displayName: 'Sam', offset: 22 },
+    ])
+    const recovered = document.createElement('div')
+
+    insertTextIntoEditor(recovered, '@Sam: @Sam, @Sam, and @Sam', { mentions: sentMentions })
+    assert.deepEqual(mentionedChips(recovered), [
+      { id: 'sam-a', displayName: 'Sam' },
+      { id: 'sam-b', displayName: 'Sam' },
+      { id: 'sam-a', displayName: 'Sam' },
+    ])
+  } finally {
+    await close()
+    clearComposerDrafts()
+  }
+})
+
+test('same-batch folder edit survives a pending held-send acknowledgement', async () => {
+  let latest: {
+    state: ReturnType<typeof useComposerState>
+    actions: ReturnType<typeof useComposerActions>
+  } | null = null
+  let complete: ((accepted: boolean) => void) | undefined
+
+  function Harness() {
+    const state = useComposerState({
+      hero: false,
+      readOnly: false,
+      streaming: false,
+      autoFocus: false,
+    })
+    const actions = useComposerActions(state, {
+      draftKey: 'test:batch-folder',
+      readOnly: false,
+      clearStoredDraft: noop,
+      streaming: false,
+      onSend: (_text, _files, _mentions, options) => {
+        complete = options?.completeWait
+
+        return true
+      },
+    })
+
+    latest = { state, actions }
+
+    return <div ref={state.ref} contentEditable />
+  }
+
+  const { close } = await mount(<Harness />)
+
+  try {
+    assert.ok(latest)
+    await act(async () => {
+      latest?.state.setFilePaths(['/project/dir'])
+    })
+    await act(async () => {
+      latest?.actions.submit('computerWait')
+    })
+    assert.equal(typeof complete, 'function')
+    await act(async () => {
+      latest?.state.setFolderPaths(new Set(['/project/dir']))
+      complete?.(true)
+    })
+    assert.deepEqual(latest?.state.filePaths, ['/project/dir'])
+    assert.deepEqual([...(latest?.state.folderPaths ?? [])], ['/project/dir'])
+  } finally {
+    await close()
+  }
+})

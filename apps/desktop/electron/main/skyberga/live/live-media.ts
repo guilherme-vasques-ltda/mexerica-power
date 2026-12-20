@@ -1,0 +1,147 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { canSendLiveAudio } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type {
+  LiveAudioFacts,
+  LiveConfig,
+  LivePauseReason,
+  LiveSnapshot,
+  SkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { Audio, OpenAudio } from './live-audio.ts'
+import { maxAudioBytes } from './live-transport.ts'
+import type { Connect, LiveTransport, Speaker, ToolCall, ToolOutcome } from './live-transport.ts'
+import { createLiveVideo } from './live-video.ts'
+import type { MaskedFrame } from './live-video.ts'
+
+export type LiveOptions = {
+  grant: () => SkybergaGrant | null
+  consent?: (config: LiveConfig) => boolean
+  blocked: (grant: SkybergaGrant, config: LiveConfig) => LivePauseReason | null
+  connect: Connect
+  openAudio: OpenAudio
+  capture: (grant: SkybergaGrant, signal: AbortSignal) => Promise<MaskedFrame | null>
+  tool: (
+    snapshot: LiveSnapshot,
+    grant: SkybergaGrant,
+    call: ToolCall,
+    signal: AbortSignal,
+  ) => Promise<ToolOutcome>
+  cancelTools: (grant: SkybergaGrant) => void
+  /** The person's cap per session, in cents. */
+  capCents?: () => number | undefined
+  now?: () => number
+}
+export type Media = {
+  transport?: LiveTransport
+  audio?: Audio
+  timer?: ReturnType<typeof setInterval>
+  clearVideo?: () => void
+}
+type Options = {
+  connect: Connect
+  openAudio: OpenAudio
+  capture: (signal: AbortSignal) => Promise<MaskedFrame | null>
+  tool: (call: ToolCall) => Promise<ToolOutcome>
+  check: () => boolean
+  current: () => boolean
+  admitted: () => LiveAudioFacts | null
+  snapshot: () => LiveSnapshot
+  speaking: (value: boolean) => void
+  interrupt: () => void
+  pause: (reason: LivePauseReason) => void
+  frameSent: () => void
+  caption: (speaker: Speaker, text: string) => void
+  now: () => number
+}
+
+export async function connectMedia(
+  media: Media,
+  config: LiveConfig,
+  signal: AbortSignal,
+  options: Options,
+) {
+  let done = true
+  let drained = true
+  const ended = () => {
+    if (done && drained && options.current()) options.speaking(false)
+  }
+  const transport = await options.connect(config, signal, {
+    audio(bytes) {
+      try {
+        if (!config.voiceEnabled || !media.audio || !options.check() || !media.audio.play(bytes))
+          return
+        done = false
+        drained = false
+        options.speaking(true)
+      } finally {
+        bytes.fill(0)
+      }
+    },
+    voice: options.interrupt,
+    done() {
+      done = true
+      ended()
+    },
+    disconnected: () => options.pause('provider_disconnected'),
+    tool: options.tool,
+    caption: options.caption,
+  })
+
+  if (!options.check()) {
+    transport.close()
+
+    return null
+  }
+  media.transport = transport
+  if (config.voiceEnabled) {
+    const audio = await options.openAudio(signal, {
+      audio(bytes) {
+        try {
+          if (
+            bytes.length > 0 &&
+            bytes.length <= maxAudioBytes &&
+            bytes.length % 2 === 0 &&
+            canSendLiveAudio(options.snapshot(), options.admitted())
+          )
+            transport.audio(bytes)
+        } finally {
+          bytes.fill(0)
+        }
+      },
+      voice: options.interrupt,
+      drained() {
+        drained = true
+        ended()
+      },
+      secure: () => options.pause('secure_input'),
+      lost: () => options.pause('provider_disconnected'),
+    })
+
+    if (!options.check()) {
+      audio.close()
+
+      return null
+    }
+    media.audio = audio
+  }
+  const video = createLiveVideo(
+    options.snapshot,
+    options.admitted,
+    options.capture,
+    (bytes) => transport.frame(bytes),
+    options.frameSent,
+    options.now,
+  )
+
+  media.clearVideo = () => video.clear()
+
+  return () => {
+    media.audio?.mute(false)
+    if (signal.aborted || !options.current()) return
+    media.timer = setInterval(() => {
+      if (options.check() && config.videoEnabled)
+        void video.tick(signal).catch(() => options.pause('window_lost'))
+    }, 100)
+    media.timer.unref()
+  }
+}

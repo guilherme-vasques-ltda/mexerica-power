@@ -203,7 +203,7 @@ test(
     writeFileSync(connections, JSON.stringify([{ id: 'openai', connections: [{ type: 'env' }] }]))
     await assert.rejects(
       instances.request({ method: 'reset', instanceId: agent.instanceId }, 'alice'),
-      /Mexerica Engine still holds provider credentials/,
+      /OpenCode still holds provider credentials/,
     )
     await new Promise((resolve) => setImmediate(resolve))
     assert.deepEqual(events, ['stop', 'start'])

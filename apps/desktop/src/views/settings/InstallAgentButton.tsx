@@ -20,14 +20,17 @@ import type { LocalAgentProvider } from '../../api'
 export function InstallButton({
   provider,
   short = false,
+  label,
   onDone,
 }: {
   provider: LocalAgentProvider
   short?: boolean
+  /** The name to show instead of the provider's own, when the brand rule would rename it. */
+  label?: string
   onDone?: () => void
 }) {
   const [installing, setInstalling] = useState(false)
-  const name = agentProvider(provider).label
+  const name = label ?? agentProvider(provider).label
   const command = AGENT_INSTALL[provider]
   const install = (isWindows && command?.windows) || (command?.install ?? '')
 

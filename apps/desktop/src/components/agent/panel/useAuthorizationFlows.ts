@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useMemo } from 'react'
 
-import { getActiveDiagramId } from '../../../architecture/activeDiagram'
+import { api } from '../../../api'
 import { trackError } from '../../../lib/analytics'
 
 import { runDecideAuthorization } from './authorizationDecide'
@@ -116,7 +117,6 @@ export function useAuthorizationFlows(acc: Acc) {
           locale: getAgentLocale(),
           url: urlRef.current,
           kubeContext: kubeContextRef.current ?? undefined,
-          diagramId: getActiveDiagramId() ?? undefined,
           credentialAccess,
           continueAfterInterruption: true,
           // Clean HITL pause, not an interruption — reframes the backend's
@@ -155,13 +155,24 @@ export function useAuthorizationFlows(acc: Acc) {
     },
     [activeId, teamId, sendableCredentialAccess],
   )
+  const sessionId = activeTab?.sessionId
+  const loadNativeCuaSummary = useCallback(
+    async (approvalId: string) => {
+      if (!sessionId) return undefined
+      const response = await api.agentNativeCuaSummary(sessionId, approvalId, teamId)
+
+      return response.summary
+    },
+    [sessionId, teamId],
+  )
   const authorizationContextValue = useMemo(
     () => ({
       decide: decideAuthorization,
+      loadNativeCuaSummary,
       activeToolCallId: activePendingAuthToolCallId,
       readOnly: activeTab?.readOnly ?? false,
     }),
-    [decideAuthorization, activePendingAuthToolCallId, activeTab?.readOnly],
+    [decideAuthorization, loadNativeCuaSummary, activePendingAuthToolCallId, activeTab?.readOnly],
   )
 
   return {

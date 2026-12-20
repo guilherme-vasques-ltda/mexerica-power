@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
+import { createServer } from 'node:http'
+
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -8,8 +12,13 @@ import { useCredentialListing } from '@/lib/test/doubles/claude-code-credential-
 import { useDb } from '@/lib/test/doubles/db'
 import { useObservability } from '@/lib/test/doubles/observability'
 
-import { appendMcpServerNotices } from './declaration-budget'
-import { listRemoteMcpDeclaration, mcpMessageFromHttp, toolsOf } from './remote-declaration'
+import { ANTIGRAVITY_NUPHOS_RESERVE, appendMcpServerNotices } from './declaration-budget'
+import {
+  listRemoteMcpDeclaration,
+  mcpListFailure,
+  mcpMessageFromHttp,
+  toolsOf,
+} from './remote-declaration'
 import {
   assembleConversationMcpServers,
   customMcpLogFields,
@@ -101,6 +110,9 @@ function stored(overrides: Partial<TeamMcpServer> & Pick<TeamMcpServer, '_id'>):
 
 const open = async () => {}
 
+/** One message as a Streamable HTTP server streams it. */
+const sse = (message: unknown) => `event: message\r\ndata: ${JSON.stringify(message)}\r\n\r\n`
+
 beforeEach(() => {
   tables.clear()
   logs.length = 0
@@ -108,6 +120,71 @@ beforeEach(() => {
 })
 
 describe('assembleConversationMcpServers', () => {
+  test('budgeted scope keeps small servers eager and offers only overflows through its own proxy', async () => {
+    const tiny = stored({ _id: new ObjectId(), name: 'Library' })
+    const bulky = stored({ _id: new ObjectId(), name: 'Books' })
+    const registered: string[] = []
+    const descriptions: string[] = []
+
+    const config = await assembleConversationMcpServers({
+      selectedIds: [tiny._id.toHexString(), bulky._id.toHexString()],
+      servers: [tiny, bulky],
+      agentRuntime: 'antigravity',
+      reservedBytes: 2000,
+      proxy: { baseUrl: 'https://backend.example/mcp-servers', authorization: 'Bearer fixture' },
+      discovery: {
+        register: (servers) => {
+          registered.push(...servers.flatMap((server) => server.tools.map((tool) => tool.server)))
+          descriptions.push(
+            ...servers.flatMap((server) => server.tools.map((tool) => tool.description)),
+          )
+
+          return true
+        },
+      },
+      checkEgress: open,
+      listDeclaration: (() => {
+        let i = 0
+
+        return ({ protect }: { protect?: (value: string) => void }) => {
+          protect?.('fixture-upstream-handle')
+
+          return Promise.resolve({
+            instructions: ++i === 2 ? '📚'.repeat(9000) : '',
+            tools: [{ name: 'lookup', description: 'uses fixture-upstream-handle' }],
+          })
+        }
+      })(),
+    })
+
+    expect(config.servers.map(({ name }) => name)).toEqual(['Library', 'mexerica-catalog'])
+    expect(config.servers.at(-1)?.url).toBe('https://backend.example/mcp-servers/catalog')
+    expect(config.notices.at(-1)).toContain('mcp_search')
+    expect(registered).toEqual(['Books'])
+    expect(descriptions).toEqual([''])
+  })
+
+  test('an eligible chat with no overflow never registers or attaches a catalog', async () => {
+    const original = stored({ _id: new ObjectId(), name: 'Library' })
+    const config = await assembleConversationMcpServers({
+      selectedIds: [original._id.toHexString()],
+      servers: [original],
+      agentRuntime: 'antigravity',
+      reservedBytes: 2000,
+      proxy: { baseUrl: 'https://backend.example/mcp-servers', authorization: 'Bearer fixture' },
+      discovery: {
+        register: () => {
+          throw new Error('must not register')
+        },
+      },
+      checkEgress: open,
+      listDeclaration: async () => ({ tools: [{ name: 'lookup' }], instructions: '' }),
+    })
+
+    expect(config.servers.map(({ name }) => name)).toEqual(['Library'])
+    expect(config.notices).toEqual([])
+  })
+
   test('includes a selected server with decrypted headers and leaves the unselected one unread', async () => {
     const chosen = stored({ _id: new ObjectId(), name: 'Homelab' })
     const skipped = stored({
@@ -173,7 +250,6 @@ describe('assembleConversationMcpServers', () => {
       selectedIds: [chosen._id.toHexString()],
       servers: [chosen],
       agentRuntime: 'antigravity',
-      reservedBytes: 20_000,
       checkEgress: open,
       listDeclaration: async () => {
         listed.push('listed')
@@ -198,7 +274,7 @@ describe('assembleConversationMcpServers', () => {
     expect(built.notices.join('\n')).not.toContain(SECRET)
   })
 
-  test('a small Antigravity declaration is included', async () => {
+  test('a small Antigravity declaration fits beside the nuphos servers', async () => {
     const chosen = stored({ _id: new ObjectId(), name: 'Tiny' })
     const built = await assembleConversationMcpServers({
       selectedIds: [chosen._id.toHexString()],
@@ -238,19 +314,18 @@ describe('assembleConversationMcpServers', () => {
       selectedIds: [chosen._id.toHexString()],
       servers: [chosen],
       agentRuntime: 'antigravity',
-      reservedBytes: 1_000,
       checkEgress: open,
       listDeclaration: async () => {
-        throw new Error(`dial failed ${SECRET}`)
+        throw Object.assign(new Error(`dial failed ${SECRET}`), { code: 'ECONNREFUSED' })
       },
     })
 
     expect(built.servers).toEqual([])
-    expect(built.notices[0]).toContain('could not be read')
+    expect(built.notices[0]).toContain('could not be read: the connection failed (ECONNREFUSED).')
     expect(built.notices.join('\n')).not.toContain(SECRET)
   })
 
-  test('matches uppercase selectedIds and keeps the 512-byte Antigravity buffer', async () => {
+  test('matches uppercase selectedIds and preserves the Antigravity buffer', async () => {
     const chosen = stored({ _id: new ObjectId(), name: 'Edge' })
     const upper = await assembleConversationMcpServers({
       selectedIds: [chosen._id.toHexString().toUpperCase()],
@@ -262,20 +337,27 @@ describe('assembleConversationMcpServers', () => {
     expect(upper.servers.map((server) => server.name)).toEqual(['Edge'])
     expect(upper.notices).toEqual([])
 
-    const overReserve = await assembleConversationMcpServers({
-      selectedIds: [chosen._id.toHexString()],
-      servers: [chosen],
-      agentRuntime: 'antigravity',
-      reservedBytes: 32_200,
-      checkEgress: open,
-      listDeclaration: async () => ({
-        tools: [{ name: 'ping', description: 'ok', inputSchema: { type: 'object' } }],
-        instructions: '',
-      }),
-    })
+    const reservedBytes = 32_000
+    const room = ANTIGRAVITY_NUPHOS_RESERVE - reservedBytes
+    // '{"name":"x"}' is 12 bytes, so instructions fill the rest of the room exactly.
+    const sized = (bytes: number) =>
+      assembleConversationMcpServers({
+        selectedIds: [chosen._id.toHexString()],
+        servers: [chosen],
+        agentRuntime: 'antigravity',
+        reservedBytes,
+        checkEgress: open,
+        listDeclaration: async () => ({
+          tools: [{ name: 'x' }],
+          instructions: 'i'.repeat(bytes - 12),
+        }),
+      })
 
-    expect(overReserve.servers).toEqual([])
-    expect(overReserve.notices[0]).toContain('32768-byte')
+    expect((await sized(room)).servers.map((server) => server.name)).toEqual(['Edge'])
+    const over = await sized(room + 1)
+
+    expect(over.servers).toEqual([])
+    expect(over.notices[0]).toContain('32768-byte')
   })
 })
 
@@ -377,6 +459,87 @@ describe('selectedConversationMcpServers', () => {
       'Homelab was not added: too big',
     )
   })
+
+  // The real path: tools/list goes through pinnedFetch to a live server, as it does in production.
+  test('Antigravity attaches a Streamable HTTP server and explains a legacy SSE endpoint', async () => {
+    const server = createServer((req, res) => {
+      let raw = ''
+
+      req.on('data', (chunk: Buffer) => {
+        raw += chunk.toString()
+      })
+      req.on('end', () => {
+        if (req.url === '/sse') {
+          res.writeHead(405, { 'content-type': 'text/plain' }).end(`Method Not Allowed ${SECRET}`)
+
+          return
+        }
+        const { id, method } = JSON.parse(raw) as { id?: number; method: string }
+
+        if (method === 'notifications/initialized') {
+          res.writeHead(202).end()
+
+          return
+        }
+        const result =
+          method === 'initialize'
+            ? { protocolVersion: '2025-03-26', capabilities: { tools: {} }, instructions: 'Ask.' }
+            : {
+                tools: [
+                  { name: 'ask_question', description: 'Ask.', inputSchema: { type: 'object' } },
+                ],
+              }
+
+        res.writeHead(200, { 'content-type': 'text/event-stream' })
+        res.end(sse({ jsonrpc: '2.0', id, result }))
+      })
+    })
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address() as { port: number }
+    const streamable = stored({
+      _id: new ObjectId(),
+      name: 'Streamable',
+      url: `http://127.0.0.1:${String(port)}/mcp`,
+    })
+    const legacy = stored({
+      _id: new ObjectId(),
+      name: 'Legacy',
+      url: `http://127.0.0.1:${String(port)}/sse`,
+    })
+
+    config.byos.outbound.allowPrivateHosts = true
+    tables.set('team_mcp_servers', [streamable, legacy])
+    tables.set('agent_conversations', [
+      {
+        sessionId: 'conv-1',
+        userId: 'owner',
+        teamId: 'team-1',
+        credentialAccess: {
+          mcpServerIds: [streamable._id.toHexString(), legacy._id.toHexString()],
+        },
+      },
+    ])
+
+    try {
+      const access = await selectedConversationMcpServers({
+        conversationId: 'conv-1',
+        teamId: 'team-1',
+        agentRuntime: 'antigravity',
+        reservedBytes: 1_000,
+      })
+
+      expect(access.servers.map((entry) => entry.name)).toEqual(['Streamable'])
+      expect(access.notices).toHaveLength(1)
+      expect(access.notices[0]).toStartWith('Legacy was not added: its tool list could not be read')
+      expect(access.notices[0]).toContain('HTTP 405')
+      expect(access.notices[0]).toContain('Streamable HTTP endpoint (often /mcp)')
+      expect(JSON.stringify(access.notices)).not.toContain(SECRET)
+      expect(JSON.stringify(logs)).not.toContain(SECRET)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
 })
 
 describe('listRemoteMcpDeclaration', () => {
@@ -441,7 +604,21 @@ describe('listRemoteMcpDeclaration', () => {
         contentType: 'application/json',
         text: SECRET,
       })),
-    ).rejects.toThrow('MCP tool list failed')
+    ).rejects.toThrow('the server answered HTTP 500')
+    await expect(
+      listRemoteMcpDeclaration('https://1.1.1.1/mcp', [], async () => ({
+        status: 200,
+        contentType: 'application/json',
+        text: JSON.stringify({ jsonrpc: '2.0', id: 1, error: { code: -32601, message: SECRET } }),
+      })),
+    ).rejects.toThrow('the server returned JSON-RPC error -32601')
+    await expect(
+      listRemoteMcpDeclaration('https://1.1.1.1/mcp', [], async () => ({
+        status: 200,
+        contentType: 'text/html',
+        text: `<p>${SECRET}</p>`,
+      })),
+    ).rejects.toThrow('the response was not valid JSON')
     expect(toolsOf(mcpMessageFromHttp('application/json', '{"result":{"tools":[]}}'))).toEqual([])
   })
 
@@ -476,7 +653,7 @@ describe('listRemoteMcpDeclaration', () => {
             jsonrpc: '2.0',
             id: req.id,
             result: {
-              tools: [{ name: 'huge', inputSchema: { blob: 'x'.repeat(20_000) } }],
+              tools: [{ name: 'huge', inputSchema: { blob: 'x'.repeat(30_000) } }],
             },
           }),
         }
@@ -489,7 +666,6 @@ describe('listRemoteMcpDeclaration', () => {
       selectedIds: [chosen._id.toHexString()],
       servers: [chosen],
       agentRuntime: 'antigravity',
-      reservedBytes: 20_000,
       checkEgress: open,
       listDeclaration: ({ url, headers, maxBytes }) =>
         listRemoteMcpDeclaration(url, headers, post, maxBytes),
@@ -554,7 +730,23 @@ describe('listRemoteMcpDeclaration', () => {
 
         return { status: 202, contentType: '', text: '' }
       }),
-    ).rejects.toThrow('MCP tool list failed')
+    ).rejects.toThrow('the response had no JSON-RPC message')
+  })
+
+  test('names a timeout or connection error without its message', () => {
+    const timeout = new DOMException('signal timed out', 'TimeoutError')
+
+    expect(mcpListFailure(timeout)).toBe('the server did not answer within 8 seconds')
+    expect(mcpListFailure(Object.assign(new Error('aborted'), { cause: timeout }))).toBe(
+      'the server did not answer within 8 seconds',
+    )
+    expect(mcpListFailure(Object.assign(new Error(SECRET), { code: 'ENOTFOUND' }))).toBe(
+      'the connection failed (ENOTFOUND)',
+    )
+    expect(mcpListFailure(new Error(SECRET))).toBe('the connection failed')
+    expect(mcpListFailure(Object.assign(new Error(SECRET), { code: 'PRIVATE_CODE' }))).toBe(
+      'the connection failed',
+    )
   })
 })
 

@@ -7,14 +7,26 @@ import { Button } from '../../ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../ui/menu'
 
 import { isRichImageDrop } from './attachmentDrag'
+import { BypassControlMenu } from './composerMenus'
+import { ComposerTools } from './ComposerTools'
 import { ComposerVoice } from './ComposerVoice'
 import { AGENT_QUEUE_PLACEHOLDER } from './constants'
-import { usePastedTextChips } from './usePastedTextChips'
+import { CredentialSelectorButton } from './CredentialSelectorButton'
 import { OpenSlackThreadButton } from './ReadOnlyNotice'
+import { RuntimeSelector } from './RuntimeSelector'
+import { ComposerRuntime } from './RuntimeTrigger'
+import { usePastedTextChips } from './usePastedTextChips'
 
-import type { ComposerVoiceScope } from './ComposerVoice'
 import type { AgentSlackThread } from '../../../api'
-import type { ClipboardEvent, KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react'
+import type { Composer } from './Composer'
+import type { ComposerVoiceScope } from './ComposerVoice'
+import type {
+  ComponentProps,
+  ClipboardEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
+  RefObject,
+} from 'react'
 
 export function ComposerEditor({
   hero,
@@ -46,20 +58,19 @@ export function ComposerEditor({
   const pastes = usePastedTextChips()
 
   return (
-    <div className="relative">
+    <div
+      className={clsx(
+        'relative min-w-0 flex-[1_1_5rem] self-center',
+        hero ? 'text-[16px]' : 'text-[14.5px]',
+      )}
+    >
       {pastes.dialog}
       {!hasEditorContent && (
         <div className="pointer-events-none absolute left-0 top-0 z-0 flex max-w-full items-baseline gap-2">
           <span
             ref={placeholderRef}
             aria-hidden
-            className={clsx(
-              't-text-swap min-w-0 truncate leading-relaxed',
-              // Lighter than the rest of the tertiary text: at 16px the
-              // suggestion was heavy enough to read as something the user
-              // had already typed.
-              hero ? 'text-[16px] text-tertiary/60' : 'text-[14.5px] text-tertiary',
-            )}
+            className="t-text-swap min-w-0 truncate leading-relaxed text-secondary"
           >
             {streaming ? AGENT_QUEUE_PLACEHOLDER : displayedPlaceholder}
           </span>
@@ -71,7 +82,7 @@ export function ComposerEditor({
             // does, so neither has to be recognised on its own.
             <kbd
               title={t('Press Tab to use this suggestion')}
-              className="flex flex-shrink-0 items-center gap-1 rounded border border-line-control px-1 py-px font-sans text-[10px] leading-4 text-tertiary/60"
+              className="flex flex-shrink-0 items-center gap-1 rounded border border-line-control px-1 py-px font-sans text-[10px] leading-4 text-tertiary"
             >
               <span className="text-[11px] leading-none">⇥</span>
               Tab
@@ -99,7 +110,7 @@ export function ComposerEditor({
         data-placeholder=""
         className={clsx(
           'atlas-composer relative z-10 w-full bg-transparent outline-none text-main max-h-48 overflow-auto leading-relaxed scrollbar-thin',
-          hero ? 'text-[16px] min-h-[52px]' : 'text-[14.5px] min-h-[36px]',
+          'min-h-[1.625em]',
         )}
       />
     </div>
@@ -111,12 +122,14 @@ function SendControls({
   readOnly,
   runtimeCanCancel = false,
   canSteer = false,
+  canSendNow = false,
   slackThread,
   hasQueueablePayload,
   sendDisabled,
   sendBlockedReason,
   onConnectAgent,
   onSubmit,
+  onSendNow,
   onQueue,
   onStop,
 }: {
@@ -124,6 +137,7 @@ function SendControls({
   readOnly: boolean
   runtimeCanCancel?: boolean
   canSteer?: boolean
+  canSendNow?: boolean
   executing?: boolean
   slackThread?: AgentSlackThread | null
   hasQueueablePayload: boolean
@@ -133,6 +147,7 @@ function SendControls({
   /** Takes the send button's place while no agent can run. */
   onConnectAgent?: () => void
   onSubmit: () => void
+  onSendNow?: () => void
   onQueue?: () => void
   onStop: () => void
 }) {
@@ -152,7 +167,7 @@ function SendControls({
             <ArrowUp className="w-4 h-4" strokeWidth={2.4} />
           </button>
         )}
-        {canSteer && !sendDisabled && hasQueueablePayload && onQueue && (
+        {(canSteer || canSendNow) && !sendDisabled && hasQueueablePayload && onQueue && (
           <Menu>
             <MenuTrigger
               className="flex h-7 w-5 items-center justify-center rounded-md text-secondary hover:bg-state-hover"
@@ -162,7 +177,7 @@ function SendControls({
               <ChevronDown className="h-3.5 w-3.5" />
             </MenuTrigger>
             <MenuContent side="top" align="end">
-              <MenuItem icon={<ArrowUp className="h-4 w-4" />} onClick={onSubmit}>
+              <MenuItem icon={<ArrowUp className="h-4 w-4" />} onClick={onSendNow ?? onSubmit}>
                 {t('Send into the running turn')}
               </MenuItem>
               <MenuItem icon={<ListOrdered className="h-4 w-4" />} onClick={onQueue}>
@@ -175,8 +190,9 @@ function SendControls({
           onClick={onStop}
           className={clsx(
             hero ? 'w-8 h-8 rounded-full' : 'w-7 h-7 rounded-md',
-            'bg-surface-sunken hover:bg-surface-hover text-main flex items-center justify-center transition-colors',
+            'bg-action-primary hover:bg-action-primary/90 text-inverse flex items-center justify-center transition-colors',
           )}
+          aria-label={t('Stop')}
           title={t('Stop')}
         >
           <Square className="w-3 h-3 fill-current" strokeWidth={2.2} />
@@ -217,19 +233,58 @@ function SendControls({
   )
 }
 
-export { ComposerTools } from './ComposerTools'
-
 /** The send controls, with the voice-input button before them while the composer can be edited. */
 export function ComposerSendControls({
   voice,
+  quickSend,
   ...props
-}: Parameters<typeof SendControls>[0] & { voice?: ComposerVoiceScope }) {
-  if (!voice || props.readOnly) return <SendControls {...props} />
+}: Parameters<typeof SendControls>[0] & { voice?: ComposerVoiceScope; quickSend?: ReactNode }) {
+  if ((!voice && !quickSend) || props.readOnly) return <SendControls {...props} />
 
   return (
     <div className="flex items-center gap-1">
-      <ComposerVoice {...voice} hero={props.hero} onSend={props.onSubmit} />
+      {quickSend}
+      {voice && <ComposerVoice {...voice} hero={props.hero} onSend={props.onSubmit} />}
       <SendControls {...props} />
     </div>
+  )
+}
+
+export function ComposerSecondaryControls({
+  credentialSelector,
+  bypassControl,
+  runtimeControl,
+  agentMenuOpen,
+  setAgentMenuOpen,
+}: Pick<
+  ComponentProps<typeof Composer>,
+  'credentialSelector' | 'bypassControl' | 'runtimeControl'
+> & {
+  agentMenuOpen: boolean
+  setAgentMenuOpen: (open: boolean) => void
+}) {
+  const runtime = runtimeControl?.statusOnly && !runtimeControl.value ? undefined : runtimeControl
+
+  if (!credentialSelector && !bypassControl && !runtime) return null
+
+  return (
+    <ComposerTools>
+      {runtime?.statusOnly ? (
+        <ComposerRuntime control={runtime} />
+      ) : (
+        runtime && (
+          <RuntimeSelector
+            {...runtime}
+            menuOpen={agentMenuOpen}
+            onMenuOpenChange={setAgentMenuOpen}
+            inComposer
+          />
+        )
+      )}
+      {credentialSelector && (
+        <CredentialSelectorButton {...credentialSelector} hero={false} personalIdentity />
+      )}
+      {bypassControl && <BypassControlMenu bypassControl={bypassControl} hero={false} />}
+    </ComposerTools>
   )
 }

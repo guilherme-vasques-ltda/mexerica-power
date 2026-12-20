@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db'
 import * as channelChat from '@/lib/agent/channel-chat'
 import * as entityRefs from '@/lib/agent/entity-refs'
@@ -13,6 +15,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { withPublicBotsOn } from '@/mexerica/public-bots-test-support'
+import { fileTransferGroups, fileTransferItems } from '@/models/diagrams'
 
 import * as executionState from '../session-execution-state'
 
@@ -693,6 +696,49 @@ test('an agent invites no one to a chat its owner is not in', async () => {
   ])
 })
 
+test('channel_invite refuses a 1-on-1 Bot chat and points to channel_create (#7239)', async () => {
+  const dm = '00000000-0000-4000-8000-000000000012'
+  const group = '00000000-0000-4000-8000-000000000013'
+
+  await seed(dm, { kind: 'channel', agentSessionIds: ['agent-a'] })
+  await seed(group, { kind: 'channel', group: true, agentSessionIds: ['agent-a'] })
+  const { result: botInvite, steers } = await steered(() =>
+    tools('agent-a').channel_invite?.({
+      label: 'x',
+      channelId: dm,
+      agents: ['agent-b'],
+    }),
+  )
+  const personInvite = await tools('agent-a').channel_invite?.({
+    label: 'x',
+    channelId: dm,
+    people: ['bob'],
+  })
+
+  expect(botInvite).toMatchObject({ isError: true })
+  expect(JSON.stringify(botInvite)).toContain('channel_create')
+  expect(personInvite).toMatchObject({ isError: true })
+  expect(JSON.stringify(personInvite)).toContain('channel_create')
+  expect(steers).toEqual([])
+  const unchanged = await agentConversations().findOne({ sessionId: dm })
+
+  expect(unchanged?.agentSessionIds).toEqual(['agent-a'])
+  expect(unchanged?.participantIds).toBeUndefined()
+
+  // A group chat with one Bot still takes invites.
+  const allowed = await tools('agent-a').channel_invite?.({
+    label: 'x',
+    channelId: group,
+    agents: ['agent-b'],
+  })
+
+  expect(content(allowed)).toEqual({ channelId: group, people: [], agents: ['agent-b'] })
+  expect((await agentConversations().findOne({ sessionId: group }))?.agentSessionIds).toEqual([
+    'agent-a',
+    'agent-b',
+  ])
+})
+
 test('a read leaves nothing to read again, but history re-reads earlier posts without moving the place', async () => {
   const chat = '00000000-0000-4000-8000-000000000010'
 
@@ -883,6 +929,97 @@ test('a post can carry its question as a card, opened in the same call', async (
   })
 })
 
+test('a channel post carries its admitted files into the owner card only when enabled and scoped', async () => {
+  const teamId = new ObjectId()
+  const valid = new ObjectId()
+  const foreign = new ObjectId()
+  const team = teamId.toHexString()
+  const enabled = config.mexericaDecisionFiles.enabled
+
+  await seed(OWNER_CHAT, { teamId: team, kind: 'channel', agentSessionIds: ['agent-a'] })
+  await agentConversations().updateOne({ sessionId: 'agent-a' }, { $set: { teamId: team } })
+  for (const [groupId, sessionId] of [
+    [valid, 'agent-a'],
+    [foreign, 'agent-b'],
+  ] as const) {
+    await fileTransferGroups().insertOne({
+      _id: groupId,
+      userId: 'owner',
+      teamId,
+      sessionId,
+      direction: 'download',
+      status: 'ready',
+      storageProvider: 'fixture',
+      createdAt: new Date(0),
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    await fileTransferItems().insertOne({
+      _id: new ObjectId(),
+      groupId,
+      teamId,
+      fileName: 'fixture.txt',
+      declaredSize: 1,
+      contentType: null,
+      storageProvider: 'fixture',
+      bucket: 'fixture',
+      region: 'fixture',
+      objectKey: 'fixture',
+      status: 'ready',
+      createdAt: new Date(0),
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+  }
+  const post = (files: ObjectId[]) =>
+    channelToolModule()
+      .handlers({
+        userId: 'teammate',
+        conversationOwnerUserId: 'owner',
+        teamId: team,
+        sessionId: 'agent-a',
+        locale: 'en',
+      } as PreviewToolContext)
+      .channel_post?.({
+        label: 'Ask',
+        channelId: OWNER_CHAT,
+        text: 'The file is ready.',
+        files: files.map((id) => id.toHexString()),
+        decision: { category: 'preference', question: 'Ship it?', body: 'Please review.' },
+      })
+
+  try {
+    config.mexericaDecisionFiles.enabled = true
+    expect(await post([valid, valid])).toMatchObject({
+      structuredContent: { posted: true, decision: { files: [valid.toHexString()] } },
+    })
+    expect(appended[0]?.messages[0]?.parts.slice(1)).toMatchObject([
+      { type: 'transfer-download', groupId: valid.toHexString() },
+      { type: 'entity-ref', kind: 'decision' },
+    ])
+
+    expect(await post([valid, foreign])).toMatchObject({
+      structuredContent: {
+        posted: true,
+        decision: { error: 'Attachment not available for this question.' },
+      },
+    })
+    expect(appended[1]?.messages[0]?.parts).not.toContainEqual(
+      expect.objectContaining({ type: 'entity-ref' }),
+    )
+
+    config.mexericaDecisionFiles.enabled = false
+    expect(await post([valid])).toMatchObject({
+      structuredContent: { posted: true, decision: { status: 'awaiting_user_decision' } },
+    })
+    const self = await agentConversations().findOne({ sessionId: 'agent-a' })
+
+    expect(self?.inputRequests).toHaveLength(2)
+    expect(self?.inputRequests?.[0]?.files).toEqual([valid.toHexString()])
+    expect(self?.inputRequests?.[1]?.files).toBeUndefined()
+  } finally {
+    config.mexericaDecisionFiles.enabled = enabled
+  }
+})
+
 test('a post carries the objects it is about, up to ten with its card; a Slack post none', async () => {
   await seed(OWNER_CHAT, { kind: 'channel', agentSessionIds: ['agent-a'] })
   const refs = Array.from({ length: 10 }, (_, i) => ({ kind: 'todo', id: `todo-${String(i)}` }))
@@ -1023,4 +1160,19 @@ test('a card whose post fails is withdrawn, not left pointing at nothing', async
   } finally {
     postAs.mockRestore()
   }
+})
+
+// A Bot woken in a chat replies with channel_post; looking it up first is a silent round trip.
+// A conversation in no chat keeps it deferred, out of its context.
+test('only channel_post is loaded up front in Claude Code, and only in a chat', () => {
+  const alwaysLoaded = (inChat: boolean) =>
+    channelToolModule(inChat)
+      .definitions.map(
+        (definition) => definition as { name: string; _meta?: Record<string, unknown> },
+      )
+      .filter((definition) => definition._meta?.['anthropic/alwaysLoad'] === true)
+      .map((definition) => definition.name)
+
+  expect(alwaysLoaded(true)).toEqual(['channel_post'])
+  expect(alwaysLoaded(false)).toEqual([])
 })

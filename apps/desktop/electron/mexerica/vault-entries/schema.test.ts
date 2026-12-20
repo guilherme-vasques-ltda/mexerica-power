@@ -85,3 +85,25 @@ test('a site is only ever its origin', () => {
   ])
     assert.equal(siteOrigin(bad), null, bad)
 })
+
+test('a login has no one-time code field: the body stays v2 for every client (MEP-804)', () => {
+  const login = { v: 2, type: 'login', title: 'Conta', fields: { username: 'ana', password: 'pw' } }
+
+  assert.deepEqual(
+    FIELDS.login.map((spec) => spec.id),
+    ['username', 'password'],
+  )
+  for (const field of ['totpUri', 'totpSecret', 'allowedDomains']) {
+    const checked = checkEntry({ ...login, fields: { ...login.fields, [field]: 'x' } }, today)
+
+    assert.deepEqual(checked, { ok: false, errors: [{ field, code: 'unknown_field' }] })
+    const top = checkEntry({ ...login, [field]: 'x' }, today)
+
+    assert.deepEqual(top, { ok: false, errors: [{ field, code: 'unknown_field' }] })
+  }
+  const ok = checkEntry(login, today)
+
+  assert.ok(ok.ok)
+  assert.deepEqual(botLabel(ok.entry), { type: 'login', fields: { username: 'ana' } })
+  assert.deepEqual(maskedValues(ok.entry), [{ field: 'password', value: 'pw' }])
+})

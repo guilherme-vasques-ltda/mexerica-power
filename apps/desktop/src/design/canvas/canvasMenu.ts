@@ -1,6 +1,7 @@
 import { Bot, ClipboardPaste, Copy, Download, Play, Trash2 } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
+import { WEB_BASE_URL } from '../../lib/webBaseUrl'
 
 import { hasClipboard } from './clipboard'
 import { downloadHtml } from './helpers'
@@ -36,14 +37,14 @@ export function canvasMenuItems(a: MenuArgs): ContextMenuItem[] {
   const items: ContextMenuItem[] = []
 
   if (a.canAskAgent && frames.length > 0) {
-    items.push({ key: 'ask', label: t('Ask Nuphos to edit…'), icon: Bot, onSelect: a.onAskAgent })
+    items.push({ key: 'ask', label: t('Ask Mexerica'), icon: Bot, onSelect: a.onAskAgent })
   }
   if (frames.length === 1) {
     items.push({
       key: 'play',
       label: t('Play from here'),
       icon: Play,
-      onSelect: () => a.onPlay(frames[0]!.id),
+      onSelect: () => a.onPlay(frames[0].id),
     })
   }
   if (frames.length > 0) {
@@ -76,13 +77,8 @@ export function askAgentPrompt(args: {
   frames: DesignFrame[]
   request: string
 }): string {
-  const screens = args.frames.map((f) => `- "${f.title}" (frame id ${f.id})`).join('\n')
+  const target = `${WEB_BASE_URL}/teams/${args.teamId}/designs/${args.design.id}`
+  const selection = [args.page.name, ...args.frames.map((f) => f.title)].join(' · ')
 
-  return (
-    `Use the design-canvas skill. Edit the design "${args.design.name}" (design id ${args.design.id}, team ${args.teamId}), ` +
-    `page "${args.page.name}" (page id ${args.page.id}).\n` +
-    (screens ? `Screens to change:\n${screens}\n\n` : '\n') +
-    `Request: ${args.request.trim()}\n\n` +
-    'GET the design first, then upsert the changed frames with their full new html through the designs ops API. Keep their ids and positions.'
-  )
+  return [args.request.trim(), target, selection].join('\n')
 }

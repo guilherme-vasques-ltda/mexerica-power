@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { DESKTOP_UI_CATALOG } from '../../shared/mexerica/chat-ui-catalog.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
+import { catalogDevelopment } from '../mexerica/mcp-catalog.ts'
 
 import {
   CHAT_STREAM_FIRST_BYTE_MAX_ATTEMPTS,
@@ -27,8 +29,15 @@ export async function postChatAttempt(
   shouldResume: boolean,
 ): Promise<Response | null> {
   const { streamId, sessionId, teamId, explicitResume, state } = ctx
-  const { messages, locale, url, kubeContext, diagramId, continueAfterInterruption, resumeReason } =
-    args
+  const {
+    messages,
+    locale,
+    url,
+    kubeContext,
+    canvasContext,
+    continueAfterInterruption,
+    resumeReason,
+  } = args
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     authorization: `Bearer ${account.token}`,
@@ -42,7 +51,8 @@ export async function postChatAttempt(
   if (locale) headers['x-atlas-locale'] = locale
   if (url) headers['x-atlas-url'] = url
   if (kubeContext) headers['x-atlas-kube-context'] = kubeContext
-  if (diagramId) headers['x-atlas-diagram-id'] = diagramId
+  if (canvasContext) headers['x-atlas-canvas'] = canvasContext
+  if (!shouldResume && catalogDevelopment(account.api)) headers['x-mexerica-mcp-approval'] = '1'
   const requestId = tagRequest(headers)
 
   let firstByteTimedOut = false
@@ -74,8 +84,12 @@ export async function postChatAttempt(
       base_index: baseIndex ?? 0,
     },
   )
+  const path = args.computerWait
+    ? `/agent/conversations/${encodeURIComponent(sessionId)}/computer-waits`
+    : '/agent/chat'
+
   try {
-    res = await fetch(`${account.api}/agent/chat`, {
+    res = await fetch(`${account.api}${path}`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -96,9 +110,18 @@ export async function postChatAttempt(
         mexericaProjectGroupId: args.mexericaProjectGroupId,
         // Resolved by the server when this turn is admitted; a resume admits nothing.
         decisionReplyTo: shouldResume ? undefined : args.decisionReplyTo,
+        // The same intent on every retry, so the server holds the send once (MEP-796).
+        computerWait: shouldResume ? undefined : args.computerWait,
+        offlineComputerPolicy:
+          shouldResume || args.computerWait ? undefined : args.offlineComputerPolicy,
         // A busy session queues the message on the server (202); a refusal
         // mid-start puts it back at the head of that queue (message_queued).
-        clientCapabilities: { localTools: true, serverQueue: true },
+        clientCapabilities: {
+          localTools: true,
+          serverQueue: true,
+          chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
+          uiCatalog: [...DESKTOP_UI_CATALOG],
+        },
         // Only the very first POST of an auto-resumed run carries the
         // nudge; subsequent reconnects within that same run are
         // transport-level resumes against an already-running agent loop
@@ -126,7 +149,7 @@ export async function postChatAttempt(
         },
         'warn',
       )
-      throw backendFailure(fetchErr, '/agent/chat', requestId)
+      throw backendFailure(fetchErr, path, requestId)
     }
     state.firstByteTimeouts += 1
     traceStream(
@@ -148,6 +171,7 @@ export async function postChatAttempt(
         },
         'warn',
       )
+      if (await recoverHeldReceipt(ctx, args, account)) return null
       ctx.emit({
         type: 'error',
         error: formatAgentLocalError(
@@ -193,4 +217,42 @@ export async function postChatAttempt(
   )
 
   return res
+}
+
+/** A lost HTTP reply can still be an accepted hold. Read back the same intent. */
+export async function recoverHeldReceipt(
+  ctx: ChatStreamCtx,
+  args: StartChatArgs,
+  account: SignedIn,
+) {
+  const intent = args.computerWait?.intentId
+
+  if (!intent || ctx.signal.aborted) return false
+  const session = encodeURIComponent(ctx.sessionId)
+  const query = new URLSearchParams(ctx.teamId ? { teamId: ctx.teamId } : {})
+  const receipt = await fetch(
+    `${account.api}/agent/conversations/${session}/computer-waits/by-intent/${encodeURIComponent(intent)}?${query}`,
+    {
+      headers: { authorization: `Bearer ${account.token}` },
+      signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(5_000)]),
+    },
+  )
+    .then(async (response) =>
+      response.ok ? ((await response.json()) as Record<string, unknown>) : null,
+    )
+    .catch(() => null)
+
+  const message = args.messages.at(-1) as { id?: unknown } | undefined
+
+  if (
+    ctx.signal.aborted ||
+    !receipt ||
+    receipt.intentId !== intent ||
+    typeof receipt.waitId !== 'string' ||
+    receipt.messageId !== message?.id
+  )
+    return false
+  ctx.emit({ type: 'queued' })
+
+  return true
 }

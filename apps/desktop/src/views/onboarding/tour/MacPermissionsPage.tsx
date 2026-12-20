@@ -99,7 +99,7 @@ function ScreenRecordingHelp() {
     <div className="flex max-w-[440px] flex-col items-center gap-1.5 text-[13px] text-secondary">
       <p>
         {t(
-          'Don’t see Nuphos in the list? Click + or drag Nuphos from Applications into the list, then turn it on. If an old Nuphos is listed, select it and click − to remove it.',
+          'Don’t see Nuphos in the list? Click +, confirm with Touch ID or your password, choose Nuphos in Applications, and turn it on. If an old Nuphos is listed, select it and click − to remove it.',
         )}
       </p>
       <Button size="sm" variant="ghost" onClick={() => void api.appRevealMacApp()}>

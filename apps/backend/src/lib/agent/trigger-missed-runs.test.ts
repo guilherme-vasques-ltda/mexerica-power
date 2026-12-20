@@ -10,6 +10,7 @@ import {
 } from './trigger-missed-runs'
 
 import type { AgentTrigger } from './trigger-db'
+import type { TriggerRunAnomaly } from './trigger-db-types'
 import type { MissedRunSweepDeps, TriggerRunDeps } from './trigger-missed-runs'
 import type { ObjectId } from 'mongodb'
 
@@ -19,6 +20,42 @@ const NOW = new Date('2026-11-13T09:20:00.000Z')
 const DUE = new Date('2026-11-13T09:00:00.000Z')
 // A replica that started long before any fire under test.
 const STARTED_EARLY = LONG_AGO
+
+const scheduledFire = (firedAt: Date) => ({ firedAt, scheduled: true, dueAt: firedAt })
+
+/** The entry a history write adds: the one `$literal` in its pipeline. */
+function pipelineEntry(update: unknown): TriggerRunAnomaly {
+  const open = [update]
+
+  while (open.length) {
+    const value = open.pop()
+
+    if (value && typeof value === 'object') {
+      if ('$literal' in value) return value.$literal as TriggerRunAnomaly
+      open.push(...Object.values(value))
+    }
+  }
+  throw new Error('no history entry in the update')
+}
+
+/**
+ * The history write on one stored row, uncapped: a new entry and a later marker, or nothing for
+ * one already kept. Capping, links and their ordering are covered against a real database
+ * (automation-anomalies*.mongo.test.ts).
+ */
+function withEntry(row: AgentTrigger, entry: TriggerRunAnomaly): AgentTrigger {
+  const at = entry.firedAt ?? entry.at
+  const list = row.runAnomalies ?? []
+
+  if (row.triggerType !== 'cron') return { ...row, missedRunAt: at }
+  if (list.some((anomaly) => anomaly.id === entry.id)) return row
+
+  return {
+    ...row,
+    runAnomalies: [...list, entry],
+    missedRunAt: row.missedRunAt && row.missedRunAt > at ? row.missedRunAt : at,
+  }
+}
 
 function trigger(overrides: Partial<AgentTrigger> = {}): AgentTrigger {
   return {
@@ -138,22 +175,21 @@ describe('sweepMissedTriggerRuns', () => {
       row: initial,
       readRevision: initial.configRevision ?? 0,
     }
-    const findOneAndUpdate = mock(
-      (_filter: Record<string, unknown>, update: Record<string, unknown>) => {
-        const expected = (update.$set as { missedRunAt: Date }).missedRunAt
-        const { row } = state
-        const sameClaim = row.missedRunAt?.getTime() === expected.getTime()
-        const fired = row.lastFiredAt && row.lastFiredAt.getTime() >= expected.getTime()
-        const edited = (row.configRevision ?? 0) !== state.readRevision
+    const findOneAndUpdate = mock((_filter: Record<string, unknown>, update: unknown) => {
+      const entry = pipelineEntry(update)
+      const expected = entry.at
+      const { row } = state
+      const sameClaim = row.missedRunAt?.getTime() === expected.getTime()
+      const fired = row.lastFiredAt && row.lastFiredAt.getTime() >= expected.getTime()
+      const edited = (row.configRevision ?? 0) !== state.readRevision
 
-        if (sameClaim || fired || edited || !row.enabled) return Promise.resolve(null)
-        const before = { ...row }
+      if (sameClaim || fired || edited || !row.enabled) return Promise.resolve(null)
+      const before = { ...row }
 
-        state.row = { ...row, missedRunAt: expected }
+      state.row = withEntry(row, entry)
 
-        return Promise.resolve(before)
-      },
-    )
+      return Promise.resolve(before)
+    })
     const notify = mock(() => {})
     const deps = {
       triggers: {
@@ -299,26 +335,39 @@ describe('a fire its offline computer dropped', () => {
   const TRIGGER_ID = '6af1a38b843a609932e6f66d'
   const hours = (n: number) => new Date(DUE.getTime() + n * 3_600_000)
 
-  // One stored row, updated the way Mongo would for the two writes under test.
+  // One stored row, updated the way Mongo would for the writes under test (see withEntry).
   function fakeDeps(initial: AgentTrigger) {
     const state = { row: initial }
     const notify = mock(() => {})
     const deps = {
       triggers: {
-        findOneAndUpdate: (_filter: unknown, update: { $set: Partial<AgentTrigger> }) => {
+        findOneAndUpdate: (_filter: unknown, update: unknown) => {
           if (!state.row.enabled) return Promise.resolve(null)
           const before = state.row
 
-          state.row = { ...before, ...update.$set }
+          state.row = withEntry(before, pipelineEntry(update))
 
           return Promise.resolve(before)
         },
-        updateOne: (_filter: unknown, update: { $set: Partial<AgentTrigger> }) => {
-          const { missedRunAt: _cleared, ...rest } = state.row
+        updateOne: (
+          _filter: unknown,
+          update: { $set?: Partial<AgentTrigger>; $unset?: Record<string, ''> },
+        ) => {
+          if (Array.isArray(update)) {
+            // The settling write ends an outage that began no later than the run's fire arrived.
+            const startedAt = /"\$lte":\["\$missedRunAt","([^"]+)"\]/.exec(JSON.stringify(update))
+            const { missedRunAt, ...rest } = state.row
 
-          state.row = { ...rest, ...update.$set }
+            if (startedAt && missedRunAt && missedRunAt <= new Date(startedAt[1]!)) state.row = rest
 
-          return Promise.resolve({})
+            return Promise.resolve({ modifiedCount: 0 })
+          }
+          const row: Record<string, unknown> = { ...state.row, ...update.$set }
+
+          for (const field of Object.keys(update.$unset ?? {})) Reflect.deleteProperty(row, field)
+          state.row = row as AgentTrigger
+
+          return Promise.resolve({ modifiedCount: 0 })
         },
       },
       notify,
@@ -330,7 +379,7 @@ describe('a fire its offline computer dropped', () => {
   test('is recorded as a missed run and its owner is told', async () => {
     const { deps, state, notify } = fakeDeps(trigger({ lastFiredAt: DUE }))
 
-    await recordDroppedFire(TRIGGER_ID, DUE, deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(DUE), deps)
     expect(state.row.missedRunAt).toEqual(DUE)
     expect(notify).toHaveBeenCalledWith(['owner'], {
       sessionId: 'session-1',
@@ -344,7 +393,7 @@ describe('a fire its offline computer dropped', () => {
   test('cut off after a tool tells its owner it ran and was cut off', async () => {
     const { deps, state, notify } = fakeDeps(trigger({ lastFiredAt: DUE }))
 
-    await recordDroppedFire(TRIGGER_ID, DUE, deps, 'cut-off-after-tools')
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(DUE), deps, 'cut-off-after-tools')
     expect(state.row.missedRunAt).toEqual(DUE)
     expect(notify).toHaveBeenCalledWith(['owner'], {
       sessionId: 'session-1',
@@ -357,9 +406,9 @@ describe('a fire its offline computer dropped', () => {
   test('alerts once however long the computer stays offline', async () => {
     const { deps, state, notify } = fakeDeps(trigger())
 
-    await recordDroppedFire(TRIGGER_ID, hours(0), deps)
-    await recordDroppedFire(TRIGGER_ID, hours(1), deps)
-    await recordDroppedFire(TRIGGER_ID, hours(2), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(0)), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(1)), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(2)), deps)
     expect(notify).toHaveBeenCalledTimes(1)
     // The marker still follows the latest dropped fire.
     expect(state.row.missedRunAt).toEqual(hours(2))
@@ -368,19 +417,19 @@ describe('a fire its offline computer dropped', () => {
   test('is cleared by the run after the computer is back, and the next outage alerts again', async () => {
     const { deps, state, notify } = fakeDeps(trigger())
 
-    await recordDroppedFire(TRIGGER_ID, hours(0), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(0)), deps)
     await recordTriggerRan(TRIGGER_ID, deps)
     expect(state.row.missedRunAt).toBeUndefined()
     expect(state.row.lastRunAt).toBeInstanceOf(Date)
 
-    await recordDroppedFire(TRIGGER_ID, hours(5), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(5)), deps)
     expect(notify).toHaveBeenCalledTimes(2)
   })
 
   test('is not recorded for a disabled Trigger', async () => {
     const { deps, state, notify } = fakeDeps(trigger({ enabled: false }))
 
-    await recordDroppedFire(TRIGGER_ID, DUE, deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(DUE), deps)
     expect(state.row.missedRunAt).toBeUndefined()
     expect(notify).not.toHaveBeenCalled()
   })

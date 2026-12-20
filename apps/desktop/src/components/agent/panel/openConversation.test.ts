@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
 
-import type { AgentConversationDetail } from '../../../api.ts'
-import type { OpenConversationCtx } from './openConversation.ts'
 import type { Tab } from './model.ts'
+import type { OpenConversationCtx } from './openConversation.ts'
+import type { AgentConversationDetail } from '../../../api.ts'
 
 // The app's own client and defaults: a copy read under 30 s ago is fresh to a plain query.
 const { createQueryClient } = await import('../../../lib/query/client.ts')
@@ -28,9 +28,6 @@ mock.module('../../../api.ts', {
   },
 })
 mock.module('../../../lib/query/client.ts', { namedExports: { queryClient } })
-mock.module('../../../architecture/activeDiagram.ts', {
-  namedExports: { getActiveDiagramId: () => null },
-})
 mock.module('../../../i18n/index.ts', { namedExports: { t: identity } })
 mock.module('../../../lib/agentRuntimeStates.ts', {
   namedExports: { publishRuntimeStates: () => {} },

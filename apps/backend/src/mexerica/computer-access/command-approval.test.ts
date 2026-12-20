@@ -41,8 +41,54 @@ function deps(
 }
 
 test('agents that ask for each tool call keep their own approval', () => {
-  for (const runtime of ['claude-code', 'codex', 'antigravity'])
+  for (const runtime of ['claude-code', 'antigravity'])
     expect(commandApproval(turn, runtime, deps(false, false))).toBeUndefined()
+})
+
+test('Codex commands are approved here: a card without Full Access, none with it, refused when automatic', async () => {
+  const asked: string[] = []
+
+  expect(await commandApproval(turn, 'codex', deps(false, true, asked))!(mac, 'ls')).toBeNull()
+  expect(asked).toHaveLength(1)
+  expect(await commandApproval(turn, 'codex', deps(true, false, asked))!(mac, 'ls')).toBeNull()
+  expect(asked).toHaveLength(1)
+  expect(
+    await commandApproval(
+      { ...turn, origin: 'trigger' as const },
+      'codex',
+      deps(false, true, asked),
+    )!(mac, 'ls'),
+  ).toBe(UNATTENDED_REFUSAL)
+  expect(asked).toHaveLength(1)
+})
+
+test('a reason is shown on one command only and each run needs its own answer', async () => {
+  const asked: string[] = []
+  const approve = commandApproval(turn, 'hermes', {
+    ...deps(false, false),
+    ask: async (_ctx, input) => {
+      asked.push(input.line)
+
+      return asked.length === 1 ? 'approved' : 'rejected'
+    },
+  })
+  const tools = gateComputerTools(
+    { local_exec: { execute: async () => 'ran' } },
+    () => [mac],
+    approve,
+  )
+  const exec = tools.local_exec as {
+    execute: (input: unknown, options: unknown) => Promise<unknown>
+  }
+
+  expect(
+    await exec.execute({ command: 'git status', justification: 'Check\n the\u202E tree' }, {}),
+  ).toBe('ran')
+  expect(await exec.execute({ command: 'git status' }, {})).toEqual({ error: NOT_APPROVED })
+  expect(asked).toEqual([
+    'Allow on Mac mini: git status — Check the tree',
+    'Allow on Mac mini: git status',
+  ])
 })
 
 test('Auto Mode asks before a risky command runs, and a no runs nothing', async () => {
@@ -251,7 +297,7 @@ test('an automatic turn asks once for a command nobody answered, then refuses it
   expect(asked).toHaveLength(3)
 })
 
-test('a person in the conversation is told to ask again, and may', async () => {
+test('a timed-out command keeps one card for the rest of the turn', async () => {
   const asked: string[] = []
   const approve = commandApproval({ ...turn, turnKey: 't' }, 'opencode', {
     ...deps(true, false, asked),
@@ -264,7 +310,7 @@ test('a person in the conversation is told to ask again, and may', async () => {
 
   expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
   expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
-  expect(asked).toHaveLength(2)
+  expect(asked).toHaveLength(1)
 })
 
 test('a schedule’s name is shown as one short plain line, so it cannot pose as the card’s words', () => {

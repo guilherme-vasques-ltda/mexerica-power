@@ -188,11 +188,11 @@ struct ComposerControls: View {
         .sheet(isPresented: $showDevices) { CredentialPickerSheet(selection: $selection, scope: .devices).presentationDetents([.medium, .large]) }
 
         Button { showModes = true } label: {
-            ComposerChip(title: mode.title, isActive: mode == .bypass)
+            ComposerChip(systemImage: session?.voiceSuspension == nil ? nil : "pause.fill", title: mode.title, isActive: mode == .bypass && session?.voiceSuspension == nil)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Permission mode")
-        .sheet(isPresented: $showModes) { PermissionModeSheet(mode: $mode) }
+        .sheet(isPresented: $showModes) { PermissionModeSheet(mode: $mode, suspension: session?.voiceSuspension) }
         #if DEBUG
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-show-modes") { showModes = true } }
         #endif
@@ -249,6 +249,8 @@ struct ComposerControls: View {
 
 struct PermissionModeSheet: View {
     @Binding var mode: PermissionMode
+    /// Mexerica: a voice request holding Full Access, said beside the switch.
+    var suspension: MexericaVoiceSuspension? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -274,6 +276,9 @@ struct PermissionModeSheet: View {
                     .buttonStyle(.plain)
                 }
                 .listRowBackground(Theme.surface)
+                if suspension != nil {
+                    MexericaVoiceSuspensionNotice(suspension: suspension).listRowBackground(Theme.surface)
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.canvas)
@@ -286,7 +291,7 @@ struct PermissionModeSheet: View {
             }
         }
         .tint(Theme.heading)
-        .presentationDetents([.height(260)])
+        .presentationDetents([.height(suspension == nil ? 260 : 360)])
         .presentationDragIndicator(.visible)
     }
 }

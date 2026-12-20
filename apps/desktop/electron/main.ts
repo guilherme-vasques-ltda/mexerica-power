@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Must stay first: it sets userData before any other module reads it.
 // eslint-disable-next-line import-x/order -- the order is the point
-import { userDataDir } from './main/app-paths'
+import { isPackagedSmoke, userDataDir } from './main/app-paths'
 import path from 'node:path'
 
 import { app, BrowserWindow, ipcMain, nativeTheme, net, session } from 'electron'
@@ -48,9 +48,11 @@ import { gitChannels } from './main/channels-git'
 import { instructionsChannels } from './main/channels-instructions'
 import { integrationsChannels } from './main/channels-integrations'
 import { k8sChannels } from './main/channels-k8s'
+import { localDiagnosticsChannels } from './main/channels-local-diagnostics'
 import { localTerminalChannels } from './main/channels-local-terminal'
 import { monitoringChannels } from './main/channels-monitoring'
 import { posthogChannels } from './main/channels-posthog'
+import { projectWorkspaceChannels } from './main/channels-project-workspaces.ts'
 import { teamChannels } from './main/channels-team'
 import { vaultChannels } from './main/channels-vault'
 import { webhooksChannels } from './main/channels-webhooks'
@@ -69,24 +71,41 @@ import {
   setFirstLaunchPending,
 } from './main/first-launch'
 import './main/account-leave'
+import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
+import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser-sessions'
+import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
+import { initLocalDiagnostics, stopLocalDiagnostics } from './main/local-diagnostics-electron'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
-import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { installApplicationMenu } from './main/menu'
-import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
+import { chromeAgentChannels } from './main/mexerica/chrome-agent/channels'
+import {
+  disposeGlobalDictation,
+  globalDictationChannels,
+  initGlobalDictation,
+} from './main/mexerica/global-dictation-bridge'
+import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
+import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
+import { installTray } from './main/mexerica/tray.ts'
 import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
-import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser-sessions'
 import { initWindowChannels } from './main/window-channels'
-import { installTray } from './main/mexerica/tray.ts'
-import { mexericaAgentChannels } from './mexerica/agent-channels'
-import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
 import { markAppQuitting } from './main/window-session'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
-import * as podExec from './pod-exec'
+import { mexericaAgentChannels } from './mexerica/agent-channels'
+import { appWebOrigins } from './mexerica/app-web-origins.ts'
+import {
+  mexericaChannels,
+  startCalendlyNotices,
+  startSkillPackNotices,
+} from './mexerica/main-channels'
+import { registerOwnOrigins, registerOwnProcesses } from './mexerica/own-desktop.ts'
 import * as plaudInstall from './plaud-install'
+import * as podExec from './pod-exec'
 import * as posthogInstall from './posthog-install'
+import { stopProjectCommands } from './project-workspaces/command-processes.ts'
+import { registerWorkspaceTurnGuard } from './project-workspaces/service.ts'
 import * as sentryInstall from './sentry-install'
 import { resolveShellEnv } from './shell-env'
 import * as slackInstall from './slack-install'
@@ -127,12 +146,14 @@ registerAppScheme()
 // Custom URL scheme used by app links and OAuth callbacks.
 // Dev Electron identifies as com.github.electron, so do not steal the
 // production handler unless a local deep-link test explicitly opts in.
-if (!isDev) {
-  app.setAsDefaultProtocolClient(publicScheme)
-} else if (process.env.ATLAS_REGISTER_NUPHOS_PROTOCOL === '1' && process.argv.length >= 2) {
-  app.setAsDefaultProtocolClient(publicScheme, process.execPath, [
-    path.resolve(process.argv[1] ?? ''),
-  ])
+if (!isPackagedSmoke) {
+  if (!isDev) {
+    app.setAsDefaultProtocolClient(publicScheme)
+  } else if (process.env.ATLAS_REGISTER_NUPHOS_PROTOCOL === '1' && process.argv.length >= 2) {
+    app.setAsDefaultProtocolClient(publicScheme, process.execPath, [
+      path.resolve(process.argv[1] ?? ''),
+    ])
+  }
 }
 
 // Single-instance lock: required so deep-link relaunches on Windows / Linux are
@@ -170,6 +191,7 @@ app.on('before-quit', () => {
 const DEFERRED_STARTUP_FALLBACK_MS = 1500
 let deferredStartupRan = false
 let deferredStartupTimer: ReturnType<typeof setTimeout> | null = null
+let skyberga: ReturnType<typeof startSkyberga> | undefined
 let quitting = false
 
 function clearDeferredStartupTimer() {
@@ -179,6 +201,7 @@ function clearDeferredStartupTimer() {
 }
 
 function startDeferredStartup() {
+  initLocalDiagnostics()
   startBrowserExtensions()
   // Warm the shell env cache so the first local exec skips the shell probe.
   void resolveShellEnv().catch(() => {})
@@ -200,6 +223,8 @@ function startDeferredStartup() {
     console.error('[tray]', err)
   })
   startSkillPackNotices()
+  startCalendlyNotices()
+  initGlobalDictation()
   // Load saved locale first so the application menu is built once, then stay in sync.
   void initMainLocale()
     .catch(() => {})
@@ -207,13 +232,15 @@ function startDeferredStartup() {
       installApplicationMenu()
       onMainLocaleChange(installApplicationMenu)
     })
-  void initAutoUpdaterEvents()
-    .then(() => {
-      if (!quitting) startUpdatePolling()
-    })
-    .catch((err: unknown) => {
-      console.error('[updater]', err)
-    })
+  if (!isPackagedSmoke) {
+    void initAutoUpdaterEvents()
+      .then(() => {
+        if (!quitting) startUpdatePolling()
+      })
+      .catch((err: unknown) => {
+        console.error('[updater]', err)
+      })
+  }
   startChangelogPolling()
   resumeLocalSetupSync()
 }
@@ -227,9 +254,13 @@ function runDeferredStartupOnce() {
 
 // Nothing stops before will-quit: a window can still cancel the quit after before-quit,
 // and the app then lives on without its runtime, its computer offline.
+registerWorkspaceTurnGuard()
+
 teardownOnQuit(app, () => {
   quitting = true
   clearDeferredStartupTimer()
+  stopLocalDiagnostics()
+  disposeGlobalDictation()
   captureMain('app_quit')
   closeLocalEncoder()
   githubInstall.cancelAllPending()
@@ -257,7 +288,12 @@ teardownOnQuit(app, () => {
   // Hold the exit briefly so in-flight node-shell pod deletions can land —
   // otherwise the app can exit before the API server removes a privileged pod.
   // Bounded by a timeout so quit never hangs.
-  return Promise.allSettled([podExec.awaitNodeShellCleanup(2000), stopLocalRuntime()])
+  return Promise.allSettled([
+    podExec.awaitNodeShellCleanup(2000),
+    ...(skyberga ? [skyberga.dispose()] : []),
+    stopLocalRuntime(),
+    stopProjectCommands(),
+  ])
 })
 
 app
@@ -265,6 +301,9 @@ app
   .then(() => {
     routeFetchThroughChromium(net)
     registerAppProtocolHandler()
+    registerOwnProcesses(() => app.getAppMetrics().map((metric) => metric.pid))
+    registerOwnOrigins(appWebOrigins)
+    if (skybergaEnabled()) skyberga = startSkyberga()
     // Before any window exists: web-contents-created only fires for contents created
     // after registration, or the first window never gets the will-attach-webview hook.
     initBrowserSessionGuards()
@@ -317,7 +356,9 @@ const channels = {
   ...appChannels,
   ...mexericaChannels,
   ...mexericaAgentChannels,
+  ...localDiagnosticsChannels,
   ...localTerminalChannels,
+  ...projectWorkspaceChannels,
   ...teamChannels,
   ...accountsChannels,
   ...cloudflareChannels,
@@ -336,6 +377,8 @@ const channels = {
   ...webhooksChannels,
   ...mcpServersChannels,
   ...deviceChannels,
+  ...chromeAgentChannels,
+  ...globalDictationChannels,
   ...boxChannels,
   ...vaultChannels,
 } as const

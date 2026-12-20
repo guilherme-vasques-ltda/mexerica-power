@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 
 import { cliBrowser, createCliBrowser } from './cli-browser.ts'
 
@@ -309,4 +312,59 @@ test('the video helper opens in a browser context of its own, disposed when it c
       (c) => c.method === 'Target.disposeBrowserContext' && c.params.browserContextId === 'ctx-2',
     ),
   )
+})
+
+test('a tab the browser detaches while it records stops recording at once (MEP-804)', async () => {
+  const chromium = fakeChromium()
+  const run = createCliBrowser(() => chromium.browser, temp)
+
+  await run(call('gone-1', { action: 'open', url: 'https://example.com/' }))
+  await run(call('gone-1', { action: 'record_start', tab: 1 }))
+  chromium.garble(
+    JSON.stringify({
+      method: 'Target.detachedFromTarget',
+      params: { sessionId: 'session-target-1' },
+    }),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.ok(
+    chromium.commands.some(
+      (c) => c.method === 'Network.disable' && c.sessionId === 'session-target-1',
+    ),
+  )
+})
+
+test('a recorded tab closed without record_stop is let go, nothing keeping it (MEP-804)', async () => {
+  setFlagsFromString('--expose-gc')
+  const gc = runInNewContext('gc') as () => void
+  const recorder = await import('./browser-recording.ts')
+  const recorded: WeakRef<object>[] = []
+  // The real recorder, told which tab it records, in a fresh copy of the CLI browser.
+  const mocked = mock.module('./browser-recording.ts', {
+    namedExports: {
+      ...recorder,
+      startRecording: (tab: Parameters<typeof recorder.startRecording>[0], video?: never) => {
+        recorded.push(new WeakRef(tab))
+
+        return recorder.startRecording(tab, video)
+      },
+    },
+  })
+  const fresh = (await import(new URL('cli-browser.ts?gone', import.meta.url).href)) as {
+    createCliBrowser: typeof createCliBrowser
+  }
+
+  mocked.restore()
+  const chromium = fakeChromium()
+  const run = fresh.createCliBrowser(() => chromium.browser, temp)
+
+  await run(call('gone-2', { action: 'open', url: 'https://example.com/' }))
+  await run(call('gone-2', { action: 'record_start', tab: 1 }))
+  await run(call('gone-2', { action: 'close', tab: 1 }))
+  assert.equal(recorded.length, 1)
+  for (let i = 0; i < 10 && recorded[0]?.deref(); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    gc()
+  }
+  assert.equal(recorded[0]?.deref(), undefined)
 })

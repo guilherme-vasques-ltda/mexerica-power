@@ -6,16 +6,29 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { ProviderMark } from '../plugins/ProviderMark'
 
+import { TaskDeliverySummary } from './deliverables/DeliverySummary'
 import { countText, tasksText } from './labels'
 import { actionLabel, countStates, sinceLabel, stateLabel } from './model'
 
 import type { AreaGroupView, AreaTask, StateCounts, TaskState } from './model'
+import type { RefObject } from 'react'
 
 /** Ready first, as the people who asked read it: what is done, then what is still going on. */
 const BAR_ORDER: TaskState[] = ['done', 'working', 'waiting', 'stopped', 'failed']
 
 /** How many tasks are in each state, as a bar of real counts and the words under it. */
-export function StateSummary({ counts }: { counts: StateCounts }) {
+export function StateSummary({
+  counts,
+  waitingFilter,
+}: {
+  counts: StateCounts
+  /** Where the tasks are listed, what waits for the person also filters them. */
+  waitingFilter?: {
+    active: boolean
+    onToggle: () => void
+    ref: RefObject<HTMLButtonElement | null>
+  }
+}) {
   const shown = BAR_ORDER.filter((state) => counts[state] > 0)
 
   if (!shown.length) return null
@@ -28,11 +41,24 @@ export function StateSummary({ counts }: { counts: StateCounts }) {
         ))}
       </div>
       <p className="projects-counts">
-        {shown.map((state) => (
-          <span key={state} data-state={state}>
-            {countText(state, counts[state])}
-          </span>
-        ))}
+        {shown.map((state) =>
+          state === 'waiting' && waitingFilter ? (
+            <button
+              key={state}
+              ref={waitingFilter.ref}
+              type="button"
+              data-state={state}
+              aria-pressed={waitingFilter.active}
+              onClick={waitingFilter.onToggle}
+            >
+              {countText(state, counts[state])}
+            </button>
+          ) : (
+            <span key={state} data-state={state}>
+              {countText(state, counts[state])}
+            </span>
+          ),
+        )}
       </p>
     </div>
   )
@@ -99,6 +125,7 @@ export function TaskRow({
   onAct,
   onMove,
   now,
+  summary,
 }: {
   task: AreaTask
   groups: AreaGroupView[]
@@ -106,11 +133,15 @@ export function TaskRow({
   onAct: (task: AreaTask) => void
   onMove: (task: AreaTask, groupId: string | null) => void
   now: number
+  summary?: { teamId: string; projectId: string }
 }) {
   return (
     <li className="projects-task" data-state={task.state}>
       <GripVertical aria-hidden className="size-3.5 shrink-0 text-tertiary" />
-      <span className="projects-task-title">{task.title || t('Untitled task')}</span>
+      <span className="projects-task-title-cell">
+        <span className="projects-task-title">{task.title || t('Untitled task')}</span>
+        <TaskDeliverySummary task={task} summary={summary} />
+      </span>
       <StateWord state={task.state} />
       <WhoCell task={task} />
       <span className="projects-task-when">{sinceLabel(task.lastActivityAt, now)}</span>

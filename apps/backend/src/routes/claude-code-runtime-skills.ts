@@ -36,8 +36,6 @@ claudeCodeRuntimeSkills.get('/:teamId', async (c) => {
   const bundle = await skillBundle(teamId, personal, claims.userId)
 
   c.header('Cache-Control', 'no-store')
-  // A runtime that re-syncs per session already holds the bundle almost every
-  // time. Let it say so and skip reading the bundle at all.
   if (c.req.header('If-None-Match') === `"${bundle.revision}"`) {
     c.header('ETag', `"${bundle.revision}"`)
 

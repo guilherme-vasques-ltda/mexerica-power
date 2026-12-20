@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { pinBeforeAt, pinGridColumns } from './bot-pin-order'
@@ -43,7 +44,11 @@ export function usePinPreview(pins: Item[], place: (item: Item, before: Item | n
     if (!element) return
     const bounds = element.getBoundingClientRect()
 
-    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return
+    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) {
+      if (target.current) reset()
+
+      return
+    }
     const boxes = [...element.querySelectorAll<HTMLElement>('[data-pin-slot]')].map((slot) => {
       const rect = slot.getBoundingClientRect()
 

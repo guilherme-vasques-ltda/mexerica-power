@@ -21,10 +21,10 @@ export const SPEECH_MAX_AUDIO_BYTES = 32 * 1024 * 1024
 
 /**
  * Each provider's text-to-speech call, with the model and voice the person chose from the offered
- * ones; a fourth provider (ElevenLabs) fits as another entry.
+ * ones, or, for ElevenLabs, from the voices already in their account.
  */
 export const SPEECH: Record<
-  VoiceProvider,
+  Exclude<VoiceProvider, 'meta'>,
   {
     request: (key: string, text: string, choice: SpeechChoice) => { url: string; init: RequestInit }
   }
@@ -72,6 +72,16 @@ export const SPEECH: Record<
           language: 'auto',
           output_format: { codec: 'mp3' },
         }),
+      },
+    }),
+  },
+  elevenlabs: {
+    request: (key, text, choice) => ({
+      url: `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(choice.voice)}?output_format=mp3_44100_128`,
+      init: {
+        method: 'POST',
+        headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, model_id: choice.model }),
       },
     }),
   },
@@ -124,15 +134,38 @@ const unreachable = () =>
 const tooLarge = () =>
   new AppError(502, 'voice_audio_too_large', 'The audio for this text was too large')
 
+/** What a provider's refusal means, in our own codes; the provider's own text is never read. */
+export function providerRefusal(status: number, provider: VoiceProvider): AppError {
+  if (status === 401 || status === 403)
+    return new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
+  if (status === 402)
+    return new AppError(402, 'voice_provider_no_credit', 'The provider account has no credit left')
+  if (status === 429)
+    return new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
+  if (status === 404 && provider === 'elevenlabs')
+    return new AppError(422, 'voice_voice_unavailable', 'This voice is not in the account')
+
+  return new AppError(
+    502,
+    'voice_provider_unreachable',
+    'Could not reach the voice provider',
+    undefined,
+    { cause: { providerStatus: status } },
+  )
+}
+
 /** A body that declares more than the limit is refused before any of it is read. */
-const declaredOver = (response: Response, max: number) => {
+export const declaredOver = (response: Response, max: number) => {
   const length = Number(response.headers.get('content-length') ?? '')
 
   return Number.isFinite(length) && length > max
 }
 
 /** Reads a whole body, stopping and cancelling the provider's answer once it passes `max`. */
-async function readCapped(body: ReadableStream<Uint8Array>, max: number): Promise<Uint8Array> {
+export async function readCapped(
+  body: ReadableStream<Uint8Array>,
+  max: number,
+): Promise<Uint8Array> {
   const reader = body.getReader()
   const parts: Uint8Array[] = []
   let size = 0
@@ -185,6 +218,7 @@ export async function synthesize(
   body: ReadableStream<Uint8Array<ArrayBuffer>> | Uint8Array<ArrayBuffer>
   type: string
 }> {
+  if (provider === 'meta') throw new AppError(404, 'not_found', 'Unknown voice provider')
   const { url, init } = SPEECH[provider].request(key, text, choice)
   let response: Response
 
@@ -202,13 +236,7 @@ export async function synthesize(
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
-    if (response.status === 401 || response.status === 403) {
-      throw new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
-    }
-    if (response.status === 429) {
-      throw new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
-    }
-    throw unreachable()
+    throw providerRefusal(response.status, provider)
   }
   // Google sends the audio as Base64 inside JSON: a third more, plus room for the rest of the JSON.
   const maxBody = provider === 'google' ? Math.ceil((maxBytes * 4) / 3) + 64 * 1024 : maxBytes

@@ -6,4 +6,12 @@
     <string name="vault_confirm_body">Ouvrez le Coffre sur %1$s et vérifiez qu’il affiche ce même code :\n\n%2$s\n\nConfirmez seulement s’ils correspondent : ensuite, ce que vous enregistrez ici pourra aussi s’ouvrir là-bas.</string>
     <string name="vault_confirm_match">Ils correspondent</string>
     <string name="vault_remove_elsewhere">Vos autres appareils cessent de lui faire confiance quand ils ouvrent le Coffre. S’il a été perdu ou volé, fermez aussi ses sessions.</string>
+    <string name="vault_removed_session_ended">%1$s a quitté le Coffre et sa session a été fermée. S’il était connecté d’une autre façon, fermez ces sessions dans Appareils connectés.</string>
+    <string name="vault_removed_session_kept">%1$s a quitté le Coffre, mais sa session n’a pas été fermée. S’il a été perdu ou volé, fermez sa session dans Appareils connectés.</string>
+    <string name="vault_removed_this_device">Cet appareil a quitté le Coffre. Vous restez connecté à ce compte.</string>
+    <string name="vault_error_approver_required">Faites-le depuis un autre appareil déjà dans votre Coffre</string>
+    <string name="vault_error_proof_failed">Impossible de confirmer cet appareil ; réessayez</string>
+    <string name="vault_error_proof_limit">Trop de tentatives ; réessayez dans quelques minutes</string>
+    <string name="vault_error_last_enrolled">C’est le dernier appareil de votre Coffre ; il reste</string>
+    <string name="vault_error_session_required">Connectez-vous sur cet appareil pour le faire</string>
 </resources>

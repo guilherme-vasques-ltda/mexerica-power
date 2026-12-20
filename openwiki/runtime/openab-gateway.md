@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-d583bfdc0dbc6309608a1202
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts
   - id: openwiki-source-83b24dee0a9d9d60cd6e8fc3
     resource: repo://apps/cli/README.md
   - id: openwiki-source-43ded3425891edfd2c4b6a7e
@@ -17,14 +19,26 @@ sources:
     resource: repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs
   - id: openwiki-source-c99bbf7bdf094e8bdc7e7d0b
     resource: repo://apps/runtime/openab/crates/openab-core/src/config.rs
+  - id: openwiki-source-fc56311b442739c3ee8c129e
+    resource: repo://apps/runtime/openab/crates/openab-core/src/http_client.rs
   - id: openwiki-source-a31d4d811808d17a6abaaca2
     resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs
   - id: openwiki-source-baa54f1158730fbc3b9dfc8d
     resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_console.rs
   - id: openwiki-source-e8bce9560cfc870e54d46fa8
     resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_job.rs
+  - id: openwiki-source-7429dd1c31bd8d9a1e52e0ba
+    resource: repo://apps/runtime/openab/crates/openab-gateway/src/http_client.rs
+  - id: openwiki-source-f14a8f4f1f68e97488e6bcfc
+    resource: repo://apps/runtime/openab/crates/openab-mcp/src/http_client.rs
   - id: openwiki-source-27571cab5f7e7c878da0bf1a
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs
+  - id: openwiki-source-3608d6a7770366f6d32bfac8
+    resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/facade.rs
+  - id: openwiki-source-9115e84d8b793b426e1914eb
+    resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/meta_tool.rs
+  - id: openwiki-source-8729024f633c74dec4d62852
+    resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/output_cap.rs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -122,6 +136,28 @@ circuit breaker and secret redaction), and an inbound **facade** exposing exactl
 `search_capabilities` and `execute_capability` over loopback Streamable HTTP. The
 root binary's ACP tunnel (`src/acp_tunnel.rs`) forwards tool calls to MCP servers
 attached through the ACP connection.
+
+The facade redacts `execute_capability` results before returning or saving
+them. The default inline budget is 24,000 characters. Larger results show
+the beginning and end, with a path to the full redacted output if saved.
+If the serialized output exceeds 16 MiB or the write fails, only the
+preview is available. The result keeps its original error flag.
+
+`OPENAB_MCP_TOOL_OUTPUT_MAX_CHARS` sets the character budget. Zero disables
+truncation, not redaction. `OPENAB_MCP_TOOL_OUTPUT_DIR` sets the base
+directory for the `openab-tool-outputs` subdirectory. Cleanup runs
+opportunistically, so files older than 24 hours may remain until a later
+scan. This budget does not apply to `search_capabilities`.
+
+The client meta-tool's `search_tools` action searches names and descriptions
+across servers or within a selected server. All query terms must match,
+regardless of case. Inspect the chosen tool with `describe_tool` before
+calling it. Searching is discovery, not an authorization or execution.
+
+OpenAB supplies bundled WebPKI roots to its HTTP clients, including the
+standalone Android process. MCP transport does not follow redirects; OAuth's
+request policy still decides which redirects are followed and caps discovery
+responses at one MiB.
 
 ## Tests
 

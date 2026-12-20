@@ -77,10 +77,7 @@ pub fn running_as_account() -> bool {
 /// the `MEXERICA_*` name first and its legacy `NUPHOS_*` twin second, so an
 /// empty `MEXERICA_*` falls back like the backend helpers do (MEP-395).
 pub(crate) fn env_first(keys: &[&str]) -> Option<String> {
-    keys.iter()
-        .filter_map(|key| std::env::var(key).ok())
-        .map(|v| v.trim().to_string())
-        .find(|v| !v.is_empty())
+    keys.iter().filter_map(|key| std::env::var(key).ok()).map(|v| v.trim().to_string()).find(|v| !v.is_empty())
 }
 
 /// Whether commands authenticate with `MEXERICA_CLI_TOKEN` instead of the saved sign-in.
@@ -125,7 +122,10 @@ impl Default for Prefs {
 
 /// `NUPHOS_CLI_CONFIG` or the product config directory, as on the desktop.
 pub fn session_path() -> PathBuf {
-    std::env::var_os("NUPHOS_CLI_CONFIG").filter(|path| !path.is_empty()).map(PathBuf::from).unwrap_or_else(|| local_paths::config_root().join("cli.yaml"))
+    std::env::var_os("NUPHOS_CLI_CONFIG")
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| local_paths::config_root().join("cli.yaml"))
 }
 
 /// The desktop app's sign-in beside this one: `cli.yaml` → `desktop.yaml`,

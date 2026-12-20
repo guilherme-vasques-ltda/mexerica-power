@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_computer_alerts">Notificaciones de computadoras</string>
+    <string name="computer_notifications_intro_title">Elegí lo que importa</string>
+    <string name="computer_notifications_intro">Recibí avisos de las computadoras que necesitás. Las demás no enviarán notificaciones.</string>
+    <string name="computer_notifications_empty">No hay computadoras en este equipo.</string>
+    <string name="computer_notifications_help">Desactivadas por defecto. Las computadoras seleccionadas te avisarán tras 2 minutos sin conexión y cuando se reconecten. Solo afecta a tu cuenta.</string>
+    <string name="computer_notifications_online">En línea</string>
+    <string name="computer_notifications_offline">Sin conexión</string>
+    <string name="account_notifications">Notificaciones</string>
+    <string name="computer_notifications_load_failed">No se pudieron cargar las computadoras.</string>
+    <string name="computer_access_title">Acceso a computadoras</string>
+    <string name="computer_access_intro_title">Lo que el bot puede hacer sin preguntar</string>
+    <string name="computer_access_intro">Activado por defecto en tu propia computadora, desactivado en una computadora del equipo. Lo que activés aquí, el bot lo hace solo mientras no estás; lo que esté desactivado te lo pregunta primero en el chat, y nada se ejecuta sin tu respuesta.</string>
+    <string name="computer_access_empty">No administrás ninguna computadora en este equipo.</string>
+    <string name="computer_access_help">Mientras tenés abierta la pantalla de una computadora desde el celular, el bot se pausa. Si detenés un turno, se corta al instante su acceso a esta computadora.</string>
+    <string name="computer_access_screen">Ver la pantalla</string>
+    <string name="computer_access_screen_body">El bot puede ver lo que hay en esta pantalla y leer las ventanas. Las capturas de pantalla pueden llevar lo que se ve al chat.</string>
+    <string name="computer_access_apps">Abrir y usar aplicaciones</string>
+    <string name="computer_access_apps_body">El bot puede hacer clic y escribir en aplicaciones de esta computadora. Puede actuar en tu nombre en lo que esté abierto.</string>
+    <string name="computer_access_terminal">Usar la terminal</string>
+    <string name="computer_access_terminal_body">El bot puede ejecutar comandos en una terminal de esta computadora. Un comando puede leer, cambiar o eliminar archivos.</string>
+    <string name="computer_access_load_failed">No se pudieron cargar las computadoras.</string>
+    <string name="account_computer_access">Acceso a computadoras</string>
+</resources>

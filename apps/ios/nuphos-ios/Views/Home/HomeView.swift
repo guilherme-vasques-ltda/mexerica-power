@@ -28,11 +28,6 @@ struct HomeView: View {
     var firstBotChat: PushTarget? = nil
 
     @State private var page: HomePage = Self.initialPage
-    /// The viewer picked a page, so the default tab no longer applies. A
-    /// DEBUG `-page` launch argument is a pick too.
-    @State private var pageChosen = CommandLine.arguments.contains("-page")
-    /// The next page change is the default tab, not the viewer's pick.
-    @State private var autoPage = false
     @State private var showTeamPicker = false
     @State private var sideTabBar = false
     @State private var showProfile = false
@@ -57,7 +52,6 @@ struct HomeView: View {
         self.firstBotChat = firstBotChat
         if firstBotChat != nil {
             _page = State(initialValue: .chats)
-            _pageChosen = State(initialValue: true)
         }
     }
     @State private var botTask: ChatSession?
@@ -352,7 +346,6 @@ struct HomeView: View {
         .onChange(of: page) { oldPage, newPage in
             showBotTask = false
             botTask = nil
-            if autoPage { autoPage = false } else { pageChosen = true }
             inbox?.selected = nil
             UIEventLog.pageTransition(from: oldPage.rawValue, to: newPage.rawValue)
             Analytics.shared.screen(newPage.rawValue, teamID: store?.selectedTeam?.id)
@@ -391,13 +384,6 @@ struct HomeView: View {
         .onChange(of: PushNotifications.shared.pendingTarget, initial: true) { _, target in
             guard let target, !page.isHomeList else { return }
             page = store?.listedConversations.contains { $0.sessionId == target.sessionId } == true ? .agent : .chats
-        }
-        // The default tab, once the chats are known: Chats when there is one.
-        // Never after the viewer picked a page, nor under a chat already open.
-        .onChange(of: store?.channelsLoaded) { _, loaded in
-            guard loaded == true, let store, !pageChosen, openChat == nil, page.isHomeList else { return }
-            let tab: HomePage = store.botsList.isEmpty ? .agent : .chats
-            if tab != page { autoPage = true; page = tab }
         }
         .onChange(of: PushNotifications.shared.pendingConversations, initial: true) { _, show in
             guard show else { return }
@@ -498,7 +484,7 @@ struct HomeView: View {
         min(180, UIScreen.main.bounds.width - 234)
     }
 
-    /// DEBUG: `-page runtimes` opens that page directly, for UI checks.
+    /// DEBUG: allow UI checks to open a specific tab.
     private static var initialPage: HomePage {
         #if DEBUG
         let args = CommandLine.arguments
@@ -507,7 +493,7 @@ struct HomeView: View {
             return page
         }
         #endif
-        return HomePage.hasChats ? .chats : .agent
+        return .chats
     }
 
     @ViewBuilder
@@ -516,7 +502,7 @@ struct HomeView: View {
             // chat, and on Inbox, which lists neither, any of them.
             if page == .agent {
                 Button { showNewTask = true } label: {
-                    LucideIcon("plus", size: 16).frame(width: 36, height: 44)
+                    LucideIcon("plus", size: 16).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("New Task")
                 .disabled(store?.canStartTask != true)
@@ -543,7 +529,7 @@ struct HomeView: View {
                         }
                     }
                 } label: {
-                    LucideIcon("plus", size: 16).frame(width: 36, height: 44)
+                    LucideIcon("plus", size: 16).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Create")
                 .disabled(store?.canStartTask != true)
@@ -551,12 +537,12 @@ struct HomeView: View {
             // On an iPhone both live in the account, in the floating bar.
             if !usesMexericaBar {
             Button { workspacePage = .runtimes } label: {
-                LucideIcon("monitor", size: 16).frame(width: 36, height: 44)
+                LucideIcon("monitor", size: 16).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Computers & runtimes")
             .disabled(store == nil)
             Button { showProfile = true } label: {
-                AvatarView(user: user, size: 24).frame(width: 36, height: 44)
+                AvatarView(user: user, size: 24).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Account")
             }

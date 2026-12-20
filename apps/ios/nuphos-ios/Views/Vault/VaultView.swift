@@ -15,6 +15,10 @@ struct VaultView: View {
 
     // Mexerica: typed Vault entries (MEP-561).
     @State private var entries: VaultEntriesModel?
+    // Mexerica: starting the Vault again (MEP-731).
+    @State private var restart = VaultRestartModel()
+    // Mexerica: the Vault password (MEP-1017).
+    @State private var password = VaultPasswordModel()
     private let token: String
     private let userId: String
 
@@ -37,6 +41,8 @@ struct VaultView: View {
                 .listRowBackground(Theme.surface)
             case .loaded:
                 thisDeviceSection
+                VaultRestartSection(model: restart, store: store, token: token, userId: userId)
+                VaultPasswordSection(model: password, store: store)
                 devicesSection
                 if store.canOpenItems, let entries {
                     VaultEntriesSection(model: entries, deviceIds: store.devices.map(\.id))
@@ -81,7 +87,7 @@ struct VaultView: View {
             Text("Open the Vault on \(device.name) and check that it shows this same code:\n\n\(store.fingerprint(of: device))\n\nConfirm only if they match: from then on, what you save here can be opened there too.")
         }
         .confirmationDialog("Remove this device?", isPresented: shown($removing), titleVisibility: .visible, presenting: removing) { device in
-            Button("Remove", role: .destructive) { run { try await store.remove(device) } }
+            Button("Remove", role: .destructive) { run { actionError = try await store.remove(device) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("It can no longer read items that are shared with it from now on.") + Text(verbatim: "\n\n")
@@ -91,6 +97,8 @@ struct VaultView: View {
             Button("Delete", role: .destructive) { run { try await store.delete(item.name) } }
             Button("Cancel", role: .cancel) {}
         }
+        .vaultRestart(restart, store: store, token: token, userId: userId)
+        .vaultPassword(password, store: store, token: token, userId: userId)
         .vaultPrivacyCover()
     }
 
@@ -126,7 +134,9 @@ struct VaultView: View {
                 Button("Add this iPhone to your Vault") { run { try await store.enroll() } }
                     .disabled(busy)
             } else if store.thisDevice?.state == .pending {
-                Text("Waiting for approval from a device already in your Vault.").foregroundStyle(Theme.body)
+                VaultPasswordJoin(model: password, store: store) {
+                    Text("Waiting for approval from a device already in your Vault.").foregroundStyle(Theme.body)
+                }
             }
         } footer: {
             Text("Secrets are encrypted on your devices. Mexerica stores only ciphertext and can never read them.")

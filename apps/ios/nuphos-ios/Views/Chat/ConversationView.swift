@@ -483,13 +483,14 @@ struct ConversationView: View {
                         get: { (session.credentialAccess ?? CredentialSelection()).reaching(store.credentialCatalog) },
                         set: { session.setCredentials($0) }
                     ),
-                    mode: Binding(get: { session.permissionMode }, set: { session.setPermissionMode($0) }),
+                    mode: Binding(get: { session.shownPermissionMode }, set: { session.setPermissionMode($0) }),
                     session: session,
                     switchRuntime: { showRuntimes = true }
                 ) }
             }
             .mexericaLiveCall(session)
         }
+        .mexericaVoiceSuspension(session)
     }
 
     /// Takes a queued message back; its text, unless its turn already started.
@@ -598,6 +599,7 @@ struct ConversationView: View {
                 let reacts = !id.hasPrefix("steering.")
                 UserBubble(text: text, images: images, sender: sender, transfers: transfers, session: session)
                     .environment(\.addReaction, reacts ? addReaction(to: messageId) : nil)
+                MexericaVoiceMarkLabel(mark: MexericaVoiceMark.of(row: id, in: session.messages))
                 if reacts { reactions(on: messageId, trailing: true) }
             }
         case .assistantText(let id, let messageId, _, let streaming)
@@ -607,7 +609,7 @@ struct ConversationView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if !closing.text.isEmpty {
                     AssistantMarkdown(text: closing.text, streaming: false, onLink: open(link:),
-                                      resolveTransfer: { try await session.transferGroup($0) })
+                                      resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
                         .environment(\.visualizePrompt, { draft = $0 })
                         .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -620,7 +622,7 @@ struct ConversationView: View {
             let done = !inProgress(messageId)
             VStack(alignment: .leading, spacing: 6) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
-                                  resolveTransfer: { try await session.transferGroup($0) })
+                                  resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
                     .environment(\.visualizePrompt, { draft = $0 })
                     .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -639,6 +641,8 @@ struct ConversationView: View {
                 AgentThreadBadge(reference: reference, teamId: session.teamId, agents: referencedAgents, onLink: open(link:))
             } else if let card = MexericaDeviceAppCard.card(part) {
                 MexericaDeviceAppCard(part: part, card: card, bot: session.title, token: store.token)
+            } else if let block = UIBlock(tool: part) {
+                UIBlockView(block: block, onLink: open(link:))
             } else if let card = ToolCard(part) {
                 ToolCardView(card: card) { openCard = card }
             } else {
@@ -682,8 +686,11 @@ struct ConversationView: View {
                 onRetry: session.failedTurn?.rowId == id ? { session.retryFailedTurn() } : nil,
                 copyText: isError ? ChatRow.failureReport(rowId: id, in: session.messages) : nil
             )
-        case .event(_, let event):
-            EventLine(event: event, onLink: open(link:), teamId: session.teamId)
+        case .event(let id, let event):
+            VStack(alignment: .leading, spacing: 4) {
+                EventLine(event: event, onLink: open(link:), teamId: session.teamId)
+                MexericaVoiceMarkLabel(mark: MexericaVoiceMark.of(row: id, in: session.messages))
+            }
         case .answered(_, let question):
             AnsweredLine(question: question, onLink: open(link:), resolveTransfer: { try await session.transferGroup($0) })
         case .channel:
@@ -708,7 +715,9 @@ struct UserBubble: View {
         VStack(alignment: .trailing, spacing: 6) {
             if let sender {
                 HStack(spacing: 6) {
-                    if let url = sender.avatar {
+                    if sender.removed {
+                        MexericaRemovedAvatar(size: 20)
+                    } else if let url = sender.avatar {
                         RemoteImage(url: url) { image in image.resizable().scaledToFill() } placeholder: { LucideIcon("circle-user-round") }
                             .frame(width: 20, height: 20).clipShape(Circle())
                     }
@@ -836,14 +845,16 @@ struct UploadProgressBar: View {
 /// A segment crossing the bar again and again while the upload's size is unknown.
 private struct UploadSweep: View {
     @State private var crossed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { box in
             Capsule().fill(Theme.brand)
-                .frame(width: box.size.width * 0.4)
-                .offset(x: crossed ? box.size.width : -box.size.width * 0.4)
+                .frame(width: reduceMotion ? box.size.width * 0.5 : box.size.width * 0.4)
+                .offset(x: reduceMotion ? box.size.width * 0.25 : (crossed ? box.size.width : -box.size.width * 0.4))
         }
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: false)) { crossed = true }
         }
     }
@@ -1098,7 +1109,7 @@ struct EventLine: View {
                         AgentAvatar(agentId: agentId, runtime: post.runtime, size: 16, showBadge: false)
                     } else {
                         AvatarView(user: NuphosUser(id: "", email: "", name: post.sender.name, username: "",
-                                                    avatarURL: post.sender.avatar?.absoluteString ?? ""), size: 16)
+                                                    avatarURL: post.sender.avatar?.absoluteString ?? "", removed: post.sender.removed), size: 16)
                     }
                 }
                 Text(post.sender.name).fontWeight(.medium).foregroundStyle(Theme.heading).fixedSize()

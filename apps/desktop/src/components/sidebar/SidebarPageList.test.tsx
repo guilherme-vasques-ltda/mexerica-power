@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -5,10 +6,12 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import { addedProjects } from '../../lib/taskProjects'
+import { MAX_SECTIONS } from '../../mexerica/home/sections'
 
 import type { Item, ItemMenuRequest } from './types'
 
 let picked = 0
+let sessionCount = 0
 let botPins:
   | {
       bots: Item[]
@@ -17,6 +20,9 @@ let botPins:
     }
   | undefined
 
+mock.module('../../mexerica/home/useBotSections', () => ({
+  useBotSections: () => ({ ready: true, sections: Array(sessionCount) }),
+}))
 mock.module('../../api', () => ({
   api: {
     selectLocalFolder: async () => {
@@ -135,12 +141,13 @@ test('a stored Task pin under a Bot stays out of the Bot pin shelf', async () =>
 
   const requests: ItemMenuRequest[] = []
 
-  renderToStaticMarkup(
+  const view = () =>
     createElement(SidebarPageList, {
       page: 0,
       sections: [
         {
           title: 'Channels',
+          action: createElement('button', { 'aria-label': 'New' }),
           items: [
             row('agent-session:bot', { bot: true }),
             row('agent-session:chat', { channel: true }),
@@ -168,8 +175,15 @@ test('a stored Task pin under a Bot stays out of the Bot pin shelf', async () =>
         onItemMenu: (menu) => requests.push(menu),
         onSelect: () => {},
       },
-    }),
+    })
+
+  assert.match(
+    renderToStaticMarkup(view()),
+    /Bots<\/h3>.*aria-label="New group".*aria-label="New".*<nav/,
   )
+  sessionCount = MAX_SECTIONS
+  assert.doesNotMatch(renderToStaticMarkup(view()), /aria-label="New group"/)
+  sessionCount = 0
   assert.ok(botPins)
   assert.deepEqual(
     botPins.bots.filter(botPins.pinned).map((item) => item.key),

@@ -1,16 +1,34 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Collapsible } from '@base-ui/react/collapsible'
 import clsx from 'clsx'
-import { ChevronRight, ShieldCheck, Terminal } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronRight, ShieldCheck, Terminal, Wrench } from 'lucide-react'
+import { useContext, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { detailsInput } from '../../../mexerica/chat/approval-copy'
+import { readCreatedItem } from '../../../mexerica/chat/created-item'
+import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
+import { ottoApprovalShowsPost } from '../../../mexerica/otto/tool-labels'
+import { OttoApprovalPost } from '../../../mexerica/otto/OttoApprovalPost'
+import { ConnectorDiagnostic } from '../../../mexerica/chat-connect/ConnectorDiagnostic'
+import {
+  isCatalogExecution,
+  readConnectorDiagnostic,
+} from '../../../mexerica/chat-connect/connector-diagnostic'
 
+import { ApprovalCardsContext } from './decisionAnswers'
+import { StoredApproval } from './StoredApproval'
 import { AuthorizationApprovalActions } from './AuthorizationActions'
 import { CodeSection, CommandTerminalView } from './CommandTerminalView'
 import { disclosureControlClass, LoadingText, ToolElapsedBadge } from './partChrome'
 import { describeAutoAuthorization } from './parts'
-import { getToolErrorText, getToolLabel, isCommandTool } from './toolPartUtils'
+import {
+  extractCommandOutput,
+  getCommandFromInput,
+  getToolErrorText,
+  getToolLabel,
+  isCommandTool,
+} from './toolPartUtils'
 
 import type { ToolPart } from './parts'
 
@@ -24,12 +42,28 @@ export function ToolPartView({
   /** Start with the details shown — a run of one call opens straight to them. */
   initiallyOpen?: boolean
 }) {
-  // An approval request opens itself; a finished command collapses again.
-  const [open, setOpen] = useState(initiallyOpen || part.state === 'approval-requested')
-  const done = part.state === 'output-available' || part.state === 'output-error'
+  // An approval request for a command opens itself; a finished command collapses again.
+  // Mexerica: any other call keeps its details folded; its approval card says what it does (MEP-983).
+  // Mexerica: a post to publish or schedule opens too, so the whole text is seen before approving.
+  const [open, setOpen] = useState(
+    (initiallyOpen || part.state === 'approval-requested') &&
+      (isCommandTool(part) || ottoApprovalShowsPost(part.toolName)),
+  )
+  const card = useContext(ApprovalCardsContext).get(part.toolCallId)
+  const storedEnd = card && card.status !== 'waiting' && card.status !== 'finished'
+  const approvalOpen = !card || (card.status === 'waiting' && card.canAnswer)
+  const done = storedEnd || part.state === 'output-available' || part.state === 'output-error'
   const label = getToolLabel(part)
   const commandTool = isCommandTool(part)
   const hasLiveOutput = Boolean(part.liveOutput?.stdout || part.liveOutput?.stderr)
+  const catalog = done && commandTool && isCatalogExecution(getCommandFromInput(part.input))
+  const payload = catalog
+    ? extractCommandOutput(part.output).stdout || part.errorText
+    : part.errorText
+  const diagnosis =
+    done && !storedEnd && (!commandTool || catalog)
+      ? (readConnectorDiagnostic(part.output) ?? readConnectorDiagnostic(payload))
+      : null
 
   const [openedFor, setOpenedFor] = useState({
     commandTool,
@@ -53,10 +87,17 @@ export function ToolPartView({
       id: part.toolCallId,
       hasLiveOutput,
     })
-    if (part.state === 'approval-requested') setOpen(true)
+    if (part.state === 'approval-requested' && commandTool) setOpen(true)
     else if (commandTool && done) setOpen(false)
     else if (commandTool && hasLiveOutput && !openedFor.hasLiveOutput) setOpen(true)
   }
+
+  if (diagnosis && diagnosis.provider === (catalog ? 'mexerica_plugins' : 'mcp'))
+    return <ConnectorDiagnostic key={part.toolCallId} initial={diagnosis} />
+  // Mexerica: a task, contact or note the agent created reads as one line (MEP-983).
+  const created = part.state === 'output-available' && readCreatedItem(part.toolName, part.output)
+
+  if (created) return <CreatedItemLine item={created} />
 
   return (
     <div className="text-[12.5px]" data-tool-call-id={part.toolCallId}>
@@ -76,13 +117,21 @@ export function ToolPartView({
       >
         {!done ? (
           <>
-            {commandTool && <Terminal className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />}
+            {commandTool ? (
+              <Terminal className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
+            ) : (
+              <Wrench className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
+            )}
             <LoadingText className="min-w-0 truncate text-left">{label}</LoadingText>
             <ToolElapsedBadge part={part} now={now} />
           </>
         ) : (
           <>
-            {commandTool && <Terminal className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />}
+            {commandTool ? (
+              <Terminal className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
+            ) : (
+              <Wrench className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
+            )}
             <span className="min-w-0 truncate text-left">{label}</span>
             <ToolElapsedBadge part={part} now={now} />
           </>
@@ -122,14 +171,20 @@ export function ToolPartView({
               </div>
             )}
             {commandTool ? (
-              <CommandTerminalView part={part} />
+              <CommandTerminalView part={storedEnd ? { ...part, errorText: undefined } : part} />
             ) : (
               <>
-                {part.input !== undefined && <CodeSection label={t('Input')} value={part.input} />}
+                {ottoApprovalShowsPost(part.toolName) ? (
+                  <OttoApprovalPost input={part.input} />
+                ) : (
+                  detailsInput(part.input) !== undefined && (
+                    <CodeSection label={t('Input')} value={detailsInput(part.input)} />
+                  )
+                )}
                 {part.output !== undefined && (
                   <CodeSection label={t('Output')} value={part.output} />
                 )}
-                {part.errorText && (
+                {part.errorText && !storedEnd && (
                   <CodeSection label={t('Error')} value={getToolErrorText(part)} />
                 )}
               </>
@@ -137,10 +192,13 @@ export function ToolPartView({
           </div>
         </Collapsible.Panel>
       </Collapsible.Root>
-      {part.state === 'approval-requested' && (
+      {card && storedEnd && <StoredApproval key={card.waitId} card={card} />}
+      {part.state === 'approval-requested' && approvalOpen && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
+          nativeApprovalId={part.approval?.hasNativeCuaSummary ? part.approval.id : undefined}
           reason={part.authorization?.reason}
+          action={label}
         />
       )}
     </div>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8762370fda038feb186897c4f86bd286b025f8fbe9f62b7f4a693a8d00e86e3a",
+  "pageVersion": "sha256:642b0828718953f7161da9c89db9d00f9c7cdec3a0368e1726e7b9ebdf4d4977",
   "claims": [
     {
       "id": "claim_f9430fb07eb842599ec4e2bf24117c54",
@@ -27,7 +27,7 @@
       "statement": "The Slack stream sink turns an agent run's frames into plain thread replies paced at tool calls, with a transient status line for tool labels and reasoning, no streaming or later edits, best-effort delivery and a serial I/O queue.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/slack/stream-sink.ts#L18-L36",
+          "resource": "repo://apps/backend/src/lib/slack/stream-sink.ts#L20-L38",
           "version": "repo-lines-v1:sha256:ae755c101476fa45fd2afc874da29477aebfce0718b4cfca157c92de6fa3709f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhMDY1MDI4ZDVkMmIwMTgyMGIxYzAzNGZiZmNlZDM3MDQ5MmJhMzdjYWNlNTMwMjViYjdlZTA2MDU3OGEyZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlNWNhZTgzZjBkZTRmYmQ0MGEyYWM3MjE4MzRkZmZhMjFlMDFkMGNjYjM3MGZiYWFjZTZjNDkyNDkyMjFkZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNzY4OWI5MDBjZDEwZTM2MGQ0OTNjODA3YTRlY2FhYmY4ZWIzZTYzMzI2NmZhYmU3ZGU1MDM3ZDA5YThmMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNjFiY2RhNzBlYzBkYzk5YzU2NDVjMWVmNGE0NzhmMWFkNjg4Yjg3OWMxOTJmYzA4NjNiODZlNzY1ZDgzZGIifQ"
         }
       ]
@@ -77,7 +77,7 @@
       "statement": "The Lark stream sink renders a run's frames into one throttled interactive card with text as body and reasoning and tool calls as steps, so Lark failures never break the frame loop.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/lark/stream-sink.ts#L17-L28",
+          "resource": "repo://apps/backend/src/lib/lark/stream-sink.ts#L19-L30",
           "version": "repo-lines-v1:sha256:cc3a22268a69a5c5df5a5420f92260bf2989181b67c8cbe1576ab1558c2354ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxNTQxMmU5ODRlOWZiMDJhMjBmODU0MGZjZDI2YjQwNDUxMDYzM2YxNmJlZWMyMjAyNzQwMjYzYjgzOTdlY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZTVmMWNlZGYyYjA0N2IxMmRjNjJiOTk5NWM1NjFlOGJlMTlkMmQ0OWNiNmU4MWNmYzU2ZjhlZjdmNDgxMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzMThiZWE1Njc1NjIwODhkMWMwNWRhNjMwM2VjMTFkYTYwNGM2N2UxZjYwMjI5ZTlhYmMwMDg3MjI1MTgyZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMTQ2MTBlODc3ZWY1NmM0MDYzZDIyN2E1MjMyZjBiMjZjMTljMTBmMWVhMDViY2I0ZDAzOWQyNzQ5MGRiYjIifQ"
         }
       ]
@@ -98,7 +98,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx",
-          "version": "repo-file-v1:sha256:be02d01837c5975cca4a16a2cf16cb7297b8fab3120796297eef4e4f054ba0a6"
+          "version": "repo-file-v1:sha256:028906cbfe2513a6af924b1897c9c1e998b70587515ca225b98a34c2770edc51"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts",
@@ -125,6 +125,44 @@
         {
           "resource": "repo://apps/backend/src/lib/slack/agent-outbound/read.ts",
           "version": "repo-file-v1:sha256:b6538bff2b546f2c6f8e79e8b0321bd919102f09d23c7d43189ea20a14674e52"
+        }
+      ]
+    },
+    {
+      "id": "claim_14394062b7249ccf31d5c8b5b361859e",
+      "statement": "Slack thread replies are opt-in for a known top-level post; default replies and other channels are unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
+          "version": "repo-file-v1:sha256:f2fee9fcc132870dc9e7e8577b0d476696791ba21e2bd2fa27733876fa742a24"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/slack/external-chat-post.ts",
+          "version": "repo-file-v1:sha256:05722d98727d5ef36224177f4c0d33bebefd5e0039c23a58e93bb483d737e70f"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/slack/external-chat-post.test.ts",
+          "version": "repo-file-v1:sha256:6251243ae7481af61ea930256be9cb6dbd29f3aa2aa35543d79483d703c18046"
+        }
+      ]
+    },
+    {
+      "id": "claim_7373eb5f37e8dd9747a935d77756926c",
+      "statement": "The Slack stream sink turns an agent run's frames into plain thread replies paced at tool calls, with a transient status line for tool labels and reasoning, no streaming or later edits, best-effort delivery and a serial I/O queue.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/slack/stream-sink.ts#L20-L38",
+          "version": "repo-lines-v1:sha256:ae755c101476fa45fd2afc874da29477aebfce0718b4cfca157c92de6fa3709f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhMDY1MDI4ZDVkMmIwMTgyMGIxYzAzNGZiZmNlZDM3MDQ5MmJhMzdjYWNlNTMwMjViYjdlZTA2MDU3OGEyZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlNWNhZTgzZjBkZTRmYmQ0MGEyYWM3MjE4MzRkZmZhMjFlMDFkMGNjYjM3MGZiYWFjZTZjNDkyNDkyMjFkZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNzY4OWI5MDBjZDEwZTM2MGQ0OTNjODA3YTRlY2FhYmY4ZWIzZTYzMzI2NmZhYmU3ZGU1MDM3ZDA5YThmMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNjFiY2RhNzBlYzBkYzk5YzU2NDVjMWVmNGE0NzhmMWFkNjg4Yjg3OWMxOTJmYzA4NjNiODZlNzY1ZDgzZGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d596cfe1ee4bb1c9b506cde32ecb10c7",
+      "statement": "The Lark stream sink renders a run's frames into one throttled interactive card with text as body and reasoning and tool calls as steps, so Lark failures never break the frame loop.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/lark/stream-sink.ts#L19-L30",
+          "version": "repo-lines-v1:sha256:cc3a22268a69a5c5df5a5420f92260bf2989181b67c8cbe1576ab1558c2354ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxNTQxMmU5ODRlOWZiMDJhMjBmODU0MGZjZDI2YjQwNDUxMDYzM2YxNmJlZWMyMjAyNzQwMjYzYjgzOTdlY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZTVmMWNlZGYyYjA0N2IxMmRjNjJiOTk5NWM1NjFlOGJlMTlkMmQ0OWNiNmU4MWNmYzU2ZjhlZjdmNDgxMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzMThiZWE1Njc1NjIwODhkMWMwNWRhNjMwM2VjMTFkYTYwNGM2N2UxZjYwMjI5ZTlhYmMwMDg3MjI1MTgyZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMTQ2MTBlODc3ZWY1NmM0MDYzZDIyN2E1MjMyZjBiMjZjMTljMTBmMWVhMDViY2I0ZDAzOWQyNzQ5MGRiYjIifQ"
         }
       ]
     }

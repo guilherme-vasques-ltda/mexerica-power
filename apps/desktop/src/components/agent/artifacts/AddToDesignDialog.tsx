@@ -4,14 +4,15 @@ import { api } from '../../../api'
 import { requestFocus } from '../../../design/canvas/focusRequest'
 import { boundsOf, genId } from '../../../design/canvas/helpers'
 import { FRAME_PRESETS, usualFrameSize } from '../../../design/schema'
+import { t } from '../../../i18n'
+import { ModalBody, ModalFooter } from '../../../mexerica/dialog/ModalLayout'
 import { Modal } from '../../Modal'
 import { Button } from '../../ui/button'
 import { AppSelect } from '../../ui/select'
 import { toast } from '../../ui/toast'
-import { t } from '../../../i18n'
 
-import type { ArtifactVersion } from './artifactPayload'
 import type { Design, DesignFrame, DesignSummary, FramePreset } from '../../../design/schema'
+import type { ArtifactVersion } from './artifactPayload'
 
 const NEW_DESIGN = '__new__'
 
@@ -85,7 +86,7 @@ export function AddToDesignDialog({
       })
       .catch((e: unknown) => {
         setDesigns([])
-        toast.apiError('Failed to load designs', e)
+        toast.apiError(t('Failed to load designs'), e)
       })
   }, [teamId])
 
@@ -99,7 +100,7 @@ export function AddToDesignDialog({
         if (!cancelled) setLoaded(d)
       })
       .catch((e: unknown) => {
-        if (!cancelled) toast.apiError('Failed to open design', e)
+        if (!cancelled) toast.apiError(t('Failed to open design'), e)
       })
 
     return () => {
@@ -115,7 +116,7 @@ export function AddToDesignDialog({
       if (designId === NEW_DESIGN || !design) {
         const created = await api.designsCreate(teamId, {
           name: version.title,
-          pages: [{ id: 'p1', name: 'Page 1', objects: [frame], links: [] }],
+          pages: [{ id: 'p1', name: t('Page {page}', { page: 1 }), objects: [frame], links: [] }],
         })
 
         onAdded({ id: created.id, name: created.name })
@@ -137,10 +138,10 @@ export function AddToDesignDialog({
         requestFocus(design.id, frame.id)
         onAdded({ id: design.id, name: design.name })
       }
-      toast.success('Added to design', version.title)
+      toast.success(t('Added to design'), version.title)
       onClose()
     } catch (e) {
-      toast.apiError('Failed to add to design', e)
+      toast.apiError(t('Failed to add to design'), e)
     } finally {
       setBusy(false)
     }
@@ -148,7 +149,7 @@ export function AddToDesignDialog({
 
   const designOptions = [
     ...(designs ?? []).map((d) => ({ value: d.id, label: d.name })),
-    { value: NEW_DESIGN, label: 'New design…' },
+    { value: NEW_DESIGN, label: t('New design') },
   ]
 
   return (
@@ -158,42 +159,42 @@ export function AddToDesignDialog({
       title={t('Add to design')}
       appearance="prompt"
       width={420}
-      description={`“${version.title}” becomes a screen on the design, where you can arrange it beside the others.`}
+      description={`${version.title} · ${t('Saved items are visible to the team.')}`}
       footer={
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+        <ModalFooter>
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            {t('Cancel')}
           </Button>
           <Button size="sm" disabled={busy || designs === null} onClick={() => void add()}>
-            {busy ? 'Adding…' : 'Add'}
+            {busy ? t('Adding…') : t('Add')}
           </Button>
-        </div>
+        </ModalFooter>
       }
     >
-      <div className="flex flex-col gap-3">
+      <ModalBody className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-[12px] text-secondary">
-          Design
+          {t('Design')}
           <AppSelect
             value={designId}
             onValueChange={setDesignId}
             options={designOptions}
             disabled={designs === null}
-            ariaLabel="Design"
+            ariaLabel={t('Design')}
           />
         </label>
         {design && design.pages.length > 1 && (
           <label className="flex flex-col gap-1 text-[12px] text-secondary">
-            Page
+            {t('Page')}
             <AppSelect
               value={pageId}
               onValueChange={setPickedPageId}
               options={design.pages.map((p) => ({ value: p.id, label: p.name }))}
-              ariaLabel="Page"
+              ariaLabel={t('Page')}
             />
           </label>
         )}
         <SizeSelect value={size} onChange={setPickedSize} />
-      </div>
+      </ModalBody>
     </Modal>
   )
 }

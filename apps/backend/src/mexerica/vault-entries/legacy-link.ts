@@ -19,16 +19,21 @@ export const countVaultHoldings = async (
 /** Refuses a device leaving when some entry has no other device to open it (`others` stay). */
 export async function refuseLastReader(
   userId: string,
+  deviceId: string,
   others: string[],
   session?: ClientSession,
 ): Promise<void> {
   if (
     await entries().countDocuments(
-      { userId, 'keys.deviceId': { $nin: others } },
+      { userId, 'keys.deviceId': { $in: [deviceId], $nin: others } },
       { limit: 1, session },
     )
   )
-    throw new AppError(409, 'vault_last_device', 'Share or delete what only it can open')
+    throw new AppError(
+      409,
+      'vault_last_device',
+      'Keep a readable copy on another personal device before removing this device.',
+    )
 }
 
 /**

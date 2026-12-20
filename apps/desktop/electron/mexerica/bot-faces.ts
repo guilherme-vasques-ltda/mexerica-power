@@ -3,9 +3,9 @@ import { callJson } from '../agent/http.ts'
 
 import type { SignedIn } from '../account-request.ts'
 
-export async function supportsBotRoles(account: SignedIn): Promise<boolean> {
+export async function botFaceCapabilities(account: SignedIn) {
   try {
-    const features = await callJson<{ roleAvatars?: unknown } | null>(
+    const features = await callJson<{ roleAvatars?: unknown; visualOnlyAvatar?: unknown } | null>(
       'GET',
       '/agent/bots/capabilities',
       undefined,
@@ -13,10 +13,17 @@ export async function supportsBotRoles(account: SignedIn): Promise<boolean> {
       account,
     )
 
-    return features?.roleAvatars === true
+    return {
+      roleAvatars: features?.roleAvatars === true,
+      visualOnlyAvatar: features?.visualOnlyAvatar === true,
+    }
   } catch {
     stillCurrent(account)
 
-    return false
+    return { roleAvatars: false, visualOnlyAvatar: false }
   }
+}
+
+export async function supportsBotRoles(account: SignedIn) {
+  return (await botFaceCapabilities(account)).roleAvatars
 }

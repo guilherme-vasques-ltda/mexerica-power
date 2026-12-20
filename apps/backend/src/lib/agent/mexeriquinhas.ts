@@ -17,6 +17,8 @@ export type MexeriquinhaRole = {
 /** The neutral Mexeriquinha, for a Bot with no role. */
 export const MEXERIQUINHA_BASE = 'base'
 
+export const AVATAR_FEATURES = { roleAvatars: true, visualOnlyAvatar: true } as const
+
 const ROLES: readonly MexeriquinhaRole[] = catalog.roles
 const BY_ID = new Map(ROLES.map((role) => [role.id, role]))
 

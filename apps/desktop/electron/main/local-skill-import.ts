@@ -32,12 +32,13 @@ export type LocalSkillImportOutcome = {
     | 'changed'
     | 'missing'
     | 'error'
+    | 'scan_blocked'
+    | 'scan_review'
+    | 'scan_incomplete'
     /** A walk cap stopped before the whole skill was seen. */
     | 'incomplete'
     /** Larger than agents can load: the runtime would refuse every skill in the store. */
     | 'too_large'
-  /** The store's or the reader's own words, for `error`. */
-  message?: string
   /** Object keys written, in upload order. */
   keys: string[]
   /** Files left behind because the store would reject them for size. */
@@ -125,12 +126,15 @@ async function importOne(
         scope,
       )
     } catch (e) {
-      const { code, message } = atlasErrorInfo(e)
+      const { code } = atlasErrorInfo(e)
 
       // The store refuses a built-in skill's name on the first file, before any write.
       if (code === 'reserved_skill_name')
         return { ...outcome, status: 'skipped', reason: 'builtin' }
-      throw new Error(message, { cause: e })
+      if (code === 'scan_blocked' || code === 'scan_review' || code === 'scan_incomplete')
+        return { ...outcome, status: 'failed', reason: code }
+
+      return { ...outcome, status: 'failed', reason: 'error' }
     }
     outcome.keys.push(key)
   }
@@ -162,11 +166,10 @@ export async function importLocalSkills(
       outcomes.push({ ...base, status: 'skipped', reason: 'name_taken' })
     else {
       const outcome = await importOne(teamId, scope, skill, pick.reviewed).catch(
-        (e: unknown): LocalSkillImportOutcome => ({
+        (): LocalSkillImportOutcome => ({
           ...base,
           status: 'failed',
           reason: 'error',
-          message: e instanceof Error ? e.message : String(e),
         }),
       )
 

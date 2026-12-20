@@ -3,6 +3,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
+import { isBergaSession } from '@/mexerica/berga/marker'
 import { meterVoiceCall } from '@/mexerica/metering/sources'
 import { guardSessionTunnel, sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
@@ -14,7 +15,7 @@ import { sameTeam } from './requests'
 
 import type { VoiceProvider } from '../capabilities'
 import type { CallSummary } from './call'
-import type { ChatBridge } from './chat'
+import type { ChatBridge, VoiceCall } from './chat'
 import type { GeminiBotStore } from './gemini-bot'
 import type { GeminiTermsStore } from './gemini-terms'
 import type { CallTicket, RelaySlots } from './limits'
@@ -26,6 +27,9 @@ import type { Context } from 'hono'
 /** What the relay routes reach outside the call: injected, so tests pass doubles. */
 
 export type AuthContext = Context<{ Variables: AuthVariables }>
+
+/** The team a request is made in, checked: the person is a member of it. */
+export const requestTeam = (c: AuthContext) => resolveVerifiedTeamId(c, readTeamIdCandidate(c))
 
 export type RelayDeps = {
   /**
@@ -46,7 +50,7 @@ export type RelayDeps = {
   /** The places for calls; a test passes its own to watch them. */
   slots?: RelaySlots
   /** How a GPT-Live call reaches the conversation; a test passes a double. */
-  chat: (call: { userId: string; sessionId: string; teamId?: string }) => ChatBridge
+  chat: (call: VoiceCall) => ChatBridge
   /** Whether the sign-in the call was opened with is still live: not revoked, not expired. */
   signedIn: (userId: string, signInId: string) => Promise<boolean>
   /** Where sign-in revocations arrive, and how often a call confirms its sign-in; tests pass their own. */
@@ -55,6 +59,8 @@ export type RelayDeps = {
   terms: GeminiTermsStore
   /** Each person's choice to let a Gemini call reach their Bot. */
   geminiBot: GeminiBotStore
+  /** Whether a conversation is the Berga's own. */
+  isBerga: (sessionId: string) => Promise<boolean>
 }
 
 export const defaultRelayDeps: RelayDeps = {
@@ -76,6 +82,7 @@ export const defaultRelayDeps: RelayDeps = {
   tunnel: {},
   terms: mongoGeminiTermsStore(),
   geminiBot: mongoGeminiBotStore(),
+  isBerga: isBergaSession,
   log: (entry) => {
     logEvent('info', 'mexerica.voice.relay.call_ended', entry)
   },

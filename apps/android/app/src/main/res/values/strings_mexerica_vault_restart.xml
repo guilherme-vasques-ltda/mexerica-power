@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Starting the Vault again (MEP-731). -->
+<resources>
+    <string name="vault_restart_title">Start the Vault again</string>
+    <string name="vault_restart_entry_body">This device is not in your Vault. If you lost your devices, or no device is left to approve this one, you can start the Vault again here.</string>
+    <string name="vault_restart_warning_intro">Starting again makes a new, empty Vault with this device in it. Before you go on:</string>
+    <string name="vault_restart_warning_sealed">Your items from before stay stored, but they no longer open.</string>
+    <string name="vault_restart_warning_devices">Your computers and Boxes lose access to the Vault.</string>
+    <string name="vault_restart_warning_sessions">Your other sessions will be ended, unless you untick the option below.</string>
+    <string name="vault_restart_warning_nothing_back">Nothing comes back on its own: you add your items again.</string>
+    <string name="vault_restart_end_sessions">End my other sessions</string>
+    <string name="vault_restart_accept">I understand what this means</string>
+    <string name="vault_restart_continue">Continue</string>
+    <string name="vault_restart_method_title">Confirm it’s you</string>
+    <string name="vault_restart_method_body">Choose how you sign in to this account. You sign in again: picking an account from a list is not enough.</string>
+    <string name="vault_restart_method_password">Password</string>
+    <string name="vault_restart_method_google">Sign in with Google</string>
+    <string name="vault_restart_method_apple">Sign in with Apple</string>
+    <string name="vault_restart_method_oidc">Company sign-in (SSO)</string>
+    <string name="vault_restart_password_label">Your account password</string>
+    <string name="vault_restart_social_body">Sign in again in your browser. When you are done, come back here.</string>
+    <string name="vault_restart_social_open">Open the browser</string>
+    <string name="vault_restart_social_back">I’m back</string>
+    <string name="vault_restart_email_body">We send a code to your account’s email.</string>
+    <string name="vault_restart_email_sent">Code sent. Check your email.</string>
+    <string name="vault_restart_email_send">Send code</string>
+    <string name="vault_restart_email_label">Code from the email</string>
+    <string name="vault_restart_mfa_label">Code from your authenticator app</string>
+    <string name="vault_restart_confirm">Confirm</string>
+    <string name="vault_restart_other_method">Choose another way</string>
+    <string name="vault_restart_finish_body">Last step: this device makes its new Vault key and keeps it, opened only with your screen lock.</string>
+    <string name="vault_restart_keep_failed">Your Vault started again, but this device could not keep its new key yet. Unlock and try again.</string>
+    <string name="vault_restart_keep_retry">Try again</string>
+    <string name="vault_restart_done_title">Your Vault started again</string>
+    <string name="vault_restart_done_generation">This is generation %1$d of your Vault, with this device in it.</string>
+    <string name="vault_restart_done_sessions_none">No other session was ended.</string>
+    <string name="vault_restart_done_sessions">Other sessions ended: %1$d.</string>
+    <string name="vault_restart_done_note">You are still signed in here, and the rest of your account is as it was. Add your Vault items again on this device.</string>
+    <string name="vault_restart_done">Done</string>
+    <string name="vault_restart_retired_notice">Your Vault was started again on %1$s (generation %2$d). This device is no longer in it, so it cannot change the Vault.</string>
+    <string name="vault_restart_error_method">This account does not sign in this way.</string>
+    <string name="vault_restart_error_attempts">Too many attempts. Try again in an hour.</string>
+    <string name="vault_restart_error_challenge_invalid">Start confirming who you are again.</string>
+    <string name="vault_restart_error_proof_invalid">Confirm who you are again to start your Vault again.</string>
+    <string name="vault_restart_error_not_fresh">Sign in again at the provider with your password.</string>
+    <string name="vault_restart_error_identity">We could not confirm it is you.</string>
+    <string name="vault_restart_error_code_sent">There is no code to send for this step.</string>
+    <string name="vault_restart_error_email_unavailable">This cannot be confirmed here right now. Contact support.</string>
+    <string name="vault_restart_error_limit">Your Vault was started again recently. Try tomorrow.</string>
+    <string name="vault_restart_error_conflict">Your Vault changed. Try again.</string>
+    <string name="vault_restart_error_restarted">Your Vault was started again on another device. This device is no longer in it.</string>
+    <string name="vault_restart_error_box_reader">The restart was not done. An item opens only on a Box. Keep a copy on a personal device and check that you can open it there before trying again.</string>
+</resources>

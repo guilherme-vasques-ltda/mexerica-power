@@ -3,6 +3,8 @@
 // composed system prompt, the history preamble for a fresh inner session, and
 // any messages queued while no turn was running (they ride the first prompt).
 
+import { randomUUID } from 'node:crypto'
+
 import { wakeAfterTurn } from '@/lib/agent/channel-chat'
 import {
   agentConversations,
@@ -15,25 +17,35 @@ import {
 import { turnLanguage } from '@/lib/agent/db/ancestor-user-texts'
 import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { isBot } from '@/lib/agent/db/read-state'
-import {
-  attributionHeader,
-  parseMessageMetadata,
-  renderAttributedMessage,
-} from '@/lib/agent/message-metadata'
+import { attributionHeader, parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { renderInjectedUserMessages } from '@/lib/agent/pending-messages'
+import { conversationParticipantIds } from '@/lib/agent/db/participants'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
+import { personsOwnTurn } from '@/mexerica/turn-human'
+import { inTurnLanguage } from '@/mexerica/transfer-conversation'
+import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
+import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import {
+  resolveTurnOwnerRequestId,
+  resolveTurnProvenanceToken,
+} from '@/mexerica/connector-provenance-turn'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
-import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
+import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
+import { voicePrompt } from '@/mexerica/voice/relay/restricted-context'
+import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
+import { bergaCallInstructions } from '@/mexerica/voice/relay/berga-call'
+import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -49,6 +61,7 @@ import type { AgentChatBody } from './types'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewSessionAccessOptions } from '@/lib/claude-code-preview/credentials-mcp'
 import type { RuntimeAttachment } from '@/lib/claude-code-preview/runtime-attachments'
+import type { VoicePrompt } from '@/mexerica/voice/relay/restricted-session'
 import type { UIMessage } from 'ai'
 
 type ResumeReason = NonNullable<AgentChatBody['resumeReason']>
@@ -65,7 +78,7 @@ function userText(message: UIMessage): string {
 export function lastUserMessageText(messages: UIMessage[]): string {
   const message = messages.findLast((m) => m.role === 'user')
 
-  return message ? renderAttributedMessage(message.id, userText(message), message.metadata) : ''
+  return message ? renderStoredMessage(message.id, userText(message), message.metadata) : ''
 }
 
 /**
@@ -114,7 +127,7 @@ export function turnPrompt(args: {
       [history, ...turn, args.carried, args.language && responseLanguageLine(args.language), header]
         .filter(Boolean)
         .join('\n\n'),
-    text: args.resume ?? (last ? userText(last) : ''),
+    text: args.resume ?? (last ? storedMessageBody(userText(last), last.metadata) : ''),
   }
 }
 
@@ -151,6 +164,7 @@ export function resumeMessage(resume: PreviewChatTurnArgs['resume']): string | n
 export async function persistPreviewTurnContext(
   args: PreviewChatTurnArgs,
   requestId: string,
+  directTurnNonce?: string,
 ): Promise<void> {
   await resolveTurnReply(args)
   try {
@@ -202,16 +216,25 @@ export async function persistPreviewTurnContext(
         ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }
         : {}),
       ...(ownerRequestId ? { ownerRequestId } : {}),
+      ...(ownerRequestId && directTurnNonce ? { directTurnNonce } : {}),
       ...(pluginWake && args.run.streamId
         ? { pluginWake: { streamId: args.run.streamId, messageId: incoming[0]!.id } }
         : {}),
       activeTurnKey: requestId,
       activeTurnOrigin: args.origin,
+      ...(personsOwnTurn(
+        args,
+        incoming.map((message) => message.id),
+      )
+        ? { activeTurnHuman: true as const }
+        : {}),
       ...(args.origin === 'trigger' && args.scheduledTriggerId
         ? { activeScheduledTriggerId: args.scheduledTriggerId }
         : {}),
       ...(args.localToolsEnabled ? { localTools: true } : {}),
       ...(args.secretCardEnabled ? { secretCard: true } : {}),
+      ...(args.chartTypes?.length ? { chartTypes: args.chartTypes } : {}),
+      ...(args.uiCatalog?.length ? { uiCatalog: args.uiCatalog } : {}),
       ...(args.diagramId ? { diagramId: args.diagramId } : {}),
       ...(args.kubeContext ? { kubeContext: args.kubeContext } : {}),
     })
@@ -229,6 +252,7 @@ export async function persistPreviewTurnContext(
 }
 
 export type PreparedPreviewTurn = {
+  voice?: { prompt: VoicePrompt; instructions?: string } | null
   memory: PreviewTurnMemory | null
   personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
@@ -241,7 +265,7 @@ export type PreparedPreviewTurn = {
   freshSessionMessage: (uncertain?: boolean) => string
   /** Queued-while-idle messages folded into the first prompt; persisted too. */
   carried: PendingUserMessage[]
-  clearActiveTurn: () => Promise<void>
+  clearActiveTurn: (options?: { preserveHandoff?: boolean }) => Promise<void>
   openPromptSuggestion: () => Promise<void>
 }
 
@@ -253,10 +277,14 @@ export async function preparePreviewTurn(
   const actorUserId = args.actorUserId ?? userId
   const userTexts = getUserMessageTexts(args.messages)
 
-  await persistPreviewTurnContext(args, requestId)
+  // Server-generated cryptographic nonce per execution (never client X-Request-Id; MEP-900).
+  const directTurnNonce = randomUUID()
+
+  await persistPreviewTurnContext(args, requestId, directTurnNonce)
   const conversation = await getConversationBySessionId(sessionId).catch(() => null)
   // If the full read failed, check the marker separately before allowing ordinary tools.
-  const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const berga = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const coordinationOnly = coordinationOnlyFor(berga)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
@@ -316,27 +344,70 @@ export async function preparePreviewTurn(
   const messages = turnPromptMessages(args.messages, args.resume)
   const inputs = turnInputMessages(messages)
   const inputCount = args.resume ? 0 : inputs.length
+
+  const delivered = [...(args.resume ? resumedInputs(messages) : inputs), ...carried]
+
+  // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
+  const heldForVoice = await settleVoiceTurn(
+    {
+      sessionId,
+      userId,
+      streamId: args.run.streamId,
+      typedByOwner: typedByOwner(args),
+      engine: args.endpoint.provider,
+      resumed: Boolean(args.resume),
+      queued: Boolean(args.queued) && !args.direct,
+    },
+    delivered,
+  )
+  const onlyInput = inputs[0]
+  const voice = heldForVoice
+    ? !args.resume &&
+      !carried.length &&
+      inputs.length === 1 &&
+      onlyInput &&
+      voiceOriginOf(onlyInput.metadata) &&
+      conversation?.userId === actorUserId &&
+      !conversation.external &&
+      conversation.kind !== 'channel' &&
+      !conversation.group &&
+      (!conversation.generalAccess || conversation.generalAccess === 'none') &&
+      conversationParticipantIds(conversation).length === 1
+      ? {
+          // Mexerica: the Berga's call gets no history, only what was just said (berga-call.ts).
+          prompt: voicePrompt(berga ? [] : messages.slice(0, -1), onlyInput),
+          instructions: berga
+            ? bergaCallInstructions({ teamId, userId: actorUserId })
+            : conversation.instructions,
+        }
+      : null
+    : undefined
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
-    conversation,
+    conversation: conversation?.userId === actorUserId ? conversation : null,
     teamId,
     prior: messages.slice(0, messages.length - inputCount),
   })
-  const attachments = args.resume
-    ? []
-    : await runtimeAttachments(
-        inputs.flatMap((m) => m.parts),
-        { teamId, userId: actorUserId, sessionId },
-      )
+  const attachments =
+    args.resume || heldForVoice
+      ? []
+      : await runtimeAttachments(
+          inputs.flatMap((m) => m.parts),
+          { teamId, userId: actorUserId, sessionId },
+        ).catch(inTurnLanguage(args.locale))
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
-  const forModel = (value: string) => (coordinationOnly ? withoutQuestionIds(value) : value)
+  const forModel = (value: string) => (berga ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({
     resume: brandServerText(resumeMessage(args.resume)),
     inputs,
     turnContext: await withReactionsContext({
       ...args,
       turnContext: brandForModel(
-        await withPageContext(args.turnContext, { ...args, provider: args.endpoint.provider }),
+        await withPageContext(withUnattendedRun(args.turnContext, args.origin, delivered), {
+          ...args,
+          coordinationOnly,
+          provider: args.endpoint.provider,
+        }),
       ),
     }),
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
@@ -344,6 +415,7 @@ export async function preparePreviewTurn(
   })
 
   return {
+    ...(heldForVoice ? { voice } : {}),
     memory,
     personalMemory: personalMemoryForTurn(
       args,
@@ -355,6 +427,10 @@ export async function preparePreviewTurn(
     systemPrompt,
     accessOptions: {
       humanTurn: args.humanTurn,
+      turnProvenance: resolveTurnProvenanceToken(args, conversation, inputs, carried),
+      ownerRequestId: resolveTurnOwnerRequestId(args, inputs, carried, directTurnNonce),
+      turnKey: requestId,
+      turnOrigin: args.origin,
       ...(coordinationOnly ? { coordinationOnly } : {}),
       ...(args.endpoint.provider === 'mexerica-engine'
         ? {
@@ -380,10 +456,12 @@ export async function preparePreviewTurn(
         ),
       ),
     carried,
-    clearActiveTurn: async () => {
-      await clearConversationPreviewTurn(sessionId, teamId, requestId).catch((err: unknown) => {
-        traceAgentChatError('agent.chat.preview_active_turn_clear.error', err, args.run.trace, {})
-      })
+    clearActiveTurn: async (options?: { preserveHandoff?: boolean }) => {
+      await clearConversationPreviewTurn(sessionId, teamId, requestId, options).catch(
+        (err: unknown) => {
+          traceAgentChatError('agent.chat.preview_active_turn_clear.error', err, args.run.trace, {})
+        },
+      )
       // What it posted in channels this turn wakes their other agents now, once.
       await wakeAfterTurn(sessionId).catch((err: unknown) => {
         traceAgentChatError('agent.channel.wake_after_turn.error', err, args.run.trace, {})

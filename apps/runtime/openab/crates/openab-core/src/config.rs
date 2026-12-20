@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 use crate::markdown::TableMode;
 use regex::Regex;
 use serde::Deserialize;
@@ -1740,6 +1741,17 @@ pub struct PoolConfig {
     /// session stuck with its connection mutex held is force-evicted.
     #[serde(default = "default_hung_grace_secs")]
     pub hung_grace_secs: u64,
+    /// Optional proactive idle hibernation threshold (seconds). When set to a
+    /// positive value, live idle sessions that support `session/load` and hold a
+    /// resumable ACP session ID are proactively hibernated after this period of
+    /// inactivity: their CLI subprocess is terminated and their admission slot
+    /// and facade token are released, while the ACP session ID and metadata stay
+    /// preserved for transparent `session/load` resumption on the next prompt.
+    ///
+    /// Overridable via `OPENAB_IDLE_HIBERNATE_SECS` (`0`, `off`, `none`,
+    /// `false`, or `disabled` explicitly disables proactive hibernation).
+    #[serde(default)]
+    pub idle_hibernate_secs: Option<u64>,
     /// Config options to set automatically after session creation.
     /// Keys are config option IDs (e.g. "mode", "model"), values are the
     /// desired values (e.g. "bypass", "swe-1-6").
@@ -1974,6 +1986,48 @@ fn default_error_hold_ms() -> u64 {
     2_500
 }
 
+/// Environment variable overriding `[pool].idle_hibernate_secs`.
+pub const IDLE_HIBERNATE_SECS_ENV: &str = "OPENAB_IDLE_HIBERNATE_SECS";
+
+/// Resolve the effective proactive idle hibernation window from config plus an
+/// optional `OPENAB_IDLE_HIBERNATE_SECS` override.
+///
+/// A non-empty `env_val` takes precedence over `configured`:
+/// - `"0"`, `"off"`, `"none"`, `"false"`, `"disabled"` (case-insensitive) disable it.
+/// - A positive integer enables proactive hibernation after that many seconds.
+/// - Unparseable values log a warning and fall back to `configured`.
+pub fn resolve_idle_hibernate_secs(configured: Option<u64>, env_val: Option<&str>) -> Option<u64> {
+    let fallback = configured.filter(|&secs| secs > 0);
+    let Some(raw) = env_val.map(str::trim).filter(|s| !s.is_empty()) else {
+        return fallback;
+    };
+    let lower = raw.to_ascii_lowercase();
+    if matches!(lower.as_str(), "0" | "off" | "none" | "false" | "disabled") {
+        return None;
+    }
+    match raw.parse::<u64>() {
+        Ok(0) => None,
+        Ok(secs) => Some(secs),
+        Err(_) => {
+            tracing::warn!(
+                env = IDLE_HIBERNATE_SECS_ENV,
+                value = raw,
+                "ignoring invalid OPENAB_IDLE_HIBERNATE_SECS value"
+            );
+            fallback
+        }
+    }
+}
+
+impl PoolConfig {
+    /// Resolve the effective proactive idle hibernation window in seconds,
+    /// honoring `OPENAB_IDLE_HIBERNATE_SECS` when set in the environment.
+    pub fn effective_idle_hibernate_secs(&self) -> Option<u64> {
+        let env_val = std::env::var(IDLE_HIBERNATE_SECS_ENV).ok();
+        resolve_idle_hibernate_secs(self.idle_hibernate_secs, env_val.as_deref())
+    }
+}
+
 impl Default for PoolConfig {
     fn default() -> Self {
         Self {
@@ -1982,6 +2036,7 @@ impl Default for PoolConfig {
             prompt_hard_timeout_secs: default_prompt_hard_timeout_secs(),
             liveness_check_secs: default_liveness_check_secs(),
             hung_grace_secs: default_hung_grace_secs(),
+            idle_hibernate_secs: None,
             default_config_options: HashMap::new(),
             prewarm: false,
         }
@@ -2080,7 +2135,7 @@ pub fn load_config_raw(path: &Path) -> anyhow::Result<String> {
 
 /// Load raw config text from a URL (env vars expanded but secrets NOT resolved).
 pub async fn load_config_raw_from_url(url: &str) -> anyhow::Result<String> {
-    let client = reqwest::Client::builder()
+    let client = crate::http_client::client_builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()?;
     let resp = client
@@ -2195,7 +2250,7 @@ fn load_config(path: &Path) -> anyhow::Result<Config> {
 
 #[cfg(test)]
 async fn load_config_from_url(url: &str) -> anyhow::Result<Config> {
-    let client = reqwest::Client::builder()
+    let client = crate::http_client::client_builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()?;
     let resp = client
@@ -2491,6 +2546,23 @@ fn default_ambient_context_flushes() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reaction_mapping_shortcodes_resolve_to_emoji() {
+        let cfg = parse_config_str(
+            "[discord]\nbot_token = \"x\"\n[reactions.mapping]\n\":thumbsup:\" = \"ok\"\n\":white_check_mark:\" = \"done\"\n\":heart:\" = \"love\"\n\":eyes:\" = \"looking\"\n\":not_an_emoji:\" = \"kept\"\n\"\u{1F680}\" = \"ship\"\n",
+            "test",
+        )
+        .unwrap();
+        let mapping = &cfg.reactions.mapping;
+        assert_eq!(mapping.get("\u{1F44D}").map(String::as_str), Some("ok"));
+        assert_eq!(mapping.get("\u{2705}").map(String::as_str), Some("done"));
+        assert_eq!(mapping.get("\u{2764}\u{FE0F}").map(String::as_str), Some("love"));
+        assert_eq!(mapping.get("\u{1F440}").map(String::as_str), Some("looking"));
+        assert_eq!(mapping.get(":not_an_emoji:").map(String::as_str), Some("kept"));
+        assert_eq!(mapping.get("\u{1F680}").map(String::as_str), Some("ship"));
+        assert_eq!(mapping.len(), 6);
+    }
 
     #[test]
     fn mcp_facade_absent_by_default() {
@@ -4000,5 +4072,55 @@ cancel_strategy = "noop"
         file_key.private_key_file = Some(tmp.to_string_lossy().into_owned());
         assert!(file_key.resolve().is_complete());
         let _ = std::fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn pool_config_idle_hibernate_secs_defaults_to_none_and_parses_toml() {
+        let default_cfg: Config = toml::from_str("").expect("empty config parses");
+        assert_eq!(default_cfg.pool.idle_hibernate_secs, None);
+
+        let configured: Config = toml::from_str(
+            r#"
+[pool]
+idle_hibernate_secs = 600
+"#,
+        )
+        .expect("pool config with idle_hibernate_secs parses");
+        assert_eq!(configured.pool.idle_hibernate_secs, Some(600));
+    }
+
+    #[test]
+    fn resolve_idle_hibernate_secs_env_precedence_and_disable_values() {
+        // Fallback to config when env is absent or blank.
+        assert_eq!(resolve_idle_hibernate_secs(None, None), None);
+        assert_eq!(resolve_idle_hibernate_secs(Some(0), None), None);
+        assert_eq!(resolve_idle_hibernate_secs(Some(300), None), Some(300));
+        assert_eq!(
+            resolve_idle_hibernate_secs(Some(300), Some("  ")),
+            Some(300)
+        );
+
+        // Env overrides config when positive.
+        assert_eq!(
+            resolve_idle_hibernate_secs(Some(300), Some("900")),
+            Some(900)
+        );
+        assert_eq!(resolve_idle_hibernate_secs(None, Some(" 450 ")), Some(450));
+
+        // Explicit disable values override a configured threshold.
+        for disabled in ["0", "off", "OFF", "none", "false", "disabled"] {
+            assert_eq!(
+                resolve_idle_hibernate_secs(Some(300), Some(disabled)),
+                None,
+                "expected {disabled:?} to disable hibernation"
+            );
+        }
+
+        // Invalid env values fall back safely to config.
+        assert_eq!(
+            resolve_idle_hibernate_secs(Some(300), Some("not-a-number")),
+            Some(300)
+        );
+        assert_eq!(resolve_idle_hibernate_secs(None, Some("-10")), None);
     }
 }

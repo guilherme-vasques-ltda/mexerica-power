@@ -10,15 +10,17 @@ import { pluginsBrandText } from './brand'
 import { chatConnectAvailable, connectsBy } from './chat-connect'
 import {
   actionSlug,
-  boundedResult,
   classifyTool,
   createCatalogActions,
   resolveCatalogBot,
 } from './composio-actions'
 import { actionTags, createComposioCatalog } from './composio-catalog'
 import { namedViews } from './composio-connection-views'
+import { catalogDiagnostic } from './composio-diagnostics'
 import { restrictedCatalogTool } from './composio-restricted-tools'
 import { decideConnectionAction, policyGrantsAny } from './connection-policy'
+import { resolveLanguage } from './error-copy'
+import { boundedCatalogMailResult } from './mail-catalog-result'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
@@ -262,17 +264,29 @@ export function createComposioActionRoutes(
 
       return required(bot, (await actions.tool(body.action)).toolkit.slug)
     }
+    const locale = resolveLanguage({
+      atlasLocale: c.req.header('X-Atlas-Locale'),
+      acceptLanguage: c.req.header('Accept-Language'),
+    })
     const done = await actions.execute(bot, {
       connection: body.connection,
       action: body.action,
       arguments: body.arguments,
+      locale,
     })
+    const diagnostic = done.result.successful
+      ? undefined
+      : catalogDiagnostic(done.connection, { category: 'outcome_unknown' }, locale)
+    const result = diagnostic
+      ? { successful: false, data: null, error: diagnostic.userMessage, truncated: false }
+      : boundedCatalogMailResult(done)
 
     return c.json({
       connection: await named(bot, done.connection),
       action: done.action.slug,
       effects: done.effects,
-      ...boundedResult(done.result),
+      ...result,
+      ...(diagnostic ? { connectorDiagnostic: diagnostic } : {}),
     })
   })
 

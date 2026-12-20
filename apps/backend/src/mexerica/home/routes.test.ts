@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { errorHandler } from '@/lib/errors'
 
 import { automationRuns } from './automation-runs'
-import { MEXERICA_HOME_CAPABILITIES, createMexericaHomeRoutes } from './routes'
+import { MEXERICA_HOME_CAPABILITIES, createMexericaHomeRoutes, homeCapabilities } from './routes'
 
 import type { CalendarTrigger } from './automation-runs'
 import type { BotSection } from './sections'
@@ -70,7 +70,12 @@ function harness(triggers: CalendarTrigger[] = []) {
   })
   app.route(
     '/',
-    createMexericaHomeRoutes({ store, triggers: async () => triggers, now: () => NOW }),
+    createMexericaHomeRoutes({
+      store,
+      triggers: async () => triggers,
+      now: () => NOW,
+      loops: false,
+    }),
   )
 
   const put = (body: unknown) =>
@@ -104,6 +109,16 @@ describe('capabilities', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ botSections: 1, automationCalendar: 1 })
     expect(MEXERICA_HOME_CAPABILITIES).toEqual({ botSections: 1, automationCalendar: 1 })
+  })
+
+  test('announces loops only while they are on, and serves them only then', async () => {
+    const on = new Hono<{ Variables: TeamAuthVariables }>()
+
+    on.route('/', createMexericaHomeRoutes({ loops: true }))
+    expect(homeCapabilities(true)).toEqual({ botSections: 1, automationCalendar: 1, loops: 1 })
+    expect(homeCapabilities(false)).toEqual({ botSections: 1, automationCalendar: 1 })
+    expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(true))
+    expect((await harness().app.request('/loops')).status).toBe(404)
   })
 })
 
@@ -241,6 +256,7 @@ describe('automation calendar', () => {
         scheduleDescription: null,
         cronExpression: '0 8 * * *',
         timeZone: 'America/Sao_Paulo',
+        anomalies: [],
       },
     ])
   })
@@ -290,6 +306,82 @@ describe('run states', () => {
       ['2026-12-11', 'past'],
       ['2026-12-12', 'upcoming'],
     ])
+  })
+
+  test('each recorded missed run keeps its reason; a Run now never takes a scheduled time', () => {
+    const { runs } = automationRuns(
+      [
+        trigger({
+          // Left by a dropped Run now: the history places it, so it marks no scheduled time.
+          missedRunAt: new Date('2026-12-10T11:00:30Z'),
+          runAnomalies: [
+            {
+              id: 'scheduled:2026-12-09T11:00:00.000Z',
+              kind: 'scheduled',
+              at: new Date('2026-12-09T11:00:00Z'),
+              reason: 'did-not-run',
+            },
+            {
+              id: 'manual:fire:m1',
+              kind: 'manual',
+              at: new Date('2026-12-10T11:00:30Z'),
+              firedAt: new Date('2026-12-10T11:00:30Z'),
+              reason: 'cut-off-after-tools',
+            },
+            // Recorded before reasons were known.
+            {
+              id: 'scheduled:2026-12-11T11:00:00.000Z',
+              kind: 'scheduled',
+              at: new Date('2026-12-11T11:00:00Z'),
+            },
+          ],
+        }),
+      ],
+      from,
+      to,
+      NOW,
+    )
+
+    expect(runs.map((run) => [run.at.slice(0, 10), run.state, run.reason, run.anomalyId])).toEqual([
+      ['2026-12-09', 'missed', 'did-not-run', 'scheduled:2026-12-09T11:00:00.000Z'],
+      ['2026-12-10', 'past', undefined, undefined],
+      ['2026-12-11', 'missed', undefined, 'scheduled:2026-12-11T11:00:00.000Z'],
+      ['2026-12-12', 'upcoming', undefined, undefined],
+    ])
+  })
+
+  test('a fire kept without a slot marks none, and a marker its entry names shows once', () => {
+    const { runs } = automationRuns(
+      [
+        trigger({
+          // The sweep's 11:00 of the 10th, whose fire arrived at 11:25:00.123 and was cut off.
+          missedRunAt: new Date('2026-12-10T11:25:00.123Z'),
+          runAnomalies: [
+            {
+              id: 'scheduled:fire:old-message',
+              kind: 'scheduled',
+              at: new Date('2026-12-09T11:00:00Z'),
+              firedAt: new Date('2026-12-09T11:00:00Z'),
+              reason: 'did-not-run',
+            },
+            {
+              id: 'scheduled:2026-12-10T11:00:00.000Z',
+              kind: 'scheduled',
+              at: new Date('2026-12-10T11:00:00Z'),
+              firedAt: new Date('2026-12-10T11:25:00.123Z'),
+              reason: 'cut-off-after-tools',
+            },
+          ],
+        }),
+      ],
+      from,
+      to,
+      NOW,
+    )
+
+    expect(runs.filter((run) => run.state === 'missed').map((run) => [run.at, run.reason])).toEqual(
+      [['2026-12-10T11:00:00.000Z', 'cut-off-after-tools']],
+    )
   })
 
   test('nothing before the automation existed or after it expires', () => {

@@ -14,7 +14,7 @@ import { unsignedFeed, readSignedUpdateFeed } from '../mexerica/signed-update-fe
 import { PRODUCT_SITE_URL } from '../../src/mexerica/product-urls.ts'
 
 import { startAutoInstall } from './auto-update-electron.ts'
-import { isDev } from './env.ts'
+import { isDev, packagedSmokeHome } from './env.ts'
 import { configureStableUpdateChannel } from './updater-channel.ts'
 import {
   classifyUpdaterError,
@@ -28,6 +28,8 @@ import type { UpdaterState } from './updater-state.ts'
 import type { AppUpdater } from 'electron-updater'
 
 export type { UpdaterState } from './updater-state.ts'
+
+const isPackagedSmoke = packagedSmokeHome() !== undefined
 
 let loadedUpdater: AppUpdater | null = null
 let updaterPromise: Promise<AppUpdater> | null = null
@@ -63,7 +65,7 @@ let failedVersion: string | null = null
 const watchers = new Set<() => void>()
 
 /** Updates need a release feed of this product's own, on the default backend. */
-const updatesOn = () => UPDATES_ENABLED && onDefaultServer()
+const updatesOn = () => !isPackagedSmoke && UPDATES_ENABLED && onDefaultServer()
 
 function setUpdaterState(next: UpdaterState) {
   updaterState = next
@@ -205,7 +207,7 @@ function installerUrl(): string {
 }
 
 export function startUpdatePolling() {
-  if (isDev || updaterCheckTimer) return
+  if (isDev || isPackagedSmoke || updaterCheckTimer) return
   checkForUpdates()
   updaterCheckTimer = setInterval(checkForUpdates, 5 * 60 * 1000)
   startAutoInstall({ ready: readyUpdate, install: installUpdate })
@@ -218,6 +220,7 @@ export function stopUpdatePolling() {
 }
 
 export function initAutoUpdaterEvents(): Promise<void> {
+  if (isPackagedSmoke) return Promise.resolve()
   eventsInitPromise ??= (async () => {
     const shouldCaptureError = createUpdaterErrorDedupe()
 

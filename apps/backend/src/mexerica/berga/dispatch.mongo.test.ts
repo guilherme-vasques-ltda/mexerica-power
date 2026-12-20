@@ -1,8 +1,9 @@
 // BERGA delegation against a real MongoDB, through the native Task and report paths.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
@@ -14,6 +15,8 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
+import { forwardingFor } from '@/mexerica/voice/relay/berga-delegate-voice'
+import { voicePreferenceCollection } from '@/mexerica/voice/speech-voices'
 
 import { freshHandoff } from './autonomy-handoff'
 import { defaultGateDeps } from './autopilot-gate'
@@ -204,6 +207,140 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         return Promise.resolve()
       },
     })
+  })
+
+  test('a request made while the chat that asks is held by a live call keeps that, and its Task is born held under a free Bot', async () => {
+    // Asked from a chat on no voice turn: nothing is kept, and the Task is opened as always.
+    await dispatchBerga(actor, 'typed', one(INBOX))
+    expect((await requestOf()).voice).toBeUndefined()
+    const plain = started.at(-1)!.taskId
+
+    expect(await agentConversations().findOne({ sessionId: plain })).not.toHaveProperty('voiceBorn')
+    await bergaRequests().deleteMany({ userId: USER })
+    // The chat that asks is on a voice turn; the Bot that takes the step is not.
+    await agentConversations().updateOne({ sessionId: BERGA }, {
+      $set: { voiceTurn: { proven: true } },
+    } as never)
+    const allow = (callId: string, bots: string[]) =>
+      voicePreferenceCollection().updateOne(
+        { _id: USER },
+        {
+          $set: {
+            bergaDrive: {
+              version: 1,
+              teamId: TEAM,
+              bots,
+              actions: ['task'],
+              grantedAt: new Date(),
+              expiresAt: new Date(Date.now() + 15 * 60_000),
+              callId,
+            },
+          },
+        } as never,
+        { upsert: true },
+      )
+
+    const startedBefore = started.length
+    const voiceWas = { ...config.mexericaVoice }
+    const voiceOn = { berga: true, bergaActs: true, bergaActsFor: [`${TEAM}:${USER}`] }
+
+    Object.assign(config.mexericaVoice, voiceOn)
+    try {
+      // Made inside what the person allowed for the call that is on: kept with that call.
+      await allow('call-1', [AGENDA])
+      // No call heard a yes for it: nothing is kept, whatever call holds the permission.
+      await expect(dispatchBerga(actor, 'unsaid', one(AGENDA))).rejects.toThrow('yes of that call')
+      expect(await bergaRequests().countDocuments({ userId: USER })).toBe(0)
+      // The permission is another call's by the time it is kept: it stays tied to the call that
+      // heard the yes, so no step starts under the other.
+      await allow('call-2', [AGENDA])
+      await forwardingFor('call-1', () => dispatchBerga(actor, 'moved', one(AGENDA)))
+      expect(await requestOf()).toMatchObject({ voice: true, voiceCallId: 'call-1' })
+      expect((await requestOf()).steps[0]?.status).toBe('failed')
+      expect(started).toHaveLength(0 + startedBefore)
+      await bergaRequests().deleteMany({ userId: USER })
+      await allow('call-1', [AGENDA])
+      await forwardingFor('call-1', () => dispatchBerga(actor, 'said', one(AGENDA)))
+      expect(await requestOf()).toMatchObject({ voice: true, voiceCallId: 'call-1' })
+      expect(started).toHaveLength(1 + startedBefore)
+      const task = await agentConversations().findOne({ sessionId: started.at(-1)!.taskId })
+
+      expect(task).toMatchObject({ parentSessionId: AGENDA, voiceBorn: true })
+      expect(await agentConversations().findOne({ sessionId: AGENDA })).not.toHaveProperty(
+        'voiceBorn',
+      )
+      // The chat is freed later: the request, made while it was held, stays as it was made.
+      await agentConversations().updateOne({ sessionId: BERGA }, { $unset: { voiceTurn: '' } })
+      expect((await requestOf()).voice).toBe(true)
+      // The call ended, or the permission is another call's or for another Bot: no step starts.
+      await agentConversations().updateOne({ sessionId: BERGA }, {
+        $set: { voiceTurn: { proven: true } },
+      } as never)
+      for (const [turn, change] of [
+        ['ended', () => voicePreferenceCollection().deleteOne({ _id: USER })],
+        ['other-bot', () => allow('call-1', [INBOX])],
+        // Taken off the list while the call is open: the permission is kept, and serves nothing.
+        ['off-list', () => Object.assign(config.mexericaVoice, { bergaActsFor: [] })],
+        ['switch-off', () => Object.assign(config.mexericaVoice, { bergaActs: false })],
+      ] as const) {
+        Object.assign(config.mexericaVoice, voiceOn)
+        await bergaRequests().deleteMany({ userId: USER })
+        await allow('call-1', [AGENDA])
+        const before = started.length
+        const made = spyOn(bergaDispatchDeps, 'pickRoute').mockImplementationOnce(async () => {
+          // Between the request being kept and its step starting.
+          await change()
+
+          return { reason: 'never reached' }
+        })
+
+        await change()
+        await forwardingFor('call-1', () => dispatchBerga(actor, turn, one(AGENDA)))
+        made.mockRestore()
+        const kept = await requestOf()
+
+        expect([turn, kept.steps[0]?.status]).toEqual([turn, 'failed'])
+        expect(kept.steps[0]?.reason).toContain('call')
+        expect(started).toHaveLength(before)
+        expect(
+          await agentConversations().countDocuments({ sessionId: kept.steps[0]!.sessionId }),
+        ).toBe(0)
+      }
+      // Taken back while the Task is being prepared: prepared, and never started.
+      for (const [turn, change] of [
+        ['ended-preparing', () => voicePreferenceCollection().deleteOne({ _id: USER })],
+        ['moved-preparing', () => allow('call-2', [AGENDA])],
+        ['off-list-preparing', () => Object.assign(config.mexericaVoice, { bergaActsFor: [] })],
+      ] as const) {
+        Object.assign(config.mexericaVoice, voiceOn)
+        await bergaRequests().deleteMany({ userId: USER })
+        await allow('call-1', [AGENDA])
+        const before = started.length
+        const prepare = bergaDispatchDeps.prepareThread
+        let prepared = 0
+        const preparing = spyOn(bergaDispatchDeps, 'prepareThread').mockImplementationOnce(
+          async (...args) => {
+            const made = await prepare(...args)
+
+            prepared++
+            await change()
+
+            return made
+          },
+        )
+
+        await forwardingFor('call-1', () => dispatchBerga(actor, turn, one(AGENDA)))
+        preparing.mockRestore()
+        const kept = await requestOf()
+
+        expect([turn, prepared, started.length]).toEqual([turn, 1, before])
+        expect([turn, kept.steps[0]?.status]).not.toEqual([turn, 'running'])
+        expect(kept.steps[0]?.reason).toContain('call')
+      }
+    } finally {
+      Object.assign(config.mexericaVoice, voiceWas)
+      await voicePreferenceCollection().deleteOne({ _id: USER })
+    }
   })
 
   test('pause wins before a stale worker claims a step; concurrent resumes advance once', async () => {
@@ -644,6 +781,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     ])
     expect(turns[0]!.text).toContain('Meeting booked.')
     expect((await requestOf()).status).toBe('done')
+  })
+
+  test('a step under a Bot held as started from a live call: its Task is held, and what it reports goes on by reference only', async () => {
+    const marked = (sessionId: string) =>
+      agentConversations().countDocuments({
+        sessionId,
+        $or: [{ voiceBorn: true }, { voiceTurn: { $exists: true } }],
+      } as never)
+
+    // The specialist is held when the owner's typed request reaches it.
+    await agentConversations().updateOne({ sessionId: INBOX }, {
+      $set: { voiceBorn: true },
+    } as never)
+    const view = await dispatchBerga(actor, 'turn-1', steps)
+    const first = (await requestOf()).steps[0]!.sessionId
+
+    // Its Task is opened under the held Bot, so it is held from its first write.
+    expect(await marked(first)).toBe(1)
+    await deliverTaskReport(await report(first, INBOX, 'done', 'Contract signed in March.'))
+    // The step that depends on it is told where that work is, never what it said:
+    expect(started).toHaveLength(2)
+    expect(started[1]!.botId).toBe(AGENDA)
+    expect(started[1]!.prompt).toContain(first)
+    expect(started[1]!.prompt).not.toContain('Contract signed in March.')
+    // and it runs under its own Bot, which is not held, as any Task that reads another does.
+    const second = (await requestOf()).steps[1]!.sessionId
+
+    expect(await marked(second)).toBe(0)
+    expect(await marked(AGENDA)).toBe(0)
+    await deliverTaskReport(await report(second, AGENDA, 'done', 'Meeting booked.'))
+    // The result is told once, to the coordinator that asked, as a system notice and not a request:
+    expect(turns).toEqual([
+      expect.objectContaining({ sessionId: BERGA, messageId: `berga-result-${view.id}` }),
+    ])
+    expect(turns[0]!.text).toContain('Contract signed in March.')
+    // the coordinator is not held by it, and never runs in Full Access (permission-mode.ts).
+    expect(await marked(BERGA)).toBe(0)
+    expect(await getSessionBypass(BERGA, USER)).toBe(false)
   })
 
   test('a standard Full Access Bot takes a step without passing that mode to its Task or descendants', async () => {

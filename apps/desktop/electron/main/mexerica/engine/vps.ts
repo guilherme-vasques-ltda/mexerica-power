@@ -189,7 +189,7 @@ export function vpsEngine(settings: Settings) {
           profiles: [
             {
               instanceId: id,
-              label: 'Mexerica Engine',
+              label: offer.kind === 'managed' ? 'Mexerica AI' : offer.model,
               kind: offer.kind,
               model: offer.model,
               ready: true,

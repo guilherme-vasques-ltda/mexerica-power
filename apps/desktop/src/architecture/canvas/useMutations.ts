@@ -1,10 +1,11 @@
-import { applyEdgeChanges, applyNodeChanges } from '@xyflow/react'
 import { useCallback, useRef } from 'react'
+
+import { t } from '../../i18n'
 
 import { genId, scatter } from './helpers'
 
 import type { Diagram, DiagramView } from '../schema'
-import type { Connection, Edge, EdgeChange, Node, NodeChange } from '@xyflow/react'
+import type { Connection, Edge, EdgeChangeset, Node, NodeChangeset } from '@xyflow/react'
 import type { Dispatch, SetStateAction } from 'react'
 
 type Args = {
@@ -41,9 +42,9 @@ export function useMutations({
   // Live changes (drag, select, measure) go to ReactFlow's own state — keeps
   // dragging smooth. Position is committed back to `diagram` on drag stop.
   const onNodesChange = useCallback(
-    (changes: NodeChange[]) => {
-      setRfNodes((ns) => applyNodeChanges(changes, ns))
-      const removed = changes.filter((c) => c.type === 'remove').map((c) => c.id)
+    (changes: NodeChangeset<Node>) => {
+      setRfNodes((ns) => changes.applyTo(ns))
+      const removed = changes.getByType('remove').map((c) => c.id)
 
       if (!removed.length) return
       record()
@@ -61,9 +62,9 @@ export function useMutations({
   )
 
   const onEdgesChange = useCallback(
-    (changes: EdgeChange[]) => {
-      setRfEdges((es) => applyEdgeChanges(changes, es))
-      const removed = changes.filter((c) => c.type === 'remove').map((c) => c.id)
+    (changes: EdgeChangeset<Edge>) => {
+      setRfEdges((es) => changes.applyTo(es))
+      const removed = changes.getByType('remove').map((c) => c.id)
 
       if (!removed.length) return
       record()
@@ -78,30 +79,34 @@ export function useMutations({
       record()
       patchView((v) => ({
         ...v,
-        edges: [...v.edges, { id: genId(), source: conn.source!, target: conn.target! }],
+        edges: [...v.edges, { id: genId(), source: conn.source, target: conn.target }],
       }))
     },
     [record, patchView],
   )
 
-  const addNode = useCallback(() => {
-    record()
-    const id = genId()
+  const addNode = useCallback(
+    (group = false) => {
+      record()
+      const id = genId()
 
-    setDiagram((d) => ({
-      ...d,
-      nodes: [
-        ...d.nodes,
-        {
-          id,
-          label: 'New node',
-          kind: 'abstract',
-          position: { x: 80 + scatter(160), y: 80 + scatter(120) },
-        },
-      ],
-    }))
-    setSelectedNodeId(id)
-  }, [record, setDiagram, setSelectedNodeId])
+      setDiagram((d) => ({
+        ...d,
+        nodes: [
+          ...d.nodes,
+          {
+            id,
+            label: group ? t('Group') : t('New step'),
+            ...(group ? { size: { width: 480, height: 300 } } : {}),
+            kind: 'abstract',
+            position: { x: 80 + scatter(160), y: 80 + scatter(120) },
+          },
+        ],
+      }))
+      setSelectedNodeId(id)
+    },
+    [record, setDiagram, setSelectedNodeId],
+  )
 
   const addView = useCallback(() => {
     record()
@@ -109,7 +114,7 @@ export function useMutations({
 
     setDiagram((d) => ({
       ...d,
-      views: [...d.views, { id, name: `View ${String(d.views.length + 1)}`, edges: [] }],
+      views: [...d.views, { id, name: t('View {n}', { n: d.views.length + 1 }), edges: [] }],
     }))
     setViewId(id)
   }, [record, setDiagram, setViewId])

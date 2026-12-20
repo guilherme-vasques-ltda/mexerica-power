@@ -8,6 +8,7 @@ import { beforeEach, mock, test } from 'node:test'
 import { fingerprint, generateDeviceKey, seal, unwrap, wrap } from './crypto.ts'
 
 type Device = {
+  computer?: boolean
   id: string
   name: string
   publicKey: string
@@ -176,6 +177,27 @@ function otherDevice(state: Device['state']) {
 
 const holders = (name: string) => backend.items.get(name)?.keys.map((k) => k.deviceId)
 const at = (name: string) => backend.items.get(name)?.updatedAt as string
+
+test('a server that accepts any recipients cannot get a computer-only write from Desktop', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const box = otherDevice('enrolled')
+
+  box.device.computer = true
+  await confirmHere(box.device)
+  assert.equal((await vault.status()).devices.find((d) => d.id === box.device.id)?.computer, true)
+  await assert.rejects(
+    vault.setItem('example', 'fixture', [box.device.id], null),
+    /vault_personal_reader_required/,
+  )
+  assert.equal(backend.items.size, 0)
+  await vault.setItem('example', 'fixture', [mine, box.device.id], null)
+  await assert.rejects(
+    vault.shareItem('example', [box.device.id], at('example')),
+    /vault_personal_reader_required/,
+  )
+  assert.deepEqual(holders('example'), [mine, box.device.id])
+  assert.equal(await vault.getItem('example'), 'fixture')
+})
 
 test('the first device is trusted, and only the devices picked can open what it saves', async () => {
   const status = await vault.enroll()

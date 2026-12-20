@@ -65,7 +65,7 @@ export type DeviceAgentInstance = {
 }
 
 export type AgentCliStatus =
-  | { installed: false }
+  | { installed: false; version?: string; bundled?: true; error?: string }
   | {
       installed: true
       path: string
@@ -103,8 +103,13 @@ export type LocalAgentLoginState = {
   error?: string
 }
 
-export type SleepPreferences = { mode: 'off' | 'tasks' | 'host'; onlyOnAC: boolean }
+export type SleepPreferences = {
+  mode: 'off' | 'tasks' | 'host'
+  onlyOnAC: boolean
+  keepScreenOn?: boolean
+}
 export type SleepState = SleepPreferences & {
+  keepScreenOn?: boolean
   supported: boolean
   active: boolean
   reason: 'unsupported' | 'off' | 'battery' | 'signed-out' | 'idle' | 'active'
@@ -167,6 +172,8 @@ export type DeviceMetrics = {
   disk: { used: number; total: number }
   /** When this host last saw the kernel's OOM kill count rise (Linux): it stopped a process for memory. */
   oomKilledAt?: string
+  /** Mexerica (MEP-997): what uses the most RAM, by Bot runtime, largest first. */
+  sessions?: { label: string; bytes: number }[]
 }
 
 export type DeviceMetricsStatus = 'offline' | 'unsupported' | 'waiting' | 'stale' | 'live'
@@ -197,10 +204,16 @@ export type AgentDevice = {
   desktops?: { display: number; sessionId: string; title: string }[]
   desktopRuntimeId?: string // The viewer's own computer: the runtime id that opens its screen.
   app?: { version: string; update?: { version: string; ready: boolean } } // The viewer's other computer's Nuphos Desktop.
+  cliUpdate?: { mode: 'manual'; version: string }
   outdated?: 'desktop' | 'cli' // Which Nuphos on it is older than the backend supports.
   /** Whether it updates itself when idle or reclaims memory under pressure; absent on older hosts. */
   autoInstall?: boolean
   memoryProtection?: { enabled: boolean; stopDocker: boolean }
+  /** Mexerica (MEP-997): its RAM limit for new sessions, and whether it is above it now. */
+  memoryLimit?: { enabled: boolean; percent: number }
+  memoryLimitAdjustable?: boolean
+  memoryPercent?: number | null
+  memoryBlocked?: boolean
   computerAccess?: { screen?: boolean; apps?: boolean; terminal?: boolean } // MEP-393; absent = off
 }
 

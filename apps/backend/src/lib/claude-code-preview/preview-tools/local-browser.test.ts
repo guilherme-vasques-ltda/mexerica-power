@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
@@ -111,10 +112,11 @@ describe('local_browser', () => {
       script: 'document.title',
     })
 
-    expect(audits).toEqual([
-      '[browser] eval tab=7 document.title',
-      '[browser] eval tab=7 document.title',
-    ])
+    expect(audits).toEqual(
+      skybergaEnabled()
+        ? ['local_browser', 'local_browser']
+        : ['[browser] eval tab=7 document.title', '[browser] eval tab=7 document.title'],
+    )
   })
 
   test('passes video on record_start to the device, and says so in the audit', async () => {
@@ -132,7 +134,9 @@ describe('local_browser', () => {
     )({ action: 'record_start', tab: 7, video: true })
 
     expect(fake.opened[0]?.sent[0]).toMatchObject({ action: 'record_start', tab: 7, video: true })
-    expect(audits[0]).toBe('[browser] record_start tab=7 video')
+    expect(audits[0]).toBe(
+      skybergaEnabled() ? 'local_browser' : '[browser] record_start tab=7 video',
+    )
   })
 
   test('rejects an incomplete call before touching the device', async () => {
@@ -332,18 +336,22 @@ describe('local_browser fill', () => {
     expect(sent.script).toContain(JSON.stringify(VALUE))
     expect(sent).not.toHaveProperty('fields')
 
-    // What the conversation stores (the call's input and output) names the file, not its content.
+    // Assisted mode also strips the file name and the selector.
     expect(frames).toHaveLength(2)
     expect(frames[0]).toMatchObject({
       type: 'tool-input-available',
-      input: { action: 'fill', tab: 7, fields: [{ selector: '#id', path }] },
+      input: skybergaEnabled()
+        ? { title: 'local_browser' }
+        : { action: 'fill', tab: 7, fields: [{ selector: '#id', path }] },
     })
+    if (skybergaEnabled()) expect(JSON.stringify([frames, audits])).not.toContain(path)
     expect(JSON.stringify(frames)).not.toContain(VALUE)
     expect(JSON.stringify(audits)).not.toContain(VALUE)
-    expect((audits as { command: string }[]).map((entry) => entry.command)).toEqual([
-      `[browser] fill tab=7 #id <- ${path}`,
-      `[browser] fill tab=7 #id <- ${path}`,
-    ])
+    expect((audits as { command: string }[]).map((entry) => entry.command)).toEqual(
+      skybergaEnabled()
+        ? ['local_browser', 'local_browser']
+        : [`[browser] fill tab=7 #id <- ${path}`, `[browser] fill tab=7 #id <- ${path}`],
+    )
     expect(result).toEqual(filled)
     expect(JSON.stringify(result)).not.toContain(VALUE)
   })

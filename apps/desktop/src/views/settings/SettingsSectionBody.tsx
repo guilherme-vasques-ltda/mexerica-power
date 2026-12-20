@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
-import { AuthenticationSection } from '../../mexerica/AuthenticationSection'
+import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
@@ -11,6 +11,7 @@ import { InstructionsSection } from './InstructionsSection'
 import { LocalExecSection } from './LocalExecSection'
 import { LocalSetupSection } from './LocalSetupSection'
 import { AppearanceSection } from './personalSections'
+import { NativeControlSection } from './NativeControlSection'
 import { PrivacySection } from './PrivacySection'
 import { ProfileSection } from './ProfileSection'
 import { SignedInDevicesSection } from './SignedInDevicesSection'
@@ -50,10 +51,10 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   ),
   'account.devices': ({ onSignOut }) => <SignedInDevicesSection onSignOut={onSignOut} />,
   'account.authentication': ({ user, onSignOut }) => (
-    <AuthenticationSection email={user.email} onSignOut={onSignOut} />
+    <SecuritySection email={user.email} onSignOut={onSignOut} />
   ),
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
-  'account.voice': ({ user }) => <VoiceSettingsSection userId={user.id} />,
+  'account.voice': ({ user, team }) => <VoiceSettingsSection userId={user.id} teamId={team?.id} />,
   'device.appearance': ({ user, onUserUpdated }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated} />
   ),
@@ -62,7 +63,10 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (
-    <LocalExecSection currentTeamId={team?.id} onOpenConversation={onOpenConversation} />
+    <>
+      <LocalExecSection currentTeamId={team?.id} onOpenConversation={onOpenConversation} />
+      <NativeControlSection />
+    </>
   ),
 }
 

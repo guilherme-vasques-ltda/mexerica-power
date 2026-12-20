@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
+import { skillProblemText } from '../../mexerica/skill-problem'
 import { t } from '../../i18n'
 
 import type { LoadState } from './skillsShared'
@@ -9,6 +10,7 @@ import type {
   SkillScope,
   TeamSkillHistory,
   TeamSkillObject,
+  TeamSkillManifest,
   TeamSkillObjectDetail,
   TeamSkillSummary,
 } from '../../api'
@@ -32,7 +34,7 @@ type ActionsArgs = {
   setUploading: React.Dispatch<React.SetStateAction<boolean>>
   detailRequestRef: RefObject<number>
   fileInputRef: RefObject<HTMLInputElement | null>
-  reloadWithSkeleton: () => Promise<void>
+  reloadWithSkeleton: () => Promise<TeamSkillManifest | null>
 }
 
 export function useSkillActions(args: ActionsArgs) {
@@ -115,9 +117,9 @@ export function useSkillActions(args: ActionsArgs) {
   )
 
   const reloadDetailForName = useCallback(
-    async (name: string | null) => {
+    async (name: string | null, loaded?: TeamSkillManifest | null) => {
       if (!name) return
-      const manifest = await api.teamSkillsGetManifest(teamId, scope)
+      const manifest = loaded ?? (await api.teamSkillsGetManifest(teamId, scope))
       const skill = manifest.skills.find((item) => item.name === name)
 
       if (skill) void loadSkillDetail(skill)
@@ -159,10 +161,11 @@ export function useSkillActions(args: ActionsArgs) {
       try {
         await api.teamSkillsDeleteObject(teamId, key, scope)
         toast.success(t('Deleted'), key)
-        await reloadWithSkeleton()
-        if (selectedName) await reloadDetailForName(selectedName)
+        const manifest = await reloadWithSkeleton()
+
+        if (selectedName) await reloadDetailForName(selectedName, manifest)
       } catch (err) {
-        toast.apiError(t('Delete failed'), err)
+        toast.apiError(t('Delete failed'), err, { safeDescription: skillProblemText })
       }
     },
     [canDelete, reloadDetailForName, reloadWithSkeleton, scope, selectedName, teamId],
@@ -244,10 +247,11 @@ export function useSkillActions(args: ActionsArgs) {
           scope,
         )
         toast.success(t('Uploaded'), key)
-        await reloadWithSkeleton()
-        if (selectedName) await reloadDetailForName(selectedName)
+        const manifest = await reloadWithSkeleton()
+
+        if (selectedName) await reloadDetailForName(selectedName, manifest)
       } catch (err) {
-        toast.apiError(t('Upload failed'), err)
+        toast.apiError(t('Upload failed'), err, { safeDescription: skillProblemText })
       } finally {
         setUploading(false)
         if (fileInputRef.current) fileInputRef.current.value = ''

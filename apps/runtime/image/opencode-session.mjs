@@ -2,12 +2,25 @@
 // OpenCode can retry a free-tier refusal inside an open prompt without another ACP update.
 // Its loopback status endpoint gives the session-specific retry reason without parsing logs.
 import { execFile } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { delimiter, join } from 'node:path'
 import { request } from 'node:http'
 import { createServer } from 'node:net'
 import { promisify } from 'node:util'
 
-import { cmdShell } from './cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
 import {
   OpenCodeConfigRefusal,
   openCodeAcceptsPure,
@@ -296,12 +309,11 @@ function openCompatibleLease(origin, control) {
 export async function readOpenCodeConfig(executable, env, cwd, run = runFile) {
   // Mexerica: OpenCode 2.x has no --pure and lists its sources (mexerica/opencode-v2-config.mjs).
   const v2 = !(await openCodeAcceptsPure(executable, env, run))
-  const cmd = cmdShell(executable, ['debug', 'config', v2 ? '--standalone' : '--pure'])
   try {
+    const cmd = cmdShell(executable, ['debug', 'config', v2 ? '--standalone' : '--pure'])
     const { stdout } = await run(cmd.file, cmd.args, {
-      env,
+      ...cmdLaunchOptions(cmd, env),
       cwd,
-      shell: cmd.shell,
       timeout: 10_000,
       maxBuffer: 8 * 1024 * 1024,
       windowsHide: true,
@@ -317,4 +329,93 @@ export async function readOpenCodeConfig(executable, env, cwd, run = runFile) {
 export function reportOpenCodeStderr(stderr, log) {
   stderr.once('data', () => log('OpenCode wrote diagnostics; raw output omitted.'))
   stderr.resume()
+}
+
+const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+const boundedObject = (value, fields) =>
+  value !== null &&
+  typeof value === 'object' &&
+  !Array.isArray(value) &&
+  Object.entries(value).every(([name, val]) => Object.hasOwn(fields, name) && fields[name](val))
+const boolean = (value) => typeof value === 'boolean'
+const flags = (fields) => (value) => boundedObject(value, fields)
+const safeResult = (result) =>
+  Number.isSafeInteger(result?.protocolVersion) &&
+  boundedObject(result, {
+    protocolVersion: (value) => value === 1,
+    agentInfo: (value) =>
+      /^(?:OpenCode|opencode)$/u.test(value?.name) &&
+      boundedObject(value, {
+        name: (name) => name === 'OpenCode' || name === 'opencode',
+        version: (version) =>
+          typeof version === 'string' && /^\d{1,5}(?:\.\d{1,5}){2}$/u.test(version),
+      }),
+    authMethods: (value) => Array.isArray(value) && !value.length,
+    agentCapabilities: flags({
+      loadSession: boolean,
+      promptCapabilities: flags({ audio: boolean, image: boolean, embeddedContext: boolean }),
+      mcpCapabilities: flags({ http: boolean, sse: boolean }),
+      sessionCapabilities: flags({ list: flags({}), resume: flags({}), fork: flags({}) }),
+    }),
+  })
+
+export function openCodeBuild(executable, env) {
+  const paths = executable.includes('/')
+    ? [executable]
+    : (env.PATH ?? '')
+        .split(delimiter)
+        .filter(Boolean)
+        .map((path) => join(path, executable))
+  for (const path of paths) {
+    try {
+      const stat = statSync(path, { bigint: true })
+      if (stat.isFile() && (stat.mode & 0o111n) !== 0n) {
+        return hash([stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].map(String))
+      }
+    } catch {}
+  }
+}
+
+export function openCodeInitializeCache(home, build) {
+  if (!home || !build) return
+  const folder = join(home, '.cache', 'mexerica-runtime')
+  const file = join(folder, 'opencode-initialize-v1.json')
+  let saved
+  try {
+    const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    try {
+      const stat = fstatSync(fd)
+      if (
+        stat.isFile() &&
+        stat.uid === process.getuid() &&
+        (stat.mode & 0o077) === 0 &&
+        stat.size <= 4096
+      ) {
+        const parsed = JSON.parse(readFileSync(fd, 'utf8'))
+        if (parsed.build === build && safeResult(parsed.result)) saved = parsed
+      }
+    } finally {
+      closeSync(fd)
+    }
+  } catch {}
+  return {
+    has: () => Boolean(saved),
+    read: (params) => (saved?.params === hash(params) ? saved.result : undefined),
+    write(params, result) {
+      if (!safeResult(result)) return
+      const temp = join(folder, randomUUID())
+      try {
+        mkdirSync(folder, { recursive: true, mode: 0o700 })
+        writeFileSync(temp, JSON.stringify({ build, params: hash(params), result }), {
+          flag: 'wx',
+          mode: 0o600,
+        })
+        renameSync(temp, file)
+      } catch {
+        try {
+          rmSync(temp, { force: true })
+        } catch {}
+      }
+    },
+  }
 }

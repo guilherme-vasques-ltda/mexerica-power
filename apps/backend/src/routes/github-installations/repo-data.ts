@@ -48,7 +48,7 @@ export function registerGithubRepoDataRoutes(
             Authorization: `token ${token}`,
             Accept: 'application/vnd.github+json',
             'X-GitHub-Api-Version': '2022-11-28',
-            'User-Agent': 'nuphos-backend',
+            'User-Agent': 'mexerica-backend',
           },
           signal: AbortSignal.timeout(30_000),
         })
@@ -127,7 +127,7 @@ export function registerGithubRepoDataRoutes(
             Authorization: `token ${token}`,
             Accept: 'application/vnd.github+json',
             'X-GitHub-Api-Version': '2022-11-28',
-            'User-Agent': 'nuphos-backend',
+            'User-Agent': 'mexerica-backend',
           },
           signal: AbortSignal.timeout(30_000),
         })

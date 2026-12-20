@@ -10,6 +10,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { vaultItemsQuery } from '../../lib/query/vault'
+import { personalReaders } from '../../mexerica/vault-readers'
 
 import { inputClasses } from './styles'
 import { vaultCard } from './VaultDevices'
@@ -123,7 +124,12 @@ export function VaultItems({ userId, thisDeviceId, devices }: Props) {
           <Button
             type="submit"
             size="sm"
-            disabled={!name.trim() || !value || !chosen.length || save.isPending}
+            disabled={
+              !name.trim() ||
+              !value ||
+              !personalReaders(devices, chosen, thisDeviceId).length ||
+              save.isPending
+            }
           >
             {t('Save')}
           </Button>
@@ -135,6 +141,13 @@ export function VaultItems({ userId, thisDeviceId, devices }: Props) {
         )}
         {items.data?.map((item) => (
           <div key={item.name} className={vaultCard}>
+            {!personalReaders(devices, item.deviceIds, thisDeviceId).length && (
+              <p className="mb-2 text-[12px] text-warning">
+                {t(
+                  'No confirmed personal reader. Recover the value from its source, save it on a personal device and verify that it opens before removing the computer.',
+                )}
+              </p>
+            )}
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-[13px] text-main">{item.name}</p>

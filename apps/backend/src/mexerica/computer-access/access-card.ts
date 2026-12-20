@@ -3,11 +3,7 @@
 // Full Access path here: a switch or a real "yes" in the chat is the only way through.
 import { randomUUID } from 'node:crypto'
 
-import {
-  expirePreviewWait,
-  previewToolCall,
-  registerPreviewWait,
-} from '@/lib/claude-code-preview/decision-waiter'
+import { previewToolCall, registerPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
 import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
@@ -28,6 +24,8 @@ export type AccessCardDeps = {
     kind: PreviewWaitKind
     ref?: string
     toolCall?: PreviewToolCall
+    approvalCard?: { toolName: string; chatClosable: boolean }
+    timeoutMs?: number
   }) => Promise<unknown>
   awaitDecision: (args: {
     userId: string
@@ -40,7 +38,6 @@ export type AccessCardDeps = {
     | { status: 'unanswered'; payload: Record<string, unknown>; cardText: string }
   >
   timeoutMs: number
-  expire: (args: { userId: string; sessionId: string; waitId: string }) => Promise<void>
 }
 
 /** What a command card offers, in the shape an agent's own permission request has. */
@@ -54,7 +51,6 @@ export const defaultAccessCardDeps: AccessCardDeps = {
   register: (args) => registerPreviewWait(args),
   awaitDecision: (args) => awaitDecisionOnce(args),
   timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
-  expire: (args) => expirePreviewWait(args),
 }
 
 /** What the owner is asked, in the chat: the access, on this computer. */
@@ -103,6 +99,7 @@ export type CardInput = {
   line: string
   deviceId: string
   access: AccessKind | 'command'
+  protectedCard?: boolean
 }
 
 /** How a card ended: a yes, a no (or a cancel), or no answer before the wait ran out. */
@@ -134,6 +131,11 @@ export async function askChatCardOutcome(
     sessionId: ctx.sessionId,
     waitId,
     kind,
+    approvalCard: {
+      toolName: input.protectedCard ? 'vault_get' : input.toolName,
+      chatClosable: !input.protectedCard,
+    },
+    timeoutMs: deps.timeoutMs,
     ...(command
       ? { ref: waitId, toolCall: previewToolCall(input.line, { deviceId: input.deviceId }) }
       : {}),
@@ -147,7 +149,7 @@ export async function askChatCardOutcome(
           source: 'openab',
           options: COMMAND_OPTIONS,
         }
-      : { type: 'tool-approval-request', approvalId: waitId },
+      : { type: 'tool-approval-request', toolCallId: waitId, approvalId: waitId },
   )
   const outcome = await deps.awaitDecision({
     userId: ctx.userId,
@@ -161,14 +163,18 @@ export async function askChatCardOutcome(
   await publish(
     approved
       ? { type: 'tool-output-available', toolCallId: waitId, output: { approved } }
-      : { type: 'tool-output-error', toolCallId: waitId, errorText: 'Not approved' },
+      : {
+          type: 'tool-output-error',
+          toolCallId: waitId,
+          errorText: outcome.status === 'unanswered' ? outcome.cardText : 'Not approved',
+        },
   )
-  // The answer belongs to this question only: drop the wait so nothing can replay it.
-  await deps.expire({ userId: ctx.userId, sessionId: ctx.sessionId, waitId }).catch(() => {})
 
   if (approved) return 'approved'
 
-  return outcome.status === 'unanswered' ? 'unanswered' : 'rejected'
+  return outcome.status === 'unanswered' && outcome.payload.timedOut === true
+    ? 'unanswered'
+    : 'rejected'
 }
 
 /** The standing-access question: one card per access kind and computer. */

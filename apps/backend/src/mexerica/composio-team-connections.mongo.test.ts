@@ -1350,6 +1350,35 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     })
   })
 
+  test('an administrator reconnects an expired shared connection without keeping its old grants', async () => {
+    const first = await teamConnection()
+    const id = new ObjectId(first.id)
+
+    await listMembers(first.id, [member])
+    await release(first.id)
+    await composioConnections().updateOne({ _id: id }, { $set: { status: 'needs_reconnect' } })
+    const denied = await teamApp(member, 'EDITOR').request(
+      '/c/team/start',
+      json({ toolkit: 'notion', reconnect: first.id }),
+    )
+
+    expect(denied.status).toBe(403)
+    const again = await connectTeam({ reconnect: first.id })
+    const result = await again.app.request(
+      '/c/team/complete',
+      json({ state: again.state, code: again.code }),
+    )
+
+    expect(result.status).toBe(200)
+    expect(await result.json()).toMatchObject({ id: first.id })
+    expect(await composioConnections().findOne({ _id: id })).toMatchObject({
+      status: 'active',
+      memberAllowList: [],
+      composioAccountId: again.accountId,
+    })
+    expect(await errorCode(run(first.id))).toBe('connection_policy_denied')
+  })
+
   test('race: a stopped one removed while it is reconnected is not brought back', async () => {
     const first = await teamConnection()
 

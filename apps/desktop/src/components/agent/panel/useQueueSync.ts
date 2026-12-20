@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect } from 'react'
 
 import { api } from '../../../api.ts'
 import { failureOf, runtimeTurnActive } from '../../../lib/runtimeExecution.ts'
 
-import { syncQueued } from './queuedAutoSend.ts'
+import { observeHeldOutcome, syncQueued } from './queuedAutoSend.ts'
 
 import type { PanelCtx } from './ctx'
 
@@ -29,29 +30,43 @@ export function useQueueSync({
   const busy = Boolean(activeTab?.streaming) || runtimeTurnActive(activeTab?.runtimeState)
   const transcript = activeTab?.messages
   const waiting = Boolean(activeTab?.queued?.some((item) => !item.failed) || activeTab?.queueHeld)
+  // A send held for an offline computer can expire while another turn runs (MEP-796).
+  const holding = Boolean(activeTab?.queued?.some((item) => item.computerWait))
 
   const runtime = activeTab?.runtimeState
   const failure = failureOf(runtime)
-  // A taken-back refusal explains only that outcome; the runtime's next one shows.
-  const stale = activeTab?.withdrawnFailure !== undefined && activeTab.withdrawnFailure !== failure
+  const heldOutcome = activeTab?.heldOutcome
 
   useEffect(() => {
-    if (stale)
-      setTabs((tabs) =>
-        tabs.map((t) => (t.id === tabId ? { ...t, withdrawnFailure: undefined } : t)),
-      )
-  }, [stale, tabId, setTabs])
+    if (observeHeldOutcome(heldOutcome, runtime) === heldOutcome) return
+    setTabs((tabs) =>
+      tabs.map((t) => {
+        if (t.id !== tabId) return t
+        const outcome = observeHeldOutcome(t.heldOutcome, t.runtimeState)
+
+        return outcome === t.heldOutcome ? t : { ...t, heldOutcome: outcome }
+      }),
+    )
+  }, [heldOutcome, runtime, tabId, setTabs])
 
   useEffect(() => {
-    if (!tabId || !sessionId || busy) return
+    // A running turn reads the queue when it ends, unless a held send can expire meanwhile.
+    if (!tabId || !sessionId || (busy && !holding)) return
     let current = true
     const read = () =>
       void api
         .agentListQueue(sessionId, teamId)
-        .then(({ messages, held }) => {
+        .then(({ messages, held, computerWaitRecovery, serverNow }) => {
           if (!current) return
           setTabs((tabs) =>
-            tabs.map((t) => (t.id === tabId ? syncQueued(t, messages, held, runtime) : t)),
+            tabs.map((t) =>
+              t.id === tabId
+                ? {
+                    ...syncQueued(t, messages, held, runtime, serverNow),
+                    computerWaitRecovery,
+                  }
+                : t,
+            ),
           )
         })
         .catch(() => {})
@@ -63,5 +78,5 @@ export function useQueueSync({
       current = false
       clearInterval(timer)
     }
-  }, [tabId, sessionId, busy, transcript, waiting, failure, setTabs, teamId])
+  }, [tabId, sessionId, busy, holding, transcript, waiting, failure, setTabs, teamId])
 }

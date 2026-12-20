@@ -3,6 +3,8 @@ import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
 import { beginMexericaAiTurn, withMexericaAiTurn } from '@/mexerica/ai-gateway-turn'
 import { bindHumanTurn } from '@/mexerica/device-apps/human-turn'
+import { catalogCoreBytes } from '@/mexerica/mcp-discovery/core-budget'
+import { ownerCatalogTurn } from '@/mexerica/mcp-discovery/owner-turn'
 
 import type { PreparedPreviewTurn } from './chat-preview-prepare'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
@@ -28,13 +30,21 @@ export async function previewTurnAccess(
         nonce: await beginMexericaAiTurn(sessionId, userId, turnKey),
       })
     }
+    const turn = ownerCatalogTurn(args, turnKey)
+    const coreBytes = turn
+      ? await catalogCoreBytes({ sessionId, teamId, userId }).catch(() => undefined)
+      : undefined
 
     const access = await previewSessionAccess(
       sessionId,
       teamId,
       args.actorUserId ?? userId,
       userId,
-      { ...args.endpoint, ...prepared.accessOptions },
+      {
+        ...args.endpoint,
+        ...prepared.accessOptions,
+        ...(turn && coreBytes !== undefined ? { catalog: { turn, coreBytes } } : {}),
+      },
     )
 
     await bindHumanTurn(args, turnKey, access.mcpServers)
@@ -66,6 +76,7 @@ export function renewPreviewTurnEnv(args: PreviewChatTurnArgs, prepared: Prepare
           ...args.endpoint,
           ...prepared.accessOptions,
           includeCustomMcp: false,
+          renewal: true,
         }),
         mexericaAiTurn(args, prepared),
       )

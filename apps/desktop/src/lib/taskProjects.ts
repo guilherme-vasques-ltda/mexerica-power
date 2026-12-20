@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react'
 
 import { readAccountStorage, writeAccountStorage } from '../app/accountStorage.ts'
 
+import type { WorkspaceSelection } from '../mexerica/project-workspaces/contract.ts'
+
 /*
  * A standalone folder can also belong to a named project in ProjectCatalog. A task's own `workspace` places it in
  * one, so this list only keeps folders added here before they have a task. It
@@ -17,8 +19,24 @@ let next: {
   label?: string
   projectId?: string
   groupId?: string
+  workspace?: WorkspaceSelection
 } | null = null
 
+const preparing = new WeakSet<object>()
+
+export function markTaskWorkspacePreparing(intent: object, pending: boolean) {
+  if (pending) preparing.add(intent)
+  else preparing.delete(intent)
+  emit()
+}
+
+export function useTaskWorkspacePreparing(teamId: string | undefined) {
+  return useSyncExternalStore(subscribe, () => {
+    const intent = nextTaskIntent(teamId)
+
+    return Boolean(intent && preparing.has(intent))
+  })
+}
 function emit() {
   for (const listener of listeners) listener()
 }
@@ -76,9 +94,34 @@ export function startNextTaskIn(
   label?: string,
   projectId?: string,
   groupId?: string,
+  workspace?: WorkspaceSelection,
 ) {
-  next = path || projectId ? { teamId, path, label, projectId, ...(groupId && { groupId }) } : null
+  next =
+    path || projectId
+      ? {
+          teamId,
+          path,
+          label,
+          projectId,
+          ...(groupId && { groupId }),
+          ...(workspace && { workspace }),
+        }
+      : null
   emit()
+}
+
+export function nextTaskIntent(teamId: string | undefined) {
+  return next?.teamId === teamId ? next : null
+}
+
+export function selectNextTaskWorkspace(teamId: string, workspace: WorkspaceSelection) {
+  if (next?.teamId !== teamId || !next.path) return
+  next = { ...next, workspace }
+  emit()
+}
+
+export function useNextTaskIntent(teamId: string | undefined) {
+  return useSyncExternalStore(subscribe, () => nextTaskIntent(teamId))
 }
 
 /** The person's group (Projects area) the next new task is born in, inside its project. */

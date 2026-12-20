@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f93ce5f027bbf35fdb398b4dfd442e4fad4268b06acadfe9b09a1d725620616e",
+  "pageVersion": "sha256:974b1777f6ebfed819019f86d75bd76aa41e64621048a25230117f9790d6a39e",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift",
-          "version": "repo-file-v1:sha256:20f16387537cb8ba3afc130818388dd1dccb396651e90bca726c4478ca58045f"
+          "version": "repo-file-v1:sha256:aee266824743c6519293ed13cd9b5bf4042aa6bb81ff3289836bd8987c5ade3d"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ios-ui.yml",
-          "version": "repo-file-v1:sha256:bc7307464917d1608b27f5ce8c211fb698553a3051275f543b7b050e420d747f"
+          "version": "repo-file-v1:sha256:d945df8107305108b63de1dbe9b369cd6526691ae80b4b28d98768991adce4dd"
         }
       ]
     },
@@ -92,7 +92,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift",
-          "version": "repo-file-v1:sha256:cc42e3e4daaad02d1c9b75f9a49a96a13f9a103708244238114807171f44219e"
+          "version": "repo-file-v1:sha256:25d161533b61e8b68f495c561a870442b335349f7dd7d9ecbb67ed8a68d39fe3"
         }
       ]
     },
@@ -102,7 +102,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryAPI.swift",
-          "version": "repo-file-v1:sha256:b9899c44f43daa4372eaafe2feb5fb48329d5473a4e78b95a5b6948bec2f440e"
+          "version": "repo-file-v1:sha256:f737b0b7e82699179ddbeaddb2303615cdb6fa157c002632cad54ab9e0cf2e63"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift",
@@ -138,15 +138,15 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift",
-          "version": "repo-file-v1:sha256:fd3b052bbecc01825effdfcfd4e45f16d5751bb6f29a143286d9a222b32f072e"
+          "version": "repo-file-v1:sha256:764b22a2ea9483aae6531a6dfdf2ebf35a16cca474f84993b5e8f04687787e4c"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
-          "version": "repo-file-v1:sha256:a5d50aa8211e8239fbcf4588929385671eea35e0ea2cf14d673b6d807c3e7b3e"
+          "version": "repo-file-v1:sha256:311e03c3d57aa1a08a607e82df4ef8d0be8f9098e1e1f79f3376bf913cf29ca1"
         },
         {
           "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
-          "version": "repo-file-v1:sha256:1c8b4f81a55cbfaec570f3ee043f49b57b4f5bd177630cab803dc75ab37d97a0"
+          "version": "repo-file-v1:sha256:7611e868f48dc88704580f53984c9681dfa3231e828a5de1769c1d2ba82cdd2e"
         }
       ]
     },
@@ -156,11 +156,11 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
-          "version": "repo-file-v1:sha256:1c8b4f81a55cbfaec570f3ee043f49b57b4f5bd177630cab803dc75ab37d97a0"
+          "version": "repo-file-v1:sha256:7611e868f48dc88704580f53984c9681dfa3231e828a5de1769c1d2ba82cdd2e"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
-          "version": "repo-file-v1:sha256:dfe7a0b1be8261a9753b360b2a81c6dc09b57b303e77840e01e0233b6cfaad11"
+          "version": "repo-file-v1:sha256:7b2b9ca96681dc8d2818bde56eff7cb6f88a4bea8164d348b42f14c708ca7d0a"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift",
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:ea40d003a242c6b076ca03f6640075cf3ef1cad93082e4cdb4f4c71df73c8519"
+          "version": "repo-file-v1:sha256:b635527a91ff71ad27ff04a0c6dcdde9638857614252ef7f508584ec3e777498"
         },
         {
           "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
@@ -228,11 +228,11 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift",
-          "version": "repo-file-v1:sha256:687750e344bb36a74b20dc90e4991098da02bdf59ddc7a99cab73f12b009bf68"
+          "version": "repo-file-v1:sha256:5e9af041ca311745076aa63dd11b6536dfd148f4cd6c9cd6dcf44f1ddaa7d623"
         },
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:bc284857a8b8c756e6c0352dcfa2ffb8ce3aea21f416929fb70c500a54555561"
+          "version": "repo-file-v1:sha256:345842fa6d33e504ea833bfe61f9257da0cdd793e46c89f7cfe740f6a61d04d9"
         }
       ]
     },
@@ -264,7 +264,149 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:ea40d003a242c6b076ca03f6640075cf3ef1cad93082e4cdb4f4c71df73c8519"
+          "version": "repo-file-v1:sha256:b635527a91ff71ad27ff04a0c6dcdde9638857614252ef7f508584ec3e777498"
+        }
+      ]
+    },
+    {
+      "id": "claim_63315d908f2480b4e75740543770a723",
+      "statement": "iOS supports device approval v2 and distinguishes an older empty removal response from a session termination.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultApproval/VaultApproval.swift",
+          "version": "repo-file-v1:sha256:3e29a23d6b336a5c6a8c0417514f31d45339a66127623103ad84652d478fb47a"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultApprovalTests.swift",
+          "version": "repo-file-v1:sha256:5345744361371f01d90085a18a4cff493194ca9093df01295277b0ac67752517"
+        }
+      ]
+    },
+    {
+      "id": "claim_f773c281e329027cfc8cacef7beba73c",
+      "statement": "iOS confirms Vault restart and reconciles the exact enrolled key after an uncertain response.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift",
+          "version": "repo-file-v1:sha256:eb095c835b3c97a299dee60fbee0ef6e39a134a3c07bae4602a7ac99c121da39"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift",
+          "version": "repo-file-v1:sha256:6d36e97788cf88ac7b272cc5863887f62aa1b22fa06ddb18b4fefa2389a35687"
+        }
+      ]
+    },
+    {
+      "id": "claim_b0267cead552af91755509a68219baa8",
+      "statement": "iOS distinguishes spoken and delegated messages, recognizes requests that did not run and separates the saved Full Access switch from the effective mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/tests/VoiceMarkRowsTests.swift",
+          "version": "repo-file-v1:sha256:87ceaecb7e8513f1b608a725b2006d1a86c4d764b53dc63c3667805d436134c1"
+        },
+        {
+          "resource": "repo://apps/ios/tests/VoiceMarkTests.swift",
+          "version": "repo-file-v1:sha256:2930739508c4f1e3f7bddf1b679241bab0479bad2ae01701f4bec7ed3abfe503"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift",
+          "version": "repo-file-v1:sha256:ce9c18ecbd5d77b0fda038b3639c26bf5c859889f41ed2c8146376221ff6e7a9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ee350c92389d6bb2844286d744504a4",
+      "statement": "iOS negotiates continuous RFB updates and answers fences; otherwise it keeps requesting incremental updates.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift",
+          "version": "repo-file-v1:sha256:7ee14b07376c6869b127fb9783d51ac7286ef01846f599d2a91860aed3c1dc60"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/DesktopTests.swift",
+          "version": "repo-file-v1:sha256:cf750c7d1838de27126f66b53690115a506287e54150daf460daec768668e13c"
+        }
+      ]
+    },
+    {
+      "id": "claim_063dec72e2b6b1debda0e9bf21adda5a",
+      "statement": "iOS retains text fallback for the desktop viewer, explains existing roles and does not overwrite an unreadable saved accounts registry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift",
+          "version": "repo-file-v1:sha256:e92a398f49ad95c25d65caa1b05fca62b7b1a81423093702975b0a334b812f6b"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Models/TeamRoleCapabilities.swift",
+          "version": "repo-file-v1:sha256:26aec0efef9054f44037d6afea38a79faaba84115fbcb6a585c254a6c69a9dec"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/SavedAccounts.swift",
+          "version": "repo-file-v1:sha256:5037ebde39e8127c2155d69830b6e0c56637dfb95d18b1670a9fcaf2b93c272b"
+        },
+        {
+          "resource": "repo://apps/ios/tests/SavedAccountsTests.swift",
+          "version": "repo-file-v1:sha256:3743824ef81bfdec1d7657cb307322603d8d8e93a0606b76dfb710cce41ea797"
+        }
+      ]
+    },
+    {
+      "id": "claim_a25f0a930dee93519031945377f0600f",
+      "statement": "iOS opens on Bots before or after onboarding without automatically switching tabs when chats load.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift",
+          "version": "repo-file-v1:sha256:a409cd808403f4341da2c572651b9bf80c06a4cdc48e07a35abebcbfadd51ea1"
+        },
+        {
+          "resource": "repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift",
+          "version": "repo-file-v1:sha256:f9875594ef07334745507209e4183fe5d1a3333b81eb9a2166e58316afa37c15"
+        }
+      ]
+    },
+    {
+      "id": "claim_6533cfc01f82b227152efc8d2511c80d",
+      "statement": "iOS visualization and artifact documents remove static resource hints without replacing the preview sandbox.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
+          "version": "repo-file-v1:sha256:7b2b9ca96681dc8d2818bde56eff7cb6f88a4bea8164d348b42f14c708ca7d0a"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift",
+          "version": "repo-file-v1:sha256:764b22a2ea9483aae6531a6dfdf2ebf35a16cca474f84993b5e8f04687787e4c"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
+          "version": "repo-file-v1:sha256:311e03c3d57aa1a08a607e82df4ef8d0be8f9098e1e1f79f3376bf913cf29ca1"
+        },
+        {
+          "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
+          "version": "repo-file-v1:sha256:7611e868f48dc88704580f53984c9681dfa3231e828a5de1769c1d2ba82cdd2e"
+        }
+      ]
+    },
+    {
+      "id": "claim_e8a85523d88f3fb534ccdc5c73fb504a",
+      "statement": "The inherited iOS UI workflow defines scheduled and manual runs; check its activation separately.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ios-ui.yml",
+          "version": "repo-file-v1:sha256:d945df8107305108b63de1dbe9b369cd6526691ae80b4b28d98768991adce4dd"
+        }
+      ]
+    },
+    {
+      "id": "claim_27d76ad2dc309c8bad0e733091ef1a8d",
+      "statement": "Before a Gemini live call the iOS app reads a separately versioned choice to let the call reach the Bot, asks only while the version it shows is unanswered, and treats a failed read or another version as calling without asking, never as a yes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift",
+          "version": "repo-file-v1:sha256:5e9af041ca311745076aa63dd11b6536dfd148f4cd6c9cd6dcf44f1ddaa7d623"
+        },
+        {
+          "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
+          "version": "repo-file-v1:sha256:345842fa6d33e504ea833bfe61f9257da0cdd793e46c89f7cfe740f6a61d04d9"
         }
       ]
     }

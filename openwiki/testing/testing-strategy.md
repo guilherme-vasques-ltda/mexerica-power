@@ -17,6 +17,24 @@ sources:
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/app-child.mjs
   - id: openwiki-source-57f3ee22799f8aea0824da7b
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts
+  - id: openwiki-source-4a2bfda8786cb5a368da17b0
+    resource: repo://apps/backend/scripts/agent-eval/README.md
+  - id: openwiki-source-d2d91b2690fce445f203dc24
+    resource: repo://apps/backend/scripts/agent-eval/eval.ts
+  - id: openwiki-source-39e94e999b2a4f4bb99e4eff
+    resource: repo://apps/backend/scripts/agent-eval/judge.ts
+  - id: openwiki-source-d42beab3a8cf93ae1c7cef87
+    resource: repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts
+  - id: openwiki-source-bbbb84f318a9473507902382
+    resource: repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts
+  - id: openwiki-source-f556f0439cf71c56a1dda765
+    resource: repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts
+  - id: openwiki-source-b80f48ef88bc89e543b5fe9d
+    resource: repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts
+  - id: openwiki-source-9b13f8ea84dc60bb4571e6a4
+    resource: repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts
+  - id: openwiki-source-e8928fa660596691f86f1ec4
+    resource: repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts
   - id: openwiki-source-c17568425f77cb1ecee29ff2
     resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
@@ -39,12 +57,28 @@ sources:
     resource: repo://apps/desktop/local-runtime/engine-upgrade.test.mjs
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
+  - id: openwiki-source-058c6d353f0ea079de04014b
+    resource: repo://apps/desktop/scripts/chrome-extension.test.ts
+  - id: openwiki-source-9e2a1fd67e3a0d8710cbbbd4
+    resource: repo://apps/desktop/scripts/mexerica/README.md
+  - id: openwiki-source-3bedc82ad147b3a7cc169c65
+    resource: repo://apps/desktop/scripts/mexerica/smoke-cdp-client.test.mjs
+  - id: openwiki-source-9c60f1b83f54b8798e7cbd11
+    resource: repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs
   - id: openwiki-source-c3a7d64c7c697529fa8c6c42
     resource: repo://apps/desktop/scripts/test-ui.mjs
+  - id: openwiki-source-b2229ecd768c1f89caaaf3dc
+    resource: repo://apps/extension/package.json
   - id: openwiki-source-e33b3ffc5d818087ed0a9921
     resource: repo://scripts/e2e/acp-fixture.mjs
+  - id: openwiki-source-72f18282a2ed52472e922c5d
+    resource: repo://scripts/e2e/browser-hand-back-scenarios.ts
+  - id: openwiki-source-21146c3dcffd16a1d289a8a1
+    resource: repo://scripts/e2e/computer-wait-replicas.ts
   - id: openwiki-source-eabd9b804e4f0f709619a8b9
     resource: repo://scripts/e2e/playwright.config.ts
+  - id: openwiki-source-26532dc8fcec8092b6f348cf
+    resource: repo://scripts/e2e/run-computer-wait.ts
   - id: openwiki-source-1e5adbb7a66e5a5cc0619ae9
     resource: repo://scripts/e2e/run-vault-entries.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -74,6 +108,21 @@ Repository tooling has its own Node tests (`bun run test` at the root).
 
 ## Backend
 
+From `apps/backend`, run `bun test src/mexerica/agent-prompt/scenarios.test.ts`
+to check [Bot base prompt](../backend/conversations-and-turns.md#bot-base-prompt)
+assembly for ordinary chats, Bots, delegated tasks, Bots in channels and
+automation runs. In the same directory, `roles.test.ts` checks role selection
+and `unattended-turn.test.ts` covers automation turns with and without a
+queued user message.
+The suite uses an in-memory database, checks the core switch in both states
+and enforces a size budget for ordinary chats. It verifies that the expected
+instructions are present, not that a model follows them. See the
+[scenario guide](../../apps/backend/scripts/agent-eval/README.md).
+
+A separate model-based ruler in the same folder runs the scenarios with and
+without the core prompt and judges the replies. It needs model access and is
+run on demand, not by the offline test.
+
 `src/mexerica/mcp-assist/app-proof.test.ts` starts a separate app fixture
 process to exercise [device-assisted MCP](../backend/mcp-server.md#device-assisted-access).
 It checks a single confirmed response and cancellation across session and
@@ -91,7 +140,30 @@ does not exercise MongoDB integration tests or the Redis-only suite. MongoDB
 integration tests need a replica set for transactions. The inherited `ci.yml`
 describes additional jobs, not a guarantee that they ran for a particular PR.
 
+## Chrome extension
+
+In `apps/extension`, run `bun run typecheck`, `bun run test` and
+`bun run build`. The [extension guide](../../apps/extension/README.md)
+describes loading `dist/` unpacked. `bun run build:zip` creates a package;
+it does not publish it. The backend bridge tests cover panel selection,
+membership and cancellation on reconnect.
+
 ## Desktop
+
+For the [Chrome profile integration](../desktop/local-runtime.md#chrome-profile),
+`scripts/chrome-extension.test.ts` covers the extension and
+`scripts/e2e/browser-hand-back-scenarios.ts` at the repository root checks
+window identity when returning control of a tab.
+
+For a trusted packaged build, run `pnpm smoke:desktop <target>` from
+`apps/desktop` with Node 24 or Node 22 with native WebSocket support.
+The [packaged smoke guide](../../apps/desktop/scripts/mexerica/README.md)
+lists supported macOS bundles and disk images, Linux AppImages and Debian
+packages, and the installed Windows executable (not the installer).
+The smoke checks the temporary profile, reloads the packaged renderer,
+checks version and platform IPC, then types and clears a test address
+without submitting the sign-in form. `pnpm test` exercises the harness
+with fixtures; it does not run the packaged application.
 
 `pnpm test` runs Node's test runner over the main-process, renderer-logic and
 local-runtime tests with `--experimental-strip-types` and module mocks. Some tests
@@ -105,6 +177,11 @@ file in its own `bun test` process (`scripts/test-ui.mjs`), discovered by name.
 unsuccessfully if any file failed.
 
 ### Embedded engine checks
+
+In `apps/backend/src/mexerica/agent-prompt/`, `engine.test.ts` checks
+[embedded prompt assembly](../backend/conversations-and-turns.md#embedded-bot-turns)
+and fallback behavior. `scenarios.test.ts` requires each scenario to be
+covered by the Engine or explicitly excluded with a reason.
 
 The Desktop `local-runtime/engine-package.test.mjs` suite checks packaged
 resources and integrity across targets. `engine-upgrade.test.mjs` checks
@@ -120,6 +197,10 @@ These fixtures do not substitute for testing an installed application.
   against a dedicated account (see [Android](../clients/android.md#tests)).
 
 ## End-to-end scenarios
+
+`bun run e2e:computer-wait` exercises [offline computer waits](../backend/conversations-and-turns.md#waiting-for-an-offline-computer)
+with Desktop, Redis Sentinel and a runtime stub that can drop an acknowledgement.
+It also checks queue ordering across replicas.
 
 `bun run e2e:vault-entries` exercises Desktop against a real backend, including
 creation, search, reveal, clipboard clearing, editing, deletion and key rotation

@@ -5,6 +5,7 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { formatBytes } from '../../grafana/format'
 import { locale, t } from '../../i18n'
 import { SkillPicker } from '../../views/skills/SkillPicker'
+import { skillPreviewTitle, skillProblemText } from '../skill-problem'
 
 import {
   installedVersion,
@@ -22,7 +23,12 @@ const short = (sha: string | null) => (sha ? sha.slice(0, 7) : '')
 
 /** Why a skill cannot be installed, or the scripts it brings. */
 function candidateDetail(skill: SkillPackCandidate) {
-  if (skill.problem) return <span className="text-status-danger">{skill.problem.message}</span>
+  if (skill.problem)
+    return (
+      <span className={skill.problem.code === 'exists' ? 'text-secondary' : 'text-status-danger'}>
+        {skillProblemText(skill.problem.code)}
+      </span>
+    )
   if (skill.executables.length === 0) return null
 
   return (
@@ -37,8 +43,12 @@ function previewItems(preview: SkillPackPreview, selected: readonly string[]): S
 
   return preview.skills.map((skill) => ({
     id: skill.name,
-    title: skill.name,
-    subtitle: [skillCategory(skill.path), formatBytes(skill.totalBytes), skill.description]
+    title: skillPreviewTitle(skill.name, skill.problem !== null),
+    subtitle: [
+      skill.problem ? null : skillCategory(skill.path),
+      formatBytes(skill.totalBytes),
+      skill.problem ? null : skill.description,
+    ]
       .filter(Boolean)
       .join(' · '),
     detail: candidateDetail(skill),
@@ -119,7 +129,7 @@ export function UpdatesStep({
   selected: readonly string[]
   onChoose: (next: string[]) => void
 }) {
-  if (!updates.some(updatable))
+  if (updates.every((update) => update.status === 'up_to_date'))
     return <div className="text-[12px] text-tertiary">{t('Everything is up to date')}</div>
 
   return (
@@ -136,8 +146,11 @@ export function UpdatesStep({
           <label key={update.name} className="flex items-start gap-2 py-1.5">
             <Checkbox
               className="mt-0.5"
-              disabled={!updatable(update)}
-              checked={selected.includes(update.name)}
+              disabled={
+                !updatable(update) ||
+                (selected.length >= MAX_NAMES && !selected.includes(update.name))
+              }
+              checked={updatable(update) && selected.includes(update.name)}
               onCheckedChange={(checked) =>
                 onChoose(
                   checked
@@ -153,13 +166,13 @@ export function UpdatesStep({
                   {short(update.installedCommit)} → {short(update.latestCommit)}
                 </span>
               </span>
-              <span className="text-tertiary">{updateText(update)}</span>
-              {update.status === 'update_available' && files.length > 0 && (
+              {!update.problem && <span className="text-tertiary">{updateText(update)}</span>}
+              {!update.problem && update.status === 'update_available' && files.length > 0 && (
                 <span className="break-all font-mono text-[11px] text-tertiary">
                   {files.join('  ')}
                 </span>
               )}
-              {update.executables.length > 0 && (
+              {!update.problem && update.executables.length > 0 && (
                 <span className="text-status-warning">
                   {t('New or changed scripts: {files}', { files: update.executables.join(', ') })}
                 </span>
@@ -170,7 +183,9 @@ export function UpdatesStep({
                 </span>
               )}
               {update.problem && (
-                <span className="text-status-danger">{update.problem.message}</span>
+                <span className="text-status-danger">
+                  {skillProblemText(update.problem.code, true)}
+                </span>
               )}
             </span>
           </label>

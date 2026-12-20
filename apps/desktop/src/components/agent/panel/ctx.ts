@@ -1,11 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { AgentProvider } from '../../../types/runtime'
 import type {
   AgentConversation,
   AgentMessageMention,
   AgentCredentialOptions,
   AgentCredentialSelection,
 } from '../../../api'
+import type { SessionConfigPick } from '../../../api/session-config-types'
+import type { PermissionMode } from '../../../lib/permissionMode'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { WorktreeForkRequest } from '../../../mexerica/project-workspaces/contract.ts'
+import type { UserInfo } from '../../../types'
+import type { AgentProvider, RuntimeInstance, RuntimeQuota } from '../../../types/runtime'
 import type { JournalChatTarget } from '../JournalPanel'
 import type { ActivePlan } from './applyEvent'
 import type { ComposerRecall } from './composerRecall'
@@ -15,11 +20,6 @@ import type { AuthorizationDecisionAction, ToolPart, TransferUploadPart } from '
 import type { ReplyQuestion } from './replyTarget'
 import type { StallDetail } from './stall'
 import type { TextStreamBuffer } from './streamBuffer'
-import type { PermissionMode } from '../../../lib/permissionMode'
-import type { SessionConfigPick } from '../../../api/session-config-types'
-import type { UserInfo } from '../../../types'
-import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
-import type { RuntimeInstance, RuntimeQuota } from '../../../types/runtime'
 import type { Dispatch, DragEvent, SetStateAction } from 'react'
 
 type Ref<T> = { current: T }
@@ -44,7 +44,7 @@ export type PanelCtx = {
   sessionReadOnly: boolean
   pendingImport?: Tab | null
   onImportConsumed?: () => void
-  pendingForkSessionId?: string | null
+  pendingForkSessionId?: string | WorktreeForkRequest | null
   onForkConsumed?: () => void
   pendingLocate?: { sessionId: string; target: JournalChatTarget } | null
   onLocateConsumed?: () => void
@@ -203,13 +203,16 @@ export type PanelCtx = {
       messageId: string
       run: () => Promise<TransferUploadPart>
     },
-  ) => boolean
+  ) => boolean | Promise<boolean>
   dispatchTurn: (
     tabId: string,
     text: string,
     filePaths: string[],
     turnKind?: Message['turnKind'],
     decisionReplyTo?: string,
+    mentions?: AgentMessageMention[],
+    outbox?: import('./dispatchTurn').OutboxDelivery,
+    completeWait?: (accepted: boolean) => void,
   ) => Promise<void>
   /** True once a message, queued entry or dispatch owns the draft. */
   sendInActive: (
@@ -218,9 +221,10 @@ export type PanelCtx = {
     turnKind?: Message['turnKind'],
     decisionReplyTo?: string,
     mentions?: AgentMessageMention[],
-    mode?: 'queue',
+    mode?: import('./composerMentionChips').ComposerSendMode,
     handoff?: CloudSetupHandoffPart,
-  ) => boolean
+    completeWait?: (accepted: boolean) => void,
+  ) => boolean | Promise<boolean>
   steerQueued: (tabId: string, queuedId: string) => Promise<void>
   decideAuthorization: (toolCallId: string, decision: AuthorizationDecisionAction) => void
   resumePermissionTurn: (toolCallId: string, output: Record<string, unknown>) => void

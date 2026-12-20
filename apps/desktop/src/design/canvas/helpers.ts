@@ -1,12 +1,12 @@
 import { objectBox } from '../schema'
 
-import type { DesignFrame, DesignObject, DesignPage } from '../schema'
+import type { Design, DesignFrame, DesignObject, DesignPage } from '../schema'
 
 export const PRIMARY = 'rgb(var(--color-action-primary))'
 
 export const INK_COLORS = [
-  '#6300FF',
-  '#1D9E75',
+  '#B4530A',
+  '#3A7023',
   '#D85A30',
   '#BA7517',
   '#E53E3E',
@@ -14,8 +14,8 @@ export const INK_COLORS = [
   '#000000',
 ]
 export const NOTE_COLORS = ['#FFF3A3', '#FFD6A5', '#CDE8FF', '#D9F7D0', '#F5D0FE']
-export const DEFAULT_INK = INK_COLORS[0]!
-export const DEFAULT_NOTE = NOTE_COLORS[0]!
+export const DEFAULT_INK = INK_COLORS[0]
+export const DEFAULT_NOTE = NOTE_COLORS[0]
 
 export function genId(): string {
   return crypto.randomUUID().replaceAll('-', '').slice(0, 10)
@@ -70,6 +70,20 @@ export function decodeText(text: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&#39;/g, "'")
     .replace(/&quot;/g, '"')
+}
+
+export function reviewTarget(design: Design, page: DesignPage, id: string | null) {
+  const frame = page.objects.find((o) => o.id === id)
+
+  return frame?.type === 'frame' ? { design, page, frame } : null
+}
+
+export function downloadFrame(design: Design, id: string) {
+  const frame = design.pages
+    .flatMap((p) => p.objects)
+    .find((o): o is DesignFrame => o.id === id && o.type === 'frame')
+
+  if (frame) downloadHtml(frame.title, frame.html)
 }
 
 /** The screen a Play starts from when none is picked: top-left first. */

@@ -40,6 +40,7 @@ import { listPendingUserMessages } from './pending-queue'
 import { startQueuedTurn } from './queued-turn'
 import { noteReplyFailed } from './reply-failed'
 import { resourceInstructions } from './resource-instructions'
+import { taskReports } from './task-reports'
 import { installQueuedTurnStarter } from './session-released'
 import { installTurnRunner, resetTurnRunner } from './turn-runner'
 
@@ -703,10 +704,12 @@ describe('a person’s post a turn ended without answering', () => {
   // What each turn was given, by agent; the agents named in `answering` reply with channel_post.
   let turns: { sessionId: string; text: string }[] = []
   let answering = new Set<string>()
+  let finishReason = 'stop'
 
   beforeEach(() => {
     turns = []
     answering = new Set()
+    finishReason = 'stop'
     // Every agent is idle: each wake runs as its own turn, ending normally.
     installTurnRunner({
       claimAgentRunOrEnqueue: async () => ({ mode: 'run', release: () => {}, carried: [] }),
@@ -717,7 +720,7 @@ describe('a person’s post a turn ended without answering', () => {
         if (answering.has(sessionId))
           await postAsAgent('channel', { sessionId, title: `${sessionId} title` }, 'Done.')
 
-        return { status: 'completed', finishReason: 'stop' }
+        return { status: 'completed', finishReason }
       },
     })
   })
@@ -727,6 +730,14 @@ describe('a person’s post a turn ended without answering', () => {
       { sessionId: 'channel' },
       { $set: { agentSessionIds: ['agent-a'] } },
     )
+
+  test('a turn that was stopped is not woken again', async () => {
+    await oneToOne()
+    finishReason = 'cancelled'
+    await say('Is the deploy done?')
+    await settle()
+    expect(turns.map((turn) => turn.sessionId)).toEqual(['agent-a'])
+  })
 
   test('wakes the Bot again to answer in its chat', async () => {
     await oneToOne()
@@ -1684,6 +1695,42 @@ describe('an agent whose computer is offline', () => {
     await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
     expect(wakes).toEqual([])
   })
+
+  test('is woken for a Trigger post it missed when its computer is back, and steers a running turn as online', async () => {
+    await say(
+      'Daily report',
+      systemSender(
+        'trigger:507f1f77bcf86cd799439011',
+        'Daily report',
+        '/teams/team-1/triggers/507f1f77bcf86cd799439011',
+      ),
+    )
+    // Its notice was lost while its computer was away.
+    await catchUp()
+    wakes = []
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(wokenSessions()).toEqual(['agent-a'])
+
+    // Repeated reconnects keep it to one waiting wake.
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(wokenSessions()).toEqual(['agent-a'])
+
+    // Back and already in a turn: a missed Trigger post steers it, matching online postChannelMessage.
+    await catchUp()
+    running.set('agent-a', 'agent-a-owner')
+    steers.length = 0
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(steers.map((steer) => steer.sessionId)).toEqual(['agent-a'])
+  })
+
+  test('is not woken for non-Trigger system notices when its computer is back', async () => {
+    await say('Owner changed.', systemSender('nuphos:chat', 'Nuphos'))
+    await say('Reminder note', systemSender('reminder:507f1f77bcf86cd799439012', 'Reminder'))
+    await catchUp()
+    wakes = []
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(wakes).toEqual([])
+  })
 })
 
 // The turn the wake started, its runtime restarting under it with `answer` said there first.
@@ -1959,11 +2006,13 @@ describe('an agent message a turn ended without answering (#5833)', () => {
   let turns: { sessionId: string; text: string }[] = []
   // What the agent's turn records after the message: a reply, or only its own text.
   let reply: unknown[] = [{ type: 'text', text: 'Rejected.' }]
+  let finishReason = 'stop'
 
   beforeEach(async () => {
     await seed('lead')
     turns = []
     reply = [{ type: 'text', text: 'Rejected.' }]
+    finishReason = 'stop'
     installTurnRunner({
       claimAgentRunOrEnqueue: async () => ({ mode: 'run', release: () => {}, carried: [] }),
       runAgentForTrigger: async ({ sessionId, messages }) => {
@@ -1988,7 +2037,7 @@ describe('an agent message a turn ended without answering (#5833)', () => {
             createdAt: new Date(),
           } as never)
 
-        return { status: 'completed', finishReason: 'stop' }
+        return { status: 'completed', finishReason }
       },
     })
   })
@@ -2029,10 +2078,195 @@ describe('an agent message a turn ended without answering (#5833)', () => {
     expect(turns).toHaveLength(1)
   })
 
-  test('a turn that reported with report_task is not woken again', async () => {
-    reply = [{ type: 'dynamic-tool', toolName: 'mcp__nuphos-tools__report_task', input: {} }]
+  test('a turn that was stopped is not woken again', async () => {
+    finishReason = 'cancelled'
     await delegate()
     expect(turns).toHaveLength(1)
+  })
+
+  test('a turn that reported with report_task is not woken again', async () => {
+    await agentConversations().updateOne(
+      { sessionId: 'agent-a' },
+      { $set: { parentSessionId: 'lead', userId: 'lead-owner' } },
+    )
+    reply = [
+      {
+        type: 'tool-report_task',
+        state: 'output-available',
+        input: { report_id: 'r1', status: 'done', summary: 'Done.' },
+      },
+    ]
+    await taskReports().insertOne({
+      _id: 'report-1',
+      userId: 'lead-owner',
+      teamId: TEAM,
+      sessionId: 'agent-a',
+      parentSessionId: 'lead',
+      reportId: 'r1',
+      status: 'done',
+      summary: 'Done.',
+      createdAt: new Date(Date.now() + 1_000),
+    })
+    await delegate()
+    expect(turns).toHaveLength(1)
+  })
+
+  test('a failed report_task (output-error) still reminds the child Task and notifies its parent if retry stays unreported', async () => {
+    await agentConversations().updateOne(
+      { sessionId: 'agent-a' },
+      { $set: { parentSessionId: 'lead', userId: 'lead-owner' } },
+    )
+    reply = [
+      {
+        type: 'tool-report_task',
+        state: 'output-error',
+        errorText: 'Validation failed',
+        input: { report_id: 'r1', status: 'done', summary: 'Done.' },
+      },
+    ]
+    await delegate()
+    expect(turns.map((turn) => turn.sessionId)).toEqual(['agent-a', 'agent-a', 'lead'])
+    expect(turns[1]!.text).toContain('threadId lead')
+    expect(turns[2]!.text).toContain('agent-a')
+    expect(turns[2]!.text).toContain('read_conversation')
+  })
+
+  test('when the reminder retry writes a TaskReport, the parent fallback notice is not sent', async () => {
+    await agentConversations().updateOne(
+      { sessionId: 'agent-a' },
+      { $set: { parentSessionId: 'lead', userId: 'lead-owner' } },
+    )
+    let call = 0
+
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async () => ({ mode: 'run', release: () => {}, carried: [] }),
+      runAgentForTrigger: async ({ sessionId, messages }) => {
+        call++
+        const last = messages.at(-1)!
+        const part = last.parts[0]
+        const agent = (await agentConversations().findOne({ sessionId }))!
+        const stored = await agentMessages().countDocuments({ sessionId })
+
+        turns.push({ sessionId, text: part?.type === 'text' ? part.text : '' })
+        const parts =
+          call === 1
+            ? [{ type: 'tool-report_task', state: 'output-error', errorText: 'Boom', input: {} }]
+            : [{ type: 'tool-report_task', state: 'output-available', input: {} }]
+
+        if (call === 2)
+          await taskReports().insertOne({
+            _id: 'report-retry',
+            userId: 'lead-owner',
+            teamId: TEAM,
+            sessionId: 'agent-a',
+            parentSessionId: 'lead',
+            reportId: 'r2',
+            status: 'done',
+            summary: 'Recovered.',
+            createdAt: new Date(Date.now() + 1_000),
+          })
+        for (const [offset, message] of [
+          { id: last.id, role: 'user', parts: last.parts, metadata: last.metadata },
+          { id: `${last.id}-reply`, role: 'assistant', parts },
+        ].entries())
+          await agentMessages().insertOne({
+            sessionId,
+            userId: agent.userId,
+            index: stored + offset,
+            messageId: message.id,
+            role: message.role,
+            parts: message.parts,
+            metadata: message.metadata,
+            createdAt: new Date(),
+          } as never)
+
+        return { status: 'completed', finishReason: 'stop' }
+      },
+    })
+
+    await delegate()
+    expect(turns.map((turn) => turn.sessionId)).toEqual(['agent-a', 'agent-a'])
+  })
+
+  test('an open user decision card on the child Task suppresses the parent fallback notice', async () => {
+    await agentConversations().updateOne(
+      { sessionId: 'agent-a' },
+      {
+        $set: {
+          parentSessionId: 'lead',
+          userId: 'lead-owner',
+          inputRequests: [
+            {
+              id: 'dec-1',
+              category: 'approval',
+              question: 'Approve release?',
+              body: 'Needs sign-off.',
+              status: 'open',
+              askedAt: new Date(),
+            },
+          ],
+        },
+      },
+    )
+    reply = [{ type: 'tool-report_task', state: 'output-error', errorText: 'Boom', input: {} }]
+    await delegate()
+    expect(turns.map((turn) => turn.sessionId)).toEqual(['agent-a', 'agent-a'])
+  })
+
+  test('a failed send_message_to_thread (output-error) still triggers a reminder', async () => {
+    reply = [
+      {
+        type: 'tool-send_message_to_thread',
+        state: 'output-error',
+        errorText: 'Queue full',
+        input: { threadId: 'lead', prompt: 'Rejected.' },
+      },
+    ]
+    await delegate()
+    expect(turns.map((turn) => turn.sessionId)).toEqual(['agent-a', 'agent-a'])
+  })
+
+  test('a TaskReport recorded before the wake does not suppress the reminder for a new wake', async () => {
+    await agentConversations().updateOne(
+      { sessionId: 'agent-a' },
+      { $set: { parentSessionId: 'lead', userId: 'lead-owner' } },
+    )
+    await taskReports().insertOne({
+      _id: 'report-old',
+      userId: 'lead-owner',
+      teamId: TEAM,
+      sessionId: 'agent-a',
+      parentSessionId: 'lead',
+      reportId: 'r-old',
+      status: 'done',
+      summary: 'Old turn.',
+      createdAt: new Date(Date.now() - 60_000),
+    })
+    reply = [{ type: 'tool-report_task', state: 'output-error', errorText: 'Boom', input: {} }]
+    await delegate()
+    expect(turns.map((turn) => turn.sessionId)).toEqual(['agent-a', 'agent-a', 'lead'])
+  })
+
+  test('a TaskReport with deliveryError does not count as reported', async () => {
+    await agentConversations().updateOne(
+      { sessionId: 'agent-a' },
+      { $set: { parentSessionId: 'lead', userId: 'lead-owner' } },
+    )
+    await taskReports().insertOne({
+      _id: 'report-failed-enqueue',
+      userId: 'lead-owner',
+      teamId: TEAM,
+      sessionId: 'agent-a',
+      parentSessionId: 'lead',
+      reportId: 'r-err',
+      status: 'done',
+      summary: 'Enqueue failed.',
+      deliveryError: 'Report delivery could not be queued.',
+      createdAt: new Date(Date.now() + 1_000),
+    })
+    reply = [{ type: 'tool-report_task', state: 'output-error', errorText: 'Boom', input: {} }]
+    await delegate()
+    expect(turns.map((turn) => turn.sessionId)).toEqual(['agent-a', 'agent-a', 'lead'])
   })
 
   test('the agent that asked first is not woken to answer the report it gets back', async () => {
@@ -2095,5 +2329,85 @@ describe('an agent message a turn ended without answering (#5833)', () => {
   test('a Task’s report to its parent needs no answer', async () => {
     await delegate('task-report-1')
     expect(turns).toHaveLength(1)
+  })
+})
+
+describe('automatic Berga turns and 24-hour waits in a Bot chat', () => {
+  let turns: { sessionId: string; text: string }[] = []
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
+
+  beforeEach(async () => {
+    turns = []
+    await agentMessages().insertOne({
+      sessionId: 'channel',
+      userId: 'agent-a-owner',
+      index: 0,
+      messageId: 'm0',
+      role: 'user',
+      parts: [{ type: 'text', text: 'Is the deploy done?' }],
+      metadata: person,
+      createdAt: new Date(),
+    } as never)
+    await agentConversations().updateOne(
+      { sessionId: 'channel' },
+      { $set: { messageCount: 1, agentSessionIds: ['agent-a'], 'agentReadIndex.agent-a': 0 } },
+    )
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async () => ({ mode: 'run', release: () => {}, carried: [] }),
+      runAgentForTrigger: async ({ sessionId, messages }) => {
+        const part = messages.at(-1)?.parts[0]
+
+        turns.push({ sessionId, text: part?.type === 'text' ? part.text : '' })
+
+        return { status: 'completed', finishReason: 'stop' }
+      },
+    })
+  })
+
+  test('receive no stray reminder and keep the due notice for a person’s post', async () => {
+    const agent = (await agentConversations().findOne({ sessionId: 'agent-a' }))!
+
+    await remindUnanswered(
+      agent,
+      [
+        {
+          id: 'berga-auto',
+          source: 'agent.resource',
+          metadata: systemSender('berga-autopilot:auto', 'Berga Autopilot'),
+        },
+      ],
+      'stop',
+      async (...args) => startConversationTurn(...args),
+    )
+    const held: PendingUserMessage = {
+      id: 'held-24h',
+      renderedText: 'Is the deploy done?',
+      source: 'app',
+      receivedAt: new Date().toISOString(),
+      computerWait: {
+        waitId: 'w-24h',
+        expiresAt: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
+      },
+    }
+
+    await remindUnanswered(agent, [held], 'stop', async (...args) => startConversationTurn(...args))
+    await settle()
+    expect(turns).toEqual([])
+
+    await remindUnanswered(
+      agent,
+      [
+        {
+          id: 'channel-wake',
+          source: 'agent.resource',
+          metadata: systemSender('channel:channel', 'channel title'),
+        },
+      ],
+      'stop',
+      async (...args) => startConversationTurn(...args),
+    )
+    await settle()
+    expect(turns.length).toBeGreaterThan(0)
+    expect(turns[0]!.text).toContain('Is the deploy done?')
   })
 })

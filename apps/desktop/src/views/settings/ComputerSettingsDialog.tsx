@@ -12,6 +12,9 @@ import { toast } from '../../components/ui/toast'
 import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
+import { ComputerFreedomCard } from '../../mexerica/computers/ComputerFreedomCard'
+import { LocalPortsPanel } from '../../mexerica/computers/LocalPortsPanel'
+import { MemoryLimitCard } from '../../mexerica/machine-memory/MemoryLimitCard'
 
 import { OpenAtLoginSettings } from './OpenAtLoginSettings'
 import { SleepPreventionSettings } from './SleepPreventionSettings'
@@ -26,7 +29,12 @@ export function ComputerSettingsMenuItem({
   device: AgentDevice
   onOpen: () => void
 }) {
-  if (device.autoInstall === undefined && device.memoryProtection === undefined) return null
+  if (
+    device.autoInstall === undefined &&
+    device.memoryProtection === undefined &&
+    !device.memoryLimitAdjustable
+  )
+    return null
 
   return <MenuItem onClick={onOpen}>{t('Settings…')}</MenuItem>
 }
@@ -253,6 +261,7 @@ export function ComputerSettingsDialog({
             onChange={(next) => void changeMemoryProtection(next)}
           />
         )}
+        <MemoryLimitCard device={device} teamId={teamId} />
         {canManageAccess && (
           <div className={`${CARD} space-y-4 px-4 py-3.5`}>
             <div>
@@ -261,7 +270,7 @@ export function ComputerSettingsDialog({
               </div>
               <p className="mt-0.5 text-[12px] text-tertiary">
                 {t(
-                  'Off by default. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer.',
+                  'On by default on your own computer, off on a team computer. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer.',
                 )}
               </p>
             </div>
@@ -308,10 +317,12 @@ export function ComputerSettingsDialog({
             </p>
           </div>
         )}
+        {here && canManageAccess && !device.box && <ComputerFreedomCard />}
         {here && (
           <>
             <SleepPreventionSettings />
             <WorkspaceFolder />
+            {open && <LocalPortsPanel />}
           </>
         )}
       </div>

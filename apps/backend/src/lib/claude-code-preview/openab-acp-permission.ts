@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logError, logEvent } from '@/lib/observability'
+import { personWaits } from '@/mexerica/turn-guards/acp-hooks'
 
 import { agentHostAway } from './openab-acp-connect'
 import { OpenAbConnectionLostError } from './openab-acp-errors'
@@ -9,6 +10,7 @@ import type {
   OpenAbPermissionOption,
   OpenAbPermissionOutcome,
 } from './openab-acp-session'
+import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
 
 export type OpenAbPermissionRequest = {
   sessionId: string
@@ -25,6 +27,7 @@ export type OpenAbPermissionRequest = {
 type PermissionTarget = {
   sessionId?: string
   onPermissionRequest?: OpenAbPermissionHandler
+  watchdog?: TurnWatchdog
 }
 
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
@@ -121,6 +124,8 @@ export async function answerPermissionRequest(args: {
       session_fallback_registered: Boolean(args.sessionFallback),
     })
   } else {
+    const release = personWaits(args.targets, request.sessionId)
+
     try {
       result = await handler(request)
     } catch (err) {
@@ -134,6 +139,8 @@ export async function answerPermissionRequest(args: {
       if (agentHostAway(err) || err instanceof OpenAbConnectionLostError)
         logEvent('warn', 'agent.openab_permission.host_away', fields)
       else logError('agent.openab_permission.handler_failed', err, fields)
+    } finally {
+      release()
     }
   }
   try {

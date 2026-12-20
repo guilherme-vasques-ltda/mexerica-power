@@ -1,0 +1,342 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 360] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
+import { spawn } from 'node:child_process'
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+import { isAbsolute } from 'node:path'
+
+import { isGuardEvent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { GuardEvent, SessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+import type { HudInputScope } from './hud-window.ts'
+import type { GuardHealth } from './safety-gate.ts'
+import type { PauseReason, SkybergaSessionController } from './session-controller.ts'
+
+type Scope = Pick<GuardEvent, 'sessionId' | 'generation'>
+type MotionReason = 'mouse' | 'keyboard' | 'pointing'
+type Chord = readonly ('control' | 'shift' | 'command' | 'option')[]
+type Pipe = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'stdout'> & {
+  once: (event: 'error' | 'exit', listener: () => void) => unknown
+}
+
+export type InputGuardOptions = {
+  onHealthChange?: () => void
+  onEvent: (event: GuardEvent, reason?: MotionReason) => void
+  onPointing: (gesture: 'begin' | 'end', scope: Scope) => void
+  /** The person opened the session: their physical input is theirs to share, not a takeover. */
+  personStarted?: () => boolean
+}
+
+const noScope = { sessionId: 'skyberga-inactive', generation: 0 }
+const unavailable = (): GuardHealth => ({ tapActive: false, secureInput: false, human: false })
+const bytesLimit = 8192
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function sameScope(left: Scope, right: Scope): boolean {
+  return left.sessionId === right.sessionId && left.generation === right.generation
+}
+
+export class InputGuard {
+  private readonly pipe: Pipe
+  private readonly options: InputGuardOptions
+  private readonly heartbeat: ReturnType<typeof setInterval>
+  private readonly replies = new Map<number, (ok: boolean) => void>()
+  private buffer = ''
+  private healthState: GuardHealth = unavailable()
+  private scope: Scope = noScope
+  private nextId = 0
+  private failed = false
+  private termination: Promise<boolean> | null = null
+
+  constructor(pipe: Pipe, options: InputGuardOptions) {
+    this.pipe = pipe
+    this.options = options
+    this.heartbeat = setInterval(() => {
+      this.send({ op: 'heartbeat' })
+    }, 150)
+    this.heartbeat.unref()
+    pipe.stdout.setEncoding('utf8').on('data', (data: string) => this.read(data))
+    pipe.stdout.once('end', () => this.fault())
+    pipe.stdout.once('error', () => this.fault())
+    pipe.stdin.once('error', () => this.fault())
+    pipe.once('error', () => this.fault())
+    pipe.once('exit', () => this.fault())
+  }
+
+  isAvailable(): boolean {
+    return !this.failed
+  }
+
+  health(): GuardHealth {
+    return { ...this.healthState }
+  }
+
+  blockingReason(): PauseReason | null {
+    if (this.healthState.secureInput) return 'secureInput'
+    if (!this.healthState.tapActive) return 'tapLost'
+    if (this.healthState.human) return 'takeover'
+
+    return null
+  }
+
+  update(snapshot: SessionSnapshot): void {
+    this.scope = { sessionId: snapshot.sessionId, generation: snapshot.generation }
+    this.send({
+      op: 'scope',
+      ...this.scope,
+      phase: snapshot.state,
+      personStarted: this.options.personStarted?.() === true,
+    })
+  }
+
+  setChord(modifiers: Chord): boolean {
+    if (
+      modifiers.length === 0 ||
+      modifiers.length > 4 ||
+      new Set(modifiers).size !== modifiers.length ||
+      modifiers.some((part) => !['control', 'shift', 'command', 'option'].includes(part))
+    )
+      return false
+
+    return this.send({ op: 'chord', modifiers })
+  }
+
+  setHud(scope: HudInputScope): boolean {
+    return this.send({ op: 'hud', hud: scope })
+  }
+
+  /** Arm the watchdog with the OS PID of the main process's real, direct child before any input. */
+  disarm(scope: Scope, pid: number | undefined, eventTag: number): Promise<boolean> {
+    return sameScope(scope, this.scope)
+      ? this.request({ op: 'disarm', ...scope, pid, eventTag })
+      : Promise.resolve(false)
+  }
+
+  async arm(
+    scope: Scope,
+    child: Pick<ChildProcessWithoutNullStreams, 'pid' | 'exitCode' | 'signalCode'>,
+    eventTag?: number,
+    protectedPaste = false,
+  ): Promise<boolean> {
+    if (
+      !sameScope(scope, this.scope) ||
+      this.blockingReason() ||
+      !child.pid ||
+      !Number.isSafeInteger(child.pid) ||
+      child.pid <= 1 ||
+      child.exitCode !== null ||
+      child.signalCode !== null
+    )
+      return false
+    const accepted = await this.request({
+      op: 'arm',
+      ...scope,
+      pid: child.pid,
+      eventTag,
+      protectedPaste,
+    })
+
+    return (
+      accepted &&
+      !this.failed &&
+      sameScope(scope, this.scope) &&
+      !this.blockingReason() &&
+      child.exitCode === null &&
+      child.signalCode === null
+    )
+  }
+
+  interrupt(): Promise<boolean> {
+    if (this.termination) return this.termination
+    this.termination = this.request({ op: 'revoke' }).finally(() => {
+      this.termination = null
+    })
+
+    return this.termination
+  }
+
+  recover(): Promise<boolean> {
+    return this.request({ op: 'recover' })
+  }
+
+  close(): void {
+    this.fault()
+  }
+
+  private send(message: Record<string, unknown>): boolean {
+    if (this.failed) return false
+    if (
+      !this.pipe.stdin.writable ||
+      this.pipe.stdin.destroyed ||
+      this.pipe.stdin.writableLength > bytesLimit
+    ) {
+      this.fault()
+
+      return false
+    }
+    try {
+      this.pipe.stdin.write(JSON.stringify(message) + '\n')
+
+      return true
+    } catch {
+      this.fault()
+
+      return false
+    }
+  }
+
+  private request(message: Record<string, unknown>): Promise<boolean> {
+    if (this.failed || this.replies.size >= 16) return Promise.resolve(false)
+    const id = ++this.nextId
+
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.fault(), 2_500)
+
+      timer.unref()
+      this.replies.set(id, (ok) => {
+        clearTimeout(timer)
+        this.replies.delete(id)
+        resolve(ok)
+      })
+      this.send({ ...message, id })
+    })
+  }
+
+  private fault(): void {
+    if (this.failed) return
+    this.failed = true
+    this.healthState = unavailable()
+    clearInterval(this.heartbeat)
+    for (const resolve of this.replies.values()) resolve(false)
+    this.pipe.stdin.end()
+    this.options.onEvent({
+      ...this.scope,
+      type: 'tapLost',
+      source: 'watchdog',
+      timestamp: Date.now(),
+    })
+  }
+
+  private read(chunk: string): void {
+    this.buffer += chunk
+    let at = this.buffer.indexOf('\n')
+
+    while (at >= 0 && !this.failed) {
+      const line = this.buffer.slice(0, at)
+
+      this.buffer = this.buffer.slice(at + 1)
+      if (line.length > bytesLimit) return this.fault()
+      let message: unknown
+
+      try {
+        message = JSON.parse(line)
+      } catch {
+        return this.fault()
+      }
+      this.handle(message)
+      at = this.buffer.indexOf('\n')
+    }
+    if (this.buffer.length > bytesLimit) this.fault()
+  }
+
+  private handle(message: unknown): void {
+    if (!record(message)) return this.fault()
+    switch (message.kind) {
+      case 'health':
+        if (
+          typeof message.tapActive !== 'boolean' ||
+          typeof message.secureInput !== 'boolean' ||
+          typeof message.human !== 'boolean'
+        )
+          return this.fault()
+        this.healthState = {
+          tapActive: message.tapActive,
+          secureInput: message.secureInput,
+          human: message.human,
+        }
+        this.options.onHealthChange?.()
+        break
+      case 'event':
+        if (!isGuardEvent(message.event)) return this.fault()
+        if (!sameScope(this.scope, message.event)) return
+        if (message.event.type === 'tapLost') this.healthState.tapActive = false
+        if (message.event.type === 'secureInput') this.healthState.secureInput = true
+        if (
+          message.reason !== undefined &&
+          message.reason !== 'mouse' &&
+          message.reason !== 'keyboard' &&
+          message.reason !== 'pointing'
+        )
+          return this.fault()
+        this.options.onEvent(message.event, message.reason)
+        break
+      case 'gesture':
+        if (message.gesture !== 'begin' && message.gesture !== 'end') return this.fault()
+        if (
+          message.sessionId === this.scope.sessionId &&
+          message.generation === this.scope.generation
+        )
+          this.options.onPointing(message.gesture, this.scope)
+        break
+      case 'ack':
+        if (typeof message.id !== 'number' || typeof message.ok !== 'boolean') return this.fault()
+        this.replies.get(message.id)?.(message.ok)
+        break
+      default:
+        this.fault()
+    }
+  }
+}
+
+export function startSkybergaInputGuard(
+  executable: string,
+  releaseHelper: string,
+  options: InputGuardOptions,
+): InputGuard {
+  if (process.platform !== 'darwin' || !isAbsolute(executable) || !isAbsolute(releaseHelper))
+    throw new Error('Skyberga guard needs bundled native helpers on macOS')
+
+  return new InputGuard(spawn(executable, [releaseHelper], { stdio: 'pipe' }), options)
+}
+
+/** Glue for the isolated main registration. The generation stays guarded during resume. */
+export function bindSkybergaInputGuard(
+  controller: SkybergaSessionController,
+  launch: (options: InputGuardOptions) => InputGuard,
+) {
+  const guard = launch({
+    onHealthChange: () => controller.refreshResumeAvailability(),
+    onEvent: (event, reason) => controller.handleGuardEvent(event, reason),
+    personStarted: () => controller.personStarted(),
+    onPointing: (gesture) => {
+      if (gesture === 'begin') controller.beginPointing()
+      else void controller.capturePointing({ endOnFailure: true })
+    },
+  })
+  const off = controller.subscribe((snapshot) => guard.update(snapshot))
+
+  return {
+    guard,
+    dispose: () => {
+      off()
+      guard.close()
+    },
+  }
+}
+
+/** The transport is bound to the same direct child that the watchdog attests. */
+export async function dispatchWithInputGuard<T>(
+  guard: InputGuard,
+  scope: Scope,
+  child: Pick<ChildProcessWithoutNullStreams, 'pid' | 'exitCode' | 'signalCode'>,
+  signal: AbortSignal,
+  dispatch: () => Promise<T>,
+  eventTag?: number,
+): Promise<T | 'not_dispatched'> {
+  if (signal.aborted || !(await guard.arm(scope, child, eventTag)) || signal.aborted)
+    return 'not_dispatched'
+
+  return dispatch()
+}

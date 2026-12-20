@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+
+import { assertAgentMayChange } from '@/mexerica/trigger-guard'
 
 import { getConversationBySessionId } from './db'
 import { readsConversation } from './db/access'
@@ -12,6 +15,8 @@ export type TriggerAccessLevel = 'read' | 'manage' | 'delete'
 
 export type TriggerActorContext = {
   userId: string
+  /** Mexerica (MEP-713): the request came from a Bot or a task (agent token or run), not the person. */
+  agentCaller?: true
   teamId?: string
   /** Credential scope explicitly approved by the actor's current Agent session. */
   credentialAccess?: AgentCredentialAccess
@@ -122,6 +127,7 @@ export async function assertTriggerAccess(
       'Only the owner of the Task this Trigger belongs to can change it',
     )
   }
+  assertAgentMayChange(resource, actor, level)
 }
 
 /**

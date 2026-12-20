@@ -16,10 +16,16 @@ export type PreviewToolContext = {
   sessionId: string
   /** Active chat request id, read from the durable conversation context. */
   turnKey?: string
+  /** Immutable turn key bound to the caller's verified MCP token (`tky`). */
+  callerTurnKey?: string
   ownerRequestId?: string
   bergaRole?: 'leader' | 'specialist'
   /** Who started the active turn: a live user, or a trigger/automation/alert. */
   turnOrigin?: AgentSessionOrigin
+  /** Immutable turn origin bound to the caller's verified MCP token (`tor`). */
+  callerTurnOrigin?: AgentSessionOrigin
+  /** Mexerica (MEP-716): the active turn is a person's own, not a delegation or automation. */
+  turnHuman?: boolean
   locale: string
   /** The agent the conversation runs on (`antigravity`, `codex`, …), when pinned. */
   agentRuntime?: string
@@ -27,6 +33,10 @@ export type PreviewToolContext = {
   localTools?: boolean
   /** Whether that client draws the secure input card, as the phone apps do without local tools. */
   secretCard?: boolean
+  /** Chart types that client can render. */
+  chartTypes?: string[]
+  /** Chat UI blocks that client draws, as catalog ids. */
+  uiCatalog?: string[]
   /** Architecture diagram the desktop tab has open, when any. */
   diagramId?: string
   /** Slack thread the conversation is bound to, when any. */

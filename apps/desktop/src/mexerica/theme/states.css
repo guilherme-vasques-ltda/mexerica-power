@@ -1,0 +1,28 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+/* Task state colours by job: -text is read as words, -fill paints bars and dots.
+   Bars and dots never carry meaning alone: the counts under them say it in words. */
+html,
+.theme-dark {
+  --mx-state-done-text: var(--color-status-success);
+  --mx-state-working-text: 140, 183, 255;
+  --mx-state-waiting-text: 255, 179, 107;
+  --mx-state-stopped-text: var(--color-text-tertiary);
+  --mx-state-failed-text: 245, 132, 120;
+  --mx-state-done-fill: var(--color-status-success);
+  --mx-state-working-fill: 59, 111, 208;
+  --mx-state-waiting-fill: 194, 87, 12;
+  --mx-state-stopped-fill: var(--color-text-tertiary);
+  --mx-state-failed-fill: var(--color-status-danger);
+  --mx-drop-outline: 245, 139, 22;
+  /* The brand's Orange on our own surfaces, and the ink that reads on it. */
+  --mx-brand: 245, 139, 22;
+  --mx-brand-ink: 32, 21, 9;
+}
+
+html.light {
+  --mx-state-done-text: 51, 102, 32;
+  --mx-state-failed-text: var(--color-status-danger);
+  --mx-state-working-text: 47, 93, 184;
+  --mx-state-waiting-text: 152, 62, 0;
+  --mx-drop-outline: var(--color-action-primary);
+}

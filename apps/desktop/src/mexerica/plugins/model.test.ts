@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  isRawId,
+  stepLabel,
   targetText,
   editableSteps,
   eligibleDestinations,
@@ -279,4 +281,20 @@ test('links outside GitHub in a card are pointed out', () => {
     ['evil.example/drop', '10.0.0.5:8080/x'],
   )
   assert.deepEqual(foreignLinks('Open github.com/o/r/pull/1'), ['github.com/o/r/pull/1'])
+})
+
+test("a service's own ids are never shown, its name is", () => {
+  assert.equal(isRawId('project_01M8SFXHE5MBWYBZH4NJN021XY'), true)
+  assert.equal(isRawId('pomar/checkout'), false)
+  assert.equal(
+    targetText({
+      provider: 'capy',
+      project: 'project_01M8SFXHE5MBWYBZH4NJN021XY',
+      captain: 'atlas',
+    }),
+    'atlas',
+  )
+  assert.equal(stepLabel('capy · project_01M8SFXHE5MBWYBZH4NJN021XY'), 'Capy')
+  assert.equal(stepLabel('devin · pomar/checkout'), 'Devin · pomar/checkout')
+  assert.equal(stepLabel('Mexerica'), 'Mexerica')
 })

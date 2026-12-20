@@ -1,19 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQueries } from '@tanstack/react-query'
-import { ChevronRight, FolderGit2 } from 'lucide-react'
+import { ChevronRight, FolderGit2, Settings2 } from 'lucide-react'
 
+import { Button } from '../../components/ui/button'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { loadArea } from '../projects/client'
 
-import { Crumbs } from './dialogs'
 import { countText } from './labels'
 import { countStates } from './model'
 import { areaKeys } from './useAreaData'
 
-import type { AreaTask } from './model'
 import type { ServerProject } from '../projects/contract'
+import type { AreaTask } from './model'
 
 /** Every project in a line: how many groups, how much is going on, how much waits for the person. */
 export function ProjectListView({
@@ -22,12 +22,15 @@ export function ProjectListView({
   tasksOf,
   externalFailed,
   onNavigate,
+  onManage,
 }: {
   teamId: string
   projects: ServerProject[]
   tasksOf: (projectId: string) => AreaTask[]
   externalFailed: boolean
   onNavigate: (filter: string) => void
+  /** Opens the list that manages every project, where the server has it. */
+  onManage?: () => void
 }) {
   const userId = useCurrentUser()?.id ?? ''
   const areas = useQueries(
@@ -44,13 +47,20 @@ export function ProjectListView({
 
   return (
     <div className="projects-page">
-      <Crumbs onNavigate={onNavigate} />
       <header className="projects-head">
         <h1>{t('Projects')}</h1>
-        <span className="text-sm text-tertiary">
-          {projects.length === 1
-            ? t('1 project')
-            : t('{count} projects', { count: projects.length })}
+        <span className="projects-head-actions">
+          <span className="text-sm text-tertiary">
+            {projects.length === 1
+              ? t('1 project')
+              : t('{count} projects', { count: projects.length })}
+          </span>
+          {onManage && (
+            <Button size="sm" variant="secondary" onClick={onManage}>
+              <Settings2 className="size-3.5" aria-hidden />
+              {t('Manage')}
+            </Button>
+          )}
         </span>
       </header>
       {projects.length === 0 && (
@@ -74,13 +84,15 @@ export function ProjectListView({
               <span className="projects-row-main">
                 <strong>{item.name}</strong>
                 <span className="projects-row-meta">
-                  <span>
-                    {groups === 1 ? t('1 group') : t('{count} groups', { count: groups })}
-                  </span>
-                  <span>{countText('working', counts.working)}</span>
-                  <span data-urgent={counts.waiting > 0 || undefined}>
-                    {countText('waiting', counts.waiting)}
-                  </span>
+                  {groups > 0 && (
+                    <span>
+                      {groups === 1 ? t('1 group') : t('{count} groups', { count: groups })}
+                    </span>
+                  )}
+                  {counts.working > 0 && <span>{countText('working', counts.working)}</span>}
+                  {counts.waiting > 0 && (
+                    <span data-urgent>{countText('waiting', counts.waiting)}</span>
+                  )}
                 </span>
               </span>
               <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary" />

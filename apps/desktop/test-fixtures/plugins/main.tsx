@@ -15,9 +15,13 @@ const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { queryKeys } = await import('../../src/lib/query/keys')
 const { pluginKeys } = await import('../../src/mexerica/plugins/queries')
 const { ChatDemo } = await import('./chat')
+const { BotWhatsappSection } = await import('../../src/mexerica/whatsapp/WhatsappSection')
 const { chatSnapshot } = await import('./chatData')
 
 await import('../../src/index.css')
+await import('../../src/mexerica/theme/classic.css')
+if (new URLSearchParams(location.search).get('style') === 'classic')
+  document.documentElement.setAttribute('data-mexerica-style', 'classic')
 
 const destinations: Destination[] = [
   {
@@ -96,8 +100,14 @@ if (params.get('theme') === 'light') {
 if (single) plan = { ...plan, steps: plan.steps.slice(1, 2) }
 const user = { id: 'demo', name: 'Guilherme', username: 'demo', email: 'demo@example.invalid' }
 const bots = [
-  { sessionId: 'bento', title: 'Bento', avatar: 'bot', isOwner: true },
-  { sessionId: 'lia', title: 'Lia', avatar: 'bot', isOwner: true },
+  { sessionId: 'bento', title: 'Bento', avatar: '09-frida', isOwner: true },
+  { sessionId: 'lia', title: 'Lia', avatar: '16-athena', isOwner: true },
+  {
+    sessionId: 'revisor',
+    title: 'Revisor de pagamentos e conciliação bancária do time financeiro',
+    avatar: '07-ada',
+    isOwner: true,
+  },
 ]
 
 queryClient.setQueryData(queryKeys.agentSessions('demo'), bots)
@@ -138,6 +148,74 @@ const previewApi = {
     return Promise.resolve(snapshot)
   },
   agentListConversations: () => Promise.resolve({ conversations: bots, nextCursor: null }),
+  ...componentsApi(),
+  mexericaWhatsappCapabilities: async () => ({
+    riskNoticeVersion: 1,
+    pairing: ['qr', 'code'],
+    wake: ['on-demand'],
+    power: ['view'],
+    sendModes: ['ask'],
+    intervalMinutes: { min: 15, max: 1440 },
+    disconnectLocal: true,
+    mediaStored: false,
+    contacts: false,
+    transcription: null,
+  }),
+  mexericaWhatsapp: async () => ({
+    state: 'off',
+    maskedNumber: null,
+    pairedAt: null,
+    settings: {},
+    riskAccepted: false,
+    turnRefusal: null,
+  }),
+}
+
+/** WhatsApp as the Plugins page sees it: `?whatsapp=installed` or `=update`; absent by default. */
+function componentsApi() {
+  type Status = import('../../shared/mexerica/plugin-components').ComponentStatus
+  const mode = params.get('whatsapp')
+  let status: Status = { id: 'whatsapp-bridge', latest: '0.2.0' }
+
+  if (mode === 'installed') status = { ...status, installed: '0.2.0', previous: '0.1.0' }
+  if (mode === 'update') status = { ...status, installed: '0.1.0' }
+  const listeners = new Set<(state: Status[]) => void>()
+  const emit = () => listeners.forEach((cb) => cb([status]))
+
+  return {
+    mexericaComponents: () => Promise.resolve([status]),
+    mexericaComponentsCheck: () => Promise.resolve([status]),
+    mexericaComponentAction: async (_id: string, action: string) => {
+      status = { ...status, busy: action as Status['busy'] }
+      emit()
+      await new Promise((done) => setTimeout(done, 700))
+      if (action === 'install' || action === 'update')
+        status = {
+          id: status.id,
+          latest: status.latest,
+          installed: status.latest,
+          ...(status.installed && status.installed !== status.latest
+            ? { previous: status.installed }
+            : {}),
+        }
+      if (action === 'rollback' && status.previous)
+        status = {
+          id: status.id,
+          latest: status.latest,
+          installed: status.previous,
+          previous: status.installed,
+        }
+      if (action === 'uninstall') status = { id: status.id, latest: status.latest }
+      emit()
+
+      return [status]
+    },
+    onMexericaComponents: (cb: (state: Status[]) => void) => {
+      listeners.add(cb)
+
+      return () => listeners.delete(cb)
+    },
+  }
 }
 
 const chatView = () =>
@@ -161,8 +239,14 @@ export function Demo() {
         </nav>
         <span className="text-xs text-secondary">Demonstração · dados fictícios</span>
       </header>
-      {page === 'plugins' ? (
-        <PluginsPage teamId="demo" />
+      {page === 'bot' ? (
+        <main className="mx-auto max-w-sm space-y-3 p-8">
+          <h1 className="font-semibold">Bento · painel do Bot</h1>
+          <BotWhatsappSection teamId="demo" bot="bento" owned />
+          <p className="text-xs text-secondary">Fim do painel</p>
+        </main>
+      ) : page === 'plugins' ? (
+        <PluginsPage teamId="demo" userId="demo" />
       ) : page === 'chat' ? (
         <ChatDemo />
       ) : (

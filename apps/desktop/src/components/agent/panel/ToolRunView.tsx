@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ChevronRight, Terminal } from 'lucide-react'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 
 import { t } from '../../../i18n'
 
+import { ApprovalCardsContext } from './decisionAnswers'
 import { disclosureControlClass, LoadingText, ToolElapsedBadge } from './partChrome'
 import { getToolLabel, isCommandTool } from './toolPartUtils'
 import { pendingApproval } from './toolRuns'
@@ -37,7 +38,14 @@ export function ToolRunView({
 }) {
   const [userOpen, setUserOpen] = useState<boolean | null>(null)
   const latest = parts[parts.length - 1]
-  const attention = pendingApproval(parts)
+  const cards = useContext(ApprovalCardsContext)
+  const attention =
+    parts.findLast(({ toolCallId }) => cards.get(toolCallId)?.status === 'timed_out') ??
+    pendingApproval(
+      parts.filter(
+        ({ toolCallId }) => !cards.has(toolCallId) || cards.get(toolCallId)?.status === 'waiting',
+      ),
+    )
   const needsAttention = attention !== undefined
   // A manual fold must not outlive the approval it was made under: each new
   // request clears the override so it opens the run like the first one did.
@@ -53,6 +61,14 @@ export function ToolRunView({
   const label = getToolLabel(latest)
   const commandTool = isCommandTool(latest)
   const toggle = () => setUserOpen(!open)
+
+  // Mexerica: one call is one line; the run's header would only repeat its title (MEP-983).
+  if (count === 1 && items.length === 1)
+    return (
+      <div className="text-[12.5px]" data-chat-fold="">
+        {items[0].node}
+      </div>
+    )
 
   return (
     <div className="text-[12.5px]" data-chat-fold="">

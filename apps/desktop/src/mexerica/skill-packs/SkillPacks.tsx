@@ -7,8 +7,9 @@ import { Button } from '../../components/ui/button'
 import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { skillProblemText } from '../skill-problem'
 
-import { defaultPackSelection, pendingUpdates, updatable } from './contract'
+import { defaultPackSelection, MAX_PACK_NAMES, pendingUpdates, updatable } from './contract'
 import { InstallStep, PackRow, UpdatesStep } from './SkillPackSteps'
 
 import type { SkillPack, SkillPackPreview, SkillPackScope, SkillPackUpdate } from './contract'
@@ -65,23 +66,15 @@ export function SkillPacks({
     onChanged(name)
   }
 
-  const run = async (title: string, action: () => Promise<void>) => {
+  const run = async (title: string, action: () => Promise<void>, updating = false) => {
     setPending(true)
     try {
       await action()
     } catch (err) {
       if (parseAtlasError(err).code === 'skill_pack_review_required') {
-        toast.error(title, t('The skill pack changed or the review expired. Review it again.'))
         setStep({ kind: 'list' })
-
-        return
       }
-      if (parseAtlasError(err).code === 'skill_pack_busy') {
-        toast.error(title, t('These skills are being changed. Try again in a few minutes.'))
-
-        return
-      }
-      toast.apiError(title, err)
+      toast.apiError(title, err, { safeDescription: (code) => skillProblemText(code, updating) })
     } finally {
       setPending(false)
     }
@@ -117,29 +110,38 @@ export function SkillPacks({
         scope,
       )
 
-      setSelected(updates.filter(updatable).map((u) => u.name))
+      setSelected(
+        updates
+          .filter(updatable)
+          .slice(0, MAX_PACK_NAMES)
+          .map((u) => u.name),
+      )
       setStep({ kind: 'updates', pack, updates, reviewId })
     })
 
   const update = (pack: SkillPack, updates: SkillPackUpdate[], reviewId: string) =>
-    run(t('Could not update the skills'), async () => {
-      const chosen = updates.filter((u) => selected.includes(u.name) && updatable(u))
-      const { updated } = await window.api.mexericaSkillPackUpdate(
-        teamId,
-        pack.id,
-        {
-          names: chosen.map((u) => u.name),
-          overwriteEdited: [],
-          commits: Object.fromEntries(chosen.map((u) => [u.name, u.latestCommit ?? ''])),
-          reviewId,
-        },
-        scope,
-      )
+    run(
+      t('Could not update the skills'),
+      async () => {
+        const chosen = updates.filter((u) => selected.includes(u.name) && updatable(u))
+        const { updated } = await window.api.mexericaSkillPackUpdate(
+          teamId,
+          pack.id,
+          {
+            names: chosen.map((u) => u.name),
+            overwriteEdited: [],
+            commits: Object.fromEntries(chosen.map((u) => [u.name, u.latestCommit ?? ''])),
+            reviewId,
+          },
+          scope,
+        )
 
-      toast.success(t('Updated {count} skills', { count: String(updated.length) }))
-      setStep({ kind: 'list' })
-      await refresh(null)
-    })
+        toast.success(t('Updated {count} skills', { count: String(updated.length) }))
+        setStep({ kind: 'list' })
+        await refresh(null)
+      },
+      true,
+    )
 
   const remove = (pack: SkillPack) =>
     run(t('Could not remove the skills'), async () => {

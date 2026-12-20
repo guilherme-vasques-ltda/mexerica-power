@@ -1,17 +1,31 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // This computer's own screen (mac-screen.ts) as the app wires it: the tunnel's deps
 // and the notice shown while a phone has control.
 
-import { Notification, systemPreferences } from 'electron'
+import { app, Notification, systemPreferences } from 'electron'
 
 import { t } from '../i18n.ts'
 
+import { chromeBridge, foregroundInputAllowed } from '../mexerica/chrome-agent/controller.ts'
+import { registerBrowserAccess } from '../../mexerica/cua-policy.ts'
+
 import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import {
+  announceStopMarks,
+  browsersAllowed,
   computerAccessAllows,
+  computerStopMarks,
+  computerUsePaused,
+  humanTookScreen,
+  onComputerAccessRevoked,
+  OWN_COMPUTER_ACCESS,
   readComputerAccess,
+  readComputerPreferences,
+  seedComputerAccess,
   withComputerAccessRequest,
 } from './computer-access.ts'
 import { localToolStreams } from './cua-stream.ts'
+import { MacPidInput, macPidBinary } from './mac-pid-input.ts'
 import { enableMacScreen, macScreenDeps, screenHost } from './mac-screen.ts'
 
 import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
@@ -47,11 +61,16 @@ export function computerGate(dataDir: string) {
 
 /** No deps where there is no screen to hand over. `changed` runs when the screen changes hands. */
 export function macScreenApp(dataDir: string, bundleRoot: () => string, changed: () => void) {
+  // Mexerica (MEP-1241): the person's own computer starts free; a saved choice is kept.
+  seedComputerAccess(dataDir, OWN_COMPUTER_ACCESS)
+  registerBrowserAccess(() => browsersAllowed(dataDir))
   const pool = enableMacScreen(dataDir, changed)
   const handOver = (human: boolean) => {
     humanHoldsScreen.current = human
+    if (human) humanTookScreen(dataDir)
     announceControl(human)
   }
+  const mac = new MacPidInput(() => macPidBinary(bundleRoot()), foregroundInputAllowed)
   const binary = () => screenHost(bundleRoot())
   // Only macOS asks for Accessibility; X11 needs nothing granted.
   const ask = process.platform === 'darwin' ? askAccessibility : undefined
@@ -62,19 +81,46 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
       instances?: (request: unknown) => Promise<unknown>
     },
     changedAccess: () => void,
-  ) => ({
-    instances: withComputerAccessRequest(tunnel.instances, dataDir, changedAccess),
-    status: () => ({ ...tunnel.status(), computerAccess: readComputerAccess(dataDir) }),
-    ...localToolStreams(
-      bundleRoot(),
-      ask,
-      process.platform,
-      computerGate(dataDir),
-      (chat: boolean) => computerGate(dataDir)('terminal', chat),
-    ),
-    connectTerminal: () =>
-      createDockTerminalStream((chat: boolean) => computerGate(dataDir)('terminal', chat)),
-  })
+  ) => {
+    announceStopMarks(dataDir, changedAccess)
+    void mac
+      .refresh()
+      .then((supported) => {
+        if (supported) changed()
+      })
+      .catch(() => {})
+
+    return {
+      instances: withComputerAccessRequest(tunnel.instances, dataDir, changedAccess),
+      status: () => ({
+        ...tunnel.status(),
+        computerAccess: readComputerAccess(dataDir),
+        stopMarks: computerStopMarks(dataDir),
+        computerPaused: computerUsePaused(dataDir),
+        computerPreferences: readComputerPreferences(dataDir),
+        ...(process.platform === 'linux' ? { localCua: Boolean(chromeBridge.session) } : {}),
+        chromeProfileV1: Boolean(chromeBridge.session),
+        macPidInputV1: mac.available(),
+      }),
+      ...localToolStreams(
+        bundleRoot(),
+        ask,
+        process.platform,
+        computerGate(dataDir),
+        (chat: boolean) => computerGate(dataDir)('terminal', chat),
+        { chrome: chromeBridge, mac },
+        (listener) => onComputerAccessRevoked(dataDir, listener),
+        (kind) => computerStopMarks(dataDir)[kind],
+        () => computerUsePaused(dataDir),
+      ),
+      connectTerminal: () =>
+        createDockTerminalStream(
+          (chat: boolean) => computerGate(dataDir)('terminal', chat),
+          () => computerStopMarks(dataDir).terminal,
+          () => computerUsePaused(dataDir),
+        ),
+    }
+  }
 
   return {
     accessDeps,
@@ -83,6 +129,22 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
       /** The account signed in here: the only one whose phone may open the screen. */
       owner: () => string | null,
       instances?: (request: unknown) => Promise<unknown>,
-    ) => (pool ? macScreenDeps(pool, status, { binary, handOver, owner, ask }, instances) : {}),
+    ) =>
+      pool
+        ? macScreenDeps(
+            pool,
+            status,
+            {
+              binary,
+              handOver,
+              owner,
+              ask,
+              privatePilot:
+                app.getName() === 'Mexerica Piloto Privado' ||
+                app.getPath('exe').includes('/Mexerica Piloto Privado.app/Contents/MacOS/'),
+            },
+            instances,
+          )
+        : {},
   }
 }

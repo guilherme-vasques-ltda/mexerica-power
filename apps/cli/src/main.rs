@@ -198,6 +198,8 @@ enum Command {
         #[command(subcommand)]
         command: FilesCommand,
     },
+    /// Your own storage (Cloudflare R2, Amazon S3, Backblaze B2 or Bunny): where to connect it.
+    Storage,
     /// The team's projects with GitHub repositories, on servers that offer them: list, or show NAME.
     #[command(alias = "project")]
     Projects { name: Option<String> },
@@ -233,6 +235,14 @@ enum FilesCommand {
     Trash { bot: String, file: Option<String> },
     /// Take FILE (its id or name) back out of BOT's trash.
     Restore { bot: String, file: String },
+    /// Send a file from this computer into BOT's folder (recebidos unless --folder).
+    Upload {
+        bot: String,
+        path: std::path::PathBuf,
+        /// recebidos, gerados (and its subfolders), whatsapp, conversas, backups or exportacoes.
+        #[arg(long)]
+        folder: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -275,6 +285,23 @@ enum VaultCommand {
     },
     /// Remove a device. Items are not re-keyed.
     RemoveDevice { device: String },
+    /// Start a new, empty Vault after losing every device in it, once you confirm who you are again.
+    Restart {
+        /// How you confirm: password, google, apple or oidc.
+        #[arg(long, default_value = "password")]
+        method: String,
+        /// Keep every other session of this account signed in.
+        #[arg(long)]
+        keep_other_sessions: bool,
+        /// Skip typing 'restart' after the warning.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// The vault password: a new device joins your vault with it, without another device.
+    Password {
+        #[command(subcommand)]
+        command: mexerica::vault_password_flow::PasswordCommand,
+    },
     /// Save an item; the value is read from stdin.
     Set { name: String },
     /// Print an item's value.
@@ -333,8 +360,7 @@ async fn main() {
     }
     // Clap reads a single env name per option; fold the legacy team variable
     // in when the new one is unset or empty, so NUPHOS_TEAM keeps working.
-    let team_set =
-        std::env::var_os("MEXERICA_TEAM").map(|v| !v.is_empty()).unwrap_or(false);
+    let team_set = std::env::var_os("MEXERICA_TEAM").map(|v| !v.is_empty()).unwrap_or(false);
     if !team_set {
         if let Some(legacy) = std::env::var_os("NUPHOS_TEAM").filter(|v| !v.is_empty()) {
             std::env::set_var("MEXERICA_TEAM", legacy);
@@ -496,6 +522,10 @@ async fn run(args: Args) -> Result<i32> {
             VaultCommand::Approve { device, yes } => vault::approve(&ctx, &device, yes).await,
             VaultCommand::Confirm { device, yes } => mexerica::vault_trust::confirm(&ctx, &device, yes).await,
             VaultCommand::RemoveDevice { device } => vault::remove_device(&ctx, &device).await,
+            VaultCommand::Restart { method, keep_other_sessions, yes } => {
+                mexerica::vault_restart::restart(&ctx, &method, keep_other_sessions, yes).await
+            }
+            VaultCommand::Password { command } => mexerica::vault_password_flow::run(&ctx, command).await,
             VaultCommand::Set { name } => vault::set(&ctx, &name).await,
             VaultCommand::Get { name, .. } => vault::get(&ctx, &name).await,
             VaultCommand::Keygen { .. } => unreachable!("handled before sign-in"),
@@ -525,6 +555,7 @@ async fn run(args: Args) -> Result<i32> {
                 FilesCommand::Download { bot, file, out } => (bot, Op::Download { file, out }),
                 FilesCommand::Trash { bot, file } => (bot, Op::Trash { file }),
                 FilesCommand::Restore { bot, file } => (bot, Op::Restore { file }),
+                FilesCommand::Upload { bot, path, folder } => (bot, Op::Upload { path, folder }),
             };
             mexerica::files::command(&ctx, &bot, op).await
         }
@@ -532,6 +563,7 @@ async fn run(args: Args) -> Result<i32> {
         Some(Command::EngineVault) => unreachable!("handled before sign-in"),
         Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(Command::Projects { name }) => mexerica::projects::command(&ctx, name).await,
+        Some(Command::Storage) => mexerica::storage::command(&ctx.api, ctx.json).await,
         Some(
             Command::Agent { .. }
             | Command::Login { .. }

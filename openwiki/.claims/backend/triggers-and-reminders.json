@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:51f2ff53554ddbd5155d52291221f98c7224c2596fb5b410e4f8deed4a43e8b6",
+  "pageVersion": "sha256:e551d176eaeb3c5c6b9f187d348dbb59f66f10799274e5978c153859f36fadf0",
   "claims": [
     {
       "id": "claim_ed8e2b40ad894d2d9f3080bf649860b2",
@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:79374a5267217ff64fca6803dcbc5b9dd91a3226dc3a564a976f6bd81a1cdeb5"
+          "version": "repo-file-v1:sha256:de52fef1b22da32c4e7c4879402259aea5bedbb96810a6cd257bc69bc5f4d900"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:c13fa49194caab95b40b5297d8a115555a92c96efed019ad904723e0161e43e2"
+          "version": "repo-file-v1:sha256:24f0cf58e59e8d9a0368c5d30279602a455962856a43d06b5a5dcbe2fdd72cfd"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:e6c66d44e7200598cf3983a603d1627a5a8adb13ad8b77373e3e38a22d252a9e"
+          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
         }
       ]
     },
@@ -31,8 +31,8 @@
       "statement": "The trigger executor hands a fire to its bound conversation, starting a turn or parking it behind a running turn where identical parked fires coalesce; fires are attributed to the Trigger and templates expose trigger.* and payload.* context.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts#L46-L142",
-          "version": "repo-lines-v1:sha256:3d76bc84ca05972eefee920765faf37f76e4397bd6604b274b3c5f8ddbcb05ec:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3NTU5NWQzODMyOGZlNjI0YjNiMzY3ZTdiNDNhMTk3ZWYwYmYzMDMxMTI2MDYxZDFiZGMxNmVmNGEzZDk3M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjN2VlZGE4ZmJmZWVkYjQwMjBhYzYyZGU4MGM5MWJlYzIzYjA4MzY0ZjRkMzQ4OWI0YjM0ZTljYjZiNDE5YTcifQ"
+          "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
+          "version": "repo-file-v1:sha256:42e8bc8293d2b6a7bc5bf6d3871abaf551af9d96dde8590281afaaaa75be1722"
         }
       ]
     },
@@ -93,6 +93,134 @@
         {
           "resource": "repo://docs/reminders.md#L52-L71",
           "version": "repo-lines-v1:sha256:98f6d34d702ed9839659aa55c395e0774fc513622991a83ffd249145c7df6a48:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNDQ0NmM0NmY4YWQ5NDkwMjMwNjQ1ZWNkYTNkNmE4ZDRjOGM5NWFhNDA1ZDE4YTMzMzlkODZmNTRhMDZmNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZmVkYmI5NDMwY2RmNWM1ODVlYjQ1NTY4ZDRkM2YzZWM2MGRmNWEzNjZhNjBkOTdmNWVkODI1NjcxODdkZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzZjkxZGFkMDY2ZTY4MzU2ZmJlZDU2ZTFmMTY2YWQzNTg4MzJlZmM0ZGY2NDMxM2Q1MzNkMzM2YjNlNzc2MmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c5d16d94fbe593dcfa0bb991909c2c7e",
+      "statement": "Bot-created triggers are disabled drafts. Five consecutive failed runs pause an automation and notify the owner once; success or manual reactivation resets the count.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/trigger-guard.ts",
+          "version": "repo-file-v1:sha256:7c3ab0bd19e8ce05acd21565d7b567898e767f0b1ac3e82f57170906378ec60b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/trigger-auto-pause-flow.test.ts",
+          "version": "repo-file-v1:sha256:b2626a1d76157646b2b7b3aa2dfceab9e0d00480a309c4785d351b7528066403"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/trigger-guard-agents.test.ts",
+          "version": "repo-file-v1:sha256:1104704405275ef7f975d4f50bf8df8406b3d13c350e9a56a7d43d353b4e4734"
+        }
+      ]
+    },
+    {
+      "id": "claim_4be697d898ff9ebac1b76a5da20e93e5",
+      "statement": "Agenda helpers compute block transitions without persistence and require the owner before personal tasks or routines can become Bot work.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agenda/follow-task-state.ts",
+          "version": "repo-file-v1:sha256:1ae88a49f146ada0dd18fe55508be5e4e408a3aac2f19f43a72edfe3c8b555f8"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agenda/follow-task-state.test.ts",
+          "version": "repo-file-v1:sha256:78d4914811151ccbb6da760aa3f5130f0d207f21fcbbcb85d52342061a1fa4e1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agenda/audience-guard.test.ts",
+          "version": "repo-file-v1:sha256:deec3a9a5ee9dfe43742d773544c4c9c3e127295e42d231bff88c32fba4d2cca"
+        }
+      ]
+    },
+    {
+      "id": "claim_d664ac6a3ef0ec624e848669379875d2",
+      "statement": "The backend and Desktop preserve cron-parser 4.9 grammar and schedule semantics for saved expressions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/cron.ts",
+          "version": "repo-file-v1:sha256:85abc1c1c2ed19b99f7ed0e7e48d88a759c6c7ee43ec71300eefacb677563224"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/cron-v4.test.ts",
+          "version": "repo-file-v1:sha256:8f7f071743f8a86373a43e05cdc3ff8044629dd22a54c9fb37f27fcb12c88530"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/triggers/calendar/occurrences.ts",
+          "version": "repo-file-v1:sha256:65d5a2ad32006b15ac141af78eec735ae36231e8481552c90a9c52299862cbcd"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/triggers/calendar/cron-v4.test.ts",
+          "version": "repo-file-v1:sha256:dd94c45caaa1ebe76e23fcc07762b805ee4fe99ef8103059790d529e89eeac9c"
+        }
+      ]
+    },
+    {
+      "id": "claim_b9f33e7b454a7d8e68ab2daf37377867",
+      "statement": "The owner sees up to twenty recent anomalies per routine. Scheduled occurrences retain their due slot, manual runs are separate and confirmations do not clear later losses.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-run-anomalies.ts",
+          "version": "repo-file-v1:sha256:cfbf5753f0c60a17648af224139bc56be88d1fc7560dc685ca5b937401434672"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-lost-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:105a0a023a0ae736a5f7708b434952cb9153a235f0102352471fcd4154368f6c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/home/automation-anomalies-retention.mongo.test.ts",
+          "version": "repo-file-v1:sha256:0ec7a54406148928cbf8483a7f8883b1b95a0fbc8883b58cf7a7874309f8a1a5"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/home/automation-anomalies.mongo.test.ts",
+          "version": "repo-file-v1:sha256:03833989c536e9e8e9911bc16c9b7c422826341afae29283a1e8b18fc09cbb6e"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa802b9ca612e3f4216f7e442b32ad19",
+      "statement": "Desktop deduplicates the legacy missed-run marker against history and keeps manual runs separate.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/calendar/calendarData.test.ts",
+          "version": "repo-file-v1:sha256:349571f7e7bac564dbec0db4aa0d5c7f9694100f93045e51da258263db5e8388"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx",
+          "version": "repo-file-v1:sha256:f08fc01755ea20fd04a74ddfe613c535cc4579043ea36348ad73edcbc3fc8d46"
+        }
+      ]
+    },
+    {
+      "id": "claim_b268b24cbc519491de97f874ca713a5f",
+      "statement": "The trigger executor hands a fire to its bound conversation, starting a turn or parking it behind a running turn where identical parked fires coalesce; fires are attributed to the Trigger and templates expose trigger.* and payload.* context.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
+          "version": "repo-file-v1:sha256:42e8bc8293d2b6a7bc5bf6d3871abaf551af9d96dde8590281afaaaa75be1722"
+        }
+      ]
+    },
+    {
+      "id": "claim_45ef178f53d571c7cb969207c7c73437",
+      "statement": "Triggers are of type cron or webhook and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
+          "version": "repo-file-v1:sha256:de52fef1b22da32c4e7c4879402259aea5bedbb96810a6cd257bc69bc5f4d900"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
+          "version": "repo-file-v1:sha256:24f0cf58e59e8d9a0368c5d30279602a455962856a43d06b5a5dcbe2fdd72cfd"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a0fca3964704fbfa63df1087c5b32f5",
+      "statement": "The trigger scheduler runs a BullMQ queue and worker on Redis, is skipped with a warning when Redis is disabled, and the same worker also runs task-report delivery, resource-session turns, answer delivery and held-delivery flushes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
+          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
         }
       ]
     }

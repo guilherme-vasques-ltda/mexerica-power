@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">Reakcja %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine">Zawiera Twoją reakcję</string>
+    <string name="mexerica_reactions_add">Dodaj reakcję</string>
+    <string name="mexerica_reactions_add_other">Dodaj</string>
+    <string name="mexerica_reactions_other">Inne emoji</string>
+    <string name="mexerica_reactions_someone">Ktoś</string>
+    <string name="mexerica_reactions_too_many">Ta wiadomość ma za dużo reakcji.</string>
+    <string name="mexerica_reactions_failed">Nie udało się zapisać reakcji.</string>
+    <string name="mexerica_reactions_bot_setting">Reakcje Bot i emoji</string>
+    <string name="mexerica_reactions_bot_setting_help">Boty reagują emoji na Twoje wiadomości. Wyłącz, aby otrzymywać odpowiedzi tylko tekstowe bez reakcji.</string>
+    <string name="mexerica_reactions_setting_failed">Nie udało się zapisać ustawienia.</string>
+</resources>

@@ -7,6 +7,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { readableRefText } from '../../mexerica/entity-refs/text'
+import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
 import { renderAtlasMentionLink, renderMemberMentionLink } from '../agent/panel/messageInlineLinks'
 import { AGENT_MENTION } from '../agent/panel/messageMentionText'
@@ -131,6 +132,7 @@ export function ChannelMessages({
   channelId,
   onReply,
   extraRows = [],
+  fallbackBot,
 }: {
   messages: AgentPersistedMessage[]
   events: AgentTimelineEvent[]
@@ -144,6 +146,8 @@ export function ChannelMessages({
   onReply?: (reply: AgentMessageReply) => void
   /** Other lines in the timeline, such as the questions a Bot's chat waits on. */
   extraRows?: TimelineRow[]
+  /** Compact fallback indicator when a 1:1 Bot or its sub-Task runs without another chat indicator. */
+  fallbackBot?: ChannelAgent
 }) {
   const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
 
@@ -207,9 +211,14 @@ export function ChannelMessages({
   // What was here on opening stays put; only posts that arrive later spring in.
   const [openedAt] = useState(Date.now)
   // A post's right-click menu: what it can copy, and the reply it would start.
-  const [menu, setMenu] = useState<(PostMenu & { x: number; y: number }) | null>(null)
+  const [menu, setMenu] = useState<(PostMenu & { x: number; y: number; messageId: string }) | null>(
+    null,
+  )
+  const takeHome = useTakeHome(teamId, viewerId, channelId, Boolean(menu))
   // A post of files alone, in a chat the viewer cannot reply in, has nothing to offer.
-  const menuItems = menu ? postMenuItems(menu, onReply) : []
+  const menuItems = menu
+    ? postMenuItems({ ...menu, takeHome: takeHome(menu.messageId) }, onReply)
+    : []
   const { from, showEarlier } = useRecentPosts(messages, channelId)
   const canReply = Boolean(onReply)
   const handleReply = useStableCallback((message: AgentPersistedMessage) => {
@@ -225,6 +234,7 @@ export function ChannelMessages({
       setMenu({
         x: event.clientX,
         y: event.clientY,
+        messageId: message.id,
         selection,
         text: readableRefText(textOf(message)),
         ...(reply ? { reply } : {}),
@@ -294,7 +304,7 @@ export function ChannelMessages({
       {rows.map((row) => (
         <Fragment key={row.key}>{row.node}</Fragment>
       ))}
-      <Typing agents={agents} channelId={channelId} />
+      <Typing agents={agents} channelId={channelId} fallbackBot={fallbackBot} />
       {sheet && (
         <EntitySheet
           teamId={teamId}

@@ -10,8 +10,8 @@ Each modified file that accepts comments carries a notice at its top, including
 .github/pull_request_template.md. These modified files cannot carry one:
 package.json, apps/desktop/package.json, apps/backend/src/routes/route-access.json,
 apps/desktop/build/icon.icns, apps/desktop/build/icon.png and
-apps/desktop/public/nuphos-icon.png, the es.json, id.json, ja.json, ko.json,
-th.json, zh-CN.json and zh-TW.json files under apps/desktop/src/i18n/locales/,
+apps/desktop/public/nuphos-icon.png, the es.json, fr.json, id.json, ja.json,
+ko.json, th.json, zh-CN.json and zh-TW.json files under apps/desktop/src/i18n/locales/,
 apps/ios/Shared/Localizable.xcstrings and
 apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 
@@ -1474,10 +1474,9 @@ computer skipped while that stays off):
 - apps/android/app/src/main/java/ai/nuphos/android/ui/chat/SettingsChangeCardView.kt
 - apps/android/app/src/androidTest/java/ai/nuphos/android/BotWakeFixtureDeviceTest.kt
 
-Inherited file modified in the import of the work's releases up to v0.163.0
-that cannot carry a notice:
-
-- apps/ios/whats-new.txt
+The plain-text release notes at apps/ios/whats-new.txt were modified in the
+import of the work's releases up to v0.163.0. They cannot carry a notice
+because their contents go directly to the App Store.
 
 Modified paths for team projects with GitHub repositories, a branch each,
 instructions and who sees them, which tasks and Bots open in:
@@ -1556,6 +1555,19 @@ Modified paths for locking new Vault keys only for devices confirmed on this dev
 - apps/desktop/electron/vault/vault.ts
 - apps/desktop/src/views/settings/VaultDevices.tsx
 
+Additional inherited files modified to warn when a turn repeats one tool call and
+to tell a silent running tool from a stuck turn:
+
+- apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
+- apps/backend/src/lib/claude-code-preview/openab-acp-permission.ts
+- apps/backend/src/lib/claude-code-preview/openab-acp-session.ts
+- apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts
+- apps/backend/src/lib/claude-code-preview/preview-agent-update.ts
+- apps/backend/src/routes/agent/chat-preview-autonomous-runs.ts
+- apps/backend/src/routes/agent/chat-preview-turn.ts
+- apps/desktop/src/components/agent/panel/agentEventsSse.ts
+- apps/desktop/src/components/agent/panel/panelViews.tsx
+
 Modified paths for locking new Vault keys only for devices confirmed on this phone, and for opening the Vault from the account page:
 
 - apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt
@@ -1566,11 +1578,287 @@ Modified paths for locking new Vault keys only for devices confirmed on this pho
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 - apps/ios/nuphos-iosTests/VaultStoreTests.swift
 
+Modified paths for approving and removing Vault devices with a device proof:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+- apps/ios/nuphos-ios/Services/ConnectorsAPI.swift
+- apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+- apps/ios/nuphos-ios/Services/Vault/VaultStore.swift
+- apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+
+Additional inherited files modified to take a channel post into a private Bot
+notebook:
+
+- apps/desktop/src/components/channels/ChannelMessages.tsx
+- apps/desktop/src/components/channels/postMenu.test.tsx
+- apps/desktop/src/components/channels/postMenu.ts
+
 Modified paths for approving and removing Vault devices from another enrolled device:
 
 - apps/backend/src/lib/vault.ts
 - apps/backend/src/models/indexes.ts
 - apps/backend/src/routes/vault.ts
+
+Modified paths for Desktop attachment controls and the local outbox:
+
+- apps/backend/src/lib/agent/db/conversations.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/db/transcript.ts
+- apps/backend/src/routes/agent/chat-validate.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+- apps/backend/src/routes/agent/types.ts
+- apps/desktop/electron/agent/chat.ts
+- apps/desktop/electron/agent/chat-shared.ts
+- apps/desktop/electron/atlas/misc.ts
+- apps/desktop/electron/fileTransfer/types.ts
+- apps/desktop/electron/fileTransfer/upload.ts
+- apps/desktop/electron/fileTransfer/upload-entries.ts
+- apps/desktop/electron/main/channels-agent.ts
+- apps/desktop/electron/preload.ts
+- apps/desktop/electron/preload-parts/api-cloud-ops.ts
+- apps/desktop/src/api/agent-chat-types.ts
+- apps/desktop/src/components/agent/panel/Composer.tsx
+- apps/desktop/src/components/agent/panel/attachments.ts
+- apps/desktop/src/components/agent/panel/ctx.ts
+- apps/desktop/src/components/agent/panel/dispatchTurn.test.ts
+- apps/desktop/src/components/agent/panel/dispatchTurn.ts
+- apps/desktop/src/components/agent/panel/panelViews.tsx
+- apps/desktop/src/components/agent/panel/parts.ts
+- apps/desktop/src/components/agent/panel/toUiMessages.ts
+- apps/desktop/src/components/agent/panel/uploadedFilesCard.tsx
+- apps/desktop/src/components/agent/panel/useComposerActions.ts
+- apps/desktop/src/components/agent/panel/useTurnDispatch.ts
+- apps/desktop/src/i18n/locales/{es,fr,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json
+
+Modified paths for displaying and retesting connector failures in the chat:
+
+- apps/backend/src/lib/composio.ts
+- apps/backend/src/lib/mcp/proxy.test.ts
+- apps/backend/src/lib/mcp/proxy.ts
+- apps/backend/src/lib/mcp/remote-declaration.ts
+- apps/backend/src/routes/route-access.json
+- apps/backend/src/routes/team-mcp-servers.ts
+- apps/desktop/src/components/agent/panel/ToolPartView.tsx
+- apps/desktop/src/components/agent/panel/connectCardContext.ts
+- apps/desktop/src/components/agent/panel/conversationMessageList.tsx
+- apps/desktop/src/i18n/locales/{es,fr,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json
+
+Modified paths for proving a Vault device and saying which session a removal ended:
+
+- apps/desktop/electron/main/channels-vault.ts
+- apps/desktop/electron/preload-parts/api-vault.ts
+- apps/desktop/src/api/window-vault.ts
+
+Additional inherited files modified to match Playbooks by error signature:
+
+- apps/backend/src/lib/agent/memory-native/store/indexes.ts
+- apps/backend/src/lib/agent/memory-native/store/search.ts
+- apps/backend/src/lib/agent/memory-native/types.ts
+
+Modified paths for starting the Vault again after losing every device in it:
+
+- apps/backend/src/models/indexes.ts
+- apps/backend/src/routes/auth-social.ts
+- apps/backend/src/routes/vault.ts
+
+Modified paths for starting the Vault again from Desktop and the CLI:
+
+- apps/cli/src/main.rs
+- apps/cli/src/vault.rs
+- apps/desktop/electron/vault/vault.ts
+- apps/desktop/src/views/settings/VaultSection.tsx
+
+Modified paths for starting the Vault again from Android and iOS:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+- apps/ios/Shared/Localizable.xcstrings
+- apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+- apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+
+Modified inherited paths for the Computer Use guard (observe and control
+modes, apps that are never reached, allowed apps):
+
+- apps/backend/.env.example
+- apps/backend/src/config.ts
+- apps/backend/src/lib/agent/devices/local-runtime/protocol.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+- apps/desktop/electron/main/local-runtime/cua-stream.test.ts
+- apps/desktop/electron/main/local-runtime/cua-stream.ts
+- apps/desktop/electron/main/local-runtime/tunnel-client.ts
+
+Modified inherited paths so Bots only draft automations, and an automation
+pauses itself after five failed runs in a row:
+
+- apps/backend/src/lib/agent/trigger-access.ts
+- apps/backend/src/lib/agent/trigger-db-types.ts
+- apps/backend/src/lib/agent/trigger-dropped-fire.test.ts
+- apps/backend/src/lib/agent/trigger-failed-runs.ts
+- apps/backend/src/lib/agent/trigger-failed-runs.test.ts
+- apps/backend/src/lib/agent/trigger-scheduler.ts
+- apps/backend/src/lib/agent/trigger-service/create.ts
+- apps/backend/src/lib/agent/trigger-service/test-fire.ts
+- apps/backend/src/lib/agent/trigger-service/update.ts
+- apps/backend/src/routes/agent-triggers/shared.ts
+
+Modified inherited path so an interrupted turn tells Berga whether its run
+ended unexpectedly:
+
+- apps/backend/src/routes/agent/chat-preview-finish.ts
+
+Modified inherited paths so a turn without the owner cannot write memory, and
+a Bot never replaces a memory the owner wrote or approved:
+
+- apps/backend/src/lib/agent/db/conversations-runtime.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/memory-native/tools-save.ts
+- apps/backend/src/lib/claude-code-preview/preview-tool-context-resolve.ts
+- apps/backend/src/lib/claude-code-preview/preview-tool-context.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/index.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/memory-audience.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/memory-guard.ts
+- apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+
+Inherited files modified for budgeted, scoped discovery of remote conversational
+MCP tools and their development-only approval card:
+
+- apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
+- apps/backend/src/lib/mcp/declaration-budget.ts
+- apps/backend/src/lib/mcp/proxy.ts
+- apps/backend/src/lib/mcp/proxy.test.ts
+- apps/backend/src/lib/mcp/remote-declaration.ts
+- apps/backend/src/lib/mcp/session-servers.ts
+- apps/backend/src/lib/mcp/session-servers.test.ts
+- apps/backend/src/routes/agent-sessions.ts
+- apps/backend/src/routes/agent/chat-post-run.ts
+- apps/backend/src/routes/agent/chat-preview-access.ts
+- apps/backend/src/routes/agent/chat-preview-run.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+- apps/backend/src/routes/agent/types.ts
+- apps/desktop/electron/agent/chat-attempt.ts
+- apps/desktop/electron/main/channels-agent.ts
+- apps/desktop/electron/preload-parts/api-agent.ts
+- apps/desktop/src/api/agent-chat-types.ts
+- apps/desktop/src/components/agent/panel/AuthorizationActions.tsx
+- apps/desktop/src/components/agent/panel/panelViews.tsx
+- apps/desktop/src/lib/query/keys.ts
+- docs/mcp.md
+
+Modified inherited paths for resilient decision cards and replies in chat (MEP-785):
+
+- apps/backend/src/lib/agent/db/closed-input-requests.ts
+- apps/backend/src/lib/agent/decision-expiry.ts
+- apps/backend/src/lib/agent/pending-message-types.ts
+- apps/backend/src/lib/agent/pending-queue.ts
+- apps/backend/src/lib/agent/session-queue.test.ts
+- apps/backend/src/lib/agent/undelivered-send.ts
+- apps/backend/src/lib/claude-code-preview/decision-waiter.ts
+- apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/decision-specs.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/decision-wait.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/decisions.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
+- apps/backend/src/lib/claude-code-preview/tool-approval-decide.ts
+- apps/backend/src/lib/meetings/meeting-budget.test.ts
+- apps/backend/src/routes/agent/chat-preview-permission.test.ts
+- apps/backend/src/routes/agent/chat-preview-resume.test.ts
+- apps/backend/src/routes/agent/chat-preview-resume.ts
+- apps/backend/src/routes/agent/chat-preview-tool-presentation.test.ts
+- apps/backend/src/routes/agent/chat-preview-turn-handoff.test.ts
+- apps/backend/src/routes/agent/conversation-view.ts
+- apps/backend/src/routes/agent/routes-tool-approvals.ts
+- apps/backend/src/routes/agent/run-cancel.ts
+- apps/backend/src/routes/agent/session-queue-body.ts
+- apps/backend/src/routes/agent/session-queue-turn.ts
+- apps/backend/src/routes/agent/transcript.ts
+- apps/desktop/electron/agent/decisions.ts
+- apps/desktop/src/api/agent-api.ts
+- apps/desktop/src/api/agent-input-request.ts
+- apps/desktop/src/api/agent-types.ts
+- apps/desktop/src/components/agent/panel/ChoiceCard.tsx
+- apps/desktop/src/components/agent/panel/DecisionCardsProvider.tsx
+- apps/desktop/src/components/agent/panel/OpenQuestionCards.tsx
+- apps/desktop/src/components/agent/panel/ToolRunView.tsx
+- apps/desktop/src/components/agent/panel/authorizationDecide.ts
+- apps/desktop/src/components/agent/panel/decisionAnswers.ts
+- apps/desktop/src/components/agent/panel/openConversation.ts
+- apps/desktop/src/components/agent/panel/useConversationCatchUp.ts
+- apps/desktop/src/components/channels/BotChatToolApproval.test.tsx
+- apps/desktop/src/components/channels/BotChatToolApproval.tsx
+- apps/desktop/src/components/channels/botWork.ts
+- apps/desktop/src/components/channels/toolApprovalRows.tsx
+- apps/desktop/src/components/channels/toolApprovals.test.ts
+- apps/desktop/src/components/channels/toolApprovals.ts
+- apps/desktop/src/views/inbox/ToolApprovalCard.tsx
+- apps/desktop/src/views/inbox/inboxItems.ts
+
+Inherited files modified for Chrome profile and macOS keyboard control:
+
+- apps/backend/src/lib/agent/browser-hand-back.ts
+- apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/device-tool.ts
+- apps/backend/src/routes/agent/chat-preview-tool-update.ts
+- apps/backend/src/routes/agent/routes-conversation-browser.test.ts
+- apps/backend/src/routes/agent/routes-conversation-browser.ts
+- apps/backend/src/routes/agent/routes-tool-approvals.test.ts
+- apps/desktop/electron/agent/decisions.ts
+- apps/desktop/electron/main/local-runtime/browser-hand-back.ts
+- apps/desktop/electron/main/local-runtime/mac-screen-app.ts
+- apps/desktop/electron/main/local-runtime/tunnel-client.test.ts
+- apps/desktop/src/api/device-api.ts
+- apps/desktop/src/components/agent/panel/applyEvent.ts
+- apps/desktop/src/components/agent/panel/useAuthorizationFlows.ts
+- apps/desktop/tsconfig.json
+
+Mexerica Skyberga adapts background interaction and action verification
+patterns from Freefall (https://github.com/walidboulanouar/freefall).
+https://github.com/walidboulanouar/freefall/blob/main/LICENSE
+
+MIT License
+
+Copyright (c) 2026 Freefall contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Mexerica's macOS and Windows bundles use Cua Driver (cua-driver-rs v0.76.7).
+The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the
+binary as cua-driver-LICENSE and cua-driver-THIRD_PARTY_NOTICES.md. See those
+notices for third-party licenses and corresponding source links.
+
+Selected provider icons in Mexerica Desktop come from
+@lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
+The full license ships with the Desktop assets in third-party/lobe-icons-MIT.txt
+and is kept in apps/desktop/public/third-party/lobe-icons-MIT.txt. Provider
+trademarks remain the property of their respective owners.
+
+Mexerica iOS and Android also ship selected provider icons from
+@lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
+The full license ships with the iOS app as lobe-icons-MIT.txt and with the
+Android app as connect-ai-logos/lobe-icons-MIT.txt.
+
+The macOS builds of Mexerica Desktop and of the Mexerica CLI bundle rtc-host
+(apps/desktop/local-runtime/rtc-host), built with Pion WebRTC (pion/webrtc and
+the other pion/* modules, MIT License, Copyright (c) The Pion community) and
+modules under the MIT or BSD licenses (google/uuid, wlynxg/anet, golang.org/x,
+and the Go standard library). Their license texts ship beside the binary as
+rtc-host-LICENSES.txt.
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

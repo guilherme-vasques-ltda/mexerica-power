@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { keepDesktopConnected } from '../lib/desktopConnection'
+import { keepDesktopConnected, refusalMessage } from '../lib/desktopConnection'
+import { DesktopRtc, listenInput } from '../lib/desktopRtc'
 import { IpcVncChannel } from '../lib/ipcVncChannel'
+import { helloWhenReady, reportLive } from '../mexerica/desktop-rtc-ready'
 
 import type { DesktopAttach, DesktopPhase } from '../lib/desktopConnection'
 import type RFB from '@novnc/novnc'
@@ -47,6 +49,12 @@ export function useLiveDesktop(
   const rfbRef = useRef<RFB | null>(null)
   const channelRef = useRef<IpcVncChannel | null>(null)
   const retryRef = useRef<() => void>(() => {})
+  /** Set once the picture came over WebRTC, which input then goes back on instead of noVNC. */
+  const liveRef = useRef(false)
+  const holdingRef = useRef(false)
+  const releaseRef = useRef<() => void>(() => {})
+  /** Set when a WebRTC picture failed: the reconnect keeps to noVNC. */
+  const noRtcRef = useRef(false)
   const [phase, setPhase] = useState<DesktopPhase>({ kind: 'connecting' })
   const [holding, setHolding] = useState(false)
 
@@ -56,8 +64,8 @@ export function useLiveDesktop(
     if (!element || !sessionId || !id) return
     // The main process signs each stream with the current token; nothing is held here.
     const attach =
-      (Rfb: typeof RFB): DesktopAttach<null> =>
-      (_link, { opened, closed }) => {
+      (Rfb: typeof RFB): DesktopAttach =>
+      ({ opened, closed }) => {
         const channel = new IpcVncChannel(id).open({ teamId, sessionId, display, deviceId })
         const rfb = new Rfb(element, channel as unknown as WebSocket, { shared: true })
 
@@ -69,15 +77,56 @@ export function useLiveDesktop(
         // attempt, not the handshake: a stream that opens and then never answers would
         // otherwise leave it waiting forever.
         const stopWaiting = awaitPicture(element, opened, closed)
+        // A refusal says why, and ends the retrying; any other close tries again.
+        const disconnected = () => {
+          closed(refusalMessage(channel.refused))
+        }
 
-        rfb.addEventListener('disconnect', closed)
+        rfb.addEventListener('disconnect', disconnected)
+        // Asked for once the stream is open; noVNC shows the desktop until the picture arrives.
+        let rtc: DesktopRtc | undefined
+        let video: HTMLVideoElement | undefined
+
+        if (!noRtcRef.current && typeof RTCPeerConnection === 'function') {
+          const picture = document.createElement('video')
+
+          picture.muted = true
+          picture.tabIndex = 0
+          picture.style.cssText =
+            'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;outline:none;visibility:hidden'
+          if (getComputedStyle(element).position === 'static') element.style.position = 'relative'
+          element.append(picture)
+          video = picture
+          rtc = new DesktopRtc(
+            channel,
+            picture,
+            () => {
+              channel.paused = true
+              liveRef.current = true
+              rfb.viewOnly = true
+              picture.style.visibility = 'visible'
+              reportLive(channel)
+            },
+            () => {
+              noRtcRef.current = true
+              closed()
+            },
+          )
+          releaseRef.current = listenInput(picture, rtc, () => holdingRef.current)
+          helloWhenReady(channel, rtc)
+        }
         rfbRef.current = rfb
         channelRef.current = channel
         setHolding(false)
+        holdingRef.current = false
+        liveRef.current = false
 
         return () => {
+          rtc?.stop()
+          video?.remove()
+          liveRef.current = false
           stopWaiting()
-          rfb.removeEventListener('disconnect', closed)
+          rfb.removeEventListener('disconnect', disconnected)
           rfb.disconnect()
           if (rfbRef.current === rfb) rfbRef.current = null
           if (channelRef.current === channel) channelRef.current = null
@@ -90,7 +139,6 @@ export function useLiveDesktop(
     void import('@novnc/novnc').then(({ default: Rfb }) => {
       if (stopped) return
       const started = keepDesktopConnected({
-        mint: () => Promise.resolve(null),
         attach: attach(Rfb),
         onPhase: setPhase,
       })
@@ -107,8 +155,10 @@ export function useLiveDesktop(
 
   /** Takes the desktop over, or hands it back to the agent. */
   const hold = (next: boolean) => {
+    if (!next) releaseRef.current()
     channelRef.current?.control(next ? 'human' : 'agent')
-    if (rfbRef.current) rfbRef.current.viewOnly = !next
+    if (rfbRef.current) rfbRef.current.viewOnly = !next || liveRef.current
+    holdingRef.current = next
     setHolding(next)
   }
 

@@ -230,51 +230,52 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
       />,
     )
   }
+  const visualProps = {
+    teamId: scope.teamId,
+    refreshKey,
+    filter,
+    onCount,
+    onLoading,
+    onOpenAgentChat: (text: string, options?: { send?: boolean; draftTask?: boolean }) =>
+      options?.draftTask || options?.send
+        ? onOpenAgentChat(text, { send: !options.draftTask })
+        : ctx.openInChat(text, { mode: 'text' }),
+  }
+
   if (active === 'team.architecture') {
     return renderPage(
       'team.architecture',
       t('Architecture'),
       <Network className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
       <LazyArchitectureView
-        teamId={scope.teamId}
-        refreshKey={refreshKey}
-        filter={filter}
-        onCount={onCount}
-        onLoading={onLoading}
+        {...visualProps}
+        focus={architectureDetail?.focus}
         openDiagramId={architectureDetail?.diagramId ?? null}
         onOpenDiagram={(id, name) => setArchitectureDetail({ diagramId: id, diagramName: name })}
         onCloseDiagram={() => setArchitectureDetail(null)}
-        onRenameDiagram={(name) =>
-          architectureDetail
-            ? setArchitectureDetail({ diagramId: architectureDetail.diagramId, diagramName: name })
-            : undefined
-        }
+        onRenameDiagram={(name) => {
+          if (architectureDetail)
+            setArchitectureDetail({ ...architectureDetail, diagramName: name })
+        }}
         onOpenUrl={ctx.onOpenNodeLink}
-        onOpenAgentChat={onOpenAgentChat}
       />,
     )
   }
   if (active === 'team.designs') {
     return renderPage(
       'team.designs',
-      'Designs',
+      t('Designs'),
       <Palette className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
       <LazyDesignsView
-        teamId={scope.teamId}
-        refreshKey={refreshKey}
-        filter={filter}
-        onCount={onCount}
-        onLoading={onLoading}
+        {...visualProps}
+        approval={designDetail?.approval}
         openDesignId={designDetail?.designId ?? null}
         openDesignName={designDetail?.designName ?? null}
         onOpenDesign={(id, name) => setDesignDetail({ designId: id, designName: name })}
         onCloseDesign={() => setDesignDetail(null)}
-        onRenameDesign={(name) =>
-          designDetail
-            ? setDesignDetail({ designId: designDetail.designId, designName: name })
-            : undefined
-        }
-        onOpenAgentChat={onOpenAgentChat}
+        onRenameDesign={(name) => {
+          if (designDetail) setDesignDetail({ ...designDetail, designName: name })
+        }}
       />,
     )
   }

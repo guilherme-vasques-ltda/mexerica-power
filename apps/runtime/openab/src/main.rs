@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #[cfg(feature = "acp")]
 mod acp_tunnel;
 #[cfg(feature = "acp")]
@@ -416,9 +417,11 @@ async fn main() -> anyhow::Result<()> {
     let raw_expanded = config::load_config_raw_from_source(&config_source).await?;
 
     let mut cfg = config::parse_config_str(&raw_expanded, &config_source)?;
+    let idle_hibernate_secs = cfg.pool.effective_idle_hibernate_secs();
     info!(
         agent_cmd = %cfg.agent.command,
         pool_max = cfg.pool.max_sessions,
+        idle_hibernate_secs = ?idle_hibernate_secs,
         discord = cfg.discord.is_some(),
         slack = cfg.slack.is_some(),
         reactions = cfg.reactions.enabled,
@@ -572,6 +575,7 @@ async fn main() -> anyhow::Result<()> {
             .saturating_add(cfg.pool.hung_grace_secs),
         cfg.pool.default_config_options,
     )
+    .with_idle_hibernate_secs(idle_hibernate_secs)
     .with_prewarm(cfg.pool.prewarm);
     // Facade session wiring: only when the facade is actually serving. With no `[mcp]` there is
     // no registrar and no facade url, and the pool simply starts sessions without browser
@@ -891,9 +895,10 @@ async fn main() -> anyhow::Result<()> {
     // Spawn cleanup task
     let cleanup_pool = pool.clone();
     let cleanup_dispatchers = dispatchers.clone();
+    let cleanup_interval = acp::pool::cleanup_sweep_interval(idle_hibernate_secs);
     let cleanup_handle = tokio::spawn(async move {
         loop {
-            tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+            tokio::time::sleep(cleanup_interval).await;
             cleanup_pool.cleanup_idle(ttl_secs).await;
             for d in cleanup_dispatchers.lock().unwrap().iter() {
                 d.sweep_stale();
@@ -1219,10 +1224,15 @@ async fn main() -> anyhow::Result<()> {
                 }));
                 let steer_pool = pool.clone();
                 gw_state_inner.acp_session_steer = Some(Arc::new(
-                    move |channel: String, prompt: serde_json::Value| {
+                    move |channel: String,
+                          prompt: serde_json::Value,
+                          still_valid: openab_gateway::SteerDeliveryGuard| {
                         let pool = steer_pool.clone();
                         Box::pin(async move {
-                            pool.steer_session(&format!("acp:{channel}"), prompt).await
+                            pool.steer_session_checked(&format!("acp:{channel}"), prompt, move || {
+                                still_valid()
+                            })
+                            .await
                         })
                     },
                 ));
@@ -1301,13 +1311,18 @@ async fn main() -> anyhow::Result<()> {
                     }
                 });
 
-                let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<String>(32);
+                let (close_tx, mut close_rx) =
+                    tokio::sync::mpsc::channel::<openab_gateway::AcpPoolCloseRequest>(32);
                 gw_state_inner.acp_pool_close = Some(close_tx);
                 let close_pool = pool.clone();
+                let close_fences = gw_state_inner.acp_resume_fences.clone();
                 tokio::spawn(async move {
-                    while let Some(thread_key) = close_rx.recv().await {
+                    while let Some(request) = close_rx.recv().await {
+                        let Some(_guard) = close_fences.begin_pool_close(&request) else {
+                            continue;
+                        };
                         // Nothing left to close is already the goal.
-                        let _ = close_pool.reset_session(&thread_key).await;
+                        let _ = close_pool.reset_session(&request.thread_key).await;
                     }
                 });
 
@@ -1715,14 +1730,23 @@ async fn main() -> anyhow::Result<()> {
             // Spawn the event bridge (event_tx → process_gateway_event)
             let mut event_rx = event_tx.subscribe();
             let bridge_ctx = event_ctx.clone();
+            let bridge_state = gw_state.clone();
             tokio::spawn(async move {
                 loop {
                     match event_rx.recv().await {
                         Ok(event_json) => {
                             let ctx = bridge_ctx.clone();
+                            let wait_state = bridge_state.clone();
                             tokio::spawn(async move {
-                                if let Err(e) = process_gateway_event(&event_json, &ctx).await {
-                                    tracing::warn!(error = %e, "unified bridge: event processing failed");
+                                match process_gateway_event(&event_json, &ctx).await {
+                                    Ok(true) => wait_state.settle_forwarded_wait(&event_json, true),
+                                    Ok(false) => {
+                                        wait_state.settle_forwarded_wait(&event_json, false);
+                                    }
+                                    Err(e) => {
+                                        wait_state.settle_forwarded_wait(&event_json, false);
+                                        tracing::warn!(error = %e, "unified bridge: event processing failed");
+                                    }
                                 }
                             });
                         }

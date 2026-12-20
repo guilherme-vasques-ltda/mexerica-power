@@ -18,9 +18,11 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
@@ -53,8 +55,9 @@ export const ADAPTERS = {
     entry: 'node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js',
     // Mexerica: the image's WhatsApp, guest and toolless turn profiles, reported the way the image does.
     profile: 'mexerica/whatsapp-turn-profile.mjs',
+    voiceProfile: 'mexerica/voice-turn-profile.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1+mexerica-voice-turn.1',
   },
   codex: {
     dir: 'codex-acp',
@@ -185,6 +188,8 @@ async function buildAdapter(provider) {
   run(process.execPath, ['patch-adapter.mjs', target], adapterDir)
   if (adapter.profile) run(process.execPath, [join(work, adapter.profile), target], adapterDir)
   writeFileSync(target, patchDesktopAdapter(readFileSync(target, 'utf8'), provider))
+  if (adapter.voiceProfile)
+    run(process.execPath, [join(work, adapter.voiceProfile), target], adapterDir)
   rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
   rmSync(join(adapterDir, 'node_modules', '.bin'), { recursive: true, force: true })
@@ -206,19 +211,19 @@ async function buildAdapter(provider) {
  * it. The Mac's archive is universal; Windows publishes one per architecture.
  */
 const CUA_DRIVER = {
-  version: '0.73.0',
+  version: '0.76.7',
   archives: {
     'darwin-universal': {
       ext: 'tar.gz',
-      sha256: '9e2451ab3f2a41049c8fc6ff2ade97f30e37f0bdbfe28945c9fd8a85378f5035',
+      sha256: '8cd60adefe259bae9145709963b19c743b867523fa043c1d24bc59347ab8c2bd',
     },
     'windows-x86_64': {
       ext: 'zip',
-      sha256: '5b18998aabbd3e3f6b5d0f25473ff661dc167ec3d5e906daf614c22abf78cced',
+      sha256: '72659ae081c8d0bdbd907992b40b4618d459b19f9fe0bd894ce24ba3065e5d31',
     },
     'windows-arm64': {
       ext: 'zip',
-      sha256: '0426cf18d7be78191148ae001f6ed3b0c5848e3863e80a58ec5a1f67ae6a3665',
+      sha256: 'c41ecb2b75ac73f5be5f57e266b4870fa19ab8d70a214cdd16a2c6fe574c06cf',
     },
   },
 }
@@ -289,6 +294,62 @@ function stageCuaDriver(out, target, unsignedMac = false) {
 function stageCuaDriverNotices(dir, out) {
   cpSync(join(dir, 'LICENSE'), join(out, 'cua-driver-LICENSE'))
   cpSync(join(dir, 'THIRD_PARTY_NOTICES.md'), join(out, 'cua-driver-THIRD_PARTY_NOTICES.md'))
+}
+
+/**
+ * The Mac screen's WebRTC peer (rtc-host.ts), a static Go program with no C in it. Without Go the
+ * build has none, and viewers get the screen over the tunnel as before.
+ */
+function buildRtcHost(out, arch) {
+  try {
+    execFileSync('go', ['version'], { stdio: 'ignore' })
+  } catch {
+    console.warn('[local-runtime] no Go toolchain: this build offers the Mac screen without WebRTC')
+
+    return
+  }
+  const go = {
+    cwd: join(desktopDir, 'local-runtime', 'rtc-host'),
+    env: { ...process.env, GOOS: 'darwin', GOARCH: arch, CGO_ENABLED: '0' },
+  }
+
+  execFileSync('go', ['build', '-trimpath', '-ldflags=-s -w', '-o', join(out, 'rtc-host'), '.'], {
+    ...go,
+    stdio: 'inherit',
+  })
+  // Pion and the rest are MIT or BSD: their licences ship beside the binary they are built into.
+  const modules = execFileSync(
+    'go',
+    [
+      'list',
+      '-deps',
+      '-f',
+      '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}',
+      '.',
+    ],
+    go,
+  )
+  const notices = [...new Set(modules.toString().split('\n').filter(Boolean))].map((line) => {
+    const [module, dir] = line.split(' ')
+    const texts = readdirSync(dir)
+      .filter((name) => /^(licen[cs]e|copying|notice|patents)/i.test(name))
+      .filter((name) => statSync(join(dir, name)).isFile())
+      .map((name) => readFileSync(join(dir, name), 'utf8'))
+
+    if (texts.length === 0) throw new Error(`rtc-host: ${module} has no licence file`)
+
+    return `${module}\n\n${texts.join('\n')}`
+  })
+  const goroot = execFileSync('go', ['env', 'GOROOT'], go).toString().trim()
+  // A Homebrew Go keeps its LICENSE one level above GOROOT (libexec).
+  const goLicense = [join(goroot, 'LICENSE'), join(goroot, '..', 'LICENSE')].find((file) =>
+    existsSync(file),
+  )
+
+  if (!goLicense) throw new Error('rtc-host: the Go toolchain has no LICENSE')
+  notices.push(`Go standard library\n\n${readFileSync(goLicense, 'utf8')}`)
+
+  writeFileSync(join(out, 'rtc-host-LICENSES.txt'), notices.join(`\n${'-'.repeat(72)}\n\n`))
 }
 
 function buildOpenab(target, revision) {
@@ -430,7 +491,35 @@ export async function prepare({
         ],
         desktopDir,
       )
+      for (const helper of [
+        'skyberga-guard',
+        'skyberga-live-audio',
+        'skyberga-overlay',
+        'skyberga-capture',
+        'skyberga-ocr',
+        'skyberga-asr',
+        'skyberga-executor',
+        'skyberga-fixture',
+      ]) {
+        run(
+          'xcrun',
+          [
+            'swiftc',
+            ...(helper === 'skyberga-capture' || helper === 'skyberga-ocr'
+              ? ['-parse-as-library']
+              : []),
+            '-O',
+            '-target',
+            `${arch}-apple-macosx14.0`,
+            join(desktopDir, 'local-runtime', helper + '.swift'),
+            '-o',
+            join(out, helper),
+          ],
+          desktopDir,
+        )
+      }
       run('xcrun', deviceAppsHelperArgs(desktopDir, arch, out), desktopDir)
+      buildRtcHost(out, target.endsWith('arm64') ? 'arm64' : 'amd64')
       stageCuaDriver(out, target, unsignedMac)
     }
     // The CLI archives this target directory. Desktop ships its own top-level resource.

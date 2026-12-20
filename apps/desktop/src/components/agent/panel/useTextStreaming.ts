@@ -2,8 +2,10 @@ import { useCallback } from 'react'
 
 import { reportFrontendError } from '../../../lib/frontendErrorReporter'
 
+import { FRAME_MS, isWindowHidden, readyText } from '../../../mexerica/chat/streamPacing'
+
 import { registerTextDrainCompletion } from './streamBuffer'
-import { foldTextDeltaIntoTab, takeStreamChunk, streamDelayFor } from './streamText'
+import { foldTextDeltaIntoTab } from './streamText'
 
 import type { PanelCtx } from './ctx'
 
@@ -65,13 +67,13 @@ export function useTextStreaming(acc: Acc) {
           return
         }
 
-        const { chunk, rest } = takeStreamChunk(entry.text)
+        const { chunk, rest } = readyText(entry.text, Boolean(entry.onDrained))
 
         entry.text = rest
         appendTextToStream(id, chunk)
 
         if (entry.text) {
-          entry.timer = window.setTimeout(() => drain(id), streamDelayFor(entry.text.length))
+          entry.timer = window.setTimeout(() => drain(id), FRAME_MS)
         } else {
           textBuffersRef.current.delete(id)
           entry.onDrained?.()
@@ -104,37 +106,43 @@ export function useTextStreaming(acc: Acc) {
       textBuffersRef.current.set(streamId, entry)
       entry.text += delta
       entry.received += delta.length
+      if (isWindowHidden()) {
+        flushTextBuffer(streamId)
+
+        return
+      }
       // The rest of a catch-up, until the next tick, joins it at once instead of being typed.
       if (entry.received > CATCH_UP_CHARS) {
         appendTextToStream(streamId, entry.text)
         entry.text = ''
       }
-      entry.timer ??= window.setTimeout(
-        () => drainTextBuffer(streamId),
-        streamDelayFor(entry.text.length),
-      )
+      entry.timer ??= window.setTimeout(() => drainTextBuffer(streamId), FRAME_MS)
     },
-    [drainTextBuffer, appendTextToStream],
+    [drainTextBuffer, appendTextToStream, flushTextBuffer],
   )
 
   const deferEndUntilTextDrained = useCallback(
     (streamId: string, onDrained: () => void): boolean => {
       const entry = textBuffersRef.current.get(streamId)
 
+      if (entry && isWindowHidden()) {
+        const alreadyParked = Boolean(entry.onDrained)
+
+        flushTextBuffer(streamId)
+
+        return alreadyParked
+      }
       if (!entry || !registerTextDrainCompletion(entry, onDrained)) return false
       // Completed runs can replay every SSE frame in one event-loop turn. Keep
       // the terminal event parked behind the existing typewriter drain so its
       // final frame cannot collapse a buffered response into one giant append.
       if (entry.timer === null) {
-        entry.timer ??= window.setTimeout(
-          () => drainTextBuffer(streamId),
-          streamDelayFor(entry.text.length),
-        )
+        entry.timer ??= window.setTimeout(() => drainTextBuffer(streamId), FRAME_MS)
       }
 
       return true
     },
-    [drainTextBuffer],
+    [drainTextBuffer, flushTextBuffer],
   )
 
   // Every path that leaves the agent stopped ends here, so a backgrounded user

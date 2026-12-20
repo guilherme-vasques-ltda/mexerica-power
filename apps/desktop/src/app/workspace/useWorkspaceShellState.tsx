@@ -14,6 +14,7 @@ import type { AccountSet, AgentPromptSeed } from '../../app/workspaceTabState'
 import type { AgentSessionSnapshot } from '../../components/agent/AgentPanel'
 import type { ConnectorDetailRef } from '../../lib/appRoutes'
 import type { JournalChatTarget } from '../../lib/journalEvent'
+import type { WorktreeForkRequest } from '../../mexerica/project-workspaces/contract.ts'
 import type {
   AtlasCluster,
   AtlasTeam,
@@ -158,7 +159,9 @@ export function useWorkspaceShellState() {
   const [agentSidebarPendingImport, setAgentSidebarPendingImport] =
     useState<AgentSessionSnapshot | null>(null)
   // Source conversation id to fork into the main Agent pane (continue a plan).
-  const [agentSidebarPendingFork, setAgentSidebarPendingFork] = useState<string | null>(null)
+  const [agentSidebarPendingFork, setAgentSidebarPendingFork] = useState<
+    string | WorktreeForkRequest | null
+  >(null)
   const clearAgentSidebarPendingFork = useCallback(() => setAgentSidebarPendingFork(null), [])
   // Journal entry the main Agent pane should scroll to once the audit-
   // opened conversation shows (journal entry click -> chat deep link).

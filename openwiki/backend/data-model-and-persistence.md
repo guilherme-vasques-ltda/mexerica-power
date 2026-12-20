@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
   - id: openwiki-source-ad9a5e8e7ac24e3ffdc375be
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+  - id: openwiki-source-6359e4d1369cdc6cf659dac2
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt
   - id: openwiki-source-5720fba4e1e5a5d795875fb9
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt
   - id: openwiki-source-5c50c21499d0860103899d70
@@ -21,6 +23,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/tools-skilled/local-vault.ts
   - id: openwiki-source-5edf7f27b2b8b8bdf7233266
     resource: repo://apps/backend/src/lib/byos/secrets/shared.ts
+  - id: openwiki-source-7d48a5b8f1263f15e01c0f17
+    resource: repo://apps/backend/src/lib/crash-reports.mongo.test.ts
   - id: openwiki-source-cd49cc7b99557275c31ef232
     resource: repo://apps/backend/src/lib/crash-reports.ts
   - id: openwiki-source-1fc4bd76a4498fc72719c86a
@@ -31,20 +35,56 @@ sources:
     resource: repo://apps/backend/src/lib/file-transfer/admission.ts
   - id: openwiki-source-f8739145e1078e30d61ab32c
     resource: repo://apps/backend/src/lib/file-transfer/release.test.ts
+  - id: openwiki-source-2dc851ccc7e5d7676aaf8cb7
+    resource: repo://apps/backend/src/lib/meetings/bot-store.ts
+  - id: openwiki-source-ddcc452f58ca32e914c00ec0
+    resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
+  - id: openwiki-source-8e3d5a2974d0399dd828f233
+    resource: repo://apps/backend/src/lib/meetings/byok-store.ts
+  - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
+    resource: repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts
+  - id: openwiki-source-6e303bae3013f71b63e0c25b
+    resource: repo://apps/backend/src/lib/meetings/transcript-store.ts
   - id: openwiki-source-368d7f1f25f67608a1e9d13f
     resource: repo://apps/backend/src/lib/redis.ts
   - id: openwiki-source-123e3de394e6dd2f9bd541b0
     resource: repo://apps/backend/src/lib/storage/index.ts
   - id: openwiki-source-b8d77af2b3af2b1d06f7245c
     resource: repo://apps/backend/src/lib/vault.ts
+  - id: openwiki-source-754987ef3534ec71b9338a2e
+    resource: repo://apps/backend/src/mexerica/computer-wait/computer-wait-flow.mongo.test.ts
+  - id: openwiki-source-53dcf06885af6d529d48d495
+    resource: repo://apps/backend/src/mexerica/computer-wait/sequence.ts
+  - id: openwiki-source-db840d7b617c81380413682c
+    resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
   - id: openwiki-source-f8980085c6b9d49f9c424456
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
+  - id: openwiki-source-205d727983632bfdf94b1d36
+    resource: repo://apps/backend/src/mexerica/session-recents/routes.test.ts
+  - id: openwiki-source-3e19c4f662d395ef59501396
+    resource: repo://apps/backend/src/mexerica/session-recents/routes.ts
+  - id: openwiki-source-31f44c55557c8613fbde35be
+    resource: repo://apps/backend/src/mexerica/session-recents/store.ts
+  - id: openwiki-source-72b36182a5c43de0d5f4a33a
+    resource: repo://apps/backend/src/mexerica/team-data/meetings-data.ts
+  - id: openwiki-source-d35ae3c2219e5edecbc6c208
+    resource: repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
+  - id: openwiki-source-440426fe5cd1c97647fcdf0c
+    resource: repo://apps/backend/src/mexerica/transcript-human-guard.test.ts
   - id: openwiki-source-ca24400660f760fb1a429385
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
+  - id: openwiki-source-21dac17df6272ef5ecf35b8c
+    resource: repo://apps/backend/src/mexerica/vault-approval/computer-link.mongo.test.ts
+  - id: openwiki-source-74fe65866d9036bcf5fec789
+    resource: repo://apps/backend/src/mexerica/vault-approval/computer-link.ts
+  - id: openwiki-source-cb9d86e47b00ee43388e3084
+    resource: repo://apps/backend/src/mexerica/vault-approval/last-approver.mongo.test.ts
+  - id: openwiki-source-d63fa0e4e3c5f2b3a2fb4c6e
+    resource: repo://apps/backend/src/mexerica/vault-approval/proof.ts
   - id: openwiki-source-4d2b0cc2899b01d92f2ca4c4
     resource: repo://apps/backend/src/mexerica/vault-entries/files.mongo.test.ts
   - id: openwiki-source-e82c9673f2e8389788df14cc
@@ -63,6 +103,20 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-entries/store.ts
   - id: openwiki-source-d42ff175d0ecc83c5b77c0b9
     resource: repo://apps/backend/src/mexerica/vault-kept.ts
+  - id: openwiki-source-73cadf7a07cc5e1d04d2a119
+    resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
+  - id: openwiki-source-cc89c150478e8fc24016d256
+    resource: repo://apps/backend/src/mexerica/vault-readers.ts
+  - id: openwiki-source-9ed017661698329b1dab8833
+    resource: repo://apps/backend/src/mexerica/vault-restart/client-contract.json
+  - id: openwiki-source-31707471c43ab84072495583
+    resource: repo://apps/backend/src/mexerica/vault-restart/generation.ts
+  - id: openwiki-source-2fd44a7e8be1c645dfa3cad9
+    resource: repo://apps/backend/src/mexerica/vault-restart/identity.ts
+  - id: openwiki-source-3a985bd4498191a912cebac8
+    resource: repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts
+  - id: openwiki-source-22f6dd3d71e3f8fd5c6a08f6
+    resource: repo://apps/backend/src/mexerica/vault-restart/restart.ts
   - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
     resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
   - id: openwiki-source-84269ae7dfd4c5499af0722a
@@ -71,24 +125,46 @@ sources:
     resource: repo://apps/backend/src/models/indexes.ts
   - id: openwiki-source-3dc72ad1b5613ff2fabf6e32
     resource: repo://apps/backend/src/routes/desktop-crash-reports.test.ts
+  - id: openwiki-source-160a462999028916587f64b0
+    resource: repo://apps/cli/src/mexerica/vault_approval.rs
+  - id: openwiki-source-6d5974d44cd327aedddc49a9
+    resource: repo://apps/cli/src/mexerica/vault_restart.rs
   - id: openwiki-source-430b64bffadde9227a0d74f2
     resource: repo://apps/cli/src/mexerica/vault_trust.rs
+  - id: openwiki-source-8daf9b927e135f7c046db150
+    resource: repo://apps/desktop/electron/mexerica/vault-approval.test.ts
   - id: openwiki-source-767204525cd87a371da6e428
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.ts
+  - id: openwiki-source-d69839c7fba9cda2f5d4c906
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts
+  - id: openwiki-source-55333fa8abe33c0a479570b1
+    resource: repo://apps/desktop/electron/mexerica/vault-password/crypto.ts
+  - id: openwiki-source-8e3b846978e73c6ced104beb
+    resource: repo://apps/desktop/electron/mexerica/vault-password/service.test.ts
+  - id: openwiki-source-20bcaab28a379e67796f0970
+    resource: repo://apps/desktop/electron/mexerica/vault-password/service.ts
+  - id: openwiki-source-8c8862a71b62475a4b268c60
+    resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
   - id: openwiki-source-a31046ae94231a18c59e31c6
     resource: repo://apps/desktop/electron/mexerica/vault-trust.ts
   - id: openwiki-source-4bf2cdfcb69a75cac2001b4c
     resource: repo://apps/desktop/electron/vault/vault.test.ts
+  - id: openwiki-source-7d17cc4e3863013c673e2f8b
+    resource: repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-4f3ce815433bfe825125d570
     resource: repo://apps/desktop/src/views/settings/VaultSection.tsx
+  - id: openwiki-source-9065daae76d75fe03de2efc0
+    resource: repo://apps/desktop/src/views/settings/VaultSharePicker.test.tsx
   - id: openwiki-source-6d73e41e8407b643e96be175
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift
   - id: openwiki-source-f4e6f54f94e6f485388da32b
     resource: repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+  - id: openwiki-source-0a4a70071bd875b1b58a290e
+    resource: repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift
   - id: openwiki-source-36597486147fc55737e4e59a
     resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
   - id: openwiki-source-7c6b8427f7535b1794b3c276
@@ -172,11 +248,50 @@ The local development stack runs a single replica without Redis; code paths
 that need cross-replica guarantees refuse to run without it outside
 development.
 
-## Object storage
+## Recent conversations
 
-Desktop crash reports produce a JSON metadata record under `crash-reports/`.
-The backend measures the uploaded dump but does not store its raw contents,
-regardless of the process type. Only allowlisted metadata is retained.
+`mexerica_session_recents` keeps up to eight distinct conversations per
+user and team, newest first. Each visit contains a session ID and opening
+time, not a copy of the chat. The server checks membership and prunes
+conversations the user can no longer read. Concurrent writes retry against
+the latest revision so pruning does not erase a simultaneous visit.
+See [Desktop search](../desktop/agent-chat-ui.md#recent-conversations-in-search)
+for import and offline behavior.
+
+## Computer waits
+
+MongoDB stores the sender's consent, full message, deadline and outcome
+separately from the session queue. A shared sequence orders ordinary and
+held sends across replicas. The [queue](conversations-and-turns.md#waiting-for-an-offline-computer)
+can therefore recover a missing entry without letting newer messages pass it.
+
+## Meeting Bot records
+
+Workspace Recall.ai connections are stored separately in
+`mexerica_meeting_byok_accounts`. The backend encrypts the credential at
+rest and returns only a masked identifier to administrators. The meeting
+Bot record identifies which account owns the call.
+
+`mexerica_meeting_bots` tracks a join independently of the conversation
+created for it. The reconciler uses these records to finish calls missing
+an end event and retry outstanding [usage records](acp-runtime-bridge.md#meeting-participation).
+The team-data registry includes meeting Bot records.
+
+The inviter's personal Drive receives a chronological Markdown document
+under `/transcriptions`. The stored document ID prevents duplicate copies
+for the same meeting Bot. Suggested commitments are pending human confirmation,
+not approved actions. Bot suggestions are excluded. The transcript store
+participates in account and team erasure.
+
+## Desktop crash metadata
+
+For new uploads the backend validates the minidump signature and records only
+its size, receipt time, report ID and recognized diagnostic annotations. There
+is no retained dump or duplicate native-crash analytics event. MongoDB expires
+metadata after seven days, with asynchronous physical deletion. Previously
+written objects and events are not moved or cleaned up by this policy.
+
+## Object storage
 
 `getStorageProvider()` (`lib/storage/index.ts`) returns the S3 provider
 configured by `NUPHOS_FILE_TRANSFER_*` (`config/storage.ts`): bucket, region,
@@ -205,6 +320,13 @@ key. GCM authentication means a wrong key fails instead of returning garbage.
 
 ## The Mexerica Vault
 
+The server can open the Vault with its vault password. Only one vault device
+can change that password, and the check is enforced on the server.
+On a new device, Desktop can open the Vault with the vault password. A device
+trusts only its own key, and signing out forgets the Vault key.
+The CLI, iOS and Android apps can also open the Vault with the vault password.
+An Android device forgets its kept Vault key on restart.
+
 `lib/vault.ts` stores a user's personal secrets **encrypted on their own
 devices**. The backend keeps device public keys (X25519), item ciphertext and
 per-device wrapped item keys (HPKE) in `vault_devices` and `vault_items` — never
@@ -216,17 +338,27 @@ one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 
 ### Device confirmation
 
+Desktop, Android, iOS and the CLI first attempt normal approval or removal. Only a
+`vault_approver_required` response and an advertised `vaultApproval: 2`
+trigger a proof from the enrolled device. The proof binds the response to
+the challenge ID rather than a session identifier unknown to the client.
+The client retries the operation once. Other errors do not trigger proof.
+
 With [Vault approval v2](../operations/self-hosting-deployment.md#feature-settings)
-enabled, approving or removing an enrolled device requires another enrolled
-device belonging to the same person. A pending device can withdraw itself.
-Only an account that has never had a Vault gets first-device enrollment.
+enabled, approval requires another enrolled personal device. A Box or other
+non-Desktop computer can receive shared items but cannot approve devices.
+Removal requires an eligible personal device or the target's own session.
+The last enrolled device and the last eligible approver cannot be removed,
+even when another computer is enrolled.
+Accounts predating the enrollment records require fresh verification even
+for a first device. A previously used Vault cannot silently start over.
 A session is linked when it adds a device or proves possession of its key.
-Removing a device commits the end of its linked session in the same
-transaction, leaving other sessions intact. If no session is linked, sign
+Removing a device ends its linked session in the same transaction unless
+that session requested removal. Other sessions stay intact. If no session is linked, sign
 the device out separately.
 
 Removing a Vault device is one database transaction. The backend checks
-that another enrolled device can still open each affected legacy item and
+that another enrolled personal device can still open each affected legacy item and
 typed entry. It removes the device, drops its wrapped keys and clears its
 [device-assisted MCP grants](mcp-server.md#device-assisted-access) together.
 If any step fails, none of these changes are committed.
@@ -241,7 +373,50 @@ for the same account no longer includes it. An offline device still listed
 is not removed. Failed or partial reads do not clear trust. Desktop does
 not add a recipient just because the server lists it during rotation.
 
+### Starting the Vault again
+
+Desktop, Android, iOS and the CLI use the same versioned restart contract.
+The user acknowledges the loss of access and verifies identity using a
+method offered by the server. An explicit refusal keeps the old local key.
+If the final response is lost, the client keeps the pending key separate
+and checks for an enrolled device with that exact public key before
+promoting it. A missing response alone is not proof of success.
+
+If every enrolled device is lost, a server advertising `vaultRestart: 1`
+can start an empty Vault after fresh identity verification. This is not
+recovery of the old contents. Prior items, entries and files remain sealed
+in a retired generation and are not available to the new device.
+
+Before issuing a challenge and again before committing the restart, the
+server checks whether any legacy item or typed entry can only be opened
+on a Box. If so, it refuses the restart without spending the receipt.
+Save and verify a copy on a personal device before retrying.
+
+The server consumes a single-use receipt, retires the old devices and enrolls
+the new one in a single transaction. A failure rolls back all three changes.
+A second restart within 24 hours is refused. Sessions linked to retired
+devices end; other sessions except the verified one also end by default.
+
+### Linking a computer
+
+Every new share must keep at least one enrolled personal device as a reader.
+A linked personal Desktop qualifies; a remote computer, Box, pending device
+or stale selection does not. The server checks both legacy and typed items.
+Desktop also checks the selection locally, including against older servers.
+
+Desktop can link a personal Vault device to the computer it runs on. With
+approval v2 enabled, that computer must be registered as the person's own,
+not enrolled with a join token. With either setting, a Box cannot use a
+personal device key and linking never replaces an existing computer reader.
+If the CLI already enrolled this computer, first share any items only its
+key can open with another device and verify access before removing that
+CLI entry and linking Desktop.
+
 ### Typed entries
+
+The synchronized login schema excludes [device-local one-time code setup](../desktop/electron-architecture.md#device-local-one-time-codes).
+The backend rejects entry writes containing setup material. Existing
+version 2 readers continue to receive the ordinary login format.
 
 Typed entries are separate from legacy named items. The server advertises
 version 2 through `GET /mexerica-vault/capabilities` only when enabled. Treat
@@ -276,8 +451,13 @@ referenced by an entry. Account erasure includes the owner's files.
 ## Secret cards and masking
 
 A credential card requesting a single secret can direct Desktop, iOS or Android
-to save it to the Vault instead of posting it to chat. Older clients retain the
-file-card fallback. Local command output and the runtime adapter mask known
+to save it to the Vault instead of posting it to chat. Saving does not grant
+a Bot access. In **Settings → Vault**, check that the item is shared with
+the computer the Bot uses. Desktop shows the destination in both chat and
+Inbox. Legacy file cards and website forms describe their runtime files
+rather than promising Vault storage.
+
+Local command output and the runtime adapter mask known
 Vault values; this is not a guarantee for transformed data. The private project
 notes keyring is reserved: generic deletion and computer reads are refused.
 

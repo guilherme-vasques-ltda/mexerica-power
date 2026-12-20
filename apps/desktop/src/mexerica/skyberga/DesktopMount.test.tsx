@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict'
+
+import { afterEach, mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement, StrictMode } from 'react'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  CustomEvent: dom.CustomEvent,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+const { createRoot } = await import('react-dom/client')
+const { createSkybergaPreloadApi } = await import('../../../electron/preload-parts/skyberga.ts')
+const { SETTINGS_IPC } = await import('../../../electron/main/mexerica/skyberga/settings-wire.ts')
+const { HOST_IPC, INK_STATE_IPC } =
+  await import('../../../electron/main/mexerica/skyberga/host-wire.ts')
+const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3.ts')
+const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
+const { DEFAULT_SETTINGS } = await import('./memory-settings.ts')
+const { DesktopHud } = await import('./DesktopHud')
+const { DesktopSettings } = await import('./DesktopSettings')
+const { unifiedSettingsGroups } = await import('../settings/catalog.ts')
+const { SKYBERGA_SECTION } = await import('./desktop-bridge.ts')
+const roots: ReturnType<typeof createRoot>[] = []
+
+afterEach(async () => {
+  for (const root of roots.splice(0)) await act(() => root.unmount())
+  dom.document.body.innerHTML = ''
+  Reflect.deleteProperty(dom, 'mexericaSkyberga')
+})
+const listed = () =>
+  unifiedSettingsGroups([], { berga: false, files: false }).some((group) =>
+    group.items.some((item) => item.key === SKYBERGA_SECTION),
+  )
+
+async function mount(Component: typeof DesktopHud) {
+  const el = dom.document.createElement('div')
+
+  dom.document.body.append(el)
+  const root = createRoot(el as unknown as HTMLElement)
+
+  roots.push(root)
+  await act(async () => {
+    root.render(createElement(StrictMode, null, createElement(Component)))
+  })
+
+  return el
+}
+test('without the preload switch, in a subframe or with an incomplete bridge nothing mounts', async () => {
+  for (const bridge of [
+    undefined,
+    createSkybergaPreloadApi({} as never, false),
+    { settings: {} },
+  ]) {
+    Object.assign(dom, { mexericaSkyberga: bridge })
+    assert.equal(listed(), false)
+    assert.equal((await mount(DesktopSettings)).innerHTML, '')
+    assert.equal((await mount(DesktopHud)).innerHTML, '')
+  }
+})
+test('real preload mounts Settings and the isolated panel; dictation fills the composer and never sends', async () => {
+  const invoked: unknown[][] = []
+  const listeners = new Map<string, (event: unknown, value: unknown) => void>()
+  const ipc = {
+    invoke: async (channel: string, ...args: unknown[]) => {
+      invoked.push([channel, ...args])
+      if (channel === HOST_IPC) return 'conversation'
+      if (channel === SETTINGS_IPC.load) return DEFAULT_SETTINGS
+      if (channel === SKYBERGA_IPC.getSnapshot) return skybergaFixtures.idle
+
+      return null
+    },
+    on: (ch: string, fn: (event: unknown, value: unknown) => void) => listeners.set(ch, fn),
+    removeListener: (ch: string) => listeners.delete(ch),
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
+  assert.equal(listed(), true)
+  const settings = await mount(DesktopSettings)
+
+  assert.equal(settings.querySelector('h1')?.textContent, 'Skyberga')
+  assert.match(settings.textContent, /Add the TypeSafe key/)
+  assert.doesNotMatch(settings.textContent, /Jev source|OpenRouter/)
+  const hud = await mount(DesktopHud)
+
+  assert.ok(hud.querySelector('[data-skyberga-hud] [data-state="idle"]'))
+  assert.match(hud.querySelector('header')?.textContent ?? '', /Ready/)
+  await act(() => {
+    listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'recording' })
+  })
+  assert.match(hud.querySelector('header')?.textContent ?? '', /Listening/)
+  await act(() => {
+    listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'idle' })
+  })
+  assert.match(hud.querySelector('header')?.textContent ?? '', /Ready/)
+  assert.equal(Reflect.get(dom, 'api'), undefined)
+  await act(() => {
+    listeners.get(HOST_IPC)?.({}, { type: 'transcript', text: 'Question' })
+  })
+  assert.equal(hud.querySelector('input')?.value, 'Question')
+  assert.ok(
+    invoked.every(
+      ([ch, value]) => ch !== HOST_IPC || (value as { type: string }).type === 'context',
+    ),
+  )
+  const clear = () =>
+    [...hud.querySelectorAll('button')].find((button) => button.textContent === 'Clear drawings')
+
+  assert.equal(clear(), undefined)
+  await act(() => {
+    listeners.get(INK_STATE_IPC)?.({}, { type: 'inkState', visible: true })
+  })
+  assert.ok(clear())
+  await act(() => {
+    clear()?.click()
+    listeners.get(INK_STATE_IPC)?.({}, { type: 'inkState', visible: false })
+  })
+  assert.deepEqual(invoked.at(-1), [HOST_IPC, { type: 'clearInk' }])
+  assert.equal(clear(), undefined)
+  await act(() => {
+    hud
+      .querySelector('input')
+      ?.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  })
+  assert.deepEqual(
+    invoked.filter(([ch, value]) => ch === HOST_IPC && (value as { type: string }).type === 'send'),
+    [[HOST_IPC, { type: 'send', text: 'Question' }]],
+  )
+})
+
+test('only the selected conversation receives HUD text, settings and voice events', async () => {
+  const actions: string[] = []
+  const messages: string[] = []
+  const calls: unknown[][] = []
+  const listeners = new Map<string, (event: unknown, value: unknown) => void>()
+  const ipc = {
+    invoke: async (channel: string, ...args: unknown[]) => {
+      calls.push([channel, ...args])
+      if (channel === SETTINGS_IPC.load) return { ...DEFAULT_SETTINGS, enabled: true }
+      if (channel === SKYBERGA_IPC.command) return { ok: true, snapshot: skybergaFixtures.idle }
+
+      return null
+    },
+    on: (ch: string, fn: (event: unknown, value: unknown) => void) => listeners.set(ch, fn),
+    removeListener: (ch: string) => listeners.delete(ch),
+  }
+
+  mock.module('../../components/agent/panel/useVoiceDictation', () => ({
+    useVoiceDictation: () => ({
+      phase: { kind: 'idle' },
+      start: () => actions.push('start'),
+      stop: () => actions.push('stop'),
+      cancel: () => actions.push('cancel'),
+    }),
+  }))
+  const { ConversationControl } = await import('./ConversationControl')
+  const Control = () =>
+    createElement(ConversationControl, {
+      conversationId: 'chat',
+      teamId: 'team',
+      send: (text: string) => Boolean(messages.push(text)),
+    })
+
+  assert.equal((await mount(Control)).innerHTML, '')
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
+  const el = await mount(Control)
+
+  await act(async () => {
+    el.querySelector('button')?.click()
+  })
+  assert.deepEqual(calls.at(-1), [SKYBERGA_IPC.command, { type: 'start', conversationId: 'chat' }])
+  const ask = (request: unknown, conversationId = 'chat') =>
+    listeners.get(HOST_IPC)?.({}, { teamId: 'team', conversationId, sessionId: 'session', request })
+  const opened: string[] = []
+
+  dom.addEventListener(
+    'mexerica:open-settings',
+    (event) => opened.push(Reflect.get(event, 'detail') as string),
+    { once: true },
+  )
+  await act(() => {
+    ask({ type: 'send', text: 'wrong' }, 'another')
+    ask({ type: 'send', text: 'message' })
+    ask({ type: 'startVoice' })
+    ask({ type: 'stopVoice' })
+    ask({ type: 'settings', part: 'jev' })
+  })
+  assert.deepEqual(actions, ['start', 'stop'])
+  assert.deepEqual(messages, ['message'])
+  assert.deepEqual(opened, [SKYBERGA_SECTION])
+})

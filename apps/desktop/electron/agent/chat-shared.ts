@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { AgentProvider } from '../../src/types/runtime.ts'
-import type { SessionConfigPick } from '../../src/api/session-config-types.ts'
 import { captureMain } from '../analytics.ts'
 
 import { agentAccount } from './http.ts'
 
 import type { AgentCredentialSelection } from './types.ts'
+import type { SessionConfigPick } from '../../src/api/session-config-types.ts'
+import type { AgentProvider } from '../../src/types/runtime.ts'
 
 export const CHAT_STREAM_RECONNECT_BASE_MS = 500
 export const CHAT_STREAM_RECONNECT_MAX_MS = 5_000
@@ -58,6 +58,8 @@ export const CHAT_STREAM_IDLE_MAX_ATTEMPTS = 3
 
 export type StartChatArgs = {
   decisionReplyTo?: string
+  attachmentScope?: string
+  noFreshReplay?: boolean
   streamId: string
   sessionId: string
   teamId?: string
@@ -68,7 +70,7 @@ export type StartChatArgs = {
   locale?: string
   url?: string
   kubeContext?: string
-  diagramId?: string
+  canvasContext?: string
   resume?: boolean
   resumeFrom?: number
   // Set by the renderer when auto-resuming a stream that ended without an
@@ -91,6 +93,10 @@ export type StartChatArgs = {
   workspace?: { kind: 'folder'; path: string }
   mexericaProjectId?: string
   mexericaProjectGroupId?: string
+  /** Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. */
+  computerWait?: { intentId: string }
+  /** Offer that wait (409 `computer_wait_available`) when the computer is offline mid-send. */
+  offlineComputerPolicy?: 'ask'
 }
 
 export type ChatStreamState = {

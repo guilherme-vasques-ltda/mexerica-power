@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
+  "pageVersion": "sha256:49c74d7244d1315280d98baead49dc65cd86b235dce9048187ae13a3accfaf4e",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/types.ts",
-          "version": "repo-file-v1:sha256:137ac22e81d725d5c4bdc44661436401241e43465bfcc6f82ed30792c5e5d52a"
+          "version": "repo-file-v1:sha256:9f6c84926411a3ee1622ed16cd6939306798620be60db9866d8e358f1b43ccc9"
         }
       ]
     },
@@ -28,15 +28,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L155-L158",
-          "version": "repo-lines-v1:sha256:f7b3117feca0ee7e6a929219ee60aac9ed5c5730b8a4e2099ac12b599c049eda:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2MwNmQ0MTQxMDQ1YzFlMjVkM2VkODU3ZjZiYjY5NjA5ZTlmNmNjMDMwNGRhNTEwZTIxZDhlZjFkNTIyMTQyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgyOTQxODYzYmE4MmFjZmU1YjFkMzZiNjdiMjM1M2JjNDQwMWI5ZTk3M2I1MTQwYmEwOTY0MDRiZDdlMTUxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczZmJhOTlkMjU3NzVjYjhhZThmNGFlMDBiZDFhNzI1NjkzOTZmYWQ1YmZiMTc3MzU2ZWQ0MmNlMzE3NGNmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDkzZTMwNmMxZTM2ZmQ0YTA3MzA5NmViMWNmNmEyODQzNDBmMWE4ZDZhNzY5OGUwYTM4NzM2ODZkNDZlMjVkZSJ9"
+          "version": "repo-lines-v1:sha256:b0cf56a866d729aac50bb1f6e8d3ad5fc1ff1de804a7899f8ecb6d8cbe6ef30c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTA1YTZmNzJkZjM3ZjkyZTc1ZDczMTUyNmQwY2FmN2E0NmNiOTFlMTQxMDc1ZTNiMzM0NDdmZmQ1NjdjNDA5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzNjNTEyMGM2MjY0N2ZmNTA4NTQxODNmY2NmZmZlZDUyYmZjNDVmNmViMTk0MzI5ZDY2MDNkMjViMDliYWQ2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWUzODIyYmExMWQ2NTAyNjNjNWM4MTFlNzgxMzE2ZDVjYTJkY2NhZGUwOWQ1Y2JhMDE5MDBmY2JhYThjOTkxMyJ9"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L39-L44",
-          "version": "repo-lines-v1:sha256:3c287ca3cfd7a1ef562d0c8e68ca948e1ca8c4cb2d71919dada32862b67cacf4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGFiMzEyMTI3OGJlMTU0NjBlZGMwNjk1ZjQwYTNlNTdiZDliNGIyYThlNmU0YTQzYmUwOGU1M2U4OWZhODU3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJlNmY4NzhjYWUwMGM3ZGNlODMzMDRhOTA0NzllYWY5ZWZkOTlhYjJmNDViMTg4ZjkyMjI1YTk4NzY5ODRhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDk3MGU4NzJmZTVmZmRhNzM5YTIyMmUxNThkZmU1MGVkMzRmMDYyMjJlNDBkZjE3MzMxMjExZWQ4YTYyMmI0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY4YTI1MmQ3NGQ5ZmQwZmIzMTQxZDMzZDA2MWI4ZTNmMjc4OWJjZWI0OGE3MmNhNmQ4MTgwOWRjN2ZlNjUwOCJ9"
+          "version": "repo-lines-v1:sha256:4f6a457ebaabbd9f853216e8f6a88b23dfc00ade2051ec22312f9d20ac67c359:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM0ZDU1ZTM0YjA3YjI3YmViZTFlMjBjYzYzODAzYmRlODMzNTgyNzMzNGFhNDlmNjIzNDFmOWMwZTdkMzIyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzg3NTc4YzJlMGMzYWIwMGE1NzQ5YjU3ZDUyYzM3MTAzMGYzM2RkNzVmNTMyMTg3ZDBkZjUxYTJmNjBiYmUzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTBiNDZkZGFhYmU0YjdjMTQxNGZmOTEyYTI3YzhkZTRjZjhmYWVjMDNmOWUzNDZiODkyY2E1YTgwMTA2ZGRkNCJ9"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L97-L100",
-          "version": "repo-lines-v1:sha256:46ccad973b5ac6dfacaf5fafd2576b6465e394fbfea4677153399bd613f89f5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJlMjg2Y2E5MjlkMmU4ODI5N2E3OTdiNWFmNjVjNjFlOTY4MzhmOWY2NDg3MjVhNTE3MjRkOTIyYmFiMGMwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkNmZjMzRlNjdhOWZkZDFmNzI4NzVjODQzZjhiOTJmN2FkYTFiOTI0NmI5YmJlYmE3ZWNjMmQ2YTBhYjJjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ1MDY0M2Q3YTcwOWJiNGM3NDM4ZTU4ZTUxNTc3Y2U5MTQxNjgyMjRiYmQwYWVhY2RjMzZhYmQ5ZTM0NDAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzBiZDU3ZWM5YmYzODNmOTI1OGQwNDYyZDcxNWMwM2QxMGQ3MTQyZWFlNmI0YjIxMTg0NmFiMDc3NmRjMTFkYyJ9"
+          "version": "repo-lines-v1:sha256:ded67c437babfe46c1020bb5de08e4e068440adedb5059398cc34aca1eeabe4d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA4ZDZhMWViOTZhZTAwMDE0Zjk1YzA1NWVkMTlmZDBhYzE3OWViMGQ0ODFkM2RlOTcxYzA2NTJlNDQ4NzBhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDRkMzdkYzk5ZThiZmQyYjMwOGU5YzhkZmJkNDNkZWJlNzU1YTQwYmNjMWNlYjAyOWI5NTBmNWZhN2YxYmYzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA4ZTEyMTcxN2RhOGMwNzk5YjYwODE3MGE2NzY0ODRjY2NmOWU4ODFlN2MwYTZmMzNjZWUwMzkyYzE3YjcxOSJ9"
         }
       ]
     },
@@ -66,11 +66,23 @@
     },
     {
       "id": "claim_a1e6ff16b8fa4aeb9e6b71d256385d88",
-      "statement": "Runtimes fetch skill bundles from /internal/claude-code-runtime-skills/:teamId with a runtime-skills token matching the team, optionally the credential's member's personal scope, and get 304 when If-None-Match equals the bundle revision.",
+      "statement": "Runtimes use a team-bound runtime-skills token for the shared bundle or for the credential member’s separate personal bundle. A matching If-None-Match returns 304 only after checking the current external bytes and resolving the verified bundle revision.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/claude-code-runtime-skills.ts#L1-L51",
-          "version": "repo-lines-v1:sha256:0062dd3f95664bda8b9a0e0d39f371245dfc9ec262402df5c9566baecf129be0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NThlNmViNDI1Y2Y5YTRiZTg2MWNjMDk1ZGYyYTMwYThlZjI1YmNkOWQxY2ZkYTJjNWViZjJmNjk2MGFkYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/backend/src/routes/claude-code-runtime-skills.ts",
+          "version": "repo-file-v1:sha256:83ca9e90a2b0925a821537badc0ea6734a8bebc9b2c2cfa83fff0bcfa7c5c32f"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/native-skills.ts",
+          "version": "repo-file-v1:sha256:5460ce8cfa4de674cb2e210ec4b9365ea912c29586ed2c1a7169d6a30bb1a3f1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts",
+          "version": "repo-file-v1:sha256:784653fad8a324ceaa26d53d32e130cda1a958dd27e9c2a890dad13bfb24c7f8"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/claude-code-runtime-skills.test.ts",
+          "version": "repo-file-v1:sha256:377180716246f2e55099e04b5e8ab36992237e60e6a322c1ba58064d68c8ca84"
         }
       ]
     },
@@ -79,12 +91,16 @@
       "statement": "A runtime skill bundle is capped at 2,000 files and one GitHub-installed skill may use at most half of that.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts#L27-L29",
-          "version": "repo-lines-v1:sha256:6bfda97e831e56756550250a201ea9ee10b13cdb71be1afcdd27c9f540ffedea:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjA4MjMwYzE1NzllODVkNmI4MzZlODRmYjg2NzBlNDNlZGMxNjVhYjlkNTRjZTRmMDUxMGVkM2FmMzg1Njc4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyZTExZjZkYWNhNTRmZDI1YzhkODE1NDQ5ZTI0ZDVlN2Q2MGQ5M2ZlMWY4ODBhMzg4NmU0OTU4NDhlY2Y2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzMyZmYxNTkzMTIwZjJiYjdmNmVkZmI2NmM0NTk5NTU1NTVlMjAxZWQyNGViZDEyNzFmM2VjZjQxNWEyZDU3NSJ9"
-        },
-        {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/native-skills.ts#L26-L26",
           "version": "repo-lines-v1:sha256:9e9ede838c5cc2ce547ffb81355b6c4df23cdaeab2780447ba1ebf17daaf33b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU5ZWRlODM4YzVjYzJjZTU0N2ZmYjgxMzU1YjZjNGRmMjNjZGFlYWIyNzgwNDQ3YmExZWJmMTdkYWFmMzNiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU5ZWRlODM4YzVjYzJjZTU0N2ZmYjgxMzU1YjZjNGRmMjNjZGFlYWIyNzgwNDQ3YmExZWJmMTdkYWFmMzNiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAxNDFiNjY1MGZmMGEzOGQ2ZGI4YjA5ODIwMDU4OWIyMGU0MjhkZTU0YmYwZWViZWJmNDEzNTI0NTM2NjNjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWVjMTY4NTU5ZjRjYmU4OGYyM2YxOGJhOWMyMTE5YjVmMWY0YTY3MDlmYmEyMzhmMDg5NTYwZjYyZWY3YTIzMCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts#L30-L33",
+          "version": "repo-lines-v1:sha256:3188e8111997f876cbb42de3f3ccf8db01819f792d5517fa57755991aa96c5f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkMzY2ZDc3NTk0NmRmNzVhMmYxNjMzNTUzMTE0ZTg3MDdkOGQ1ZWI3MzNmYmM0NGJmMWU2ZWFhZmZhN2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyZTExZjZkYWNhNTRmZDI1YzhkODE1NDQ5ZTI0ZDVlN2Q2MGQ5M2ZlMWY4ODBhMzg4NmU0OTU4NDhlY2Y2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg3NjJjNzAwZDQ0OWQyZmYzZjhkMDNhM2YzNTllZDhhMWY1ZGYzZmYyMmQzNGExZTcxOWM3OWE1MGQwNGNlOCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L7-L7",
+          "version": "repo-lines-v1:sha256:2255aa8eab86321fe3747d55e0bdbcd620a3d3d7b5f3a0d4706632ede6263708:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWI0MzNkMmQ0N2MxNmJlZWM2Nzc5ZmUwMDRhN2Y5ZmFlMDY4NzBlYWIzYmJlZTVkNDhlMmY5NWFjM2Q1NmFkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVlOWJhYzYxNTI3ZWMwMDNhMDE4YTFjYTNkMDU5NmRhN2Q3MzBhZGY4YWNkMWM4ZDlkNDI4NGQ3ZTJmMGZiOCJ9"
         }
       ]
     },
@@ -93,11 +109,11 @@
       "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Mexerica block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L149-L189",
-          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NjRhZTQ1ZWM0OGQ0ZDRhZDRiZjYyYWU2MWIyZTIzZjcwZjBjYTQzMWRlMzQzZDZiMjBkOTRiNGRmODkzYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L152-L192",
+          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMmY0OWVlOWE4YTQ0Zjg2NmNiNGYzNTk0MzIzZDQzOWJkNjlmNWI4NTdiNmMzZDEzYWUxMmRiM2FkNWYyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L33-L46",
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L34-L47",
           "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
         }
       ]
@@ -108,11 +124,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/schema.ts",
-          "version": "repo-file-v1:sha256:a6a72016615c94d5eae0730de53fea407546156ecc61e8de5dafa811417e9e15"
+          "version": "repo-file-v1:sha256:a792b01f58968117cfc07114b4e894870f8c847f73fa4e24952984d622ef749d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/prompt.ts",
-          "version": "repo-file-v1:sha256:6e361da0b12c8b377d27ec4399bf58376b0e265f1862ec629dbd75d8b234512e"
+          "version": "repo-file-v1:sha256:c2b157d9d0e3aaed65beaf8b744b1f2cfb8779bcb4db975a6a472129bcbdaa5f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/notes.ts",
@@ -152,7 +168,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts",
-          "version": "repo-file-v1:sha256:646ee83257e3e2f8b2a51ddc701840fef02cf3dca89dc4bd3aa99b8e6d33f972"
+          "version": "repo-file-v1:sha256:e0b4717e3531c149673bf08fb4aa0adb7476623ed58d7d6f40e86317ec857cf6"
         }
       ]
     },
@@ -202,7 +218,7 @@
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:54483ff19906532458795b3a8b071c51b7253bd3ee958c9f23be58357e7794ba"
         }
       ]
     },
@@ -234,11 +250,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
-          "version": "repo-file-v1:sha256:e6b41949e8e2ba3ce6a4acc8b14ac0631f1a51810228c3e2eadfb6014d821998"
+          "version": "repo-file-v1:sha256:6cde97d8f81137866d6488b6e55071b9b06cfbad9dba1a6f56fc14f2dc1ce1ca"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+          "version": "repo-file-v1:sha256:1bb4ac4af224f3a2ecf81fe91744e67cda533819a9d39bdb679f3307caa39b8e"
         }
       ]
     },
@@ -269,7 +285,7 @@
           "version": "repo-lines-v1:sha256:8ca1a4cb28277e0dd05f787df29e010e6619c546b1ea9fe6df5abe9b199d2753:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlOTMxYjgzMTU2OWQ4ZGJjZTIyYzcwNGNkZGQ4ZDM2YWI4YzhmMzU3YTI5NjE2ZmVkMmFjNzJkZmJmY2E2ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOGUyOTY1MmYxNTk2NTdmYzZjNjdmYjIxMzFkYTczM2E2NjY4ZjhhYWVjZjJiZTUzNGM2YThmMzM0MmM2MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MzZjNTE5ZGQ5OTAxOTYzNTBhZGQzYzZmMzI4YmE2MzRkOTU4NTIyMTY4NTY0YjAwNjdlOTBiMTRjZmYxYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts#L164-L178",
+          "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts#L186-L200",
           "version": "repo-lines-v1:sha256:0c0b4fb301b2b5a6f662817766cd928ff94cba6b4ccf78e0db28d25a852ea9ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNTYyYWVhYjYzN2VjZWIxMmVmNmM0YjU0MTA4OGVhODg3NDdmZDFhMDQyMDM0MTg1MDg2ZjhkMjRjZWM0MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzOWU1N2Y5MDE4YTNjYmY5YjgzOTZkN2RjMzcyMzA0NDUzNTE5NWQ3MDM2ZDQ4ZDc4NGU1MjZiM2EyYzI0NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkN2ViZmM3MjBmNmIzMjgxZDUyNjZhNjUwMmY4OTQwOGEyY2RlMmVhYmI3MGJmZmExNGFkNWMwYzcwMmNkYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4ZWMyNzg4ZjAzOTM1ZDA5YjYzMGM2ZGY4N2RlZTAwYTI0MzdiODAxYTczZWZlZTEyZTlhYTdlNzJhMGI0ZWEifQ"
         }
       ]
@@ -280,7 +296,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
-          "version": "repo-file-v1:sha256:d858a21ae9c5a72ba8ce788c824f2c38dc0b4a1937b55bb85ad8d49213fc5df9"
+          "version": "repo-file-v1:sha256:6a0bf19c8458acd3c936281efe97f334eecebfd1d0a9e105422a9227a3f724d7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx",
@@ -298,7 +314,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
-          "version": "repo-file-v1:sha256:e6b41949e8e2ba3ce6a4acc8b14ac0631f1a51810228c3e2eadfb6014d821998"
+          "version": "repo-file-v1:sha256:6cde97d8f81137866d6488b6e55071b9b06cfbad9dba1a6f56fc14f2dc1ce1ca"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.test.ts",
@@ -325,6 +341,252 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx",
           "version": "repo-file-v1:sha256:389871b9f5e9c5a847f26c0a74a32bf49ffe122720a953042394c4a500a75e55"
+        }
+      ]
+    },
+    {
+      "id": "claim_f61beca61fc81248dbc106d0c199a16f",
+      "statement": "Published Playbooks use normalized error signatures to rank exact matches above keyword and semantic hits while retaining visibility and source restrictions. Older records retain keyword search.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/error-sig.ts",
+          "version": "repo-file-v1:sha256:2dac18288a4d262d1067a8d476e168c14db42f72c5a353cd874434899b995650"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/store/error-sig-search.ts",
+          "version": "repo-file-v1:sha256:947f8c7eb54bf5d8f6a5421aa3d5401fc5fc0ed07d3b32f87ae9f2a7d3c52001"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/error-sig.mongo.test.ts",
+          "version": "repo-file-v1:sha256:963933b439916ad7157dbad285c225552328d5579cabc5f7351b5eb025bc8e52"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/error-sig.test.ts",
+          "version": "repo-file-v1:sha256:20b76a156bfce9865d638b188fa3288ba9ced139cb3069a906ce25b2428f0b7e"
+        }
+      ]
+    },
+    {
+      "id": "claim_f018b5cdf98fd2a5acf8b99d3997f351",
+      "statement": "A signed-in person can copy a readable channel post to an owned Bot's private notebook as attributed quoted text. Duplicates and sensitive content are refused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/notebooks/take-home.ts",
+          "version": "repo-file-v1:sha256:a11a7fc18a5442722492ef101792e3bdf8272f08e6991bb3e654d1fc887bdb39"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/notebooks/take-home.mongo.test.ts",
+          "version": "repo-file-v1:sha256:947aad30bc4e043ce88ea7aa7b79bc3c47f26bcd405ff84d28d40f95d604f7e6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/notebooks/notebooks.mongo.test.ts",
+          "version": "repo-file-v1:sha256:403d67cf247fb14f00b116d598335de9c736ac3a6bef8dad3be55cef3b568e3c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/notebooks/useTakeHome.ts",
+          "version": "repo-file-v1:sha256:a9286c47735560c05007f29863f1b0e2a145c1b2171fb0cbe89fd4f26cf9868f"
+        }
+      ]
+    },
+    {
+      "id": "claim_b9052fff88e2b433e96b564a353cb45a",
+      "statement": "Unattended turns may propose memory only. Bot tools cannot replace or delete owner-written or approved memories.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/unattended-guard.ts",
+          "version": "repo-file-v1:sha256:5b218f3632891921b88a438ad2fe4a0a39eb22b31d10e4568d16ca0497e7c41e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/unattended-guard.test.ts",
+          "version": "repo-file-v1:sha256:f0ab5c704de33fac86f718a2a3cfdbc34a45b4adb8b2efa335340174a55d4c67"
+        }
+      ]
+    },
+    {
+      "id": "claim_de3f2d807d6cbe12c415f0d7eb31b4a1",
+      "statement": "The native agent receives local date context for a valid client zone and explicit instructions on steering, compaction and blockers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/language-prompt.test.ts",
+          "version": "repo-file-v1:sha256:0ad7af2d860c6b47ded942a561dcbc8291d7af93b6d1c5e4c4abf7d212c94657"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-system-messages.test.ts",
+          "version": "repo-file-v1:sha256:8c8b14cbc3f8e1508304bf8fdc13db7b9afcb328609272287285d1e1747e58f8"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/system-prompt.test.ts",
+          "version": "repo-file-v1:sha256:bea0a4a0f3eac216b50ae1f901fc2dadcba9a6e9eda08af2766483fc9402e922"
+        }
+      ]
+    },
+    {
+      "id": "claim_ee3c6893712d1eb979d268ab11abf810",
+      "statement": "GitHub installs, curated packs, updates, uploads and promotions check the full projected package before accepting a write. Refusing a package before an update writes leaves the installed version unchanged; removing a refused file need not make the package deliverable.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/store-snapshot.ts",
+          "version": "repo-file-v1:sha256:35abf91faf8c21a1a5936cec90a58079fca632d4a8347b039bd6c8afbe1a66a1"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/service/put.ts",
+          "version": "repo-file-v1:sha256:ed26126dc4f9943a9d0757c29166407bc4215b8437cc8bb95a4a785f68d1aab0"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/service/delete.ts",
+          "version": "repo-file-v1:sha256:86144dfa7e1c910549f0b461731cf49b1207dd1a476f980dad536d76ac212913"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/service/promote.ts",
+          "version": "repo-file-v1:sha256:4d99e7fdba5f533eda7cbcafe3f1422c3039ec6b820ee8f3fb09d2190b80f8de"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts",
+          "version": "repo-file-v1:sha256:1f39d00c1ea8f9bb2a39c1bc5c9c243e41a5bdba3cbcc512fc0a2c25d4daa29b"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/updates.ts",
+          "version": "repo-file-v1:sha256:4642d9549a86a40a05542da0e46381f3f03de2eff6ab889b8a2a2aed1dfda623"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-packs/packs.ts",
+          "version": "repo-file-v1:sha256:fa4ca4f3504e1bb10f67c60204ab066d1796a6246870346546ffa779a082328b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-packs/pack-updates.ts",
+          "version": "repo-file-v1:sha256:8369ab159a57c166e256506146ca93da1ffdf9cb71e7c2cce2702b754c9996a0"
+        }
+      ]
+    },
+    {
+      "id": "claim_c4f5f11efabc561e4b5c0ad1d14ba5ba",
+      "statement": "Only verified external skill packages are delivered, including older packages that must first pass a check. The shared runtime tree combines built-in, global and team skills; the member’s personal bundle is delivered separately.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts",
+          "version": "repo-file-v1:sha256:784653fad8a324ceaa26d53d32e130cda1a958dd27e9c2a890dad13bfb24c7f8"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/merge.ts",
+          "version": "repo-file-v1:sha256:c4fd47c9964e7ebc1fbf9c8cf09fe045c40eea4bf63a3593590945aeef775a59"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/native-skills.ts",
+          "version": "repo-file-v1:sha256:5460ce8cfa4de674cb2e210ec4b9365ea912c29586ed2c1a7169d6a30bb1a3f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_75879159c4b3680674ffa28a5a934650",
+      "statement": "Refused GitHub previews expose a separately checked name or a numbered fallback, and omit the refused path and description. Known problem codes provide safe copy; an inconclusive check asks the member to confirm that the files are text.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts",
+          "version": "repo-file-v1:sha256:1f39d00c1ea8f9bb2a39c1bc5c9c243e41a5bdba3cbcc512fc0a2c25d4daa29b"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.test.ts",
+          "version": "repo-file-v1:sha256:a543378d0fee3f441f784a890d962db572a37a6c384b0970e08c292977bcee61"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/problem.ts",
+          "version": "repo-file-v1:sha256:e17d6abbaf12e1359d3cd3eae78c050ba6e73aff80758ea3fc9d2a2ed65bfec7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/skill-problem.ts",
+          "version": "repo-file-v1:sha256:a224dc84ea21f5b36831a8d7e75a316f3fbcebb2e96fe397f1bbfcfe5def1ea3"
+        }
+      ]
+    },
+    {
+      "id": "claim_84c1a376e8830d780ef829d9697e7230",
+      "statement": "A waiting native task names the next action for a single known request kind.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/useAreaData.ts",
+          "version": "repo-file-v1:sha256:dc2519c2c7b6c40a3565c547ec86968a026fee5313e2c8b506700dfa19619ca9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/model.ts",
+          "version": "repo-file-v1:sha256:ff2845953fa8efd6016726d8a079e09f1bbf053ac2b77dba69a1f270a82cd347"
+        }
+      ]
+    },
+    {
+      "id": "claim_988788b5eda7c4389ba660c506b7dea5",
+      "statement": "When the owner posts to a Bot in their own private chat, the Bot turn runs as a channel trigger; memory access is granted only if the server verified the exact owner post. Group chats, delegations, schedules, Slack and guests never receive this grant.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.ts",
+          "version": "repo-file-v1:sha256:97a4bb5d991b83501039d7b569d7e44f9b6b7ed672140206fbdc5d2da4cff117"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.test.ts",
+          "version": "repo-file-v1:sha256:157317f4c34da3dc5b9af1fd083453440792e54fd4d065f4e9f84fad708bec8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_4975164e3932ef08d9335888a0e78273",
+      "statement": "Berga and Bots can use the owner personal tasks, people and notes and read or save personal memories; the tools are listed only when the area is on and checked on each call.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-areas-tools/index.ts",
+          "version": "repo-file-v1:sha256:b01f3093b43ffb8688186b7f6fcf17b3a209b02b40172f32cff9f140b9eafe1f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-areas-tools/gate.ts",
+          "version": "repo-file-v1:sha256:85aa0282d93d991a18c385f5c6ba7926de5b7e934395d2dd2a41056e65c25142"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/memory.ts",
+          "version": "repo-file-v1:sha256:2d7707f0f0533d8398080a103a2b812e7cb59dc92314d35e89f80361ae649e95"
+        }
+      ]
+    },
+    {
+      "id": "claim_9975529cb4e6afa8dadc3e84015ecc62",
+      "statement": "A linked GitHub skill only reports a newer version; automatic updates check the whole package and authorization before writing under a shared lock.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-links/watch.ts",
+          "version": "repo-file-v1:sha256:4455c0d9408f9e69a2bf9a6f5252558035d71bcd59fe8f64abbf8fe282172743"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-links/latest.ts",
+          "version": "repo-file-v1:sha256:158211630ca44fb5d7e3865b538b2cd12c56ab7da42ccd54f13a8a913059b5cc"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-links/watch.test.ts",
+          "version": "repo-file-v1:sha256:ddbef24a24ee4bdcc99de004403d234a863917bd852b96575fe37e86d26f820b"
+        }
+      ]
+    },
+    {
+      "id": "claim_846f4b08ac28d02affd5f4c2f78d1d7e",
+      "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Mexerica block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L152-L192",
+          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMmY0OWVlOWE4YTQ0Zjg2NmNiNGYzNTk0MzIzZDQzOWJkNjlmNWI4NTdiNmMzZDEzYWUxMmRiM2FkNWYyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L34-L47",
+          "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eed74e20f91b28f153fa3468726b3aab",
+      "statement": "Without a retained copy Desktop rejects a keyring missing a known key. It flags rollbacks and retries once after a key rotation conflict.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts",
+          "version": "repo-file-v1:sha256:aa6ddffffc50b020be43fde468f93136208066b2e20f4f0f41c1f625b916f6e7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts",
+          "version": "repo-file-v1:sha256:e0b4717e3531c149673bf08fb4aa0adb7476623ed58d7d6f40e86317ec857cf6"
         }
       ]
     }

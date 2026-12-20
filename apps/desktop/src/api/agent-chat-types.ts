@@ -1,9 +1,27 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { CatalogCard, catalogDecision } from '../mexerica/mcp-catalog-contract.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
-import type { AgentProvider } from '../types/runtime.ts'
+
+export type ToolApprovalIdentity = { waitId: string; resolutionId: string }
+
+export type ToolApprovalResult = {
+  ok: boolean
+  resolved?: boolean
+  late?: boolean
+  status?: 'answered' | 'answered_in_chat'
+  delivery?: 'pending' | 'delivered' | 'failed'
+  resolutionId?: string
+}
 
 export type AgentStartArgs = {
+  /** Mexerica (MEP-796): wait up to 24 hours on the server for an offline computer. */
+  computerWait?: { intentId: string }
+  /** Mexerica (MEP-796): an offline computer answers with an offer to wait, not a failure. */
+  offlineComputerPolicy?: 'ask'
+  attachmentScope?: string
+  noFreshReplay?: boolean
   decisionReplyTo?: string
   streamId: string
   sessionId: string
@@ -13,7 +31,7 @@ export type AgentStartArgs = {
   locale?: string
   url?: string
   kubeContext?: string
-  diagramId?: string
+  canvasContext?: string
   resume?: boolean
   resumeFrom?: number
   continueAfterInterruption?: boolean
@@ -33,7 +51,27 @@ export type AgentStartArgs = {
   mexericaProjectGroupId?: string
 }
 
+export type NativeCuaApprovalSummary = {
+  tool: string
+  pid?: number
+  frontmost?: true
+  origin?: string
+  characters?: number
+  key?: string
+  modifiers?: ('command' | 'control' | 'option' | 'shift')[]
+}
+
 export type AgentDecisionApi = {
+  agentNativeCuaSummary(
+    sessionId: string,
+    approvalId: string,
+    teamId?: string,
+  ): Promise<{ summary: NativeCuaApprovalSummary }>
+  agentCatalogApproval(
+    sessionId: string,
+    teamId: string,
+    decision?: ReturnType<typeof catalogDecision>,
+  ): Promise<CatalogCard | undefined>
   agentResolveDecision(
     sessionId: string,
     toolCallId: string,
@@ -46,7 +84,8 @@ export type AgentDecisionApi = {
     toolCallId: string,
     teamId: string | undefined,
     decision: 'allow' | 'reject',
-  ): Promise<{ ok: boolean }>
+    identity?: ToolApprovalIdentity,
+  ): Promise<ToolApprovalResult>
   agentSnoozeDecision(
     sessionId: string,
     requestId: string,

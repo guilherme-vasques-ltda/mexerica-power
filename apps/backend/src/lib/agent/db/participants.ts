@@ -67,7 +67,13 @@ export async function inviteConversationParticipants(
     const entry = { messageId: `invite:${randomUUID()}`, at, by: actor }
 
     await agentConversations().updateOne(
-      { sessionId, userId: { $ne: id }, participantIds: { $ne: id } },
+      {
+        sessionId,
+        userId: { $ne: id },
+        participantIds: { $ne: id },
+        externalBotPrivateRoom: { $ne: true },
+        externalBotDirectLink: { $exists: false },
+      },
       {
         $push: {
           participantIds: id,
@@ -99,7 +105,15 @@ export async function setGeneralAccess(
   await guardGeneralAccess(sessionId, generalAccess)
 
   return await agentConversations().findOneAndUpdate(
-    { sessionId },
+    {
+      sessionId,
+      ...(generalAccess === 'none'
+        ? {}
+        : {
+            externalBotPrivateRoom: { $ne: true },
+            externalBotDirectLink: { $exists: false },
+          }),
+    },
     {
       $set: { generalAccess },
       ...(generalAccess === 'none' ? { $inc: { notebookPublicEpoch: 1 } } : {}),

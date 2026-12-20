@@ -55,18 +55,19 @@ export const teamApi = {
   archListDiagrams: (teamId: string) => ipcRenderer.invoke('arch:listDiagrams', teamId),
   archGetDiagram: (teamId: string, diagramId: string) =>
     ipcRenderer.invoke('arch:getDiagram', teamId, diagramId),
-  archCreateDiagram: (teamId: string, name: string) =>
-    ipcRenderer.invoke('arch:createDiagram', teamId, name),
+  archStamp: (teamId: string, id: string) => ipcRenderer.invoke('arch:stamp', teamId, id),
+  archCreateDiagram: (teamId: string, name: string, contents?: object) =>
+    ipcRenderer.invoke('arch:createDiagram', teamId, name, contents),
   archSaveDiagram: (teamId: string, diagramId: string, patch: unknown) =>
     ipcRenderer.invoke('arch:saveDiagram', teamId, diagramId, patch),
   archDeleteDiagram: (teamId: string, diagramId: string) =>
     ipcRenderer.invoke('arch:deleteDiagram', teamId, diagramId),
-  // --- Designs ---
   designsList: (teamId: string) => ipcRenderer.invoke('designs:list', teamId),
   designsStamp: (teamId: string, designId: string) =>
     ipcRenderer.invoke('designs:stamp', teamId, designId),
-  designsGet: (teamId: string, designId: string) =>
-    ipcRenderer.invoke('designs:get', teamId, designId),
+  designsGet: (team: string, id: string) => ipcRenderer.invoke('designs:get', team, id),
+  designsReview: (team: string, id: string, input: unknown) =>
+    ipcRenderer.invoke('designs:review', team, id, input),
   designsCreate: (teamId: string, input: unknown) =>
     ipcRenderer.invoke('designs:create', teamId, input),
   boardsCreate: (teamId: string, input: unknown) =>
@@ -77,7 +78,6 @@ export const teamApi = {
     ipcRenderer.invoke('designs:applyOps', teamId, designId, ops),
   designsDelete: (teamId: string, designId: string) =>
     ipcRenderer.invoke('designs:delete', teamId, designId),
-  // --- Dashboards ---
   dashboardsList: (teamId: string) => ipcRenderer.invoke('dashboards:list', teamId),
   dashboardsFormerMembers: (teamId: string) =>
     ipcRenderer.invoke('dashboards:former-members', teamId),

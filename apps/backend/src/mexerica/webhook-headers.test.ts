@@ -13,13 +13,15 @@ import type { TeamWebhook } from '@/lib/webhooks/store'
 const KEY_ENVS = [
   'LINODE_BYOK_ENCRYPTION_KEY',
   'CLOUDFLARE_BYOK_ENCRYPTION_KEY',
+  'CUSTOM_MCP_BYOK_ENCRYPTION_KEY',
+  'HETZNER_BYOK_ENCRYPTION_KEY',
   'MEXERICA_WEBHOOK_ENCRYPTION_KEY',
 ] as const
 const savedEnv = Object.fromEntries(KEY_ENVS.map((name) => [name, process.env[name]]))
 
 beforeAll(() => {
-  delete process.env.LINODE_BYOK_ENCRYPTION_KEY
-  delete process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY
+  // Other suites in the same worker may have supplied their own provider keys.
+  for (const name of KEY_ENVS) delete process.env[name]
   process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = 'c'.repeat(64)
 })
 afterAll(() => {

@@ -43,3 +43,20 @@ const HINT_KEY = 'mexerica.projects.dragHint'
 /** The board says how to drag until the person has moved a task once. */
 export const dragHintSeen = () => localStorage.getItem(HINT_KEY) === 'seen'
 export const markDragHintSeen = () => localStorage.setItem(HINT_KEY, 'seen')
+
+/** The place a list is scrolled to, so clearing a filter gives it back. */
+export function keepScroll(from: Element | null): () => void {
+  let node = from?.parentElement ?? null
+
+  while (
+    node &&
+    !(node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))
+  )
+    node = node.parentElement
+  const target = node ?? document.scrollingElement
+  const top = target?.scrollTop ?? 0
+
+  return () => {
+    if (target) target.scrollTop = top
+  }
+}

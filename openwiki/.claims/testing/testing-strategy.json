@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:de0fa865dd8223278b1a4c4f8b1750493ed1c882a7bb39c481a8f7280d3cf52c",
+  "pageVersion": "sha256:237ac474e3101982ced53f733637181903bb74a8cdb4b6b0e0a48e3886ea4e48",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:d75b8e5930f93e8c792247e2a0e355c08f3961f574f28dd3a5aa21db37fb3a3d"
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:128b0f0b93de30c52401cb76072354ac575ec4bfcaa8d0a8c5d3393368e6a685"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
         }
       ]
     },
@@ -100,11 +100,11 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:1f2d7bb3b619fc54be5c909060907eeae846e02cf53ad7ec24e40b0b51d013b1"
+          "version": "repo-file-v1:sha256:6906f5dacde2864b7709963e14e7f70a36319bc9eb2276e6ad8bbe2f9cea1526"
         },
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.test.ts",
-          "version": "repo-file-v1:sha256:d601459c21000c79a4713bd5181d3884e5ce535dfab2870c1c7217d83f05b6d1"
+          "version": "repo-file-v1:sha256:ab32c88a0073da8f1fd1da84d8390418de29f372a4da766ac01e278ee4395a1a"
         }
       ]
     },
@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:1c85c44556277f9a17d07f387d9432940af9a4d5b5b207e472359bac7d513706"
+          "version": "repo-file-v1:sha256:6da4f5e457bdd42e91f3c2cd5ba3fa115e376c0cdade0fab9bca7f60d59f9015"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/engine-upgrade.test.mjs",
@@ -132,11 +132,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+          "version": "repo-file-v1:sha256:910cba52962258f39fbe69368b4ac46f71178aec0135d2c487e363fbfe6c3300"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:e15ef3614a34884690d7351127676ffbbdd18a0fe3020b14e38491e58e2082e0"
+          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
@@ -169,6 +169,192 @@
         {
           "resource": "repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts",
           "version": "repo-file-v1:sha256:654af6ab237e8a5f58f5628e4f65ca4242117a61b3a8bf6cba75106a894712f3"
+        }
+      ]
+    },
+    {
+      "id": "claim_e41b0a1438050b42239e12c4c48f56ca",
+      "statement": "The packaged smoke command checks the isolated renderer, form and IPC on supported build targets without signing in. Harness tests do not launch a release automatically.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/scripts/mexerica/README.md",
+          "version": "repo-file-v1:sha256:47a9430a7d69c096b2a1f1262fc160bdfd5468ac5d072a4c5eabf82b2d6fc206"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs",
+          "version": "repo-file-v1:sha256:3963f6b49a725f129e12b542c9050ba3eb486150bbca2871c2d5478893f01c48"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp-client.test.mjs",
+          "version": "repo-file-v1:sha256:418a85dbbc8a73737c77c437bb5a0e239d285772fdd69495cbb3ceaab851e1bf"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd6eebc14555e592383b076647bb283d",
+      "statement": "Desktop tests cover the Chrome extension and identify the correct window when handing back a tab.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/scripts/chrome-extension.test.ts",
+          "version": "repo-file-v1:sha256:a27f43c42de42453c133c122908869a9dfe417e09909d5e1913407a5243299b6"
+        },
+        {
+          "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts",
+          "version": "repo-file-v1:sha256:cfe13ab3e3b539c8e64b4722d255b07d0d67e44e76d344bea168dc9c9f8e9300"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa5cbaf02cf3b6d88e3a795a851d3a5c",
+      "statement": "The extension supports local typechecking, tests, unpacked builds and ZIP packaging. Backend tests cover panel lifecycle and membership.",
+      "evidence": [
+        {
+          "resource": "repo://apps/extension/package.json",
+          "version": "repo-file-v1:sha256:e44b5d8080cc8546eab45297b74af88002330a875810f9c3640f43270772338b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts",
+          "version": "repo-file-v1:sha256:019897a127a202e7bd50b0af712148a3b7e845805c5e8cfc5017db7c38e89128"
+        }
+      ]
+    },
+    {
+      "id": "claim_cb361d3a4249e22cea6f03f4f196cc8e",
+      "statement": "The computer wait scenarios exercise lost acknowledgements and multiple replicas.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/e2e/run-computer-wait.ts",
+          "version": "repo-file-v1:sha256:ae40da0da8ee6685a977337b90d9098b65210d8e175479e63f834ec727b052b0"
+        },
+        {
+          "resource": "repo://scripts/e2e/computer-wait-replicas.ts",
+          "version": "repo-file-v1:sha256:4f022acb2da598676522ebbc7a4c95f906e749d7b59e3a479921136c1e2f112a"
+        }
+      ]
+    },
+    {
+      "id": "claim_07a32cc0b72028543b82538c3cd9b355",
+      "statement": "The offline scenario suite checks actual prompt assembly across five contexts, core activation and the ordinary chat size budget, not generated responses.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
+          "version": "repo-file-v1:sha256:005c5efe21d3a897c509a859373c372f7333fb992068766fd55facf27189de25"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
+          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
+          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
+        }
+      ]
+    },
+    {
+      "id": "claim_fdfeaeba259bd00419366da158400fe9",
+      "statement": "Role tests distinguish delegated tasks from grouped Bots and cover queued messages in automation turns.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts",
+          "version": "repo-file-v1:sha256:f1fafbca1e071be5a592d11ab063bb222910a120be4e2a149126d04ddbd8aa82"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts",
+          "version": "repo-file-v1:sha256:289d31695828af907c0bb91c197d68dd1fa951979dced75f6ed3cbb3d371b11c"
+        }
+      ]
+    },
+    {
+      "id": "claim_09fea5ceef47a5804a3a4538bde19a1b",
+      "statement": "Embedded prompt tests cover assembly and fallback, and scenarios require explicit reasons for exclusions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
+          "version": "repo-file-v1:sha256:fa547f0c4452d7f288f825e35d46b9bab4caa6b2975bb07d93eef60af6b0c574"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
+          "version": "repo-file-v1:sha256:005c5efe21d3a897c509a859373c372f7333fb992068766fd55facf27189de25"
+        }
+      ]
+    },
+    {
+      "id": "claim_edc7c66fb1afd2f4384658a51d368639",
+      "statement": "Required backend checks run shared unit tests in four groups and isolate contended suites and run-frames. Desktop checks run unit and component tests.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c22007482f84a339f7fcd53d78a00d4",
+      "statement": "*.mongo.test.ts suites run in their own process against a real single-node MongoDB replica set in CI, while other unit tests keep an unreachable MONGODB_URI.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_4590d4a7a3cc6126aa14aaf832f7cee5",
+      "statement": "Heavy tests are limited to same-repository changes and are not required by the ok job.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
+        }
+      ]
+    },
+    {
+      "id": "claim_126e18fe06c6e49eb232f171210dcfaf",
+      "statement": "Desktop tests run with Node's test runner using type stripping and module mocks over electron, src and local-runtime tests, and component tests run via scripts/test-ui.mjs with each file in its own bun test process.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/package.json",
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
+          "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
+        }
+      ]
+    },
+    {
+      "id": "claim_50ee108b7cd44a21871adcbf238cf6ba",
+      "statement": "The offline scenario suite checks actual prompt assembly across five contexts, core activation and the ordinary chat size budget, not generated responses.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
+          "version": "repo-file-v1:sha256:005c5efe21d3a897c509a859373c372f7333fb992068766fd55facf27189de25"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
+          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
+          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
+        }
+      ]
+    },
+    {
+      "id": "claim_f26c487b52e1847f60c9f93b6e108377",
+      "statement": "A model-based ruler in the agent-eval folder runs scenarios with and without the core prompt and judges replies on demand, separate from the offline test.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/eval.ts",
+          "version": "repo-file-v1:sha256:1788ed31de8cdeedd9bf247732c6c860e9d2ceca4561ed714719f320e7d60811"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/judge.ts",
+          "version": "repo-file-v1:sha256:d55f162c4b6938c22937090c9f035263c2897c63c3936b6c88a5bc2cb6c8438e"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
+          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
         }
       ]
     }

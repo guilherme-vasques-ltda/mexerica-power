@@ -1,6 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
+import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
+import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { LocalRuntimeState } from '../api/device-types'
-import type { AdminOp } from './admin/contract'
+import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
@@ -9,15 +14,10 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
-import type {
-  CatalogCapabilities,
-  CatalogConnection,
-  CatalogConnectionResult,
-  CatalogPage,
-  CatalogProject,
-  CatalogWaitingChoice,
-} from './composio/contract'
+import type { ChatPreviewsWindowApi } from './chat-ui/window-api'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
+import type { CatalogWindowApi } from './composio/window-bridge'
+import type { ComputerWaitWindowApi } from './computer-wait/window-api'
 import type { ConnectionChecksApi } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
 import type {
@@ -37,35 +37,42 @@ import type {
   ThisMac,
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
+import type { DraftWindowApi } from './files/attachment-upload'
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
+import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
-import type { ProjectOperation, ProjectResponse } from './projects/contract'
+import type { ProjectResponse } from './projects/contract'
+import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { SealedWindowApi } from './sealed-window-api'
+import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
+import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
+import type { SkillLinksWindowApi } from './skill-links/window-api'
 import type {
   SkillPack,
   SkillPackPreview,
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
+import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
+import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
+import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { VoiceCostWindowApi } from './voice/cost-window-api'
+import type { SpeechToText } from './voice/dictation-offer'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
-import type { SavedKey } from './voice/saved-keys'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
-import type {
-  TranscriptionCapabilities,
-  TranscriptionProvider,
-  TranscriptionUsage,
-} from './voice/transcription'
+import type { TranscriptionWindowApi } from './voice/transcription-window-api'
 import type { WhatsappOp, WhatsappResult } from './whatsapp/client'
 import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 
@@ -73,7 +80,31 @@ import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
-export type MexericaWindowApi = SealedWindowApi & StorageWindowApi & MexericaBridge
+export type MexericaWindowApi = SealedWindowApi &
+  PluginComponentsWindowApi &
+  SessionRecentsWindowApi &
+  StorageWindowApi &
+  DraftWindowApi &
+  CatalogWindowApi &
+  McpIconWindowApi &
+  ComputerWaitWindowApi &
+  AudioToolsWindowApi &
+  VoiceCostWindowApi &
+  TranscriptionWindowApi &
+  ComputerUseWindowApi &
+  SupportWindowApi & {
+    /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
+    mexericaSetMemoryLimit(
+      deviceId: string,
+      teamId: string,
+      limit: MemoryLimit,
+    ): Promise<MemoryLimit>
+  } & GmailReviewWindowApi &
+  PersonalAreasWindowApi &
+  SkillLinksWindowApi &
+  SkillsDiscoverWindowApi &
+  ChatPreviewsWindowApi &
+  MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
 type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
@@ -96,13 +127,6 @@ type MexericaBridge = AiBridge & {
   mexericaAccountSocialLinks(): Promise<AccountSocialLinks | null>
   mexericaConnectAccountSocialLink(provider: string): Promise<void>
   mexericaRemoveAccountSocialLink(provider: string): Promise<void>
-  atlasCatalogCapabilities(): Promise<CatalogCapabilities>
-  atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
-  atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
-  atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
-  atlasConnectCatalogInWindow(teamId: string, toolkit: string): Promise<CatalogConnectionResult>
-  atlasStartCatalogKeyConnection(teamId: string, toolkit: string, again?: string): Promise<void>
-  atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>
   atlasChatConnectAnswer(teamId: string, answer: ChatConnectAnswer): Promise<ChatConnectAnswered>
   mexericaChatSettingsCapabilities(): Promise<ChatSettingsCapabilities>
   mexericaSettingProposal(id: string, locale?: string): Promise<SettingProposal>
@@ -112,11 +136,6 @@ type MexericaBridge = AiBridge & {
     card: ChatSettingsDecision,
     locale?: string,
   ): Promise<SettingProposal>
-  atlasBindCatalogProject(teamId: string, id: string, project: CatalogProject): Promise<void>
-  atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>
-  atlasWaitingCatalogConnections(teamId: string): Promise<CatalogWaitingChoice[]>
-  atlasForgetCatalogConnection(state: string): Promise<void>
-  atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
   atlasTeamConnections(teamId: string): Promise<TeamConnection[] | null>
   atlasStartTeamConnection(teamId: string, toolkit: string, reconnect?: string): Promise<void>
   atlasSetTeamConnectionMembers(
@@ -137,20 +156,16 @@ type MexericaBridge = AiBridge & {
   ): Promise<void>
   atlasDeclineShare(teamId: string, connectionId: string): Promise<void>
   atlasUnshareConnection(teamId: string, connectionId: string): Promise<void>
-  onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
+  /** The raw answer of the team's default model route; null when the server has none. */
+  mexericaTeamDefaultModel(teamId: string): Promise<unknown>
+  mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>
   mexericaVoiceCapabilities(): Promise<VoiceCapabilities | null>
   mexericaVoiceKeys(): Promise<VoiceKey[]>
   mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
   mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
   mexericaRemoveVoiceKey(provider: VoiceProvider): Promise<void>
-  mexericaTranscriptionCapabilities(): Promise<TranscriptionCapabilities | null>
-  mexericaTranscriptionKeys(): Promise<SavedKey<TranscriptionProvider>[]>
-  mexericaSaveTranscriptionKey(key: string): Promise<SavedKey<TranscriptionProvider>>
-  mexericaTestTranscriptionKey(): Promise<SavedKey<TranscriptionProvider>>
-  mexericaRemoveTranscriptionKey(): Promise<void>
-  mexericaTranscriptionUsage(): Promise<TranscriptionUsage | null>
   /** With a choice, reads in that model and voice without saving it, as the preview does. */
   mexericaSpeak(
     requestId: string,
@@ -160,10 +175,13 @@ type MexericaBridge = AiBridge & {
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   mexericaSpeechVoices(): Promise<Partial<Record<VoiceProvider, SpeechVoiceOffer>>>
   mexericaSaveSpeechVoice(provider: VoiceProvider, choice: SpeechChoice): Promise<SpeechChoice>
+  mexericaBotVoices(teamId: string, botIds: string[]): Promise<unknown>
+  mexericaBotVoice(teamId: string, botId: string): Promise<unknown>
+  mexericaSaveBotVoice(teamId: string, botId: string, voice: BotVoice): Promise<unknown>
   /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
   mexericaTranscribe(
     account: string,
-    provider: VoiceProvider,
+    provider: SpeechToText,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
   ): Promise<{ text: string; language: string | null }>
@@ -206,8 +224,15 @@ type MexericaBridge = AiBridge & {
   mexericaPlugins(teamId: string, op: PluginOp): Promise<Snapshot>
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
-  mexericaProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse>
+  mexericaProjects(teamId: string, op: AnyProjectOperation): Promise<ProjectResponse>
+  mexericaSaveDeliverablesZip(
+    defaultPath: string,
+    bytes: Uint8Array,
+  ): Promise<{ saved: boolean; path?: string }>
   mexericaTaskPlan: PlanRequest
+  mexericaSharedTaskEpoch: () => Promise<number | null>
+  onMexericaSharedTaskScope: (listener: (epoch: number) => void) => () => void
+  mexericaSharedTasks: (scope: TaskScope, op: TaskOperation) => Promise<TaskResult>
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,
@@ -250,8 +275,6 @@ type MexericaBridge = AiBridge & {
     scope?: SkillPackScope,
   ): Promise<{ removed: string[] }>
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
-  /** A read of the server's admin routes, for the management panel. */
-  mexericaAdmin(op: AdminOp): Promise<unknown>
   mexericaAiModels(userId: string): Promise<string[]>
   mexericaAiOffered(): Promise<boolean>
   mexericaConnectComputer(): Promise<LocalRuntimeState>

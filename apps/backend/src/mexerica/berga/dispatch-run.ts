@@ -13,6 +13,7 @@ import {
   isTerminal,
   LIMITS,
 } from './dispatch-store'
+import { isCrashed, isSettled, settleCrashedStep } from './run-crash'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 
@@ -20,6 +21,7 @@ async function expire(doc: BergaRequestDoc) {
   const reason = 'Timed out: the request passed its time limit.'
 
   for (const step of doc.steps) {
+    if (isCrashed(step)) await settleCrashedStep(doc, step)
     if (isTerminal(step.status)) continue
     const unconfirmed = isLive(step) && step.prepared ? await stopTask(doc, step) : undefined
 
@@ -35,23 +37,21 @@ async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
   const after = dependenciesOf(doc, step)
   const waiting = step.status === 'pending' || step.status === 'starting'
 
-  if (
-    step.status === 'pending' &&
-    after.some((dep) => !isSatisfied(dep.status) && isTerminal(dep.status))
-  )
+  if (step.status === 'pending' && after.some((dep) => !isSatisfied(dep.status) && isSettled(dep)))
     return setStep(doc, step, ['pending'], {
       status: 'skipped',
       reason: 'A step it depends on did not finish.',
     })
   if (waiting && after.every((dep) => isSatisfied(dep.status))) return startStep(doc, step)
-  if (step.status === 'running' || step.status === 'waiting') return checkProgress(doc, step)
+  if (step.status === 'running' || step.status === 'waiting' || isCrashed(step))
+    return checkProgress(doc, step)
 
   return false
 }
 
 /** Finishes or expires a request when it is due; returns whether it did. */
 async function settle(doc: BergaRequestDoc) {
-  if (doc.steps.every((step) => isTerminal(step.status))) {
+  if (doc.steps.every(isSettled)) {
     await bergaRequests().updateOne(
       { _id: doc._id, status: 'running', pausedAt: { $exists: false } },
       { $set: { status: finalStatus(doc.steps, false), updatedAt: new Date() } },

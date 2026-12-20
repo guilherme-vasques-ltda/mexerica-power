@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { findPreviewWaitByRef, resolvePreviewDecision } from './decision-waiter'
+import {
+  findPendingPreviewWait,
+  findPreviewWaitByRef,
+  resolvePreviewDecision,
+} from './decision-waiter'
 
 import type { AppClick } from '@/mexerica/berga/autonomy-read-click'
 
@@ -7,10 +11,15 @@ export type ToolApprovalDecision = 'allow' | 'reject'
 
 type Deps = {
   findWait: typeof findPreviewWaitByRef
+  findPendingWait: typeof findPendingPreviewWait
   resolve: typeof resolvePreviewDecision
 }
 
-const defaultDeps: Deps = { findWait: findPreviewWaitByRef, resolve: resolvePreviewDecision }
+const defaultDeps: Deps = {
+  findWait: findPreviewWaitByRef,
+  findPendingWait: findPendingPreviewWait,
+  resolve: resolvePreviewDecision,
+}
 
 /**
  * Answers a tool approval a conversation's turn is waiting on, from outside its
@@ -22,12 +31,33 @@ export async function decideToolApproval(
     userId: string
     sessionId: string
     toolCallId: string
+    waitId?: string
     decision: ToolApprovalDecision
     appClick?: AppClick
   },
   deps: Deps = defaultDeps,
 ): Promise<'decided' | 'expired' | 'forbidden'> {
-  const wait = await deps.findWait('agent-permission', args.toolCallId)
+  const nativeId = /^(?:openab:|nuphos-)/.test(args.toolCallId)
+    ? args.toolCallId.replace(/^openab:/, '')
+    : undefined
+  const waitId = args.waitId ?? nativeId
+  const byId = waitId
+    ? await deps.findPendingWait({
+        userId: args.userId,
+        sessionId: args.sessionId,
+        waitId,
+      })
+    : null
+  const nativeWait = byId?.nativeCuaSummary && byId.waitId === nativeId ? byId : null
+  const matchedWait =
+    byId &&
+    (byId.kind === 'agent-permission' || byId.kind === 'authorization-rule') &&
+    (byId.ref ?? byId.waitId) === args.toolCallId
+      ? byId
+      : null
+  const wait =
+    nativeWait ??
+    (args.waitId ? matchedWait : await deps.findWait('agent-permission', args.toolCallId))
 
   if (wait?.sessionId !== args.sessionId) return 'expired'
   if (wait.userId !== args.userId) return 'forbidden'

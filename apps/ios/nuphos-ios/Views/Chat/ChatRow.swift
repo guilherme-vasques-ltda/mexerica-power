@@ -83,6 +83,8 @@ extension ChatRow {
     }
 
     static func assistantRows(_ message: ChatMessage, live: Bool, lastApprovalCallId: String?) -> [ChatRow] {
+        var message = message
+        message.parts = UIBlock.capped(message.parts)
         var body: [ChatRow] = []
 
         for segment in ToolRuns.segments(message.parts) {
@@ -126,7 +128,7 @@ extension ChatRow {
                     if let row = userRow(steer, id: "steering.\(id)", messageId: message.id) { body.append(row) }
                 }
             case .turnInterrupted(let p):
-                body.append(.hint(id: interruptedId(message.id, p.id), text: p.reason == .cancelled ? String(localized: "Stopped.") : p.message, isError: p.reason != .cancelled))
+                body.append(.hint(id: interruptedId(message.id, p.id), text: MexericaVoiceRefusal.text(code: p.code) ?? (p.reason == .cancelled ? String(localized: "Stopped.") : p.message), isError: p.reason != .cancelled))
             case .other(let v) where v["type"]?.stringValue == "memory-ingest":
                 let created = Int(v["memoriesCreated"]?.numberValue ?? 0), updated = Int(v["memoriesUpdated"]?.numberValue ?? 0)
                 guard created + updated > 0 else { continue }
@@ -272,7 +274,8 @@ extension ChatRow {
         let asked = messages[messages.count - 2]
         guard let p = reply.parts.reversed().lazy.compactMap({ part -> ChatPart.TurnInterruptedPart? in
             if case .turnInterrupted(let p) = part { return p }; return nil
-        }).first, p.reason != .cancelled, asked.role == .user, asked.event == nil else { return nil }
+        }).first, p.reason != .cancelled, asked.role == .user, asked.event == nil,
+              MexericaVoiceRefusal.text(code: p.code) == nil else { return nil }
         if let senderId = asked.metadata?["sender"]?["id"]?.stringValue {
             guard senderId == userId else { return nil }
         } else if foreignChat { return nil }

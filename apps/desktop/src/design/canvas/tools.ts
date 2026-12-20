@@ -1,3 +1,5 @@
+import { locale, t } from '../../i18n/index.ts'
+
 export type Tool = 'select' | 'hand' | 'text' | 'frame' | 'section' | 'note' | 'pen' | 'shape'
 
 /** Single-key shortcuts, as on most canvases. */
@@ -14,18 +16,18 @@ export const TOOL_KEYS: Record<string, Tool> = {
 
 export const STARTER_HTML = (title: string) =>
   `<!doctype html>
-<html lang="en">
+<html lang="${locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <style>
   html, body { margin: 0; min-height: 100%; font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; }
-  body { display: grid; place-items: center; min-height: 100vh; color: #7e7a85; background: #fff; }
+  body { display: grid; place-items: center; min-height: 100vh; color: #5e4e42; text-align:center; background: #fff8ee; }
 </style>
 </head>
 <body>
-  <p>${title}</p>
+  <div><h2>${title}</h2><p>${t('Ask Mexerica')} · ${t('Create a clickable prototype')}</p></div>
 </body>
 </html>
 `

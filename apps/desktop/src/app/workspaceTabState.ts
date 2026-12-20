@@ -12,6 +12,7 @@ import type {
   PageLocation,
   RepoProvider,
 } from '../lib/appRoutes'
+import type { CommandContext } from '../mexerica/project-workspaces/contract.ts'
 import type {
   DiscordConnection,
   AliyunAccount,
@@ -139,6 +140,7 @@ export type WorkspaceTabState = {
   createdSeq: number
   scope: Scope
   active: string
+  projectCommands?: CommandContext
   filter: string
   browserUrl?: string
   refreshKey: number
@@ -163,9 +165,9 @@ export type WorkspaceTabState = {
   // Open architecture diagram (drill-down). Lives on the tab so the global
   // breadcrumb shows the diagram name; clicking the crumb clears it. Optional —
   // not persisted across tab restore yet.
-  architectureDetail?: { diagramId: string; diagramName: string } | null
+  architectureDetail?: NonNullable<NavigationSnapshot['architectureDetail']> | null
   /** Open design drill-down; mirrors architectureDetail. */
-  designDetail?: { designId: string; designName: string } | null
+  designDetail?: NonNullable<NavigationSnapshot['designDetail']> | null
   /** Open dashboard drill-down; mirrors architectureDetail. Null means
    *  the Dashboards list page. */
   nuphosDashboard?: NuphosDashboardRef | null

@@ -6,7 +6,13 @@ import { queryKeys } from '../../lib/query/keys.ts'
 import { formatEventTime } from '../../views/triggers/calendar/model.ts'
 import { buildScheduleEvents } from '../../views/triggers/calendar/occurrences.ts'
 
-import type { AgentTrigger } from '../../api/agent-trigger-types.ts'
+import { ottoTitle } from './calendarOtto.ts'
+
+import type { AgentTrigger, AgentTriggerRunAnomaly } from '../../api/agent-trigger-types.ts'
+import type { GoogleOccurrence } from './calendarGoogle.ts'
+import type { LoopOccurrence } from './calendarLoops.ts'
+import type { OttoOccurrence } from './calendarOtto.ts'
+import type { ReminderOccurrence, TaskOccurrence } from './calendarPersonal.ts'
 
 export const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full' })
 
@@ -34,6 +40,94 @@ export type CalendarOccurrence = {
   status: Status
   /** The key its colour comes from: its Bot or channel, so the filters show the same colour. */
   color: string
+  /** MEP-781: on a missed run from the server's history; absent on a bare `missedRunAt`. */
+  anomaly?: Pick<AgentTriggerRunAnomaly, 'kind' | 'reason'>
+}
+
+/**
+ * Anything the grid places: an automation's run, a loop's next check (with Loops on), one of the
+ * person's one-time reminders or the due date of one of their personal tasks.
+ */
+export type CalendarEvent =
+  | CalendarOccurrence
+  | LoopOccurrence
+  | ReminderOccurrence
+  | TaskOccurrence
+  | GoogleOccurrence
+  | OttoOccurrence
+
+export const isAutomationEvent = (row: CalendarEvent): row is CalendarOccurrence => 'trigger' in row
+export const isLoopEvent = (row: CalendarEvent): row is LoopOccurrence => 'loop' in row
+export const isReminderEvent = (row: CalendarEvent): row is ReminderOccurrence => 'reminder' in row
+export const isTaskEvent = (row: CalendarEvent): row is TaskOccurrence => 'task' in row
+export const isGoogleEvent = (row: CalendarEvent): row is GoogleOccurrence => 'google' in row
+export const isOttoEvent = (row: CalendarEvent): row is OttoOccurrence => 'otto' in row
+export const isAllDay = (row: CalendarEvent) =>
+  (isTaskEvent(row) || isGoogleEvent(row)) && row.allDay
+
+export function eventName(row: CalendarEvent): string {
+  if (isAutomationEvent(row)) return row.trigger.name
+  if (isLoopEvent(row)) return row.loop.reason
+  if (isReminderEvent(row)) return row.reminder.text
+  if (isGoogleEvent(row)) return row.google.title
+  if (isOttoEvent(row)) return ottoTitle(row.otto)
+
+  return row.task.title
+}
+
+/** Where the event lands: the automation's destination or the loop's or reminder's conversation. */
+export function eventSessionId(row: CalendarEvent): string | undefined {
+  if (isAutomationEvent(row)) return row.trigger.targetSessionId
+  if (isLoopEvent(row)) return row.loop.sessionId
+  if (isReminderEvent(row)) return row.reminder.sessionId
+
+  return undefined
+}
+
+/** The time a chip shows: the hour, or "All day" for a task due on a day. */
+export const eventTime = (row: CalendarEvent) =>
+  isAllDay(row) ? t('All day') : formatEventTime(row.start)
+
+/** Merges a day's events in time order, then by name. */
+export const byStart = (a: CalendarEvent, b: CalendarEvent) =>
+  a.start.getTime() - b.start.getTime() || eventName(a).localeCompare(eventName(b))
+
+type Recorded = Pick<CalendarOccurrence, 'key' | 'status' | 'anomaly'> & { at: string }
+
+/** A signal is keyed by its instant, so a refresh of the same one keeps its row. */
+const signal = (trigger: AgentTrigger, status: Status, at: string): Recorded => ({
+  key: `${trigger.id}:${status}@${String(new Date(at).getTime())}`,
+  status,
+  at,
+})
+
+/**
+ * The past entries a Trigger recorded: its latest fire, each run that went wrong (MEP-781), and
+ * `missedRunAt` only when the history does not already place it, as on an older server or row.
+ */
+function recordedEntries(trigger: AgentTrigger): Recorded[] {
+  if (trigger.triggerType === 'webhook')
+    return trigger.lastRunAt ? [signal(trigger, 'webhook', trigger.lastRunAt)] : []
+  const history = trigger.runAnomalies ?? []
+  // A history entry keeps its own id across refreshes.
+  const entries: Recorded[] = history.map((entry) => ({
+    key: `${trigger.id}:anomaly:${entry.id}`,
+    status: 'missed',
+    at: entry.at,
+    anomaly: { kind: entry.kind, ...(entry.reason ? { reason: entry.reason } : {}) },
+  }))
+
+  if (trigger.lastFiredAt) entries.push(signal(trigger, 'started', trigger.lastFiredAt))
+  const { missedRunAt } = trigger
+  const placed = (value?: string) =>
+    value !== undefined &&
+    missedRunAt !== undefined &&
+    Date.parse(value) === Date.parse(missedRunAt)
+
+  if (missedRunAt && !history.some((entry) => placed(entry.at) || placed(entry.firedAt)))
+    entries.push(signal(trigger, 'missed', missedRunAt))
+
+  return entries
 }
 
 export function calendarOccurrences(
@@ -62,33 +156,15 @@ export function calendarOccurrences(
         })
       }
     }
-    const recorded: [Status, string | undefined][] =
-      trigger.triggerType === 'webhook'
-        ? [['webhook', trigger.lastRunAt]]
-        : [
-            ['started', trigger.lastFiredAt],
-            ['missed', trigger.missedRunAt],
-          ]
+    for (const { at, ...entry } of recordedEntries(trigger)) {
+      const instant = new Date(at)
 
-    for (const [status, value] of recorded) {
-      if (!value) continue
-      const instant = new Date(value)
-
-      if (instant >= start && instant < end && instant <= now) {
-        rows.push({
-          key: `${trigger.id}:${status}@${String(instant.getTime())}`,
-          trigger,
-          start: instant,
-          status,
-          color,
-        })
-      }
+      if (instant >= start && instant < end && instant <= now)
+        rows.push({ ...entry, trigger, start: instant, color })
     }
   }
 
-  return rows.sort(
-    (a, b) => a.start.getTime() - b.start.getTime() || a.trigger.name.localeCompare(b.trigger.name),
-  )
+  return rows.sort(byStart)
 }
 
 export const statusLabels: Record<Status, string> = {
@@ -99,16 +175,43 @@ export const statusLabels: Record<Status, string> = {
   webhook: t('Webhook'),
 }
 
-export const isRecord = (row: CalendarOccurrence) =>
+/** Why a missed run went wrong, as far as the server knows; undefined for other statuses. */
+export function anomalyReasonLabel(row: CalendarEvent): string | undefined {
+  if (!isAutomationEvent(row) || row.status !== 'missed') return undefined
+  if (row.anomaly?.reason === 'did-not-run') return t('Did not start')
+  if (row.anomaly?.reason === 'cut-off-after-tools')
+    return t('Stopped after using tools. Check what it did before running it again.')
+
+  return t('Reason not recorded')
+}
+
+export const isRecord = (row: CalendarEvent) =>
   row.status !== 'scheduled' && row.status !== 'paused'
 
-export function occurrenceLabel(row: CalendarOccurrence, bot?: string) {
+/** "Loop check 2 of 10": the check this event is, counting the ones already made. */
+export const loopCheckLabel = (row: LoopOccurrence) =>
+  t('Loop check {count} of {max}', { count: row.loop.checks + 1, max: row.loop.maxChecks })
+
+/** What the event is: an automation's status, the loop's check, a reminder or a task. */
+export function eventKindLabel(row: CalendarEvent): string {
+  if (isAutomationEvent(row)) return statusLabels[row.status]
+  if (isLoopEvent(row)) return loopCheckLabel(row)
+  if (isReminderEvent(row)) return t('Reminder')
+  if (isGoogleEvent(row)) return row.google.calendarName
+  if (isOttoEvent(row)) return t('Scheduled post')
+
+  return t('My tasks')
+}
+
+export function occurrenceLabel(row: CalendarEvent, bot?: string) {
   return [
     dayFormat.format(row.start),
-    formatEventTime(row.start),
-    row.trigger.name,
+    eventTime(row),
+    eventName(row),
     bot,
-    statusLabels[row.status],
+    eventKindLabel(row),
+    isAutomationEvent(row) && row.anomaly?.kind === 'manual' && t('Manual run'),
+    anomalyReasonLabel(row),
   ]
     .filter(Boolean)
     .join(' · ')

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import android.annotation.SuppressLint
@@ -48,6 +49,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.chatui.PieChartBody
+import ai.nuphos.android.mexerica.chatui.buildPieChartData
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ToolCard
 import ai.nuphos.android.ui.components.MarkdownText
@@ -232,6 +235,7 @@ private fun ArtifactPage(html: String) {
             settings.javaScriptEnabled = startScripts
             settings.allowFileAccess = false
             settings.allowContentAccess = false
+            settings.domStorageEnabled = false
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.setSupportMultipleWindows(false)
             val slop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
@@ -248,7 +252,8 @@ private fun ArtifactPage(html: String) {
             }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    ArtifactDocument.linkToOpen(request.url.toString(), gate.take())?.let { url ->
+                    val tapped = gate.take()
+                    ArtifactDocument.linkToOpen(request.url.toString(), tapped && request.isForMainFrame && request.hasGesture() && !request.isRedirect)?.let { url ->
                         runCatching { view.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                     return true
@@ -313,6 +318,14 @@ private fun formatCompact(scaled: Double, suffix: String): String {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChartBody(chart: ToolCard.Chart, modifier: Modifier) {
+    if (chart.type == "pie" || chart.type == "donut") {
+        val otherLabel = stringResource(R.string.mexerica_chart_other)
+        val pie = remember(chart, otherLabel) { buildPieChartData(chart, otherLabel) }
+        if (pie != null) {
+            PieChartBody(data = pie, isDonut = chart.type == "donut", modifier = modifier)
+            return
+        }
+    }
     val measurer = rememberTextMeasurer()
     val palette = IosColor.chartSeries
     val muted = LocalMuted.current

@@ -5,16 +5,29 @@
 // language the person uses in the app, not in the English of the prompts.
 import { ObjectId } from 'mongodb'
 
-import { normalizeLanguage } from '@/mexerica/error-copy'
 import { users } from '@/lib/identity/shared'
+import { localDay, validTimeZone } from '@/mexerica/berga/brief-policy'
+import { briefPreferences } from '@/mexerica/berga/brief-store'
+import { normalizeLanguage } from '@/mexerica/error-copy'
 
 import type { SupportedLanguage } from '@/mexerica/error-copy'
 
 const NAMES: Record<SupportedLanguage, string> = {
   en: 'English',
   'pt-BR': 'Brazilian Portuguese',
+  'pt-PT': 'European Portuguese',
   es: 'Spanish',
+  'es-AR': 'Argentine Spanish',
   fr: 'French',
+  it: 'Italian',
+  de: 'German',
+  pl: 'Polish',
+  ru: 'Russian',
+  uk: 'Ukrainian',
+  hi: 'Hindi',
+  bn: 'Bengali',
+  ur: 'Urdu',
+  gn: 'Guarani',
   ja: 'Japanese',
   ko: 'Korean',
   th: 'Thai',
@@ -46,6 +59,44 @@ export async function languageBlockFor(userId: string | null | undefined): Promi
     )
 
     return languageBlock(user?.language)
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * The person's timezone and local calendar date, so dates, reminders, and schedules use
+ * the user's clock rather than the container/host timezone (often UTC).
+ */
+export function clientTimeBlock(timeZone: string | null | undefined, now = new Date()): string {
+  const zone = typeof timeZone === 'string' ? timeZone.trim() : ''
+
+  if (!zone || !validTimeZone(zone)) return ''
+  const currentDate = localDay(now, zone)
+
+  return [
+    '<mexerica_client_time>',
+    `<timezone>${zone}</timezone>`,
+    `<current_date>${currentDate}</current_date>`,
+    "Use this client time context for user-facing dates, times, reminders, and schedules instead of the execution host's timezone and current date.",
+    '</mexerica_client_time>',
+  ].join('\n')
+}
+
+/** The member's saved timezone block for this team, or '' when none is configured or readable. */
+export async function clientTimeBlockFor(
+  teamId: string | null | undefined,
+  userId: string | null | undefined,
+  now = new Date(),
+): Promise<string> {
+  try {
+    if (!teamId || !userId || !ObjectId.isValid(teamId) || !ObjectId.isValid(userId)) return ''
+    const doc = await briefPreferences().findOne(
+      { teamId, userId },
+      { projection: { timeZone: 1 } },
+    )
+
+    return clientTimeBlock(doc?.timeZone, now)
   } catch {
     return ''
   }

@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { guardStream } from '../../mexerica/vault-totp/capture-guard.ts'
+
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { ProjectMemoryReader } from './project-transport.ts'
 import type { RuntimeTaskActivity } from './sleep-prevention.ts'
@@ -8,7 +10,7 @@ import type { DeviceMetrics } from '../../../src/api/device-types.ts'
 export type SocketEvent = { data?: unknown; code?: number }
 export type SocketLike = {
   readonly readyState: number
-  send(data: string): void
+  send(data: string | Uint8Array): void
   close(code?: number, reason?: string): void
   terminate?(): void
   addEventListener(type: string, listener: (event: SocketEvent) => void): void
@@ -45,6 +47,8 @@ export type TunnelClientDeps = {
   projectMemory?: ProjectMemoryReader
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
+  /** Mexerica (MEP-997): a reply in place of a frame that would start a session on a full machine. */
+  refuseData?: (data: unknown) => string | null
   status: () => LocalRuntimeTunnelStatus
   /**
    * `connected` is exactly whether Nuphos holds this computer's tunnel right now; `revoked`, that
@@ -79,7 +83,8 @@ export function connectLocalStream(
     whatsapp: deps.connectWhatsapp,
   }
 
-  return connectors[purpose]?.(instanceId)
+  // Streams that see the screen or a browser tab wait while a Vault setup window is open.
+  return guardStream(purpose, () => connectors[purpose]?.(instanceId))
 }
 
 /**

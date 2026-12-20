@@ -85,9 +85,10 @@ describe('skillNameFromObjectKey', () => {
 
 describe('assertSkillNameNotBuiltinOverlay', () => {
   test('rejects names that match builtin skills', async () => {
-    await expect(assertSkillNameNotBuiltinOverlay('aws')).rejects.toThrow(
-      'Cannot create or overwrite builtin skill: aws',
-    )
+    await expect(assertSkillNameNotBuiltinOverlay('aws')).rejects.toMatchObject({
+      code: 'reserved_skill_name',
+      message: 'Cannot create or overwrite a built-in skill',
+    })
   })
 
   test('allows custom skill names', async () => {

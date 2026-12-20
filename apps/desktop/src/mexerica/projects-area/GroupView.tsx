@@ -1,18 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ArrowUp, Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { startNextTaskIn } from '../../lib/taskProjects'
 import { BergaFace } from '../berga/Welcome'
-import { localProjectFolder, renameGroup } from '../projects/client'
+import { renameGroup } from '../projects/client'
+import { projectFolderForTask } from '../projects/task-folder'
 
+import { DeliverablesEntry } from './deliverables/DeliverablesEntry'
 import { Crumbs, DeleteGroupDialog, NameDialog } from './dialogs'
 import { tasksText } from './labels'
 import { countStates } from './model'
 import { StateSummary, TaskRow } from './parts'
+import { keepScroll } from './view-state'
 import { StateBoard, TaskCards, ViewSwitch } from './views'
 
 import type { AreaGroupView, AreaTask } from './model'
@@ -49,20 +51,33 @@ export function GroupView({
 }) {
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
   const [ask, setAsk] = useState('')
+  const [onlyWaiting, setOnlyWaiting] = useState(false)
+  const waitingRef = useRef<HTMLButtonElement>(null)
+  const restoreRef = useRef<(() => void) | null>(null)
+  const tasks = onlyWaiting ? group.tasks.filter((task) => task.state === 'waiting') : group.tasks
   const act = onAct
+
+  useLayoutEffect(() => {
+    if (onlyWaiting || !restoreRef.current) return
+    restoreRef.current()
+    restoreRef.current = null
+    waitingRef.current?.focus()
+  }, [onlyWaiting])
+  const toggleWaiting = () => {
+    if (!onlyWaiting) restoreRef.current = keepScroll(waitingRef.current)
+    setOnlyWaiting(!onlyWaiting)
+  }
   // A new task here starts in this project and is born in this group.
   const send = () => {
     const text = ask.trim()
 
     if (!text) return
-    localProjectFolder(teamId, project.folder).then(
-      (path) => {
-        startNextTaskIn(teamId, path, project.name, project.id, group.id ?? undefined)
-        onOpenAgentChat(text, { send: true })
-        setAsk('')
-      },
-      (error: unknown) => toast.apiError(t('Could not open the project'), error),
-    )
+    void projectFolderForTask(teamId, project).then((path) => {
+      if (!path) return
+      startNextTaskIn(teamId, path, project.name, project.id, group.id ?? undefined)
+      onOpenAgentChat(text, { send: true })
+      setAsk('')
+    })
   }
 
   return (
@@ -71,6 +86,7 @@ export function GroupView({
       <header className="projects-head">
         <h1>{group.name}</h1>
         <span className="projects-head-actions">
+          <DeliverablesEntry teamId={teamId} projectId={project.id} group={group} />
           {group.id && (
             <>
               <Button
@@ -94,7 +110,18 @@ export function GroupView({
           <span className="text-sm text-tertiary">{tasksText(group.tasks.length)}</span>
         </span>
       </header>
-      <StateSummary counts={countStates(group.tasks)} />
+      <StateSummary
+        counts={countStates(group.tasks)}
+        waitingFilter={{ active: onlyWaiting, onToggle: toggleWaiting, ref: waitingRef }}
+      />
+      {onlyWaiting && (
+        <p className="projects-filter">
+          {t('Showing only what waits for you')}
+          <button type="button" className="projects-act" onClick={toggleWaiting}>
+            {t('Clear filter')}
+          </button>
+        </p>
+      )}
       <ViewSwitch view={view} onChange={onView} />
       <form
         className="projects-ask"
@@ -117,20 +144,30 @@ export function GroupView({
           {t('Ask')}
         </button>
       </form>
-      {group.tasks.length === 0 ? (
-        <p className="projects-empty">{t('No tasks in this group yet.')}</p>
+      {tasks.length === 0 ? (
+        <p className="projects-empty">
+          {onlyWaiting
+            ? t('Nothing waits for you in this group.')
+            : t('No tasks in this group yet.')}
+        </p>
       ) : view === 'cards' ? (
         <TaskCards
-          tasks={group.tasks}
+          tasks={tasks}
           now={now}
           onAct={act}
           move={{ groups: views, current: group.id, onMove }}
+          summary={{ teamId, projectId: project.id }}
         />
       ) : view === 'board' ? (
-        <StateBoard tasks={group.tasks} now={now} onAct={act} />
+        <StateBoard
+          tasks={tasks}
+          now={now}
+          onAct={act}
+          summary={{ teamId, projectId: project.id }}
+        />
       ) : (
         <ol className="projects-card projects-tasks">
-          {group.tasks.map((task) => (
+          {tasks.map((task) => (
             <TaskRow
               key={task.ref}
               task={task}
@@ -139,6 +176,7 @@ export function GroupView({
               onAct={act}
               onMove={onMove}
               now={now}
+              summary={{ teamId, projectId: project.id }}
             />
           ))}
         </ol>

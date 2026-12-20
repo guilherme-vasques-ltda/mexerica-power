@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">Ten telefon (offline, darmowy)</string>
+    <string name="mexerica_voice_stt_device_help">Telefon sam zamienia mowę na tekst. Nagranie go nie opuszcza.</string>
+    <string name="mexerica_voice_stt_device_language">Brak rozpoznawania offline. Pobierz język w ustawieniach Androida.</string>
+    <string name="mexerica_voice_stt_device_unavailable">Brak rozpoznawania mowy offline. Wybierz inną opcję w Konto &gt; Głos.</string>
+    <string name="mexerica_voice_stt_device_failed">Telefon nie rozpoznał nagrania. Spróbuj ponownie.</string>
+</resources>

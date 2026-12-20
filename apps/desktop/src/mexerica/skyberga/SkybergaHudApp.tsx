@@ -1,0 +1,215 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { scopeOf } from './bridge.ts'
+import { sky } from './copy.ts'
+import { useHudVoice, useNoDictation } from './dictation.ts'
+import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
+import { HudPoint } from './HudPoint'
+import { PointAndAskCard } from './PointAndAskCard'
+import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
+import { SkybergaHudView } from './SkybergaHud'
+import { SkybergaUnavailable } from './SkybergaUnavailable'
+import { useHudCrop } from './useHudCrop.ts'
+import { useHudLive } from './useHudLive.ts'
+import { useHudSession } from './useHudSession.ts'
+import { useHudTheme } from './useHudTheme.ts'
+import { usePointExtras } from './usePointExtras.ts'
+
+import type { ExecutionMode } from './bridge.ts'
+import type { UseSkybergaDictation } from './dictation.ts'
+import type { HudAction } from './hud-copy.ts'
+import type { SkybergaPreloadApi } from './preload-adapter.ts'
+import type { SkybergaHudHandle } from './SkybergaHud'
+import type { HudTheme } from './useHudTheme.ts'
+
+export type SkybergaHudAppProps = {
+  /** Left out, it is read from `window.mexericaSkyberga`. Null means this window has none. */
+  api?: SkybergaPreloadApi | null
+  /** The conversation a session started from this panel belongs to. */
+  conversationId: string
+  /** Ask main for a session when the panel opens and there is none. Off by default. */
+  autoStart?: boolean
+  /** What was written in the panel goes to the conversation. Skyberga has no channel for it. */
+  onSend: (text: string) => void
+  /** Hide the panel. */
+  onClose: () => void
+  /** Open Settings › Skyberga at the Jev source or at the protected apps. */
+  onOpenSettings: (part: 'jev' | 'protectedApps') => void
+  /** Open Settings › Skyberga at Live mode. Left out, Settings opens at the Jev source. */
+  onOpenLiveSettings?: () => void
+  /** Esc in the composer: hand the keyboard back to the app underneath. */
+  onReleaseFocus?: () => void
+  /** The app's dictation hook (`useVoiceDictation`). It must be the same function every render. */
+  useDictation?: UseSkybergaDictation
+  theme?: HudTheme
+  /** The size the panel needs, in points, whenever it changes: the window should follow it. */
+  onContentSize?: (size: { width: number; height: number }) => void
+  now?: () => number
+  cornerStatus?: boolean
+  inkCount?: number
+  onClearInk?: () => void
+  localNotice?: string
+}
+
+type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
+
+function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: ShellProps) {
+  const { onSend, onOpenSettings, useDictation = useNoDictation } = props
+  const hud = useHudSession(api.session, conversationId, autoStart)
+  const { snapshot } = hud
+  const [draft, setDraft] = useState('')
+  // The modes that act whose first-time explanation was accepted in this window, each its own.
+  const [acknowledged, setAcknowledged] = useState<readonly ExecutionMode[]>([])
+  const [focusAsked, setFocusAsked] = useState(0)
+  const handle = useRef<SkybergaHudHandle>(null)
+  const cropRef = useRef<HTMLDivElement>(null)
+  const root = useContentSize(props.onContentSize)
+  const settings = useHudSettings(api, focusAsked)
+  const theme = useHudTheme(props.theme)
+  const crop = useHudCrop({ api, hud, now, onSend, setDraft })
+  const { selection, preview } = crop
+  const scene = snapshot
+    ? `${snapshot.sessionId}/${String(snapshot.generation)}/${snapshot.state}`
+    : ''
+  const dictation = useDictation({
+    // What was said only ever fills the box. Sending it is the person's own Enter or click.
+    onText: useCallback((text: string) => {
+      const said = text.trim()
+
+      if (said) setDraft((kept) => (kept.trim() ? `${kept.trimEnd()} ${said}` : said))
+    }, []),
+  })
+  const voice = useHudVoice(dictation, scene)
+  const point = usePointExtras(api, snapshot)
+  const live = useHudLive({
+    feed: api.live,
+    session: snapshot,
+    settings: settings.live,
+    actAllowed: settings.actAllowed,
+    enterAct: async () => {
+      const reply = await hud.scoped((scope) => ({ ...scope, type: 'setMode', mode: 'act' }))
+
+      return reply?.ok ? scopeOf(reply.snapshot) : null
+    },
+    onOpenSettings: props.onOpenLiveSettings ?? (() => onOpenSettings('jev')),
+  })
+
+  // Main asks for the keyboard and names the place. `approval` lands on the approval card and
+  // starts its 250 ms again, or does nothing when there is no card. `composer` lands on the
+  // place to write: the question of the crop being checked, or else the composer. Neither ever
+  // lands on the other's place.
+  useEffect(
+    () =>
+      api.onFocusRequest((target) => {
+        const question = target === 'composer' ? cropRef.current?.querySelector('input') : null
+
+        if (question) question.focus()
+        else handle.current?.focus(target)
+        setFocusAsked((count) => count + 1)
+      }),
+    [api],
+  )
+
+  function onAction(action: HudAction) {
+    if (action === 'retry') {
+      // With no session there is nothing to retry but the start itself.
+      if (snapshot) hud.resume()
+      else void hud.start()
+    } else if (action === 'protectedApps') onOpenSettings('protectedApps')
+    else if (action === 'openSettings' || action === 'testKey') onOpenSettings('jev')
+  }
+
+  return (
+    <div
+      ref={root}
+      data-skyberga-hud
+      data-theme={theme ?? undefined}
+      className="flex max-h-screen w-full max-w-[444px] flex-col items-stretch gap-2 overflow-y-auto overflow-x-hidden"
+    >
+      {selection && (
+        <div ref={cropRef} className="min-w-0">
+          <PointAndAskCard
+            selection={selection}
+            previewSrc={preview.src}
+            previewFailed={preview.failed}
+            now={now}
+            onSend={(message) => void crop.answer(message)}
+            onDiscard={crop.discard}
+            onExpire={() => preview.drop(selection.selectionId)}
+            pins={point.pins}
+          />
+        </div>
+      )}
+      <HudPoint point={point} standalone={!selection} now={now} />
+      {props.localNotice && (
+        <p role="status" className="rounded-xl bg-surface p-3 text-[12px] text-main">
+          {props.localNotice}
+        </p>
+      )}
+      {crop.unsent && (
+        <p
+          role="alert"
+          className="rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 font-sans text-[12px] font-semibold text-status-warning"
+        >
+          {sky(
+            // Said only while it is true: the box holds that very question.
+            crop.unsentWords !== null && draft === crop.unsentWords
+              ? 'The crop was not sent. Your question is in the box below.'
+              : 'The crop was not sent.',
+          )}
+        </p>
+      )}
+      <SkybergaHudView
+        cornerStatus={props.cornerStatus}
+        inkCount={props.inkCount}
+        onClearInk={props.onClearInk}
+        snapshot={snapshot}
+        refused={hud.refused}
+        resuming={hud.resuming}
+        shortcuts={settings.shortcuts}
+        actAllowed={settings.actAllowed}
+        acknowledged={acknowledged}
+        onAcknowledged={(mode) =>
+          setAcknowledged((kept) => (kept.includes(mode) ? kept : [...kept, mode]))
+        }
+        voice={voice}
+        draft={draft}
+        onDraftChange={setDraft}
+        now={now}
+        handle={handle}
+        fill
+        live={live}
+        // One Stop for everything: Live goes off the air first, then the session ends.
+        onStop={() => {
+          if (live?.entry.on) live.onEnd()
+          hud.stop()
+        }}
+        onClose={props.onClose}
+        onResume={hud.resume}
+        onModeChange={hud.setMode}
+        onApproval={hud.answerApproval}
+        onSend={(text) => {
+          crop.forgetUnsent()
+          onSend(text)
+        }}
+        onAction={onAction}
+        onReleaseFocus={props.onReleaseFocus}
+      />
+    </div>
+  )
+}
+
+/**
+ * The floating panel as the window runs it: on the preload API, with the crop preview, the
+ * keyboard when main asks for it, and push to talk. Without the API it says Skyberga is not
+ * available and shows nothing else.
+ */
+export function SkybergaHudApp({ api, ...props }: SkybergaHudAppProps) {
+  // Read once: a window either was given the API when it loaded, or it was not.
+  const [resolved] = useState(() => (api === undefined ? resolveSkybergaPreloadApi() : api))
+  const live = api === undefined ? resolved : api
+
+  if (!live) return <SkybergaUnavailable onClose={props.onClose} />
+
+  return <HudShell {...props} api={live} />
+}

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
+import { applyDiagramOps, createSchema, opsSchema, updateSchema } from '@/lib/diagram-ops'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
@@ -13,49 +14,8 @@ import type { ArchitectureDiagram } from '@/models'
 
 export const architectureDiagramsRoutes = new Hono<{ Variables: TeamAuthVariables }>()
 
-// Optional fields use .nullish() (accept null AND undefined): the MongoDB driver
-// can persist an absent (undefined) field as null, so agent-written data that
-// round-trips back through the desktop's autosave arrives with explicit nulls.
-const diagramNodeSchema = z.object({
-  id: z.string(),
-  label: z.string(),
-  kind: z.string().nullish(),
-  position: z.object({ x: z.number(), y: z.number() }),
-  size: z.object({ width: z.number(), height: z.number() }).nullish(),
-  url: z.string().nullish(),
-})
-
-const diagramEdgeSchema = z.object({
-  id: z.string(),
-  source: z.string(),
-  target: z.string(),
-  label: z.string().nullish(),
-  offset: z.number().nullish(),
-})
-
-const nodeStyleSchema = z.object({
-  hidden: z.boolean().nullish(),
-  color: z.string().nullish(),
-})
-
-const diagramViewSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  edges: z.array(diagramEdgeSchema),
-  nodeStyles: z.record(nodeStyleSchema).nullish(),
-})
-
-const createSchema = z.object({
-  name: z.string().trim().min(1).max(100),
-})
-
-const updateSchema = z
-  .object({
-    name: z.string().trim().min(1).max(100).optional(),
-    nodes: z.array(diagramNodeSchema).optional(),
-    views: z.array(diagramViewSchema).optional(),
-  })
-  .strict()
+const capabilities = { mapOps: true, conditionalPut: true }
+const putSchema = z.union([updateSchema, updateSchema.omit({ updatedAt: true })])
 
 function serializeDiagram(doc: ArchitectureDiagram) {
   return {
@@ -66,6 +26,7 @@ function serializeDiagram(doc: ArchitectureDiagram) {
     views: doc.views,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
+    capabilities,
   }
 }
 
@@ -74,6 +35,7 @@ architectureDiagramsRoutes.get('/', async (c) => {
   const docs = await architectureDiagrams().find({ teamId }).sort({ updatedAt: -1 }).toArray()
 
   return c.json({
+    capabilities,
     diagrams: docs.map((doc) => ({
       id: doc._id.toHexString(),
       name: doc.name,
@@ -89,15 +51,17 @@ architectureDiagramsRoutes.post(
   requireTeamRole('ADMINISTRATOR', 'EDITOR'),
   zv('json', createSchema),
   async (c) => {
-    const { name } = c.req.valid('json')
+    const { name, nodes, views } = c.req.valid('json')
     const teamId = parseObjectId(c.get('teamId'), 'teamId')
     const now = new Date()
     const doc: ArchitectureDiagram = {
       _id: new ObjectId(),
       teamId,
       name,
-      nodes: [],
-      views: [{ id: new ObjectId().toHexString(), name: 'Structure', edges: [] }],
+      nodes: (nodes ?? []) as ArchitectureDiagram['nodes'],
+      views: (views as ArchitectureDiagram['views'] | undefined) ?? [
+        { id: new ObjectId().toHexString(), name: 'Structure', edges: [] },
+      ],
       createdAt: now,
       updatedAt: now,
     }
@@ -120,34 +84,88 @@ architectureDiagramsRoutes.get('/:diagramId', async (c) => {
   return c.json(serializeDiagram(doc))
 })
 
+architectureDiagramsRoutes.get('/:diagramId/stamp', async (c) => {
+  const teamId = parseObjectId(c.get('teamId'), 'teamId')
+  const _id = parseObjectId(c.req.param('diagramId'), 'diagramId')
+  const doc = await architectureDiagrams().findOne(
+    { _id, teamId },
+    { projection: { updatedAt: 1 } },
+  )
+
+  if (!doc) throw new AppError(404, 'diagram_not_found', 'Map not found')
+
+  return c.json({ updatedAt: doc.updatedAt.toISOString() })
+})
+
+type Contents = Pick<ArchitectureDiagram, 'name' | 'nodes' | 'views'>
+
+async function saveMap(
+  team: string,
+  id: string,
+  stamp: string | undefined,
+  edit: (doc: ArchitectureDiagram) => Partial<Contents>,
+) {
+  const key = { _id: parseObjectId(id, 'diagramId'), teamId: parseObjectId(team, 'teamId') }
+  const doc = await architectureDiagrams().findOne(key)
+
+  if (!doc) throw new AppError(404, 'diagram_not_found', 'Map not found')
+  if (stamp === undefined) {
+    throw new AppError(
+      428,
+      'diagram_revision_required',
+      'Update the app to edit this map. Changes were not saved.',
+    )
+  }
+  const conflict = new AppError(
+    409,
+    'diagram_conflict',
+    'Map changed. Read the latest version before editing.',
+  )
+
+  if (doc.updatedAt.getTime() !== Date.parse(stamp)) throw conflict
+  const updatedAt = new Date(Math.max(Date.now(), doc.updatedAt.getTime() + 1))
+  const saved = await architectureDiagrams().findOneAndUpdate(
+    { ...key, updatedAt: doc.updatedAt },
+    { $set: { ...edit(doc), updatedAt } },
+    { returnDocument: 'after' },
+  )
+
+  if (!saved) throw conflict
+
+  return serializeDiagram(saved)
+}
+
 architectureDiagramsRoutes.put(
   '/:diagramId',
   requireTeamRole('ADMINISTRATOR', 'EDITOR'),
-  zv('json', updateSchema),
+  zv('json', putSchema),
   async (c) => {
-    const teamId = parseObjectId(c.get('teamId'), 'teamId')
-    const diagramId = parseObjectId(c.req.param('diagramId'), 'diagramId')
-    const input = c.req.valid('json')
+    const patch = c.req.valid('json')
+    const { updatedAt, ...contents } = { updatedAt: undefined, ...patch }
 
-    const set: Partial<ArchitectureDiagram> = { updatedAt: new Date() }
-
-    if (input.name !== undefined) set.name = input.name
-    // Validated shapes match at runtime; the casts only drop the `| null` that
-    // .nullish() adds to optional fields (see schema note above).
-    if (input.nodes !== undefined) set.nodes = input.nodes as ArchitectureDiagram['nodes']
-    if (input.views !== undefined) set.views = input.views as ArchitectureDiagram['views']
-
-    const doc = await architectureDiagrams().findOneAndUpdate(
-      { _id: diagramId, teamId },
-      { $set: set },
-      { returnDocument: 'after' },
+    return c.json(
+      await saveMap(
+        c.get('teamId'),
+        c.req.param('diagramId'),
+        updatedAt,
+        () => contents as Partial<Contents>,
+      ),
     )
+  },
+)
 
-    if (!doc) {
-      throw new AppError(404, 'diagram_not_found', `Diagram ${c.req.param('diagramId')} not found`)
-    }
+architectureDiagramsRoutes.post(
+  '/:diagramId/ops',
+  requireTeamRole('ADMINISTRATOR', 'EDITOR'),
+  zv('json', opsSchema),
+  async (c) => {
+    const { updatedAt, ops } = c.req.valid('json')
 
-    return c.json(serializeDiagram(doc))
+    return c.json(
+      await saveMap(c.get('teamId'), c.req.param('diagramId'), updatedAt, (doc) =>
+        applyDiagramOps(doc, ops),
+      ),
+    )
   },
 )
 

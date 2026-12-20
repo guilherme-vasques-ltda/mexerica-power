@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f1020306596c8aa8d1ea600357b4d53cff1ab11bf6c67b330146c468b03a4d84",
+  "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/store.ts",
-          "version": "repo-file-v1:sha256:7e9b05567b079ee79c4e19ea578064407952618d29abe7fe8a210721ab5365fd"
+          "version": "repo-file-v1:sha256:c5aa557077a434a7e12b46aac9800445ba86939ef426819cdb97c5ed3d8c9cc5"
         }
       ]
     },
@@ -47,7 +47,7 @@
       "statement": "A device's reverse tunnel is held on whichever replica it reached; streams from any replica arrive on the device's holder channel and frames return on each stream's own channel.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L29-L34",
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L30-L35",
           "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzOGRkNWFiMDcwY2Q3ZDRiN2MyYzVkY2ZlMzg3NzJjYTBlYTJmNzYyN2RiNWI0OGQ1OGIwZTA2ZTU4YWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
         },
         {
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/computer-access-grants.ts",
-          "version": "repo-file-v1:sha256:47b4068a0fcb9c30f351495307d4928dd143784bdb71f2e5e159c9cfb20f7ef9"
+          "version": "repo-file-v1:sha256:78e5457014bf341a0946837aefd17eed7320c7a8e15484ca28f18692251af891"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/conversation-computer.ts",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config/box.ts",
-          "version": "repo-file-v1:sha256:25c9b7cebff9a658aa6cd8613a4ed7a450853eb7d26c98c24ac667fcc91a0dea"
+          "version": "repo-file-v1:sha256:3859a210acb34241d3946ba5081e6e2bbf6a112c77d0b130ab226422be0eb0b0"
         }
       ]
     },
@@ -120,7 +120,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/report.ts",
-          "version": "repo-file-v1:sha256:10c1acd28c56917858b7fe89f76d9fbd481253dc271f29b0372600bb98920aea"
+          "version": "repo-file-v1:sha256:013ec8de65b2d46376e5f762e38b1339ba658dc1374621616f625785b078128e"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
@@ -138,11 +138,167 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts",
-          "version": "repo-file-v1:sha256:221cba3b86772341fb6d14fe6a9f8636944031129bcca91d86e79ac674c42de4"
+          "version": "repo-file-v1:sha256:a5669907ed42c8aafd0467584b72a68fabb67fc55b3efc5b71857d4cc19ff79c"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
-          "version": "repo-file-v1:sha256:6b9997b969461faf2b04945e1b9f82978b5ff76bcd270dd91ff65c0043c21799"
+          "version": "repo-file-v1:sha256:e31b7bcb6508812fd81e7fa24ed0f247eb0f8072cd44ef0aa9e2f5e436c17c16"
+        }
+      ]
+    },
+    {
+      "id": "claim_891fabfd319e0df77c54e2beb8000598",
+      "statement": "Box and team removal check personal Vault readers before deletion. A blocked operation preserves privacy and requires confirmation on retry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts",
+          "version": "repo-file-v1:sha256:f502160561159d39127eb133119f3af13fa53e2e72b1af01b53e0bddd5c3e7c6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/computers/Computers.test.tsx",
+          "version": "repo-file-v1:sha256:99d0bdc1e717543e73a3a387bdc277dfaf1ab3d54aa0166958d48153a79ea76e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-readers.ts",
+          "version": "repo-file-v1:sha256:5c7e186f6aec06a04d26a2a7c9fe53fe37c5612bf38dd2ac3dc9b55aefcf58a1"
+        }
+      ]
+    },
+    {
+      "id": "claim_2fce9b7cb0536bf537e98a4ca023e775",
+      "statement": "Tunnel stream data stays in process when both ends are on the same replica; otherwise it uses the existing Redis pub/sub route.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/bus.ts",
+          "version": "repo-file-v1:sha256:169f209046886acef0cf3dcd59d6fbda5ef2c8add35877e1c970c8e2d0a15f50"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts",
+          "version": "repo-file-v1:sha256:a1166cbe07d53aeca3339c70571a29687f76648c9b3548fd441d584decaa68ef"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts",
+          "version": "repo-file-v1:sha256:7519bcdb73ed2f7d84bab403d02a09f238c848743f12f901ac028878ce71b405"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts",
+          "version": "repo-file-v1:sha256:d824ab705aca275954b597d11502106cc08d174f9cc49ce06ef439236e12a5e6"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
+          "version": "repo-file-v1:sha256:71c269b228d2f1975847716a499090f39a1b87fe9019ed919ef1accc665a85fd"
+        }
+      ]
+    },
+    {
+      "id": "claim_1250a6ea4cfdf01187fc1aba69221a78",
+      "statement": "Hosts and viewers negotiate binary independently; text and cross-replica base64 remain compatible.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts",
+          "version": "repo-file-v1:sha256:a1166cbe07d53aeca3339c70571a29687f76648c9b3548fd441d584decaa68ef"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
+          "version": "repo-file-v1:sha256:71c269b228d2f1975847716a499090f39a1b87fe9019ed919ef1accc665a85fd"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts",
+          "version": "repo-file-v1:sha256:d8fd66ea82b953dcdf0a7ce53a891ed80747525ca8e92fd9b7793669f3144f64"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop.test.ts",
+          "version": "repo-file-v1:sha256:01f6704ae0bb7e8e0776076b7b759bc8528349b36eb660e4fba4366dde89d697"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts",
+          "version": "repo-file-v1:sha256:f16cc978a5c50845b966295551fa2a49cb9eb73295cc73fff3d44131f5c8be62"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b5e85096b66f6625b10d7b93a1486f7",
+      "statement": "A personal CLI may advertise a read-only local update hint; neither the cloud path nor the existing Desktop restart contract is changed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts",
+          "version": "repo-file-v1:sha256:c5e6acfbd918cf86b7b0ba3f46d5b4dc146d3e21576985834221e679dea05bce"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts",
+          "version": "repo-file-v1:sha256:c362e47f63d8bfdd93d1486b440bc72dd251f1972192223483d27687b5b2ce20"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.test.ts",
+          "version": "repo-file-v1:sha256:d4fbf14743053734df02231da9c48b11d899f2f3044cc10a8833dc9a2a7ff291"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/cli-auto-update.test.ts",
+          "version": "repo-file-v1:sha256:d559d9578df5b1b5ad6dc13bdbad7a28586910ae5ce4afd5c7232b9d3ae970ff"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/settings/computerOutdated.test.ts",
+          "version": "repo-file-v1:sha256:d88d86b05a1aac1c33538cac0825f1c62c58b23b7e715002a2b2a9d63579acc7"
+        }
+      ]
+    },
+    {
+      "id": "claim_b96d2acfdb6739cf2360ea0a6860a212",
+      "statement": "Desktop shows the computer memory use in the chat, and the server refuses new sessions on that computer while usage is above its configured limit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts",
+          "version": "repo-file-v1:sha256:e2245f9ec2152273ba98868db98294ae9f944f030650c5cf566741b78bcb1db0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/limit.ts",
+          "version": "repo-file-v1:sha256:2aedd027546177d3026d9cc7ace809445bdd38fe44952800ddc9bf725acfa728"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/machine-memory.test.ts",
+          "version": "repo-file-v1:sha256:893dc0e0ba562040dc981a6839349d3e90964c8a6fb02c6ed402bc6a95b62327"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c2417e53268160a8b6b175328a6fac8",
+      "statement": "A Box can update an advertised agent CLI independently, while an update of the Mexerica runtime still uses the configured signed installer and does not install agent CLIs.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts",
+          "version": "repo-file-v1:sha256:a97bb95d96349d926b375dbe5f8e0f6ee8c2580bb5fbec6719aa679258a6ed60"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts",
+          "version": "repo-file-v1:sha256:a5669907ed42c8aafd0467584b72a68fabb67fc55b3efc5b71857d4cc19ff79c"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
+          "version": "repo-file-v1:sha256:e31b7bcb6508812fd81e7fa24ed0f247eb0f8072cd44ef0aa9e2f5e436c17c16"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c0a3f49342e1ed398abffe0efc20ac5",
+      "statement": "Local device presence exists exactly while a tunnel socket is open, kept alive by the device answering pings.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/presence.ts#L13-L16",
+          "version": "repo-lines-v1:sha256:73f62c5e84df9654796aa57e7ee1a310eb3db963eeabf624a85097ca60ccf302:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzYzY2NkNjdhMGU0NjUyOTgxZDEyNjBkNDA1ZTM0NGM3OTFlMDcxMmY1M2I1M2YzMWFkODRmZDNlOTRkYThiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViY2M2YmI3ZGVjNzA1MDhhMTVmYzZmM2E5NmI3NmVhZmQ4NTdlMDY1NDgwMGVhOTY2NmE4NjFlN2M0ZWIyYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_dbc189bcc9836ad15de51f476d3441e9",
+      "statement": "Computer grants are distinct from conversation access.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/computer-access-grants.ts",
+          "version": "repo-file-v1:sha256:78e5457014bf341a0946837aefd17eed7320c7a8e15484ca28f18692251af891"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/conversation-computer.ts",
+          "version": "repo-file-v1:sha256:b40924f3807bb10a5a8b2771dcaf9c8f60643b6ff6a1b1e3e19a38266e6498c2"
         }
       ]
     }

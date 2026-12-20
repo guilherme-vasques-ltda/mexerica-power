@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_official_mcp_text_titanos">Anzeigen, Produktrecherche, Amazon, Mercado Livre, Shopee und das Titanos ERP. Nur lesen.</string>
+    <string name="mexerica_official_mcp_text_otto">Inhalte und Entwürfe in Otto Doti. Nur Lesen.</string>
+    <string name="mexerica_official_mcp_text_visor">Deine Konten, Karten, Ausgaben und Budgets über Open Finance. Nur lesen.</string>
+    <string name="mexerica_official_mcp_text_higgsfield">Deine Higgsfield-Projekte sowie Bild- und Videogenerierungen. Nur Lesen.</string>
+    <string name="mexerica_official_mcp_text_helium10">Amazon-Keywords, Produkte, Wettbewerber und Gewinne in Helium 10. Nur Lesen.</string>
+    <string name="mexerica_official_mcp_text_junglescout">Amazon-Kategorien, Marken, Verkäufe und Keywords in Jungle Scout. Nur Lesen.</string>
+    <string name="mexerica_official_mcp_unavailable">Noch nicht auf diesem Server verfügbar</string>
+    <string name="mexerica_official_mcp_reconnect">Melde dich erneut an</string>
+    <string name="mexerica_official_mcp_connected_line">Verbunden · nur du</string>
+    <string name="mexerica_official_mcp_reconnect_line">Erneut anmelden, um es weiter zu nutzen</string>
+    <string name="mexerica_official_mcp_closing">Wird getrennt…</string>
+    <string name="mexerica_official_mcp_own_sign_in">Du meldest dich direkt auf der Seite des Dienstes an. Mexerica sieht dein Passwort nie.</string>
+    <string name="mexerica_official_mcp_broad_title">Breite Erlaubnis</string>
+    <string name="mexerica_official_mcp_broad_body">%1$s bietet nur eine weitreichende Berechtigung. Mexerica beschränkt sie auf reines Lesen.</string>
+    <string name="mexerica_official_mcp_broad_accept">Ich verstehe und möchte fortfahren</string>
+    <string name="mexerica_official_mcp_disconnect">Trennen</string>
+    <string name="mexerica_official_mcp_disconnect_title">%1$s trennen?</string>
+    <string name="mexerica_official_mcp_disconnect_body">Mexerica nutzt dein %1$s-Konto sofort nicht mehr und bittet den Dienst, den Zugriff zu widerrufen.</string>
+    <string name="mexerica_official_mcp_connected">%1$s verbunden.</string>
+    <string name="mexerica_official_mcp_disconnected">%1$s getrennt.</string>
+    <string name="mexerica_official_mcp_not_revoked">%1$s wurde hier getrennt, aber der Dienst hat den Widerruf nicht bestätigt. Widerrufe ihn auch auf %1$s.</string>
+    <string name="mexerica_official_mcp_error_broad">Akzeptiere die weitreichende Berechtigung, um fortzufahren.</string>
+    <string name="mexerica_official_mcp_error_changed">Der Dienst hat seine Anmeldung geändert. Versuche es später erneut.</string>
+    <string name="mexerica_official_mcp_error_expired">Die Anmeldung ist abgelaufen oder wurde woanders gestartet. Versuche es erneut.</string>
+    <string name="mexerica_official_mcp_error_cancelled">Die Anmeldung wurde abgebrochen.</string>
+    <string name="mexerica_official_mcp_error_failed">Verbindung fehlgeschlagen. Versuche es erneut.</string>
+</resources>

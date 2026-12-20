@@ -1,4 +1,8 @@
 import type { SessionConfigPick } from './session-config-types.ts'
+import type {
+  SaveTeamRecallAccountInput,
+  TestTeamRecallAccountInput,
+} from '../mexerica/meetings/recall-byok-types'
 import type { LarkBindInput } from '../types/messaging.ts'
 import type { AgentProvider, RuntimeQuotaHistoryRange, UpdateRuntimeInput } from '../types/runtime'
 import type {
@@ -19,6 +23,15 @@ export const teamApi = {
   atlasSetTeamGoogleClient: (teamId: string, clientId: string, clientSecret: string) =>
     window.api.atlasSetTeamGoogleClient(teamId, clientId, clientSecret),
   atlasDeleteTeamGoogleClient: (teamId: string) => window.api.atlasDeleteTeamGoogleClient(teamId),
+  atlasGetTeamRecallAccount: (teamId: string) => window.api.atlasGetTeamRecallAccount(teamId),
+  atlasSetTeamRecallAccount: (teamId: string, input: SaveTeamRecallAccountInput) =>
+    window.api.atlasSetTeamRecallAccount(teamId, input),
+  atlasTestTeamRecallAccount: (teamId: string, input?: TestTeamRecallAccountInput) =>
+    window.api.atlasTestTeamRecallAccount(teamId, input),
+  atlasDeleteTeamRecallAccount: (teamId: string) => window.api.atlasDeleteTeamRecallAccount(teamId),
+  atlasGetTeamToolCredits: (teamId: string) => window.api.atlasGetTeamToolCredits(teamId),
+  atlasCreateTeamToolCreditsCheckout: (teamId: string, packId?: string) =>
+    window.api.atlasCreateTeamToolCreditsCheckout(teamId, packId),
   atlasReadRuntimeFile: (teamId: string, runtimeId: string, sessionId: string, path: string) =>
     window.api.atlasReadRuntimeFile(teamId, runtimeId, sessionId, path),
   atlasReadLinkedFile: (teamId: string, runtimeId: string, sessionId: string, path: string) =>

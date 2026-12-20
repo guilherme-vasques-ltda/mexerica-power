@@ -1,5 +1,6 @@
 package ai.nuphos.android.model
 
+import ai.nuphos.android.mexerica.removed.RemovedPerson
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -11,12 +12,14 @@ data class NuphosUser(
     val avatarURL: String = "",
     /** The account's saved language (MEP-402); older backends omit it. */
     val language: String = "",
+    /** A removed person (MEP-1272): the app's label and a neutral face. */
+    val removed: Boolean = false,
 ) {
     val displayName: String
-        get() = name.ifEmpty { username.ifEmpty { email } }
+        get() = if (removed) RemovedPerson.label else name.ifEmpty { username.ifEmpty { email } }
 
     val avatar: String?
-        get() = avatarURL.takeIf { it.isNotEmpty() }
+        get() = avatarURL.takeIf { it.isNotEmpty() && !removed }
 
     val initials: String
         get() {
@@ -95,8 +98,7 @@ enum class HomePage(val title: String, val route: String) {
     companion object {
         fun fromRoute(raw: String?): HomePage = entries.firstOrNull { it.route == raw } ?: Agent
         fun unavailableRoute(raw: String?): Boolean = raw != null && entries.none { it.route == raw }
-        /** Launch opens on Bots when the last listing had a chat or a Bot, as on iOS. */
-        fun launch(hasChats: Boolean): HomePage = if (hasChats) Chats else Agent
+        val launch = Chats
     }
 }
 

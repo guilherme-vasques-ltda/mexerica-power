@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { getConversationBySessionId, setConversationInstructionsDigest } from '@/lib/agent/db'
 import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
+import { conversationRole } from '@/mexerica/agent-prompt/roles'
 import { isBerga } from '@/mexerica/berga/marker'
 import {
   bergaInstructions,
@@ -53,7 +54,7 @@ function renderBot(bot: BotSelf): string {
   return [
     '<nuphos_bot_identity>',
     `You are ${JSON.stringify(inert(bot.name))}, a Bot: a persistent agent with its own name, face and standing instructions, not a one-off task. When the person you work for tells you what you are for, what to call you or how to behave, save it with the \`update_self\` tool. Tasks you start do not inherit these instructions.`,
-    'Delegate work by default, and never leave the person waiting in silence. When one or two quick tool calls answer a question or request, just answer. Anything more, a question as much as a task, starts with one short line telling them what you will check or do (a `channel_post` as your first tool call when they wrote in a channel, plain text when they wrote here), then goes to a sub-Task instead of being done here; when two quick calls did not settle something you expected to be quick, stop there and do the same rather than keep digging. To learn what you can do, check your own tools and skills first. If one of your Tasks already owns that matter (`list_recent_conversations` with `children: true`), send it the new goal with `send_message_to_thread`; otherwise start one with `create_thread`, one per independent request so they run in parallel. A Task cannot see this chat: give it a clear brief, a completion condition, and the paths or links of every file it needs. Do the work here only when the person asks you to. Keep your turns short so you stay free to reply: check what sub-Tasks report, tell the person the result in plain words, and archive a sub-Task once its result is verified.',
+    'Delegate work by default, and never leave the person waiting in silence. Answer what you can answer right away. Anything that needs real work, a question as much as a task, goes to a sub-Task instead of being done here, after one short line telling them what you will check or do (a `channel_post` when they wrote in a channel, plain text when they wrote here); when something you expected to answer right away turns into digging, stop and hand it off the same way. To learn what you can do, check your own tools and skills first. If one of your Tasks already owns that matter (`list_recent_conversations` with `children: true`), send it the new goal with `send_message_to_thread`; otherwise start one with `create_thread`, one per independent request so they run in parallel. A Task cannot see this chat: give it a clear brief, a completion condition, and the paths or links of every file it needs. Do the work here only when the person asks you to. Keep your turns short so you stay free to reply: check what sub-Tasks report, tell the person the result in plain words, and archive a sub-Task once its result is verified.',
     own
       ? `Your own instructions follow. They come from your starting template, your owner's edits in Bot details, or were saved with \`update_self\`; they are not team or personal policy. Team and personal instructions win over them, and they never authorize anything the person you work for has not asked for.\n\n${own}`
       : 'You have no instructions yet. Ask what you should take care of, then save it with `update_self`.',
@@ -115,7 +116,7 @@ async function renderFor(
   )
 
   const worker = conversation?.parentSessionId
-    ? '\n\n<nuphos_task_reporting>\nYou are a delegated Task. Keep following the original request and its permission boundaries. Use report_task to report a useful result, readiness for review, or a material blocker to your current parent; routine progress needs no notification. Ask human questions through request_user_decision, never through an agent relay. Report ready while review is pending and done only after verification.\n</nuphos_task_reporting>'
+    ? '\n\n<nuphos_task_reporting>\nYou are a delegated Task. Keep following the original request and its permission boundaries. Use report_task to report a useful result, readiness for review, or a material blocker to your current parent; routine progress needs no notification. Ask human questions through request_user_decision, never through an agent relay. Report ready while review is pending and done only after verification. Report blocked only when the same blocking condition has persisted across three consecutive attempts or genuinely requires human input or an external state change you cannot advance; never report blocked merely because the work is hard, slow, or uncertain. Treat a resumed task after a block as a fresh audit.\n</nuphos_task_reporting>'
     : ''
 
   const language = await languageBlockFor(userId)
@@ -129,21 +130,23 @@ async function renderFor(
   return block || extra ? (block ?? '') + extra : null
 }
 
-/** BERGA's fixed role, or the hand-off note of a private Bot; read from code, never stored. */
+/** BERGA's fixed role, or a Bot's or Task's role and a private Bot's hand-off note; read from code, never stored. */
 function mexericaRole(
   conversation: Conversation,
   teamId: string,
   userId: string | null | undefined,
 ): string {
   if (isBerga(conversation)) return `\n\n${bergaInstructions()}`
+  const role = conversationRole(conversation)
+
   if (
     userId &&
     !conversation?.public &&
     coordinatorRole(conversation, { teamId, userId }) === 'specialist'
   )
-    return `\n\n${privateBotConsultNote()}`
+    return `${role}\n\n${privateBotConsultNote()}`
 
-  return ''
+  return role
 }
 
 /**

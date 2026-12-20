@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import {
+  checkStoredSkill,
+  readSkillSnapshotObject,
+  restoreSkillSnapshot,
+  sameSkillEtags,
+  skillSnapshotChanged,
+} from '@/mexerica/skill-validation/store-snapshot'
 
 import { skillMetadataRepository } from '../metadata'
 import { normalizeSkillScope, skillObjectKey } from '../scope'
@@ -10,7 +17,6 @@ import {
   assertSkillNameNotBuiltinOverlay,
   etagsByRelativeKey,
   listSkillPackageObjects,
-  mutationError,
   refreshScopeAfterMutation,
   requireSkillsStore,
   skillNameFromObjectKey,
@@ -22,6 +28,9 @@ import { MAX_SKILL_UPLOAD_BYTES } from './types'
 import type { SkillMutationAction } from '../metadata'
 import type { WriteCondition } from '../write-condition'
 import type { SkillMutationContext, SkillObject, SkillObjectWrite } from './types'
+import type { PriorSkillObject } from '@/mexerica/skill-validation/store-snapshot'
+
+const skillWriteFailed = () => new Error('The skill could not be saved')
 
 export async function putSkillObject(
   scope: string,
@@ -30,20 +39,17 @@ export async function putSkillObject(
   contentType: string | null | undefined,
   context: SkillMutationContext,
 ): Promise<SkillObject> {
-  const [saved] = await putSkillObjects(scope, [{ key, body, contentType }], context)
+  const [saved] = await putSkillObjects(scope, [{ key, body, contentType }], context, {
+    stageAttachment: true,
+  })
 
   if (!saved) throw new Error('Skill object mutation completed without an object')
 
   return saved
 }
 
-type PriorObjectState = {
-  body: Buffer
-  contentType: string | null
-}
-
 /**
- * Atomically-at-the-package-boundary write one or more objects for one skill.
+ * Validate the projected package before writing one or more objects for one skill.
  * S3 owns bytes; Mongo owns provenance. The intent lands before the first S3
  * write, and the service restores prior bytes when a later write fails.
  */
@@ -52,16 +58,12 @@ export async function putSkillObjects(
   writes: SkillObjectWrite[],
   context: SkillMutationContext,
   /** ETags the caller last saw, by object key; a key absent here must not exist yet. */
-  options: { expectedEtags?: Record<string, string> } = {},
+  options: {
+    expectedEtags?: Record<string, string>
+    removeKeys?: string[]
+    stageAttachment?: boolean
+  } = {},
 ): Promise<SkillObject[]> {
-  const { expectedEtags } = options
-  const conditionFor = (key: string): WriteCondition | undefined => {
-    if (!expectedEtags) return undefined
-    const etag = expectedEtags[key]
-
-    return etag ? { ifMatch: etag } : { ifNoneMatch: '*' }
-  }
-
   if (writes.length === 0) {
     throw new AppError(400, 'invalid_input', 'At least one skill object is required')
   }
@@ -78,7 +80,7 @@ export async function putSkillObjects(
     const skillName = skillNameFromObjectKey(key)
 
     if (!skillName) {
-      throw new AppError(400, 'invalid_input', `key must be skills/<name>/... (${key})`)
+      throw new AppError(400, 'invalid_input', 'key must be skills/<name>/...')
     }
 
     return { ...write, key, skillName }
@@ -99,15 +101,43 @@ export async function putSkillObjects(
   const repository = skillMetadataRepository()
   const mutationId = context.mutationId ?? randomUUID()
   const previousResult = await repository.getResult(mutationId)
+  const beforeObjects = await listSkillPackageObjects(s3, normalized, skillName)
+  const beforeEtags = etagsByRelativeKey(normalized, beforeObjects)
+  const beforeByKey = new Map(beforeObjects.map((object) => [object.key, object]))
+  const writesByKey = new Map(normalizedWrites.map(({ key, body }) => [key, body]))
+  const removeKeys = new Set(options.removeKeys)
+  const keyPrefix = `skills/${skillName}/`
+
+  if ([...removeKeys].some((key) => !key.startsWith(keyPrefix) || writesByKey.has(key)))
+    throw new AppError(400, 'invalid_input', 'Invalid skill replacement')
 
   if (previousResult) {
     if (previousResult.status !== 'applied') {
       throw new AppError(
         409,
         'skill_mutation_already_finished',
-        `Skill mutation ${mutationId} already finished with status ${previousResult.status}`,
+        'The skill change already finished',
       )
     }
+    const leftByUpdate =
+      options.removeKeys &&
+      Object.entries(beforeEtags).every(([key, etag]) => previousResult.afterEtags[key] === etag)
+
+    if (
+      previousResult.scope !== normalized ||
+      previousResult.skillName !== skillName ||
+      (!sameSkillEtags(beforeEtags, previousResult.afterEtags) && !leftByUpdate)
+    )
+      throw skillSnapshotChanged()
+    await checkStoredSkill(
+      normalized,
+      keyPrefix,
+      beforeObjects,
+      new Map(),
+      s3.getObjectBody.bind(s3),
+      removeKeys,
+      options.stageAttachment,
+    )
     const replayed: SkillObject[] = []
 
     for (const write of normalizedWrites) {
@@ -117,7 +147,7 @@ export async function putSkillObjects(
         throw new AppError(
           409,
           'skill_mutation_state_changed',
-          `Skill mutation ${mutationId} was already applied but ${write.key} no longer exists`,
+          'The saved skill no longer has the same files',
         )
       }
       replayed.push(
@@ -133,9 +163,24 @@ export async function putSkillObjects(
     return replayed
   }
 
-  const beforeObjects = await listSkillPackageObjects(s3, normalized, skillName)
+  if (options.expectedEtags && !sameSkillEtags(options.expectedEtags, beforeEtags))
+    throw skillSnapshotChanged()
+  const scan = await checkStoredSkill(
+    normalized,
+    keyPrefix,
+    beforeObjects,
+    writesByKey,
+    s3.getObjectBody.bind(s3),
+    removeKeys,
+    options.stageAttachment,
+  )
+  const conditionFor = (key: string): WriteCondition => {
+    const etag = beforeEtags[key]
+
+    return etag ? { ifMatch: etag } : { ifNoneMatch: '*' }
+  }
   const action: SkillMutationAction = beforeObjects.length === 0 ? 'create' : 'update'
-  const changedKeys = normalizedWrites.map((write) => write.key)
+  const changedKeys = [...writesByKey.keys(), ...removeKeys]
   const mutation = {
     mutationId,
     scope: normalized,
@@ -143,29 +188,36 @@ export async function putSkillObjects(
     action,
     actor: context.actor,
     changedKeys,
-    beforeEtags: etagsByRelativeKey(normalized, beforeObjects),
+    beforeEtags,
   }
 
+  const prior = new Map<string, PriorSkillObject | null>()
+
+  for (const key of changedKeys) {
+    const s3Key = skillObjectKey(normalized, key)
+    const previous = beforeByKey.get(s3Key)
+
+    if (!previous) {
+      prior.set(key, null)
+      continue
+    }
+    const head = await s3.headObject(s3Key)
+
+    if (head?.etag !== previous.etag) throw skillSnapshotChanged()
+    prior.set(key, {
+      body: await readSkillSnapshotObject(previous, s3.getObjectBody.bind(s3)),
+      contentType: head.contentType,
+    })
+  }
+  const listEtags = async () =>
+    etagsByRelativeKey(normalized, await listSkillPackageObjects(s3, normalized, skillName))
+
+  if (!sameSkillEtags(beforeEtags, await listEtags())) throw skillSnapshotChanged()
   await repository.begin(mutation)
 
-  const prior = new Map<string, PriorObjectState | null>()
-
-  try {
-    for (const write of normalizedWrites) {
-      const s3Key = skillObjectKey(normalized, write.key)
-      const head = await s3.headObject(s3Key)
-
-      prior.set(
-        write.key,
-        head ? { body: await s3.getObjectBody(s3Key), contentType: head.contentType } : null,
-      )
-    }
-  } catch (err) {
-    await repository.fail({ ...mutation, error: mutationError(err) })
-    throw err
-  }
-
   const saved: SkillObject[] = []
+  const removed: string[] = []
+  const afterEtags = { ...beforeEtags }
 
   try {
     for (const write of normalizedWrites) {
@@ -176,6 +228,7 @@ export async function putSkillObjects(
         conditionFor(write.key),
       )
 
+      afterEtags[write.key] = etag
       saved.push({
         key: write.key,
         size: write.body.byteLength,
@@ -183,35 +236,28 @@ export async function putSkillObjects(
         lastModified: new Date().toISOString(),
       })
     }
-  } catch (err) {
-    const rollbackErrors: string[] = []
+    for (const key of removeKeys) {
+      const etag = beforeEtags[key]
 
-    for (const savedObject of [...saved].reverse()) {
-      const old = prior.get(savedObject.key)
-
-      try {
-        const s3Key = skillObjectKey(normalized, savedObject.key)
-
-        // A conditional write restores only what it wrote, never a newer save by someone else.
-        const mine = expectedEtags ? { ifMatch: savedObject.etag } : undefined
-
-        if (old) await s3.putObject(s3Key, old.body, old.contentType, mine)
-        else await s3.deleteObject(s3Key)
-      } catch (rollbackErr) {
-        if (rollbackErr instanceof PreconditionFailedError) continue
-        rollbackErrors.push(`${savedObject.key}: ${mutationError(rollbackErr)}`)
-      }
+      if (!etag) continue
+      await s3.deleteObject(skillObjectKey(normalized, key), { ifMatch: etag })
+      removed.push(key)
+      delete afterEtags[key]
     }
+    if (!sameSkillEtags(afterEtags, await listEtags())) throw skillSnapshotChanged()
+  } catch (err) {
+    const restored = await restoreSkillSnapshot(s3, normalized, prior, saved, removed)
+
     await refreshScopeAfterMutation(normalized)
-    if (rollbackErrors.length === 0) {
-      await repository.fail({ ...mutation, error: mutationError(err) })
-      if (err instanceof PreconditionFailedError)
-        throw new AppError(409, 'skill_edited', `${skillName} changed while it was being written`)
-      throw err
+    if (restored) {
+      await repository.fail({ ...mutation, error: 'skill_write_failed' })
+      if (err instanceof PreconditionFailedError) throw skillSnapshotChanged()
+      if (err instanceof AppError && err.code === 'skill_edited') throw err
+      throw skillWriteFailed()
     }
 
     const afterObjects = await listSkillPackageObjects(s3, normalized, skillName)
-    const error = `${mutationError(err)}; rollback failed: ${rollbackErrors.join('; ')}`
+    const error = 'The skill could not be saved or fully restored'
 
     await repository.complete({
       ...mutation,
@@ -220,18 +266,18 @@ export async function putSkillObjects(
       createdNew: beforeObjects.length === 0,
       afterEtags: etagsByRelativeKey(normalized, afterObjects),
       error,
+      scan: null,
     })
     throw new AppError(500, 'skill_write_partial', error)
   }
-
-  const afterObjects = await listSkillPackageObjects(s3, normalized, skillName)
 
   await repository.complete({
     ...mutation,
     status: 'applied',
     recordStatus: 'active',
     createdNew: beforeObjects.length === 0,
-    afterEtags: etagsByRelativeKey(normalized, afterObjects),
+    afterEtags,
+    scan: scan.hasEntry ? { digest: scan.digest, policy: scan.policy } : null,
   })
   await refreshScopeAfterMutation(normalized)
 

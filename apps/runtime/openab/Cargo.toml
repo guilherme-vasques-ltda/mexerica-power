@@ -1,5 +1,7 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 [workspace]
 members = ["crates/openab-core", "crates/openab-gateway", "crates/openab-mcp"]
+exclude = ["vendor"]
 
 [package]
 name = "openab"
@@ -20,7 +22,7 @@ clap = { version = "4", features = ["derive"] }
 anyhow = "1"
 libc = "0.2"
 axum = { version = "0.8", optional = true }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -57,3 +59,16 @@ lineworks = ["dep:openab-gateway", "dep:axum", "openab-gateway/lineworks"]
 
 [dev-dependencies]
 tempfile = "3.27.0"
+
+# serenity 0.12.5 is the newest release and still brings rustls 0.22 / rustls-webpki 0.102
+# through tokio-tungstenite 0.21. vendor/serenity moves it to tokio-tungstenite 0.29 and
+# changes nothing else (see README.md).
+[patch.crates-io]
+serenity = { path = "vendor/serenity" }
+
+# The release binary ships inside the desktop app and the CLI's local runtime: one
+# optimisation unit across crates and no symbol table make it about half the size.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

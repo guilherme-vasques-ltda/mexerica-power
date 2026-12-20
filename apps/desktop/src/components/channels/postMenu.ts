@@ -1,8 +1,10 @@
-import { Copy, CornerUpLeft } from 'lucide-react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Copy, CornerUpLeft, NotebookPen } from 'lucide-react'
 
 import { t } from '../../i18n'
 
 import type { AgentMessageReply } from '../../api'
+import type { TakeHome } from '../../mexerica/notebooks/useTakeHome'
 import type { ContextMenuItem } from '../ContextMenu'
 
 const copy = (text: string) => void navigator.clipboard.writeText(text)
@@ -13,6 +15,8 @@ export type PostMenu = {
   reply?: AgentMessageReply
   /** Set when the right-click landed on an image in the post. */
   copyImage?: () => void
+  /** Mexerica: the viewer's Bots whose private notebook can take this post. */
+  takeHome?: TakeHome
 }
 
 /**
@@ -23,6 +27,28 @@ function copyAction({ copyImage, selection, text }: PostMenu): (() => void) | un
   if (copyImage) return copyImage
   if (selection) return () => copy(selection)
   if (text) return () => copy(text)
+}
+
+/** One item for a single Bot; with several, a heading and one item per Bot, so the pick is explicit. */
+function takeHomeItems(take: TakeHome | undefined): ContextMenuItem[] {
+  if (!take?.bots.length) return []
+  const label = t('Take to my notebook')
+
+  if (take.bots.length === 1) {
+    const [bot] = take.bots
+
+    return [{ key: 'take-home', label, icon: NotebookPen, onSelect: () => take.onTake(bot!) }]
+  }
+
+  return [
+    { key: 'take-home', header: true, label },
+    ...take.bots.map((bot) => ({
+      key: `take-home:${bot.sessionId}`,
+      label: bot.title,
+      icon: NotebookPen,
+      onSelect: () => take.onTake(bot),
+    })),
+  ]
 }
 
 /** A single Copy item for what was right-clicked, then Reply; each only where it applies. */
@@ -40,11 +66,17 @@ export function postMenuItems(
       ? [{ key: 'reply', label: t('Reply'), icon: CornerUpLeft, onSelect: () => onReply(reply) }]
       : []
 
+  const taking = takeHomeItems(menu.takeHome)
+
   return [
     ...copying,
     ...(copying.length > 0 && replying.length > 0
       ? [{ key: 'sep', separator: true as const }]
       : []),
     ...replying,
+    ...(taking.length > 0 && copying.length + replying.length > 0
+      ? [{ key: 'sep-take-home', separator: true as const }]
+      : []),
+    ...taking,
   ]
 }

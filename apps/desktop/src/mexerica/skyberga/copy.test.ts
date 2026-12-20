@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+
+import { LOCALES } from '../../i18n/languages.ts'
+
+import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
+import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
+import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
+import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
+import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
+import { SETTINGS_KEYS, SETTINGS_LOCALES } from './copy.settings-locales.ts'
+import { sky, SKY_PT_BR, skyCount } from './copy.ts'
+
+const here = import.meta.dirname
+const sources = fs
+  .readdirSync(here)
+  .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+  .map((file) => ({ file, code: fs.readFileSync(path.join(here, file), 'utf8') }))
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+
+test('every key has Portuguese text with the same placeholders', () => {
+  for (const [key, portuguese] of Object.entries(SKY_PT_BR)) {
+    assert.ok(portuguese.trim().length > 0, key)
+    assert.deepEqual(placeholders(portuguese), placeholders(key), key)
+  }
+})
+
+test('the text falls back to English, fills placeholders and picks the plural', () => {
+  assert.equal(sky('Expires in {n} s', { n: 14 }, 'en'), 'Expires in 14 s')
+  assert.equal(sky('Expires in {n} s', { n: 14 }, 'pt-BR'), 'Expira em 14 s')
+  assert.equal(skyCount(1, '1 part covered.', '{n} parts covered.', 'pt-BR'), '1 trecho coberto.')
+  assert.equal(skyCount(3, '1 part covered.', '{n} parts covered.', 'pt-BR'), '3 trechos cobertos.')
+  // Outside the browser the app reads as English.
+  assert.equal(sky('Stop'), 'Stop')
+})
+
+test('Quick settings strings exist in all 21 app locales with matching placeholders', () => {
+  const nonEnglish = LOCALES.map((item) => item.code).filter((code) => code !== 'en')
+  const quickKeys = Object.keys(QUICK_PT_BR) as (keyof typeof QUICK_PT_BR)[]
+
+  assert.equal(LOCALES.length, 21)
+  for (const code of nonEnglish) {
+    const table = QUICK_LOCALES[code]
+
+    assert.ok(table, `Missing Quick locale table for ${code}`)
+    for (const key of quickKeys) {
+      const value = table[key]
+
+      assert.ok(typeof value === 'string' && value.trim().length > 0, `${code}: ${key}`)
+      assert.deepEqual(placeholders(value), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), value)
+      assert.doesNotMatch(value, /\bmcp__/i, `${code}: ${key}`)
+    }
+  }
+  assert.equal(sky('Skyberga Quick', undefined, 'en'), 'Skyberga Quick')
+  assert.equal(sky('Skyberga Quick', undefined, 'pt-BR'), 'Skyberga Rápido')
+  assert.equal(sky('Skyberga Quick', undefined, 'ja'), 'Skyberga クイック')
+})
+
+test('the engine card strings exist in all 21 app locales with matching placeholders (MEP-1078)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = ENGINE_LOCALES[code as keyof typeof ENGINE_LOCALES]
+
+    assert.ok(table, `Missing engine locale table for ${code}`)
+    for (const key of Object.keys(ENGINE_PT_BR) as (keyof typeof ENGINE_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+    }
+  }
+  assert.equal(sky('Skyberga engine', undefined, 'pt-BR'), 'Motor do Skyberga')
+})
+
+test('the Settings page strings exist in all 21 app locales, with no internal name (MEP-1212)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en' && item.code !== 'pt-BR')) {
+    const table = SETTINGS_LOCALES[code as keyof typeof SETTINGS_LOCALES]
+
+    assert.ok(table, `Missing Settings locale table for ${code}`)
+    for (const key of SETTINGS_KEYS) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(
+        sky(key, undefined, code),
+        table[key].replace(/\{\w+\}/g, (m) => m),
+      )
+      assert.doesNotMatch(table[key], /\bJev\b|Decisions|Realtime/, `${code}: ${key}`)
+    }
+    assert.notEqual(sky('Quick decisions (Jev)', undefined, code), 'Quick decisions (Jev)')
+  }
+  for (const key of SETTINGS_KEYS) {
+    assert.ok(Object.hasOwn(SKY_PT_BR, key), key)
+    assert.doesNotMatch(SKY_PT_BR[key], /\bJev\b|Decisions|Realtime/, key)
+  }
+})
+
+test('what Live and Act do on their own reads in all 21 app locales (MEP-1217)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = LIVE_ACT_LOCALES[code as keyof typeof LIVE_ACT_LOCALES]
+
+    assert.ok(table, `Missing Live act locale table for ${code}`)
+    for (const key of Object.keys(LIVE_ACT_PT_BR) as (keyof typeof LIVE_ACT_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+    }
+  }
+})
+
+test('why the card asks at the fixed lock reads in all 21 app locales (MEP-1220)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = LOCK_LOCALES[code as keyof typeof LOCK_LOCALES]
+
+    assert.ok(table, `Missing lock locale table for ${code}`)
+    for (const key of Object.keys(LOCK_PT_BR) as (keyof typeof LOCK_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+    }
+  }
+  assert.equal(sky('Payment|lock', undefined, 'en'), 'Payment')
+})
+
+test('the Live caption labels exist in all 21 app locales and name no internal part', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = LIVE_CAPTION_LOCALES[code as keyof typeof LIVE_CAPTION_LOCALES]
+
+    assert.ok(table, `Missing Live caption locale table for ${code}`)
+    for (const key of Object.keys(LIVE_CAPTION_PT_BR) as (keyof typeof LIVE_CAPTION_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+      assert.doesNotMatch(table[key], /engine|runtime|mcp__|composio|nuphos/i, `${code}: ${key}`)
+    }
+  }
+  assert.equal(sky('You|caption', undefined, 'en'), 'You')
+  assert.equal(sky('Now|caption', undefined, 'pt-BR'), 'Agora')
+})
+
+// The app's own i18n test reads every source file for `t(`: a literal there must exist in all
+// twenty non-English locales, and anything else fails as a key it cannot read. Not even a comment may say it.
+test('these files stay out of the app catalog until their keys are in every locale', () => {
+  for (const { file, code } of sources) {
+    assert.doesNotMatch(code, /\bt\(/, `${file} would be read as a call to the app catalog`)
+    assert.doesNotMatch(code, /from '\.\.\/\.\.\/i18n'/, `${file} imports the app catalog`)
+  }
+})
+
+test('the copy follows the product words: no "agent", and the mode names never change', () => {
+  for (const key of Object.keys(SKY_PT_BR)) assert.doesNotMatch(key, /\bagents?\b/i, key)
+  assert.equal(SKY_PT_BR['Show me'], 'Mostre-me')
+  assert.equal(SKY_PT_BR.Act, 'Agir')
+  assert.equal(SKY_PT_BR.Stop, 'Parar')
+  assert.equal(SKY_PT_BR.Resume, 'Retomar')
+  assert.equal(SKY_PT_BR['No silent switching.'], 'Nada muda sozinho.')
+})
+
+test('no component keeps or draws a piece of the TypeSafe key', () => {
+  for (const { file, code } of sources) {
+    assert.doesNotMatch(code, /\.slice\(-\d+\)|lastFour|last4|keySuffix|keyPrefix/i, file)
+    assert.doesNotMatch(code, /localStorage|sessionStorage/, file)
+  }
+})
+
+// Regression (B.1 item 1): the key is typed in a window of main, never in the renderer.
+test('nothing here can collect the key: no password field, no method that carries it', () => {
+  for (const { file, code } of sources) {
+    assert.doesNotMatch(code, /type="password"|inputClasses/, `${file} has a field for a secret`)
+    assert.doesNotMatch(code, /\bsaveKey\b|\(key: string\)/, `${file} takes the key as a value`)
+  }
+  const prototype = fs.readFileSync(path.join(here, 'prototypes/04-settings-panel.html'), 'utf8')
+
+  assert.doesNotMatch(prototype, /•[0-9a-f]{2}/i, 'the prototype draws a piece of a key')
+})

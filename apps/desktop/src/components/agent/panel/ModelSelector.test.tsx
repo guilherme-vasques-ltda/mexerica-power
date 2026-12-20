@@ -596,7 +596,23 @@ test('a runtime with effort and no model list says it picks its model itself', a
   await act(() => picker.chip().click())
   assert.match(
     dom.document.querySelector('[role="menu"]')?.textContent ?? '',
-    /This runtime picks its model itself\./,
+    /This AI picks its model itself\./,
   )
+  await act(() => picker.root.unmount())
+})
+
+test('an offline runtime still names the saved model and effort, marked unavailable', async () => {
+  const picker = mount()
+
+  await picker.render({ ...withEffort, status: 'offline' })
+  assert.equal(picker.chip().getAttribute('aria-label'), 'Model settings: gpt-5.5 Low')
+  assert.match(picker.chip().textContent ?? '', /gpt-5\.5.*Low.*Unavailable/u)
+  await act(() => picker.chip().click())
+  assert.equal(picker.row('gpt-5.4')?.disabled, true, 'the saved list shows, but cannot pick')
+  assert.match(dom.document.body.textContent ?? '', /This AI is offline/u)
+  await act(() => picker.row('gpt-5.4')?.click())
+  assert.equal(picker.selected.length, 0)
+  await picker.render(withEffort)
+  assert.equal(picker.chip().querySelector('[data-model-unavailable]'), null)
   await act(() => picker.root.unmount())
 })

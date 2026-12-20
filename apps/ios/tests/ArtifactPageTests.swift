@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 private func check(_ condition: Bool, _ message: String) {
@@ -33,6 +34,12 @@ struct ArtifactPageTests {
         let visualization = Visualize.document("<p>v</p>", dark: false)
         check(visualization.contains("require-trusted-types-for 'script'"), "a visualization requires Trusted Types too")
         check(visualization.range(of: "createPolicy('default'")!.lowerBound < visualization.range(of: "<p>v</p>")!.lowerBound, "its default policy comes first")
+        let template = #"<template SHADOWROOTMODE="open"><p>Template sample</p></template>"#
+        for preview in [ArtifactPage.page(template), Visualize.document(template, dark: false)] {
+            let content = preview.range(of: "<template")!.lowerBound
+            check(preview.range(of: "MutationObserver")!.lowerBound < content, "the frame guard comes before the template")
+            check(preview[content...].hasPrefix(#"<template data-removed-shadowrootmode="open">"#), "the template stays inert")
+        }
 
         let d = directives(doc)
         let cdns = ["https://cdn.jsdelivr.net", "https://unpkg.com", "https://cdnjs.cloudflare.com"]
@@ -49,6 +56,15 @@ struct ArtifactPageTests {
 
         check(ArtifactPage.page("<p>x</p>").contains("width=device-width,initial-scale=1"), "a viewport when the page has none")
         check(!ArtifactPage.page("<meta name=\"viewport\" content=\"width=600\">").contains("initial-scale=1"), "the page's own viewport wins")
+
+        let stylesheet = #"<link title=" rel=preload" data-rel=preload rel=stylesheet href="/preload.css">"#
+        let hints = #"<LINK rel='DNS-PREFETCH' href='//example.test'>"# + stylesheet
+            + #"<link rel="stylesheet modulepreload" href="/script.js"><p>Visible</p>"#
+        for preview in [ArtifactPage.page(hints), Visualize.document(hints, dark: false)] {
+            check(preview.contains(stylesheet), "a stylesheet with misleading attribute values stays")
+            check(!preview.contains("example.test") && !preview.contains("modulepreload"), "static resource hints do not reach the parser")
+            check(preview.hasSuffix("<p>Visible</p>"), "the visible markup stays")
+        }
 
         check(ArtifactPage.linkToOpen("https://example.com/a", tapped: true)?.absoluteString == "https://example.com/a", "a tapped web link opens")
         check(ArtifactPage.linkToOpen("mailto:a@example.com", tapped: true) != nil, "a tapped mail link opens")

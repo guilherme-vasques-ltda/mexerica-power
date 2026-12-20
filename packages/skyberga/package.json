@@ -1,0 +1,20 @@
+{
+  "name": "@mexerica/skyberga",
+  "private": true,
+  "version": "2.4.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/v1.4.ts",
+    "./v1.5": "./src/v1.5.ts",
+    "./v1.4": "./src/v1.4.ts",
+    "./v1.3": "./src/v1.3.ts",
+    "./v1.2": "./src/v1.2.ts",
+    "./v1.1": "./src/index.ts",
+    "./fixtures": "./src/fixtures.ts",
+    "./approval": "./src/approval.ts"
+  },
+  "scripts": {
+    "test": "bun test ./src"
+  }
+}

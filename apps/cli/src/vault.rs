@@ -18,12 +18,13 @@ use hpke::kem::X25519HkdfSha256;
 use hpke::{Deserializable, Kem, OpModeR, OpModeS, Serializable};
 use rand::rngs::SysRng;
 use rand::TryRng;
+use reqwest::Method;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use crate::cli::Ctx;
 use crate::config;
-use crate::mexerica::vault_trust;
+use crate::mexerica::{vault_approval, vault_password_flow, vault_trust};
 use crate::render::clean;
 use crate::secret;
 
@@ -52,7 +53,7 @@ fn device_file(user: &str) -> Result<std::path::PathBuf> {
     config::checked_path(&config::session_path().with_file_name(format!("vault-{user}.json")))
 }
 
-fn load_device(user: &str) -> Result<Option<Device>> {
+pub(crate) fn load_device(user: &str) -> Result<Option<Device>> {
     let text = if secret::enabled() {
         secret::imp::get(&SERVICE, user)?
     } else {
@@ -74,7 +75,7 @@ fn decode_device(text: Option<String>) -> Result<Option<Device>> {
     Ok(Some(Device { id: saved["deviceId"].as_str().unwrap_or_default().to_string(), key }))
 }
 
-fn save_device(user: &str, device: &Device) -> Result<()> {
+pub(crate) fn save_device(user: &str, device: &Device) -> Result<()> {
     let text = json!({ "deviceId": device.id, "privateKey": B64.encode(device.key.to_bytes()) }).to_string();
     if secret::enabled() {
         secret::imp::set(&SERVICE, user, &text)
@@ -83,7 +84,7 @@ fn save_device(user: &str, device: &Device) -> Result<()> {
     }
 }
 
-fn forget_device(user: &str) -> Result<()> {
+pub(crate) fn forget_device(user: &str) -> Result<()> {
     if secret::enabled() {
         secret::imp::delete(&SERVICE, user)
     } else {
@@ -192,7 +193,7 @@ fn item_key(item: &Value, name: &str, device: &Device) -> Result<Vec<u8>> {
     unwrap(mine["wrapped"].as_str().unwrap_or_default(), name, &device.key)
 }
 
-fn hostname() -> String {
+pub(crate) fn hostname() -> String {
     std::env::var("HOSTNAME")
         .ok()
         .or_else(|| std::fs::read_to_string("/etc/hostname").ok())
@@ -207,15 +208,18 @@ pub async fn enroll(ctx: &Ctx, name: Option<String>) -> Result<()> {
     let devices = ctx.api.vault_devices().await?;
     if let Some(device) = load_device(&ctx.me_id)? {
         if let Some(known) = devices.iter().find(|d| d["id"].as_str() == Some(device.id.as_str())) {
+            vault_password_flow::offer_on_pending(ctx, known).await;
             return print_enrolled(ctx, known, &X25519HkdfSha256::sk_to_pk(&device.key));
         }
         // Removed from the vault elsewhere: start over with a new key.
         forget_device(&ctx.me_id)?;
+        vault_password_flow::forget_kept(&ctx.me_id)?;
     }
     let (key, public) = X25519HkdfSha256::gen_keypair();
     let added = ctx.api.vault_add_device(&name.unwrap_or_else(hostname), &B64.encode(public.to_bytes())).await?;
     let id = added["id"].as_str().ok_or_else(|| anyhow!("Mexerica did not return a device id"))?.to_string();
     save_device(&ctx.me_id, &Device { id, key })?;
+    vault_password_flow::offer_on_pending(ctx, &added).await;
     print_enrolled(ctx, &added, &public)
 }
 
@@ -294,7 +298,10 @@ pub async fn approve(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
             bail!("not approved");
         }
     }
-    let approved = ctx.api.vault_approve_device(wanted).await?;
+    let mine = load_device(&ctx.me_id)?;
+    let approved =
+        vault_approval::with_proof(&ctx.api, &ctx.me_id, mine.as_ref(), || ctx.api.vault_approve_device(wanted))
+            .await?;
     vault_trust::trust(&ctx.me_id, &print, wanted)?;
     if ctx.json {
         ctx.print_json(&approved);
@@ -307,14 +314,29 @@ pub async fn approve(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
 /// `nuphos vault remove-device DEVICE`. Items are not re-keyed: a removed
 /// device that kept a copy of a key can still open that copy.
 pub async fn remove_device(ctx: &Ctx, wanted: &str) -> Result<()> {
-    vault_trust::untrust(&ctx.me_id, wanted, &ctx.api.vault_devices().await?)?;
-    ctx.api.vault_remove_device(wanted).await?;
-    if load_device(&ctx.me_id)?.is_some_and(|d| d.id == wanted) {
+    let listed = ctx.api.vault_devices().await?;
+    let name =
+        listed.iter().find(|d| d["id"].as_str() == Some(wanted)).and_then(|d| d["name"].as_str()).unwrap_or(wanted);
+    vault_trust::untrust(&ctx.me_id, wanted, &listed)?;
+    let mine = load_device(&ctx.me_id)?;
+    let path = format!("/vault/devices/{wanted}");
+    let answer = vault_approval::with_proof(&ctx.api, &ctx.me_id, mine.as_ref(), || {
+        ctx.api.call(Method::DELETE, &path, &[], None)
+    })
+    .await?;
+    let this_device = mine.is_some_and(|d| d.id == wanted);
+    if this_device {
         forget_device(&ctx.me_id)?;
+        vault_password_flow::forget_kept(&ctx.me_id)?;
     }
     if !ctx.json {
-        println!("Removed {} from your vault.", clean(wanted));
-        println!("Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.");
+        match vault_approval::removal_message(&answer, this_device, &clean(name)) {
+            Some(said) => println!("{said}"),
+            None => {
+                println!("Removed {} from your vault.", clean(wanted));
+                println!("Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.");
+            }
+        }
     }
     Ok(())
 }

@@ -12,6 +12,7 @@ import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
+import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 import { agent } from '@/routes/agent/router'
@@ -30,7 +31,9 @@ const SESSION = 'session-mexerica-queue'
 const conversation = { sessionId: SESSION, userId: OWNER, teamId: 'team' } as AgentConversation
 let caller = OWNER
 let flags: MessageQueueFlags = { queueFirst: true, reorder: true }
+let waitsAllowed = false
 
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useIdentity({ authenticateToken: async () => ({ user: { id: caller } }) })
 useAgentDb({ getReadableConversation: async () => conversation })
 useConversationComputer({ canReplyIn: async () => true })
@@ -39,7 +42,10 @@ const routes = new Hono()
   .use('*', requireAuth)
   .route(
     '/agent',
-    createMessageQueueRoutes(() => flags),
+    createMessageQueueRoutes(
+      () => flags,
+      () => waitsAllowed,
+    ),
   )
   .onError(errorHandler)
 const real = new Hono().route('/agent', agent).onError(errorHandler)
@@ -73,6 +79,7 @@ const ids = async () => (await listPendingUserMessages(OWNER, SESSION)).map((m) 
 beforeEach(async () => {
   caller = OWNER
   flags = { queueFirst: true, reorder: true }
+  waitsAllowed = false
   await clearPendingUserMessages(OWNER, SESSION)
 })
 
@@ -82,8 +89,38 @@ test('capabilities are additive and absent by default, so an old app sees nothin
     queueFirst: true,
   })
   flags = { queueFirst: false, reorder: false }
-  expect(await (await call('/mexerica-queue/capabilities')).json()).toEqual({})
-  expect((await call('/mexerica-queue/capabilities', 'GET', undefined, real)).status).toBe(200)
+  const paused = {
+    computerWait: {
+      version: 3,
+      maxWaitSeconds: 86_400,
+      cancel: true,
+      prepareDraft: true,
+      firstMessage: false,
+      attachments: true,
+      promote: false,
+      offer: false,
+    },
+  }
+  const path = '/mexerica-queue/capabilities'
+  const defaultResponse = await call(path, 'GET', undefined, real)
+
+  expect(defaultResponse.status).toBe(200)
+  expect(await defaultResponse.json()).toHaveProperty('computerWait', paused.computerWait)
+  expect(await (await call(path)).json()).toEqual(paused)
+
+  waitsAllowed = true
+  const released = await call(path)
+
+  expect(released.headers.get('Cache-Control')).toBe('no-store')
+  expect(await released.json()).toEqual({
+    computerWait: { ...paused.computerWait, firstMessage: true, promote: true, offer: true },
+  })
+
+  waitsAllowed = false
+  const pausedAgain = await call(path)
+
+  expect(pausedAgain.headers.get('Cache-Control')).toBe('no-store')
+  expect(await pausedAgain.json()).toEqual(paused)
 })
 
 test('every route answers 404 while its flag is off, as an old server would', async () => {
@@ -152,4 +189,19 @@ test('a queue over the byte budget is refused even with few messages', async () 
 
   expect(response.status).toBe(413)
   expect(await ids()).toEqual(['a', 'b'])
+})
+
+test('reordering swaps queueSequence with slots so later promotion keeps the dragged order', async () => {
+  await park({ ...chat('a', '1'), queueSequence: 1 }, { ...chat('b', '2'), queueSequence: 2 })
+  const response = await call(`/conversations/${SESSION}/mexerica-queue/order`, 'POST', {
+    ids: ['b', 'a'],
+  })
+
+  expect(response.status).toBe(200)
+  const queue = await listPendingUserMessages(OWNER, SESSION)
+
+  expect(queue.map((entry) => [entry.id, entry.queueSequence])).toEqual([
+    ['b', 1],
+    ['a', 2],
+  ])
 })

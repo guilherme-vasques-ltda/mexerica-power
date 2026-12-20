@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { keyIssuerMessage, RUNTIME_ISSUER } from '../../mexerica/connect-ai/keyIssuerMessage'
 
 import { API_KEY } from './apiKeyProviders'
 import { inputClasses } from './styles'
@@ -84,10 +85,11 @@ export function ApiKeyEntry({
   const [sending, setSending] = useState(false)
   const { vendor, pattern, prefix, keys } = API_KEY[provider]
   const value = key.trim()
+  const conflict = keyIssuerMessage(RUNTIME_ISSUER[provider], vendor, value)
 
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!value || sending) return
+    if (!value || sending || conflict) return
     setKey('')
     setShown(false)
     setSending(true)
@@ -128,7 +130,11 @@ export function ApiKeyEntry({
         </span>
       </label>
       {value &&
-        (pattern.test(value) ? (
+        (conflict ? (
+          <p role="alert" className="text-xs leading-5 text-error">
+            {conflict}
+          </p>
+        ) : pattern.test(value) ? (
           <p className="flex items-center gap-1.5 text-xs text-success">
             <Check className="h-3.5 w-3.5" />
             {t('Looks like an {vendor} key', { vendor })}
@@ -153,7 +159,7 @@ export function ApiKeyEntry({
           'The key is saved only on the runtime, in the CLI’s own settings. Nuphos only relays it, encrypted, and never shows it again.',
         )}
       </p>
-      <Button size="sm" type="submit" disabled={!value || sending}>
+      <Button size="sm" type="submit" disabled={!value || sending || Boolean(conflict)}>
         {note ? t('Use this key') : t('Sign in')}
       </Button>
     </form>

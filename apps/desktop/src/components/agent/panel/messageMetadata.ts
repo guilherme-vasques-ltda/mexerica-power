@@ -1,5 +1,7 @@
 import { t } from '../../../i18n/index.ts'
 import { trustedAvatarURL } from '../../../lib/avatarUrl.ts'
+import { removedPersonName } from '../../../mexerica/removed-person/removedPerson.ts'
+import { voiceMarkOf } from '../../../mexerica/voice/voice-mark.ts'
 import { AGENT_PROVIDERS } from '../../../types/runtime.ts'
 
 import { parseMentions } from './messageMentionText.ts'
@@ -15,16 +17,18 @@ function parseChannelPost(value: unknown): AgentMessageMetadata['channelPost'] {
   if (!['user', 'agent', 'system'].includes(s.type) || typeof s.displayName !== 'string')
     return undefined
   const agentRuntime = AGENT_PROVIDERS.find((provider) => provider === s.agentRuntime)
-  const avatarURL = trustedAvatarURL(s.avatarURL)
+  const removed = s.removed === true
+  const avatarURL = removed ? undefined : trustedAvatarURL(s.avatarURL)
 
   return {
     id: p.id,
     sender: {
       type: s.type,
       id: s.id,
-      displayName: s.displayName,
+      displayName: removed ? removedPersonName() : s.displayName,
       ...(agentRuntime ? { agentRuntime } : {}),
       ...(avatarURL ? { avatarURL } : {}),
+      ...(removed ? { removed: true as const } : {}),
     },
     text: p.text,
     more: Math.max(0, p.more!),
@@ -60,8 +64,9 @@ function parseReplyTo(value: unknown): AgentMessageMetadata['replyTo'] {
   return typeof r?.authorName === 'string' && r.authorName && typeof r.text === 'string' && r.text
     ? {
         ...(typeof r.id === 'string' && r.id ? { id: r.id } : {}),
-        authorName: r.authorName,
+        authorName: r.removed === true ? removedPersonName() : r.authorName,
         text: r.text,
+        ...(r.removed === true ? { removed: true as const } : {}),
       }
     : undefined
 }
@@ -75,7 +80,9 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
   const via = m.sender?.onBehalfOf
   const onBehalfOf =
     m.source === 'nuphos' && typeof via?.id === 'string' && via.id
-      ? { id: via.id, displayName: typeof via.displayName === 'string' ? via.displayName : '' }
+      ? via.removed === true
+        ? { id: via.id, displayName: removedPersonName(), removed: true as const }
+        : { id: via.id, displayName: typeof via.displayName === 'string' ? via.displayName : '' }
       : undefined
   const senderType =
     m.source === 'agent.thread' || onBehalfOf
@@ -88,7 +95,8 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
     return undefined
   if (typeof m.sender.displayName !== 'string' || typeof m.sentAt !== 'string') return undefined
   const agentRuntime = AGENT_PROVIDERS.find((p) => p === m.sender?.agentRuntime)
-  const avatarURL = trustedAvatarURL(m.sender.avatarURL)
+  const removed = senderType === 'user' && m.sender.removed === true
+  const avatarURL = removed ? undefined : trustedAvatarURL(m.sender.avatarURL)
   const replyTo = parseReplyTo(m.replyTo)
   const mentions = m.source === 'nuphos' ? parseMentions(m.mentions) : undefined
   const channelPost =
@@ -103,10 +111,11 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
     sender: {
       type: senderType,
       id: m.sender.id,
-      displayName: m.sender.displayName,
+      displayName: removed ? removedPersonName() : m.sender.displayName,
       ...(m.source === 'agent.thread' && agentRuntime ? { agentRuntime } : {}),
       ...(avatarURL ? { avatarURL } : {}),
       ...(onBehalfOf ? { onBehalfOf } : {}),
+      ...(removed ? { removed: true as const } : {}),
     },
     source: m.source,
     sentAt: m.sentAt,
@@ -137,6 +146,7 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
     ...(mentions ? { mentions } : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
+    ...voiceMarkOf(m),
   }
 }
 

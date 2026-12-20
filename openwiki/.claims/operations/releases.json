@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b6f274f425ccfd0647e58daa2bceb9b09d75a971791d7936724bf4c02799ff2d",
+  "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6",
   "claims": [
     {
       "id": "claim_8767832068f045fca42c5ce5ab19c884",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://scripts/release-workflows.test.mjs#L37-L80",
-          "version": "repo-lines-v1:sha256:7d7031ebc2132de07f4f708e79482e9668dfc4730a953e27c1793dd046f2e330:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMGY5NDQ0YTY4OTI2ZWY5NzE4MGNlZjFjZGIxZTAxMmU2NmRkODAxNGFlMWJhOTAzMjBkY2NjNjA1ZGIzOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxYjAxNjM5MzdiZjM3M2RlMThhOTk1MDZjMTkxMWY0OWEyMzI2NmNlZThkYWU2ZTFkYTE1MDczMjNjZjNiMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkYjg0OGFkZDhmZDA2NmE0ZWU0YzNhNGVhNTU0ZjVkMjM4ODllYjhkZjM4MTQ5NTM1NDhjMjAwYTczMjIzY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiMzc5MzQyMjMyMmE2M2UzOWFkNjFmZjEzZTE1ZTMzMjMzY2RhZjM1NmNjZDgwNjZkY2UxZjVjOWNjNjIxMjUifQ"
+          "version": "repo-lines-v1:sha256:cc7639c2972da0b6c6b61d76bf10b048853269a99e2ab7a06606d0794ac5b85f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NmM2NTExZTEyYTE4YjlkYTQ0ZWYyZjBkZDUxZTJhMGEzOTUwODhkOWM3NjRiOTE4ZGNkZmYwYTgxY2YxZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNjI0YzU4MDJkOGFkMDFlZTA0ZjI2NjRmMzczM2YyZTAwYzIwNTI3NjkyNTEzMTU2YjRlMzBhNzNhZTMzMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwZWIyZGRlNDE0ZWNiMmIzZTFmNTc2OTY3Njk0OWZjYjA2MzRhZGUyMDBmNDcxYTEyYzAxYTM5Mjg4MWJhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2MmZjNGY2NjMyMDk1YWRhYTBjY2JhOWNkZGExNTYxOWE5MGM0YzQ3Nzk4MTVlYzc5NzBhZTYwZTdiNWM1YTcifQ"
         }
       ]
     },
@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:6b704c5ce901b18077feddb36c77e9c4ec13413f593061d807d1d8ac9b6af8ee"
+          "version": "repo-file-v1:sha256:cf0c19c110ad9a0d361698ccbf45661e78d80b2fcc7e2337b66e8c8caa0cd89f"
         }
       ]
     },
@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/package.json",
-          "version": "repo-file-v1:sha256:ee0cc7282390ee4860f89a0ed3dd33ddeeb6bc1600eb452cec7f3636919888ac"
+          "version": "repo-file-v1:sha256:d6dbac1bf56fdfee99b3b213f1eed4d4d6f81266929302c8954e0ab061880c1f"
         }
       ]
     },
@@ -78,19 +78,19 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:128b0f0b93de30c52401cb76072354ac575ec4bfcaa8d0a8c5d3393368e6a685"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:ca1dbfbc654c0130e770111eed84b39b4f6440a666e1b125692007bdeb85f341"
+          "version": "repo-file-v1:sha256:4082ee23a178ca33e8aff0027d200e224bde4650c904e2db2210a6f089949fb1"
         },
         {
           "resource": "repo://apps/runtime/package.json",
-          "version": "repo-file-v1:sha256:ee0cc7282390ee4860f89a0ed3dd33ddeeb6bc1600eb452cec7f3636919888ac"
+          "version": "repo-file-v1:sha256:d6dbac1bf56fdfee99b3b213f1eed4d4d6f81266929302c8954e0ab061880c1f"
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:2c53421f673b8c10b029278e4a7b49573ae9ed185f4226f394431e1c78f73d54"
+          "version": "repo-file-v1:sha256:71214ca76dc6a19211ad5793cd1eea241ce32a22ded9537b1335d3d0ed1ee503"
         }
       ]
     },
@@ -104,7 +104,61 @@
         },
         {
           "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:1c85c44556277f9a17d07f387d9432940af9a4d5b5b207e472359bac7d513706"
+          "version": "repo-file-v1:sha256:6da4f5e457bdd42e91f3c2cd5ba3fa115e376c0cdade0fab9bca7f60d59f9015"
+        }
+      ]
+    },
+    {
+      "id": "claim_7e25ab56b9f30ea53204e6bc1a6a4c12",
+      "statement": "On macOS only, the builder sets the two verified packaged engine resources to 0644 for updates without modifying the cache.",
+      "evidence": [
+        {
+          "resource": "repo://brand/desktop-builder.mjs",
+          "version": "repo-file-v1:sha256:b7935ad2897783c43a3ba8f8255f4bf89348cbe2a0089fb04b378c43bcd38b33"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs",
+          "version": "repo-file-v1:sha256:41c9b681aada0039c797b3ff842472468f66a325d925ecec6b124a6139a1ab83"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
+          "version": "repo-file-v1:sha256:6da4f5e457bdd42e91f3c2cd5ba3fa115e376c0cdade0fab9bca7f60d59f9015"
+        }
+      ]
+    },
+    {
+      "id": "claim_92c533a1b2be1414b7f9f2f159c658e0",
+      "statement": "The source versions are recorded in component manifests independently of deployment or publication.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/package.json",
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
+        },
+        {
+          "resource": "repo://apps/backend/package.json",
+          "version": "repo-file-v1:sha256:4082ee23a178ca33e8aff0027d200e224bde4650c904e2db2210a6f089949fb1"
+        },
+        {
+          "resource": "repo://apps/android/package.json",
+          "version": "repo-file-v1:sha256:e60045e0b465a673b9a06d5f5c97eae071495e4a028e24760827f9872869535b"
+        },
+        {
+          "resource": "repo://apps/cli/Cargo.toml",
+          "version": "repo-file-v1:sha256:71214ca76dc6a19211ad5793cd1eea241ce32a22ded9537b1335d3d0ed1ee503"
+        },
+        {
+          "resource": "repo://apps/runtime/package.json",
+          "version": "repo-file-v1:sha256:d6dbac1bf56fdfee99b3b213f1eed4d4d6f81266929302c8954e0ab061880c1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_696bef3cd94794134623bc0c5a51f95e",
+      "statement": "The backend image can be built from its own Dockerfile.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/Dockerfile",
+          "version": "repo-file-v1:sha256:cf0c19c110ad9a0d361698ccbf45661e78d80b2fcc7e2337b66e8c8caa0cd89f"
         }
       ]
     }

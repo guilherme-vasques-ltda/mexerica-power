@@ -1,114 +1,50 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 330] -- The cut mark and the pause (MEP-1077) sit with the gate they extend. */
 import { randomUUID } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import path from 'node:path'
-
+import {
+  isChromeTool,
+  isMacInputTool,
+  reservedNativeTool,
+} from '../../../src/mexerica/chrome-agent/arguments.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
-import { availableRuntimeProgram } from '../../mexerica/cli-host-paths.ts'
+import { noteComputerUse } from '../../mexerica/computer-use-activity.ts'
+import { cuaCallPolicy, isInputCall } from '../../mexerica/cua-policy.ts'
 
-import { CUA_PLUGIN_CACHE } from './agent-home.ts'
-import { CuaHost, codexHome, failed } from './cua-host.ts'
-import { LocalExecStream } from './exec-stream.ts'
+import { runChromeTool } from './chrome-agent-adapter.ts'
+import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
+import { CUA_INPUT_BLOCKED, CuaHost, cuaInputCleanup, failed } from './cua-host.ts'
+import { cuaDriverConfig, fitFrame } from './cua-stream-config.ts'
+import { COMPUTER_USE_PAUSED, LocalExecStream } from './exec-stream.ts'
 
-import type { CuaCall, CuaElicitation, CuaToolResult, ServerConfig } from './cua-host.ts'
+import type { ChromeBridge } from '../mexerica/chrome-agent/bridge.ts'
+import type { MacPidInput } from './mac-pid-input.ts'
+import type { CuaCallPolicy } from '../../mexerica/cua-policy.ts'
+import type { onComputerAccessRevoked } from './computer-access.ts'
+import type {
+  CuaCall,
+  CuaElicitation,
+  CuaInputCleanup,
+  CuaToolResult,
+  ServerConfig,
+} from './cua-host.ts'
 import type { SocketEvent, SocketLike } from './tunnel-client.ts'
+
+export {
+  CUA_RESULT_MAX_CHARS,
+  cuaDriverConfig,
+  cuaServerConfig,
+  fitFrame,
+} from './cua-stream-config.ts'
+
+export type NativeCua = { chrome?: ChromeBridge; mac?: MacPidInput }
 
 type Listener = (event: SocketEvent) => void
 
 const hosts = new Map<string, CuaHost>()
 
-/** Computer Use only answers a `cua_repl` whose parent is a trusted OpenAI process (#3838). */
-const UNDER_CODEX = [
-  'sandbox',
-  '-c',
-  'sandbox_mode="danger-full-access"',
-  '-c',
-  'shell_environment_policy.inherit="all"',
-  '--',
-]
-
-/** The newest `cua_repl` server the Codex App installed, or null without the App. */
-export function cuaServerConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig | null {
-  const root = path.join(codexHome(env), CUA_PLUGIN_CACHE)
-
-  try {
-    const [version] = readdirSync(root).sort((a, b) =>
-      b.localeCompare(a, undefined, { numeric: true }),
-    )
-    const manifest = JSON.parse(readFileSync(path.join(root, version, '.mcp.json'), 'utf8')) as {
-      mcpServers?: { cua_repl?: Partial<ServerConfig> & { enabled?: boolean } }
-    }
-    const server = manifest.mcpServers?.cua_repl
-
-    if (!server?.command || server.enabled === false || !existsSync(server.command)) return null
-    const vars = server.env ?? {}
-    const args = server.args ?? []
-    const codex = vars.CODEX_CLI_PATH
-
-    return codex && existsSync(codex)
-      ? { command: codex, args: [...UNDER_CODEX, server.command, ...args], env: vars }
-      : { command: server.command, args, env: vars }
-  } catch {
-    return null
-  }
-}
-
-/**
- * The Cua Driver (MIT, github.com/trycua/cua) the bundle ships, pinned in prepare.mjs. Under
- * Desktop it runs embedded, so macOS answers it with the app's own Screen Recording and
- * Accessibility grants; under the CLI it uses whatever process macOS holds responsible for the
- * CLI (its terminal, or its own runtime under launchd), like the commands local_exec runs.
- * Windows grants no such thing, so the driver there is never embedded.
- */
-export function cuaDriverConfig(
-  bundleRoot: string,
-  embedded: boolean,
-  platform = process.platform,
-): ServerConfig | null {
-  const command = availableRuntimeProgram(
-    bundleRoot,
-    platform === 'win32' ? 'cua-driver.exe' : 'cua-driver',
-  )
-
-  if (!command) return null
-
-  return {
-    command,
-    args: ['mcp', '--direct', ...(embedded ? ['--embedded'] : [])],
-    env: {
-      ...(embedded ? { CUA_DRIVER_EMBEDDED: '1' } : {}),
-      // The bundle pins its version, and nothing leaves this computer on the driver's behalf.
-      CUA_DRIVER_RS_TELEMETRY_ENABLED: '0',
-      CUA_DRIVER_RS_UPDATE_CHECK: '0',
-    },
-  }
-}
-
-/** Below the tunnel's 8 MiB frame payload, leaving room for its JSON escaping. */
-export const CUA_RESULT_MAX_CHARS = 6 * 1024 * 1024
-
-/** A result too large for one frame keeps its text and explains the dropped images. */
-export function fitFrame(result: CuaToolResult): CuaToolResult {
-  const size = JSON.stringify(result).length
-
-  if (size <= CUA_RESULT_MAX_CHARS) return result
-  const text = result.content.filter((part) => (part as { type?: string }).type !== 'image')
-  const images = result.content.length - text.length
-
-  if (JSON.stringify(text).length > CUA_RESULT_MAX_CHARS)
-    return failed('The result was too large to send. Read a smaller part of the UI.')
-
-  return {
-    ...result,
-    content: [
-      ...text,
-      {
-        type: 'text',
-        text: `The result was ${(size / 1024 / 1024).toFixed(1)} MB, too large to send, so its ${images} screenshot(s) were dropped. Take fewer screenshots per call, or capture a single window or a smaller region.`,
-      },
-    ],
-  }
-}
+const PAUSED = COMPUTER_USE_PAUSED
+const STOPPED =
+  'The person stopped computer use after this call was sent, so nothing ran. Wait for them to turn access back on, then ask again.'
 
 /**
  * One `local_cua` call on the device tunnel. The backend sends the call, then
@@ -120,29 +56,43 @@ export class LocalCuaStream implements SocketLike {
   private readonly abort = new AbortController()
   private readonly replies = new Map<string, (accept: boolean) => void>()
   private started = false
+  private unsubscribe?: ReturnType<SubscribeCuaRevocation>
 
   private readonly deps: {
     /** The Mac-side standing-access re-check (MEP-393); absent refuses every call. */
     gate?: CuaGate
-    /** The Codex App's `cua_repl`, which runs `code`. */
-    config: () => ServerConfig | null
+    native?: NativeCua
+    onRevoked?: SubscribeCuaRevocation
+    inputCleanup: CuaInputCleanup
     /** The bundled Cua Driver, which runs `tool`. */
     driver: () => ServerConfig | null
     host: (key: string, session: string, config: ServerConfig) => CuaHost
+    policy: CuaCallPolicy // Mexerica's computer-side guard (MEP-712), never absent
+    /** Whether the person paused computer use here; while paused nothing runs. */
+    paused?: () => boolean
+    /** The kind's current cut mark; a person's stop changes it. Absent runs without one. */
+    stopMark?: (kind: 'screen' | 'apps') => string
   }
 
   constructor(deps: Partial<LocalCuaStream['deps']> = {}) {
     this.deps = {
-      config: () => cuaServerConfig(),
       driver: () => null,
+      inputCleanup: cuaInputCleanup,
       host: (key, session, config) => {
-        const host: CuaHost = new CuaHost(session, config, () => {
-          if (hosts.get(key) === host) hosts.delete(key)
-        })
+        const host: CuaHost = new CuaHost(
+          session,
+          config,
+          () => {
+            if (hosts.get(key) === host) hosts.delete(key)
+          },
+          undefined,
+          this.deps.inputCleanup,
+        )
 
         return host
       },
       ...deps,
+      policy: deps.policy ?? cuaCallPolicy(),
     }
     queueMicrotask(() => {
       if (this.readyState !== 0) return
@@ -175,7 +125,11 @@ export class LocalCuaStream implements SocketLike {
     }
     if (message.t !== 'call' || this.started || !message.session || !message.turn) return
     this.started = true
-    void this.run(message as CuaCall).then((result) => {
+    const call = message as CuaCall
+    const mark =
+      typeof call.stopMark === 'string' ? call.stopMark : this.deps.stopMark?.(callAccessKind(call))
+
+    void this.run(call, mark).then((result) => {
       if (this.readyState !== 1) return
       this.emit('message', { data: JSON.stringify({ t: 'result', result: fitFrame(result) }) })
       this.close()
@@ -185,14 +139,19 @@ export class LocalCuaStream implements SocketLike {
   close(): void {
     if (this.readyState === 3) return
     this.readyState = 3
-    this.abort.abort()
-    for (const reply of this.replies.values()) reply(false)
-    this.replies.clear()
+    this.unsubscribe?.()
+    this.cancel()
     this.emit('close', { code: 1000 })
     this.listeners.clear()
   }
 
-  private async run(call: CuaCall): Promise<CuaToolResult> {
+  private cancel(): void {
+    this.abort.abort()
+    for (const reply of this.replies.values()) reply(false)
+    this.replies.clear()
+  }
+
+  private async run(call: CuaCall, mark: string | undefined): Promise<CuaToolResult> {
     // The final word is this computer's (MEP-393): the kind must be switched
     // on here and nobody may hold the screen, whatever the server decided.
     // Re-checked at every step of a run: the human hold landing mid-call (or
@@ -200,23 +159,86 @@ export class LocalCuaStream implements SocketLike {
     const kind = callAccessKind(call)
     const chat = call.approvedInChat === true
 
-    if (!this.deps.gate?.(kind, chat))
-      return failed('Computer access is off on this computer, so nothing ran.')
-    const veto = setInterval(() => {
-      if (!this.deps.gate?.(kind, chat)) this.abort.abort()
-    }, 250)
+    const signal = this.abort.signal
+    // A person's stop after the call was sent cuts it, even after access is back (MEP-1077).
+    const uncut = () => this.deps.stopMark === undefined || this.deps.stopMark(kind) === mark
+    const gate = () => {
+      this.unsubscribe?.refresh?.()
 
-    veto.unref?.()
+      return (
+        !signal.aborted &&
+        uncut() &&
+        this.deps.paused?.() !== true &&
+        !skybergaLocked() &&
+        this.deps.gate?.(kind, chat) === true
+      )
+    }
+    const native = this.deps.native
 
-    const config = call.tool ? this.deps.driver() : this.deps.config()
+    const protectedChrome = () =>
+      native?.chrome?.session &&
+      (call.code !== undefined || !['list_apps', 'get_guide'].includes(call.tool ?? ''))
+    let veto: ReturnType<typeof setInterval> | undefined
+
+    try {
+      if (call.tool === 'chrome_stop')
+        return await runChromeTool(native?.chrome, call, signal, gate)
+      this.unsubscribe = this.deps.onRevoked?.((revoked) => {
+        if (revoked === 'all' || revoked === kind || !uncut()) this.cancel()
+      })
+      if (this.deps.paused?.()) return failed(PAUSED)
+      if (!uncut()) return failed(STOPPED)
+      if (!gate()) return failed('Computer access is off on this computer, so nothing ran.')
+      veto = setInterval(() => {
+        if (!gate() || (!reservedNativeTool(call.tool) && protectedChrome())) this.cancel()
+      }, 250)
+      veto.unref?.()
+      const cleanup = this.deps.inputCleanup
+
+      if (cleanup.blocked && !(await cleanup.recover())) return failed(CUA_INPUT_BLOCKED)
+      if (!gate()) return failed('The call was cancelled before it ran.')
+      noteComputerUse()
+      if (isMacInputTool(call.tool))
+        return (
+          (await native?.mac?.run(call, signal, gate)) ??
+          failed('macOS keyboard input is unavailable.')
+        )
+      if (!isChromeTool(call.tool) && reservedNativeTool(call.tool))
+        return failed('Unknown native Computer Use tool.')
+      const verdict = await this.deps.policy(call)
+
+      if (!verdict.allow) return failed(verdict.reason)
+      if (!gate()) return failed('Computer access was revoked.')
+      if (isChromeTool(call.tool)) return await runChromeTool(native?.chrome, call, signal, gate)
+      if (protectedChrome())
+        return failed(
+          'The legacy Computer Use driver is paused while this Chrome profile is connected.',
+        )
+
+      return await this.runLegacy(call, () => gate() && !protectedChrome())
+    } catch (error) {
+      return failed(
+        reservedNativeTool(call.tool)
+          ? 'The native Computer Use operation failed.'
+          : error instanceof Error
+            ? error.message
+            : String(error),
+      )
+    } finally {
+      clearInterval(veto)
+    }
+  }
+
+  private async runLegacy(call: CuaCall, allowed: () => boolean): Promise<CuaToolResult> {
+    if (isInputCall(call))
+      return failed('Computer input is blocked because the destination cannot be verified.')
+    const config = this.deps.driver()
 
     if (!config)
       return failed(
-        call.tool
-          ? brandText('This Nuphos build has no Cua Driver. Update Nuphos on this computer.')
-          : 'The ChatGPT/Codex App’s Computer Use is not installed on this computer. Call a Cua Driver tool with `tool` instead.',
+        brandText('This Nuphos build has no Cua Driver. Update Nuphos on this computer.'),
       )
-    const key = `${call.tool ? 'driver' : 'codex'}:${call.session}`
+    const key = `driver:${call.session}`
     let host = hosts.get(key)
 
     if (!host) {
@@ -225,7 +247,7 @@ export class LocalCuaStream implements SocketLike {
     }
     const elicit = (request: CuaElicitation) =>
       new Promise<boolean>((resolve) => {
-        if (this.readyState !== 1) {
+        if (this.readyState !== 1 || this.abort.signal.aborted) {
           resolve(false)
 
           return
@@ -236,13 +258,7 @@ export class LocalCuaStream implements SocketLike {
         this.emit('message', { data: JSON.stringify({ t: 'elicit', id, ...request }) })
       })
 
-    try {
-      return await host.run(call, this.abort.signal, elicit)
-    } catch (error) {
-      return failed(error instanceof Error ? error.message : String(error))
-    } finally {
-      clearInterval(veto)
-    }
+    return await host.run(call, this.abort.signal, elicit, allowed)
   }
 
   private emit(type: string, event: SocketEvent): void {
@@ -256,6 +272,9 @@ export class LocalCuaStream implements SocketLike {
  * `gate` is installed by the host (Desktop or CLI); without one, nothing runs.
  */
 export type CuaGate = (kind: 'screen' | 'apps', approvedInChat?: boolean) => boolean
+type SubscribeCuaRevocation = (
+  listener: Parameters<typeof onComputerAccessRevoked>[1],
+) => (() => void) & { refresh?: () => void }
 
 export function callAccessKind(call: { computerAccess?: unknown }): 'screen' | 'apps' {
   return call.computerAccess === 'screen' ? 'screen' : 'apps'
@@ -272,15 +291,29 @@ export const localToolStreams = (
   platform = process.platform,
   gate?: CuaGate,
   terminalGate?: (approvedInChat: boolean) => boolean,
+  native?: NativeCua,
+  onRevoked?: SubscribeCuaRevocation,
+  stopMark?: (kind: 'screen' | 'apps' | 'terminal') => string,
+  paused?: () => boolean,
 ) => ({
-  connectExec: (): SocketLike => new LocalExecStream({ terminalGate }),
-  ...(platform === 'darwin' || platform === 'win32'
+  connectExec: (): SocketLike =>
+    new LocalExecStream({
+      terminalGate,
+      paused,
+      ...(stopMark ? { stopMark: () => stopMark('terminal') } : {}),
+    }),
+  ...(platform === 'darwin' || platform === 'win32' || native?.chrome
     ? {
         connectCua: (): SocketLike =>
           new LocalCuaStream({
             gate,
+            native,
+            onRevoked,
+            stopMark,
+            paused,
             driver: () => {
               // Only macOS has grants to ask for, and only there does Desktop embed the driver.
+              if (platform !== 'darwin' && platform !== 'win32') return null
               const embedded = platform === 'darwin' && Boolean(ask)
 
               if (embedded) ask?.()

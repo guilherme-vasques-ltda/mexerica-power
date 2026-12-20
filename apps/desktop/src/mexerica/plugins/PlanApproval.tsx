@@ -76,7 +76,7 @@ export function PlanApproval({
         </p>
       )}
       {!valid && (
-        <p role="alert">
+        <p role="alert" id={`${plan.id}-why`}>
           {t('Review the instructions and choose an authorized destination before confirming.')}
         </p>
       )}
@@ -100,6 +100,7 @@ export function PlanApproval({
           <button
             className="plugin-button primary"
             disabled={busy || stale || !valid}
+            aria-describedby={valid ? undefined : `${plan.id}-why`}
             onClick={() => run({ kind: 'confirm', id: plan.id, revision: plan.revision })}
           >
             {confirmLabel}
@@ -122,16 +123,21 @@ export function PlanHeader({
   plan,
   busy,
   run,
+  titled = true,
 }: {
   plan: Plan
   busy: boolean
   run: (op: PluginOp) => void
+  titled?: boolean
 }) {
   return (
     <>
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-base font-semibold">{planTitle(plan)}</h3>
+          {titled && <h3 className="text-base font-semibold">{planTitle(plan)}</h3>}
+          {plan.state === 'draft' && (
+            <p className="plugin-preview-badge">{t('Preview: nothing was sent')}</p>
+          )}
           <p className="text-sm text-secondary">
             {plan.project} · {t('Mexerica coordinates the work and the final response.')}
           </p>

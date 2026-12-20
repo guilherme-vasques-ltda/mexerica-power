@@ -24,13 +24,13 @@
     <string name="couldnt_load_teams">Não foi possível carregar as equipes</string>
     <string name="loading_chats">Carregando tarefas…</string>
     <string name="page_agent">Tarefas</string>
-    <string name="page_triggers">Gatilhos</string>
+    <string name="page_triggers">Inícios automáticos</string>
     <string name="switch_page">Trocar de página</string>
     <string name="approve">Aprovar</string>
     <string name="approve_once">Aprovar uma vez</string>
     <string name="deny">Negar</string>
     <string name="auto_mode">Modo automático</string>
-    <string name="bypass_permissions">Ignorar permissões</string>
+    <string name="bypass_permissions">Acesso total</string>
     <string name="shell_desktop_trackpad">Arraste para mover o ponteiro. Toque para clicar e use dois dedos para rolar.</string>
     <string name="reply_failed_tools">Este modelo não aceita ferramentas. Escolha outro modelo.</string>
     <string name="reply_failed_offline">O computador do bot está desligado ou sem conexão.</string>

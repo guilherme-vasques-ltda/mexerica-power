@@ -3,6 +3,7 @@ import { t } from '../i18n/index.ts'
 
 import { drivePlaceError } from './drive/place.ts'
 import { isNotConfiguredCode } from './native-readiness.ts'
+import { skillProblemText } from './skill-problem.ts'
 import { voiceErrorText } from './voice/live-call-errors.ts'
 import { transcriptionErrorText } from './voice/transcription-text.ts'
 
@@ -33,6 +34,12 @@ export function localizedServerError(code: string | undefined, message: string):
   // a code with no entry here keeps the server's message, which the backend
   // already sends in the request's language.
   switch (code) {
+    case 'scan_blocked':
+    case 'scan_review':
+    case 'scan_incomplete':
+      return skillProblemText(code)
+    case 'vault_personal_reader_required':
+      return t('Keep a personal device selected')
     case undefined:
       break
     case 'invalid_credentials':

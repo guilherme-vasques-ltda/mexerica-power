@@ -220,9 +220,13 @@ test('advertises support for role avatars', async () => {
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({
     roleAvatars: true,
+    visualOnlyAvatar: true,
     mexericaEngine: 1,
     mexericaEnginePlatforms: ['darwin', 'linux', 'win32'],
+    mexericaEngineProfileSwitch: 1,
+    mexericaEngineModelList: 1,
     channelReplyFailures: true,
+    teamDefaultModel: 1,
   })
 })
 
@@ -547,6 +551,18 @@ test('"Make this a Bot" clicked twice at once starts one turn', async () => {
   expect(await (await makeBot()).json()).toEqual({ avatar: '07-ada' })
   expect(saved).toEqual([])
   expect(turns).toEqual([])
+})
+
+test('a visual-only mascot changes neither the name nor the discovery instructions', async () => {
+  const draft = { title: 'Aurora', onboarding: true, avatar: 'pomarca' }
+
+  expect((await createBot(draft)).status).toBe(201)
+  expect((await createBot({ ...draft, visualOnlyAvatar: true })).status).toBe(201)
+  expect(shells[0]?.bot).not.toHaveProperty('visualOnlyAvatar')
+  expect(shells[1]?.bot).toMatchObject({ avatar: 'pomarca', visualOnlyAvatar: true })
+  expect(shells[1]?.title).toBe(draft.title)
+  expect(shells[1]?.instructions).toBe(shells[0]?.instructions)
+  expect((await createBot({ ...draft, visualOnlyAvatar: 'true' })).status).toBe(400)
 })
 
 test('coordination starter saves durable instructions without a primary role', async () => {

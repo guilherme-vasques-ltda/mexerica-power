@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type CreatedFile = {
   id: string
   fileName: string
@@ -25,6 +26,7 @@ export type TransferGroup = {
   direction: string
   status: string
   label: string | null
+  expiresAt?: string
   files: ResolvedFile[]
   // True when the selection was packed into a single .zip for transport so the
   // agent knows to pull-and-extract it (folder / multi-file uploads).

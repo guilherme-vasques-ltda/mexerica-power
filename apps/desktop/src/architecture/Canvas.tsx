@@ -1,9 +1,14 @@
+import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
+
 import { ReactFlow, Background, Controls, ConnectionMode, MarkerType } from '@xyflow/react'
-import { useCallback, useInsertionEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useInsertionEffect, useRef, useState } from 'react'
+
+import { registerCanvas } from '../activeCanvas'
 
 import '@xyflow/react/dist/style.css'
 
 import { useTheme } from '../hooks/useTheme'
+import { DEFAULT_FIT_PADDING, reactFlowProps } from '../lib/reactFlow'
 
 import { Canvas3D } from './canvas/Canvas3D'
 import { buildFlowEdges, buildFlowNodes } from './canvas/graph'
@@ -15,40 +20,34 @@ import { useHistory } from './canvas/useHistory'
 import { useIso3d } from './canvas/useIso3d'
 import { useMutations } from './canvas/useMutations'
 import { edgeTypes, nodeTypes } from './flowTypes'
+import { mapWriteMode } from './mapProtocol'
 
 import type { Snapshot } from './canvas/helpers'
 import type { Diagram, DiagramView } from './schema'
 import type { Edge, Node } from '@xyflow/react'
 
 type Props = {
+  task?: (prompt: string, options?: { draftTask?: boolean }) => void
   teamId: string
   initial: Diagram
-  // Notify the parent when the diagram is renamed, so the global breadcrumb
-  // (which owns back-navigation) keeps its label in sync. Navigation itself is
-  // handled by the breadcrumb — this view has no back button.
   onRename?: (name: string) => void
-  // Open a node's `url`. The handler owns the policy: nuphos.ai pages open
-  // in-app, everything else opens in the external browser.
+  onAsk?: (request: string, send?: boolean) => void
+  onCopy?: (diagram: Diagram) => void
   onOpenUrl?: (url: string) => void
 }
 
-export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
+export function DiagramCanvas(props: Props) {
+  const { teamId, initial, onRename, onOpenUrl, onAsk, onCopy } = props
   const [diagram, setDiagram] = useState<Diagram>(initial)
   const [viewId, setViewId] = useState<string>(initial.views[0]?.id ?? '')
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const { resolved: colorMode } = useTheme()
-  const [threeD, setThreeD] = useState(true)
-  // Browse vs edit. Editing (drag/select/inspector) is only available in 2D; in
-  // browse mode (and always in 3D) a single click on a node jumps to its url.
+  const [threeD, setThreeD] = useState(false)
   const [mode, setMode] = useState<'browse' | 'edit'>('browse')
   const { iso3d, setIso3d, iso3dRef, iso3dApi, isoPan } = useIso3d(threeD)
 
   const diagramRef = useRef(diagram)
-  // Parents pass `onRename` as a fresh inline closure each render. Keep it in a
-  // ref so the effects below can call the latest one WITHOUT listing it as a
-  // dependency — otherwise the rename effect re-fires on every render, and since
-  // it triggers a parent state update that re-renders us, that's an infinite
-  // loop (React error #185) the moment the diagram opens.
+  // A fresh parent callback must not re-trigger the rename effect (#185).
   const onRenameRef = useRef(onRename)
 
   // Commit-phase assignment — writing a ref during render is unsafe under
@@ -58,16 +57,15 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
     onRenameRef.current = onRename
   })
   const dragSnap = useRef<Snapshot | null>(null)
-  // True while a node is being dragged — suppresses rebuilding ReactFlow's node
-  // state from `diagram` so the live drag (owned by ReactFlow) isn't clobbered.
-  // State rather than a ref because the rebuild below reads it during render.
   const [dragging, setDragging] = useState(false)
 
   const { past, future, setPast, setFuture, record, undo, redo } = useHistory(
     diagramRef,
     setDiagram,
   )
-  const saveState = useDiagramSync({
+  const { saveState, retry } = useDiagramSync({
+    setPast,
+    setFuture,
     teamId,
     initial,
     diagram,
@@ -77,14 +75,26 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
     dragSnap,
   })
 
-  const editing = !threeD && mode === 'edit'
+  const readOnly = mapWriteMode(diagram) === 'read-only'
+  const editing = !readOnly && !threeD && mode === 'edit'
   const view: DiagramView | undefined =
     diagram.views.find((v) => v.id === viewId) ?? diagram.views[0]
   const selectedNode = editing ? (diagram.nodes.find((n) => n.id === selectedNodeId) ?? null) : null
 
-  // Open a node's `url`. onOpenUrl owns the routing policy (nuphos.ai → in-app,
-  // else → external browser); a nuphos.ai link must NEVER bounce through the
-  // browser, so this no longer falls back to appOpenExternal itself.
+  const { isActive } = useWorkspaceTab()
+
+  useLayoutEffect(() => {
+    if (isActive && view) {
+      return registerCanvas(teamId, {
+        kind: 'map',
+        diagramId: diagram.id,
+        viewId: view.id,
+        nodeId: selectedNode?.id,
+      })
+    }
+  }, [isActive, teamId, diagram.id, view, selectedNode?.id])
+
+  // Only the parent decides whether a link belongs in-app or in the browser.
   const openNodeUrl = useCallback(
     (nodeId: string) => {
       const url = diagramRef.current.nodes.find((n) => n.id === nodeId)?.url?.trim()
@@ -94,7 +104,6 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
     [onOpenUrl],
   )
 
-  // --- ReactFlow graph for the current view --------------------------------
   const buildNodes = useCallback(
     (): Node[] =>
       buildFlowNodes({ nodes: diagram.nodes, view, selectedNodeId, editing, record, setDiagram }),
@@ -106,9 +115,6 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
     [view, record, editing],
   )
 
-  // ReactFlow owns the live node/edge state so dragging is smooth and not
-  // re-derived every frame (that caused flicker). Rebuild from `diagram` only
-  // when it changes for non-drag reasons (add/remove, view switch, undo, agent).
   const [rfNodes, setRfNodes] = useState<Node[]>([])
   const [rfEdges, setRfEdges] = useState<Edge[]>([])
   const rfNodesRef = useRef<Node[]>([])
@@ -117,10 +123,7 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
     rfNodesRef.current = rfNodes
   })
 
-  // Rebuilt during render rather than from an effect, so ReactFlow never
-  // commits a frame still built from the previous diagram. While a drag is
-  // live the node source is deliberately left stale — the rebuild happens once
-  // the drag stops and commits its positions back into `diagram`.
+  // Refresh between drags during render to avoid committing stale nodes.
   const [nodeSource, setNodeSource] = useState<(() => Node[]) | null>(null)
   const [edgeSource, setEdgeSource] = useState<(() => Edge[]) | null>(null)
 
@@ -157,14 +160,19 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Toolbar
+        onAsk={readOnly ? undefined : onAsk}
+        onCopy={readOnly ? undefined : onCopy}
+        retry={retry}
         diagram={diagram}
         editing={editing}
+        readOnly={readOnly}
         threeD={threeD}
         mode={mode}
         saveState={saveState}
         canUndo={past.length > 0}
         canRedo={future.length > 0}
         onNameChange={(name) => {
+          if (readOnly) return
           setDiagram((d) => ({ ...d, name }))
           onRename?.(name)
         }}
@@ -179,11 +187,15 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
       />
 
       <ViewTabs
-        views={diagram.views}
-        activeViewId={view?.id}
+        task={props.task}
+        saved={saveState === 'idle' || saveState === 'saved'}
+        diagram={diagram}
+        view={view}
         editing={editing}
         onSelectView={setViewId}
         onAddView={addView}
+        record={record}
+        setDiagram={setDiagram}
       />
 
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
@@ -207,12 +219,12 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
               <ReactFlow
                 nodes={rfNodes}
                 edges={rfEdges}
-                colorMode={colorMode}
+                {...reactFlowProps(colorMode)}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
-                onConnect={onConnect}
+                onConnect={editing ? onConnect : undefined}
                 onNodeDragStart={() => {
                   setDragging(true)
                   dragSnap.current = snap(diagramRef.current)
@@ -262,6 +274,7 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl }: Props) {
                 zoomOnPinch
                 deleteKeyCode={editing ? ['Backspace', 'Delete'] : []}
                 fitView
+                fitViewOptions={{ padding: DEFAULT_FIT_PADDING }}
                 proOptions={{ hideAttribution: true }}
               >
                 <Background color="rgb(var(--color-border))" gap={18} />

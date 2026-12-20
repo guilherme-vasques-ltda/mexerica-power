@@ -16,7 +16,7 @@ const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/u
 
 /** A tool file's bytes: its text as UTF-8, or its base64 decoded strictly. */
 export function decodeSkillFileContent(
-  path: string,
+  _path: string,
   content: string,
   encoding: SkillFileEncoding,
 ): Buffer {
@@ -25,7 +25,7 @@ export function decodeSkillFileContent(
 
   // Buffer.from skips characters it cannot decode, which would store corrupt bytes.
   if (compact.length % 4 !== 0 || !BASE64.test(compact)) {
-    throw new AppError(400, 'invalid_input', `${path} is not valid base64`)
+    throw new AppError(400, 'invalid_input', 'Skill file is not valid base64')
   }
 
   return Buffer.from(compact, 'base64')

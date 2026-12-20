@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { QueryClientProvider } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -8,14 +9,23 @@ import { queryKeys } from '../../lib/query/keys'
 import { dropDraft, keepDraft } from '../connect-ai/connectAiDraft'
 
 const here = { userId: 'owner', deviceId: 'linux' }
+const availability = await import('../availability')
 
-mock.module('../availability', () => ({ MEXERICA_ENGINE_ENABLED: true }))
+mock.module('../availability', () => ({ ...availability, MEXERICA_ENGINE_ENABLED: true }))
 mock.module('../../hooks/useThisComputer', () => ({ useThisComputer: () => here }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: here.userId }) }))
-mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => here }))
+const local = { ...here, agents: { opencode: {} } }
+
+mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => local }))
 const { ConnectAiSection } = await import('../connect-ai/ConnectAiSection')
 const { useEngineOffer } = await import('./useEngineOffer')
 const { cardActions } = await import('./cardActions')
+const connectScreen = () =>
+  renderToStaticMarkup(
+    <QueryClientProvider client={queryClient}>
+      <ConnectAiSection bare teamId="team" />
+    </QueryClientProvider>,
+  )
 
 test('unsupported Linux explains why and cannot silently create an OpenCode card', async () => {
   const key = queryKeys.engineOffer(here.userId)
@@ -24,7 +34,7 @@ test('unsupported Linux explains why and cannot silently create an OpenCode card
   queryClient.setQueryData(key, 'unsupported-linux')
   keepDraft({ selected: 'mexerica', url: '', model: '' })
   try {
-    const html = renderToStaticMarkup(<ConnectAiSection bare teamId="team" />)
+    const html = connectScreen()
 
     assert.match(html, /glibc 2\.36/)
     assert.match(html, /musl/)
@@ -38,7 +48,6 @@ test('unsupported Linux explains why and cannot silently create an OpenCode card
       save = cardActions({
         here,
         offer,
-        userId: here.userId,
         teamId: 'team',
         selected: 'other',
         name: 'Demo',
@@ -68,10 +77,15 @@ for (const supported of [undefined, false]) {
     queryClient.setQueryData(queryKeys.engineOffer(here.userId), { build: 'test', profiles: [] })
     keepDraft({ selected: 'other', url: '', model: '' })
     try {
-      const html = renderToStaticMarkup(<ConnectAiSection bare teamId="team" />)
+      const html = connectScreen()
 
-      assert.match(html, /Model \(optional\)/)
-      assert.doesNotMatch(html, /Protocol|Test key|Connect Mexerica AI/)
+      assert.match(
+        html,
+        supported === undefined
+          ? /Checking connection…/
+          : /This computer can’t connect an AI with a key right now/,
+      )
+      assert.doesNotMatch(html, /Access key|Protocol|Test key|Connect Mexerica AI|Install OpenCode/)
     } finally {
       queryClient.clear()
       dropDraft()

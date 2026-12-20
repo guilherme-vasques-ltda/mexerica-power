@@ -1,16 +1,27 @@
+import { useLayoutEffect } from 'react'
+
+import { registerCanvas } from '../../activeCanvas'
+import { Button } from '../../components/ui/button'
+import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
+import { t } from '../../i18n'
+import { VisualProject } from '../../views/VisualProject'
+
 import { firstFrame } from './helpers'
 import { Toolbar } from './Toolbar'
 import { ZoomMenu } from './ZoomMenu'
 
-import type { useCanvasPages } from './useCanvasPages'
-import type { useDesignHistory } from './useDesignHistory'
-import type { Tool } from './tools'
 import type { Design, DesignPage, DesignShapeKind, FramePreset } from '../schema'
 import type { SaveState } from '../useDesignSync'
+import type { Tool } from './tools'
+import type { useCanvasPages } from './useCanvasPages'
+import type { useDesignHistory } from './useDesignHistory'
 import type { useReactFlow } from '@xyflow/react'
 import type { Dispatch, SetStateAction } from 'react'
 
 type Props = {
+  onReview: (id: string) => void
+  onAsk?: () => void
+  selectedFrames: { id: string }[]
   design: Design
   page: DesignPage
   setDesign: Dispatch<SetStateAction<Design>>
@@ -38,8 +49,47 @@ type Props = {
 
 /** The floating controls: the tool strip top-left, zoom and Play top-right. */
 export function CanvasChrome(p: Props) {
+  const target = p.selectedFrames[0] ?? firstFrame(p.page)
+  const { isActive } = useWorkspaceTab()
+
+  useLayoutEffect(() => {
+    if (isActive)
+      return registerCanvas(p.design.teamId, {
+        kind: 'design',
+        designId: p.design.id,
+        pageId: p.page.id,
+        selectedFrameIds: p.selectedFrames.map((f) => f.id),
+      })
+  }, [isActive, p.design.teamId, p.design.id, p.page.id, p.selectedFrames])
+
   return (
     <>
+      <div className="absolute bottom-4 right-4 z-10 flex max-w-[90%] flex-wrap justify-end gap-2">
+        {target && p.design.reviews && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={
+              p.saveState === 'saving' || p.saveState === 'error' || p.selectedFrames.length > 1
+            }
+            onClick={() => p.onReview(target.id)}
+          >
+            {t('Review screen')}
+          </Button>
+        )}
+        <VisualProject
+          teamId={p.design.teamId}
+          id={p.design.id}
+          name={p.design.name}
+          path="designs"
+        />
+        {p.onAsk && (
+          <Button size="sm" onClick={p.onAsk}>
+            {t('Ask Mexerica')}
+          </Button>
+        )}
+      </div>
+
       <Toolbar
         name={p.design.name}
         onRename={(name) => {
@@ -49,6 +99,7 @@ export function CanvasChrome(p: Props) {
         pages={p.design.pages}
         pageId={p.page.id}
         onSelectPage={p.setPageId}
+        onMovePage={p.pages.movePage}
         onAddPage={p.pages.addPage}
         onRenamePage={p.setRenamingPage}
         onDuplicatePage={p.pages.duplicatePage}

@@ -11,6 +11,12 @@ sources:
     resource: repo://apps/android/README.md
   - id: openwiki-source-9f9369621445ee87b9c25002
     resource: repo://apps/android/app/build.gradle.kts
+  - id: openwiki-source-e4e27a34fda606b0abc3471d
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt
+  - id: openwiki-source-a3a047cd4c268cad03582d3c
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt
+  - id: openwiki-source-b5a8fe984c1d788d02591e5e
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/RemovedTeamFixtureDeviceTest.kt
   - id: openwiki-source-df5693628a5ff04cd72247b4
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt
   - id: openwiki-source-9b8dfedee15797de942567cf
@@ -21,30 +27,68 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt
   - id: openwiki-source-552e253426d3b857bf6487b8
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
+  - id: openwiki-source-72970e59753a69f93a1767fd
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/NubieOnboardingImport.kt
+  - id: openwiki-source-1f740c720f5d3d674400cd06
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/DesktopSession.kt
+  - id: openwiki-source-6106358146ddb2499685a09f
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/RfbProtocol.kt
   - id: openwiki-source-2e48d2a691415dbe13d7e212
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRequestCard.kt
   - id: openwiki-source-d753c7db3575b909b2710af5
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt
+  - id: openwiki-source-a9c24112503f61bcbd3fce02
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprover.kt
   - id: openwiki-source-7501f606bbb733e44f625786
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntryClient.kt
   - id: openwiki-source-10ac3211c0b3917d2e94840a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
   - id: openwiki-source-70834fc3f3079b3b22599df1
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/GeminiBot.kt
+  - id: openwiki-source-d0071c30dcc9add3a900b7fc
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSwitch.kt
+  - id: openwiki-source-5970e35c2d22f5f5b16ac2db
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt
+  - id: openwiki-source-365d4eb145ae1aa2a949ee02
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/notifications/LocalNotificationTarget.kt
+  - id: openwiki-source-91dd0976305a6a47c40ce555
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt
   - id: openwiki-source-67080315f82d688eb5312c01
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt
   - id: openwiki-source-2cecf11cb74eaefc9359b843
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt
   - id: openwiki-source-1abf0f2cb8d5ce8be0e4a98b
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt
+  - id: openwiki-source-7dc0b1dc333d51fa03e18704
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/VisualizeBlock.kt
+  - id: openwiki-source-52a67523f1bc4d2fe3205897
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
+  - id: openwiki-source-80a3ed2294ee86e228f158fc
+    resource: repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml
+  - id: openwiki-source-1153cc0febfcf5e704e58f2d
+    resource: repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml
+  - id: openwiki-source-789f30f8cdbcbf3c647ccf0d
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt
+  - id: openwiki-source-86fb9c98fe7a8cb467f029a6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt
+  - id: openwiki-source-9e957e9332b89a64359945df
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/VaultStringsTest.kt
   - id: openwiki-source-63881aefede9fcf4a58e27a4
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
+  - id: openwiki-source-7f2b416b8450b1bc321d2ab2
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/desktop/RfbProtocolTest.kt
   - id: openwiki-source-a4e3f09791f9f94c68c563dd
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt
+  - id: openwiki-source-8fe4d4bce7fba5be727c70e6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt
+  - id: openwiki-source-bf73033cfef796ad850ae503
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt
   - id: openwiki-source-65c3d1a3f5b22516818518a0
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt
+  - id: openwiki-source-3c1450a37b8c71a74c401911
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprovalTest.kt
   - id: openwiki-source-c294195a6e728765312fdaf8
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultcard/VaultSecretModelTest.kt
   - id: openwiki-source-f43e79a001dab38794178a57
@@ -53,6 +97,8 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySchemaTest.kt
   - id: openwiki-source-078b75803655a9214e3ccbf6
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySealTest.kt
+  - id: openwiki-source-6359e4d1369cdc6cf659dac2
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt
   - id: openwiki-source-5720fba4e1e5a5d795875fb9
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt
   - id: openwiki-source-006e5c11ef9bd21083d2e980
@@ -131,6 +177,10 @@ field; see [MFA](../backend/auth-and-identity.md#mfa).
 
 ## Features
 
+If a list refresh is refused as unauthorized, Android rechecks team
+membership in case the person left or the team was deleted. Repeated
+failures trigger at most one membership refresh every 30 seconds.
+
 - Conversations with shared history, attachments, runtime controls,
   permissions and approval decisions, Connectors, account settings, read-only
   Monitoring and read-only Trigger runs, subject to team permissions and backend
@@ -149,6 +199,18 @@ field; see [MFA](../backend/auth-and-identity.md#mfa).
   message or approves a permission.
 - Sharesheet receive, image saving and sharing, sent-attachment cards with
   credential-free, size-limited downloads.
+
+The desktop viewer can switch to pushed RFB updates when the host offers
+continuous updates. It answers fences to pace those updates and still uses
+incremental requests with hosts that do not offer them.
+
+The viewer requests binary frames and accepts the text format from older
+servers. The team-member UI describes the existing roles without changing
+server-side access. The first Bot is imported under the name picked before
+its initial conversation starts.
+
+Home opens on Bots, even before the first Bot is created. Tasks remain a
+separate tab, and loading chats does not switch the tab under the reader.
 
 ## Berga in the Bots list
 
@@ -179,9 +241,31 @@ on a web or mail link can open it outside the preview. On WebViews supporting
 document-start scripts, `ToolCardView` disables WebRTC in child frames before
 page scripts run. Without document-start support, scripts stay disabled.
 Visualization frames also reject JavaScript URLs and restrict WebRTC.
+Both previews drop static resource hints from the supplied markup. This does
+not replace the sandbox or control hints inserted at runtime.
 See the [iOS counterpart](ios.md#live-artifacts).
 
+## Opening a notification
+
+A notification waits for the signed-in account, its AI consent and confirmed
+workspace membership. For another workspace, the app reads the conversation
+under that workspace before switching. An unavailable target opens nothing.
+Choosing Later on the onboarding notification page still defers its prompt.
+
 ## Typed Vault entries
+
+The **Shared with** label names the recipient devices in each supported
+language, so the person can check where an item is available.
+
+When the server offers [Vault restart](../backend/data-model-and-persistence.md#starting-the-vault-again),
+Android follows the requested identity checks. Pending restart keys are
+separate for each account and server. A server change cannot complete an
+earlier restart with the wrong account.
+
+With [approval v2](../backend/data-model-and-persistence.md#device-confirmation),
+Android can prove this phone holds its enrolled key and retry a refused
+approval or removal once. The result distinguishes leaving the Vault from
+signing out of the account.
 
 Open the Vault from the account page. Compare the device code on this phone
 before sharing new keys. The chat's Vault card also uses only locally
@@ -201,6 +285,19 @@ Cancelling the warning leaves the picker closed.
 
 ## Gemini calls and the Bot
 
+Android labels a spoken request separately from work forwarded by another
+conversation. It shows no label for a missing or malformed mark. When
+[Full Access is suspended](../backend/conversations-and-turns.md#explaining-a-suspended-switch),
+the switch still shows the saved preference but sends use Auto Mode.
+The owner can turn the switch off; readers cannot. The app explains when a
+voice request did not run and suggests typing only if the server says it helps.
+
+Before applying a change to a suspended switch, Android reads its state
+again. A failed or incomplete response keeps the suspension notice. When
+the server confirms the suspension has ended, turning Full Access on still
+requires permission at write time. A failed save shows an error and keeps
+the last confirmed server state.
+
 When the server announces `voice.relay.geminiBot` in the version the app shows,
 a Gemini call asks once, after Google's terms, whether it may reach the
 person's Bot. Either answer is saved on the server and the call starts; "Not
@@ -216,6 +313,9 @@ The app follows the system language with localized resources
 the English matches; `lintDebug` fails on a missing translation. Legal and
 consent texts are only translated into reviewed languages, enforced by
 `LegalTextTest`.
+
+The Portuguese and Brazilian Portuguese team-role strings use the same current
+set of roles and capabilities as Desktop, including the confirmation text.
 
 ## Tests
 

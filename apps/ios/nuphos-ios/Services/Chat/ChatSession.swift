@@ -55,6 +55,8 @@ final class ChatSession {
     /// New conversation: sent on the first POST. Existing: mirrors the
     /// server's bypass flag — change it with `setPermissionMode`.
     private(set) var permissionMode: PermissionMode = .auto
+    /// Mexerica: why Full Access is on and not in effect, when the server says so (Mexerica/Voice/VoiceMark.swift).
+    private(set) var voiceSuspension: MexericaVoiceSuspension?
     /// Sent with each turn; nil keeps the conversation's stored choice.
     var credentialAccess: CredentialSelection?
     /// A Task under a Bot: its credentials, computers and permission mode are the Bot's.
@@ -113,7 +115,7 @@ final class ChatSession {
     }
 
     var runtimeDisplayName: String? {
-        runtimeLabel ?? runtime?.label ?? agentRuntime.map { RuntimeInstance.Provider.name($0) }
+        (runtimeLabel ?? runtime?.label).map(RuntimeInstance.Provider.shown) ?? agentRuntime.map { RuntimeInstance.Provider.name($0) }
     }
 
     private let observations: RuntimeObservations
@@ -214,17 +216,32 @@ final class ChatSession {
     func setPermissionMode(_ mode: PermissionMode) {
         guard canManage else { return }
         let previous = permissionMode
-        permissionMode = mode
-        guard !isNew, previous != mode else { return }
+        // Mexerica: held by a voice request the switch is drawn on while Auto Mode stays in effect; only turning it off is sent.
+        let held = voiceSuspension
+        let sent = MexericaVoiceSwitch.sent(picking: mode == .bypass, bypass: previous == .bypass, suspended: held != nil, empty: isNew)
+        if held == nil { permissionMode = mode }
+        guard let sent else { return }
+        voiceSuspension = nil
         Task {
             do {
-                try await AgentChatAPI.setBypass(token: token, sessionId: sessionId, bypass: mode == .bypass)
+                try await AgentChatAPI.setBypass(token: token, sessionId: sessionId, bypass: sent)
             } catch {
                 permissionMode = previous
+                voiceSuspension = held
                 self.error = error.localizedDescription
             }
         }
     }
+
+    /// Reads the mode in effect, for who manages the chat, and what suspends it, for anyone reading it (Mexerica).
+    func readPermissionMode() async {
+        guard loaded, let read = try? await AgentChatAPI.voiceSwitch(token: token, sessionId: sessionId) else { return }
+        if canManage { permissionMode = read.bypass ? .bypass : .auto }
+        voiceSuspension = read.suspension
+    }
+
+    /// Mexerica: what the selector draws, never what is sent: a held switch is on, so it can be turned off.
+    var shownPermissionMode: PermissionMode { voiceSuspension == nil ? permissionMode : .bypass }
 
     /// The picker's selection. An existing conversation's owner saves it at once, as the desktop's
     /// panel does, so an integration question it now covers is answered without another message;
@@ -426,10 +443,7 @@ final class ChatSession {
             var msgs = detail.messages
             receiveRuntime(detail.runtimeState, observedAt: observedAt)
             Task { await refreshQueue() }
-            Task { [weak self] in
-                guard let self, canManage, let bypass = try? await AgentChatAPI.bypass(token: token, sessionId: sessionId) else { return }
-                permissionMode = bypass ? .bypass : .auto
-            }
+            Task { [weak self] in await self?.readPermissionMode() }
 
             if let run = detail.activeRun, run.streamId != endedStreamId {
                 // Whatever assistant content is stored may be stale; the
@@ -1327,7 +1341,13 @@ final class ChatSession {
                 agentRuntime: firstPost ? options.agentRuntime : nil,
                 runtimeId: firstPost ? options.runtimeId : nil,
                 initialSessionConfig: firstPost ? options.initialSessionConfig : nil,
-                clientCapabilities: ["localTools": false, "serverQueue": true, "secretCard": true],
+                clientCapabilities: [
+                    "localTools": .bool(false),
+                    "serverQueue": .bool(true),
+                    "secretCard": .bool(true),
+                    "chartTypes": .array(["area", "bar", "line", "pie", "donut"].map(JSONValue.string)),
+                    "uiCatalog": .array(MexericaUICatalog.announced.map(JSONValue.string)),
+                ],
                 mexericaProjectId: firstPost ? options.mexericaProjectId : nil
             )
 

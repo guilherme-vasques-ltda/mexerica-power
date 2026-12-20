@@ -102,6 +102,28 @@ test('an older server creates a legacy Bot and the tour opens its chat without a
   }
 })
 
+test('only a supporting server gets the visual-only marker for a new mascot', async (t) => {
+  authSession.set('test-session', 'u')
+  const draft = { avatar: 'pomarca', onboarding: true }
+  const posts: unknown[] = []
+  let visualOnlyAvatar: unknown
+
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    if (init.method === 'GET') return Response.json({ roleAvatars: true, visualOnlyAvatar })
+    posts.push(JSON.parse(String(init.body)))
+
+    return Response.json({ sessionId: 'bot' }, { status: 201 })
+  })
+  for (visualOnlyAvatar of [undefined, 'true', true]) await createBot('team', draft)
+  await createBot('team', { avatar: 'pomarca' })
+  assert.deepEqual(posts, [
+    draft,
+    draft,
+    { ...draft, visualOnlyAvatar: true },
+    { avatar: 'pomarca' },
+  ])
+})
+
 test('only an affirmative capability enables roles; a write refusal is not retried', async (t) => {
   authSession.set('test-session', 'u')
   let feature: unknown = { roleAvatars: 'true' }

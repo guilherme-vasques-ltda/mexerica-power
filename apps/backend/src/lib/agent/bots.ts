@@ -24,6 +24,7 @@ export type NewBot = {
   instructions?: string
   onboarding?: boolean
   starter?: 'coordinate'
+  visualOnlyAvatar?: true
   locale?: string
   title?: string
   /** A face from either catalog (see isBotAvatar); left out, the one its id selects. */
@@ -34,6 +35,7 @@ export type NewBot = {
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
+  initialModel?: string
   /**
    * What a Bot an agent makes may use: its maker's own selection, null when it has none,
    * so it never gets more than its maker. Left out, everything its owner may use.
@@ -87,6 +89,7 @@ export async function createBot(
     ...(credentialAccess ? { credentialAccess } : {}),
     bot: {
       avatar,
+      ...(bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
       ...(background ? { background } : {}),
       ...(isPublic ? { public: true } : {}),
       change: botChange({ actorId: userId, ...source }, avatar),
@@ -104,6 +107,9 @@ export async function createBot(
     ...(bot.onboarding ? { botOnboarding: 'pending' as const } : {}),
     ...(bot.locale ? { locale: bot.locale } : {}),
     agentRuntime,
+    ...(agentRuntime === 'mexerica-engine' && bot.initialModel
+      ? { initialModel: bot.initialModel }
+      : {}),
     ...(runtimeId ? { runtimeId, ...(runtimeLabel ? { runtimeLabel } : {}) } : {}),
   })
   await initializeSessionBypass(sessionId, userId, bypass)

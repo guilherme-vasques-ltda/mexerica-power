@@ -126,3 +126,44 @@ test('a link the page hands over opens only while the person is clicking in the 
   assert.deepEqual(opened, ['https://example.com/a'], 'one link per click')
   await act(() => root.unmount())
 })
+
+test('a simulation reports local clicks but never opens a browser tab', async () => {
+  const targets: unknown[] = []
+  const { dom, frame, root } = await mount({
+    simulation: true,
+    html: '<button data-goto="done">Confirm</button>',
+    onClickTarget: (target: unknown) => targets.push(target),
+  })
+  const page = {}
+  const channel = /var channel="([^"]+)"/.exec(frame()?.getAttribute('srcdoc') ?? '')?.[1]
+  const opened: string[] = []
+
+  Object.defineProperty(frame(), 'contentWindow', { configurable: true, value: page })
+  Object.defineProperty(dom.navigator, 'userActivation', {
+    configurable: true,
+    value: { isActive: true },
+  })
+  Object.defineProperty(dom.document, 'activeElement', { configurable: true, get: frame })
+  dom.open = ((url: string) => {
+    opened.push(url)
+
+    return null
+  }) as typeof dom.open
+  const localClick = { goto: 'done', text: 'Confirm', clickable: true, declared: true }
+
+  for (const [type, message] of [
+    ['open', 'https://example.com/'],
+    ['click', JSON.stringify(localClick)],
+  ]) {
+    const event = new dom.MessageEvent('message', {
+      data: { nuphosArtifact: channel, type, message },
+      origin: 'null',
+    })
+
+    Object.defineProperty(event, 'source', { value: page })
+    dom.dispatchEvent(event)
+  }
+  assert.deepEqual(targets, [localClick])
+  assert.deepEqual(opened, [])
+  await act(() => root.unmount())
+})

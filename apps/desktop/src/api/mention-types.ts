@@ -19,10 +19,10 @@ export type ChannelMention = {
 }
 
 /** A teammate a message @mentions, as the server resolved them. */
-export type AgentMessageMention = { id: string; displayName: string }
+export type AgentMessageMention = { id: string; displayName: string; offset?: number }
 
 /** The message a message replies to, e.g. a Discord reply; `id` is a channel post's. */
-export type AgentMessageReply = { id?: string; authorName: string; text: string }
+export type AgentMessageReply = { id?: string; authorName: string; text: string; removed?: true }
 
 /** The newest post that woke an agent: who posted it, its first line or file name, and how many came with it. */
 export type AgentChannelPost = {
@@ -33,6 +33,7 @@ export type AgentChannelPost = {
     displayName: string
     avatarURL?: string
     agentRuntime?: AgentProvider
+    removed?: true
   }
   text: string
   more: number

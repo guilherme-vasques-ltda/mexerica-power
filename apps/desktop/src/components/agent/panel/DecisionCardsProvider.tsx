@@ -2,6 +2,8 @@
 import { useMemo, useState } from 'react'
 
 import {
+  AnsweredInChatContext,
+  ApprovalCardsContext,
   AskedCardsContext,
   DecisionAnswersContext,
   WaitingAnswersContext,
@@ -10,7 +12,7 @@ import {
 } from './decisionAnswers'
 
 import type { AskedCard, DecisionAnswer } from './decisionAnswers'
-import type { Message, Tab } from './model'
+import type { Tab } from './model'
 import type { ReactNode } from 'react'
 
 function sameAnswers(
@@ -69,20 +71,21 @@ function useStableValue<T>(next: T, isEqual: (a: T, b: T) => boolean): T {
 }
 
 /** A transcript's question cards and their answers, for the cards and notices drawn in it. */
-export function DecisionCardsProvider({
-  messages,
-  waiting,
-  children,
-}: {
-  messages: readonly Message[]
-  waiting?: Tab['waitingAnswers']
-  children: ReactNode
-}) {
+export function DecisionCardsProvider({ tab, children }: { tab: Tab; children: ReactNode }) {
+  const { messages, waitingAnswers: waiting, answeredInChat, approvalCards } = tab
   const nextAnswers = useMemo(() => decisionAnswers(messages), [messages])
   const nextAsked = useMemo(() => askedCards(messages), [messages])
   const nextNotes = useMemo(
     () => new Map((waiting ?? []).map((entry) => [entry.requestId, entry.note])),
     [waiting],
+  )
+  const chat = useMemo(
+    () => new Set(answeredInChat?.map(({ requestId }) => requestId)),
+    [answeredInChat],
+  )
+  const approvals = useMemo(
+    () => new Map(approvalCards?.map((card) => [card.toolCallId, card])),
+    [approvalCards],
   )
   const answers = useStableValue(nextAnswers, sameAnswers)
   const asked = useStableValue(nextAsked, sameAsked)
@@ -91,7 +94,13 @@ export function DecisionCardsProvider({
   return (
     <DecisionAnswersContext.Provider value={answers}>
       <AskedCardsContext.Provider value={asked}>
-        <WaitingAnswersContext.Provider value={notes}>{children}</WaitingAnswersContext.Provider>
+        <WaitingAnswersContext.Provider value={notes}>
+          <AnsweredInChatContext.Provider value={chat}>
+            <ApprovalCardsContext.Provider value={approvals}>
+              {children}
+            </ApprovalCardsContext.Provider>
+          </AnsweredInChatContext.Provider>
+        </WaitingAnswersContext.Provider>
       </AskedCardsContext.Provider>
     </DecisionAnswersContext.Provider>
   )

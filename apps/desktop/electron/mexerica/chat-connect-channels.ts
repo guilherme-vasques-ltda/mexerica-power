@@ -1,15 +1,24 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
+import { call } from '../atlas/client'
 import { openExternal } from '../main/open-external'
 
+import { calendlyChannels } from './calendly'
 import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
 import { catalogProjectChannels, startCatalogConnection } from './composio-connections'
 import { teamConnectionChannels } from './composio-team'
 import { answerChatConnect } from './connection-policies'
+import { googleCalendarChannels, startGoogleCalendar } from './google-calendar'
+import { googleCalendarDataChannels } from './google-calendar-data'
+import { linearChannels } from './linear'
+import { officialMcpChannels, startOfficialMcp } from './official-mcp'
+import { ottoChannels } from './otto'
 
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
+import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
+import type { OfficialMcpSignInTarget } from './official-mcp'
 import type { IpcMainInvokeEvent } from 'electron'
 
 /**
@@ -20,9 +29,30 @@ export const chatConnectChannels = {
   ...catalogProjectChannels,
   ...chatSettingsChannels,
   ...teamConnectionChannels,
+  ...officialMcpChannels,
+  'mexerica:officialMcpStart': (
+    _e: unknown,
+    teamId: string,
+    provider: string,
+    acceptBroad?: boolean,
+    target?: OfficialMcpSignInTarget,
+  ) => startOfficialMcp(teamId, provider, acceptBroad, target).then(openExternal),
+  ...googleCalendarChannels,
+  ...googleCalendarDataChannels,
+  ...ottoChannels,
+  ...calendlyChannels,
+  ...linearChannels,
+  'mexerica:googleCalendarStart': (_e: unknown, teamId: string) =>
+    startGoogleCalendar(teamId).then(openExternal),
   'atlas:startTeamConnection': (_e: unknown, teamId: string, toolkit: string, reconnect?: string) =>
     startCatalogConnection(teamId, toolkit, reconnect, undefined, 'team').then(openExternal),
-  'atlas:connectCatalogInWindow': (e: IpcMainInvokeEvent, teamId: string, toolkit: string) =>
+  'atlas:connectCatalogInWindow': (
+    e: IpcMainInvokeEvent,
+    teamId: string,
+    toolkit: string,
+    reconnect?: string,
+    space?: 'team',
+  ) =>
     connectCatalogInWindow(
       teamId,
       toolkit,
@@ -32,6 +62,8 @@ export const chatConnectChannels = {
         return openConnectWindow(BrowserWindow.fromWebContents(e.sender), url, isReturn)
       },
       openExternal,
+      reconnect,
+      space === 'team' ? space : undefined,
     ),
   'atlas:startCatalogKeyConnection': (
     _e: unknown,
@@ -41,4 +73,14 @@ export const chatConnectChannels = {
   ) => startCatalogConnection(teamId, toolkit, again, 'key').then(openExternal),
   'atlas:chatConnectAnswer': (_e: unknown, teamId: string, answer: ChatConnectAnswer) =>
     answerChatConnect(teamId, answer),
+  'mexerica:probeConnector': (_e: unknown, args: ConnectorProbe) => {
+    const collection = args.provider === 'mcp' ? 'mcp-servers' : 'composio-connections'
+
+    return call(
+      'POST',
+      `/teams/${encodeURIComponent(args.teamId)}/${collection}/${encodeURIComponent(args.id)}/probe`,
+      { sessionId: args.sessionId },
+      { retry: false, timeoutMs: 7500, noRedirect: true },
+    )
+  },
 }

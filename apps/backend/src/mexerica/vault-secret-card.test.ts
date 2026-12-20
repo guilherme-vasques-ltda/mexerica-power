@@ -23,4 +23,9 @@ test('every agent is told to open the card and never to ask for a secret in chat
   expect(description).toContain(VAULT_SECRET_DESCRIPTION)
   expect(description).toContain('Never ask the user to paste a secret into chat')
   expect(description).toContain('vault_list')
+  expect(description).toContain('OTP / 2FA')
+  expect(description).toContain('have the user enter it directly in the service')
+  expect(description).toContain(
+    'Never ask them to send the code to you in chat or on a decision card',
+  )
 })

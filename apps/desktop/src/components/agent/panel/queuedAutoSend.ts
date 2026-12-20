@@ -1,12 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseAtlasError } from '../../../api/errors.ts'
 import { t } from '../../../i18n/index.ts'
-import { failureOf, runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
+import { failureOf, runtimeAllows } from '../../../lib/runtimeExecution.ts'
 import { formatResetsDuration } from '../../../lib/runtimeQuota.ts'
+import { shownRuntimeStateLabel } from '../../../mexerica/chat/runtime-labels.ts'
+import { withServerWait } from '../../../mexerica/computer-wait/queued.ts'
 import { fromServerPreview } from '../../../mexerica/queue/held.ts'
+import { failedReplyCause } from '../../channels/failedReplyReason.ts'
 
 import type { Message, QueuedMessage, Tab } from './model.ts'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
+import type { ListedQueued } from '../../../mexerica/computer-wait/queued.ts'
 
 // The session's queue lives on the server. Every message is sent at once; a
 // busy session answers that it is waiting, and the queue strip shows it until
@@ -17,6 +21,8 @@ export type SendDraft = {
   text: string
   filePaths: string[]
   turnKind?: Message['turnKind']
+  pendingComputerWait?: boolean
+  completeWait?: (accepted: boolean) => void
 }
 
 const dispatchedDrafts = new Map<string, SendDraft>()
@@ -75,9 +81,10 @@ export function sendingDraftIds(): Set<string> {
  */
 export function syncQueued(
   tab: Tab,
-  server: { id: string; mine: boolean; text: string }[],
+  server: ListedQueued[],
   held?: { until?: string },
   runtime?: RuntimeExecution,
+  serverNow?: string,
 ): Tab {
   const sending = sendingDraftIds()
   const local = new Map((tab.queued ?? []).map((item) => [item.id, item]))
@@ -85,11 +92,15 @@ export function syncQueued(
     .filter((item) => item.mine && !takenBack.has(item.id))
     .map((item) => {
       // The server holds it, so it was sent after all (a request that threw can still arrive).
-      const { failed: _failed, ...waits } =
-        local.get(item.id) ??
-        fromServerPreview<QueuedMessage>({ id: item.id, text: item.text, filePaths: [] })
+      const {
+        failed: _failed,
+        pendingComputerWait: _pending,
+        ...waits
+      } = local.get(item.id) ??
+      fromServerPreview<QueuedMessage>({ id: item.id, text: item.text, filePaths: [] })
 
-      return waits
+      // Held for an offline computer, or waiting for one to be held (MEP-796).
+      return withServerWait(waits, item, serverNow)
     })
   const known = new Set(waiting.map((item) => item.id))
   const inTranscript = new Set(tab.messages.map((message) => message.id))
@@ -98,14 +109,24 @@ export function syncQueued(
   // limit holds it; nothing behind the head has started.
   const waits = new Set((held ? server : server.slice(1)).map((item) => item.id))
   const stale = tab.messages.some((message) => waits.has(message.id))
+  const snapshot = runtime ?? tab.runtimeState
+  const priorHeld = tab.heldOutcome
+  const heldOutcome =
+    (held && (!tab.queueHeld || priorHeld?.epoch !== snapshot?.epoch)) ||
+    (!priorHeld && (held || tab.queueHeld))
+      ? {
+          epoch: snapshot?.epoch,
+          outcome: outcomeOf(snapshot),
+          refusal: isUsageRefusal(snapshot),
+        }
+      : observeHeldOutcome(priorHeld, snapshot)
 
   return {
     ...tab,
     // A new transcript reads the queue again (useQueueSync), so keep it unless one left.
     messages: stale ? tab.messages.filter((message) => !waits.has(message.id)) : tab.messages,
     queueHeld: held,
-    // Taking back what the usage limit held leaves its refusal about nothing (#5430).
-    withdrawnFailure: tab.queueHeld && !held ? failureOf(runtime) : tab.withdrawnFailure,
+    heldOutcome,
     queued: [
       ...waiting,
       ...(tab.queued ?? []).filter(
@@ -115,6 +136,34 @@ export function syncQueued(
       ),
     ],
   }
+}
+
+const outcomeOf = (runtime?: RuntimeExecution) => JSON.stringify(runtime?.lastOutcome ?? null)
+
+function isUsageRefusal(runtime?: RuntimeExecution): boolean {
+  if (!failureOf(runtime)) return false
+  const outcome = runtime?.lastOutcome as { error?: { message?: unknown } } | undefined
+  const message = outcome?.error?.message
+
+  return (
+    typeof message === 'string' &&
+    (message === 'Out of usage' || failedReplyCause(message) === 'usage_limit')
+  )
+}
+
+export function observeHeldOutcome(
+  held: Tab['heldOutcome'],
+  runtime?: RuntimeExecution,
+): Tab['heldOutcome'] {
+  if (!held || !runtime || runtime.state === 'disconnected') return held
+  if (held.epoch !== runtime.epoch) return undefined
+  const outcome = outcomeOf(runtime)
+
+  if (held.outcome === outcome) return held
+  if (!held.refusal && runtime.lastOutcome == null) return held
+  if (!held.refusal && isUsageRefusal(runtime)) return { ...held, outcome, refusal: true }
+
+  return undefined
 }
 
 /** The strip's status line while the agent's usage limit holds the queue. */
@@ -142,7 +191,7 @@ export function runtimeSendRefusal(snapshot: RuntimeExecution | undefined): stri
     runtimeAllows(snapshot, action),
   )
 
-  return takes ? null : runtimeStateLabel(snapshot)
+  return takes ? null : shownRuntimeStateLabel(snapshot)
 }
 
 /** An unsaved fork has no server session to report a runtime state, so its first

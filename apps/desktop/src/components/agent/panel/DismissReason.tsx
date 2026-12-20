@@ -26,6 +26,7 @@ export function DismissReason({
       label={t('Reason (optional)')}
       maxLength={REASON_LIMIT}
       action={t('Dismiss')}
+      showEnterHint
       optional
     />
   )

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { isStepUpRoute } from '@/lib/identity/step-up'
@@ -10,6 +11,8 @@ const SENSITIVE = [
   'POST /teams/:teamId/gcp-projects',
   'POST /teams/:teamId/cloudflare-accounts/start-oauth',
   'PATCH /teams/:teamId/betterstack-integrations/:integrationId',
+  'POST /teams/:teamId/mcp-servers',
+  'PATCH /teams/:teamId/mcp-servers/:id',
   'PUT /teams/:teamId/google-oauth-client',
   'POST /teams/:teamId/connector-oauth/:state/complete',
   'POST /personal-credentials/:provider/start',
@@ -26,6 +29,9 @@ const SENSITIVE = [
 const ORDINARY = [
   'GET /teams/:teamId/aws-accounts',
   'DELETE /teams/:teamId/aws-accounts/:accountId',
+  'GET /teams/:teamId/mcp-servers',
+  'POST /teams/:teamId/mcp-servers/:id/probe',
+  'DELETE /teams/:teamId/mcp-servers/:id',
   'PATCH /teams/:teamId',
   'GET /auth/cli-tokens',
   'DELETE /auth/cli-tokens/:id',

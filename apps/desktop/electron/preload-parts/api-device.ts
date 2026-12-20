@@ -19,6 +19,7 @@ export const deviceApi = {
 
     return () => ipcRenderer.off('app:fullScreenChanged', handler)
   },
+  nativeControl: (action: string) => ipcRenderer.invoke('device:nativeControl', action),
   deviceGetIdentity: () => ipcRenderer.invoke('device:getIdentity'),
   deviceSetLabel: (label: string) => ipcRenderer.invoke('device:setLabel', label),
   stopDockTabWatch: (tabId: string) => ipcRenderer.send('dock:stopWatch', tabId),
@@ -62,6 +63,8 @@ export const deviceApi = {
   localRuntimeRefresh: () => ipcRenderer.invoke('localRuntime:refresh'),
   localRuntimeAdopt: (provider: string) => ipcRenderer.invoke('localRuntime:adopt', provider),
   localRuntimeFindInstalled: () => ipcRenderer.invoke('localRuntime:findInstalled'),
+  localRuntimeLocateAgent: (provider: string) =>
+    ipcRenderer.invoke('localRuntime:locateAgent', provider),
   localRuntimeRefreshModels: (pickerOpened?: boolean) =>
     ipcRenderer.invoke('localRuntime:refreshModels', pickerOpened),
   localRuntimeUpdateAgent: (provider: string) =>

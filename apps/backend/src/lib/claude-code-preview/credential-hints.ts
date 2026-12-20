@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
+import { linearEnabled } from '@/mexerica/linear/availability'
 
 import type { PersonalCredentialProvider } from '@/models/personal-credentials'
 
@@ -59,28 +60,41 @@ export function vended<T>(provider: string, collection: string, labelOf: (item: 
   })
 }
 
-function personalSetupHint(provider: PersonalCredentialProvider): string {
-  if (provider === 'github') return setupHint('github', 'personal')
+function personalSetupHint(
+  provider: PersonalCredentialProvider,
+  options?: { agentRuntime?: string },
+): string {
+  if (provider === 'github') {
+    return 'Use the github skill: raw personal tokens stay server-side; call POST /teams/$TEAM/personal-credentials/github/read (reads) or POST /teams/$TEAM/personal-credentials/github/write (issues/PRs/reviews); see skills/github/SKILL.md.'
+  }
   if (provider === 'linear') {
-    return setupHint('linear', 'personal', { after: 'source ~/.mexerica/skills/linear.env' })
+    if (linearEnabled())
+      return options?.agentRuntime === 'mexerica-engine'
+        ? 'Raw personal tokens stay server-side.'
+        : 'Use the native Linear tools: raw personal tokens stay server-side.'
+
+    return 'Use the linear skill: raw personal tokens stay server-side; call POST /teams/$TEAM/personal-credentials/linear/graphql; see skills/linear/SKILL.md.'
   }
 
   if (isMicrosoftProvider(provider)) {
     return "Use the microsoft-365 skill: there is no token, so run tools with `bash skills/microsoft-365/scripts/composio.sh $TEAM <TOOL> '<arguments JSON>'`; see skills/microsoft-365/SKILL.md."
   }
 
-  return setupHint('google-workspace', provider, { after: `source ~/.google/${provider}.env` })
+  return `Use the google-workspace skill: raw OAuth tokens stay server-side; call POST /teams/$TEAM/personal-credentials/google/read (direct ${provider} reads), POST /teams/$TEAM/personal-credentials/gmail/send (direct Gmail send), or \`bash skills/google-workspace/scripts/composio.sh $TEAM <TOOL> '<arguments JSON>'\` (Mexerica Plugins); see skills/google-workspace/SKILL.md.`
 }
 
 /** How the agent lists and sets up one of the member's own Personal Credentials. */
-export function personalCredentialDetails(c: {
-  id: string
-  provider: PersonalCredentialProvider
-  login: string
-}) {
+export function personalCredentialDetails(
+  c: {
+    id: string
+    provider: PersonalCredentialProvider
+    login: string
+  },
+  options?: { agentRuntime?: string },
+) {
   return {
     label: `${c.login} (your own ${NAMES[c.provider]})`,
     credentialPath: `personal-credentials/${c.provider}/token`,
-    hint: `${personalSetupHint(c.provider)} This account's connectionId is ${c.id}: pass it when several accounts are connected, and ask which one when the request does not say.`,
+    hint: `${personalSetupHint(c.provider, options)} This account's connectionId is ${c.id}: pass it when several accounts are connected, and ask which one when the request does not say.`,
   }
 }

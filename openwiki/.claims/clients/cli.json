@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9a3194d6cd33746a4bb0b811dfeb44d4453df5023991eddf5cd4cb0350bc7023",
+  "pageVersion": "sha256:14037627a618e397c5c6f40817b9e8b3933707cd686e9334ebe51a695e488368",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         },
         {
           "resource": "repo://apps/cli/src/api.rs#L2-L4",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/config.rs",
-          "version": "repo-file-v1:sha256:288c6d47998d3ba9450cdc3f204d83eb97ddeb8236e89ad5a3d1dae5226ea9cb"
+          "version": "repo-file-v1:sha256:35527ff583940ac4ec5ade7e603e292cbaea9dbb731aeb799d64b107f85634d4"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         }
       ]
     },
@@ -82,11 +82,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:46e087829578c3f8d340f7d5c4c3195afd8920164f61b414fe8290f2f92fc5f7"
+          "version": "repo-file-v1:sha256:42a5af57b3ddccc7fb9335938615103c8cb98018154990fd73f38776afcd545e"
         }
       ]
     },
@@ -118,11 +118,11 @@
         },
         {
           "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:0211da35dfe68075a56d5cf5f3b40fd1c06cca8de0dcc193a13545d026461771"
+          "version": "repo-file-v1:sha256:43de023236289a818a9cd4aa4f7c99fead9fe36ca4d53b0272a0585d1fa6eabe"
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:46e087829578c3f8d340f7d5c4c3195afd8920164f61b414fe8290f2f92fc5f7"
+          "version": "repo-file-v1:sha256:42a5af57b3ddccc7fb9335938615103c8cb98018154990fd73f38776afcd545e"
         }
       ]
     },
@@ -132,7 +132,95 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:0211da35dfe68075a56d5cf5f3b40fd1c06cca8de0dcc193a13545d026461771"
+          "version": "repo-file-v1:sha256:43de023236289a818a9cd4aa4f7c99fead9fe36ca4d53b0272a0585d1fa6eabe"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c07e947c920d10fc6aff4d39ad18836",
+      "statement": "The CLI supports optional device proof and distinguishes the session outcome of a Vault removal.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_approval.rs",
+          "version": "repo-file-v1:sha256:2d931f3d8a77335bb4db6ee7712f3ad4c5ef7bf7d187b8fe874cf8ef4b1274bd"
+        }
+      ]
+    },
+    {
+      "id": "claim_5797aa533a624bc2b06643fb8b7407b2",
+      "statement": "Vault restart defaults to password verification and also supports browser sign-in. The new Vault is empty.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_restart.rs",
+          "version": "repo-file-v1:sha256:05b620915a72515bec2c64dfd370776d07fb266be93d28e3ea5d942997b5c05d"
+        },
+        {
+          "resource": "repo://apps/cli/src/main.rs#L288-L299",
+          "version": "repo-lines-v1:sha256:3710b93540c1190f5508d9f821976afbb50db8c42528a1a829bb8abe6e1264a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0ZWE3MTEzYmUzYWFkNTNlODM2ZTBhNThlZTFkMTA3YzNiNzQ4YWRiZjA4ZDNiNDFmZDM0NTIxZGNmNmUxNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyN2QwYjIyNTIyZmM2MWMwNWZkY2UxZTIyZWRmNDgxOTljNzM0ZTMyZWU4YmQ5NzUzYWQ1N2EyYmVmZDU5ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNGU4MTAyYzNkOWMwZjczMDIyMWQ0Mzg2M2YzMmI0MTIwZmY4ZWZkZGE5OTVhMzI5ZTBjYjIyNWY0YzY3ZmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6e29e77c72b0eec3121febc4a879b4bb",
+      "statement": "The CLI talks to the same API as the desktop and iOS apps, POST /agent/chat and its event stream, keeping responses as untyped JSON.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md",
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+        },
+        {
+          "resource": "repo://apps/cli/src/api.rs#L2-L4",
+          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_09ef10525380bd40c9da55dac9449995",
+      "statement": "The user-local build also supports the old command name; automatic updates are off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md",
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+        }
+      ]
+    },
+    {
+      "id": "claim_f7ee894c22efe6b0d94cf2cbfa2419fa",
+      "statement": "Every TUI action is also a scriptable command with --json; exec exits 0, 1 on error, or 2 when an approval was denied, and in Auto Mode commands needing approval are denied unless --approve is given.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md",
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+        }
+      ]
+    },
+    {
+      "id": "claim_210c76a51e9b3aa9cdd5b78b61761737",
+      "statement": "Running a local agent requires staging its runtime and providing Node.js.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md",
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+        }
+      ]
+    },
+    {
+      "id": "claim_4eeb33f03d8ec48047f2d6d688af75f4",
+      "statement": "A server joins with a one-time token and keeps its own device credential; revoking it disconnects the machine and mexerica agent exits with status 78.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md",
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+        }
+      ]
+    },
+    {
+      "id": "claim_c70f2ccc2c686b764696bcc0075e5135",
+      "statement": "The CLI installs mexerica-agent on Linux and computer.mexerica.agent on macOS.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md",
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         }
       ]
     }

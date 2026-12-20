@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
+import type { VaultRemoval } from '../../src/mexerica/vault-trust-contract'
 import type { VaultDevice, VaultItemSummary, VaultStatus } from '../../src/types/vault'
 
 export const vaultApi = {
@@ -9,7 +11,7 @@ export const vaultApi = {
     ipcRenderer.invoke('vault:approve', deviceId, fingerprint),
   vaultAddComputer: (deviceId: string, teamId: string): Promise<VaultDevice> =>
     ipcRenderer.invoke('vault:addComputer', deviceId, teamId),
-  vaultRemoveDevice: (deviceId: string): Promise<void> =>
+  vaultRemoveDevice: (deviceId: string): Promise<VaultRemoval> =>
     ipcRenderer.invoke('vault:removeDevice', deviceId),
   vaultItems: (): Promise<VaultItemSummary[]> => ipcRenderer.invoke('vault:items'),
   vaultGet: (name: string): Promise<string> => ipcRenderer.invoke('vault:get', name),

@@ -81,6 +81,9 @@ export type WindowMonitoringApi = {
   readImageAttachment(
     path: string,
   ): Promise<{ mediaType: string; url: string; fileName: string } | null>
+  readOriginalImageAttachment(
+    path: string,
+  ): Promise<{ bytes: Uint8Array; mimeType: string; fileName: string } | null>
   attachmentDirectoryPaths(paths: string[]): Promise<string[]>
   fileTransferDownloadOne(args: {
     teamId: string

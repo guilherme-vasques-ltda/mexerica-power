@@ -4,7 +4,8 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
-import { engineActive } from '../mexerica/engine/activation.ts'
+import { engineActive, engineCardsOff, modelListEnabled } from '../mexerica/engine/activation.ts'
+import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
@@ -36,6 +37,7 @@ import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
 import { engineManaged } from '../mexerica/engine/managed.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
+import { loadLocatedClis, locateCliByHand } from './agent-cli-located.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
 import { prepareAgentHome } from './agent-home.ts'
 import { localFileConnectors } from './attachment-stream.ts'
@@ -53,14 +55,18 @@ import { startDiskMaintenance } from './disk-usage.ts'
 import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
 import { stopAllComputerAccess } from './computer-access.ts'
+import { resetNativeControl, watchChromeBridge } from '../mexerica/chrome-agent/controller.ts'
+import { skybergaConnectionChanged, skybergaTransport } from '../mexerica/skyberga/entry.ts'
 import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
+import { collectRunningRuntimes } from './memory-protection-host.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import type { AccountContext } from '../../auth-session.ts'
+import type { LocalAgentProvider } from './agent-cli.ts'
 import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
 import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
@@ -68,7 +74,7 @@ import type { ImageConnections } from '../mexerica/image-connections.ts'
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
-function bundleRoot(): string {
+export function bundleRoot(): string {
   if (process.env.NUPHOS_LOCAL_RUNTIME_DIR)
     return runtimeOverridePath(process.env.NUPHOS_LOCAL_RUNTIME_DIR)
   if (app.isPackaged) return path.join(process.resourcesPath, 'local-runtime')
@@ -95,6 +101,12 @@ const providerKeys: KeyStore = secureStorageEnabled()
       },
       delete: (account) => Promise.resolve(devKeys.delete(account)),
     }
+
+// Credentials shared with Decisions stay in main and use the same per-agent items.
+export const localProviderCredentials = {
+  get: providerKeys.get,
+  has: (account: string) => Promise.resolve(devKeys.has(account)),
+}
 const providers = localProviders(dataDir, providerKeys, () => controller)
 
 export const vision = createVisionService({
@@ -123,6 +135,7 @@ export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
   return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}) }
 }
 function broadcastState(): void {
+  skybergaConnectionChanged()
   vision.refresh()
   const state = getLocalRuntimeState()
 
@@ -131,6 +144,7 @@ function broadcastState(): void {
 // On a Mac, its owner can watch the Mac's own screen (mac-screen.ts).
 const macScreen = macScreenApp(dataDir(), bundleRoot, () => tunnel?.sendStatus())
 const memoryGuard = hostMemoryProtection(dataDir, () => tunnel?.sendStatus(), { log: logLocalTool })
+const memoryLimit = hostMemoryLimit(dataDir, () => tunnel?.sendStatus())
 let tunnel: RuntimeTunnelClient | undefined
 
 const controller: LocalRuntimeController = new LocalRuntimeController({
@@ -168,21 +182,32 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
-    const [guardedStatus, guardedInstances] = memoryGuard.wrap(
-      runtime,
-      runtimeStatus,
-      appTunnel.status,
-      appTunnel.instances,
+    const [guardedStatus, guardedInstances] = memoryLimit.wrap(
+      ...memoryGuard.wrap(runtime, runtimeStatus, appTunnel.status, appTunnel.instances),
     )
     const { status, instances, ...access } = macScreen.accessDeps(
-      { status: guardedStatus, instances: guardedInstances },
+      skybergaTransport(guardedStatus, guardedInstances),
       () => tunnel?.sendStatus(),
     )
 
+    const announcedStatus = () => {
+      const state = status()
+
+      return engineActive(authSession.context().signal)
+        ? engineAnnouncement(state, engineCatalog)
+        : state
+    }
+
     tunnel = new RuntimeTunnelClient({
-      onRevoked: () => stopAllComputerAccess(dataDir()),
+      onRevoked: () => {
+        resetNativeControl()
+        stopAllComputerAccess(dataDir())
+      },
       instances,
-      sampleMetrics: readDeviceMetrics,
+      sampleMetrics: memoryLimit.sample(readDeviceMetrics, () =>
+        collectRunningRuntimes(runtimeStatus(), runtime),
+      ),
+      refuseData: memoryLimit.refuse,
       activity: sleep.taskActivity,
       projectMemory: { userId: () => controller.state().userId, read: projectPromptMemory },
       connectBackend: (reclaim) => {
@@ -221,12 +246,9 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           'acp.v1',
         ])
       },
-      status: () =>
-        engineActive(authSession.context().signal)
-          ? engineAnnouncement(status(), engineCatalog)
-          : status(),
+      status: announcedStatus,
       onChange,
-      ...macScreen.deps(status, () => controller.state().userId, instances),
+      ...macScreen.deps(announcedStatus, () => controller.state().userId, instances),
     })
 
     return tunnel
@@ -248,8 +270,16 @@ function engineIdentity() {
 }
 const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
+const modelList = () => modelListEnabled(authSession.context().signal)
 
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
+const legacyCards =
+  engineFile && !engineIssue
+    ? engineCards(dataDir(), providerKeys, (owner) =>
+        authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
+      )
+    : undefined
+
 export const embeddedEngine =
   !engineFile || engineIssue
     ? undefined
@@ -257,11 +287,10 @@ export const embeddedEngine =
         root: dataDir(),
         file: engineFile,
         keys: engineKeys,
-        cards: engineCards(dataDir(), providerKeys, (owner) =>
-          authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
-        ),
+        cards: legacyCards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
+        modelList,
       })
 export const engineCatalog =
   app.isPackaged && secureStorageEnabled() && embeddedEngine && engineFile
@@ -272,6 +301,9 @@ export const engineCatalog =
         root: dataDir(),
         keys: engineKeys,
         identity: engineIdentity,
+        legacy: legacyCards,
+        modelList,
+        cardOff: (card) => engineCardsOff(authSession.context().signal).has(card),
         notify: () => tunnel?.sendStatus(),
       })
     : undefined
@@ -322,8 +354,14 @@ export const startLocalCodexLogin = () => logins.start('codex')
 export const cancelLocalClaudeLogin = () => logins.cancel('claude-code')
 export const cancelLocalCodexLogin = () => logins.cancel('codex')
 
+/** Keeps a CLI the person picked by hand as `provider`'s, when it runs. */
+export const locateAgent = (provider: LocalAgentProvider, file: string) =>
+  locateCliByHand(dataDir(), provider, file)
+
 /** The runtime follows the signed-in account: any change of session stops it first. */
 export function initLocalRuntime(): void {
+  loadLocatedClis(dataDir())
+  watchChromeBridge(() => tunnel?.sendStatus())
   sleep.initSleepPrevention(broadcastState)
   startEngineUpdates(userEnv)
   // One pass on its own, well after launch: the size of the workspace is worth
@@ -345,6 +383,7 @@ export function initLocalRuntime(): void {
   // A new backend always comes with a new session, so this one subscription
   // also follows the endpoint.
   const follow = (account: AccountContext) => {
+    resetNativeControl()
     const userId = account.token && deviceRegistrationAllowed(isDev) ? account.userId : null
 
     if (userId !== controller.state().userId) {
@@ -381,6 +420,7 @@ export function initLocalRuntime(): void {
 }
 
 export function stopLocalRuntime(): Promise<void> {
+  resetNativeControl()
   closeEngine()
   mexericaAi.close()
   vision.close()

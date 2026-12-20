@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { toAbsoluteAtlasUrl } from '../../../lib/webBaseUrl'
+import { VoiceMarkChip } from '../../../mexerica/voice/VoiceMarkChip'
 import { Avatar } from '../../Avatar'
 import { ChatIcon } from '../../channels/channelParts'
 import { openChannelAtPost } from '../../channels/postJump'
@@ -85,6 +86,7 @@ export function AgentEventMessage({
               <Avatar
                 src={post.sender.avatarURL}
                 name={post.sender.displayName}
+                removed={post.sender.removed}
                 size={16}
                 className="shrink-0 rounded-full"
               />
@@ -219,6 +221,7 @@ export function AgentEventMessage({
               {autopilotBadge}
             </span>
           )}
+          <VoiceMarkChip metadata={metadata} />
           <button
             type="button"
             aria-expanded={open}

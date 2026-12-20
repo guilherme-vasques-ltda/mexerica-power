@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
@@ -8,13 +8,13 @@ import {
   targetText,
   editableSteps,
   eligibleDestinations,
-  providerNames,
   safePluginLink,
   validSteps,
   statusText,
 } from './model'
 import { PlanApproval, PlanHeader } from './PlanApproval'
 import { ReadOverviewNotice } from './ReadOverviewNotice'
+import { StepOwner } from './StepOwner'
 import './plugins.css'
 
 import type { Destination, Plan, PluginOp, StepInput } from './contract'
@@ -24,12 +24,15 @@ export function PluginPlanCard({
   destinations,
   busy,
   stale = false,
+  inRow = false,
   onOperation,
 }: {
   plan: Plan
   destinations: Destination[]
   busy: boolean
   stale?: boolean
+  /** Opened from its line in the chat, which already names it. */
+  inRow?: boolean
   onOperation: (op: PluginOp) => Promise<unknown>
 }) {
   const [steps, setSteps] = useState(() => editableSteps(plan))
@@ -43,13 +46,21 @@ export function PluginPlanCard({
   const valid = validSteps(steps, destinations, plan)
   const change = (index: number, patch: Partial<StepInput>) =>
     setSteps((current) => current.map((step, i) => (i === index ? { ...step, ...patch } : step)))
+  // A second click or Enter before the answer would send it again.
+  const sending = useRef(false)
   const run = (op: PluginOp) => {
-    void onOperation(op).catch(() => {})
+    if (sending.current) return
+    sending.current = true
+    void onOperation(op)
+      .catch(() => {})
+      .finally(() => {
+        sending.current = false
+      })
   }
 
   return (
     <article className="plugin-plan" aria-label={t('Development plan')} data-plugin-plan={plan.id}>
-      <PlanHeader plan={plan} busy={busy} run={run} />
+      <PlanHeader plan={plan} busy={busy} run={run} titled={!inRow} />
       {draft && plan.readOverview && <ReadOverviewNotice steps={steps} />}
       <ol className="space-y-4">
         {steps.map((step, index) => {
@@ -63,30 +74,31 @@ export function PluginPlanCard({
             plan.action !== 'stop' &&
             saved?.status !== 'unknown'
           const permanent = destination?.target.provider === 'devin'
+          const missing =
+            draft &&
+            !plan.action &&
+            step.destination !== 'local' &&
+            !eligible.some((item) => item.id === step.destination)
 
           return (
             <li key={index} className="plugin-step">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor={`${plan.id}-${index}-owner`} className="font-medium">
+                <label
+                  id={`${plan.id}-${index}-step`}
+                  htmlFor={`${plan.id}-${index}-owner`}
+                  className="font-medium"
+                >
                   {t('Step {number}', { number: index + 1 })}
                 </label>
                 {draft && !plan.action ? (
-                  <AppSelect
-                    id={`${plan.id}-${index}-owner`}
-                    ariaLabel={t('Responsible for step {number}', { number: index + 1 })}
+                  <StepOwner
+                    id={`${plan.id}-${index}`}
+                    index={index}
                     value={step.destination}
-                    disabled={busy}
-                    placeholder={t('Choose a responsible service')}
-                    className="min-w-0 max-w-full"
-                    size="sm"
-                    onValueChange={(value) => change(index, { destination: value, result: false })}
-                    options={[
-                      { value: 'local', label: `Mexerica · ${t('Local')}` },
-                      ...eligible.map((item) => ({
-                        value: item.id,
-                        label: `${providerNames[item.target.provider]} · ${item.name}`,
-                      })),
-                    ]}
+                    eligible={eligible}
+                    missing={missing}
+                    busy={busy}
+                    onChange={(value) => change(index, { destination: value, result: false })}
                   />
                 ) : (
                   <span className="text-sm text-secondary">{saved?.label ?? 'Mexerica'}</span>
@@ -149,11 +161,16 @@ export function PluginPlanCard({
                 <>
                   <p className="text-sm text-secondary" role="status">
                     {statusText[saved.status]}
-                    {!link && saved.remote?.id ? ' · ' + saved.remote.id : ''}
                     {saved.after !== undefined
                       ? ` · ${t('After step {number}', { number: saved.after + 1 })}`
                       : ''}
                   </p>
+                  {!link && saved.remote?.id && (
+                    <details className="text-sm text-tertiary">
+                      <summary>{t('Details')}</summary>
+                      {saved.remote.id}
+                    </details>
+                  )}
                   {saved.error && (
                     <p role="alert" className="text-sm text-error">
                       {saved.error}

@@ -7,6 +7,7 @@ import { Hono } from 'hono'
 import { config } from '@/config'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError, errorHandler } from '@/lib/errors'
+import { useDb } from '@/lib/test/doubles/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
@@ -37,6 +38,7 @@ const state = {
   released: 0,
 }
 
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useAuthMiddleware({
   requireAuth: async (
     c: { set: (k: string, v: unknown) => void; req: { header: (k: string) => string | undefined } },
@@ -379,7 +381,7 @@ test('an approval a task sends through the chat route is marked as not its perso
     ['approve-run', { 'x-test-run': '1' }],
     ['approve-person', {}],
   ] as const) {
-    await app.request('/agent/chat', {
+    const response = await app.request('/agent/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({
@@ -391,6 +393,11 @@ test('an approval a task sends through the chat route is marked as not its perso
         messages: [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: 'ok' }] }],
       }),
     })
+
+    // Let this turn reach its mock before the next suite replaces the preview doubles.
+    void response.body?.cancel().catch(() => {})
+    await settled(() => order.includes('prompt'))
+    order.length = 0
   }
   expect(seen).toEqual([
     ['approve-run', true],

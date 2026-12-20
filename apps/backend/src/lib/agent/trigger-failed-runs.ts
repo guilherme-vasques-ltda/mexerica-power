@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
@@ -6,14 +7,17 @@ import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
 import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
+import { recordTriggerFailures } from '@/mexerica/trigger-auto-pause'
+import { AUTO_PAUSE_AFTER_FAILURES } from '@/mexerica/trigger-guard'
 
 import { pauseTrigger } from './trigger-executor-authorization'
 import { recordDroppedFire, runDeps, triggerIdOf } from './trigger-missed-runs'
+import { droppedFireOf } from './trigger-run-anomalies'
 
 import type { Delivered, TriggerRunDeps } from './trigger-missed-runs'
 
-/** Fires in a row that fail for a lasting reason before their Trigger pauses. */
-export const PAUSE_AFTER_FAILED_RUNS = 3
+/** Fires in a row that fail for a lasting reason before their Trigger pauses (Mexerica: five, MEP-713). */
+export const PAUSE_AFTER_FAILED_RUNS = AUTO_PAUSE_AFTER_FAILURES
 
 /**
  * Why a turn failed, in plain words, when the cause cannot pass with time: a
@@ -97,6 +101,9 @@ export async function recordFailedFires(
   const offline = error instanceof AppError && error.code === 'runtime_offline'
   const reason = offline ? undefined : lastingFailure(error)
 
+  // A computer that stayed offline is a missed run, not a failure of the Trigger.
+  await recordTriggerFailures(offline ? [] : messages.map(triggerIdOf), reason, undefined, error)
+
   if (!offline && !reason) return
   for (const message of messages) {
     const triggerId = triggerIdOf(message)
@@ -104,7 +111,7 @@ export async function recordFailedFires(
     if (!triggerId) continue
     try {
       if (reason) await recordFailedFire(triggerId, reason, deps)
-      else await recordDroppedFire(triggerId, new Date(message.receivedAt), deps)
+      else await recordDroppedFire(triggerId, droppedFireOf(triggerId, message), deps)
     } catch (err) {
       logError('agent.trigger.dropped_fire_record_failed', err, { trigger_id: triggerId })
     }

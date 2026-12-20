@@ -1,10 +1,11 @@
 // The native tool server and the scheduler also serve non-BERGA sessions.
 // Bind their callbacks when the team routes are mounted, outside the agent module graph.
+import type { delegationGuideForBerga } from '../delegation-guide/routes'
 import type { bergaBrief } from './brief'
 import type {
   dispatchBerga,
   stopBerga,
-  listBergaRequests,
+  listBergaOverviewRequests,
   deliverBergaReport,
   recoverBergaDispatch,
 } from './dispatch'
@@ -14,7 +15,7 @@ import type { towerPage } from './tower'
 
 type Integration = {
   dispatchBerga: typeof dispatchBerga
-  listBergaRequests: typeof listBergaRequests
+  listBergaOverviewRequests: typeof listBergaOverviewRequests
   deliverBergaReport: typeof deliverBergaReport
   recoverBergaDispatch: typeof recoverBergaDispatch
   stopBerga: typeof stopBerga
@@ -22,6 +23,8 @@ type Integration = {
   catalogBerga: typeof catalogBerga
   towerPage: typeof towerPage
   bergaBrief: typeof bergaBrief
+  /** The delegation guide Berga reads before choosing a Bot (MEP-1304); absent in older wiring. */
+  delegationGuide?: typeof delegationGuideForBerga
 }
 let services: Integration | undefined
 

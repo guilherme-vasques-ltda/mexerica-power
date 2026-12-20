@@ -1,11 +1,12 @@
 import '@/routes/agent'
 
-import { beforeEach, expect, test } from 'bun:test'
+import { beforeEach, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import * as suspension from '@/mexerica/voice/relay/suspension'
 
 import { agent } from './router'
 
@@ -89,4 +90,38 @@ test('the owner reads their own mode', async () => {
   caller = owner
   inTeam = false
   expect(await (await read()).json()).toEqual({ enabled: true, bypass: true })
+})
+
+test('a switch that is not in effect carries the reason the server gives for it, for whoever reads it; one in effect carries none', async () => {
+  const reason = spyOn(suspension, 'voiceSuspension').mockResolvedValue(undefined)
+
+  try {
+    caller = owner
+    // In effect: the answer is as it always was, and no reason is looked for.
+    expect(await (await read()).json()).toEqual({ enabled: true, bypass: true })
+    expect(reason).not.toHaveBeenCalled()
+    // Not in effect, and nothing suspends it (off, or held by nothing): as it always was too.
+    bypassBy.set(owner, false)
+    expect(await (await read()).json()).toEqual({ enabled: true, bypass: false })
+    expect(reason).toHaveBeenLastCalledWith('bot', owner, owner)
+    // Suspended: the reason goes out as the server made it.
+    reason.mockResolvedValue({ by: 'voice', waiting: true, resume: 'type' })
+    expect(await (await read()).json()).toEqual({
+      enabled: true,
+      bypass: false,
+      suspended: { by: 'voice', waiting: true, resume: 'type' },
+    })
+    // A teammate reading the owner's conversation is asked for as themselves.
+    caller = member
+    reason.mockResolvedValue({ by: 'voice', waiting: false })
+    expect(await (await read()).json()).toEqual({
+      enabled: true,
+      bypass: false,
+      suspended: { by: 'voice', waiting: false },
+    })
+    expect(reason).toHaveBeenLastCalledWith('bot', owner, member)
+  } finally {
+    bypassBy.set(owner, true)
+    reason.mockRestore()
+  }
 })

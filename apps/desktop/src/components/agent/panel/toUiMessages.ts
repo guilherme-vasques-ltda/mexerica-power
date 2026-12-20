@@ -104,6 +104,9 @@ export function toUiMessages(messages: Message[]): unknown[] {
 
 export function toPersistedMessages(messages: Message[]): AgentPersistedMessage[] {
   return messages
+    .filter(
+      (message) => !message.parts.some((part) => part.type === 'transfer-upload' && part.draftId),
+    )
     .map((message) => ({
       id: message.id,
       ...(message.metadata ? { metadata: message.metadata } : {}),

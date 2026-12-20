@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.ui.components.Visualize
@@ -45,6 +46,27 @@ class ArtifactDocumentTest {
     @Test fun aViewportOnlyWhenThePageBroughtNone() {
         assertTrue(ArtifactDocument.page("<p>x</p>").contains("width=device-width,initial-scale=1"))
         assertFalse(ArtifactDocument.page("<meta name=\"viewport\" content=\"width=600\">").contains("initial-scale=1"))
+    }
+
+    @Test fun bothPreviewsInstallTheFrameGuardBeforeInertTemplateContent() {
+        val html = """<template SHADOWROOTMODE="open"><p>Template sample</p></template>"""
+        for (doc in listOf(ArtifactDocument.page(html), Visualize.document(html, false, emptyMap()))) {
+            val content = doc.indexOf("<template")
+            assertTrue(doc.indexOf("MutationObserver") in 0 until content)
+            assertTrue(doc.substring(content).startsWith("""<template data-removed-shadowrootmode="open">"""))
+        }
+    }
+
+    @Test fun bothPreviewsRemoveStaticResourceHintsButKeepStylesheets() {
+        val stylesheet = """<link title=" rel=preload" data-rel=preload rel=stylesheet href="/preload.css">"""
+        val html = """<LINK rel='DNS-PREFETCH' href='//example.test'>${stylesheet}<link rel="stylesheet modulepreload" href="/script.js"><p>Visible</p>"""
+        for (doc in listOf(ArtifactDocument.page(html), Visualize.document(html, false, emptyMap()))) {
+            assertTrue(doc.contains(stylesheet))
+            assertTrue(doc.indexOf("Content-Security-Policy") in 0 until doc.indexOf(stylesheet))
+            assertFalse(doc.contains("example.test"))
+            assertFalse(doc.contains("modulepreload"))
+            assertTrue(doc.endsWith("<p>Visible</p>"))
+        }
     }
 
     @Test fun theWebViewLoadsAShellWithThePageInASandboxedFrame() {

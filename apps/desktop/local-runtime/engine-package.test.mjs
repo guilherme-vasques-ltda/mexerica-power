@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import {
   chmodSync,
   linkSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -41,6 +42,7 @@ mock.module('../electron/main/mexerica/engine/inventory.ts', {
   },
 })
 const { verifiedProgram } = await import('../electron/main/mexerica/engine/profile.ts')
+const { checkDesktopEngine } = await import('./mexerica/engine/mac.mjs')
 
 function scratch(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'área do motor - '))
@@ -126,6 +128,41 @@ test('a changed archive or unapproved source cannot enter the build', () => {
   assert.equal(stringifyQuery({ beta: 'true' }), 'beta=true')
   assert.throws(() => stringifyQuery({ unrelated: 'true' }))
 })
+
+test(
+  'ShipIt can update both verified Mac resources without changing the cache',
+  {
+    skip: process.platform === 'win32',
+  },
+  async (t) => {
+    const resources = scratch(t)
+    const dir = path.join(resources, engineProvider)
+    const file = path.join(dir, enginePackage.file)
+    const notice = path.join(dir, enginePackage.notices)
+    const pack = () =>
+      builder.afterPack({
+        electronPlatformName: 'darwin',
+        packager: { getResourcesDir: () => resources },
+      })
+
+    mkdirSync(dir)
+    writeFileSync(file, core, { mode: 0o444 })
+    writeFileSync(notice, 'changed', { mode: 0o444 })
+    await assert.rejects(pack(), /SHA-256/)
+    assert.equal(lstatSync(file).mode & 0o777, 0o444)
+    rmSync(notice)
+    writeFileSync(notice, notices, { mode: 0o444 })
+    await pack()
+    for (const target of [file, notice]) assert.equal(lstatSync(target).mode & 0o777, 0o644)
+    checkDesktopEngine(resources, 'darwin')
+    for (const platform of [undefined, 'linux', 'win32'])
+      assert.throws(() => checkDesktopEngine(resources, platform), /read-only/)
+    for (const mode of [0o666, 0o755]) {
+      chmodSync(file, mode)
+      assert.throws(() => checkDesktopEngine(resources, 'darwin'))
+    }
+  },
+)
 
 for (const [platform, config] of [
   ['darwin', builder.mac],

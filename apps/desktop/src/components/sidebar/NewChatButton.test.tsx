@@ -182,6 +182,8 @@ test('connect before creating, preserving the name and avatar when returning to 
   try {
     await render()
     await pick('New Bot')
+    assert.match(container.textContent ?? '', /Choose your mascot/)
+    assert.match(container.textContent ?? '', /ready-made role and instructions/)
     // A new Bot starts on a Mexeriquinha the server could have derived, never a legacy face.
     assert.ok(MEXERIQUINHA_DEFAULTS.includes(offered[0] ?? ''), `offered ${String(offered[0])}`)
     const input = container.querySelector('input')!
@@ -255,10 +257,16 @@ test('an AI connected from the form goes on to make the Bot, without pressing Cr
 test('without Engine support a new Bot keeps the selected OpenCode card', () =>
   createConnectedBot(false))
 
-async function createConnectedBot(enabled: boolean) {
+test('a linked Engine stops creation rather than silently dropping coordination', () =>
+  createConnectedBot(true, true))
+test('a regular runtime keeps the coordination starter independently of the mascot', () =>
+  createConnectedBot(false, true))
+
+async function createConnectedBot(enabled: boolean, coordinate = false) {
   engineEnabled = enabled
   const dom = new Window()
   const values = {
+    MutationObserver: dom.MutationObserver,
     window: dom,
     document: dom.document,
     HTMLElement: dom.HTMLElement,
@@ -298,6 +306,16 @@ async function createConnectedBot(enabled: boolean) {
     await act(() => item.click())
     const input = container.querySelector('input')!
 
+    if (coordinate) {
+      const checkbox = container.querySelector('input[type="checkbox"]')
+
+      assert.ok(checkbox)
+      await act(() => checkbox.click())
+      assert.equal(
+        container.querySelector('[role="checkbox"]')?.getAttribute('aria-checked'),
+        'true',
+      )
+    }
     await act(() => {
       Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
         input,
@@ -322,10 +340,16 @@ async function createConnectedBot(enabled: boolean) {
     }
 
     runtime = {
-      id: 'local_owner_computer_opencode_card',
-      provider: 'opencode',
-      label: 'Card',
-      local: { ...local, instanceId: 'card', engine: { origin: 'external', version: '2' } },
+      id: enabled
+        ? 'local_owner_computer_mexerica-engine_profile'
+        : 'local_owner_computer_opencode_card',
+      provider: enabled ? 'mexerica-engine' : 'opencode',
+      label: enabled ? 'Studio' : 'OpenCode',
+      local: {
+        ...local,
+        instanceId: enabled ? 'profile' : 'card',
+        engine: { origin: enabled ? 'embedded' : 'external', version: '1' },
+      },
       kind: 'local',
       status: 'active',
       createdAt: '',
@@ -337,16 +361,7 @@ async function createConnectedBot(enabled: boolean) {
         engineDefault: async (...args: unknown[]) => {
           calls.push(args)
 
-          return {
-            ...runtime,
-            id: 'local_owner_computer_mexerica-engine_profile',
-            label: 'Studio',
-            provider: 'mexerica-engine',
-            local: {
-              ...local,
-              engine: { origin: 'embedded', version: '1', sourceInstanceId: 'card' },
-            },
-          }
+          return runtime
         },
       },
     })
@@ -354,12 +369,27 @@ async function createConnectedBot(enabled: boolean) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
-    assert.equal(created.length, 1, 'the Bot is made without pressing Create again')
-    assert.deepEqual(calls, enabled ? [['team', runtime.id, 'nuphos-custom/chosen']] : [])
-    assert.equal(
-      (created[0] as { runtimeId: string }).runtimeId,
-      enabled ? 'local_owner_computer_mexerica-engine_profile' : runtime.id,
+    assert.deepEqual(
+      calls,
+      enabled && !coordinate ? [['team', runtime.id, 'nuphos-custom/chosen']] : [],
     )
+    if (coordinate && enabled) {
+      assert.equal(created.length, 0)
+      assert.match(container.textContent ?? '', /Coordination doesn't work with this AI yet/)
+      assert.equal(
+        container.querySelector('[role="checkbox"]')?.getAttribute('aria-checked'),
+        'false',
+      )
+      assert.equal(input.value, 'Helper')
+
+      return
+    }
+    assert.equal(created.length, 1, 'the Bot is made without pressing Create again')
+    assert.equal(
+      (created[0] as { starter?: string }).starter,
+      coordinate ? 'coordinate' : undefined,
+    )
+    assert.equal((created[0] as { runtimeId: string }).runtimeId, runtime.id)
     assert.deepEqual(created[0] && (created[0] as { title: string }).title, 'Helper')
     assert.deepEqual(opened, ['made-chat'])
   } finally {
@@ -514,6 +544,11 @@ test('a VPS must be picked for this Bot and a changed model cannot silently repl
 
       assert.ok(choice)
       await act(() => choice.click())
+      assert.match(container.textContent ?? '', /Coordination doesn't work with this AI yet/)
+      assert.equal(
+        container.querySelector('[role="checkbox"]')?.getAttribute('aria-disabled'),
+        'true',
+      )
     }
 
     await selectServer()
@@ -528,6 +563,83 @@ test('a VPS must be picked for this Bot and a changed model cannot silently repl
     assert.equal((created[0] as { runtimeId: string }).runtimeId, servers[0]!.id)
   } finally {
     servers = []
+    await act(() => root.unmount())
+    await dom.happyDOM.close()
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+    mock.restore()
+  }
+})
+
+test('Back from Connect your AI with no AI left says why and waits, instead of reopening the step', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+    cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const originals = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const buttons = (label: string) =>
+    [...container.querySelectorAll('button')].filter((one) => one.textContent === label)
+  const submit = () =>
+    act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }))
+    })
+
+  runtime = null
+  created.length = 0
+  try {
+    await act(() =>
+      root.render(createElement(NewChatButton, { teamId: 'team', onCreated: () => {} })),
+    )
+    const item = [...container.querySelectorAll('[role="menuitem"]')].find((one) =>
+      one.textContent?.includes('New Bot'),
+    ) as unknown as HTMLElement
+
+    await act(() => item.click())
+    const input = container.querySelector('input')!
+
+    await act(() => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        'Helper',
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    await submit()
+    assert.ok(container.querySelector('[data-modal="Connect your AI"]'), 'the first try opens it')
+    await act(() => buttons('Back')[0]!.click())
+    assert.equal(container.querySelector('[data-modal="Connect your AI"]'), null)
+    await submit()
+    assert.equal(
+      container.querySelector('[data-modal="Connect your AI"]'),
+      null,
+      'a second Create does not reopen the same step on its own',
+    )
+    assert.ok(container.querySelector('[role="alert"]')?.textContent?.includes('needs an AI'))
+    await act(() => buttons('Connect your AI')[0]!.click())
+    assert.ok(container.querySelector('[data-modal="Connect your AI"]'), 'the person can reopen it')
+    assert.deepEqual(created, [])
+  } finally {
     await act(() => root.unmount())
     await dom.happyDOM.close()
     for (const [key, descriptor] of originals) {

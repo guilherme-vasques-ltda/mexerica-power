@@ -188,19 +188,38 @@ export function writeCliAutoInstall(home: string, value: unknown): AutoInstallPr
  * What the CLI host adds for it: the task activity its tunnel reports to, and the status and
  * requests the computer's card reads and changes the switch through. Checks start at once.
  */
-export function cliAutoUpdate(apiUrl: () => string, changed: () => void, env = process.env) {
+export function cliAutoUpdate(
+  apiUrl: () => string,
+  changed: () => void,
+  env = process.env,
+  deps = { latest: () => latestCliRelease(apiUrl()), schedule: startCliAutoUpdate },
+) {
   const home = env.NUPHOS_AGENT_HOME
   const version = env.NUPHOS_CLI_VERSION
   // Set only when the host runs as the service, whose restart brings the update up (agent.rs).
   const exe = env.NUPHOS_CLI_EXE
   const activity = new RuntimeTaskActivity()
+  let available: string | undefined
 
   if (home && version && exe)
-    startCliAutoUpdate(
+    deps.schedule(
       {
         version,
         home,
-        latest: () => latestCliRelease(apiUrl()),
+        latest: async () => {
+          const latest = await deps.latest().catch(() => null)
+          const next =
+            latest && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/u.test(latest) && newerRelease(latest, version)
+              ? latest
+              : undefined
+
+          if (next !== available) {
+            available = next
+            changed()
+          }
+
+          return latest
+        },
         busy: () => activity.refresh(),
         update: () => runCliUpdate(exe),
       },
@@ -213,10 +232,17 @@ export function cliAutoUpdate(apiUrl: () => string, changed: () => void, env = p
     wrap: <S extends object>(
       status: () => S,
       instances?: (request: unknown) => Promise<unknown>,
-    ): [() => S & { autoInstall?: boolean }, typeof instances] =>
+    ): [
+      () => S & { autoInstall?: boolean; cliUpdate?: { mode: 'manual'; version: string } },
+      typeof instances,
+    ] =>
       home && version && exe
         ? [
-            () => ({ ...status(), autoInstall: readCliAutoInstall(home).enabled }),
+            () => ({
+              ...status(),
+              autoInstall: readCliAutoInstall(home).enabled,
+              ...(available ? { cliUpdate: { mode: 'manual', version: available } } : {}),
+            }),
             withAutoInstallRequest(instances, (value) => writeCliAutoInstall(home, value), changed),
           ]
         : [status, instances],

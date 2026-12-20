@@ -33,6 +33,8 @@ const ctx: PreviewToolContext = {
   sessionId: 'bot',
   turnKey: 'turn',
   turnOrigin: 'user',
+  // Mexerica (MEP-716): a direct owner turn is stamped as the person's own.
+  turnHuman: true,
   locale: 'en',
 }
 let conversation: AgentConversation
@@ -62,7 +64,11 @@ beforeEach(() => {
     avatar: 'bot',
     generalAccess: 'none',
     participantIds: [],
-    claudeCodePreviewContext: { activeTurnKey: 'turn', activeTurnOrigin: 'user' },
+    claudeCodePreviewContext: {
+      activeTurnKey: 'turn',
+      activeTurnOrigin: 'user',
+      activeTurnHuman: true,
+    },
   } as unknown as AgentConversation
   channels = []
   providerId = 'native'

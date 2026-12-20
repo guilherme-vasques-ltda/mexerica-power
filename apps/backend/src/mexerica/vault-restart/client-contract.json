@@ -1,0 +1,80 @@
+{
+  "about": "Vault restart (MEP-539): the shapes the server answers with and every app reads. Fictional values only. The server's tests check its real answers against these shapes; each app parses these examples.",
+  "version": 1,
+  "capability": {
+    "vaultRestart": 1
+  },
+  "methods": ["password", "google", "apple", "oidc"],
+  "steps": ["password", "social", "email_code", "mfa"],
+  "examples": {
+    "challengePassword": {
+      "challengeId": "6f1c2a9e-1b4d-4c3e-9a7f-2d5e8b1c0a11",
+      "expiresAt": "2026-01-01T00:05:00.000Z",
+      "steps": ["password"]
+    },
+    "challengeSocial": {
+      "challengeId": "7a2d3b0f-2c5e-4d4f-8b80-3e6f9c2d1b22",
+      "expiresAt": "2026-01-01T00:05:00.000Z",
+      "steps": ["social"],
+      "browserUrl": "https://mexerica.example/auth/social/vault-restart/begin?t=fictional"
+    },
+    "answerPending": {
+      "steps": ["mfa"]
+    },
+    "answerDone": {
+      "steps": [],
+      "receipt": "ZmljdGlvbmFsLXJlY2VpcHQtZm9yLXRoZS1jb250cmE",
+      "expiresAt": "2026-01-01T00:05:00.000Z"
+    },
+    "restart": {
+      "generation": 1,
+      "device": {
+        "id": "8b3e4c1a-3d6f-4e50-9c91-4f7a0d3e2c33",
+        "name": "New phone",
+        "publicKey": "ZmljdGlvbmFsLXB1YmxpYy1rZXktMzItYnl0ZXMhISE=",
+        "state": "enrolled",
+        "computer": false,
+        "createdAt": "2026-01-01T00:04:00.000Z",
+        "enrolledAt": "2026-01-01T00:04:00.000Z"
+      },
+      "sessionsEnded": 2
+    },
+    "notice": {
+      "generation": 1,
+      "restartedAt": "2026-01-01T00:04:00.000Z",
+      "retiredHere": false
+    },
+    "noticeRetired": {
+      "generation": 1,
+      "restartedAt": "2026-01-01T00:04:00.000Z",
+      "retiredHere": true
+    },
+    "noticeNever": {
+      "generation": 0,
+      "restartedAt": null,
+      "retiredHere": false
+    },
+    "refusedBoxReader": {
+      "status": 409,
+      "error": {
+        "code": "vault_restart_box_reader",
+        "message": "The restart was not done. An item opens only on a Box. Keep a copy on a personal device and check that you can open it there before trying again."
+      }
+    }
+  },
+  "errors": [
+    "vault_restart_method",
+    "vault_restart_attempts",
+    "vault_restart_challenge_invalid",
+    "vault_restart_proof_invalid",
+    "vault_restart_not_fresh",
+    "vault_restart_identity",
+    "vault_restart_code_sent",
+    "vault_restart_email_unavailable",
+    "vault_restart_limit",
+    "vault_restart_conflict",
+    "vault_restarted",
+    "vault_session_required",
+    "vault_restart_box_reader"
+  ]
+}

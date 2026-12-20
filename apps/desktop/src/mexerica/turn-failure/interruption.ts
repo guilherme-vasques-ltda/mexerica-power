@@ -11,6 +11,11 @@ const LINES: [RegExp, () => string][] = [
       ),
   ],
   [/stopped before the agent finished/i, () => t('It was stopped before it finished.')],
+  // A request said in a live call, on an engine that takes none (the server's own line).
+  [
+    /^This request was not run\. Type it in the app\.$/,
+    () => t('This voice request was not run. Type the request in the app.'),
+  ],
   [
     /loading the session/i,
     () => t('The session is still opening. The message waits and goes out next.'),
@@ -18,6 +23,13 @@ const LINES: [RegExp, () => string][] = [
   [
     /failed before it could answer/i,
     () => t('It stopped with an error before answering. Try again or choose another runtime.'),
+  ],
+  [
+    /The Mexerica tools could not start:/u,
+    () =>
+      t(
+        'The Mexerica tools could not start. Check the runtime’s proxy (HTTPS_PROXY) and certificate (NODE_EXTRA_CA_CERTS) settings, then try again.',
+      ),
   ],
 ]
 

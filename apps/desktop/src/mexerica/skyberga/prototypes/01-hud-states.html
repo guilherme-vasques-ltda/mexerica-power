@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Skyberga · estados do HUD</title>
+    <link rel="stylesheet" href="skyberga.css" />
+    <style>
+      .mac {
+        width: 1760px;
+        height: 1560px;
+      }
+      .board {
+        top: 28px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 26px 54px 0;
+        font-family: 'Nunito Variable', sans-serif;
+        letter-spacing: -0.005em;
+      }
+      .rowhead {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin: 0 0 14px;
+        color: rgba(255, 255, 255, 0.96);
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+      }
+      .rowhead b {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+      .rowhead span {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.74);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: repeat(4, 392px);
+        gap: 28px;
+        align-items: start;
+        margin-bottom: 30px;
+      }
+      .cell {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .cap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-left: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.86);
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+      }
+      .cap code {
+        border-radius: 6px;
+        background: rgba(10, 14, 24, 0.5);
+        padding: 2px 7px;
+        font-family: 'SF Mono', Menlo, 'DejaVu Sans Mono', monospace;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0;
+        color: rgba(255, 255, 255, 0.92);
+        text-shadow: none;
+      }
+    </style>
+  </head>
+  <body class="still">
+    <div class="mac" id="mac"></div>
+    <script src="icons.js"></script>
+    <script src="proto.js"></script>
+    <script>
+      const cell = (code, caption, html) =>
+        `<div class="cell"><div class="cap"><code>${code}</code>${caption}</div>${html}</div>`
+
+      const passive = [
+        cell(
+          'idle',
+          'Parado, à espera',
+          hud({
+            state: 'idle',
+            mascot: 'livre-1',
+            title: 'Pronto para ajudar',
+            sub: `Segure ${CHORD} e aponte, ou escreva abaixo.`,
+          }),
+        ),
+        cell(
+          'pointing',
+          'Você segura o atalho e fala',
+          hud({
+            state: 'pointing',
+            mascot: 'trabalhando-2',
+            title: 'Apontando',
+            sub: `Solte ${CHORD} para conferir e perguntar.`,
+            modeDisabled: true,
+            input: 'por que as vendas caíram nesta semana',
+            typed: true,
+            listening: true,
+          }),
+        ),
+        cell(
+          'observing',
+          'Mostre-me, o padrão',
+          hud({
+            state: 'observing',
+            mascot: 'trabalhando-1',
+            title: 'Mostrando onde clicar',
+            sub: 'Numbers · clique você em “Compartilhar”.',
+            body: `<div class="steprow"><span class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></span><span>Passo 2 de 4</span><span class="grow"></span><span class="btn ghost xs">${ic('repeat-2')}Mostrar de novo</span><span class="btn ghost xs">Pular</span></div>`,
+          }),
+        ),
+        cell(
+          'acting',
+          'Agir, só com a sua escolha',
+          hud({
+            state: 'acting',
+            mascot: 'trabalhando-2',
+            title: 'Agindo no Safari',
+            sub: 'Passo 2 de 3 · preenchendo o endereço.',
+            mode: 'act',
+            body: `<ul class="steps">
+              <li class="done">${ic('circle-check')}Abrir “Endereço de entrega”</li>
+              <li class="now">${ic('loader-circle')}Digitar “Rua das Laranjeiras, 120”</li>
+              <li>${ic('circle')}Clicar em “Continuar”</li>
+            </ul>
+            <div class="hud-hint">${ic('hand', 'width:13px;height:13px')}<span>Mexa o mouse ou tecle para assumir. ${kbd('esc')} ${kbd('esc')} para tudo.</span></div>`,
+          }),
+        ),
+      ]
+
+      const needsYou = [
+        cell(
+          'awaiting_approval',
+          'Cartão em foco · 20 s',
+          hud({
+            state: 'awaiting_approval',
+            mascot: 'precisa-resposta',
+            title: 'Aguardando a sua aprovação',
+            sub: 'Nada acontece sem o seu sim.',
+            mode: 'act',
+            body: approvalCard({ focused: true, left: 14 }),
+          }),
+        ),
+        cell(
+          'paused_human',
+          'Nunca retoma sozinho',
+          hud({
+            state: 'paused_human',
+            mascot: 'piscar',
+            title: 'Pausado por você',
+            sub: 'Você mexeu no mouse às 14:32.',
+            mode: 'act',
+            body: notice({
+              tone: 'warning',
+              icon: 'hand',
+              title: 'O controle é seu',
+              text: 'Parei antes de clicar em “Continuar”. Fico parado até você mandar. Ao retomar, olho a tela de novo e peço outra aprovação se algo mudou.',
+              actions: `<span class="btn primary">${ic('play')}Retomar</span><span class="btn secondary">Encerrar sessão</span>`,
+            }),
+          }),
+        ),
+        cell(
+          'error · 409',
+          'Ocupado por outra conversa',
+          hud({
+            state: 'error',
+            mascot: 'erro',
+            title: 'Este Mac já está em uso',
+            sub: 'Só uma conversa por vez usa a tela.',
+            stop: 'Fechar',
+            modeDisabled: true,
+            body: notice({
+              tone: 'danger',
+              icon: 'lock',
+              title: 'Outra conversa está com o Skyberga',
+              text: '“Fechamento de novembro”, com a Tangerina, começou às 14:20 neste Mac. Encerre aquela sessão para usar o Skyberga aqui. Não tiro a vez de ninguém.',
+              actions: `<span class="btn secondary">Ir para a conversa</span><span class="btn ghost">${ic('refresh-cw')}Tentar de novo</span>`,
+            }),
+          }),
+        ),
+        cell(
+          'error · BYOK',
+          'Sem troca silenciosa',
+          hud({
+            state: 'error',
+            mascot: 'erro',
+            title: 'Chave própria sem resposta',
+            sub: 'Continuo sem o Jev e paro se ficar em dúvida.',
+            source: 'byok-down',
+            body: notice({
+              tone: 'danger',
+              icon: 'key-round',
+              title: 'A TypeSafe recusou a sua chave',
+              text: 'Resposta 401 às 14:31. Não troquei para o Mexerica Cloud: essa escolha é só sua. Alvos claros seguem resolvidos neste Mac.',
+              actions: `<span class="btn secondary">${ic('refresh-cw')}Testar a chave</span><span class="btn ghost">Abrir Configurações</span>`,
+            }),
+          }),
+        ),
+      ]
+
+      const light = [
+        cell(
+          'awaiting_approval',
+          'Cartão sem foco: Enter não aprova',
+          hud({
+            theme: 'light',
+            state: 'awaiting_approval',
+            mascot: 'precisa-resposta',
+            title: 'Aguardando a sua aprovação',
+            sub: 'Nada acontece sem o seu sim.',
+            mode: 'act',
+            body: approvalCard({ focused: false, left: 9 }),
+          }),
+        ),
+        cell(
+          'paused_human · secureInput',
+          'Campo de senha',
+          hud({
+            theme: 'light',
+            state: 'paused_human',
+            mascot: 'piscar',
+            title: 'Campo de senha em foco',
+            sub: 'Pausei por segurança.',
+            mode: 'act',
+            source: 'byok',
+            body: notice({
+              tone: 'warning',
+              icon: 'shield',
+              title: 'Aqui eu não olho nem digito',
+              text: 'O macOS protegeu o teclado para a sua senha. Digite com calma. Quando sair do campo, o botão Retomar libera, e eu só volto com o seu clique.',
+              actions: `<span class="btn primary disabled" aria-disabled="true">${ic('play')}Retomar</span><span class="btn secondary">Encerrar sessão</span>`,
+              note: `${ic('info')}<span>Retomar fica desligado enquanto o campo de senha estiver em foco.</span>`,
+            }),
+          }),
+        ),
+        cell(
+          'error · 403',
+          'App protegido',
+          hud({
+            theme: 'light',
+            state: 'error',
+            mascot: 'erro',
+            title: 'Não ajo neste app',
+            sub: '1Password é sempre protegido.',
+            mode: 'act',
+            body: notice({
+              tone: 'danger',
+              icon: 'shield',
+              title: 'Proteção obrigatória',
+              text: 'O Skyberga não lê, não aponta e não age em gerenciadores de senha. Essa regra vem com o Mexerica e não pode ser desligada. Volte a outro app para continuar.',
+              actions: `<span class="btn secondary">Ver apps protegidos</span>`,
+            }),
+          }),
+        ),
+        cell(
+          'stopped',
+          'Sessão encerrada',
+          hud({
+            theme: 'light',
+            state: 'stopped',
+            mascot: 'dormindo-1',
+            title: 'Sessão encerrada',
+            sub: 'Você parou às 14:36. Nada mais será feito.',
+            stop: 'Fechar',
+            body: `<ul class="steps">
+              <li class="done">${ic('circle-check')}3 passos mostrados no Numbers</li>
+              <li class="done">${ic('circle-check')}2 ações feitas no Safari, 1 aprovada por você</li>
+              <li>${ic('circle-x')}1 ação cancelada antes de sair para o macOS</li>
+            </ul>`,
+            input: 'Peça algo para começar outra sessão…',
+          }),
+        ),
+      ]
+
+      document.getElementById('mac').innerHTML = `
+        ${menubar('Safari', ['Arquivo', 'Editar', 'Visualizar', 'Histórico', 'Favoritos', 'Janela', 'Ajuda'])}
+        <div class="board">
+          <div class="rowhead"><b>HUD passivo</b><span>Não recebe foco. Flutua sobre qualquer app, tela cheia incluída.</span></div>
+          <div class="row">${passive.join('')}</div>
+          <div class="rowhead"><b>Precisa de você</b><span>Aprovação, pausa e erros honestos. O botão Parar nunca sai do lugar.</span></div>
+          <div class="row">${needsYou.join('')}</div>
+          <div class="rowhead"><b>Tema claro</b><span>Os mesmos estados no Creme da marca.</span></div>
+          <div class="row">${light.join('')}</div>
+        </div>
+        ${dock()}`
+    </script>
+  </body>
+</html>

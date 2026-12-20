@@ -4,47 +4,51 @@ import { randomUUID } from 'node:crypto'
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
-import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
 import { AppError } from '@/lib/errors'
-import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
-import { isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
-
+import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
+import { assertNotHeldChat } from './chat-held-message'
+import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
+import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
+import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
+import { admitChatPost } from './chat-post-admission'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
 import { launchAcceptedChatTurn, persistAppTurn } from './chat-post-run'
-import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
-import { acceptClientTail, validateChatBody } from './chat-validate'
+import { acceptClientTail, normalizeIncomingChat, validateChatAdmission } from './chat-validate'
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
-import { agentRunKey, agentRuns, claimAgentRunForSession, createAgentRun } from './run-registry'
+import { agentRunKey, agentRuns, createAgentRun } from './run-registry'
 import { streamAgentRunResponse } from './run-stream'
-import { admitRuntimeChat } from './runtime-chat-admission'
 import { queueForOfflineComputer } from './session-queue-offline'
 import { isQueued, queuedReply, queueForSignIn } from './session-queue-sign-in'
-import { admitQueueableChat, queuedChatContext, queuedChatReply } from './session-queue-turn'
+import { queuedChatContext, queuedChatReply } from './session-queue-turn'
 import { readTeamIdCandidate, resolveVerifiedTeamId, sanitizeKubeContextHeader } from './team-scope'
 import { getFirstUserMessage } from './transcript'
 import { acceptAgentRun } from './turn-start-frame'
-
-import type { AgentChatBody, AgentRunTrace, InternalChatCtx } from './types'
-import type { PendingUserMessage } from '@/lib/agent/pending-messages'
+import type { IncomingChatBody } from './chat-validate'
+import type { AgentRunTrace, InternalChatCtx } from './types'
 
 agent.post('/chat', async (c) => {
   const userId = c.get('userId')
   const requestId = c.get('requestId') ?? randomUUID()
   const locale = c.req.header('X-Atlas-Locale') ?? 'en-US'
-  const body = await c.req.json<AgentChatBody>().catch(() => {
+  const input = await c.req.json<IncomingChatBody>().catch(() => {
     throw new AppError(400, 'invalid_request', 'The request body is not valid JSON')
   })
+  const body = normalizeIncomingChat(c, input)
   const { id } = body
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 
-  validateChatBody(body)
+  const receipt = await validateChatAdmission(c, body, teamId)
+
+  if (receipt) return receipt
+  await assertNotHeldChat(body, teamId)
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
   const runOwnerUserId = conversationForResume?.userId ?? userId
@@ -84,6 +88,17 @@ agent.post('/chat', async (c) => {
   const streamId = body.streamId?.trim() || randomUUID()
   const runKey = agentRunKey(runOwnerUserId, streamId)
   const existingRun = agentRuns.get(runKey)
+  const latest = clientView.at(-1)
+  const composer =
+    fromSignedInApp(c) &&
+    !body.resume &&
+    !body.resumeReason &&
+    !body.continueAfterInterruption &&
+    body.decisionReplyTo === undefined &&
+    hasComposerText(latest) &&
+    (latest.metadata as { turnKind?: unknown } | undefined)?.turnKind !== 'plan-approval'
+      ? { actorUserId: userId, messageId: latest.id, acceptedAt: new Date() }
+      : undefined
   const resumeParams = {
     requestId,
     userId,
@@ -96,7 +111,10 @@ agent.post('/chat', async (c) => {
     conversation: conversationForResume,
     clientView,
     credentialAccess: requestedCredentialAccess?.access,
-    context: withSessionProof(c, queuedChatContext(c, locale, body, kubeContext)),
+    context: withSessionProof(c, {
+      ...queuedChatContext(c, locale, body, kubeContext),
+      ...(composer && { composer: true as const }),
+    }),
   }
 
   if (existingRun) {
@@ -105,7 +123,13 @@ agent.post('/chat', async (c) => {
     if (attached) return attached
   }
   if (body.resume) return await resumeFromRedisOrThrow(resumeParams)
-  // Someone was asked to sign this agent in: the send waits for them.
+  if (
+    composer &&
+    conversationForResume?.composerCardReceipts?.some(
+      (entry) => entry.messageId === composer.messageId && entry.actorUserId === userId,
+    )
+  )
+    return queuedChatReply(body, { status: 'queued', streamId })
   const chatRuntime =
     (await queueForSignIn(resumeParams)) ??
     (await resolveConversationChatRuntime(teamId, conversationForResume, {
@@ -117,50 +141,14 @@ agent.post('/chat', async (c) => {
 
   if (isQueued(chatRuntime)) return queuedChatReply(body, queuedReply(streamId, chatRuntime))
   const runtimeProvider = chatRuntime.runtime
-  const runtimeModelId = chatRuntime.runtime
-  let releaseAgentRunClaim: (() => void) | null = null
-  let queuedItem: PendingUserMessage | undefined
+  const admission = await admitChatPost(
+    resumeParams,
+    appClick(c.var, conversationForResume),
+    isAgentCaller(c),
+  )
 
-  // The runtime says whether it can take work; a new message also holds the session claim.
-  const runtimeSnapshot = conversationForResume?.claudeCodePreview
-    ? await conversationExecutionState(conversationForResume)
-    : undefined
-  const runtimeOwnsAdmission = runtimeSnapshot?.schemaVersion === 2
-
-  if (!readOnlyResume) {
-    // A runtime that does not answer cannot say what it waits for: a new message queues for it.
-    // The queue holds on the same state (queued-turn.ts `ready`); keep the two in step.
-    const previewWait =
-      runtimeSnapshot?.state === 'disconnected' && !body.resumeReason
-        ? null
-        : await resolvePreviewWaitFromChat({
-            ...resumeParams,
-            appClick: appClick(c.var, conversationForResume),
-            snapshot: runtimeSnapshot,
-            fromAgent: isAgentCaller(c),
-          })
-
-    if (previewWait) {
-      const adopted = await awaitAdoptedPreviewRun(runOwnerUserId, streamId)
-      const attached = adopted ? handleExistingRun(adopted, resumeParams) : null
-
-      return attached ?? (await resumeFromRedisOrThrow(resumeParams))
-    }
-    const queue = await admitQueueableChat({ ...resumeParams, snapshot: runtimeSnapshot })
-
-    if (queue?.mode === 'queued') return queuedChatReply(body, { status: 'queued', streamId })
-    if (queue) [releaseAgentRunClaim, queuedItem] = [queue.release, queue.item]
-    else {
-      // A continuation or a reply belongs to a turn already running: the runtime admits it.
-      await admitRuntimeChat(runtimeSnapshot, {
-        attached: conversationForResume?.claudeCodePreview ? conversationForResume : undefined,
-        replying: Boolean(body.resumeReason),
-        read: conversationExecutionState,
-      })
-      if (!runtimeOwnsAdmission)
-        releaseAgentRunClaim = await claimAgentRunForSession(runOwnerUserId, id)
-    }
-  }
+  if (admission instanceof Response) return admission
+  const { releaseAgentRunClaim, queuedItem } = admission
 
   try {
     const slackPlan =
@@ -187,7 +175,6 @@ agent.post('/chat', async (c) => {
       chatRuntime,
     }
 
-    // Persist before the first frame. The app reads participants and model config on acceptance.
     if (!conversationForResume && !teamId) {
       throw new AppError(400, 'invalid_request', 'An agent conversation is missing its Team scope.')
     }
@@ -217,7 +204,7 @@ agent.post('/chat', async (c) => {
         streamId,
         locale,
         provider: runtimeProvider,
-        modelId: runtimeModelId,
+        modelId: runtimeProvider,
         isNewConversation: isPotentialNewConversation,
         messageCount: messages.length,
       },
@@ -228,18 +215,20 @@ agent.post('/chat', async (c) => {
       requestId,
       streamId,
       userId,
-      // Never this sign-in: the runtime gets its own token; a CLI token passes as is (team limit).
-      nuphosToken: c.get('cliToken') ? c.get('authToken') : signNuphosToken(userId, 8 * 60 * 60),
       locale,
       currentUrl: header('X-Atlas-Url') ?? header('referer') ?? header('origin') ?? null,
       localToolsEnabled,
       secretCardEnabled: body.clientCapabilities?.secretCard === true,
+      chartTypes: normalizeClientChartTypes(body.clientCapabilities?.chartTypes),
+      uiCatalog: normalizeClientUiCatalog(body.clientCapabilities?.uiCatalog),
       kubeContext,
+      canvasContext: c.req.header('X-Atlas-Canvas'),
       diagramId: c.req.header('X-Atlas-Diagram-Id')?.trim() || undefined,
       isInApp: true,
       agentOrigin: 'user',
       client: requestClient(header),
-      signedIn: Boolean(c.get('sessionId')),
+      signedIn: fromSignedInApp(c),
+      catalogSignInId: catalogSignIn(c.var, header('X-Mexerica-Mcp-Approval') === '1'),
     }
 
     logEvent('info', 'agent.chat.start', {
@@ -249,7 +238,7 @@ agent.post('/chat', async (c) => {
       team_id: teamId,
       stream_id: streamId,
       provider: runtimeProvider,
-      model_id: runtimeModelId,
+      model_id: runtimeProvider,
       locale,
       message_count: messages.length,
       is_new_conversation: isPotentialNewConversation,
@@ -290,6 +279,10 @@ agent.post('/chat', async (c) => {
       queued: queuedItem,
       direct: true,
       storedTurn,
+      ...(composer &&
+        conversationForResume && {
+          onPersisted: () => closeCardsForAcceptedSend(conversationForResume, composer),
+        }),
     })
 
     return streamAgentRunResponse(run, body.resumeFrom)

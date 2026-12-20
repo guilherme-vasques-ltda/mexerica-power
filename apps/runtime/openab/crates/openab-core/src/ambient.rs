@@ -1,3 +1,4 @@
+//! Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Ambient Mode — batch flush dispatcher for passive channel listening.
 //!
 //! See ADR: docs/adr/ambient.md for full design rationale.
@@ -28,7 +29,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use rand::Rng;
+use rand::RngExt;
 use tokio::sync::{Mutex, Semaphore};
 use tracing::{debug, info, warn};
 
@@ -503,7 +504,7 @@ async fn ambient_consumer_loop(
         let base_secs = config.flush_interval_seconds.max(1);
         let base = Duration::from_secs(base_secs);
         let jitter_range = base.as_millis() as f64 * 0.2;
-        let jitter_ms = rand::thread_rng().gen_range(-jitter_range..jitter_range) as i64;
+        let jitter_ms = rand::rng().random_range(-jitter_range..jitter_range) as i64;
         let interval = Duration::from_millis((base.as_millis() as i64 + jitter_ms).max(1000) as u64);
         let deadline = tokio::time::Instant::now() + interval;
 
@@ -594,15 +595,21 @@ async fn ambient_consumer_loop(
             }
         }
 
-        // Ensure session exists.
-        if let Err(e) = target.ensure_session(&session_key, None, &[], None).await {
-            warn!(
-                channel_id = %crate::redact::redact_session_ids(&channel_id),
-                error = %e,
-                "failed to create ambient session, discarding batch"
-            );
-            continue;
-        }
+        // Ensure session exists and keep it leased until the prompt locks it.
+        let (_created, session_guard) = match target
+            .ensure_session_guarded(&session_key, None, &[], None)
+            .await
+        {
+            Ok(acquired) => acquired,
+            Err(e) => {
+                warn!(
+                    channel_id = %crate::redact::redact_session_ids(&channel_id),
+                    error = %e,
+                    "failed to create ambient session, discarding batch"
+                );
+                continue;
+            }
+        };
 
         // Dispatch batch to agent using AmbientCaptureAdapter which intercepts
         // [NO_REPLY] responses before they reach the channel. Non-streaming mode
@@ -634,8 +641,8 @@ async fn ambient_consumer_loop(
             continue;
         }
 
-        match target
-            .stream_prompt_blocks(
+        let prompt_result = target
+            .stream_prompt_blocks_guarded(
                 &capture_adapter,
                 &session_key,
                 content_blocks,
@@ -643,9 +650,10 @@ async fn ambient_consumer_loop(
                 reactions,
                 false, // other_bot_present
                 None,  // no streaming recipient
+                session_guard,
             )
-            .await
-        {
+            .await;
+        match prompt_result {
             Ok(()) => {
                 debug!(channel_id = %crate::redact::redact_session_ids(&channel_id), "ambient flush dispatched");
             }

@@ -32,26 +32,37 @@ export async function getConversationMessagesHead(
 
 export type { ConversationTranscriptSync } from './transcript-types'
 
-function conversationShell(data: ConversationTranscriptSync) {
-  return upsertConversationShell({
-    sessionId: data.sessionId,
-    userId: data.userId,
-    teamId: data.teamId,
-    title: data.preserveTitle ? '' : data.title,
-    firstMessage: data.firstMessage,
-    locale: data.locale,
-    provider: data.provider,
-    source: data.source,
-    trigger: data.trigger,
-    client: data.client,
-    credentialAccess: data.credentialAccess,
-    agentRuntime: data.agentRuntime,
-    runtimeId: data.runtimeId,
-    runtimeLabel: data.runtimeLabel,
-    parentSessionId: data.parentSessionId,
-    webhookId: data.webhookId,
-    workspace: data.workspace,
-  })
+function conversationShell(data: ConversationTranscriptSync, session?: ClientSession) {
+  return upsertConversationShell(
+    {
+      sessionId: data.sessionId,
+      userId: data.userId,
+      teamId: data.teamId,
+      title: data.preserveTitle ? '' : data.title,
+      firstMessage: data.firstMessage,
+      locale: data.locale,
+      provider: data.provider,
+      source: data.source,
+      trigger: data.trigger,
+      client: data.client,
+      credentialAccess: data.credentialAccess,
+      agentRuntime: data.agentRuntime,
+      runtimeId: data.runtimeId,
+      runtimeLabel: data.runtimeLabel,
+      parentSessionId: data.parentSessionId,
+      webhookId: data.webhookId,
+      workspace: data.workspace,
+    },
+    session,
+  )
+}
+
+export async function appendReceiptedTranscript(
+  data: ConversationTranscriptSync,
+  session: ClientSession,
+) {
+  await conversationShell(data, session)
+  await appendMessages(data, session)
 }
 
 async function recordTranscript(
@@ -203,10 +214,14 @@ export function appendTranscriptMessages(
 export function appendTranscriptMessages(
   data: ConversationTranscriptSync,
   requireConversation: Filter<AgentConversation>,
+  beforeAppend?: (session: ClientSession) => Promise<void>,
+  afterAppend?: (session: ClientSession) => Promise<void>,
 ): Promise<TranscriptAppend | undefined>
 export async function appendTranscriptMessages(
   data: ConversationTranscriptSync,
   requireConversation?: Filter<AgentConversation>,
+  beforeAppend?: (session: ClientSession) => Promise<void>,
+  afterAppend?: (session: ClientSession) => Promise<void>,
 ): Promise<TranscriptAppend | undefined> {
   return await withTranscriptWriteLock(data.sessionId, data.userId, async () => {
     if (!requireConversation) {
@@ -226,7 +241,9 @@ export async function appendTranscriptMessages(
       )
 
       if (!guard.matchedCount) return
+      if (beforeAppend) await beforeAppend(session)
       appended = { isNew: false, ...(await appendMessages(data, session)) }
+      if (afterAppend) await afterAppend(session)
     })
 
     return appended

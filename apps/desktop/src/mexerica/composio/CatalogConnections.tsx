@@ -1,26 +1,17 @@
-import { useMemo, useState } from 'react'
-
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ConnectionRename } from '../ConnectionRename'
-import { useConnectionNames } from '../use-connection-names'
 
 import { ConnectionLogo } from './ConnectionLogo'
-import { CatalogProjectDialog } from './CatalogProjectDialog'
-import { catalogNameService, catalogStartRoute } from './contract'
-import { teamScreens } from './team-contract'
 import { TeamConnections } from './TeamConnections'
+import { useCatalogActions, useCatalogNames } from './use-catalog-actions'
 import {
   useCatalogCapabilities,
   useCatalogConnectionReturn,
   useCatalogConnections,
-  useRemoveCatalogConnection,
-  useStartCatalogConnection,
 } from './use-catalog'
-import { useRequestShare } from './use-team-connections'
 
-import type { ConnectionNameTarget } from '../connection-names'
 import type { CatalogCapabilities, CatalogConnection } from './contract'
 
 function ConnectionRow({
@@ -117,26 +108,8 @@ export function CatalogConnectionList({
   /** The service's logo, when every row is one service. */
   logoUrl?: string | null
 }) {
-  const [removing, setRemoving] = useState<CatalogConnection | null>(null)
-  const [project, setProject] = useState<CatalogConnection | null>(null)
-  const [sharing, setSharing] = useState<CatalogConnection | null>(null)
-  const share = useRequestShare(teamId)
-  const shares = teamScreens(capabilities).shares
-  const start = useStartCatalogConnection(teamId)
-  const remove = useRemoveCatalogConnection(teamId)
-  const targets = useMemo<ConnectionNameTarget[]>(
-    () =>
-      [...new Set(rows.map(({ toolkit }) => toolkit))].map((toolkit) => ({
-        kind: 'personal',
-        service: catalogNameService(toolkit),
-      })),
-    [rows],
-  )
-  const names = useConnectionNames(
-    teamId,
-    targets,
-    rows.map(({ id }) => id),
-  )
+  const actions = useCatalogActions(teamId, capabilities)
+  const names = useCatalogNames(teamId, rows)
 
   return (
     <>
@@ -148,75 +121,15 @@ export function CatalogConnectionList({
             connection={connection}
             logoUrl={logoUrl}
             rename={names?.get(connection.id)}
-            busy={remove.isPending || start.isPending || share.isPending}
-            onShare={shares && teamId ? () => setSharing(connection) : undefined}
-            onRemove={() => setRemoving(connection)}
-            onReconnect={
-              catalogStartRoute(
-                connection.toolkit,
-                capabilities,
-                connection.id,
-                connection.key ? 'personal_key' : undefined,
-              )
-                ? () =>
-                    start.mutate({
-                      toolkit: connection.toolkit,
-                      reconnect: connection.id,
-                      ...(connection.key ? { key: true as const } : {}),
-                    })
-                : undefined
-            }
-            onProject={
-              connection.project === 'pending' &&
-              connection.status === 'active' &&
-              catalogStartRoute(connection.toolkit, capabilities)
-                ? () => setProject(connection)
-                : undefined
-            }
+            busy={actions.busy}
+            onShare={actions.share && (() => actions.share?.(connection))}
+            onRemove={() => actions.remove(connection)}
+            onReconnect={actions.reconnect(connection)}
+            onProject={actions.confirmProject(connection)}
           />
         ))}
       </div>
-      {project && capabilities.projectConnectors && (
-        <CatalogProjectDialog
-          key={project.id}
-          teamId={teamId}
-          connection={project}
-          close={() => setProject(null)}
-        />
-      )}
-      <ConfirmDialog
-        open={removing !== null}
-        title={t('Remove this connection?')}
-        description={t(
-          'Bots lose access to {name} right away, and the account is disconnected at the service.',
-          { name: removing?.displayName ?? '' },
-        )}
-        confirmLabel={t('Remove')}
-        destructive
-        onClose={() => setRemoving(null)}
-        onConfirm={() => {
-          const target = removing
-
-          setRemoving(null)
-          if (target) remove.mutate(target.id)
-        }}
-      />
-      <ConfirmDialog
-        open={sharing !== null}
-        title={t('Ask to share with the team?')}
-        description={t(
-          'An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.',
-          { name: sharing?.displayName ?? '' },
-        )}
-        confirmLabel={t('Ask to share')}
-        onClose={() => setSharing(null)}
-        onConfirm={() => {
-          const target = sharing
-
-          setSharing(null)
-          if (target) share.mutate(target.id)
-        }}
-      />
+      {actions.dialogs}
     </>
   )
 }

@@ -5,10 +5,26 @@ import { useAdminName } from './useAdminName'
 
 import type { ReactNode } from 'react'
 
-export function SectionHeader({ title, description }: { title: string; description: string }) {
+export function SectionHeader({
+  title,
+  description,
+  sub,
+}: {
+  title: string
+  description: string
+  sub?: boolean
+}) {
+  const Heading = sub ? 'h2' : 'h1'
+
   return (
     <div className="mb-6">
-      <h1 className="text-[20px] font-semibold text-main">{title}</h1>
+      <Heading
+        className={
+          sub ? 'text-[16px] font-semibold text-main' : 'text-[20px] font-semibold text-main'
+        }
+      >
+        {title}
+      </Heading>
       <p className="mt-1 text-[13px] text-tertiary">{description}</p>
     </div>
   )

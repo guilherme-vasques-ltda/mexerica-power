@@ -1,3 +1,4 @@
+import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 import { failed } from './cua-host.ts'
 import { fitFrame } from './cua-stream.ts'
 
@@ -24,6 +25,8 @@ export type BrowserCall = {
   team: string
   /** The conversation calling; it sees and drives only the tabs it opened. */
   session: string
+  /** For `open`: the chat that woke the turn, a Bot's chat, whose dock takes the tab. */
+  dock?: string
   tab?: number
   /** A dock tab's workspace id, for `focus` and `close` from the iPhone's Dock panel. */
   dockTab?: string
@@ -77,7 +80,11 @@ export class LocalBrowserStream implements SocketLike {
     }
     if (message.t !== 'call') return
     this.started = true
-    void this.run(message)
+    void (
+      skybergaLocked()
+        ? Promise.resolve(failed('Device reserved for assisted use.'))
+        : this.run(message)
+    )
       .catch((error: unknown) => failed(error instanceof Error ? error.message : String(error)))
       .then((result) => {
         if (this.readyState !== 1) return

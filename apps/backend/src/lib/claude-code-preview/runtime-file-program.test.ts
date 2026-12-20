@@ -13,7 +13,14 @@ import {
   RUNTIME_FILE_PROGRAM,
 } from './runtime-file-program'
 
-test('Bot import writes verified bytes, retries safely and refuses another session or symlink destination', async () => {
+// This case opens a separate Node process for each import attempt.
+test(
+  'Bot import writes verified bytes, retries safely and refuses another session or symlink destination',
+  verifyBotImport,
+  30_000,
+)
+
+async function verifyBotImport() {
   const root = await mkdtemp(join(tmpdir(), 'runtime-import-'))
   const bytes = Buffer.from('a synthetic report')
   const sha256 = createHash('sha256').update(bytes).digest('hex')
@@ -39,7 +46,7 @@ test('Bot import writes verified bytes, retries safely and refuses another sessi
             ...patch,
           }),
           encoding: 'utf8',
-          timeout: 5000,
+          timeout: 15_000,
         },
       ),
     )
@@ -71,7 +78,7 @@ test('Bot import writes verified bytes, retries safely and refuses another sessi
   } finally {
     await rm(root, { recursive: true, force: true })
   }
-})
+}
 
 test('the cloud panel runner reads JSON params and returns exact binary bytes', async () => {
   const root = await mkdtemp(join(tmpdir(), 'runtime-file-'))

@@ -8,6 +8,10 @@ import type { Collection } from 'mongodb'
 export async function setupTeamMemoryIndexes(): Promise<void> {
   await teamMemories().createIndex({ teamId: 1, status: 1, updatedAt: -1 })
   await teamMemories().createIndex({ teamId: 1, lineageId: 1 })
+  await teamMemories().createIndex(
+    { teamId: 1, status: 1, errorSigs: 1 },
+    { partialFilterExpression: { errorSigs: { $exists: true } } },
+  )
   await teamMemoryProposals().createIndex({ teamId: 1, idempotencyKey: 1 }, { unique: true })
   await teamMemoryProposals().createIndex({ teamId: 1, userId: 1, status: 1, createdAt: -1 })
   // TTL reaps only PENDING proposals: published ones carry the dedup key and

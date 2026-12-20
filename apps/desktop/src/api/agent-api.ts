@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ToolApprovalIdentity } from './agent-chat-types'
+
 import { receiveAgentAvatars } from '../lib/agentAvatarChoices.ts'
 import { publishRuntimeStates } from '../lib/agentRuntimeStates.ts'
 import { receiveConversationReadStates } from '../lib/agentUnreadSessions.ts'
@@ -26,12 +28,15 @@ export const agentApi = {
     resolution?: 'answered' | 'dismissed',
     reason?: string,
   ) => window.api.agentResolveDecision(sessionId, toolCallId, teamId, resolution, reason),
+  agentNativeCuaSummary: (sessionId: string, approvalId: string, teamId?: string) =>
+    window.api.agentNativeCuaSummary(sessionId, approvalId, teamId),
   agentDecideToolApproval: (
     sessionId: string,
     toolCallId: string,
     teamId: string | undefined,
     decision: 'allow' | 'reject',
-  ) => window.api.agentDecideToolApproval(sessionId, toolCallId, teamId, decision),
+    identity?: ToolApprovalIdentity,
+  ) => window.api.agentDecideToolApproval(sessionId, toolCallId, teamId, decision, identity),
   agentSnoozeDecision: (
     sessionId: string,
     requestId: string,

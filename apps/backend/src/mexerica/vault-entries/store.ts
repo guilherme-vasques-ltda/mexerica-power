@@ -7,6 +7,7 @@
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { MAX_ITEMS, devices, distinctWithin, exclusive, items } from '@/lib/vault'
+import { requirePersonalReader } from '@/mexerica/vault-readers'
 
 import { attachEntryFiles, checkEntryFiles, dropEntryFiles } from './files'
 import { countVaultHoldings } from './legacy-link'
@@ -92,9 +93,8 @@ export type EntryWrite = {
  */
 export function putVaultEntry(userId: string, id: string, write: EntryWrite) {
   return exclusive(userId, async () => {
-    const enrolledIds = (await devices().find({ userId, state: 'enrolled' }).toArray()).map(
-      (doc) => doc._id,
-    )
+    const readers = await devices().find({ userId, state: 'enrolled' }).toArray()
+    const enrolledIds = readers.map((doc) => doc._id)
 
     if (
       !distinctWithin(
@@ -103,6 +103,7 @@ export function putVaultEntry(userId: string, id: string, write: EntryWrite) {
       )
     )
       throw new AppError(409, 'vault_devices_changed', 'Wrap for enrolled devices, once each')
+    await requirePersonalReader(write.keys, readers)
     const current = await entries().findOne({ _id: id }, { projection: { userId: 1, revision: 1 } })
 
     if (current && current.userId !== userId)

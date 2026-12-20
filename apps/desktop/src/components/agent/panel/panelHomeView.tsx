@@ -1,9 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 
 import { useThisComputer } from '../../../hooks/useThisComputer'
+import { t } from '../../../i18n'
 import { agentTier } from '../../../lib/agentName'
-import { pickNextTaskAgent, useNextTaskLabel, useNextTaskProject } from '../../../lib/taskProjects'
+import {
+  pickNextTaskAgent,
+  selectNextTaskWorkspace,
+  useNextTaskIntent,
+  useNextTaskLabel,
+  useNextTaskProject,
+  useTaskWorkspacePreparing,
+} from '../../../lib/taskProjects'
+import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { ProjectCommandsDock } from '../../../mexerica/project-workspaces/commands-dock.ts'
+import { WorktreeSelector } from '../../../mexerica/project-workspaces/WorktreeSelector.tsx'
+import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { openAgentSetup } from '../../../views/onboarding/setup/agentSetupStore'
 
 import { AgentHomePage } from './AgentHomePage'
@@ -13,13 +25,13 @@ import { newChatDraftKey } from './composerDrafts'
 import { currentModel } from './creditNotice'
 import { Welcome } from './homeAnimation'
 import { useLocalSessionImport } from './importLocalSession'
-import { ModelSelector } from './ModelSelector'
 import { noAgentToRun } from './runtimeControlSignOut'
 import { useAddAgent } from './useAddAgent'
 import { useRuntimeModelConfig } from './useRuntimeModelConfig'
 
-import type { PanelViewCtx } from './ctx'
 import type { RuntimeInstance } from '../../../types/runtime'
+import type { ComposerSend } from './composerMentionChips'
+import type { PanelViewCtx } from './ctx'
 
 export function PanelHomePage({ c }: { c: PanelViewCtx }) {
   const {
@@ -51,6 +63,27 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
   const project = useTaskProject(c)
   const projectLabel = useNextTaskLabel(c.teamId)
   const owner = useThisComputer()
+  const intent = useNextTaskIntent(teamId)
+  const preparing = useTaskWorkspacePreparing(teamId)
+  const openCommands = useContext(ProjectCommandsDock)
+  const local = Boolean(
+    newConversationRuntime && agentTier(newConversationRuntime, owner) === 'local',
+  )
+  const workspaceControl = project &&
+    teamId &&
+    typeof window.api?.projectWorkspace === 'function' && (
+      <WorktreeSelector
+        key={teamId + project}
+        teamId={teamId}
+        folder={project}
+        disabled={!local || preparing}
+        preparing={preparing}
+        active={variant === 'page' ? c.homeShown : true}
+        selection={intent?.workspace}
+        onSelect={(selection) => selectNextTaskWorkspace(teamId, selection)}
+        onCommands={(projectId) => openCommands?.({ projectId })}
+      />
+    )
   const addAgent = useAddAgent(teamId, selectConversationRuntime)
   const { importSession } = useLocalSessionImport({
     teamId,
@@ -78,6 +111,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     newConversationSessionConfig,
     pickNewConversationSessionConfig,
   )
+  const queueCapabilities = useQueueCapabilities()
   const runtimeControl = {
     teamId,
     canUpdateTeamAgents: isTeamAdmin,
@@ -98,10 +132,29 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     ...addAgent.control,
     onConnectAgent,
   }
-  const newConversationModelControl = modelRuntimeId && (
-    <ModelSelector control={modelControl} disabled={false} hero={variant === 'page'} inComposer />
-  )
+  const newConversationModelControl = modelRuntimeId ? modelControl : undefined
 
+  // A first message may wait for its offline computer, when the server holds sends (MEP-796).
+  // A project task also needs this computer to open its workspace.
+  const homeDelivery = {
+    isOffline: false,
+    computerWait:
+      queueCapabilities.computerWait &&
+      newConversationRuntime?.status === 'active' &&
+      onLocalRuntime(newConversationRuntime.id) &&
+      !intent?.path,
+  }
+  const homeSend: ComposerSend = (text, filePaths, mentions, options) =>
+    sendInActive(
+      text,
+      filePaths,
+      undefined,
+      undefined,
+      mentions,
+      options?.mode,
+      options?.handoff,
+      options?.completeWait,
+    )
   const bypassControl = {
     active: defaultPermissionMode === 'bypass',
     onSelect: selectDefaultPermissionMode,
@@ -120,9 +173,9 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         userName={c.userName}
         project={project ?? projectLabel ?? null}
         projectLabel={projectLabel}
-        onSend={(text, filePaths, mentions, options) =>
-          sendInActive(text, filePaths, undefined, undefined, mentions, undefined, options?.handoff)
-        }
+        workspaceControl={workspaceControl}
+        onSend={homeSend}
+        outbox={homeDelivery}
         onStop={stopActive}
         credentialSelector={visibleHomeCredentialSelector}
         runtimeControl={runtimeControl}
@@ -135,26 +188,25 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         dropRegisterRef={homeDropRef}
         teamId={teamId}
         draftKey={draftKey}
+        conversationLabel={t('New conversation')}
+        voiceVisible={c.visible && c.homeShown}
       />
     </>
   ) : (
     <>
       {addAgent.dialog}
-      <Welcome onPick={(prompt) => (onConnectAgent ? onConnectAgent() : startChatWith(prompt))} />
+      <Welcome
+        onPick={(prompt) => {
+          if (onConnectAgent) onConnectAgent()
+          else Promise.resolve(startChatWith(prompt)).catch(() => {})
+        }}
+      />
       <ChatColumn sidebar={isSidebarMode}>
         <Composer
           newChat
-          onSend={(text, filePaths, mentions, options) =>
-            sendInActive(
-              text,
-              filePaths,
-              undefined,
-              undefined,
-              mentions,
-              undefined,
-              options?.handoff,
-            )
-          }
+          workspaceControl={workspaceControl}
+          onSend={homeSend}
+          outbox={homeDelivery}
           onStop={stopActive}
           credentialSelector={visibleHomeCredentialSelector}
           runtimeControl={runtimeControl}
@@ -165,6 +217,8 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
           sidebar={isSidebarMode}
           dropRegisterRef={homeDropRef}
           draftKey={draftKey}
+          conversationLabel={t('New conversation')}
+          voiceVisible={c.visible}
           onImportSession={importSession}
           mentionScope={teamId ? { teamId } : undefined}
         />

@@ -5,6 +5,7 @@ import type { AgentCommand } from '../../../lib/runtimeExecution.ts'
 /** A Nuphos action the composer's `/` menu offers. It runs only when picked. */
 export type SlashCommand = {
   id: string
+  aliases?: string[]
   title: string
   description: string
   run: () => void
@@ -45,7 +46,10 @@ export function matchSlashCommands(commands: readonly SlashCommand[], query: str
   const needle = query.toLowerCase()
 
   return commands.filter(
-    (command) => command.id.startsWith(needle) || command.title.toLowerCase().includes(needle),
+    (command) =>
+      command.id.startsWith(needle) ||
+      command.aliases?.some((alias) => alias.startsWith(needle)) ||
+      command.title.toLowerCase().includes(needle),
   )
 }
 
@@ -124,7 +128,9 @@ export function slashEnterTarget(
     return null
   }
   // A Nuphos action typed out in full runs, as picking it does.
-  const action = options.find((o) => o.kind === 'nuphos' && o.action.id === typed)
+  const action = options.find(
+    (o) => o.kind === 'nuphos' && (o.action.id === typed || o.action.aliases?.includes(typed)),
+  )
 
   if (action) return action
   const candidate = options[pick.active >= 0 ? pick.active : 0]

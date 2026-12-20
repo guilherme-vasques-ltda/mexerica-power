@@ -10,6 +10,8 @@ import {
   designOpSchema,
   designPageSchema,
 } from '@/lib/designs/ops'
+import { linkedScreens, reviewSchema, reviewScreen } from '@/lib/designs/review'
+import { serializeReviews } from '@/lib/designs/screenVersion'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
@@ -63,6 +65,8 @@ export function serializeDesign(doc: Design) {
     teamId: doc.teamId.toHexString(),
     name: doc.name,
     pages: doc.pages,
+    reviews: serializeReviews(doc),
+    reviewId: doc.reviewId ?? undefined,
     createdBy: doc.createdBy,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
@@ -73,6 +77,7 @@ export function summarizeDesign(doc: Design) {
   return {
     id: doc._id.toHexString(),
     name: doc.name,
+    linkedScreens: linkedScreens(doc),
     pageCount: doc.pages.length,
     frameCount: doc.pages.reduce(
       (n, page) => n + page.objects.filter((o) => o.type === 'frame').length,
@@ -95,7 +100,17 @@ function newPage(): DesignPage {
 designsRoutes.get('/', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const docs = await designs()
-    .find({ teamId }, { projection: { 'pages.objects.html': 0 } })
+    .find(
+      { teamId },
+      {
+        projection: {
+          'pages.objects.html': 0,
+          'reviews.approved': 0,
+          'reviews.history': 0,
+          'reviews.comments': 0,
+        },
+      },
+    )
     .sort({ updatedAt: -1 })
     .toArray()
 
@@ -133,11 +148,14 @@ designsRoutes.post(
 designsRoutes.get('/:designId/stamp', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const designId = parseObjectId(c.req.param('designId'), 'designId')
-  const doc = await designs().findOne({ _id: designId, teamId }, { projection: { updatedAt: 1 } })
+  const doc = await designs().findOne(
+    { _id: designId, teamId },
+    { projection: { updatedAt: 1, reviewId: 1 } },
+  )
 
   if (!doc) throw notFound(c.req.param('designId'))
 
-  return c.json({ updatedAt: doc.updatedAt.toISOString() })
+  return c.json({ updatedAt: doc.updatedAt.toISOString(), reviewId: doc.reviewId })
 })
 
 designsRoutes.get('/:designId', async (c) => {
@@ -150,6 +168,31 @@ designsRoutes.get('/:designId', async (c) => {
   return c.json(serializeDesign(doc))
 })
 
+designsRoutes.post(
+  '/:designId/review',
+  requireTeamRole('ADMINISTRATOR', 'EDITOR'),
+  zv('json', reviewSchema),
+  async (c) => {
+    const input = c.req.valid('json')
+
+    if (
+      !c.get('sessionId') ||
+      c.get('agentRun') ||
+      c.get('cliToken') ||
+      c.get('previewConversationOwnerUserId')
+    )
+      throw new AppError(403, 'review_session_required', 'Review screens in a signed-in session')
+    const doc = await reviewScreen(
+      parseObjectId(c.get('teamId'), 'teamId'),
+      parseObjectId(c.req.param('designId'), 'designId'),
+      c.get('userId'),
+      input,
+    )
+
+    return c.json(serializeDesign(doc))
+  },
+)
+
 /** Rename, or replace every page of a design the caller has just read. */
 designsRoutes.put(
   '/:designId',
@@ -159,7 +202,15 @@ designsRoutes.put(
     const teamId = parseObjectId(c.get('teamId'), 'teamId')
     const designId = parseObjectId(c.req.param('designId'), 'designId')
     const input = c.req.valid('json')
-    const set: Partial<Design> = { updatedAt: new Date() }
+    const previous = input.updatedAt
+      ? new Date(input.updatedAt)
+      : (await designs().findOne({ _id: designId, teamId }, { projection: { updatedAt: 1 } }))
+          ?.updatedAt
+
+    if (!previous) throw notFound(c.req.param('designId'))
+    const set: Partial<Design> = {
+      updatedAt: new Date(Math.max(Date.now(), previous.getTime() + 1)),
+    }
 
     if (input.name !== undefined) set.name = input.name
     // Validated shapes match at runtime; the cast drops the `| null` that
@@ -169,7 +220,7 @@ designsRoutes.put(
       set.pages = input.pages as DesignPage[]
     }
 
-    const lock = input.updatedAt === undefined ? {} : { updatedAt: new Date(input.updatedAt) }
+    const lock = { updatedAt: previous }
     const doc = await designs().findOneAndUpdate(
       { _id: designId, teamId, ...lock },
       { $set: set },
@@ -207,7 +258,13 @@ designsRoutes.post(
       assertDesignSize(next.pages)
       const doc = await designs().findOneAndUpdate(
         { _id: designId, teamId, updatedAt: current.updatedAt },
-        { $set: { name: next.name, pages: next.pages, updatedAt: new Date() } },
+        {
+          $set: {
+            name: next.name,
+            pages: next.pages,
+            updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)),
+          },
+        },
         { returnDocument: 'after' },
       )
 

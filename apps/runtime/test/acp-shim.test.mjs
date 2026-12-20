@@ -10,8 +10,15 @@ import { PassThrough } from 'node:stream'
 import { syncBuiltinESMExports } from 'node:module'
 import { createInterface } from 'node:readline'
 import { mock, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-import { SESSION_META, SPAWN_ENV_META, processTree, runShim } from '../image/acp-shim.mjs'
+import {
+  SESSION_META,
+  SPAWN_ENV_META,
+  nuphosToolsProblem,
+  processTree,
+  runShim,
+} from '../image/acp-shim.mjs'
 
 // A native ACP agent stand-in: answers every request with what it was asked and
 // the env it runs under, so the test can see exactly what reached the agent.
@@ -100,6 +107,155 @@ const session = (systemPrompt) => ({
       env: { NUPHOS_SESSION_ID: 'conversation-1', NUPHOS_TOKEN: 'token', EXTRA: 'dropped' },
     },
   },
+})
+
+test('the bridged tools check passes only when the bridge lists the tools', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'mexerica-tools-check-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  fs.writeFileSync(join(dir, 'NUPHOS_TOKEN'), 'token')
+  const backend = createServer((request, response) => {
+    let body = ''
+    request.on('data', (chunk) => (body += chunk))
+    request.on('end', () => {
+      const { id } = JSON.parse(body)
+      response.setHeader('content-type', 'application/json')
+      response.end(JSON.stringify({ jsonrpc: '2.0', id, result: { tools: [] } }))
+    })
+  })
+  await new Promise((resolve) => backend.listen(0, '127.0.0.1', resolve))
+  t.after(() => backend.close())
+  const tools = (url) => [
+    {
+      name: 'nuphos-tools',
+      command: process.execPath,
+      args: [fileURLToPath(new URL('../image/mcp-http-bridge.mjs', import.meta.url)), url],
+      env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }],
+    },
+  ]
+
+  assert.equal(await nuphosToolsProblem([]), undefined)
+  assert.equal(
+    await nuphosToolsProblem(tools(`http://127.0.0.1:${backend.address().port}/mcp`)),
+    undefined,
+  )
+  assert.match(await nuphosToolsProblem(tools('http://nuphos-backend.invalid/mcp')), /ENOTFOUND/u)
+  const missing = tools('http://127.0.0.1:9/mcp')
+  missing[0].args[0] = join(dir, 'no-bridge.mjs')
+  assert.match(await nuphosToolsProblem(missing), /the MCP bridge exited \(1\)/u)
+})
+
+test('a session whose bridged tools cannot start fails to open, saying why', async () => {
+  await withShim(
+    'antigravity',
+    async ({ call, home }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const reply = await call('session/new', {
+        cwd: home,
+        mcpServers: [
+          {
+            type: 'http',
+            name: 'nuphos-tools',
+            url: 'http://127.0.0.1:9/mcp',
+            headers: [{ name: 'Authorization', value: 'Bearer token' }],
+          },
+        ],
+      })
+
+      assert.equal(reply.result, undefined)
+      assert.match(reply.error.message, /^The Mexerica tools could not start: .+HTTPS_PROXY/u)
+    },
+    FAKE_AGENT,
+    undefined,
+    { runtimeEnv: { OPENAB_CREDENTIALS_DIR: '/credentials' } },
+  )
+})
+
+const CACHED_OPEN_CODE = FAKE_AGENT.replace(
+  "  const result = m.method === 'session/new'",
+  "  if (m.method === 'initialize') return process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: 1, agentInfo: { name: 'OpenCode', version: '1.0.0' } } }) + '\\n')\n  const result = m.method === 'session/new'",
+)
+
+test('OpenCode starts only the configured session process when initialize is already known', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'mexerica-shim-cache-'))
+  const shim = (build, run, platform = process.platform) =>
+    withShim('opencode', run, CACHED_OPEN_CODE, undefined, {
+      runtimeEnv: { HOME: home },
+      agentBuild: () => build,
+      platform,
+    })
+  try {
+    const params = { protocolVersion: 1 }
+    let initialized
+    await shim('fixture-a', async ({ call, children }) => {
+      initialized = (await call('initialize', params)).result
+      assert.equal(children.length, 1)
+    })
+    await shim('fixture-a', async ({ call, children }) => {
+      assert.deepEqual((await call('initialize', params)).result, initialized)
+      assert.equal(children.length, 0)
+      const { result } = await call('session/new', session(''))
+      assert.equal(children.length, 1)
+      assert.match(result.seen.env.HOME, /session-homes/u)
+      assert.equal(result.seen.env.OPENCODE_DISABLE_AUTOUPDATE, '1')
+      assert.equal(result.seen.env.NUPHOS_TOKEN, 'token')
+      assert.equal(result.seen.env.EXTRA, undefined)
+    })
+    await shim(
+      'fixture-a',
+      async ({ call, children }) => {
+        await call('initialize', params)
+        assert.equal(children.length, 1)
+      },
+      'win32',
+    )
+    await shim('fixture-a', async ({ call, children }) => {
+      await call('initialize', { ...params, clientCapabilities: { fs: {} } })
+      assert.equal(children.length, 1)
+    })
+    await shim('fixture-b', async ({ call, children }) => {
+      await call('initialize', params)
+      assert.equal(children.length, 1)
+    })
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('instructions return after context compaction, not after a small or invalid usage change', async () => {
+  const reportingUsage = FAKE_AGENT.replace(
+    "  const result = m.method === 'session/new'",
+    `  if (m.method === 'session/prompt') {
+    const used = Number(m.params.prompt.at(-1).text)
+    const update = { sessionUpdate: 'usage_update', used }
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: m.params.sessionId, update } }) + '\\n')
+  }
+  const result = m.method === 'session/new'`,
+  )
+  await withShim(
+    'antigravity',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Use Mexerica.'))
+      const carriesInstructions = async (used) => {
+        const { result } = await call('session/prompt', {
+          sessionId: 's1',
+          prompt: [{ type: 'text', text: String(used) }],
+        })
+        return result.seen.params.prompt[0].text.includes('Use Mexerica.')
+      }
+      assert.equal(await carriesInstructions(1000), true)
+      assert.equal(await carriesInstructions(510), false)
+      assert.equal(await carriesInstructions(-1), false)
+      assert.equal(await carriesInstructions(100), false)
+      assert.equal(await carriesInstructions(120), true)
+      assert.equal(await carriesInstructions(140), false)
+      await call('session/load', { ...session(''), sessionId: 's1' })
+      assert.equal(await carriesInstructions(1000), false)
+      assert.equal(await carriesInstructions(10), false)
+      assert.equal(await carriesInstructions(20), false)
+    },
+    reportingUsage,
+  )
 })
 
 test('OpenCode gets a new model capability on session spawn and never gets the mint capability', async (t) => {

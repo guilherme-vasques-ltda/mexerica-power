@@ -24,11 +24,13 @@ for (const [key, value] of Object.entries(browser))
 mock.module('../../components/ui/toast', () => ({ toast: { error: () => {} } }))
 
 const saved: HomeOperation[] = []
+let refuse = false
 
 Object.assign(dom, {
   api: {
     mexericaHome: (_teamId: string, op: HomeOperation): Promise<HomeResponse> => {
       saved.push(op)
+      if (refuse && op.kind === 'saveSections') return Promise.reject(new Error('offline'))
 
       return Promise.resolve({
         ok: true,
@@ -74,17 +76,17 @@ beforeEach(() => {
 const labels = (list: ContextMenuItem[]) =>
   list.map((entry) => ('label' in entry ? entry.label : 'separator' in entry ? '-' : ''))
 
-test('a Bot’s menu lists each Session, No session and a new Session, and marks where it is', () => {
+test('a Bot’s menu lists each Session, My Bots and a new Session, and marks where it is', () => {
   const list = moveToItems('t1', 'u1', bot)
 
-  assert.deepEqual(labels(list), ['Move to', 'Loja', 'Clientes', 'No session', 'New Session…', '-'])
+  assert.deepEqual(labels(list), ['Move to', 'Loja', 'Clientes', 'My Bots', 'New group…', '-'])
   assert.deepEqual(
     list.map((entry) => ('hint' in entry && entry.hint ? 'here' : '')),
     ['', 'here', '', '', '', ''],
   )
 })
 
-test('choosing a Session or No session moves the Bot there, on the server’s revision', async () => {
+test('choosing a Session or My Bots moves the Bot there, on the server’s revision', async () => {
   const list = moveToItems('t1', 'u1', bot)
   const pick = (key: string) =>
     (list.find((entry) => entry.key === key) as { onSelect: () => void }).onSelect()
@@ -131,4 +133,31 @@ test('nothing for Sessions that are off, or for a row that is no Bot of its own'
   assert.deepEqual(moveToItems('t1', 'u1', { ...bot, task: true, botNested: true }), [])
   assert.deepEqual(moveToItems('t1', 'u1', { ...bot, key: 'team.agent' }), [])
   assert.deepEqual(moveToItems('t1', 'other', bot), [])
+})
+
+const spoken = () =>
+  [...dom.document.querySelectorAll('[aria-live]')].map((node) => node.textContent).join('|')
+
+test('a move a screen reader cannot see is said once when it is saved', async () => {
+  refuse = false
+  const list = moveToItems('t1', 'u1', bot)
+
+  await act(async () => {
+    ;(list.find((entry) => entry.key === 'move-to:s2') as { onSelect: () => void }).onSelect()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  })
+  assert.equal(spoken(), 'Ana moved to Clientes')
+})
+
+test('a move that could not be saved is not said as done (the error toast says it)', async () => {
+  refuse = true
+  for (const node of dom.document.querySelectorAll('[aria-live]')) node.textContent = ''
+  const list = moveToItems('t1', 'u1', bot)
+
+  await act(async () => {
+    ;(list.find((entry) => entry.key === 'move-to:none') as { onSelect: () => void }).onSelect()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  })
+  refuse = false
+  assert.doesNotMatch(spoken(), /moved/)
 })

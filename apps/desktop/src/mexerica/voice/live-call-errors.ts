@@ -8,6 +8,8 @@ export const LIVE_CALL_ERROR_CODES = [
   'voice_model_unavailable',
   'voice_voice_unavailable',
   'voice_provider_limited',
+  'voice_provider_no_credit',
+  'voice_choice_invalid',
   'voice_calls_limited',
   'voice_call_active',
   'not_found',
@@ -20,6 +22,7 @@ export const LIVE_CALL_ERROR_CODES = [
   'voice_relay_upgrade',
   'voice_call_not_found',
   'voice_conversation_not_found',
+  'voice_cost_cap_reached',
 ] as const
 
 /** The English text this app's main process gives a voice request refused during account deletion. */
@@ -64,8 +67,12 @@ export function liveCallErrorText(code: string | undefined): string {
       return t('This model is no longer available. Pick another one.')
     case 'voice_voice_unavailable':
       return t('This voice is no longer available. Pick another one.')
+    case 'voice_choice_invalid':
+      return t('This model or voice is not offered. Pick another one.')
     case 'voice_provider_limited':
       return t('The provider is limiting requests. Wait a few minutes and try again.')
+    case 'voice_provider_no_credit':
+      return t('Your account at this provider has no credit left. Add credit there and try again.')
     case 'voice_calls_limited':
       return t('Too many voice requests in a short time. Try again later.')
     case 'voice_call_active':
@@ -92,6 +99,8 @@ export function liveCallErrorText(code: string | undefined): string {
       return t('This call is no longer open. Call again.')
     case 'voice_conversation_not_found':
       return t('Conversation not found.')
+    case 'voice_cost_cap_reached':
+      return t('You reached the monthly voice cap you set. Raise or remove it in Settings > Voice.')
     case undefined:
     default:
       return t('Could not reach the voice provider. Try again.')

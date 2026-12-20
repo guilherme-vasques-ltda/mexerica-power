@@ -21,7 +21,6 @@ function harness(outcome: Awaited<ReturnType<AccessCardDeps['awaitDecision']>>) 
     },
     awaitDecision: async () => outcome,
     timeoutMs: 1_000,
-    expire: async () => {},
   }
 
   return { deps, registered }
@@ -77,10 +76,9 @@ describe('computer access card', () => {
 })
 
 describe('computer access card replay (MEP-393 round 3)', () => {
-  test('approve, expire, ask again: a new question waits for a new answer', async () => {
+  test('a new question waits for a new answer even if the old result remains in the runtime', async () => {
     // Mirrors the runtime store: registering an existing id returns it with its decision.
     const store = new Map<string, { decision?: string }>()
-    const expired: string[] = []
     const outcomes = [
       { status: 'decided' as const, decision: { payload: { decision: 'approved' } } },
       { status: 'unanswered' as const, payload: {}, cardText: 'timed out' },
@@ -94,10 +92,6 @@ describe('computer access card replay (MEP-393 round 3)', () => {
       },
       awaitDecision: async () => outcomes.shift() ?? outcomes[0]!,
       timeoutMs: 1_000,
-      expire: async ({ waitId }) => {
-        expired.push(waitId)
-        store.delete(waitId)
-      },
     }
     const ask = () =>
       askAccessCard(
@@ -108,10 +102,9 @@ describe('computer access card replay (MEP-393 round 3)', () => {
     expect(await ask()).toBe(true)
     // Switching off / stopping between the questions must not resurrect the old yes.
     expect(await ask()).toBe(false)
-    // Every read expires its wait, and each question got its own id.
-    expect(expired).toHaveLength(2)
-    expect(expired[0]).toContain('nuphos-')
-    expect(expired[1]).not.toBe(expired[0])
-    expect(store.size).toBe(0)
+    const ids = [...store.keys()]
+
+    expect(ids).toHaveLength(2)
+    expect(ids.every((id) => id.startsWith('nuphos-'))).toBe(true)
   })
 })

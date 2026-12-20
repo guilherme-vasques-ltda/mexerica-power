@@ -1,6 +1,6 @@
-import type { Collection, ObjectId } from 'mongodb'
-
 import { db } from '@/lib/db'
+
+import type { Collection, ObjectId } from 'mongodb'
 
 // A design is a team document of pages; each page is one canvas of objects and
 // the flow links between screens. Positions are absolute top-left canvas units;
@@ -99,7 +99,39 @@ export type DesignPage = {
   links: DesignLink[]
 }
 
+export type LinkedStep = {
+  mapId: string
+  viewId: string
+  nodeId: string
+  label: string
+  owner: string
+  paths: string[][]
+}
+export type ScreenReview = {
+  pageId: string
+  frameId: string
+  step?: LinkedStep
+  bindingId?: string
+  comments: { author: string; at: string; version: string; text: string }[]
+  history?: ScreenApproval[]
+  approved?: ScreenApproval
+}
+export type ScreenApproval = {
+  signature: string
+  id: string
+  step?: LinkedStep
+  author: string
+  at: string
+  version: string
+  bindingId: string | null
+  frame: DesignFrame
+  destinations?: { id: string; title: string }[]
+  paths: { target: string; title: string; label: string }[]
+}
+
 export type Design = {
+  reviewId?: string | null
+  reviews?: ScreenReview[]
   _id: ObjectId
   teamId: ObjectId
   name: string

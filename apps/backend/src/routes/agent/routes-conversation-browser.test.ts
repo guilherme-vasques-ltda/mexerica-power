@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -78,4 +80,14 @@ test('an unknown conversation gets 404 and wakes nothing', async () => {
   exists = false
   expect((await handBack({ tab: 7 })).status).toBe(404)
   expect(woken).toEqual([])
+})
+
+test('Chrome hand-back wakes the conversation with its opaque tab', async () => {
+  const tab = '8e7ae6eb-5acb-407f-ab16-8438d178c5de'
+
+  expect((await handBack({ surface: 'chrome', tab })).status).toBe(200)
+  expect(woken).toHaveLength(1)
+  expect(woken[0]).toContain(tab)
+  expect(woken[0]).toContain('chrome_read')
+  expect((await handBack({ surface: 'chrome', tab: 7 })).status).toBe(400)
 })

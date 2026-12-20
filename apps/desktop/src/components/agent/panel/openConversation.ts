@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
 import { t } from '../../../i18n/index.ts'
 import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
@@ -148,6 +147,8 @@ export async function runOpenConversation(
       timelineEvents: detail.timelineEvents,
       promptSuggestion: detail.promptSuggestion,
       waitingAnswers: detail.waitingAnswers,
+      answeredInChat: detail.answeredInChat,
+      approvalCards: detail.approvalCards,
       openedAt: Date.now(),
     }
 
@@ -177,7 +178,6 @@ export async function runOpenConversation(
           locale: getAgentLocale(),
           url: urlRef.current,
           kubeContext: kubeContextRef.current ?? undefined,
-          diagramId: getActiveDiagramId() ?? undefined,
           resume: true,
           resumeFrom: 0,
           credentialAccess: tab.credentialAccess,

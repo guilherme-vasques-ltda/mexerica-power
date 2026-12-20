@@ -29,8 +29,8 @@ import { t } from '../../i18n'
 import { FRAME_PRESETS } from '../schema'
 
 import { INK_COLORS } from './helpers'
-import { FLOAT } from './tools'
 import { ToolButton } from './toolbarParts'
+import { FLOAT } from './tools'
 
 import type { Tool } from './tools'
 import type { DesignPage, DesignShapeKind, FramePreset } from '../schema'
@@ -61,6 +61,7 @@ export type ToolbarProps = {
   pageId: string
   onSelectPage: (id: string) => void
   onAddPage: () => void
+  onMovePage: (direction: number) => void
   onRenamePage: (id: string) => void
   onDuplicatePage: (id: string) => void
   onDeletePage: (id: string) => void
@@ -140,6 +141,12 @@ export function Toolbar(p: ToolbarProps) {
             <MenuSeparator />
             <MenuItem icon={<Plus className="size-3.5" />} onClick={p.onAddPage}>
               {t('New page')}
+            </MenuItem>
+            <MenuItem disabled={p.pages.at(0)?.id === p.pageId} onClick={() => p.onMovePage(-1)}>
+              {t('Move up')}
+            </MenuItem>
+            <MenuItem disabled={p.pages.at(-1)?.id === p.pageId} onClick={() => p.onMovePage(1)}>
+              {t('Move down')}
             </MenuItem>
             <MenuItem icon={<Type className="size-3.5" />} onClick={() => p.onRenamePage(p.pageId)}>
               {t('Rename page')}

@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { showReaderBlock } from '../../mexerica/vault-readers'
 
 import type { AtlasTeam } from '../../types'
 
@@ -36,6 +37,7 @@ export function DangerZone({
       onTeamRemoved(team.id)
     } catch (err) {
       setConfirmOpen(false)
+      if (canDelete && showReaderBlock(err, () => setConfirmOpen(true))) return
       toast.apiError(canDelete ? t('Could not delete team') : t('Could not leave team'), err)
     }
   }

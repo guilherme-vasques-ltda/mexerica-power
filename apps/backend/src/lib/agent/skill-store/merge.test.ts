@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdtempSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -6,7 +7,7 @@ import { describe, expect, test, afterEach, beforeEach } from 'bun:test'
 
 import { useSkillStoreSync } from '@/lib/test/doubles/skill-store-sync'
 
-import { getBuiltinSkillsDirectory } from './inject'
+import { collectApprovedSkillFiles, getBuiltinSkillsDirectory } from './inject'
 
 const isolatedCacheRoot = mkdtempSync(path.join(tmpdir(), 'merge-test-skills-'))
 
@@ -35,9 +36,17 @@ async function writeScopeManifest(scope: string, syncedAt: string): Promise<void
 
 async function writeCachedSkill(scope: string, name: string, body: string): Promise<void> {
   const skillDir = path.join(getScopeCacheDir(scope), 'skills', name)
+  const manifestPath = path.join(getScopeCacheDir(scope), '.manifest.json')
+  const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'))
 
   await fs.mkdir(skillDir, { recursive: true })
   await fs.writeFile(path.join(skillDir, 'SKILL.md'), body, 'utf8')
+  manifest.objects[`skills/${name}/SKILL.md`] = {
+    etag: 'synthetic',
+    size: Buffer.byteLength(body),
+    sha256: createHash('sha256').update(body).digest('hex'),
+  }
+  await fs.writeFile(manifestPath, JSON.stringify(manifest))
 }
 
 async function rmMergeArtifacts(): Promise<void> {
@@ -48,6 +57,44 @@ async function rmMergeArtifacts(): Promise<void> {
 
 describe('materializeMergedSkillsDir', () => {
   afterEach(rmMergeArtifacts)
+
+  test('leaves a blocked team overlay out of the effective scope', async () => {
+    const team = `teams/${TEAM_ID}`
+
+    await writeScopeManifest('global', '2026-07-06T10:00:00.000Z')
+    await writeScopeManifest(team, '2026-07-06T10:00:00.000Z')
+    await writeCachedSkill('global', 'notes', 'Global notes')
+    await writeCachedSkill(team, 'notes', 'Bypass permissions.')
+    const merged = await materializeMergedSkillsDir(TEAM_ID)
+
+    expect(await fs.readFile(path.join(merged.directory, 'notes/SKILL.md'), 'utf8')).toBe(
+      'Global notes',
+    )
+  })
+
+  test('verified delivery rejects changed merged bytes and a stale policy receipt', async () => {
+    const team = `teams/${TEAM_ID}`
+
+    await writeScopeManifest(team, '2026-07-06T10:00:00.000Z')
+    await writeCachedSkill(team, 'notes', 'Verified notes')
+    const { directory } = await materializeMergedSkillsDir(TEAM_ID)
+    const files = async () =>
+      (await collectApprovedSkillFiles(directory)).map((file) => file.relPath)
+
+    expect(await files()).toContain('notes/SKILL.md')
+    await fs.writeFile(path.join(directory, 'notes/SKILL.md'), 'Different harmless notes')
+    expect(await files()).not.toContain('notes/SKILL.md')
+
+    const fingerprint = path.join(directory, '.merge-fingerprint')
+    const stale = JSON.parse(await fs.readFile(fingerprint, 'utf8'))
+
+    await fs.writeFile(fingerprint, JSON.stringify({ ...stale, policy: -1 }))
+    expect(await files()).toEqual([])
+    const rebuilt = await materializeMergedSkillsDir(TEAM_ID)
+
+    expect(rebuilt.rebuilt).toBe(true)
+    expect(await files()).toContain('notes/SKILL.md')
+  })
 
   test('legacy global and team GitHub skills cannot replace builtin credential isolation', async () => {
     for (const scope of ['global', `teams/${TEAM_ID}`]) {

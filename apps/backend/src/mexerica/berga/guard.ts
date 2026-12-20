@@ -3,7 +3,9 @@
 // token or an MCP tool) never reaches it at all. The person's own chat keeps working.
 import { toolError } from '@/lib/mcp/protocol'
 
-import { bergaProtected, isBergaSession } from './marker'
+import { settleBergaConnections } from './connections'
+import { bergaFullAccess, botLike } from './full-access'
+import { bergaProtected, isBerga, isBergaSession } from './marker'
 
 import type { BergaProtectedAction } from './marker'
 import type { ToolHandler } from '@/lib/mcp/protocol'
@@ -14,11 +16,17 @@ type AgentCaller = Pick<Context<{ Variables: AuthVariables }>, 'get'>
 
 export { isBerga } from './marker'
 // Beside the other check of who is calling, for the chat route.
-export { withSessionProof } from '../owner-typed'
+export { fromSignedInApp, withSessionProof } from '../owner-typed'
 
 /** An agent's run token or a Bot's agent token, rather than a person. */
 export function isAgentCaller(c: AgentCaller): boolean {
   return c.get('agentRun') === true || c.get('cliToken')?.kind === 'agent'
+}
+
+/** Whether a Bot route opens this conversation: a Bot, or the person's own Berga with full
+ * access, which no agent opens. */
+export function opensAsBot(c: AgentCaller, conversation: Parameters<typeof botLike>[0]): boolean {
+  return botLike(conversation) && !(isBerga(conversation) && isAgentCaller(c))
 }
 
 /** What a person may not do to their BERGA chat, by the route below `/conversations/:id`. */
@@ -39,12 +47,13 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 export function personRefusal(method: string, rest: string): BergaProtectedAction | null {
   if (READ_METHODS.has(method)) return null
-
-  return (
+  const action =
     PERSON_REFUSALS.find(
       (rule) => (rule.method === '*' || rule.method === method) && rule.path.test(rest),
     )?.action ?? null
-  )
+
+  // With full access the person chooses Berga's connections as a Bot's (connections.ts).
+  return action === 'credentials' && bergaFullAccess() ? null : action
 }
 
 function sessionAndRest(path: string): { sessionId: string; rest: string } | null {
@@ -87,7 +96,13 @@ const protectRoute: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, 
   const refusal = agent ? 'agent_access' : personRefusal(c.req.method, target.rest)
   const transcript = c.req.method === 'PUT' && target.rest === 'transcript'
 
-  if (!refusal && !transcript) return next()
+  if (!refusal && !transcript) {
+    // A Berga is settled before its owner's first edit of its connections (connections.ts).
+    if (!agent && c.req.method === 'PATCH' && target.rest === 'credentials')
+      await settleBergaConnections(target.sessionId)
+
+    return next()
+  }
   if (!(await isBergaSession(target.sessionId))) return next()
   if (refusal) throw bergaProtected(refusal)
 

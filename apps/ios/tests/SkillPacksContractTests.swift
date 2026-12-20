@@ -99,6 +99,10 @@ enum SkillPacksContractTests {
         check(body["commitSha"] as? String == commitA && body["reviewId"] as? String == "r1" && body["names"] as? [String] == ["one"],
               "the install body is { commitSha, names, reviewId }")
         check(SkillPacks.installRequest(preview, selected: ["bad"]) == nil, "nothing installable, nothing to send")
+        let future = SkillPacks.preview(data(json.replacingOccurrences(of: "too_large", with: "unknown_problem")))!
+        check(future.skills[1].problem == "unknown_problem", "a newer problem remains a refusal by code")
+        check(SkillPacks.installRequest(future, selected: ["one", "bad"])?.names == ["one"],
+              "an unknown refusal does not prevent installing a different skill")
 
         let old = SkillPacks.preview(data(json.replacingOccurrences(of: #""reviewId":"r1","#, with: "")))
         check(old?.reviewId == nil, "an older server sends no review")

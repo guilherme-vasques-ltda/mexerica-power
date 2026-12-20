@@ -5,6 +5,9 @@ import {
   generateKeyPairSync,
   randomUUID,
 } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+
+import { ObjectId } from 'mongodb'
 
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 
@@ -67,7 +70,7 @@ const sessionOf = async (userId: string) => {
 const answer = (
   key: ReturnType<typeof deviceKey>,
   at: { userId: string; sessionId: string; deviceId: string },
-  challenge: { ephemeral: string; nonce: string },
+  challenge: { challengeId: string; ephemeral: string; nonce: string },
 ) => {
   const shared = diffieHellman({
     privateKey: key.privateKey,
@@ -78,24 +81,43 @@ const answer = (
     }),
   })
 
-  return proofAnswer(shared, { ...at, nonce: Buffer.from(challenge.nonce, 'base64') }).toString(
-    'base64',
-  )
+  return proofAnswer(shared, {
+    userId: at.userId,
+    deviceId: at.deviceId,
+    challengeId: challenge.challengeId,
+    nonce: Buffer.from(challenge.nonce, 'base64'),
+  }).toString('base64')
 }
 
 beforeAll(async () => {
   if (on) await connectDb()
 })
 afterAll(async () => {
+  delete process.env.MEXERICA_VAULT_APPROVAL_V2
+  delete process.env.MEXERICA_VAULT_RESTART
   if (on) await closeDb()
 })
 beforeEach(() => {
   process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+  process.env.MEXERICA_VAULT_RESTART = 'true'
+  // The marks began long ago: an account made by a test is new unless the test says otherwise.
+  process.env.MEXERICA_VAULT_HISTORY_SINCE = '2000-01-01T00:00:00Z'
 })
+
+/** A person's account, made now (a new account for the first-device rule). */
+async function account() {
+  const _id = new ObjectId()
+
+  await db()
+    .collection('users')
+    .insertOne({ _id, email: `${_id.toHexString()}@example.com`, createdAt: new Date() })
+
+  return _id.toHexString()
+}
 
 /** A vault with laptop (enrolled, tied to its session) and a pending phone added from its own session. */
 async function vault() {
-  const userId = randomUUID()
+  const userId = await account()
   const laptopSession = await sessionOf(userId)
   const phoneSession = await sessionOf(userId)
   const otherSession = await sessionOf(userId)
@@ -364,15 +386,15 @@ const leftBehind = (userId: string) =>
 test.skipIf(!on)(
   'an account that had a vault never gets a first device on its own again',
   async () => {
-    const fresh = randomUUID()
+    const fresh = await account()
 
     expect((await addVaultDevice(fresh, 'First', deviceKey().publicKey)).state).toBe('enrolled')
-    const used = randomUUID()
+    const used = await account()
 
     await leftBehind(used)
     expect((await addVaultDevice(used, 'New phone', deviceKey().publicKey)).state).toBe('pending')
     process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
-    const before = randomUUID()
+    const before = await account()
 
     await leftBehind(before)
     expect((await addVaultDevice(before, 'New phone', deviceKey().publicKey)).state).toBe(
@@ -380,6 +402,33 @@ test.skipIf(!on)(
     )
   },
 )
+
+test('the proof vector every app checks against matches the server', () => {
+  const vector = JSON.parse(
+    readFileSync(new URL('./proof-vectors.json', import.meta.url), 'utf8'),
+  ) as Record<string, string>
+  const pkcs8 = Buffer.concat([
+    Buffer.from('302e020100300506032b656e04220420', 'hex'),
+    Buffer.from(vector.devicePrivateKey!, 'base64'),
+  ])
+  const shared = diffieHellman({
+    privateKey: createPrivateKey({ key: pkcs8, format: 'der', type: 'pkcs8' }),
+    publicKey: createPublicKey({
+      key: Buffer.concat([X25519_SPKI, Buffer.from(vector.ephemeral!, 'base64')]),
+      format: 'der',
+      type: 'spki',
+    }),
+  })
+
+  expect(
+    proofAnswer(shared, {
+      userId: vector.userId!,
+      challengeId: vector.challengeId!,
+      deviceId: vector.deviceId!,
+      nonce: Buffer.from(vector.nonce!, 'base64'),
+    }).toString('base64'),
+  ).toBe(vector.answer!)
+})
 
 test.skipIf(!on)('a computer alone never counts as the device that approves', async () => {
   const v = await vault()

@@ -24,7 +24,7 @@ import { BoxAccessDialog } from './BoxAccessDialog'
 import { BoxAgentSetup } from './BoxAgentSetup'
 import { askToAdd, canAddAgent } from './boxAgentSlots'
 import { copyUid } from './boxCopyUid'
-import { deleteBox } from './boxDelete'
+import { deleteBox, showReaderBlock } from './boxDelete'
 import { BoxHostUpdate } from './BoxHostUpdate'
 import { AccessHint, MachineLine, OwnerLine, ResumeButton, ShareButton } from './BoxParts'
 import { openBoxPaywall } from './boxPaywallStore'
@@ -44,6 +44,7 @@ import { useComputerUpdate } from './useComputerUpdate'
 import type { AgentDevice } from '../../api'
 import type { LocalAgentProvider } from '../../api/device-types'
 import type { RuntimeInstance } from '../../types/runtime'
+import { friendlyComputerName } from '../../mexerica/computers/computer-name'
 
 /** One machine in the Boxes list: its state, its agents and what can be done to it. */
 export function BoxRow({
@@ -99,7 +100,7 @@ export function BoxRow({
       await action()
       changed()
     } catch (error) {
-      // A Resume the plan has no room for: the paywall offers one, then resumes.
+      if (cloud && showReaderBlock(error, () => setConfirmDelete(true))) return
       if (!openBoxPaywall(teamId, error, () => void run(title, action, fallback)))
         toast.apiError(title, error, fallback === undefined ? undefined : { fallback })
     } finally {
@@ -142,7 +143,7 @@ export function BoxRow({
         <div className="min-w-0 flex-[1_1_13rem] space-y-1">
           <ComputerName here={thisComputer}>
             <InlineRename
-              value={device.label}
+              value={friendlyComputerName(device.label)}
               canEdit={manage}
               editing={renaming}
               onEditingChange={setRenaming}

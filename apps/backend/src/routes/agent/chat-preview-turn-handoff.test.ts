@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 // An approval decided on a client's new stream hands the turn to a NEW run;
 // one decided elsewhere (Slack) keeps the live run. A bridge frame sink
@@ -20,7 +21,13 @@ import { useRedis } from '@/lib/test/doubles/redis'
 
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useDb({
-  db: () => ({ collection: () => ({ findOne: async () => null, updateOne: async () => ({}) }) }),
+  db: () => ({
+    collection: () => ({
+      findOne: async () => null,
+      findOneAndUpdate: async () => null,
+      updateOne: async () => ({}),
+    }),
+  }),
 } as never)
 
 const ENDPOINT = { url: 'ws://openab-team-t1.openab-runtimes.svc:8080/acp', authKey: 'k' }

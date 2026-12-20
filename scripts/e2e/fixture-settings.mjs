@@ -134,6 +134,8 @@ export function turnFacts(text) {
     pending: /^Pending: .*(?:\n(?:- |… ).*)*/m.exec(text)?.[0],
     // Nuphos tells the agent when a person answers its question.
     answered: /^Your question \(requestId \S+\) was answered\./m.test(text) || undefined,
+    // MEP-796: the files a turn carried, placed on the computer and linked in its text.
+    files: text.match(/file:\/\/\/[^\s)]+/g)?.map((uri) => uri.split('/').at(-1)),
   }
 }
 

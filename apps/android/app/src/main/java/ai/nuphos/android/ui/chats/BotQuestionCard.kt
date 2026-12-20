@@ -2,7 +2,6 @@
 package ai.nuphos.android.ui.chats
 
 import ai.nuphos.android.ui.chat.AskedSecretCard
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -61,7 +60,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.DecisionQuestion
@@ -134,11 +132,9 @@ internal fun BotQuestionCard(
                 else {
                     // Who asked sits inside the card, as on iOS.
                     if (showsFrom) QuestionSourceRow(question, onOpen)
-                    // One line, cut with an ellipsis, as on Desktop and iOS; a tap shows it in full.
-                    var open by rememberSaveable(question.id) { mutableStateOf(false) }
+                    // Wrapped in full with no line limit, as on iOS (#6313).
                     Text(question.request.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface, maxLines = if (open) Int.MAX_VALUE else 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { open = !open }.semantics { heading() }.testTag("bot-question-title"))
+                        color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }.testTag("bot-question-title"))
                     question.ownBody?.let { Spacer(Modifier.height(4.dp)); QuestionBody(question.id, it, onLink) }
                     QuestionFiles(question, Modifier.padding(top = 12.dp))
                 }
@@ -192,10 +188,10 @@ internal fun BotQuestionCard(
 /** A Bot's inbox panel shares its height with the Tasks and the keyboard: the card's body is the 14sp secondary text and its pills are 36 high. */
 internal val LocalDenseQuestions = staticCompositionLocalOf { false }
 
-/** iOS `Theme.raised` (`#FFFFFE` / `#242321`), the question card's surface. */
+/** Raised question card surface aligned with DESIGN.md (`surface.raised`). */
 @Composable
 internal fun questionCardColor(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF242321) else Color(0xFFFFFFFE)
+    if (ai.nuphos.android.ui.theme.LocalDarkTheme.current) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
 
 /** iOS `Theme.hairline`: the heading colour at 8%. */
 @Composable

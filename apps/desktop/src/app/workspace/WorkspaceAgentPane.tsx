@@ -16,8 +16,10 @@ import { HeaderEdge } from '../../components/ui/header-edge'
 import { t } from '../../i18n'
 import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
-import { useOpenedConversation } from '../../lib/openedConversation'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
+import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
+import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
+import { ProjectCommandsDock } from '../../mexerica/project-workspaces/commands-dock.ts'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
 import { PaneCloseButton } from './PaneCloseButton'
@@ -25,13 +27,14 @@ import { PaneGrip } from './PaneGrip'
 import { PaneMenu } from './PaneMenu'
 import { SessionFindBar } from './SessionFindBar'
 import { useTitlebarFit } from './titlebarFit'
+import { useConversationProject } from './useConversationProject.tsx'
 import { useOwnPaneSummary } from './usePaneSummary'
 import { useSessionHeading } from './useSessionHeading'
 import { usePaneId, useWorkspacePane } from './WorkspacePaneContext'
 
-import type { WorkspaceController } from './useWorkspaceController'
 import type { JournalChatTarget } from '../../lib/journalEvent'
 import type { UserInfo } from '../../types'
+import type { WorkspaceController } from './useWorkspaceController'
 
 export function WorkspaceAgentPane({
   ws,
@@ -76,19 +79,14 @@ export function WorkspaceAgentPane({
   const { currentHeading, handleTitleChange } = useSessionHeading(selectedSessionId)
   const { open: summaryOpen } = useOwnPaneSummary(selectedSessionId)
 
-  // The open dock takes the right edge from the summary panel; see setChatSummaryDocked.
   useEffect(() => setChatSummaryDocked(paneId, dockOpen), [paneId, dockOpen])
-  const berga = useOpenedConversation(selectedSessionId ?? '')?.berga
+  const { berga, ...project } = useConversationProject({ ws, teamId, paneInFront })
   const savedSessionId = currentHeading.saved ? selectedSessionId : null
-  // The titlebar menu's Rename opens the same inline editor as clicking the title.
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null)
   const inputQueue = useSessionInputRequests(savedSessionId, teamId)
   const openQuestions = useOpenQuestions(savedSessionId, inputQueue)
   const unbound =
     firstRunDevForced || (accounts !== undefined && !hasCloudOnboardingBinding(accounts))
-  // Workspace context is consumed only when dispatching the next turn. Keep it
-  // fresh through stable refs so changing a right-hand tab does not pass new
-  // props through AgentPanel and re-render the entire open transcript.
   const runtimeUrlRef = useRef<string | undefined>(activePageUrl)
   const runtimeKubeContextRef = useRef<string | null | undefined>(activeKubeContext)
 
@@ -186,6 +184,7 @@ export function WorkspaceAgentPane({
                 )
               }
             />
+            {!berga && project.badge}
             {savedSessionId && !berga && (
               <SessionTitlebarResources
                 key={`resources-${savedSessionId}`}
@@ -201,7 +200,6 @@ export function WorkspaceAgentPane({
               key={savedSessionId}
               sessionId={savedSessionId}
               teamId={teamId}
-              title={currentHeading.title}
               currentUserId={user.id}
               canManage={mayRename}
               compact={compact}
@@ -220,12 +218,15 @@ export function WorkspaceAgentPane({
               shortcutsActive={paneInFront && ws.chatShortcutsLive && !workspaceExpanded}
               onRename={() => setRenamingSessionId(savedSessionId)}
               onFork={() => setAgentSidebarPendingFork(savedSessionId)}
-              canFork={!selectedSessionReadOnly}
+              canFork={!selectedSessionReadOnly && !project.managed}
+              projectMenu={project.menu}
               onClosePane={pane?.split ? pane.closePane : undefined}
               summaryInMenu={tight}
             />
           )}
           {(!savedSessionId || berga) && pane?.split && <PaneMenu onClosePane={pane.closePane} />}
+          {berga && savedSessionId && <IncognitoToggle bot={savedSessionId} />}
+          {berga && <TowerToggle teamId={teamId} userId={user.id} />}
           {savedSessionId && (
             <ChatSummaryToggle
               active={paneInFront}
@@ -246,38 +247,49 @@ export function WorkspaceAgentPane({
         />
         <HeaderEdge className="@container relative flex min-h-0 min-w-0 flex-1">
           <div ref={transcriptRef} className="flex min-h-0 min-w-0 flex-1">
-            <AgentPanel
-              key={`agent-main-${teamId}`}
-              variant="page"
-              open={!workspaceExpanded && foreground}
-              userName={user.name}
-              runtimeUrlRef={runtimeUrlRef}
-              teamId={teamId}
-              isTeamAdmin={currentTeam?.role === 'ADMINISTRATOR'}
-              runtimeKubeContextRef={runtimeKubeContextRef}
-              unbound={unbound}
-              autoFocusComposer={paneInFront && !dockOpen}
-              // A pane in the background that opens a chat must not take the keyboard.
-              focusComposerOnOpen={paneInFront}
-              newChatRequest={ws.newChatRequest}
-              newChatDraftId={paneId}
-              sessionId={selectedSessionId}
-              sessionReadOnly={selectedSessionReadOnly}
-              openQuestions={openQuestions}
-              onSessionChange={handleSessionChange}
-              onOpenNuphosLink={stableOpenNuphosLinkFromChat}
-              onOpenAgentSettings={handleOpenAgentSettings}
-              pendingImport={foreground ? agentSidebarPendingImport : null}
-              onImportConsumed={handleImportConsumed}
-              pendingForkSessionId={foreground ? agentSidebarPendingFork : null}
-              onForkConsumed={clearAgentSidebarPendingFork}
-              pendingLocate={foreground ? auditChatLocate : null}
-              onLocateConsumed={handleLocateConsumed}
-              pendingPrompt={foreground ? pendingChatPrompt : null}
-              onPromptConsumed={consumeChatPrompt}
-              onTitleChange={handleTitleChange}
-            />
+            <ProjectCommandsDock.Provider value={project.openCommands}>
+              <AgentPanel
+                key={`agent-main-${teamId}`}
+                variant="page"
+                open={!workspaceExpanded && foreground}
+                userName={user.name}
+                runtimeUrlRef={runtimeUrlRef}
+                teamId={teamId}
+                isTeamAdmin={currentTeam?.role === 'ADMINISTRATOR'}
+                runtimeKubeContextRef={runtimeKubeContextRef}
+                unbound={unbound}
+                autoFocusComposer={paneInFront && !dockOpen}
+                // A pane in the background that opens a chat must not take the keyboard.
+                focusComposerOnOpen={paneInFront}
+                newChatRequest={ws.newChatRequest}
+                newChatDraftId={paneId}
+                sessionId={selectedSessionId}
+                sessionReadOnly={selectedSessionReadOnly}
+                openQuestions={openQuestions}
+                onSessionChange={handleSessionChange}
+                onOpenNuphosLink={stableOpenNuphosLinkFromChat}
+                onOpenAgentSettings={handleOpenAgentSettings}
+                pendingImport={foreground ? agentSidebarPendingImport : null}
+                onImportConsumed={handleImportConsumed}
+                pendingForkSessionId={foreground ? agentSidebarPendingFork : null}
+                onForkConsumed={clearAgentSidebarPendingFork}
+                pendingLocate={foreground ? auditChatLocate : null}
+                onLocateConsumed={handleLocateConsumed}
+                pendingPrompt={foreground ? pendingChatPrompt : null}
+                onPromptConsumed={consumeChatPrompt}
+                onTitleChange={handleTitleChange}
+              />
+            </ProjectCommandsDock.Provider>
           </div>
+          {berga && savedSessionId && <IncognitoSidePanel teamId={teamId} bot={savedSessionId} />}
+          {berga && (
+            <TowerSidePanel
+              teamId={teamId}
+              userId={user.id}
+              summaryOpen={summaryOpen}
+              onOpenConversation={handleSessionChange}
+            />
+          )}
           {savedSessionId && (
             <ChatSummaryPanel
               key={savedSessionId}
@@ -290,7 +302,7 @@ export function WorkspaceAgentPane({
               requests={inputQueue.requests}
               requestsLoaded={inputQueue.loaded}
               requestsFailed={inputQueue.failed}
-              {...(berga && bergaSummary(teamId, savedSessionId, user))}
+              {...(berga && bergaSummary(teamId, savedSessionId, user, handleSessionChange))}
             />
           )}
         </HeaderEdge>

@@ -1,12 +1,14 @@
 import { Loader2, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
-import { api, parseAtlasError } from '../../api'
+import { api } from '../../api'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { ModalBody, ModalEmpty, ModalFooter } from '../../mexerica/dialog/ModalLayout'
+import { skillProblemText } from '../../mexerica/skill-problem'
 
 import {
   canUpdate,
@@ -54,7 +56,7 @@ function UpdateRow({
       <Checkbox
         className="mt-0.5"
         disabled={!canUpdate(update) || (full && !checked)}
-        checked={checked}
+        checked={canUpdate(update) && checked}
         onCheckedChange={onChange}
       />
       <span className="flex min-w-0 flex-col">
@@ -66,17 +68,83 @@ function UpdateRow({
             ? ` → ${update.latestCommit.slice(0, 7)}`
             : ''}
         </span>
-        <span className="truncate text-[11px] text-secondary" title={files.join('\n')}>
-          {statusText(update)}
-        </span>
+        {!update.problem && (
+          <span className="truncate text-[11px] text-secondary" title={files.join('\n')}>
+            {statusText(update)}
+          </span>
+        )}
         {update.edited && (
           <span className="text-[11px] text-status-warning">{t('Edited in Nuphos')}</span>
         )}
         {update.problem && (
-          <span className="text-[11px] text-status-danger">{update.problem.message}</span>
+          <span className="text-[11px] text-status-danger">
+            {skillProblemText(update.problem.code, true)}
+          </span>
         )}
       </span>
     </label>
+  )
+}
+
+function UpdatesBody({
+  updates,
+  pending,
+  selected,
+  overwrite,
+  confirmed,
+  onConfirm,
+  onToggle,
+}: {
+  updates: GithubSkillUpdate[] | null
+  pending: boolean
+  selected: string[]
+  overwrite: string[]
+  confirmed: boolean
+  onConfirm: (confirmed: boolean) => void
+  onToggle: (name: string, checked: boolean) => void
+}) {
+  const updatable = updates?.some(canUpdate) ?? false
+
+  return (
+    <ModalBody>
+      {!updates && pending && (
+        <div className="py-2 text-[12.5px] text-tertiary">{t('Checking for updates...')}</div>
+      )}
+      {updates?.length === 0 && (
+        <ModalEmpty title={t('No skills from GitHub')}>
+          {t('No skills installed from GitHub in this scope')}
+        </ModalEmpty>
+      )}
+      {updates && updates.length > 0 && !updatable && (
+        <p role="status" className="pb-2 text-[12.5px] text-secondary">
+          {t('Every skill installed from GitHub is up to date.')}
+        </p>
+      )}
+      {updates?.map((update) => (
+        <UpdateRow
+          key={update.name}
+          update={update}
+          checked={selected.includes(update.name)}
+          full={selected.length >= MAX_UPDATE_NAMES}
+          onChange={(checked) => onToggle(update.name, checked)}
+        />
+      ))}
+      {selected.length >= MAX_UPDATE_NAMES && (
+        <div className="py-1 text-[12px] text-tertiary">
+          {t('Up to {count} skills can be updated at once.', {
+            count: String(MAX_UPDATE_NAMES),
+          })}
+        </div>
+      )}
+      {overwrite.length > 0 && (
+        <label className="mt-2 flex items-start gap-2 rounded-md border border-line-control px-3 py-2 text-[12.5px]">
+          <Checkbox className="mt-0.5" checked={confirmed} onCheckedChange={onConfirm} />
+          <span>
+            {t('Replace the edits made in Nuphos to {names}', { names: overwrite.join(', ') })}
+          </span>
+        </label>
+      )}
+    </ModalBody>
   )
 }
 
@@ -98,23 +166,22 @@ export function GithubSkillUpdatesDialog({
   const [selected, setSelected] = useState<string[]>([])
   const [confirmed, setConfirmed] = useState(false)
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const overwrite = updates ? editedSelected(updates, selected) : []
+  const updatable = updates?.some(canUpdate) ?? false
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (title: string, action: () => Promise<void>, updating = false) => {
     setPending(true)
-    setError(null)
     try {
       await action()
     } catch (err) {
-      setError(parseAtlasError(err).message)
+      toast.apiError(title, err, { safeDescription: (code) => skillProblemText(code, updating) })
     } finally {
       setPending(false)
     }
   }
 
   const check = () =>
-    run(async () => {
+    run(t('Could not check for updates'), async () => {
       const result = await api.teamSkillsGithubUpdates(teamId, scope)
 
       setUpdates(result.updates)
@@ -123,25 +190,30 @@ export function GithubSkillUpdatesDialog({
     })
 
   const apply = () =>
-    run(async () => {
-      const { updated } = await api.teamSkillsGithubUpdate(
-        teamId,
-        {
-          names: selected,
-          overwriteEdited: overwrite,
-          commits: reviewedCommits(updates ?? [], selected),
-        },
-        scope,
-      )
+    run(
+      t('Could not update the skills'),
+      async () => {
+        const commits = reviewedCommits(updates ?? [], selected)
+        const { updated } = await api.teamSkillsGithubUpdate(
+          teamId,
+          {
+            names: Object.keys(commits),
+            overwriteEdited: overwrite,
+            commits,
+          },
+          scope,
+        )
 
-      toast.success(
-        updated.length === 1
-          ? t('Updated {name}', { name: updated[0]?.name ?? '' })
-          : t('Updated {count} skills', { count: String(updated.length) }),
-      )
-      setOpen(false)
-      onUpdated()
-    })
+        toast.success(
+          updated.length === 1
+            ? t('Updated {name}', { name: updated[0]?.name ?? '' })
+            : t('Updated {count} skills', { count: String(updated.length) }),
+        )
+        setOpen(false)
+        onUpdated()
+      },
+      true,
+    )
 
   const toggle = (name: string, checked: boolean) => {
     setSelected((names) => names.filter((n) => n !== name).concat(checked ? [name] : []))
@@ -171,16 +243,21 @@ export function GithubSkillUpdatesDialog({
         width={520}
         closeOnBackdrop={false}
         footer={
-          <div className="flex items-center justify-end gap-2">
-            {pending && <Loader2 className="mr-auto h-3.5 w-3.5 animate-spin" strokeWidth={2} />}
+          <ModalFooter
+            status={
+              pending ? (
+                <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+              ) : undefined
+            }
+          >
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               size="sm"
               disabled={pending}
               onClick={() => setOpen(false)}
             >
-              {t('Cancel')}
+              {updatable ? t('Cancel') : t('Close')}
             </Button>
             <Button
               type="button"
@@ -190,44 +267,18 @@ export function GithubSkillUpdatesDialog({
             >
               {t('Update')}
             </Button>
-          </div>
+          </ModalFooter>
         }
       >
-        {!updates && pending && (
-          <div className="text-[12px] text-tertiary">{t('Checking for updates...')}</div>
-        )}
-        {updates?.length === 0 && (
-          <div className="text-[12px] text-tertiary">
-            {t('No skills installed from GitHub in this scope')}
-          </div>
-        )}
-        {updates?.map((update) => (
-          <UpdateRow
-            key={update.name}
-            update={update}
-            checked={selected.includes(update.name)}
-            full={selected.length >= MAX_UPDATE_NAMES}
-            onChange={(checked) => toggle(update.name, checked)}
-          />
-        ))}
-        {selected.length >= MAX_UPDATE_NAMES && (
-          <div className="py-1 text-[11px] text-tertiary">
-            {t('Up to {count} skills can be updated at once.', { count: String(MAX_UPDATE_NAMES) })}
-          </div>
-        )}
-        {overwrite.length > 0 && (
-          <label className="mt-2 flex items-start gap-2 rounded-md border border-line-control px-2.5 py-2 text-[12px]">
-            <Checkbox className="mt-0.5" checked={confirmed} onCheckedChange={setConfirmed} />
-            <span>
-              {t('Replace the edits made in Nuphos to {names}', { names: overwrite.join(', ') })}
-            </span>
-          </label>
-        )}
-        {error && (
-          <div className="mt-2 rounded-md border border-error/25 bg-error/10 px-2.5 py-2 text-[12px] text-error">
-            {error}
-          </div>
-        )}
+        <UpdatesBody
+          updates={updates}
+          pending={pending}
+          selected={selected}
+          overwrite={overwrite}
+          confirmed={confirmed}
+          onConfirm={setConfirmed}
+          onToggle={toggle}
+        />
       </Modal>
     </>
   )

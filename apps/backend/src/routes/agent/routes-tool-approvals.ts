@@ -2,15 +2,56 @@
 import { z } from 'zod'
 
 import { getReadableConversation } from '@/lib/agent/db'
+import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import {
+  findPendingPreviewWait,
+  takePreviewDecision,
+} from '@/lib/claude-code-preview/decision-waiter'
+import { recordNativeCuaSummaryRead } from '@/lib/claude-code-preview/native-cua-summary-receipt'
 import { decideToolApproval } from '@/lib/claude-code-preview/tool-approval-decide'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
+import { isAgentCaller } from '@/mexerica/berga/guard'
+import { finishApprovalWait } from '@/mexerica/decision-cards/store'
+import { answerLateApproval } from '@/mexerica/decision-cards/late-answer'
 
 import { agent } from './router'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
+import {
+  assertConversationSendable,
+  readTeamIdCandidate,
+  resolveVerifiedTeamId,
+} from './team-scope'
 
-const body = z.object({ decision: z.enum(['allow', 'reject']) }).strict()
+const body = z
+  .object({
+    decision: z.enum(['allow', 'reject']),
+    waitId: z.string().min(1).max(128).optional(),
+    resolutionId: z.string().uuid().optional(),
+  })
+  .strict()
+
+/** Reads the acting user's pending approval details without recording them in the run frames. */
+agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
+  if (c.req.method !== 'GET')
+    throw new AppError(405, 'method_not_allowed', 'Use GET to read the approval details')
+  const userId = c.get('userId')
+  const sessionId = c.req.param('sessionId')
+  const waitId = c.req.param('toolCallId').replace(/^openab:/, '')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+
+  if (!(await assertConversationSendable(sessionId, userId, teamId)))
+    throw new AppError(404, 'not_found', 'Conversation not found')
+  if (!waitId || waitId.length > 200)
+    throw new AppError(400, 'invalid_request', 'A tool call id is required')
+  const wait = await findPendingPreviewWait({ userId, sessionId, waitId })
+
+  if (!wait?.nativeCuaSummary) throw new AppError(404, 'not_found', 'No pending approval summary')
+  await recordNativeCuaSummaryRead(wait)
+  c.header('Cache-Control', 'no-store')
+
+  return c.json({ summary: wait.nativeCuaSummary })
+})
 
 /** The owner allows or rejects a tool call their conversation's turn is waiting on. */
 agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
@@ -25,20 +66,54 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
 
   if (!toolCallId || toolCallId.length > 200 || !parsed.success)
     throw new AppError(400, 'invalid_request', 'A tool call id and a decision are required')
-  if (conversation.userId !== userId)
+  if (isAgentCaller(c))
+    throw new AppError(403, 'wrong_principal', 'This requires a person’s answer')
+  if (
+    conversation.userId !== userId &&
+    (!parsed.data.waitId || !(await canReplyIn(conversation, userId)))
+  )
     throw new AppError(403, 'not_owner', "Only the conversation's owner can decide this request")
+  const { waitId, resolutionId, decision } = parsed.data
+  const late = () =>
+    answerLateApproval(conversation, {
+      actorUserId: userId,
+      toolCallId,
+      waitId,
+      choice: decision,
+      resolutionId,
+    })
+  const card = conversation.approvalCards?.find(
+    (entry) => entry.toolCallId === toolCallId && (!waitId || entry.waitId === waitId),
+  )
+
+  if (card && card.actorUserId !== userId)
+    throw new AppError(403, 'wrong_principal', 'This request waits for someone else')
+  if (card && card.status !== 'waiting') {
+    const reply = await late()
+
+    if (reply) return c.json(reply)
+    throw new AppError(409, 'request_expired', 'This request has expired or was already decided')
+  }
   const result = await decideToolApproval({
     userId,
     sessionId,
     toolCallId,
-    decision: parsed.data.decision,
+    waitId,
+    decision,
     appClick: appClick(c.var, conversation),
   })
 
   if (result === 'forbidden')
     throw new AppError(403, 'wrong_principal', 'This request waits for someone else')
-  if (result === 'expired')
+  if (result === 'expired') {
+    // The deadline may have won just after the conversation was loaded.
+    if (card && (await takePreviewDecision(userId, sessionId, card.waitId))?.timedOut)
+      await finishApprovalWait({ userId, sessionId, waitId: card.waitId }, 'timed_out')
+    const reply = card ? await late() : null
+
+    if (reply) return c.json(reply)
     throw new AppError(409, 'request_expired', 'This request has expired or was already decided')
+  }
   logEvent('info', 'agent.tool_approval.decided', {
     session_id: sessionId,
     tool_call_id: toolCallId,

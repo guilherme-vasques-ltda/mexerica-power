@@ -10,10 +10,21 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { userSessions } from '@/lib/identity/sessions'
 import { closeSessionTunnels } from '@/mexerica/session-tunnels'
+import {
+  beforeHistory,
+  everRestarted,
+  markVaultUsed,
+  restartEnabled,
+  vaultEverUsed,
+} from '@/mexerica/vault-restart/generation'
 
 import type { ClientSession, Collection } from 'mongodb'
 
-export const approvalEnabled = () => bool('MEXERICA_VAULT_APPROVAL_V2', false)
+/**
+ * On only with the restart on too: approval asks for an enrolled device, and someone who lost
+ * every device, or whose account predates the marks, has no other way back into their Vault.
+ */
+export const approvalEnabled = () => bool('MEXERICA_VAULT_APPROVAL_V2', false) && restartEnabled()
 
 /** The device as these checks need it: its id, state, key and the session tied to it. */
 export type DeviceTie = { _id: string; state: string; publicKey: string; sessionId?: string }
@@ -60,6 +71,28 @@ async function enrolledHere(userId: string, sessionId: string | undefined, targe
 
 const notAllowed = () =>
   new AppError(403, 'vault_approver_required', 'Do this from another device already in your Vault')
+
+/**
+ * Acting for the person's Vault as a device in it does (its password, MEP-1017): the calling
+ * session must be tied to an enrolled device of the person's own, whatever the approval switch
+ * says. A session ties to one by adding it or by proving it holds the device's key.
+ */
+export async function assertVaultHolder(userId: string, sessionId: string | undefined) {
+  const holder =
+    !!sessionId && (await devices().findOne({ userId, state: 'enrolled', sessionId, ...APPROVER }))
+
+  if (!holder)
+    throw new AppError(
+      403,
+      'vault_password_holder_required',
+      'Confirm this device in your Vault first',
+    )
+}
+
+/** An enrolled device of the person's own, by id: one a computer link alone holds never is. */
+export function ownEnrolledDevice(userId: string, deviceId: string) {
+  return devices().findOne({ _id: deviceId, userId, state: 'enrolled', ...APPROVER })
+}
 
 /** Approving takes another enrolled device; the pending device's own session never approves it. */
 export async function assertApprover(
@@ -166,6 +199,8 @@ export async function removeChecked(
   await assertRemover(userId, caller?.sessionId, target, enrolled)
   const removed = await devices().deleteOne({ _id: deviceId, userId }, { session })
 
+  if (removed.deletedCount === 1) await markVaultUsed(userId, session)
+
   if (caller && removed.deletedCount === 1) {
     caller.removed = target
     if (approvalEnabled())
@@ -192,10 +227,13 @@ export async function afterRemoval(userId: string, caller: Caller) {
 
 /**
  * Whether a device added now may be the vault's first, enrolled on its own: only an account that
- * never had a vault (no item, no entry). Another starts over only by the restart (RC4).
+ * never had a vault: no device ever, no item, no entry, never started again. Another starts over
+ * only by the restart (RC4); a Vault started again, whichever switch is on.
  */
 export async function firstAllowed(userId: string) {
+  if (await everRestarted(userId)) return false
   if (!approvalEnabled()) return true
+  if ((await vaultEverUsed(userId)) || (await beforeHistory(userId))) return false
   const [item, entry] = await Promise.all([
     db()
       .collection('vault_items')

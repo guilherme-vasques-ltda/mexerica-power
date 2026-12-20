@@ -91,7 +91,7 @@ struct RuntimeInstance: Codable, Identifiable, Equatable, Hashable, Sendable {
         let deviceId = runtimes.first { $0.id == runtimeId }?.local?.deviceId
         let device = devices?.first { $0.deviceId == deviceId }
         if SelectorBox.canSignIn(local: local, device: device, administrator: isAdministrator) { return nil }
-        return local ? String(localized: "Ask owner") : String(localized: "Ask an admin")
+        return local ? String(localized: "Ask owner") : String(localized: "Ask an administrator")
     }
 
     /// The signed-out computer's agent whose chat reads the devices `signInAsk` decides from: a chat
@@ -128,8 +128,21 @@ extension RuntimeInstance.Provider {
     /// Provider and instance are separate identities, even when an instance has a custom name.
     static func detail(_ raw: String?, instance: String?) -> String {
         let provider = name(raw)
-        guard let instance, !instance.isEmpty, instance != provider else { return provider }
+        guard let instance = instance.map(shown), !instance.isEmpty, instance != provider else { return provider }
         return "\(provider) · \(instance)"
+    }
+
+    /// The engine that comes with the app, by the name people see in their language.
+    static var builtInName: String { String(localized: "Built-in AI") }
+
+    /// A name the server saved before the engine was renamed on screen ("Mexerica Engine",
+    /// "Mexerica Engine 2") reads as the built-in AI's; any other name is left as it is.
+    static func shown(_ label: String) -> String {
+        let saved = "Mexerica Engine"
+        guard label.hasPrefix(saved) else { return label }
+        let rest = label.dropFirst(saved.count)
+        guard rest.isEmpty || (rest.first == " " && Int(rest.dropFirst()) != nil) else { return label }
+        return builtInName + rest
     }
 
     static func name(_ raw: String?) -> String {
@@ -138,8 +151,8 @@ extension RuntimeInstance.Provider {
         case "claude-code": "Claude Code"
         case "grok": "Grok Build"
         case "antigravity": "Antigravity"
-        case "opencode": RuntimeEngine.enabled ? "OpenCode" : "Mexerica Engine"
-        case "mexerica-engine" where RuntimeEngine.enabled: "Mexerica Engine"
+        case "opencode": RuntimeEngine.enabled ? "OpenCode" : builtInName
+        case "mexerica-engine" where RuntimeEngine.enabled: builtInName
         case "hermes": "Hermes Agent"
         case "dsh": "DeepSeek Harness"
         case "pi": "Pi"

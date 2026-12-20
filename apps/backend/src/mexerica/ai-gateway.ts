@@ -1,12 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
-import { logError } from '@/lib/observability'
-
 import {
   canHostTools,
-  costOf,
   gatewayPayload,
-  measured,
   nextUtcMidnight,
   overDailySpend,
   reservationFor,
@@ -17,6 +13,8 @@ import {
 import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
 import { gatewayRequest } from './ai-gateway-request'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
+import { chatSettlement, refuseChatCompletion } from './ai-gateway-settlement'
+import { prepareChatPayload } from './context-budget'
 
 import type { SseEvent } from './ai-gateway-response'
 import type { MexericaAiRoute, mexericaAiGatewayConfig } from '@/config/mexerica-ai-gateway'
@@ -134,60 +132,43 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const day = utcDay(started)
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
-  const payload = gatewayPayload(request, route, settings.maxOutputTokens, hostedTools)
-  const sentBody = JSON.stringify(payload)
+  const {
+    payload,
+    body: sentBody,
+    stats,
+  } = prepareChatPayload(gatewayPayload(request, route, settings.maxOutputTokens, hostedTools), {
+    enabled: settings.l2Prune,
+    hosted,
+  })
   const reservation = reservationFor(settings, caller.userId, day, sentBody, payload, hosted)
 
   if (reservation.tokens > settings.dailyTokensPerPerson || reservation.usd > settings.dailyUsd) {
-    return aiErrorResponse('tooLarge')
+    return refuseChatCompletion(stats, 'too_large')
   }
-  if (await overDailySpend(settings, store, day)) return aiErrorResponse('exhausted', reset)
+  if (await overDailySpend(settings, store, day))
+    return refuseChatCompletion(stats, 'exhausted', reset)
   const hold = await store.reserve(reservation, {
     requests: settings.dailyRequestsPerPerson,
     tokens: settings.dailyTokensPerPerson,
     usd: settings.dailyUsd,
   })
 
-  if (hold === 'person') return aiErrorResponse('limit', reset)
+  if (hold === 'person') return refuseChatCompletion(stats, 'limit', reset)
   if (hold === 'server') {
     // Below the cap, what is held for requests still running may come back: try again soon.
     return (await overDailySpend(settings, store, day))
-      ? aiErrorResponse('exhausted', reset)
-      : aiErrorResponse('busy')
+      ? refuseChatCompletion(stats, 'exhausted', reset)
+      : refuseChatCompletion(stats, 'busy')
   }
 
   const metadata: Record<string, string> = { user_id: caller.userId, plan: caller.plan }
 
   if (caller.teamId) metadata.team_id = caller.teamId
 
+  let responded = false
   let usage: Json | undefined
-  let recorded = false
-  const record = async (status: number) => {
-    if (recorded) return
-    recorded = true
-    const { usageKnown, ...used } = measured(usage, status, reservation, hosted)
-    const entry: AiUsage = {
-      requestId: id,
-      userId: caller.userId,
-      teamId: caller.teamId,
-      plan: caller.plan,
-      route: route.id,
-      status,
-      ...used,
-      // A request whose usage never arrived — hosted ones always settle this way — keeps the
-      // whole hold it reserved, in USD as in tokens; releasing it would refund that hold.
-      costUsd: usageKnown
-        ? costOf(settings, used.promptTokens, used.completionTokens)
-        : reservation.usd,
-      usageKnown,
-      createdAt: started,
-    }
-
-    await store.record(entry, reservation).catch((error: unknown) => {
-      logError('mexerica_ai.usage_record.failed', error, { request_id: id })
-    })
-    void input.meter?.(entry, caller)
-  }
+  const settle = chatSettlement({ input, reservation, route: route.id, started, id, hosted, stats })
+  const record = (status: number) => settle(status, usage, responded)
   const failed = async () => {
     await record(FAILED)
 
@@ -202,6 +183,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
       signal: input.signal,
       fetch: input.fetch,
     })
+    responded = true
   } catch {
     return failed()
   }

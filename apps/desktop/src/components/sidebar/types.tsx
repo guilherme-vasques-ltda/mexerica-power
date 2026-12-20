@@ -5,11 +5,12 @@ import { navigationFromAppPath } from '../../lib/appRoutes'
 import { HREF_FAVORITE_PREFIX } from '../../lib/sidebarFavorites'
 import { teamOverviewNavItemFor } from '../../lib/teamOverviewNav'
 
-import type { HistoryTimeline } from './historyRows'
+import type { AgentConversation } from '../../api'
 import type { RowDot } from '../../lib/subAgentState'
 import type { Scope, TeamInvitation, UserInfo } from '../../types'
 import type { AgentProvider } from '../../types/runtime'
 import type { BreadcrumbSegment } from '../Toolbar'
+import type { HistoryTimeline } from './historyRows'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -75,8 +76,8 @@ export type Item = {
   face?: ReactNode
   /** A Bot's chat (a channel with only the Bot in it): the Bot's session id. */
   botChannelOf?: string
-  /** Agents already reachable through this channel, including group chats. */
-  channelAgentIds?: string[]
+  /** A group chat whose photo the viewer may change: what its picker starts from. */
+  groupPhotoChat?: Pick<AgentConversation, 'faces' | 'groupPhoto'>
   /** An agent the viewer does not own: no rename or unlink, which are the owner's. */
   readOnlyChat?: boolean
   /** Such an agent the viewer manages, so they may archive it for everyone. */
@@ -85,6 +86,8 @@ export type Item = {
   leavable?: boolean
   /** Why the row carries its dot, for attention navigation. */
   dot?: RowDot
+  /** Its run already reports a failure (the alert mark in ChatRowStatus). */
+  failed?: boolean
   /** A task's project folder. */
   projectPath?: string
   /** The team project a task opened in, or a Bot was moved into (MEP-500). */
@@ -193,6 +196,9 @@ export type SidebarProps = {
   /** False while a management page replaces the chat surface. */
   chatShown?: boolean
   /** A chat was archived from the Chats section; tabs showing it should go. */
+  onProjectCommands?: (
+    context: import('../../mexerica/project-workspaces/contract.ts').CommandContext,
+  ) => void
   onChatArchived?: (sessionId: string) => void
   /** The active tab's current app path, for highlighting href favorites. */
   currentHref?: string | null

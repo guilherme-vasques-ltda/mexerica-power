@@ -1,13 +1,17 @@
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { setConversationPreviewContext } from '@/lib/agent/db/conversations'
-import { agentConversations } from '@/lib/agent/db/shared'
+import { getCompactionSummary } from '@/lib/agent/db/maintenance'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { mintPreviewMcpToken, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { revokeToken } from '@/lib/internal-token/revocation'
 
+import { createMexericaAiRoutes } from './ai-gateway-routes'
+import { aiGatewayUsage, mongoAiGatewayStore } from './ai-gateway-store'
 import {
   MEXERICA_AI_MODELS_ENV,
   MEXERICA_AI_TOKEN_ENV,
@@ -132,6 +136,116 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
     await agentConversations().deleteMany({ sessionId: { $in: [SHARED, BOT, IDLE] } })
     await teams().deleteMany({ _id: { $in: [POWER_TEAM, FREE_TEAM] } })
     await closeDb()
+  })
+
+  test('prunes repeat POSTs for an active turn without writing transcript parts or a summary', async () => {
+    const sessionId = SHARED
+    const token = await turn({ sender: ALICE, sessionId, human: true })
+    const long = 'leitura original 🍊 '.repeat(7_000)
+    const content = JSON.stringify({ messages: [{ index: 1, text: long }] }, null, 2)
+    const filter = { sessionId, userId: OWNER }
+    const now = new Date()
+
+    await agentMessages().insertOne({
+      ...filter,
+      messageId: 'l2-history',
+      index: 0,
+      role: 'assistant',
+      createdAt: now,
+      updatedAt: now,
+      parts: [
+        {
+          type: 'tool-channel_read',
+          toolCallId: 'a',
+          state: 'output-available',
+          input: {},
+          output: content,
+        },
+      ],
+    })
+
+    try {
+      const sent: string[] = []
+      const upstream = ((_: unknown, init?: RequestInit) => {
+        if (typeof init?.body === 'string') sent.push(init.body)
+
+        return Promise.resolve(
+          Response.json({ choices: [], usage: { prompt_tokens: 12, completion_tokens: 3 } }),
+        )
+      }) as typeof fetch
+      const routes = createMexericaAiRoutes(
+        {
+          ...config.mexericaAiGateway,
+          enabled: true,
+          l2Prune: true,
+          url: 'https://gateway.test',
+          routes: [{ id: 'm', route: 'private-route' }],
+          dailyTokensPerPerson: 100_000,
+          estimate: { input: 1, output: 1 },
+          maxOutputTokens: 100,
+        },
+        mongoAiGatewayStore(),
+        upstream,
+        undefined,
+        (payer) => Promise.resolve(payer === ALICE),
+        () => Promise.resolve(),
+      )
+      const messages = Object.freeze(
+        ['a', 'b', 'c'].flatMap((id, index) => [
+          Object.freeze({
+            role: 'assistant',
+            tool_calls: Object.freeze([
+              Object.freeze({
+                id,
+                type: 'function',
+                function: Object.freeze({ name: 'channel_read', arguments: '{}' }),
+              }),
+            ]),
+          }),
+          Object.freeze({
+            role: 'tool',
+            tool_call_id: id,
+            content: index === 0 ? content : 'short',
+          }),
+        ]),
+      )
+      const document = () => agentConversations().findOne(filter)
+      const transcript = () => agentMessages().find(filter).sort({ index: 1 }).toArray()
+      const usage = () => aiGatewayUsage().find({ userId: ALICE }).toArray()
+      const before = await document()
+      const beforeMessages = await transcript()
+      const beforeUsage = await usage()
+      const body = JSON.stringify(Object.freeze({ model: 'm', messages }))
+
+      expect(before).not.toBeNull()
+      expect(beforeMessages).toHaveLength(1)
+      expect(await getCompactionSummary(sessionId, OWNER)).toBeNull()
+      for (const _replay of [1, 2]) {
+        const response = await routes.request('/v1/chat/completions', {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+          body,
+        })
+
+        expect(response.status).toBe(200)
+        expect(JSON.stringify({ model: 'm', messages })).toBe(body)
+      }
+      expect(sent).toHaveLength(2)
+      expect(sent[0]).toBe(sent[1])
+      expect(sent[0]).toContain('[… trecho intermediário omitido pelo Mexerica …]')
+      expect(sent[0]).not.toContain(long)
+      expect((JSON.parse(sent[0]!) as { messages: unknown[] }).messages.slice(2)).toEqual(
+        messages.slice(2),
+      )
+      expect(await document()).toEqual(before)
+      expect(await transcript()).toEqual(beforeMessages)
+      expect(await getCompactionSummary(sessionId, OWNER)).toBeNull()
+      expect(await usage()).toHaveLength(beforeUsage.length + 2)
+      expect(JSON.stringify(await usage())).not.toContain('leitura original')
+    } finally {
+      await agentMessages().deleteMany(filter)
+      await aiGatewayUsage().deleteMany({ userId: ALICE })
+    }
   })
 
   test('a person who sends the turn pays, in the conversation’s team and plan', async () => {

@@ -74,7 +74,7 @@ export const TRUSTED_TYPES_DEFAULT =
   'createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}})}catch(e){}'
 
 /** Error, key and click reporting every sandboxed page runs first; ends with `<base target="_blank">`. */
-export function artifactBootstrap(channel: string): string {
+export function artifactBootstrap(channel: string, nonce = ''): string {
   // Kept ES5 and self-contained: it runs before any of the artifact's own code.
   const script = `(function(){
 ${TRUSTED_TYPES_DEFAULT}
@@ -100,12 +100,16 @@ else if(/^javascript:/i.test(href)){event.preventDefault()}
 },true);
 document.addEventListener('click',function(event){
 var t=event.target;if(!t||!t.closest)return;
-var go=t.closest('[data-goto]');var c=go||t.closest('a,button,[role=button],[onclick],input,select,label,summary');
+var go=t.closest('[data-goto]');
+if(${nonce ? 'true' : 'false'}&&!go&&t.closest('textarea,select,label,summary,[contenteditable]:not([contenteditable=false]),input:not([type=button]):not([type=submit])'))return;
+var c=go||t.closest('a,button,[role=button],[onclick],input,select,label,summary');
 if(!c){for(var n=t,i=0;n&&n.nodeType===1&&i<8;i++,n=n.parentElement){if(getComputedStyle(n).cursor==='pointer'){c=n;break}}}
 var el=c||t;var text=(el.innerText||el.value||el.getAttribute('aria-label')||'').replace(/\\s+/g,' ').trim().slice(0,200);
 try{parent.postMessage({nuphosArtifact:channel,type:'click',message:JSON.stringify({goto:go?go.getAttribute('data-goto'):null,text:text,clickable:!!c,declared:!!document.querySelector('[data-goto]')})},'*')}catch(e){}
 },true);
 })();`
+
+  if (nonce) return `<script nonce="${nonce}">${script}</script>`
 
   return `<base target="_blank"><script>${script}</script>`
 }
@@ -113,6 +117,25 @@ try{parent.postMessage({nuphosArtifact:channel,type:'click',message:JSON.stringi
 // A viewport when the page brought none, and defaults that keep media inside a
 // narrow pane or a phone screen. :where() gives them no specificity, so the
 // artifact's rules win. The downloaded file (artifactExport.ts) gets them too.
+export const SANDBOX_FRAME_GUARD = `(function(){
+var uncurry=Function.prototype.bind.bind(Function.prototype.call),gop=Object.getOwnPropertyDescriptor,Watch=MutationObserver;
+function get(proto,name){return uncurry(gop(proto,name).get)}
+function fn(proto,name){return uncurry(proto[name])}
+var added=get(MutationRecord.prototype,'addedNodes'),nodeType=get(Node.prototype,'nodeType'),tag=get(Element.prototype,'tagName'),
+count=get(NodeList.prototype,'length'),remove=fn(Element.prototype,'remove'),find=fn(Element.prototype,'querySelectorAll'),
+observe=fn(Watch.prototype,'observe'),attach=fn(Element.prototype,'attachShadow');
+var FRAMES='iframe,frame,object,embed,fencedframe',deep={childList:true,subtree:true};
+function strip(node){
+if(nodeType(node)!==1)return;var t=tag(node);
+if(t==='IFRAME'||t==='FRAME'||t==='OBJECT'||t==='EMBED'||t==='FENCEDFRAME'){remove(node);return}
+var found=find(node,FRAMES);for(var i=0,n=count(found);i<n;i++)remove(found[i])}
+var watch=new Watch(function(records){for(var i=0;i<records.length;i++){var nodes=added(records[i]);for(var j=0,n=count(nodes);j<n;j++)strip(nodes[j])}});
+observe(watch,document,deep);
+Element.prototype.attachShadow=function(init){var root=attach(this,init);observe(watch,root,deep);return root};
+delete Element.prototype.setHTMLUnsafe;delete ShadowRoot.prototype.setHTMLUnsafe;delete Document.parseHTMLUnsafe;
+Document.prototype.write=Document.prototype.writeln=function(){};
+})();`
+
 const VIEWPORT =
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
 const RESPONSIVE_DEFAULTS =
@@ -120,6 +143,10 @@ const RESPONSIVE_DEFAULTS =
   ':where(img,video,canvas){max-width:100%;height:auto}' +
   ':where(svg,iframe,embed,object,table){max-width:100%}:where(pre){overflow-x:auto}</style>'
 const HAS_VIEWPORT = /<meta\b[^>]*\bname\s*=\s*["']?viewport\b/i
+
+export function stripDeclarativeShadowRoots(html: string): string {
+  return html.replace(/(?<![\w-])shadowrootmode(?=\s*=)/giu, 'data-removed-shadowrootmode')
+}
 
 /**
  * The artifact's markup after a fixed head: `head` first, so nothing the page
@@ -137,7 +164,7 @@ export function withArtifactHead(html: string, head: string): string {
  * The policy, then a script that takes WebRTC away (no policy covers it) and
  * reports each load the policy blocks, so the page can be fixed to carry it inline.
  */
-function artifactLockdown(channel: string): string {
+function artifactLockdown(channel: string, nonce: string): string {
   const script = `(function(){
 var channel=${JSON.stringify(channel)};
 ['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel'].forEach(function(k){try{delete window[k];window[k]=undefined}catch(e){}});
@@ -152,16 +179,62 @@ event.preventDefault();open(link.href)});
 window.open=function(url){try{open(new URL(String(url)).href)}catch(e){}return null};
 })();`
 
+  const policy = nonce
+    ? [
+        "default-src 'none'",
+        `script-src 'nonce-${nonce}'`,
+        "style-src 'unsafe-inline'",
+        'img-src data: blob:',
+        'font-src data:',
+        'media-src data: blob:',
+        "connect-src 'none'",
+        "form-action 'none'",
+        "frame-src 'none'",
+        "base-uri 'none'",
+        "require-trusted-types-for 'script'",
+      ].join('; ')
+    : ARTIFACT_POLICY
+
   return (
     '<meta http-equiv="x-dns-prefetch-control" content="off">' +
-    `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_POLICY}">` +
-    `<script>${script}</script>`
+    `<meta http-equiv="Content-Security-Policy" content="${policy}">` +
+    (nonce
+      ? `<script nonce="${nonce}">${script}${SANDBOX_FRAME_GUARD}</script>`
+      : `<script>${script}${SANDBOX_FRAME_GUARD}</script>`)
   )
 }
 
-/** The artifact's markup with the policy and the bootstrap ahead of everything it loads. */
-export function artifactSrcDoc(html: string, channel: string): string {
-  return withArtifactHead(html, artifactLockdown(channel) + artifactBootstrap(channel))
+// Inert parsing keeps refresh redirects and explicit link destinations out of
+// the simulator. The bootstrap still reports data-goto and button clicks.
+export function simulationHtml(html: string, doc: Document) {
+  const template = doc.createElement('template')
+
+  template.innerHTML = html
+  for (const element of template.content.querySelectorAll(
+    'meta,base,link,script,iframe,object,embed,animate,set',
+  ))
+    element.remove()
+  for (const link of template.content.querySelectorAll('a,area')) {
+    if (link.hasAttribute('href') || link.hasAttribute('xlink:href')) {
+      link.setAttribute('href', '#')
+      link.removeAttribute('xlink:href')
+    }
+    link.removeAttribute('target')
+    link.removeAttribute('ping')
+    link.removeAttribute('download')
+  }
+
+  return template.innerHTML
+}
+
+/** The artifact's markup with the bootstrap ahead of everything it loads. */
+export function artifactSrcDoc(html: string, channel: string, simulation = false): string {
+  const nonce = simulation ? crypto.randomUUID().replaceAll('-', '') : ''
+
+  return withArtifactHead(
+    stripDeclarativeShadowRoots(html),
+    artifactLockdown(channel, nonce) + artifactBootstrap(channel, nonce),
+  )
 }
 
 export function readArtifactFrameMessage(

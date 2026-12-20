@@ -5,6 +5,7 @@
 // this file (import cycle).
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
+import { bornMark } from '@/mexerica/voice/relay/origin'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -33,6 +34,7 @@ export {
 
 export async function upsertConversationShell(
   data: ConversationShellInput,
+  session?: import('mongodb').ClientSession,
 ): Promise<{ isNew: boolean }> {
   const now = new Date()
   // MongoDB rejects one field in both $setOnInsert and $set (error code 40): a
@@ -50,7 +52,10 @@ export async function upsertConversationShell(
     ...initialReadGrants(data.source, data.parentGrants),
     ...(data.agentRuntime ? { agentRuntime: data.agentRuntime } : {}),
     ...(data.runtimeId ? { runtimeId: data.runtimeId, runtimeLabel: data.runtimeLabel } : {}),
+    ...(data.initialModel ? { initialSessionConfig: { model: data.initialModel } } : {}),
     ...(data.parentSessionId ? { parentSessionId: data.parentSessionId } : {}),
+    // Mexerica: opened by a turn started from a live call, kept from its first write.
+    ...(await bornMark(data)),
     ...(data.webhookId ? { webhookId: data.webhookId } : {}),
     ...(data.delegation ? { delegation: data.delegation } : {}),
     ...(data.originChannelIds?.length ? { originChannelIds: data.originChannelIds } : {}),
@@ -58,6 +63,7 @@ export async function upsertConversationShell(
     ...(data.bot
       ? {
           avatar: data.bot.avatar,
+          ...(data.bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
           ...(data.bot.background ? { avatarBackground: data.bot.background } : {}),
           ...(data.bot.public ? { public: true } : {}),
           titleManuallySet: true,
@@ -67,6 +73,7 @@ export async function upsertConversationShell(
     ...(data.instructions ? { instructions: data.instructions } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
+    ...(data.source === 'webhook' ? { webhookDispatched: true as const } : {}),
     metadata: {
       locale: data.locale,
       provider: data.provider,
@@ -99,7 +106,7 @@ export async function upsertConversationShell(
           },
         },
     // Only a group chat is stored without a runtime; anything else updates an existing one.
-    { upsert: Boolean(data.agentRuntime) || data.kind === 'channel' },
+    { upsert: Boolean(data.agentRuntime) || data.kind === 'channel', session },
   )
 
   if (result.matchedCount === 0 && result.upsertedCount === 0)
@@ -163,7 +170,10 @@ export async function setConversationPreviewContext(
 ): Promise<void> {
   await agentConversations().updateOne(
     { sessionId, teamId },
-    { $set: { claudeCodePreviewContext: context } },
+    {
+      $set: { claudeCodePreviewContext: context },
+      $inc: { claudeCodePreviewGeneration: 1 },
+    },
   )
 }
 

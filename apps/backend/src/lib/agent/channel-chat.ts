@@ -25,7 +25,7 @@ import { agentConversations } from './db/shared'
 import { notePost } from './mentions'
 import { takeCreatedTriggers } from './pending-created-triggers'
 import { listPendingUserMessages } from './pending-queue'
-import { noteReplyFailed } from './reply-failed'
+import { lastTurnTooLong, noteReplyFailed } from './reply-failed'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
@@ -150,6 +150,7 @@ export async function postAsAgent(
   via?: string,
   /** Posted by the Bot's guest turn, the only one that speaks where it is only a guest (MEP-207). */
   asGuest = false,
+  inThread = false,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
@@ -170,7 +171,7 @@ export async function postAsAgent(
   const shown = quote && (channel.external || (await agentMessages().findOne(later)))
   // An external chat's people are in Slack or Telegram: the post is a message there, or nothing.
   const { id, telegramThreadId } = channel.external
-    ? await externalPost(channel, agent, text, files, quote)
+    ? await externalPost(channel, agent, text, files, quote, inThread)
     : { id: randomUUID() }
   const createdTriggers = await takeCreatedTriggers(channel.sessionId, agent.sessionId)
 
@@ -223,6 +224,7 @@ export async function notifyAgent(
     return
   // An agent runs as its owner, so it goes quiet once its owner leaves the team.
   if (!(await getTeamMembership(agent.userId, channel.teamId))) return
+  if (lastTurnTooLong(channel, sessionId)) return
   // Brought in by a teammate, without its owner, it answers only while public (#5683), and
   // only in a guest turn of its own, never in its owner's conversation (MEP-207).
   if (guestOf(channel, agent.sessionId, agent.userId)) {

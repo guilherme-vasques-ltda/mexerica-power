@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
-import { ChevronDown, Loader2 } from 'lucide-react'
+import { ChevronUp, Loader2 } from 'lucide-react'
 
+import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { ModelChipLabel } from '../../components/agent/panel/ModelChipLabel'
 import { EFFORT_SHORTCUT } from '../../components/agent/panel/modelSelectorParts'
 import { Kbd } from '../../components/ui/kbd'
@@ -10,6 +11,7 @@ import { MenuTrigger } from '../../components/ui/menu'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
+import type { AgentProvider } from '../../types/runtime'
 import type { ComponentProps, RefObject } from 'react'
 
 export function ModelPickerChip({
@@ -20,6 +22,9 @@ export function ModelPickerChip({
   open,
   hero,
   saving,
+  provider,
+  runtimeId,
+  unavailable = false,
   ...display
 }: ComponentProps<typeof ModelChipLabel> & {
   chipRef: RefObject<HTMLButtonElement | null>
@@ -29,18 +34,30 @@ export function ModelPickerChip({
   open: boolean
   hero: boolean
   saving: boolean
+  provider?: AgentProvider
+  runtimeId?: string
+  /** The runtime is offline: the saved model shows, marked, until it returns. */
+  unavailable?: boolean
 }) {
   const Trigger = searchable ? Popover.Trigger : MenuTrigger
 
   return (
     <Tooltip
       content={
-        <span className="flex items-center gap-2">
-          {hasModel ? t('Select model') : t('Select effort')} <Kbd combo={EFFORT_SHORTCUT} />
+        <span className="flex flex-col gap-1">
+          <span className="font-medium text-main">
+            {[display.name, display.level].filter(Boolean).join(' · ')}
+          </span>
+          {unavailable && (
+            <span>{t('This runtime is offline. Model settings return when it reconnects.')}</span>
+          )}
+          <span className="flex items-center gap-2">
+            {hasModel ? t('Select model') : t('Select effort')} <Kbd combo={EFFORT_SHORTCUT} />
+          </span>
         </span>
       }
       disabled={open}
-      triggerClassName="min-w-0"
+      triggerClassName="min-w-0 shrink"
     >
       <Trigger
         ref={chipRef}
@@ -48,15 +65,35 @@ export function ModelPickerChip({
         aria-label={label}
         className={clsx(
           hero ? 'h-8' : 'h-7',
-          'flex min-w-0 max-w-64 items-center gap-1 rounded-full px-2 text-[13px] text-main outline-none transition-colors hover:bg-state-hover focus-visible:bg-state-hover',
+          'flex min-w-0 max-w-64 items-center gap-1 px-1 @[340px]:gap-1.5 @[340px]:px-1.5 rounded-md text-[12.5px] font-medium text-main transition-colors hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
         )}
       >
-        {saving && <Loader2 className="h-3 w-3 shrink-0 animate-spin" />}
-        <ModelChipLabel {...display} />
-        <ChevronDown
-          size={14}
+        {saving ? (
+          <Loader2 className="size-3.5 shrink-0 animate-spin" />
+        ) : (
+          provider && (
+            <AgentProviderIcon
+              provider={provider}
+              runtimeId={runtimeId}
+              className="size-3.5 shrink-0"
+            />
+          )
+        )}
+        <span className={clsx('flex min-w-0', unavailable && 'opacity-60')}>
+          <ModelChipLabel {...display} />
+        </span>
+        {unavailable && (
+          <span
+            data-model-unavailable=""
+            className="shrink-0 rounded border border-line-control px-1 text-[10.5px] font-normal leading-4 text-secondary"
+          >
+            {t('Unavailable')}
+          </span>
+        )}
+        <ChevronUp
+          size={12}
           strokeWidth={1.8}
-          className="hidden shrink-0 text-tertiary @[320px]:block"
+          className="hidden shrink-0 text-secondary @[320px]:block"
         />
       </Trigger>
     </Tooltip>

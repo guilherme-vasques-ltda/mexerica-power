@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the minimum-version check adds its lines */
 import { execFile } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -6,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { antigravityStatus } from '../../../../runtime/image/antigravity-status.mjs'
-import { cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { withVersionEnv } from '../mexerica/engine/probe.ts'
 
@@ -14,24 +15,27 @@ import { readAccountKey } from './agent-account.ts'
 import { appManagedCli, homeOf } from './agent-cli-apps.ts'
 import { locateAgentCli } from './agent-cli-find.ts'
 import { OPENCODE_AUTH_LIST, parseOpenCodeAuthList } from './agent-cli-opencode.ts'
-import { CODEX_MIN_VERSION, olderThan, versionOf } from './agent-cli-version.ts'
+import { MIN_VERSIONS, olderThan, versionOf } from './agent-cli-version.ts'
 import { claudeKeychainService } from './claude-keychain.ts'
 import { agentCliEnv } from './config.ts'
-import { homeLogin } from './providers.ts'
+import { LOCAL_AGENT_NAMES, homeLogin } from './providers.ts'
 
 import type { LocalAgentProvider } from './providers.ts'
 
 export { LOCAL_AGENT_PROVIDERS } from './providers.ts'
 export type { LocalAgentProvider } from './providers.ts'
 
-export function probeFailure(cli: AgentCliStatus | null) {
+export function probeFailure(cli: AgentCliStatus | null, provider?: LocalAgentProvider) {
   return cli && !cli.installed && cli.error
-    ? { cli: { installed: false, loggedIn: false, probeError: cli.error } }
+    ? {
+        cli: { installed: false, loggedIn: false, probeError: cli.error },
+        ...(provider && cli.version ? { version: `${provider} ${cli.version}` } : {}),
+      }
     : undefined
 }
 
 export type AgentCliStatus =
-  | { installed: false; error?: string }
+  | { installed: false; version?: string; bundled?: true; error?: string }
   | {
       installed: true
       path: string
@@ -65,13 +69,13 @@ export function run(
   env: NodeJS.ProcessEnv,
   strict = false,
 ): Promise<string> {
-  const command = cmdShell(file, args)
-
   return new Promise((resolve, reject) => {
+    const command = cmdShell(file, args)
+
     execFile(
       command.file,
       command.args,
-      { env, timeout: PROBE_TIMEOUT_MS, shell: command.shell },
+      { ...cmdLaunchOptions(command, env), timeout: PROBE_TIMEOUT_MS },
       (error, stdout, stderr) => {
         const output = `${stdout}${stderr}`
 
@@ -278,15 +282,21 @@ export async function probeAgentCli(
     runtimeEnv ? readAccountKey(provider, runtimeEnv) : undefined,
   ])
 
-  if (provider === 'codex' && version && olderThan(version, CODEX_MIN_VERSION))
-    return {
-      installed: false,
-      error: `Codex ${version} is too old to run here. Update Codex to ${CODEX_MIN_VERSION} or newer, then try again.`,
-    }
-
   // Usage is sampled on its own timer, never here: this probe gates the agent's
   // startup, and a provider that hangs must not hold an agent back.
   const bundled = appManagedCli(realPath(file), env)
+  const minimum = MIN_VERSIONS[provider]
+
+  if (minimum && version && olderThan(version, minimum)) {
+    const name = LOCAL_AGENT_NAMES[provider]
+
+    return {
+      installed: false,
+      version,
+      ...(bundled ? { bundled } : {}),
+      error: `${name} ${version} is too old to run here. Update ${name} to ${minimum} or newer, then try again.`,
+    }
+  }
 
   return {
     installed: true,

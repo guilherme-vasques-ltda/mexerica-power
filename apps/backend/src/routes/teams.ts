@@ -17,15 +17,31 @@ import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
+import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
+import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
+import { ottoRoutes } from '@/mexerica/otto/routes'
+import { calendlyRoutes } from '@/mexerica/calendly/routes'
+import { linearRoutes } from '@/mexerica/linear/routes'
 import {
   mcpConnectionNameRoutes,
   teamConnectionNameRoutes,
 } from '@/mexerica/connection-name-routes'
+import { teamDefaultModelRoutes } from '@/mexerica/default-model/routes'
+import { createMcpConnectionIconRoutes } from '@/mexerica/mcp-connection-icon-routes'
 import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
+import { createPersonalTasksRoutes } from '@/mexerica/personal-tasks/routes'
+import { createPersonalNotesRoutes } from '@/mexerica/personal-notes/routes'
+import { createPersonalPeopleRoutes } from '@/mexerica/personal-people/routes'
+import { createDeliverableRoutes } from '@/mexerica/projects/deliverables/routes'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
+import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
+import { createChatPreviewRoutes } from '@/mexerica/chat-ui/previews-routes'
+import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
-import { requireTeamMember } from '@/middleware/auth'
+import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
+import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
+import { requireTeamMember, requireTeamRole } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentTriggersRoutes } from '@/routes/agent-triggers'
 import { aliyunAccountsRoutes } from '@/routes/aliyun-accounts'
@@ -54,6 +70,8 @@ import { hetznerAccountsRoutes } from '@/routes/hetzner-accounts'
 import { homeLayoutRoutes } from '@/routes/home-layout'
 import { huaweiAccountsRoutes } from '@/routes/huawei-accounts'
 import { instaboxAccountsRoutes } from '@/routes/instabox-accounts'
+import { meetingRecallAccountRoutes } from '@/routes/meeting-recall-account'
+import { toolCreditsRoutes } from '@/routes/tool-credits'
 import { instructionsRoutes } from '@/routes/instructions'
 import { jiraSitesRoutes } from '@/routes/jira-sites'
 import { knowledgeRoutes } from '@/routes/knowledge'
@@ -151,6 +169,7 @@ const teamScoped = new Hono<{
 teamScoped.use('*', requireTeamMember())
 teamScoped.use('*', dispatchConversationTeamApi)
 
+registerSkybergaRoutes(teamScoped)
 registerTeamManagementRoutes(teamScoped)
 registerTeamMigrationRoutes(teamScoped)
 registerBindingShareRoutes(teamScoped)
@@ -240,6 +259,7 @@ teamScoped.post(
 teamScoped.route('/favorites', sidebarFavoritesRoutes)
 teamScoped.route('/home-layout', homeLayoutRoutes)
 teamScoped.route('/runtime-fallbacks', runtimeFallbackRoutes)
+teamScoped.route('/default-model', teamDefaultModelRoutes)
 teamScoped.route('/instructions', instructionsRoutes)
 teamScoped.route('/voice-transcriptions', voiceTranscriptionsRoutes)
 
@@ -290,6 +310,8 @@ teamScoped.route('/sonarqube-integrations', sonarqubeIntegrationsRoutes)
 registerTokenConnectorRoutes(teamScoped)
 teamScoped.route('/trello-integrations', trelloIntegrationsRoutes)
 teamScoped.route('/instabox-accounts', instaboxAccountsRoutes)
+teamScoped.route('/meetings/recall-account', meetingRecallAccountRoutes)
+teamScoped.route('/tool-credits', toolCreditsRoutes)
 teamScoped.route('/posthog-integrations', posthogIntegrationsRoutes)
 teamScoped.route('/plaud-accounts', plaudAccountsRoutes)
 teamScoped.route('/personal-credentials', personalCredentialTokenRoutes)
@@ -298,7 +320,16 @@ teamScoped.route('/google-oauth-client', googleOAuthClientRoutes)
 teamScoped.route('/connectors', teamConnectorsRoutes)
 teamScoped.route('/connection-names', teamConnectionNameRoutes)
 teamScoped.route('/mcp-connection-names', mcpConnectionNameRoutes)
+teamScoped.route(
+  '/mcp-connection-icons',
+  createMcpConnectionIconRoutes(requireTeamRole('ADMINISTRATOR')),
+)
 teamScoped.route('/composio-connections', composioConnectionRoutes.team)
+teamScoped.route('/official-mcp', officialMcpRoutes.team)
+teamScoped.route('/google-calendar', googleCalendarRoutes.team)
+teamScoped.route('/otto', ottoRoutes)
+teamScoped.route('/calendly', calendlyRoutes.team)
+teamScoped.route('/linear', linearRoutes.team)
 teamScoped.route('/composio-catalog-actions', composioActionRoutes)
 teamScoped.route('/connector-oauth', connectorOAuthRoutes)
 teamScoped.route('/monitoring', monitoringRoutes)
@@ -306,8 +337,19 @@ teamScoped.route('/file-transfers', fileTransfersRoutes)
 teamScoped.route('/skills', teamSkillsRoutes)
 teamScoped.route('/berga', createBergaRoutes())
 teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
+teamScoped.route('/mexerica-skill-links', createSkillLinkRoutes())
+teamScoped.route('/mexerica-skills-discover', createSkillsDiscoverRoutes())
+teamScoped.route(
+  '/mexerica-chat-previews',
+  createChatPreviewRoutes(requireTeamRole('ADMINISTRATOR')),
+)
 teamScoped.route('/mexerica-home', createMexericaHomeRoutes())
+teamScoped.route('/personal-tasks/v1', createPersonalTasksRoutes())
+teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())
+teamScoped.route('/personal-notes/v1', createPersonalNotesRoutes())
 teamScoped.route('/mexerica-projects', createProjectRoutes())
+teamScoped.route('/mexerica-project-deliverables', createDeliverableRoutes())
 teamScoped.route('/mexerica-task-plans', createTaskPlanRoutes())
+teamScoped.route('/mexerica-shared-tasks', createSharedTaskRoutes())
 teamScoped.route('/database-connections', databaseConnectionsRoutes)
 teamsRoutes.route('/:teamId', teamScoped)

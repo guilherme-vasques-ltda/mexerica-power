@@ -5,5 +5,13 @@
     <string name="vault_confirm_title">Confira %1$s</string>
     <string name="vault_confirm_body">Abra o Cofre em %1$s e veja se ele mostra este mesmo código:\n\n%2$s\n\nConfirme só se forem iguais: daí em diante, o que você guardar aqui também abre lá.</string>
     <string name="vault_confirm_match">São iguais</string>
-    <string name="vault_remove_elsewhere">Seus outros aparelhos deixam de confiar nele quando abrirem o Cofre. Se ele foi perdido ou roubado, encerre também as sessões dele.</string>
+    <string name="vault_remove_elsewhere">Seus outros aparelhos deixam de confiar nele ao abrir o Cofre. Se foi perdido ou roubado, tire-o também da sua conta.</string>
+    <string name="vault_removed_session_ended">%1$s saiu do Cofre e da sua conta. Se ainda estiver conectado de outro jeito, desconecte em Dispositivos conectados.</string>
+    <string name="vault_removed_session_kept">%1$s saiu do Cofre, mas continua na sua conta. Se foi perdido ou roubado, desconecte em Dispositivos conectados.</string>
+    <string name="vault_removed_this_device">Este aparelho saiu do Cofre. Você continua conectado nesta conta.</string>
+    <string name="vault_error_approver_required">Faça isso em outro aparelho que já está no seu Cofre</string>
+    <string name="vault_error_proof_failed">Não foi possível confirmar este aparelho; tente de novo</string>
+    <string name="vault_error_proof_limit">Muitas tentativas; tente de novo em alguns minutos</string>
+    <string name="vault_error_last_enrolled">Este é o último aparelho do seu Cofre; ele fica</string>
+    <string name="vault_error_session_required">Entre na sua conta neste aparelho para fazer isso</string>
 </resources>

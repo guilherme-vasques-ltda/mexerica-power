@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 import { askAgentPrompt, canvasMenuItems } from './canvasMenu'
 import { AskAgentDialog, RenamePageDialog } from './dialogs'
 import { PlayMode } from './PlayMode'
+import { ReviewDialog } from './ReviewDialog'
 
 import type { Design, DesignFrame, DesignPage } from '../schema'
 
@@ -18,11 +19,15 @@ type Props = {
   onPaste: () => void
   onDuplicate: () => void
   onDelete: () => void
+  reviewFrom: { design: Design; page: DesignPage; frame: DesignFrame } | null
+  setReviewFrom: (id: string | null) => void
+  reviewReady: boolean
+  adopt: (saved: Design) => void
   playFrom: string | null
   setPlayFrom: (id: string | null) => void
   askAgentOpen: boolean
   setAskAgentOpen: (open: boolean) => void
-  onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
+  onOpenAgentChat?: (prompt: string, options?: { send?: boolean; draftTask?: boolean }) => void
   renamingPage: string | null
   setRenamingPage: (id: string | null) => void
   deletingPage: string | null
@@ -34,6 +39,7 @@ type Props = {
 /** Everything that floats over the canvas on demand: the menu, the player and the dialogs. */
 export function CanvasOverlays(p: Props) {
   const pageName = (id: string | null) => p.design.pages.find((pg) => pg.id === id)?.name ?? ''
+  const reviewing = p.reviewFrom
   const renaming = p.renamingPage
   const deletingName = pageName(p.deletingPage)
 
@@ -56,14 +62,34 @@ export function CanvasOverlays(p: Props) {
           })}
         />
       )}
+      {reviewing && (
+        <ReviewDialog
+          {...reviewing}
+          task={p.onOpenAgentChat}
+          close={() => p.setReviewFrom(null)}
+          adopt={p.adopt}
+        />
+      )}
       {p.playFrom && (
-        <PlayMode page={p.page} startId={p.playFrom} onClose={() => p.setPlayFrom(null)} />
+        <PlayMode
+          onReview={
+            p.reviewReady && p.design.reviews
+              ? (id) => {
+                  p.setPlayFrom(null)
+                  p.setReviewFrom(id)
+                }
+              : undefined
+          }
+          page={p.page}
+          startId={p.playFrom}
+          onClose={() => p.setPlayFrom(null)}
+        />
       )}
       {p.askAgentOpen && (
         <AskAgentDialog
           screens={p.selectedFrames.map((f) => f.title)}
           onClose={() => p.setAskAgentOpen(false)}
-          onSend={(request) => {
+          onSend={(request, send) => {
             p.setAskAgentOpen(false)
             p.onOpenAgentChat?.(
               askAgentPrompt({
@@ -73,7 +99,7 @@ export function CanvasOverlays(p: Props) {
                 frames: p.selectedFrames,
                 request,
               }),
-              { send: true },
+              { send },
             )
           }}
         />

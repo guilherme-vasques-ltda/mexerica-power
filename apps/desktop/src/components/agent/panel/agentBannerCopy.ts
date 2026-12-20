@@ -17,6 +17,22 @@ export type BannerFixes = {
   askedName?: string
 }
 
+const TOO_OLD =
+  /^(.+) (\S+) is too old to run here\. Update .+ to (\S+) or newer, then try again\.$/u
+
+/** A host's minimum-version refusal, said in the app's language instead of the host's English. */
+export function probeErrorCopy(problem: string): string {
+  const found = TOO_OLD.exec(problem)
+
+  if (!found) return problem
+  const [, name, version, minimum] = found
+
+  return t(
+    '{name} {version} is too old to run here. Update {name} to {minimum} or newer, then try again.',
+    { name, version, minimum },
+  )
+}
+
 /**
  * The banner's words for an agent that cannot take a message, and the one thing to do
  * about it: the same fix the picker offers for that agent.
@@ -32,7 +48,9 @@ export function reachabilityCopy(
   const problem = control.options?.find((instance) => instance.id === control.value?.id)?.local
     ?.probeError
 
-  return reachability === 'signIn' && problem ? { text: problem, action: null } : copy
+  return reachability === 'signIn' && problem
+    ? { text: probeErrorCopy(problem), action: null }
+    : copy
 }
 
 function signedOutOrOfflineCopy(

@@ -208,9 +208,13 @@ test('a listed Bot chat opens with its name, runtime and credentials before it l
   for (const frame of frames) {
     assert.equal(frame.placeholder, 'Message Ada')
     assert.equal(frame.runtimeControl?.value?.label, 'Claude Code on a laptop')
-    // #4323 undone: the composer only reports on the Bot's agent; Bot details pick it and its model.
-    assert.equal(frame.runtimeControl?.statusOnly, true)
-    assert.equal(frame.modelSession, undefined)
+    // Mexerica: the owner picks the Bot's runtime and model under its chat's composer, as in its details.
+    assert.equal(frame.runtimeControl?.statusOnly, undefined)
+    assert.deepEqual(frame.modelSession, {
+      sessionId: 'bot',
+      teamId: 'team',
+      runtimeId: 'runtime-1',
+    })
     // #3790: the Bot's credentials, computers and mode left its chat's composer for Bot details.
     assert.equal(frame.credentialSelector, undefined)
     assert.equal(frame.bypassControl, undefined)
@@ -220,8 +224,8 @@ test('a listed Bot chat opens with its name, runtime and credentials before it l
   assert.equal(settingsOpened, 1)
   // #3298: Bot details edit the Bot's own permission mode, the composer its model.
   assert.deepEqual(bypassQueries, ['bot'], "reads the Bot's permission mode, not its chat's")
-  assert.deepEqual(sectionRows(panel, 'Runtime'), [
-    { text: 'RuntimeClaude Code on a laptop', opens: true },
+  assert.deepEqual(sectionRows(panel, 'Where it runs'), [
+    { text: 'Where it runsClaude Code on a laptop', opens: true },
   ])
 
   // The Bot's runtime line is the Task's: a runtime with quota data shows its usage in both.
@@ -338,7 +342,7 @@ test("#5562: a Bot on a Box's OpenCode hands its chat the model, for the free cr
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     const control = frames.at(-1)?.runtimeControl
 
-    assert.equal(control?.statusOnly, true)
+    assert.equal(control?.statusOnly, undefined)
     // Only a Box's agent spends free credit, so only it names the model it spends it on.
     assert.equal(control?.model, box ? GIFT : undefined)
     await act(() => root.unmount())
@@ -393,7 +397,7 @@ test("a teammate's Bot chat shows its runtime and access read-only", async () =>
     { text: 'Computers0', opens: false },
     { text: 'Full Access', opens: false },
   ])
-  assert.deepEqual(sectionRows(panel, 'Runtime'), [{ text: 'Runtime', opens: false }])
+  assert.deepEqual(sectionRows(panel, 'Where it runs'), [{ text: 'Where it runs', opens: false }])
   assert.equal(frames.at(-1)?.runtimeControl, undefined)
   assert.equal(frames.at(-1)?.modelSession, undefined)
   await act(() => root.unmount())
@@ -635,7 +639,7 @@ for (const botOnboarding of [undefined, 'active'] as const)
 
     assert.ok(
       [...(panel?.querySelectorAll('button') ?? [])].some(
-        (button) => button.getAttribute('title') === 'Open session',
+        (button) => button.getAttribute('title') === 'Open conversation',
       ),
       "Bot details offer the Bot's Task",
     )
@@ -859,4 +863,70 @@ test("a Bot's name in its own chat opens its details, whichever Task the post ca
   assert.equal(isBotDetailsOpen('ada'), false)
   await act(() => name.click())
   assert.equal(isBotDetailsOpen('ada'), true)
+})
+
+test("#6996: a Task just made a Bot leads its empty chat back to the Task's messages", async () => {
+  const made = '2026-12-14T02:00:00.000Z'
+  const face = { id: 'helper', name: 'Helper', agent: { provider: 'claude' as const } }
+
+  queryClient.setQueryData<AgentConversation[]>(queryKeys.agentSessions('team'), [
+    row({
+      sessionId: 'helper-chat',
+      kind: 'channel',
+      title: 'Helper',
+      faces: [face],
+      createdAt: made,
+    }),
+    // The Task's messages came first; its naming turn then ran after the chat was made.
+    row({
+      sessionId: 'helper',
+      title: 'Helper',
+      isOwner: true,
+      messageCount: 6,
+      createdAt: '2026-12-13T09:00:00.000Z',
+      lastActiveAt: '2026-12-14T02:00:05.000Z',
+    }),
+  ])
+  queryClient.setQueryData(queryKeys.channel('team', 'helper-chat'), {
+    detail: {
+      sessionId: 'helper-chat',
+      kind: 'channel',
+      title: 'Helper',
+      isOwner: true,
+      faces: [face],
+      messages: [],
+    },
+    agents: [{ ...face, sessionId: 'helper', title: 'Helper', ownerId: 'me' }],
+    revision: '1',
+  })
+  const opened: string[] = []
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(ChannelPane, {
+          teamId: 'team',
+          channelId: 'helper-chat',
+          user: { id: 'me', name: 'Me' } as UserInfo,
+          dockOpen: false,
+          onOpenSession: (id: string) => opened.push(id),
+        }),
+      ),
+    ),
+  )
+  const link = [...container.querySelectorAll('button')].find(
+    (button) => button.textContent === 'See earlier messages with Helper',
+  )
+
+  assert.ok(link, 'the empty chat links to the earlier messages')
+  await act(() => link.click())
+  assert.deepEqual(opened, ['helper'], "the link opens the Bot's own Task")
+  await act(() => root.unmount())
+  container.remove()
 })

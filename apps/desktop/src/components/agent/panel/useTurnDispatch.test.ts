@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
-import type { Message, Tab } from './model.ts'
 import type { RuntimeInstance } from '../../../types/runtime.ts'
+import type { Message, Tab } from './model.ts'
 
 // The hook is the shell around these. Each is replaced so a test can see what a
 // send decided to do, with no server and no agent run behind it.
@@ -20,6 +21,9 @@ before(async () => {
   const react = await import('react')
 
   mock.module('react', { namedExports: { ...react, useCallback: (fn: unknown) => fn } })
+  mock.module('../../../hooks/useStableCallback.ts', {
+    namedExports: { useStableCallback: (fn: unknown) => fn },
+  })
   mock.module('./model.ts', { namedExports: { HOME_TAB_ID: 'home' } })
   mock.module('./textUtils.ts', { namedExports: { fileNameFromPath: (path: string) => path } })
   mock.module('../../../hooks/useCurrentUser.ts', { namedExports: { useCurrentUser: () => null } })
@@ -172,7 +176,7 @@ test('busy without a session: the steer is refused, not dropped, and the draft s
   assert.equal(useTurnDispatch(acc).sendInActive('steer nowhere', []), false)
   assert.deepEqual(sent, [])
   assert.deepEqual(toasts, [
-    { title: "The runtime isn't ready yet", detail: 'Your message was not sent. Send it again.' },
+    { title: "The AI isn't ready yet", detail: 'Your message was not sent. Send it again.' },
   ])
 })
 
@@ -193,7 +197,7 @@ test('a runtime that takes nothing and never will refuses, and says why', () => 
   assert.deepEqual(sent, [])
   // The label an out-of-date runtime reports for itself (runtimeExecution.ts).
   assert.deepEqual(toasts, [
-    { title: 'Runtime status unavailable — runtime update required', detail: undefined },
+    { title: 'AI status unavailable — AI update required', detail: undefined },
   ])
 })
 
@@ -252,9 +256,49 @@ test('a starting runtime that never lists still reports the send held, then toas
   await settle()
   assert.deepEqual(toasts, [
     {
-      title: 'The local runtime is still starting',
-      detail: 'Try again in a moment, or check this computer’s runtime in Settings → Computers.',
+      title: 'The local AI is still starting',
+      detail: 'Try again in a moment, or check this computer’s AI in Settings → Computers.',
     },
   ])
   listed = null
+})
+
+test('a prepared worktree holds the first send and preserves the project intent on failure', async () => {
+  const { startNextTaskIn, nextTaskIntent } = await import('../../../lib/taskProjects.ts')
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const win = { api: {} as Record<string, unknown> }
+
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: win })
+  const prep = Promise.withResolvers<never>()
+  const { acc } = panel()
+
+  acc.activeId = 'home'
+  acc.newConversationRuntime = runtime(false)
+  const { sendInActive } = useTurnDispatch(acc)
+
+  startNextTaskIn('team-1', '/project', undefined, 'team-project', 'group', {
+    mode: 'worktree',
+    branchSlug: 'fix',
+  })
+  win.api.projectWorkspace = (channel: string) =>
+    channel === 'project-workspaces:project' ? Promise.resolve({ id: 'grant' }) : prep.promise
+  const before = started.length
+
+  try {
+    const first = sendInActive('first', ['/project/attachment.txt'])
+
+    assert.ok(first instanceof Promise)
+    assert.equal(sendInActive('duplicate'), false)
+    assert.equal(started.length, before)
+    await settle()
+    prep.reject(new Error('Could not create'))
+    assert.equal(await first, false)
+    assert.equal(started.length, before)
+    assert.equal(nextTaskIntent('team-1')?.projectId, 'team-project')
+    assert.equal(nextTaskIntent('team-1')?.workspace?.mode, 'worktree')
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow)
+    else Reflect.deleteProperty(globalThis, 'window')
+    startNextTaskIn('team-1', null)
+  }
 })

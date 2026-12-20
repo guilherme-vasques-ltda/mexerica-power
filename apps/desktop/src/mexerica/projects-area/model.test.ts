@@ -3,13 +3,16 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  cardActionLabel,
   countStates,
+  deliverySummarySession,
   externalRef,
   externalState,
   externalTask,
   groupTasks,
   nativeState,
   sinceLabel,
+  waitingFor,
 } from './model.ts'
 
 import type { AreaTask } from './model.ts'
@@ -37,6 +40,34 @@ test('a task here has one state: someone must act first, then errors, work, a st
   assert.equal(nativeState({ ...none, working: true, interrupted: true }), 'working')
   assert.equal(nativeState({ ...none, interrupted: true }), 'stopped')
   assert.equal(nativeState(none), 'done')
+})
+
+test('a waiting task names what it waits for only when one kind is known', () => {
+  const none = { question: false, 'sign-in': false, approval: false }
+
+  assert.equal(waitingFor({ ...none, question: true }), 'question')
+  assert.equal(waitingFor({ ...none, 'sign-in': true }), 'sign-in')
+  assert.equal(waitingFor({ ...none, approval: true }), 'approval')
+  assert.equal(waitingFor({ ...none, question: true, approval: true }), undefined)
+  assert.equal(waitingFor(none), undefined)
+})
+
+test('the card action says what to do in the conversation; else the state decides', () => {
+  const waiting = task('task:a', 'waiting')
+
+  assert.equal(cardActionLabel({ ...waiting, waitingFor: 'question' }), 'Answer question')
+  assert.equal(cardActionLabel({ ...waiting, waitingFor: 'sign-in' }), 'Sign in')
+  assert.equal(cardActionLabel({ ...waiting, waitingFor: 'approval' }), 'Review approval')
+  assert.equal(cardActionLabel(waiting), 'Reply')
+  assert.equal(
+    cardActionLabel({ ...waiting, source: 'capy', waitingFor: 'question' }),
+    'Reply',
+    'Capy stays generic',
+  )
+  assert.equal(cardActionLabel({ ...task('task:b', 'working'), waitingFor: 'question' }), 'View')
+  assert.equal(cardActionLabel(task('task:c', 'done')), 'View result')
+  assert.equal(cardActionLabel(task('task:d', 'stopped')), 'View')
+  assert.equal(cardActionLabel(task('task:e', 'failed')), 'Review')
 })
 
 test('a Capy conversation waits for the person only when it asks; idle is not called done', () => {
@@ -111,4 +142,26 @@ test('how long ago, and nothing when the time is unknown', () => {
   assert.equal(sinceLabel('2026-12-14T09:57:00.000Z', now), '3 min ago')
   assert.equal(sinceLabel('2026-12-14T08:00:00.000Z', now), '2 h ago')
   assert.equal(sinceLabel('2026-12-12T10:00:00.000Z', now), '2 d ago')
+})
+
+test('only a done native task in its project, not on the built-in AI, offers a delivery summary', () => {
+  const done = task('task:a', 'done')
+  const withSession = { ...done, sessionId: 's1', projectId: 'p1', agentRuntime: 'claude-code' }
+
+  assert.equal(deliverySummarySession(withSession, 'p1'), 's1')
+  assert.equal(
+    deliverySummarySession({ ...withSession, agentRuntime: 'mexerica-engine' }, 'p1'),
+    null,
+    'the built-in AI has no project tools',
+  )
+  assert.equal(deliverySummarySession({ ...withSession, projectId: undefined }, 'p1'), null)
+  assert.equal(deliverySummarySession({ ...withSession, projectId: 'p2' }, 'p1'), null)
+  assert.equal(deliverySummarySession({ ...withSession, state: 'working' }, 'p1'), null)
+  assert.equal(deliverySummarySession({ ...withSession, source: 'capy' }, 'p1'), null)
+  assert.equal(deliverySummarySession({ ...withSession, sessionId: undefined }, 'p1'), null)
+  assert.equal(
+    deliverySummarySession({ ...withSession, agentRuntime: undefined }, 'p1'),
+    null,
+    'a conversation without a Bot runtime has no project tools',
+  )
 })

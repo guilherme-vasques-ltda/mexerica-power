@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot imię</string>
+    <string name="mexerica_chat_settings_bot_avatar">Zdjęcie Bot</string>
+    <string name="mexerica_chat_settings_bot_model_config">Ustawienia modelu</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">Przed</string>
+    <string name="mexerica_chat_settings_after">Po</string>
+    <string name="mexerica_chat_settings_empty">(puste)</string>
+    <string name="mexerica_chat_settings_expires">Ważne do %1$s</string>
+    <string name="mexerica_chat_settings_authorize">Autoryzuj</string>
+    <string name="mexerica_chat_settings_keep">Zostaw jak jest</string>
+    <string name="mexerica_chat_settings_executing">Wprowadzanie zmiany…</string>
+    <string name="mexerica_chat_settings_done">Gotowe. Ustawienie zostało zmienione.</string>
+    <string name="mexerica_chat_settings_failed">Zmiany nie wprowadzono. Nic się nie zmieniło.</string>
+    <string name="mexerica_chat_settings_refused">Zostawiono bez zmian. Nic się nie zmieniło.</string>
+    <string name="mexerica_chat_settings_expired">Ta propozycja wygasła. Nic się nie zmieniło.</string>
+    <string name="mexerica_chat_settings_load_failed">Nie udało się wczytać zmiany ustawień.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">Decyzja niezapisana: tylko Ty w aplikacji możesz zdecydować.</string>
+    <string name="mexerica_chat_settings_error_not_found">Decyzja niezapisana: ta propozycja już nie istnieje.</string>
+    <string name="mexerica_chat_settings_error_decided">Decyzja niezapisana: ta propozycja została już rozstrzygnięta.</string>
+    <string name="mexerica_chat_settings_error_busy">Decyzja niezapisana: trwa inna zmiana. Spróbuj za chwilę.</string>
+    <string name="mexerica_chat_settings_error_not_open">Decyzja niezapisana: ta karta nie jest już otwarta.</string>
+    <string name="mexerica_chat_settings_error_changed">Decyzja niezapisana: ustawienie zmieniło się od propozycji. Nic się nie zmieniło.</string>
+    <string name="mexerica_chat_settings_error_failed">Decyzja niezapisana. Spróbuj za chwilę.</string>
+    <string name="mexerica_chat_settings_tool_read">Odczytywanie ustawień</string>
+    <string name="mexerica_chat_settings_tool_propose">Proponowanie zmiany ustawień</string>
+    <string name="mexerica_chat_settings_unknown">Nie udało się potwierdzić, co stało się z tą zmianą.</string>
+    <string name="mexerica_chat_settings_other_team">Otwórz zespół tej rozmowy, aby zobaczyć zmianę.</string>
+    <string name="mexerica_chat_settings_detail_read">Odczytano ustawienia.</string>
+    <string name="mexerica_chat_settings_detail_proposed">Zmiana zaproponowana. Zobacz kartę, aby ją zatwierdzić.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">Nie udało się odczytać ustawień.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">Nie udało się zaproponować zmiany.</string>
+    <string name="mexerica_chat_settings_check_again">Sprawdź ponownie</string>
+</resources>

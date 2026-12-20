@@ -1,11 +1,23 @@
 //! What Mexerica adds to the CLI, kept apart from the commands it shares with its origin.
 
+pub mod callouts;
+pub mod chart_fallback;
+pub mod checklist;
 pub mod engine;
 pub mod files;
+pub mod files_upload;
 pub mod lang;
 pub mod private;
 pub mod projects;
+pub mod removed;
+pub mod storage;
 pub mod transcription;
+pub mod ui_blocks;
+pub mod vault_approval;
+pub mod vault_password;
+pub mod vault_password_flow;
+pub mod vault_password_sync;
+pub mod vault_restart;
 pub mod vault_trust;
 
 pub(crate) fn hex(bytes: &[u8]) -> String {

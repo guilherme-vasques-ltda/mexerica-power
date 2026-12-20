@@ -7,7 +7,7 @@ final class AccountNavigationUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Create"].isEnabled)
         app.tabBars.buttons["Inbox"].tap()
         XCTAssertTrue(app.staticTexts["No team yet"].waitForExistence(timeout: 5))
-        app.buttons["Computers & runtimes"].tap()
+        app.buttons["Computers & AI"].tap()
         XCTAssertTrue(app.buttons["Set up a team"].waitForExistence(timeout: 5))
         captureFirstUse("No workspace — computers")
         let setup = try XCTUnwrap(app.buttons.matching(identifier: "Set up a team")
@@ -21,12 +21,13 @@ final class AccountNavigationUITests: XCTestCase {
         let app = try launchFirstUse(hasTeam: true)
         XCTAssertTrue(app.buttons["Set up a computer"].waitForExistence(timeout: 12))
         XCTAssertFalse(app.buttons["Create"].isEnabled)
+        XCTAssertTrue(app.tabBars.buttons["Bots"].isSelected)
         captureFirstUse("No runtime — home")
         app.buttons["Set up a computer"].tap()
         XCTAssertTrue(app.navigationBars["Runtime setup"].waitForExistence(timeout: 5))
         captureFirstUse("Runtime setup guide")
         app.buttons["Close"].tap()
-        app.buttons["Computers & runtimes"].tap()
+        app.buttons["Computers & AI"].tap()
         XCTAssertTrue(app.buttons["Set up a computer"].waitForExistence(timeout: 5))
         captureFirstUse("No runtime — computers")
     }
@@ -41,7 +42,7 @@ final class AccountNavigationUITests: XCTestCase {
         let live = URL.temporaryDirectory.appending(path: "first-use-\(UUID()).json")
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
         let app = XCUIApplication()
-        app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "chats"]
+        app.launchArguments = ["-preview-home", "-preview-no-push"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         return app
@@ -56,7 +57,7 @@ final class AccountNavigationUITests: XCTestCase {
         continueAfterFailure = false
         let app = launchPreview()
         XCTAssertTrue(app.buttons["Switch team"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Computers & runtimes"].exists)
+        XCTAssertTrue(app.buttons["Computers & AI"].exists)
         XCTAssertFalse(app.navigationBars.buttons["Connectors"].exists)
         shot("home-team-and-computers")
         app.buttons["Switch team"].tap()
@@ -65,8 +66,8 @@ final class AccountNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["team-option-preview-other-team"].isHittable)
         shot("team-switcher")
         currentTeam.tap()
-        app.buttons["Computers & runtimes"].tap()
-        XCTAssertTrue(app.navigationBars["Computers & runtimes"].waitForExistence(timeout: 5))
+        app.buttons["Computers & AI"].tap()
+        XCTAssertTrue(app.navigationBars["Computers & AI"].waitForExistence(timeout: 5))
         shot("account-external-computers")
         app.buttons["Close"].tap()
         app.buttons["Account"].tap()

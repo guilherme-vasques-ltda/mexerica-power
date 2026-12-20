@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Shared vocabulary of the decision tools: how long one may park the turn,
 // and what the model is told when nobody answers.
 import type { PreviewWaitKind } from '../decision-waiter'
@@ -29,11 +30,9 @@ const UNANSWERED_INSTRUCTION: Record<PreviewWaitKind, string> = {
     'explain the missing access. The user can adjust it in the cloud console or use ' +
     'local_exec on a selected device signed in with the necessary CLI permissions.',
   'agent-permission':
-    'Nobody answered in time, so the request was not approved. Treat it as ' +
-    'denied and tell the user.',
+    'Nothing ran. The person can still answer the card after this call ended. Tell them it remains available and do not ask again in this turn.',
   'authorization-rule':
-    'Nobody answered in time, so the request was not approved. Treat it as ' +
-    'denied and tell the user.',
+    'Nothing ran. The person can still answer the card after this call ended. Tell them it remains available and do not ask again in this turn.',
 }
 
 export function unansweredInstruction(kind: PreviewWaitKind): string {

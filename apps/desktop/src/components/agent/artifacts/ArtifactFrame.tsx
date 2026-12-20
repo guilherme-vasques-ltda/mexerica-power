@@ -14,6 +14,7 @@ import {
   parseArtifactClick,
   readArtifactFrameMessage,
   readArtifactLink,
+  simulationHtml,
 } from './artifactSandbox'
 
 import type { ArtifactClick, ArtifactFrameMessage } from './artifactSandbox'
@@ -31,6 +32,7 @@ export function ArtifactFrame({
   onClickTarget,
   onBlocked,
   className,
+  simulation = false,
   sandbox = ARTIFACT_FRAME_SANDBOX,
 }: {
   html: string
@@ -45,11 +47,15 @@ export function ArtifactFrame({
   /** The policy kept the page from loading `url` from the web. */
   onBlocked?: (url: string) => void
   className?: string
+  simulation?: boolean
   sandbox?: string
 }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const channel = useMemo(() => crypto.randomUUID(), [])
-  const srcDoc = useMemo(() => artifactSrcDoc(html, channel), [html, channel])
+  const srcDoc = useMemo(
+    () => artifactSrcDoc(simulation ? simulationHtml(html, document) : html, channel, simulation),
+    [html, channel, simulation],
+  )
   const report = useStableCallback((message: string) => onError?.(message))
   const escape = useStableCallback(() => onEscape?.())
   const arrow = useStableCallback((message: string) => {
@@ -63,6 +69,7 @@ export function ArtifactFrame({
 
   const lastOpen = useRef(0)
   const open = useStableCallback((message: string) => {
+    if (simulation) return
     const url = readArtifactLink(message)
     const now = Date.now()
 
@@ -106,7 +113,7 @@ export function ArtifactFrame({
       name={ARTIFACT_FRAME_NAME}
       title={title}
       srcDoc={srcDoc}
-      sandbox={sandbox}
+      sandbox={simulation ? ARTIFACT_THUMBNAIL_SANDBOX : sandbox}
       referrerPolicy="no-referrer"
       className={clsx('block border-0 bg-white [color-scheme:light]', className)}
     />

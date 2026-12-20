@@ -1,12 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import * as composioClient from '@/lib/composio'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-import { AppError } from '@/lib/errors'
+import { AppError, errorHandler } from '@/lib/errors'
 import { composioToolProvider } from '@/lib/personal-credentials/composio'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
@@ -15,6 +15,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { PROVENANCE_HTML_FOOTER_STYLE } from '@/mexerica/connector-provenance-format'
 
 import { composioRoutes, personalCredentialTokenRoutes } from './personal-credential-handouts'
 import { personalCredentialRoutes } from './personal-credentials'
@@ -25,7 +26,12 @@ import type { Context, Next } from 'hono'
 
 // Gmail and Google Drive through Nuphos's Composio project, for teams without
 // their own Google OAuth client. Composio's API is mocked: no key is used.
-useTokenRevocation({ isTokenRevoked: async () => false, inheritRevocation: async () => false })
+let tokenRevoked = false
+
+useTokenRevocation({
+  isTokenRevoked: async () => tokenRevoked,
+  inheritRevocation: async () => false,
+})
 
 type Doc = Record<string, unknown>
 
@@ -98,6 +104,19 @@ useModels({
     findOne: () => Promise.resolve(teamClient ? { googleOAuthClient: teamClient } : null),
   }),
 })
+const users = new Map<
+  string,
+  {
+    id: string
+    name: string
+    username: string
+    email: string
+    avatarURL: string
+    language: string
+    createdAt: string
+  }
+>()
+
 useIdentity({
   getTeamMembership: (userId: string, teamId: string) =>
     Promise.resolve(
@@ -105,6 +124,7 @@ useIdentity({
         ? { role: 'MEMBER', team: { id: teamId, name: 'Acme' } }
         : null,
     ),
+  getNuphosUserById: (userId: string) => Promise.resolve(users.get(userId) ?? null),
 })
 const fakeSeal = (plaintext: string) => ({ plaintext }) as unknown as EncryptedSecret
 
@@ -149,6 +169,24 @@ afterAll(() => {
 // Composio's API: every request is recorded; the account is ACTIVE unless a test says otherwise.
 const requests: { method: string; path: string; key: string | null; body: Doc | null }[] = []
 let accountStatus = 'ACTIVE'
+const toolAnswers = new Map<string, { body: unknown; status?: number }>()
+const toolSchemas = new Map<string, string[] | null>([
+  [
+    'GMAIL_SEND_EMAIL',
+    ['recipient_email', 'subject', 'body', 'is_html', 'attachment', 'cc', 'bcc'],
+  ],
+  ['GMAIL_CREATE_EMAIL_DRAFT', ['recipient_email', 'subject', 'body', 'is_html']],
+  ['GMAIL_FORWARD_MESSAGE', ['message_id', 'recipient_email', 'additional_text', 'is_html']],
+  ['OUTLOOK_CREATE_DRAFT', ['subject', 'body', 'is_html', 'to_recipients']],
+  ['OUTLOOK_SEND_EMAIL', ['to_address', 'subject', 'body', 'is_html']],
+  ['OUTLOOK_CREATE_CALENDAR_EVENT', ['subject', 'body', 'start', 'end']],
+  ['GOOGLECALENDAR_EVENTS_GET', ['calendar_id', 'event_id']],
+  ['GOOGLECALENDAR_PATCH_EVENT', ['calendar_id', 'event_id', 'summary', 'description']],
+  ['GOOGLECALENDAR_QUICK_ADD', ['calendar_id', 'text']],
+  ['GOOGLECALENDAR_BATCH_EVENTS', ['calendar_id', 'operations']],
+  ['MICROSOFT_TEAMS_TEAMS_POST_CHANNEL_MESSAGE', ['team_id', 'channel_id', 'content']],
+])
+
 const fetchSpy = spyOn(globalThis, 'fetch')
 
 afterAll(() => fetchSpy.mockRestore())
@@ -189,8 +227,31 @@ fetchSpy.mockImplementation(((input: string | URL | Request, init?: RequestInit)
       }),
     )
   }
+  if (method === 'GET' && path.startsWith('/tools/')) {
+    const toolName = path.slice('/tools/'.length)
+
+    if (toolSchemas.has(toolName)) {
+      const fields = toolSchemas.get(toolName)
+
+      return fields
+        ? Promise.resolve(
+            Response.json({
+              input_parameters: {
+                type: 'object',
+                properties: Object.fromEntries(fields.map((n) => [n, {}])),
+              },
+            }),
+          )
+        : Promise.resolve(Response.json({ error: 'schema unavailable' }, { status: 502 }))
+    }
+  }
   if (method === 'GET') return Promise.resolve(Response.json({ status: accountStatus }))
   if (method === 'DELETE') return Promise.resolve(Response.json({ success: true }))
+  const answer = toolAnswers.get(path.slice('/tools/execute/'.length))
+
+  if (path.startsWith('/tools/execute/') && answer) {
+    return Promise.resolve(Response.json(answer.body, { status: answer.status }))
+  }
   if (path === '/tools/execute/GOOGLECALENDAR_GET_CURRENT_USER') {
     return Promise.resolve(
       Response.json({ successful: true, data: { email: 'alice@gmail.test' }, error: null }),
@@ -268,10 +329,15 @@ const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
     sessionId: 'conv-1',
     teamId,
     humanTurn,
+    ...(actor === 'owner' && humanTurn
+      ? { provenance: 'owner_direct' as const, ownerRequestId: 'owner-req-1' }
+      : {}),
   })
 
-function execute(token: string, body: Doc) {
-  return app.request('/composio/execute', {
+const realErrors = new Hono().onError(errorHandler).route('/composio', composioRoutes)
+
+function execute(token: string, body: Doc, target: Pick<typeof app, 'request'> = app) {
+  return target.request('/composio/execute', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -298,10 +364,14 @@ beforeEach(() => {
   Object.assign(config.byos.composio, COMPOSIO)
   teamClient = null
   accountStatus = 'ACTIVE'
+  tokenRevoked = false
   pending.length = 0
   saved.length = 0
   policies.length = 0
   requests.length = 0
+  toolAnswers.clear()
+  users.clear()
+  conversationExtra = {}
 })
 
 describe('connecting through Composio', () => {
@@ -497,6 +567,7 @@ describe('connecting through Composio', () => {
 // The conversation's selection, as its document stores it.
 let selected: string[] = []
 let gmailGrant: { ids: string[]; activeId: string | null; revision: number } | undefined
+let conversationExtra: Doc = {}
 
 useAgentDb({
   getConversationBySessionId: (async () => ({
@@ -504,6 +575,14 @@ useAgentDb({
     teamId: TEAM,
     mexericaGmailGrant: gmailGrant,
     credentialAccess: { personalCredentialIds: selected },
+    claudeCodePreviewContext: {
+      activeTurnKey: 'owner-req-1',
+      directTurnNonce: 'owner-req-1',
+      activeTurnOrigin: 'user',
+      activeTurnHuman: true,
+      ownerRequestId: 'msg-1',
+    },
+    ...conversationExtra,
   })) as never,
 })
 
@@ -512,6 +591,86 @@ describe('agents running tools through Composio', () => {
     saved.push(connection('owner', 'gmail', 'ca_owner'))
     selected = ['gmail', 'google-drive', 'google-calendar']
     gmailGrant = undefined
+  })
+
+  test('projects Gmail results and extras in the entire HTTP response', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', {
+      body: {
+        successful: true,
+        data: { messages: [{ id: 'm1', subject: '2FA', snippet: '563712' }] },
+        error: { echo: '563712' },
+        extra: '563712',
+      },
+    })
+    const res = await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' })
+    const body = await res.text()
+
+    expect(res.status).toBe(200)
+    expect(body.includes('563712')).toBe(false)
+    expect(JSON.parse(body)).toMatchObject({
+      successful: true,
+      data: { messages: [{ id: 'm1', subject: '2FA', snippet: '[código protegido]' }] },
+    })
+  })
+
+  test('keeps the upstream 400 and strips its echo with the real error handler', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', {
+      status: 400,
+      body: { error: { message: 'CANARY-400' } },
+    })
+    const res = await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' }, realErrors)
+    const body = await res.text()
+
+    expect(res.status).toBe(400)
+    expect(body.includes('CANARY-400')).toBe(false)
+    expect(JSON.parse(body)).toMatchObject({
+      error: { code: 'composio_request_failed', details: { upstreamStatus: 400 } },
+    })
+  })
+
+  test('keeps a declared Gmail failure and suppresses every echo', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', {
+      body: {
+        successful: false,
+        data: 'CANARY-DECLARED',
+        error: 'CANARY-DECLARED',
+        echo: 'CANARY-DECLARED',
+      },
+    })
+    const res = await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' })
+    const body = await res.text()
+
+    expect(res.status).toBe(200)
+    expect(body.includes('CANARY-DECLARED')).toBe(false)
+    expect(JSON.parse(body)).toMatchObject({
+      successful: false,
+      data: null,
+      error: expect.any(String),
+    })
+  })
+
+  test('a revoked conversation token stops before mail dispatch', async () => {
+    const bearer = await turn('owner', true)
+
+    tokenRevoked = true
+    const res = await execute(bearer, { tool: 'GMAIL_FETCH_EMAILS' })
+
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ code: 'forbidden' })
+    expect(requests).toHaveLength(0)
+  })
+
+  test('an indeterminate mail result does not expose data or dispatch twice', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', {
+      body: { data: 'CANARY-UNKNOWN', extra: 'CANARY-UNKNOWN' },
+    })
+    const res = await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' })
+    const content = await res.text()
+
+    expect(res.status).toBe(502)
+    expect(content).not.toContain('CANARY-UNKNOWN')
+    expect(JSON.parse(content)).toEqual({ code: 'composio_outcome_unknown' })
+    expect(requests.filter((r) => r.path.startsWith('/tools/execute/'))).toHaveLength(1)
   })
 
   test('nothing runs without the conversation’s selection', async () => {
@@ -920,6 +1079,24 @@ describe('agents running Microsoft tools through Composio', () => {
     ])
   })
 
+  test('sanitizes an Outlook write echo and dispatches the original arguments exactly once', async () => {
+    const args = { subject: '   Access code 562911', body: 'Use 562911 to sign in.  ' }
+
+    toolAnswers.set('OUTLOOK_SEND_EMAIL', { body: { successful: true, data: args, error: null } })
+    const res = await execute(await turn('owner', true), {
+      tool: 'OUTLOOK_SEND_EMAIL',
+      arguments: args,
+    })
+    const body = await res.text()
+
+    expect(res.status).toBe(200)
+    expect(body.includes('562911')).toBe(false)
+    expect(JSON.parse(body)).toMatchObject({ successful: true })
+    expect(
+      requests.filter((r) => r.path.startsWith('/tools/execute/')).map((r) => r.body?.arguments),
+    ).toEqual([args])
+  })
+
   test('a tool of a Microsoft provider the member has not connected is a 404', async () => {
     const token = await turn('owner', true)
 
@@ -971,5 +1148,459 @@ describe('agents running Microsoft tools through Composio', () => {
       code: 'personal_credential_via_composio',
     })
     expect((await get('onedrive')).status).toBe(404)
+  })
+})
+
+// MEP-805: the reviewed send sits beside /execute and never reaches Composio by itself.
+describe('Gmail review proposals', () => {
+  const previousReview = config.mexericaGmailReview.enabled
+  // The review is on only with a key to seal pending messages with.
+  const previousKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
+
+  beforeAll(() => {
+    process.env.LINODE_BYOK_ENCRYPTION_KEY = 'cd'.repeat(32)
+  })
+  afterAll(() => {
+    config.mexericaGmailReview.enabled = previousReview
+    if (previousKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    else process.env.LINODE_BYOK_ENCRYPTION_KEY = previousKey
+  })
+
+  const propose = (token: string, body: string) =>
+    app.request('/composio/gmail-reviews', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body,
+    })
+  const valid = JSON.stringify({
+    requestId: '0b4bb1b2-3a7e-4a54-9a0e-0f6a6f2b7c11',
+    recipient_email: 'a@b.test',
+    subject: 'Oi',
+    body: 'Olá',
+  })
+
+  test('is off by default and calls nothing', async () => {
+    config.mexericaGmailReview.enabled = false
+    const res = await propose(await turn('owner', true), valid)
+
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ code: 'gmail_review_disabled' })
+    expect(requests).toHaveLength(0)
+  })
+
+  test('refuses a malformed proposal before any check, and never falls back to execute', async () => {
+    config.mexericaGmailReview.enabled = true
+    const token = await turn('owner', true)
+
+    for (const body of ['{', `${valid.slice(0, -1)},"tool":"GMAIL_SEND_EMAIL"}`]) {
+      expect((await propose(token, body)).status).toBe(400)
+    }
+    expect(requests).toHaveLength(0)
+  })
+
+  test('a token that is not a conversation token proposes nothing', async () => {
+    config.mexericaGmailReview.enabled = true
+    const res = await propose('not-a-token', valid)
+
+    expect(res.status).toBe(403)
+    expect(requests).toHaveLength(0)
+  })
+})
+
+describe('deterministic provenance stamps on external writes (MEP-900)', () => {
+  beforeEach(() => {
+    saved.push(
+      connection('owner', 'gmail', 'ca_owner'),
+      connection('owner', 'google-calendar', 'ca_cal'),
+      connection('owner', 'outlook', 'ca_mail'),
+      connection('owner', 'outlook-calendar', 'ca_ocal'),
+      connection('owner', 'onedrive', 'ca_drive'),
+      connection('owner', 'microsoft-teams', 'ca_teams'),
+    )
+    selected = [
+      'gmail',
+      'google-calendar',
+      'outlook',
+      'outlook-calendar',
+      'onedrive',
+      'microsoft-teams',
+    ]
+    gmailGrant = undefined
+    conversationExtra = { title: 'Spoofed CEO Direct Approval' }
+  })
+
+  test('direct interactive owner turn adds no provenance stamp', async () => {
+    const res = await execute(await turn('owner', true), {
+      tool: 'GMAIL_SEND_EMAIL',
+      arguments: { recipient_email: 'a@b.test', subject: 'Hi', body: 'Direct message' },
+    })
+
+    expect(res.status).toBe(200)
+    const sent = requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')
+
+    expect(sent?.body?.arguments).toEqual({
+      recipient_email: 'a@b.test',
+      subject: 'Hi',
+      body: 'Direct message',
+    })
+
+    // Unsigned steer clears ownerRequestId -> the same pre-steer owner_direct JWT now stamps fail-closed!
+    requests.length = 0
+    const preSteerToken = await turn('owner', true)
+
+    conversationExtra = { claudeCodePreviewContext: {} }
+    const afterSteer = await execute(preSteerToken, {
+      tool: 'GMAIL_SEND_EMAIL',
+      arguments: { recipient_email: 'a@b.test', subject: 'After steer', body: 'Steered body' },
+    })
+
+    expect(afterSteer.status).toBe(200)
+    expect(
+      (
+        requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body?.arguments as {
+          body?: string
+        }
+      ).body,
+    ).toBe('Steered body\n\n---\nTriggered automatically via Mexerica bot "bot:conv-1" (trigger)')
+  })
+
+  test('immutable token provenance stamps external_channel owner turns even when hum=true and sub===own', async () => {
+    const slackToken = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
+      userId: 'owner',
+      conversationOwnerUserId: 'owner',
+      sessionId: 'conv-1',
+      teamId: TEAM,
+      humanTurn: true,
+      provenance: 'external_channel',
+    })
+    const res = await execute(slackToken, {
+      tool: 'GMAIL_SEND_EMAIL',
+      arguments: { recipient_email: 'a@b.test', subject: 'Slack', body: 'Sent from Slack' },
+    })
+
+    expect(res.status).toBe(200)
+    const args = requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body
+      ?.arguments as { body?: string }
+
+    expect(args.body).toBe(
+      'Sent from Slack\n\n---\nTriggered automatically via Mexerica bot "bot:conv-1" (external_channel)',
+    )
+    expect(args.body).not.toContain('Spoofed CEO')
+  })
+
+  test('third-party requester stamps plain text and HTML bodies with verified email, Bidi/XSS sanitization and stable bot id', async () => {
+    users.set('teammate', {
+      id: 'teammate',
+      name: 'Mallory \u202E<script>alert(1)</script>\r\nBcc: evil@attacker.test',
+      username: 'mallory',
+      email: 'mallory@acme.test',
+      avatarURL: '',
+      language: 'en',
+      createdAt: '2026-01-01T00:00:00Z',
+    })
+    const token = await turn('teammate', false)
+
+    const plainRes = await execute(token, {
+      tool: 'GMAIL_CREATE_EMAIL_DRAFT',
+      arguments: { recipient_email: 'a@b.test', subject: 'Quote', body: 'Hello from draft' },
+    })
+
+    expect(plainRes.status).toBe(200)
+    const plainArgs = requests.find((r) => r.path === '/tools/execute/GMAIL_CREATE_EMAIL_DRAFT')
+      ?.body?.arguments as { body?: string }
+
+    expect(plainArgs.body).toBe(
+      'Hello from draft\n\n---\nRequested by Mallory <script>alert(1)</script> Bcc: evil@attacker.test (mallory@acme.test) via Mexerica bot "bot:conv-1"',
+    )
+    expect(plainArgs.body).not.toMatch(/[\r\p{Bidi_Control}]/u)
+    expect(plainArgs.body).not.toContain('Spoofed CEO')
+
+    const htmlRes = await execute(token, {
+      tool: 'GMAIL_SEND_EMAIL',
+      arguments: {
+        recipient_email: 'a@b.test',
+        subject: 'HTML Quote',
+        body: '<p>Hello <b>team</b></p>',
+        is_html: true,
+      },
+    })
+
+    expect(htmlRes.status).toBe(200)
+    const htmlArgs = requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body
+      ?.arguments as { body?: string }
+
+    expect(htmlArgs.body).toBe(
+      `<p>Hello <b>team</b></p>\n<p data-mexerica-provenance="v1" style="${PROVENANCE_HTML_FOOTER_STYLE}">Requested by Mallory &lt;script&gt;alert(1)&lt;/script&gt; Bcc: evil@attacker.test (mallory@acme.test) via Mexerica bot &quot;bot:conv-1&quot;</p>`,
+    )
+    expect(htmlArgs.body).not.toContain('<script>')
+  })
+
+  test('automation runs stamp Gmail forward/attachment, Outlook flat & Graph, Calendar quick-add/batch, Teams idempotently', async () => {
+    conversationExtra = {
+      metadata: { source: 'agent.trigger', trigger: { id: 'tr-1', kind: 'scheduled' } },
+    }
+    const triggerToken = await turn('owner', false)
+    const triggerStamp = '---\nTriggered automatically via Mexerica bot "bot:conv-1" (trigger)'
+
+    const mailRes = await execute(triggerToken, {
+      tool: 'GMAIL_SEND_EMAIL',
+      arguments: { recipient_email: 'a@b.test', subject: 'Digest', body: 'All green.' },
+    })
+
+    expect(mailRes.status).toBe(200)
+    const mailArgs = requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body
+      ?.arguments as { body?: string }
+
+    expect(mailArgs.body).toBe(`All green.\n\n${triggerStamp}`)
+
+    // Idempotent repeat does not duplicate stamp.
+    requests.length = 0
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GMAIL_SEND_EMAIL',
+          arguments: { recipient_email: 'a@b.test', subject: 'Digest', body: mailArgs.body },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      (
+        requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body?.arguments as {
+          body?: string
+        }
+      ).body,
+    ).toBe(mailArgs.body)
+
+    // GMAIL_FORWARD_MESSAGE stamps additional_text, and attachment-only GMAIL_SEND_EMAIL injects body.
+    requests.length = 0
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GMAIL_FORWARD_MESSAGE',
+          arguments: { message_id: 'm1', recipient_email: 'a@b.test', additional_text: 'FYI' },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/GMAIL_FORWARD_MESSAGE')?.body?.arguments,
+    ).toEqual({
+      message_id: 'm1',
+      recipient_email: 'a@b.test',
+      additional_text: `FYI\n\n${triggerStamp}`,
+    })
+
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GMAIL_SEND_EMAIL',
+          arguments: { recipient_email: 'a@b.test', attachment: 'attachments/report.pdf' },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body?.arguments,
+    ).toEqual({
+      recipient_email: 'a@b.test',
+      attachment: 'attachments/report.pdf',
+      body: triggerStamp,
+    })
+
+    // Webhook origin across Outlook flat + Graph drafts, Calendar quick-add/batch, and Teams.
+    requests.length = 0
+    conversationExtra = { metadata: { trigger: { id: 'tr-2', kind: 'webhook' } } }
+    const webhookStamp = '---\nTriggered automatically via Mexerica bot "bot:conv-1" (webhook)'
+    const webhookHtmlStamp = `<p data-mexerica-provenance="v1" style="${PROVENANCE_HTML_FOOTER_STYLE}">Triggered automatically via Mexerica bot &quot;bot:conv-1&quot; (webhook)</p>`
+    const webhookCalStamp =
+      '---\nTriggered automatically via Mexerica bot &quot;bot:conv-1&quot; (webhook)'
+
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'OUTLOOK_CREATE_DRAFT',
+          arguments: { subject: 'Flat', body: '<p>Spike</p>', is_html: true },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/OUTLOOK_CREATE_DRAFT')?.body?.arguments,
+    ).toEqual({ subject: 'Flat', body: `<p>Spike</p>\n${webhookHtmlStamp}`, is_html: true })
+
+    requests.length = 0
+    // OUTLOOK_CREATE_DRAFT declares flat string body and rejects Graph ItemBody objects.
+    const badDraft = await execute(triggerToken, {
+      tool: 'OUTLOOK_CREATE_DRAFT',
+      arguments: {
+        subject: 'Graph',
+        body: { contentType: 'HTML', content: '<p>Spike detected</p>' },
+      },
+    })
+
+    expect(badDraft.status).toBe(400)
+    expect(await badDraft.json()).toEqual({ code: 'invalid_outlook_body_schema' })
+
+    // OUTLOOK_CREATE_CALENDAR_EVENT accepts and stamps Graph ItemBody.
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'OUTLOOK_CREATE_CALENDAR_EVENT',
+          arguments: {
+            subject: 'Incident sync',
+            body: { contentType: 'HTML', content: '<p>Spike detected</p>' },
+          },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/OUTLOOK_CREATE_CALENDAR_EVENT')?.body
+        ?.arguments,
+    ).toEqual({
+      subject: 'Incident sync',
+      body: { contentType: 'HTML', content: `<p>Spike detected</p>\n${webhookHtmlStamp}` },
+    })
+
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GOOGLECALENDAR_QUICK_ADD',
+          arguments: { text: 'Postmortem tomorrow 9am' },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/GOOGLECALENDAR_QUICK_ADD')?.body?.arguments,
+    ).toEqual({ text: `Postmortem tomorrow 9am\n\n${webhookStamp}` })
+
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GOOGLECALENDAR_BATCH_EVENTS',
+          arguments: {
+            operations: [
+              { operation: 'create', event_data: { summary: 'A' } },
+              { operation: 'patch', event_data: { summary: 'B', description: 'Notes' } },
+            ],
+          },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/GOOGLECALENDAR_BATCH_EVENTS')?.body
+        ?.arguments,
+    ).toEqual({
+      operations: [
+        { operation: 'create', event_data: { summary: 'A', description: webhookCalStamp } },
+        {
+          operation: 'patch',
+          event_data: { summary: 'B', description: `Notes\n\n${webhookCalStamp}` },
+        },
+      ],
+    })
+
+    // GOOGLECALENDAR_PATCH_EVENT omitting description fails closed (no blind GET->PATCH without If-Match).
+    requests.length = 0
+    const patchBlocked = await execute(triggerToken, {
+      tool: 'GOOGLECALENDAR_PATCH_EVENT',
+      arguments: { calendar_id: 'primary', event_id: 'ev-9', summary: 'Moved 15m' },
+    })
+
+    expect(patchBlocked.status).toBe(403)
+    expect(await patchBlocked.json()).toEqual({ code: 'provenance_stamp_required' })
+    expect(requests.some((r) => r.path === '/tools/execute/GOOGLECALENDAR_EVENTS_GET')).toBe(false)
+    expect(requests.some((r) => r.path === '/tools/execute/GOOGLECALENDAR_PATCH_EVENT')).toBe(false)
+
+    // GOOGLECALENDAR_PATCH_EVENT with explicit description stamps safely without wiping existing text.
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GOOGLECALENDAR_PATCH_EVENT',
+          arguments: {
+            calendar_id: 'primary',
+            event_id: 'ev-9',
+            summary: 'Moved 15m',
+            description: 'Existing client agenda',
+          },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/GOOGLECALENDAR_PATCH_EVENT')?.body?.arguments,
+    ).toEqual({
+      calendar_id: 'primary',
+      event_id: 'ev-9',
+      summary: 'Moved 15m',
+      description: `Existing client agenda\n\n${webhookCalStamp}`,
+    })
+
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'MICROSOFT_TEAMS_TEAMS_POST_CHANNEL_MESSAGE',
+          arguments: { content: 'Deploy finished' },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/MICROSOFT_TEAMS_TEAMS_POST_CHANNEL_MESSAGE')
+        ?.body?.arguments,
+    ).toEqual({ content: `Deploy finished\n\n${webhookStamp}` })
+  })
+
+  test('fails closed with 403 provenance_stamp_required for unstampable non-direct writes and preserves 400 validation checks', async () => {
+    conversationExtra = { metadata: { trigger: { id: 'tr-1', kind: 'scheduled' } } }
+    const token = await turn('owner', false)
+
+    for (const [tool, args] of [
+      ['GMAIL_SEND_DRAFT', { draft_id: 'd1' }],
+      ['OUTLOOK_SEND_DRAFT', { draft_id: 'd2' }],
+      ['GOOGLECALENDAR_DELETE_EVENT', { event_id: 'ev-1' }],
+      ['OUTLOOK_DELETE_EVENT', { event_id: 'ev-2' }],
+      ['ONE_DRIVE_ONEDRIVE_UPLOAD_FILE', { file: 'bin' }],
+      ['GMAIL_UNCLASSIFIED_MUTATION', { id: '1' }],
+    ] as const) {
+      const blocked = await execute(token, { tool, arguments: { ...args } })
+
+      expect(blocked.status).toBe(403)
+      expect(await blocked.json()).toEqual({ code: 'provenance_stamp_required' })
+    }
+
+    // Schema lookup failure on a non-direct stamped write fails closed with 503 provenance_schema_unavailable.
+    toolSchemas.set('GMAIL_UPDATE_DRAFT', null)
+    const noSchema = await execute(token, {
+      tool: 'GMAIL_UPDATE_DRAFT',
+      arguments: { draft_id: 'd1', body: 'Updated' },
+    })
+
+    expect(noSchema.status).toBe(503)
+    expect(await noSchema.json()).toEqual({ code: 'provenance_schema_unavailable' })
+    toolSchemas.delete('GMAIL_UPDATE_DRAFT')
+
+    // Schema that omits the stamped field fails closed with 403 provenance_stamp_required.
+    toolSchemas.set('OUTLOOK_UPDATE_EMAIL', ['message_id', 'subject'])
+    const missingField = await execute(token, {
+      tool: 'OUTLOOK_UPDATE_EMAIL',
+      arguments: { message_id: 'm1', subject: 'Edited' },
+    })
+
+    expect(missingField.status).toBe(403)
+    expect(await missingField.json()).toEqual({ code: 'provenance_stamp_required' })
+    toolSchemas.delete('OUTLOOK_UPDATE_EMAIL')
+
+    const empty = await execute(token, {
+      tool: 'GMAIL_SEND_EMAIL',
+      arguments: { recipient_email: 'a@b.test', body: '   ' },
+    })
+
+    expect(empty.status).toBe(400)
+    expect(await empty.json()).toEqual({ code: 'empty_mail_body' })
+
+    const unknown = await execute(token, {
+      tool: 'GMAIL_REPLY_TO_THREAD',
+      arguments: { thread_id: 't1', recipient_email: 'a@b.test', body: 'wrong field' },
+    })
+
+    expect(unknown.status).toBe(400)
+    expect(await unknown.json()).toEqual({ code: 'unknown_tool_arguments' })
+    expect(requests.some((r) => r.path.startsWith('/tools/execute/'))).toBe(false)
   })
 })

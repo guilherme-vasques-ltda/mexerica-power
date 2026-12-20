@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Starting the Vault again (MEP-731). -->
+<resources>
+    <string name="vault_restart_title">Mulai ulang Vault</string>
+    <string name="vault_restart_entry_body">Perangkat ini tidak ada di Vault Anda. Jika Anda kehilangan perangkat, atau tidak ada lagi perangkat yang bisa menyetujui perangkat ini, Anda bisa memulai ulang Vault di sini.</string>
+    <string name="vault_restart_warning_intro">Memulai ulang membuat Vault baru yang kosong dengan perangkat ini di dalamnya. Sebelum lanjut:</string>
+    <string name="vault_restart_warning_sealed">Item Anda sebelumnya tetap tersimpan, tetapi tidak bisa dibuka lagi.</string>
+    <string name="vault_restart_warning_devices">Komputer dan Box Anda kehilangan akses ke Vault.</string>
+    <string name="vault_restart_warning_sessions">Sesi Anda yang lain akan diakhiri, kecuali Anda menghapus centang opsi di bawah.</string>
+    <string name="vault_restart_warning_nothing_back">Tidak ada yang kembali dengan sendirinya: Anda menambahkan item lagi.</string>
+    <string name="vault_restart_end_sessions">Akhiri sesi saya yang lain</string>
+    <string name="vault_restart_accept">Saya memahami artinya</string>
+    <string name="vault_restart_continue">Lanjutkan</string>
+    <string name="vault_restart_method_title">Konfirmasi bahwa ini Anda</string>
+    <string name="vault_restart_method_body">Pilih cara Anda masuk ke akun ini. Anda masuk lagi: memilih akun dari daftar saja tidak cukup.</string>
+    <string name="vault_restart_method_password">Kata sandi</string>
+    <string name="vault_restart_method_google">Masuk dengan Google</string>
+    <string name="vault_restart_method_apple">Masuk dengan Apple</string>
+    <string name="vault_restart_method_oidc">Masuk perusahaan (SSO)</string>
+    <string name="vault_restart_password_label">Kata sandi akun Anda</string>
+    <string name="vault_restart_social_body">Masuk lagi di browser Anda. Setelah selesai, kembali ke sini.</string>
+    <string name="vault_restart_social_open">Buka browser</string>
+    <string name="vault_restart_social_back">Saya sudah kembali</string>
+    <string name="vault_restart_email_body">Kami mengirim kode ke email akun Anda.</string>
+    <string name="vault_restart_email_sent">Kode terkirim. Periksa email Anda.</string>
+    <string name="vault_restart_email_send">Kirim kode</string>
+    <string name="vault_restart_email_label">Kode dari email</string>
+    <string name="vault_restart_mfa_label">Kode dari aplikasi autentikator Anda</string>
+    <string name="vault_restart_confirm">Konfirmasi</string>
+    <string name="vault_restart_other_method">Pilih cara lain</string>
+    <string name="vault_restart_finish_body">Langkah terakhir: perangkat ini membuat kunci Vault baru dan menyimpannya, hanya bisa dibuka dengan kunci layar Anda.</string>
+    <string name="vault_restart_keep_failed">Vault Anda sudah dimulai ulang, tetapi perangkat ini belum bisa menyimpan kunci barunya. Buka kunci dan coba lagi.</string>
+    <string name="vault_restart_keep_retry">Coba lagi</string>
+    <string name="vault_restart_done_title">Vault Anda sudah dimulai ulang</string>
+    <string name="vault_restart_done_generation">Ini generasi ke-%1$d Vault Anda, dengan perangkat ini di dalamnya.</string>
+    <string name="vault_restart_done_sessions_none">Tidak ada sesi lain yang diakhiri.</string>
+    <string name="vault_restart_done_sessions">Sesi lain yang diakhiri: %1$d.</string>
+    <string name="vault_restart_done_note">Anda tetap masuk di sini, dan bagian lain akun Anda tetap seperti semula. Tambahkan lagi item Vault di perangkat ini.</string>
+    <string name="vault_restart_done">Selesai</string>
+    <string name="vault_restart_retired_notice">Vault Anda dimulai ulang pada %1$s (generasi %2$d). Perangkat ini tidak lagi ada di dalamnya dan tidak bisa mengubah Vault.</string>
+    <string name="vault_restart_error_method">Akun ini tidak masuk dengan cara ini.</string>
+    <string name="vault_restart_error_attempts">Terlalu banyak percobaan. Coba lagi dalam satu jam.</string>
+    <string name="vault_restart_error_challenge_invalid">Mulai lagi konfirmasi identitas Anda.</string>
+    <string name="vault_restart_error_proof_invalid">Konfirmasi ulang identitas Anda untuk memulai ulang Vault.</string>
+    <string name="vault_restart_error_not_fresh">Masuk lagi di penyedia dengan kata sandi Anda.</string>
+    <string name="vault_restart_error_identity">Kami tidak dapat memastikan bahwa ini Anda.</string>
+    <string name="vault_restart_error_code_sent">Tidak ada kode untuk dikirim pada langkah ini.</string>
+    <string name="vault_restart_error_email_unavailable">Ini tidak dapat dikonfirmasi di sini sekarang. Hubungi dukungan.</string>
+    <string name="vault_restart_error_limit">Vault Anda baru saja dimulai ulang. Coba besok.</string>
+    <string name="vault_restart_error_conflict">Vault Anda berubah. Coba lagi.</string>
+    <string name="vault_restart_error_restarted">Vault Anda dimulai ulang di perangkat lain. Perangkat ini tidak lagi ada di dalamnya.</string>
+    <string name="vault_restart_error_box_reader">Mulai ulang tidak dilakukan. Ada item yang hanya bisa dibuka di Box. Simpan salinannya di perangkat pribadi dan pastikan Anda bisa membukanya sebelum mencoba lagi.</string>
+</resources>

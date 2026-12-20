@@ -1,7 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef } from 'react'
 
 import { api } from '../../../api.ts'
-import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
 import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
 import { shouldResumeRuntimeWakeup, wakeupTranscriptTail } from '../../../lib/runtimeWakeup.ts'
@@ -9,6 +9,7 @@ import { shouldResumeRuntimeWakeup, wakeupTranscriptTail } from '../../../lib/ru
 import {
   adoptStoredTranscript,
   fetchWakeupTranscriptTail,
+  probesBeforeAttach,
   shouldDeferTranscriptCatchUp,
 } from './conversationCatchUp.ts'
 import { listsRuntimeState } from './listedRuntimeState.ts'
@@ -60,12 +61,13 @@ export function useConversationCatchUp(acc: Acc): void {
 
   useEffect(() => {
     if (!visible || !activeTab?.sessionId) return
-    // Until a runtime is attached, the backend has nothing to report: a turn this
-    // tab is starting creates the session itself, and its first runtime frame
-    // attaches the tab. Probing earlier reads "disconnected" ("Connection lost").
     if (
-      !activeTab.claudeCodeRuntimeAttached &&
-      (activeTab.messages.length === 0 || activeTab.streaming)
+      !probesBeforeAttach({
+        attached: activeTab.claudeCodeRuntimeAttached,
+        stored: activeTab.stored,
+        streaming: activeTab.streaming,
+        messageCount: activeTab.messages.length,
+      })
     )
       return
     const sessionId = activeTab.sessionId
@@ -100,6 +102,8 @@ export function useConversationCatchUp(acc: Acc): void {
                   timelineEvents: probe.timelineEvents,
                   promptSuggestion: probe.promptSuggestion,
                   waitingAnswers: probe.waitingAnswers,
+                  answeredInChat: probe.answeredInChat,
+                  approvalCards: probe.approvalCards,
                   // The backend can move the conversation to another agent (fallback, #1149).
                   ...(probe.runtimeId && {
                     agentRuntime: probe.agentRuntime,
@@ -152,7 +156,6 @@ export function useConversationCatchUp(acc: Acc): void {
               locale: getAgentLocale(),
               url: urlRef.current,
               kubeContext: kubeContextRef.current ?? undefined,
-              diagramId: getActiveDiagramId() ?? undefined,
               resume: true,
               resumeFrom: 0,
               credentialAccess: current.credentialAccess,
@@ -268,6 +271,7 @@ export function useConversationCatchUp(acc: Acc): void {
     activeTab?.claudeCodeRuntimeAttached,
     activeTab?.messages.length,
     activeTab?.streaming,
+    activeTab?.stored,
     kubeContextRef,
     lastSyncedRef,
     setTabs,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -45,7 +46,15 @@ export function useBotPinDrag(
   }, [dragged])
 
   useEffect(() => {
+    let sessionTarget: Element | null = null
+    const highlight = (target: Element | null) => {
+      if (target === sessionTarget) return
+      sessionTarget?.removeAttribute('data-session-over')
+      sessionTarget = target
+      sessionTarget?.setAttribute('data-session-over', '')
+    }
     const end = () => {
+      highlight(null)
       pointer.current?.row.style.removeProperty('opacity')
       pointer.current = null
       setDragged(null)
@@ -78,6 +87,10 @@ export function useBotPinDrag(
       suppressClick.current = true
       flushSync(() => setDragged(current.key))
       latest.current.preview?.onMove(current.key, event.clientX, event.clientY)
+      highlight(
+        document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-session-drop]') ??
+          null,
+      )
     }
     const up = (event: globalThis.PointerEvent) => {
       const current = pointer.current
@@ -130,6 +143,7 @@ export function useBotPinDrag(
     window.addEventListener('blur', drop)
 
     return () => {
+      highlight(null)
       window.removeEventListener('dragstart', start)
       window.removeEventListener('dragend', drop)
       window.removeEventListener('drop', drop)

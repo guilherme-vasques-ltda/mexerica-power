@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Single `mcp` meta-tool the LLM sees. See ADR §5.2 + §5.3.
 //!
-//! Scope: action enum + dispatch wiring + all six actions
-//! (`help`, `list_servers`, `list_tools`, `describe_tool`, `call`, `status`).
+//! Scope: action enum + dispatch wiring + all seven actions
+//! (`help`, `list_servers`, `list_tools`, `search_tools`, `describe_tool`, `call`, `status`).
 //! OAuth `login` / `complete_login` are CLI-only (`mcp login`), not
 //! LLM-facing meta-tool actions.
 
@@ -10,7 +11,6 @@ use std::time::Instant;
 use anyhow::{anyhow, Context, Result};
 use rmcp::model::{
     CallToolRequest, ClientRequest, ListToolsRequest, PaginatedRequestParams, ServerResult,
-    TaskSupport,
 };
 use rmcp::service::{PeerRequestOptions, RoleClient, RunningService, ServiceError};
 use rmcp::transport::streamable_http_client::StreamableHttpError;
@@ -29,6 +29,12 @@ pub enum Action {
     ListServers,
     ListTools {
         server: String,
+    },
+    SearchTools {
+        #[serde(default)]
+        query: String,
+        #[serde(default)]
+        server: Option<String>,
     },
     DescribeTool {
         server: String,
@@ -56,6 +62,11 @@ pub async fn dispatch(
         Action::Help => Ok((json!(HELP), None)),
         Action::ListServers => Ok((list_servers(manager).await, None)),
         Action::ListTools { server } => list_tools(manager, &server).await.map(|v| (v, None)),
+        Action::SearchTools { query, server } => {
+            search_tools(manager, &query, server.as_deref())
+                .await
+                .map(|v| (v, None))
+        }
         Action::DescribeTool { server, tool } => describe_tool(manager, &server, &tool)
             .await
             .map(|v| (v, None)),
@@ -75,6 +86,7 @@ Actions:
   help                         show this message
   list_servers                 list configured servers and status
   list_tools(server)           list tools exposed by a server
+  search_tools(query, server?) search tools by name/description across servers
   describe_tool(server, tool)  show input_schema for one tool
   call(server, tool, args)     invoke a tool
   status(server?)              per-server health + last error
@@ -106,8 +118,8 @@ fn ensure_tools_capability(
 /// rmcp flattens the transport's HTTP 401/403 + `WWW-Authenticate` into
 /// `ServiceError::TransportSend(DynamicTransportError)` with the structured
 /// `StreamableHttpError` boxed inside, so we downcast to the one concrete
-/// transport error type both dial paths use (`StreamableHttpError<reqwest013::Error>`:
-/// the OAuth dial wraps `AuthClient<reqwest013::Client>` whose `Error = reqwest013::Error`,
+/// transport error type both dial paths use (`StreamableHttpError<reqwest::Error>`:
+/// the OAuth dial wraps `AuthClient<reqwest::Client>` whose `Error = reqwest::Error`,
 /// and the plain dial uses rmcp's reqwest-0.13 client directly). Returns
 /// `Some(required_scope)` on a challenge — the scope from a 403
 /// `insufficient_scope`, or `None` for a plain 401 — and `None` when `e` is
@@ -118,7 +130,7 @@ fn auth_challenge_scope(e: &ServiceError) -> Option<Option<String>> {
     };
     match dyn_err
         .error
-        .downcast_ref::<StreamableHttpError<reqwest013::Error>>()?
+        .downcast_ref::<StreamableHttpError<reqwest::Error>>()?
     {
         StreamableHttpError::AuthRequired(_) => Some(None),
         StreamableHttpError::InsufficientScope(s) => Some(s.required_scope.clone()),
@@ -200,30 +212,11 @@ async fn call_tool(
         .with_context(|| format!("call_tool {tool:?} on {server:?}"))?;
     // Look up the tool definition once (served from the per-server tools cache,
     // row 503, when warm — normally no extra `tools/list` round-trip) and use it
-    // for both pre-flight guards below. Both reject before any wire traffic, so
-    // neither must touch the circuit breaker.
+    // for the pre-flight guard below. It rejects before any wire traffic, so it
+    // must not touch the circuit breaker.
     let tools = fetch_tools(manager, server).await?;
     let tool_def = tools.iter().find(|t| t.name.as_ref() == tool);
-    // Guard 1 — taskSupport == "required": the MCP spec mandates such tools be
-    // driven through the `tasks` augmentation flow, which openab-agent does not
-    // implement. Reject so the LLM gets a clear reason instead of a server-side
-    // protocol error (rows 492/289).
-    if tool_def.map(|t| t.task_support()) == Some(TaskSupport::Required) {
-        tracing::info!(
-            target: "mcp.audit",
-            server,
-            tool,
-            args_sha256 = %args_sha256,
-            duration_ms = started.elapsed().as_millis() as u64,
-            outcome = "refused",
-            is_error = true,
-            "mcp call_tool exit"
-        );
-        return Err(anyhow!(
-            "tool {tool:?} on {server:?} declares taskSupport=\"required\"; openab-agent does not implement the MCP tasks augmentation flow, so this tool cannot be invoked"
-        ));
-    }
-    // Guard 2 — validate arguments against the tool's declared `inputSchema`
+    // Guard — validate arguments against the tool's declared `inputSchema`
     // using the schema's own JSON Schema dialect (MCP rows 19-20). A dialect the
     // validator cannot compile, or arguments that violate a compilable schema,
     // are refused here rather than relayed — the model gets the precise reason
@@ -494,30 +487,6 @@ fn tool_summary(t: &rmcp::model::Tool) -> Value {
             map.insert("annotations".into(), Value::Object(a));
         }
     }
-    let support = t.task_support();
-    let ts = serde_json::to_value(support).unwrap_or(Value::String("forbidden".into()));
-    map.insert("task_support".into(), ts);
-    // Only genuine hard-blocks — ones the `call` path actually refuses — set
-    // `available:false`. A tool's `$schema` dialect is NOT reflected here: any
-    // dialect the validator can compile (draft-07, 2020-12, …) is honoured at
-    // the `call` path via `validate_args`, and a dialect it cannot compile is
-    // reported only when the tool is actually invoked. Surfacing dialect detail
-    // in the LLM-facing summary previously made models decline callable tools
-    // (exa/fs draft-07, 2026-06-05), so it stays out of this view.
-    let mut blocking: Vec<String> = Vec::new();
-    if support == TaskSupport::Required {
-        // We do not implement the MCP `tasks` augmentation flow, so a tool that
-        // *requires* it cannot be invoked (rows 289/617). The `call` path
-        // enforces the same refusal.
-        blocking.push("requires task augmentation (not implemented)".into());
-    }
-    if !blocking.is_empty() {
-        map.insert("available".into(), Value::Bool(false));
-        map.insert(
-            "unavailable_reason".into(),
-            Value::String(blocking.join("; ")),
-        );
-    }
     Value::Object(map)
 }
 
@@ -572,6 +541,70 @@ async fn list_tools(manager: &McpRuntimeManager, server: &str) -> Result<Value> 
         .map(|t| tool_summary(&t))
         .collect();
     Ok(Value::Array(entries))
+}
+
+fn tool_matches_query(server: &str, tool: &rmcp::model::Tool, terms: &[String]) -> bool {
+    if terms.is_empty() {
+        return true;
+    }
+    let haystack = format!(
+        "{} {} {} {}",
+        server,
+        tool.name,
+        tool.title.as_deref().unwrap_or(""),
+        tool.description.as_deref().unwrap_or("")
+    )
+    .to_lowercase();
+    terms.iter().all(|term| haystack.contains(&term.to_lowercase()))
+}
+
+async fn search_tools(
+    manager: &McpRuntimeManager,
+    query: &str,
+    server_filter: Option<&str>,
+) -> Result<Value> {
+    let terms: Vec<String> = query
+        .split_whitespace()
+        .map(|term| term.to_lowercase())
+        .collect();
+    let targets: Vec<String> = match server_filter {
+        Some(server) => vec![server.to_string()],
+        None => manager
+            .catalog()
+            .iter()
+            .map(|entry| entry.name.clone())
+            .collect(),
+    };
+    let mut matches = Vec::new();
+    let mut errors = Vec::new();
+    for server in targets {
+        match fetch_tools(manager, &server).await {
+            Ok(tools) => {
+                for tool in tools {
+                    if !tool_matches_query(&server, &tool, &terms) {
+                        continue;
+                    }
+                    let mut entry = tool_summary(&tool);
+                    if let Some(obj) = entry.as_object_mut() {
+                        obj.insert("server".into(), json!(server));
+                    }
+                    matches.push(entry);
+                }
+            }
+            Err(err) => {
+                if server_filter.is_some() {
+                    return Err(err);
+                }
+                errors.push(json!({ "server": server, "error": format!("{err:#}") }));
+            }
+        }
+    }
+    let mut out = serde_json::Map::new();
+    out.insert("matches".into(), Value::Array(matches));
+    if !errors.is_empty() {
+        out.insert("errors".into(), Value::Array(errors));
+    }
+    Ok(Value::Object(out))
 }
 
 async fn describe_tool(manager: &McpRuntimeManager, server: &str, tool: &str) -> Result<Value> {
@@ -681,7 +714,7 @@ mod tests {
         assert!(s.contains("call(server, tool"));
     }
 
-    fn transport_send_error(inner: StreamableHttpError<reqwest013::Error>) -> ServiceError {
+    fn transport_send_error(inner: StreamableHttpError<reqwest::Error>) -> ServiceError {
         use rmcp::transport::DynamicTransportError;
         use std::any::TypeId;
         ServiceError::TransportSend(DynamicTransportError::from_parts(
@@ -732,31 +765,6 @@ mod tests {
         assert!(scoped.contains("mcp login linear"), "got: {scoped}");
         assert!(scoped.contains("repo:write"), "got: {scoped}");
         assert!(scoped.contains("insufficient scope"), "got: {scoped}");
-    }
-
-    #[test]
-    fn tool_summary_marks_required_task_support_unavailable() {
-        use rmcp::model::{Tool, ToolExecution};
-        use std::sync::Arc;
-        let schema = Arc::new(serde_json::Map::new());
-
-        let required = Tool::new("planner", "long task", schema.clone())
-            .with_execution(ToolExecution::new().with_task_support(TaskSupport::Required));
-        let v = tool_summary(&required);
-        assert_eq!(v["task_support"], Value::String("required".into()));
-        assert_eq!(v["available"], Value::Bool(false));
-        assert_eq!(
-            v["unavailable_reason"],
-            Value::String("requires task augmentation (not implemented)".into())
-        );
-
-        // No execution metadata => defaults to forbidden and stays available
-        // (no diagnostic fields added).
-        let plain = Tool::new("echo", "echoes", schema);
-        let v2 = tool_summary(&plain);
-        assert_eq!(v2["task_support"], Value::String("forbidden".into()));
-        assert!(v2.get("available").is_none());
-        assert!(v2.get("unavailable_reason").is_none());
     }
 
     #[test]
@@ -848,6 +856,32 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(err.contains("inputSchema"), "got: {err}");
+    }
+
+    #[test]
+    fn validate_args_follows_local_refs_and_names_the_failing_path() {
+        let schema = schema_map(json!({
+            "type": "object",
+            "properties": { "opts": { "$ref": "#/$defs/opts" } },
+            "$defs": {
+                "opts": {
+                    "type": "object",
+                    "properties": { "n": { "type": "integer", "minimum": 1 } },
+                    "required": ["n"]
+                }
+            }
+        }));
+        assert!(validate_args(&schema, &schema_map(json!({ "opts": { "n": 2 } }))).is_ok());
+        let err = validate_args(&schema, &schema_map(json!({ "opts": { "n": "x" } })))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("/opts/n: "), "got: {err}");
+        assert!(err.contains("integer"), "got: {err}");
+        let err = validate_args(&schema, &schema_map(json!({ "opts": { "n": 0 } })))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("/opts/n: "), "got: {err}");
+        assert!(err.contains("minimum"), "got: {err}");
     }
 
     #[test]
@@ -1180,6 +1214,69 @@ mod tests {
             }
             other => panic!("expected Call, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn action_search_tools_deserializes() {
+        let payload = json!({
+            "action": "search_tools",
+            "query": "create issue",
+            "server": "github"
+        });
+        let action: Action = serde_json::from_value(payload).unwrap();
+        match action {
+            Action::SearchTools { query, server } => {
+                assert_eq!(query, "create issue");
+                assert_eq!(server.as_deref(), Some("github"));
+            }
+            other => panic!("expected SearchTools, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn search_tools_surfaces_broken_servers_without_aborting_cross_server_search() {
+        let mgr = mgr_from(
+            r#"{
+                "mcpServers": {
+                    "broken": {
+                        "type": "stdio",
+                        "command": "/nonexistent/openab-mcp-search-stub-zzz"
+                    }
+                }
+            }"#,
+        );
+        let (result, _) = dispatch(
+            &mgr,
+            Action::SearchTools {
+                query: "issue".into(),
+                server: None,
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(result["matches"].as_array().unwrap().len(), 0);
+        let errors = result["errors"].as_array().unwrap();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0]["server"], "broken");
+    }
+
+    #[test]
+    fn tool_matches_query_requires_all_terms_case_insensitively() {
+        let tool = rmcp::model::Tool::new(
+            "create_issue",
+            "Open a new GitHub issue in a repository",
+            std::sync::Arc::new(serde_json::Map::new()),
+        );
+        assert!(tool_matches_query(
+            "github",
+            &tool,
+            &["github".into(), "ISSUE".into()]
+        ));
+        assert!(!tool_matches_query(
+            "github",
+            &tool,
+            &["github".into(), "calendar".into()]
+        ));
     }
 
     #[test]

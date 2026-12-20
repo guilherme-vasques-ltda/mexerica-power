@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isToolApproval } from '../../lib/runtimeExecution.ts'
 
+import type { AgentApprovalCard } from '../../api/agent-input-request'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 
 /** A tool call the Bot's turn waits on, for its owner to allow or reject. */
@@ -13,6 +15,8 @@ export type PendingToolApproval = {
   input?: unknown
   /** When it was asked, epoch milliseconds. */
   at: number
+  persistent?: true
+  timedOut?: true
 }
 
 /**
@@ -21,11 +25,18 @@ export type PendingToolApproval = {
  */
 export function pendingToolApprovals(
   runtimeState: RuntimeExecution | undefined,
+  cards?: readonly AgentApprovalCard[],
 ): PendingToolApproval[] {
   const tools = runtimeState?.tools ?? []
 
-  return (runtimeState?.requests ?? [])
+  const byId = new Map(cards?.map((card) => [card.waitId, card]))
+  const live = (runtimeState?.requests ?? [])
     .filter(isToolApproval)
+    .filter((request) => {
+      const card = byId.get(request.waitId)
+
+      return !card || (card.canAnswer && card.status === 'waiting')
+    })
     .map((request) => {
       const tool = tools.find((candidate) => candidate.id === request.ref)
       const input = request.toolCall?.input
@@ -38,7 +49,24 @@ export function pendingToolApprovals(
         description: (tool?.description ?? (typeof said === 'string' ? said : ''))?.trim() ?? '',
         input,
         at: request.createdAt,
+        ...(byId.has(request.waitId) && { persistent: true as const }),
       }
     })
-    .sort((a, b) => a.at - b.at)
+  const late = (cards ?? [])
+    .filter((card) => card.status === 'timed_out' && card.canAnswer)
+    .map((card): PendingToolApproval => {
+      const tool = tools.find((candidate) => candidate.id === card.toolCallId)
+
+      return {
+        waitId: card.waitId,
+        toolCallId: card.toolCallId,
+        title: tool?.title || card.toolName,
+        description: tool?.description ?? '',
+        at: Date.parse(card.askedAt),
+        persistent: true,
+        timedOut: true,
+      }
+    })
+
+  return [...live, ...late].sort((a, b) => a.at - b.at)
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
@@ -9,11 +10,13 @@ import { AgentHomeAnimation, DelayedPanelReveal } from './homeAnimation'
 import { HomeGithubButton } from './HomeGithubButton'
 import { homeGreeting } from './textUtils'
 
+import type { LocalAgentSessionInfo } from '../../../api'
 import type { ComposerSend } from './composerMentionChips'
 import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed } from './model'
+import type { ModelControl } from './ModelSelector'
 import type { RuntimeControl } from './RuntimeSelector'
-import type { LocalAgentSessionInfo } from '../../../api'
+import type { OfflineComposer } from './useOfflineSubmit'
 import type { ReactNode } from 'react'
 
 export function AgentHomePage({
@@ -29,21 +32,27 @@ export function AgentHomePage({
   dropRegisterRef,
   teamId,
   draftKey,
+  conversationLabel,
+  voiceVisible,
   shown = true,
   newChatRequest = 0,
   userName,
   project,
   projectLabel,
+  workspaceControl,
   onImportSession,
   isTeamAdmin = false,
+  outbox,
 }: {
   onSend: ComposerSend
   onStop: () => void
+  /** Mexerica (MEP-796): whether a first message may be held for its offline computer. */
+  outbox?: OfflineComposer
   credentialSelector?: CredentialSelectorControl
   runtimeControl?: RuntimeControl
   /** Default-model picker for the runtime this conversation will start on —
    *  there is no session yet to read a live model list from. */
-  newConversationModelControl?: ReactNode
+  newConversationModelControl?: ModelControl
   bypassControl?: { active: boolean; onSelect: (bypass: boolean) => void }
   pendingSeed?: AgentPromptSeed | null
   onSeedConsumed?: () => void
@@ -56,11 +65,14 @@ export function AgentHomePage({
   teamId?: string
   /** Where the composer's unsent text is kept; see newChatDraftKey. */
   draftKey?: string
+  conversationLabel?: string
+  voiceVisible?: boolean
   /** The signed-in user's display name, greeted by its first word. */
   userName?: string
   /** The project the task starts in, named instead of the greeting. */
   project?: string | null
   projectLabel?: string
+  workspaceControl?: ReactNode
   /** Continue a local Claude Code / Codex session on the selected agent. */
   onImportSession?: (session: LocalAgentSessionInfo, withChildren?: boolean) => void
   /** Administrators can make their home layout the team default. */
@@ -100,15 +112,14 @@ export function AgentHomePage({
             }
           />
           <DelayedPanelReveal>
-            {/* The composer is untouched — the tray is a sibling painted
-                behind it, same width, with its square top tucked under the
-                composer's bottom so only the part below shows. */}
             <div ref={setComposer} className="relative" style={{ marginTop: noticeRoom }}>
               <div className="relative z-10">
                 <Composer
                   variant="hero"
                   newChat
+                  workspaceControl={workspaceControl}
                   onSend={onSend}
+                  outbox={outbox}
                   onStop={onStop}
                   credentialSelector={credentialSelector}
                   runtimeControl={runtimeControl}
@@ -119,6 +130,8 @@ export function AgentHomePage({
                   autoFocus={autoFocusComposer && shown}
                   dropRegisterRef={dropRegisterRef}
                   draftKey={draftKey}
+                  conversationLabel={conversationLabel}
+                  voiceVisible={voiceVisible}
                   onImportSession={onImportSession}
                   mentionScope={teamId ? { teamId } : undefined}
                 />

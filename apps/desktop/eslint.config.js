@@ -132,7 +132,10 @@ const sharedPluginRules = {
   'unicorn/error-message': 'error',
   'unicorn/throw-new-error': 'error',
   'unicorn/no-thenable': 'error',
-  'unicorn/prefer-type-error': 'error',
+  // Off since v80 started flagging guards that reject bad config or remote
+  // payloads. A TypeError is no more accurate there and would change the
+  // error name callers and logs see.
+  'unicorn/prefer-type-error': 'off',
   'unicorn/no-invalid-remove-event-listener': 'error',
   'unicorn/no-single-promise-in-promise-methods': 'error',
   'unicorn/no-await-in-promise-methods': 'error',
@@ -278,8 +281,10 @@ export default defineConfig([
       'src/components/agent/panel/panelViews.tsx',
       'src/components/agent/panel/useTurnDispatch.ts',
       'src/components/channels/ChannelPane.tsx',
+      'src/app/workspace/WorkspaceAgentPane.tsx',
       'src/views/bind-account/forms-access.tsx',
       'src/views/settings/CustomProviderFields.tsx',
+      'src/views/settings/BoxRow.tsx',
     ],
     rules: { 'max-lines': 'off' },
   },

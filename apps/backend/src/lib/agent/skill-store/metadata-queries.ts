@@ -20,6 +20,23 @@ export async function listSkillRecords(scope: string, names: string[]): Promise<
     .toArray()
 }
 
+export async function incompleteSkillPublications(
+  scope: string,
+  names: string[],
+): Promise<Set<string>> {
+  if (names.length === 0) return new Set()
+  const rows = await skillEvents()
+    .aggregate<{ _id: string }>([
+      { $match: { scope: normalizeSkillScope(scope), skillName: { $in: names } } },
+      { $sort: { createdAt: -1, _id: -1 } },
+      { $group: { _id: '$skillName', status: { $first: '$status' } } },
+      { $match: { status: { $in: ['pending', 'partial'] } } },
+    ])
+    .toArray()
+
+  return new Set(rows.map((row) => row._id))
+}
+
 /**
  * Persist an S3-only package as explicitly unknown legacy provenance. This is
  * insert-only: a real mutation record is never overwritten by a backfill.

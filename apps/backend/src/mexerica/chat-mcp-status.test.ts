@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { chatMcpStatusModule } from './chat-mcp-status'
+import { chatMcpStatusModule, retestChatMcp } from './chat-mcp-status'
 import type { ConnectionPolicy } from './connection-policy'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -107,6 +107,49 @@ test('a challenge is not a selection error, and provider denials never claim suc
   }
 })
 
+test('returns only a localized connector diagnosis for upstream HTTP failures', async () => {
+  for (const [httpStatus, category, retryable] of [
+    [401, 'auth_expired', false],
+    [403, 'forbidden', false],
+    [429, 'rate_limited', true],
+    [503, 'unreachable', true],
+  ] as const) {
+    const f = fixture(httpStatus)
+    const result = await f.check(server.name)
+
+    expect(result.structuredContent).toMatchObject({
+      connectorDiagnostic: {
+        version: 1,
+        provider: 'mcp',
+        appName: server.name,
+        connectionId: server._id.toHexString(),
+        httpStatus,
+        category,
+        retryable,
+        reconnectable: false,
+        userMessage: expect.stringMatching(/[áãçéíóú]/u),
+        probeAt: expect.any(String),
+      },
+    })
+    expect(JSON.stringify(result)).not.toContain(server.url)
+    expect(JSON.stringify(result)).not.toContain('private-marker')
+  }
+})
+
+test('reports a timeout without inventing an upstream status or exposing the error', async () => {
+  const f = fixture()
+
+  f.post.mockRejectedValueOnce(new DOMException('private-marker', 'TimeoutError'))
+  const result = await f.check(server.name)
+
+  expect(result.structuredContent).toMatchObject({
+    status: 'unavailable',
+    connectorDiagnostic: { category: 'unreachable', retryable: true },
+  })
+  expect(JSON.stringify(result)).not.toContain('httpStatus')
+  expect(JSON.stringify(result)).not.toContain('private-marker')
+})
+
 test('does not select, guess a destination, or probe outside the approved scope', async () => {
   const f = fixture()
 
@@ -143,4 +186,24 @@ test('a revocation during negotiation stops the next request', async () => {
     .mockResolvedValue('denied')
   expect((await f.check(server.name)).structuredContent).toMatchObject({ status: 'denied' })
   expect(f.post).toHaveBeenCalledTimes(1)
+})
+
+test('a user retest only resolves the registered id and rechecks the conversation grants', async () => {
+  const f = fixture()
+
+  expect(await retestChatMcp(ctx, server.url, f)).toEqual({ status: 'not_registered' })
+  expect(f.post).not.toHaveBeenCalled()
+  f.access.mockResolvedValueOnce('not_selected')
+  expect(await retestChatMcp(ctx, server._id.toHexString(), f)).toMatchObject({
+    status: 'not_selected',
+  })
+  expect(f.post).not.toHaveBeenCalled()
+  expect(await retestChatMcp(ctx, server._id.toHexString(), f)).toMatchObject({
+    status: 'available',
+  })
+  expect(f.post.mock.calls.map(([, , body]) => (body as { method: string }).method)).toEqual([
+    'initialize',
+    'notifications/initialized',
+    'tools/list',
+  ])
 })

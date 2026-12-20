@@ -69,9 +69,14 @@ test('a pinned Bot released on a Session goes to it and is not unpinned by the l
     )
   const dragTo = async (selector: string) => {
     await act(() => pointer(query('[data-bot-pin-key]'), 'pointerdown', 100))
-    await act(() => pointer(dom, 'pointermove', 110))
     dom.document.elementFromPoint = () => query(selector)
+    await act(() => pointer(dom, 'pointermove', 110))
+    assert.equal(
+      query('[data-session-drop]').hasAttribute('data-session-over'),
+      selector === '[data-session-drop]',
+    )
     await act(() => pointer(dom, 'pointerup', 110))
+    assert.equal(query('[data-session-drop]').hasAttribute('data-session-over'), false)
   }
 
   try {

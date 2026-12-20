@@ -1,3 +1,4 @@
+import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -97,7 +98,11 @@ describe('session browser tabs', () => {
     expect(fake.sent).toEqual([
       { t: 'call', session: 's1', turn: 's1', action: 'dock', team: 't1' },
     ])
-    expect(fake.audits).toEqual(['[browser] phone dock', '[browser] phone dock'])
+    expect(fake.audits).toEqual(
+      skybergaEnabled()
+        ? ['local_browser', 'local_browser']
+        : ['[browser] phone dock', '[browser] phone dock'],
+    )
   })
 
   test('focus sends only the dock tab id', async () => {
@@ -110,10 +115,11 @@ describe('session browser tabs', () => {
       team: 't1',
       session: 's1',
     })
-    expect(fake.audits).toEqual([
-      '[browser] phone focus tab=tab-1',
-      '[browser] phone focus tab=tab-1',
-    ])
+    expect(fake.audits).toEqual(
+      skybergaEnabled()
+        ? ['local_browser', 'local_browser']
+        : ['[browser] phone focus tab=tab-1', '[browser] phone focus tab=tab-1'],
+    )
   })
 
   test('the whole dock comes as the Mac mirrors it; only its browser tabs keep the old shape', async () => {
@@ -156,11 +162,15 @@ describe('session browser tabs', () => {
       { action: 'dock_open', dockTab: undefined, href: undefined, page: 'team.plans' },
     ])
     expect(new Set(fake.audits)).toEqual(
-      new Set([
-        '[browser] phone close tab=tab-1',
-        '[browser] phone dock_open /teams/t1/files',
-        '[browser] phone dock_open team.plans',
-      ]),
+      new Set(
+        skybergaEnabled()
+          ? ['local_browser']
+          : [
+              '[browser] phone close tab=tab-1',
+              '[browser] phone dock_open /teams/t1/files',
+              '[browser] phone dock_open team.plans',
+            ],
+      ),
     )
   })
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A waiting answer's claim, pull and release against a real MongoDB.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
 import { randomUUID } from 'node:crypto'
@@ -44,6 +45,13 @@ const answer = (id: string) => ({
 const waitingOf = async (sessionId: string) =>
   (await agentConversations().findOne({ sessionId }))?.waitingAnswers ?? []
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
+const waitForClaim = async () => {
+  const deadline = performance.now() + 3_000
+
+  while (!started.length && performance.now() < deadline) await settle()
+
+  expect(started).toHaveLength(1)
+}
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real database', () => {
   let sessionId = ''
@@ -81,11 +89,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real databa
     await arrange('q1')
     mode = 'stopped'
     void deliverWaitingAnswers(sessionId)
-    await settle()
+    await waitForClaim()
     // The restart: nothing in memory, the answer claimed by a delivery that never finished.
     forgetDeliveriesInFlight()
     mode = 'runs'
-    await deliverWaitingAnswers(sessionId)
+    await deliverWaitingAnswers(sessionId, true)
     expect(started).toHaveLength(1)
     expect(await waitingOf(sessionId)).toHaveLength(1)
 
@@ -93,6 +101,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real databa
       { sessionId },
       { $set: { 'waitingAnswers.0.deliveringAt': new Date(Date.now() - 10 * 60_000) } },
     )
+    await deliverWaitingAnswers(sessionId, true)
+    await settle()
+    expect(started).toHaveLength(2)
+    expect(await waitingOf(sessionId)).toEqual([])
+  })
+
+  test('a lease only recovers claims; a failed turn released its answer for the next normal trigger', async () => {
+    await arrange('q1')
+    mode = 'refuses'
+    await deliverWaitingAnswers(sessionId)
+    expect(started).toHaveLength(1)
+
+    await deliverWaitingAnswers(sessionId, true)
+    expect(started).toHaveLength(1)
+    expect(await waitingOf(sessionId)).toMatchObject([{ requestId: 'q1' }])
+
+    mode = 'runs'
     await deliverWaitingAnswers(sessionId)
     await settle()
     expect(started).toHaveLength(2)
@@ -120,7 +145,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real databa
     await arrange('q1')
     mode = 'stopped'
     void deliverWaitingAnswers(sessionId)
-    await settle()
+    await waitForClaim()
     forgetDeliveriesInFlight()
     mode = 'runs'
     await agentConversations().updateOne(

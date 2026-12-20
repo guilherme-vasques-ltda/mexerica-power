@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
@@ -82,5 +83,75 @@ test('a teardown with nothing to wait for still exits (#4524)', async () => {
   app.quit()
   await nextTurns()
 
+  assert.equal(app.exited, true)
+})
+
+test('paused local descendants are resumed only when quit proceeds', async (t) => {
+  const app = new FakeApp()
+  const { LocalDiagnosticsService } = await import('../local-diagnostics/service.ts')
+  const root = { pid: 43010, ppid: 1, birth: 'root', bornAt: 0, cpuMs: 0, name: 'sh' }
+  const child = { ...root, pid: 43011, ppid: root.pid, birth: 'child', name: 'node' }
+  const table = new Map([
+    [root.pid, root],
+    [child.pid, child],
+  ])
+  const signals: string[] = []
+  let clock = 0
+  const service = new LocalDiagnosticsService({
+    system: {
+      platform: 'linux',
+      readPosix: (pid) => table.get(pid),
+      list: () =>
+        Promise.resolve(
+          new Map([
+            [root.pid, { ...root }],
+            [child.pid, { ...child }],
+          ]),
+        ),
+    },
+    monotonic: () => clock,
+    signal: (_pid, signal) => {
+      signals.push(String(signal))
+
+      return true
+    },
+  })
+  const owner = {}
+
+  t.after(() => service.dispose())
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  service.register({ pid: root.pid, source: 'terminal', owner })
+  service.start()
+  t.mock.timers.tick(1)
+  await nextTurns()
+  for (let i = 0; i < 5; i++) {
+    child.cpuMs += 5_000
+    clock += 5_000
+    t.mock.timers.tick(5_000)
+    await nextTurns()
+  }
+  const processId = service.state(owner).pressure.cpu[0]?.processId
+
+  assert.ok(processId)
+  teardownOnQuit(app as never, () => {
+    service.dispose()
+
+    return Promise.resolve()
+  })
+  const result = await service.action(
+    owner,
+    { processId, action: 'pause' },
+    new AbortController().signal,
+    () => Promise.resolve(true),
+  )
+
+  assert.deepEqual(result, { ok: true })
+  app.windowRefusesToClose = true
+  app.quit()
+  assert.deepEqual(signals, ['SIGSTOP'])
+  app.windowRefusesToClose = false
+  app.quit()
+  await nextTurns()
+  assert.deepEqual(signals, ['SIGSTOP', 'SIGCONT'])
   assert.equal(app.exited, true)
 })

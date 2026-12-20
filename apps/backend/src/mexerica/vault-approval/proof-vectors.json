@@ -1,0 +1,11 @@
+{
+  "about": "MEP-539: the answer an app computes for a device proof. Fictional keys.",
+  "devicePrivateKey": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+  "devicePublicKey": "E75P6uryBMf9M1j8nAByGIHRdCeBKCJ+xnTzf3/pe20=",
+  "ephemeral": "V9tLNZ8jrl4Ubk4lEgVnBHIlBjSMFQwUdT0Mkz0E1CE=",
+  "nonce": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=",
+  "userId": "64b5f1c2e4b0a1d2c3e4f5a6",
+  "challengeId": "1f0e2d3c-4b5a-4968-8776-655443322110",
+  "deviceId": "0a1b2c3d-4e5f-4a6b-8c7d-8e9f00112233",
+  "answer": "nLTVIBYOLAq4xXoeMAeAwaC+wIyU2A/UMNweg1bR04E="
+}

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2181ac08f24c55f5edeaaf35bef79228abc47b403992d041ad917d867116586c",
+  "pageVersion": "sha256:fe477eb6e1625c94de7c0ee795fb85c1ac4a0c324197de41a8748ced99f8568c",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
       "statement": "The renderer starts a chat through the `agent:start` IPC channel, which calls startChat in the main process and, on failure, sends an error event followed by an end event on `agent:event` unless the window is destroyed.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/channels-agent.ts#L17-L57",
-          "version": "repo-lines-v1:sha256:071108c53c17d58f5874d7b9ca29008cce18cfc38e7697fdfbd2800aa5b4ff69:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTliYzFkNjU2NjkyNjNkYjYyNDA1MDM1OGY2NzU2N2M0MmQwZDUxMWFiMjY4YTFhZmJkYjY5N2E3ZjIxYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YmFjMGIxOGEwNjJhMzhjZDBmMmIxN2FlYjViOTRlMWIwYTMwZjA1MzE0ZDc0NGVlMTdjMjFkNWRhNzRhOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNDZiOTAzMzc3YmYzZDBlZDFiOGM3YzY4ZjMxM2EyNzEyMWIwZTFhNDE3YzYwMzA4OWVmODI5ODg2YTgzMjgifQ"
+          "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
+          "version": "repo-file-v1:sha256:3b49f9ec8efb9d68f856e978a59145844f57b10b2fa13a19c2c0c691ad1479b9"
         }
       ]
     },
@@ -17,8 +17,8 @@
       "statement": "The preload bridge exposes the `agent:event` IPC channel to the renderer as a subscription.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L275-L285",
-          "version": "repo-lines-v1:sha256:27c3121e1de44bba45962a61c7817873708d3a37b91a6e51a3c7e8bd088a678d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDA5YzBiMmJiOGY1MTVkM2RkYTY2NjhiMmIwMzg3ZDRiMjEwMGQzYWE1MWQ1ZmU5M2I3ZWE4NTBlNDQyNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L278-L288",
+          "version": "repo-lines-v1:sha256:5c3fd96be14b8f2f2578d9aafb8f5b7e39ad444e79f63dd3926a763add6d49ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMjhiYWQ5ZGJjYjA4NDRjYWY1NjEwNTg5MzRiNTExZjBhNTAxMTkzMjhiOTIwZWM1NDRlMzE2MjEyYzQxYTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5NTFmOGQxYmFhZmUxOTMwOTRmMTRiNDcxNTYxYmE0MjYxNzBlOThlYzY1OGE3MmFlYjEwMTBkYTY0NGFlYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwZWQ0ZGFkMjFlNWUxYzhmZGY3MjZjNDMwNDhkNmFkZDc5MzdhNjc5ZWY1NTMyMjQ5ODVjODg4NDU1ZTJmNDcifQ"
         }
       ]
     },
@@ -27,8 +27,8 @@
       "statement": "The main process sends chat messages with fetch to the signed-in account's API base at /agent/chat.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L72-L82",
-          "version": "repo-lines-v1:sha256:bf34790db0e082c029a36c734c0967119c6d3e1ff0b7b4c6a6e5ae3da571a4ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNjdiYjNkYTNjMzU4NDZhZWEzMWM3NjRiN2E0NmNjMmYzMTY0NGQ3MWY1MzQ4YjhhNzdhOTdlYjBlNjlmMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1M2E4ZGVjZjFmMDJkZWEzYjI5NDhjNjdhZDk1NDVkY2JlMDg1YTc0ZTI1M2I3NTBmNGYxOTIwZjQ1ZGY4ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1MjA1MTJhMzNjZmExMGM5NDgzYTljMzRkZmI2NDNlMjdlNTM5YmJkZjJkYzJmYjg1MmIxZWMzN2RmNDIyYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxNmJlZTQxZjRjMjgzM2M1NmY2ZjFlOTI3NjY2NmE4NjA3YmM2NGM5YzI5ODliNzY0YTUyMjk5YTNmYjI2MDkifQ"
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L75-L85",
+          "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmVjMDk4ZTdlYzcxODg4MDdhNTQ3MzUzY2ViNDJmMDNkYjMwZGVmOGRlMGIyZmZlZThkMWRmZTU1ZTBiYjAifQ"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/agent/chat-shared.ts#L10-L12",
-          "version": "repo-lines-v1:sha256:e00cf755ab7b0341191d1e9b3ae035cc70a8349f72571d672dc24acb8f7b1041:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM0YTQzNTY0YmFjOWQ3MDEwNTk3YzJkNWFmMzUwZGMyMzdmNWVmZmMyZDNjNGFkNjUwMDlhNDM5MzAzMGRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiMzFlZGUwMTUyMDhmYzFkYmI1YzY3MzQxMTFkZjI5YWEzZTQyY2VhZmQyNGRjNDJjMzhhNGI2ZDM3MDQ0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVlZWY3OGRjZTdmMzA3YzU5YjEwMTllYTAwYjM0NWFlZmZhNjY3ZmZkOTQ1MTRmYThkN2Y3MjcyNTM5YzIwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzMzN2QzNGNkZGQyYjY4MjhjMWRlNzI2NjYwNGJmNmYyNjYzYjNlNzgyNDdkMjRmZjI5NGI3YTQyYmJkNDdhYSJ9"
+          "version": "repo-lines-v1:sha256:e00cf755ab7b0341191d1e9b3ae035cc70a8349f72571d672dc24acb8f7b1041:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM0YTQzNTY0YmFjOWQ3MDEwNTk3YzJkNWFmMzUwZGMyMzdmNWVmZmMyZDNjNGFkNjUwMDlhNDM5MzAzMGRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiMzFlZGUwMTUyMDhmYzFkYmI1YzY3MzQxMTFkZjI5YWEzZTQyY2VhZmQyNGRjNDJjMzhhNGI2ZDM3MDQ0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVhZTAzZmMwNjM0YmI3OGM0Nzc2ODNlMTU1MDRhOWRhYjNmYWJhM2U1MDYzNmI2NjEyMzc2N2QzZGY4MTcyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzMzN2QzNGNkZGQyYjY4MjhjMWRlNzI2NjYwNGJmNmYyNjYzYjNlNzgyNDdkMjRmZjI5NGI3YTQyYmJkNDdhYSJ9"
         }
       ]
     },
@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/CLAUDE.md#L1-L60",
-          "version": "repo-lines-v1:sha256:3b1c68b0374409600f57eb450cfd67c70bf138afee9e5574035b917dc073e364:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYzMxZWMwZGYyYzljZGQyYzczMTk3YTExNzkxMTk3YjIxMTllZjYwNDE4YTU3ZGYwZGE5OTQzM2EyMmQxZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNTljODI0ZjgzZTViNDNlNjFlY2QyNzQxZTIzNDkzNGVkMGUzZDFjMzYyZmNmZDM3NDAyM2IxN2FiMGI1NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0YzdiNjMwNTY0ZjNiY2U3ZjliOWY1NjA3YjhhZWI5N2Y3ZWVkNWZlMzY1YmY5MjhmODkwYjYwM2Q3Y2Y3OWUifQ"
+          "version": "repo-lines-v1:sha256:4f8007677aa3336fc96df32eb6cdbc666b2012d4f02b721b52b0af6488127a76:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYzk1MWY2N2U3OGFjZTYzMjUxZDc0NjY5YTQ1MDZhNTA0ZjIwNTNjMmUxNDg0ZDExNDliMzgwOTNjOTFlMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4YTE5NTBjOTE4YmFjYzFhNDBhZjRkYWUyNjA5ZWRhYmY0MzljN2M2YmM1MGEyYzBmYjA4ZDg4NGFkZWI3NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkOTIxMjUwYzNkYzE5Yjg2ZTY4NzNjYzJjNzQ3ZTRlOTM2YTZmMDFhOTEwYTlkZTFhMmVjNzE3YTA5NzA0MzEifQ"
         }
       ]
     },
@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:287e0d3051f5c3e8b586cb1f217d05711cde02e9e505859bcb437968ddf7c85c"
+          "version": "repo-file-v1:sha256:7ad627f1f711c118864db6f8f2aebe93828a444f0598c9ee3ce260b320f2d924"
         }
       ]
     },
@@ -86,7 +86,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/entity-ref-changes.ts",
-          "version": "repo-file-v1:sha256:0695248511c59bf0141007db96a1c6cb497cd8ebf614db4d4e26c9bf74bac30d"
+          "version": "repo-file-v1:sha256:6972ff395e561744d99141c09e5ee165d532697c727cf77402fd5f228be22489"
         }
       ]
     },
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
-          "version": "repo-file-v1:sha256:35cb6893e4d5f3a9edc32c604ed6a6d670e5a83a5ea1a4ff95310770a46ff7e1"
+          "version": "repo-file-v1:sha256:63a8d36c8bac78cb3b1b9e22a013701f5b7113af8801ee0ddf1fb814d6c6891d"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx",
@@ -146,7 +146,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts",
-          "version": "repo-file-v1:sha256:3f25feaacae3cec6f9ea3637a72fc7a5b7c6f9acc30c31491b285d1a7456b66d"
+          "version": "repo-file-v1:sha256:56ac6bb0c0142d4737858859857960f7f85b39578b45c84b274482a8f95b498d"
         }
       ]
     },
@@ -164,7 +164,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+          "version": "repo-file-v1:sha256:1bb4ac4af224f3a2ecf81fe91744e67cda533819a9d39bdb679f3307caa39b8e"
         }
       ]
     },
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+          "version": "repo-file-v1:sha256:1bb4ac4af224f3a2ecf81fe91744e67cda533819a9d39bdb679f3307caa39b8e"
         }
       ]
     },
@@ -192,7 +192,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx",
-          "version": "repo-file-v1:sha256:7972f98bd84b155430b2f4c1509b7e54dfd351099f55dca1e5fe80099ecfbbfa"
+          "version": "repo-file-v1:sha256:b782082b8cd3d4a35aa568c848f254402147c1fb25f6bf49d4c8db24c923c224"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/bot-subtasks.ts",
@@ -200,13 +200,679 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx",
-          "version": "repo-file-v1:sha256:e6429a21fa5815027acc7f8062d3d0debe7f53fd6e4188b02b9847fe02e0746a"
+          "version": "repo-file-v1:sha256:3918f5560b4d5ad3e4ec633d2952d6846943ccfbf7fea7c313a292fcfae843cd"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa02c1a0e2611ad13bb4f3c5b5a53ce2",
+      "statement": "Desktop captures a team-scoped selection at send time and opens the document identified by a mention or link.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
+          "version": "repo-file-v1:sha256:2d815f14011cdce1fe5144078cb87ce1b479ef116c1df2aaae45605c12c0ca79"
+        },
+        {
+          "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
+          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/atlasLinkMention.test.ts",
+          "version": "repo-file-v1:sha256:7e52e3f295c8e8b1eedb57a5f3eba6a1cbad7e6a9d0063a30b6aebb01ae78de6"
+        }
+      ]
+    },
+    {
+      "id": "claim_3c3588836a370a3dfb180daefc984aa3",
+      "statement": "Screen simulations handle clicks locally rather than opening external destinations.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx",
+          "version": "repo-file-v1:sha256:ef6a2af08ba41f71aedee4877d0b746277d8063b4504e2b8355091c08ebb9f53"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
+          "version": "repo-file-v1:sha256:371e5f7b6eb4751e1efbd1f7457d99cb3232b96e6c298d5ac2ca2e6d0723427b"
+        }
+      ]
+    },
+    {
+      "id": "claim_81c04045a5527817c63249ce9c084073",
+      "statement": "The third and sixth matching calls trigger warnings without cancelling a turn. Desktop tracks quiet time and repeat notices by stream.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts",
+          "version": "repo-file-v1:sha256:c2270c3fdda55909e143062af7d5d04d6c4804e24606e60b2e6c8f6c8bc6ffb9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx",
+          "version": "repo-file-v1:sha256:23842ca609bfe26a569fb906b96f4f4a331a22704d93c2c37135acaa9c1d24ca"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts",
+          "version": "repo-file-v1:sha256:e1b7d7e54e2d0a9959dd932aa181c116716101d348c2395096c93bccbf1d4455"
+        }
+      ]
+    },
+    {
+      "id": "claim_19ccb0124b8ac9ee01de30a59f718abd",
+      "statement": "Desktop negotiates map writes, preferring operations and requiring explicit support for conditional snapshots. Unsupported servers remain read-only.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/architecture/mapProtocol.ts",
+          "version": "repo-file-v1:sha256:0191ebfbe9b296d225e149062203dc9b66bbd47ce7c58f5b925d8121686b816a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/architecture/mapProtocol.test.ts",
+          "version": "repo-file-v1:sha256:b1c8c3a89ce5d5ee808f404a54e6a772883a541f1395e60d859b4ca9b85a6292"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/architecture-diagrams.test.ts",
+          "version": "repo-file-v1:sha256:0cb15392184df11ed5199dbb3a78f139c9dfeb839fd6fefadf9b7a1fd02e600b"
+        }
+      ]
+    },
+    {
+      "id": "claim_43377deb424540da8495e41aa7943d30",
+      "statement": "In an existing conversation, a per-file upload streams progress and shows a distinct confirmation phase. Cancelling or retrying one file does not transfer an already confirmed, unexpired sibling again. The local offline queue is separate from the server queue, stores text drafts with operating-system encryption, and scopes them to the hub, signed-in account, team and conversation on the device. Delivery starts with the saved message id. If the receipt is uncertain, the app checks server history and the server queue instead of sending a fresh copy. A separate laboratory projects the same file and queue cards into a simulated flow for first messages and reloads. It checks an uncertain attachment rather than issuing fresh writes, and reselects an expired attachment only before admission and for the same content. The lab is not mounted by the app.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts",
+          "version": "repo-file-v1:sha256:e4e746e2c4d8b776fd3e81b3f723d74cd05b17d7020852166869126892399087"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/fileTransfer/upload-progress.ts",
+          "version": "repo-file-v1:sha256:f3bfbdf8fa010a1fbd8d8e5717e2a56f0a9a4eba041f08da9857c41c7d5d61dc"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
+          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox.ts",
+          "version": "repo-file-v1:sha256:7063e52f59f6c3332d009cdeb57de74ef13c78b78f52b74aec8f16d6381792aa"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
+          "version": "repo-file-v1:sha256:af44f34b1e8e7844fce5d91648b58569cb2a5806cb61f24d3549d26f4229d0d5"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/agent/chat.ts",
+          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
+          "version": "repo-file-v1:sha256:ea13b19bf111f135997f5b8291e4ce49dfc420b628ab2811a2a05b00f43858b5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts",
+          "version": "repo-file-v1:sha256:c76e7c02bd941d018437dedf6cf5577f81eabfc58cb69d635694651896001cdb"
+        }
+      ]
+    },
+    {
+      "id": "claim_34cb13f1ae02cf0450af82c916b2ea3e",
+      "statement": "Editors can link screens from map steps and review the tested paths. Material changes to the screen or bound step invalidate approval; layout moves alone do not.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/designs/review.ts",
+          "version": "repo-file-v1:sha256:86555b94f855df85247749969e6d5d1efb247bc61e19b5508e638b0755bcc02a"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/design-review.test.ts",
+          "version": "repo-file-v1:sha256:3a56e988107de69165c8b3bc168f42ca15c9a2bcf7eed865623ac89728de41e8"
+        },
+        {
+          "resource": "repo://apps/desktop/src/design/review.test.ts",
+          "version": "repo-file-v1:sha256:e775273e1e109631602f94ba90ebd4f82d53856c6715b3291a202929647b5f72"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a45d5fede9805f9ca3f015e6a6c0c7a",
+      "statement": "Implementation links identify the exact reviewed snapshot and map step; neither a stale approval nor testing a path authorizes publication.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
+          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
+        },
+        {
+          "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
+          "version": "repo-file-v1:sha256:2d815f14011cdce1fe5144078cb87ce1b479ef116c1df2aaae45605c12c0ca79"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md",
+          "version": "repo-file-v1:sha256:e2f7ea66df0efb40d019bff0948796cc7d88858ea560378ded0104db934fcd30"
+        }
+      ]
+    },
+    {
+      "id": "claim_bef0a9f797ae7a7b3251d5ade04c857e",
+      "statement": "Desktop labels direct and forwarded voice messages separately and uses the interruption code before fallback wording.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.ts",
+          "version": "repo-file-v1:sha256:78ab96e52e0c5d5c94bea569ee936108c797e16a590e52e7e998621ff8b2246a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts",
+          "version": "repo-file-v1:sha256:8e9a11669e6773c4ef8086cbd5ea081d6d3a4ac181835aab456c77fb906dc69c"
+        }
+      ]
+    },
+    {
+      "id": "claim_7bdd29c854875e2fb2facf5e7711a42f",
+      "statement": "Readers see the suspension notice. The owner can turn off the saved switch, while copies and edits start in effective Auto Mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx",
+          "version": "repo-file-v1:sha256:616950ce4bb40fe6372b52b4261996c4cbcd93667c5d9769d059afa0909331dd"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts",
+          "version": "repo-file-v1:sha256:0d932af6634b94ee141c46c610f104f431ffc5f3d313232ba9894248171e6235"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/suspended-control.ts",
+          "version": "repo-file-v1:sha256:2100fa1ded4c8e3fb85488e5e50020679a5527840ced7acb7b02801ca876750b"
+        }
+      ]
+    },
+    {
+      "id": "claim_9ae5604b27073b534657249c290f1f94",
+      "statement": "A failed save restores both the Bot's switch and voice suspension notice. Readers see a notice without controls.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/BotAccessNotice.test.tsx",
+          "version": "repo-file-v1:sha256:878cedf59cfaa62ff7e9987d2555985344919572979794609c981d65d56fdbef"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx",
+          "version": "repo-file-v1:sha256:616950ce4bb40fe6372b52b4261996c4cbcd93667c5d9769d059afa0909331dd"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b86b7007b4f5bb80388062327b01b31",
+      "statement": "An empty Bot chat links to its own task history only when the viewer can open that task and it already has messages.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/botEarlierChat.ts",
+          "version": "repo-file-v1:sha256:6fb48917a783ac31e90e49b93888536ffe5420c06ede725fb15565bbf326e3ef"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/botEarlierChat.test.ts",
+          "version": "repo-file-v1:sha256:e528e13096e7b7f8fa57b95f20a613787e219645c1030dbe0be2c9907a6e4217"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useBotTaskEntry.ts",
+          "version": "repo-file-v1:sha256:878398203ac50394550109b4e976affba6b7e20769860b77ec7c481bda4f2423"
+        }
+      ]
+    },
+    {
+      "id": "claim_920fb8aec4688c43b0a9ade60e6a5208",
+      "statement": "The Bot reply failure notice does not itself block composing; internal group photo editing uses the existing ownership check and picker.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx",
+          "version": "repo-file-v1:sha256:77cf62a97dbe50efd1705f3351cdbc63e58fce3d25015c82a840738f7465d1c3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
+          "version": "repo-file-v1:sha256:442c1da8868a31acccb5276cc247878aff2463c8bd0d0c92bfb3de852fa9dc76"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
+          "version": "repo-file-v1:sha256:ca246b4c453f1ed2a290062412a57bdf49b4bc2a6c3f1281c571a49036e2b690"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
+          "version": "repo-file-v1:sha256:d600011ad65939ab38276375882d6c7a6ace49d2d0fb5db60f6dc198952a567a"
+        }
+      ]
+    },
+    {
+      "id": "claim_aadbb4b67cbf6c51dcecac71d0d98926",
+      "statement": "State labels use separate contrast-tested colors from graphics. Local provider monograms are decorative beside a service name.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/states.test.ts",
+          "version": "repo-file-v1:sha256:4df7c67dffdd2f545a2b64176b890bc68560c2b8257e7cba6d23b3c1b4fef515"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/states.css",
+          "version": "repo-file-v1:sha256:9872993bd9817a22b5656a266ced3cffdbbbcebefecc875d6d774fcc5b35effe"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx",
+          "version": "repo-file-v1:sha256:004ab2af8f1a2ef7aa25726d19967292c6184aaad5f1aca91f65682051871ec7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
+          "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM2ZDFhYzc0YjhiYWI0MmQwMTdkMDIwNzJjMzUzYmRmNTc0ZDQ5ZmFhN2RjNDUwODNmYjU1MjhmZWQyOWNiNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_672ac7605c6da22681f68711f6ff7c9a",
+      "statement": "Channel renders and resizes preserve an upward scroll before its event while still following live posts at the bottom.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.ts",
+          "version": "repo-file-v1:sha256:427312b49ab7b2c30f55f8d3a795a7e7eb7c48b9773d96cc90712b064fb4b719"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx",
+          "version": "repo-file-v1:sha256:0b9e1bcb0e982b1fd5ea0496475a3b17952cc789ca25f4eb5c84375799190024"
+        }
+      ]
+    },
+    {
+      "id": "claim_20b35c3eb923a3e76756e8c974d56633",
+      "statement": "Desktop batches text within a 16 ms tick, holds incomplete trailing links and emoji, preserves event order and bypasses the timer when hidden.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/useTextStreaming.ts",
+          "version": "repo-file-v1:sha256:1f565305e812266ae8fa5038a835ddcc9df70ec316ccd6c2efc087ba163b1e27"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.ts",
+          "version": "repo-file-v1:sha256:11f90c504e356f95d35d2e258ccea625b8711c3fad5372f62598be526567098a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts",
+          "version": "repo-file-v1:sha256:8eef9a773981e2d195aa85a7a51854e9fa062b11a52ba1294c82d9fc818d1dbf"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx",
+          "version": "repo-file-v1:sha256:863578c97c08b7c1d529efa4d317f66d85226c6d68a48e879b4efe0f0c57fce1"
+        }
+      ]
+    },
+    {
+      "id": "claim_805c5452d9553ba962ee3186172c57d7",
+      "statement": "Classic is independent of the color mode and uses Porcelain in light mode and Graphite in dark mode. Mexerica remains the default. A failed preference write does not undo the visible change.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/style.ts",
+          "version": "repo-file-v1:sha256:0fe1779d028970268e368c8766231b0442c116f7c5d7459457620fd4838f46ed"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/style.test.ts",
+          "version": "repo-file-v1:sha256:3a35220bb66f50474de7dc5549e3809d0fb29ba74f6a3654c7bace0df423ebd0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/classic.test.ts",
+          "version": "repo-file-v1:sha256:9dda6bad2622c530835d2ec4eb52957bb5f96610afb2a6f285dc4077b9e45cee"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx",
+          "version": "repo-file-v1:sha256:b97aa96a29cb8b59735c4e258b324e6758a61e4f9875afd160881814a98c9718"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b329a9f69af1cf66e82c087bfe0efeb",
+      "statement": "Desktop separates message and session controls. Inbox replies do not create sessions and offline drafts with attachments stay local.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
+          "version": "repo-file-v1:sha256:5a8449fd5bf2eac50b962f1846fbf4ab8cce557b97f3827d6a80b51986404810"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
+          "version": "repo-file-v1:sha256:19ac4663a7e9ec2884b7382238ef241bafac4a1037edb2efe1fe03332f990b4b"
+        }
+      ]
+    },
+    {
+      "id": "claim_57a3069aabe1319e57716861bcd2855c",
+      "statement": "A pending queue refusal is reconciled with the runtime outcome without hiding unrelated failures or those from a different runtime epoch.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts",
+          "version": "repo-file-v1:sha256:9ec30f61631241e56a766f61308dba0e5de4913d3365450ce43edb249194eb74"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.ts",
+          "version": "repo-file-v1:sha256:1c0a78ea9243c42a122395fb119182aa1f77552ca2531443ff4a84489cb33aae"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.test.ts",
+          "version": "repo-file-v1:sha256:9a859ac139635182fdd826bfbb8cd4acc295d324595527d1d86f04ae40ab8103"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab97c8ab152042498aac491d80136907",
+      "statement": "A turn with server-attributed routine or delegation inputs emits the existing repeat notice once after three serial calls to the same tool with distinct inputs and identical complete failure evidence. Claude Code Bash uses its full terminal output and reported nonzero exit code. The notice omits failure evidence and the turn continues. A human response in the inputs or carried queue disables this observation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
+          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
+          "version": "repo-file-v1:sha256:5fa1ace95b7d391994dc853e7ff52a4ed216cbaa6e86c306a08242588fec550d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
+          "version": "repo-file-v1:sha256:21604418f64aafdfac7eed80b72530aa39720f760667471d13d2cad6505e5e80"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
+          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
+          "version": "repo-file-v1:sha256:2b284c6bc57bbd6dbea858450341b259ab9c30445cdaae1fb98ff43f0544c57d"
+        },
+        {
+          "resource": "repo://apps/runtime/image/claude-agent-acp/package.json",
+          "version": "repo-file-v1:sha256:98e47ff45a0b9a70e1a9f562c71f799d53e1b01e4aefb6aaf17c35ed1b5a0671"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
+          "version": "repo-file-v1:sha256:2ab6e4c7a79062f873035df688c7557ccc170e4478305d2879c71875126cd53e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
+          "version": "repo-file-v1:sha256:cf6500c2cbfed3d94af44adfd609dbb7f1d72c848b09921a1ac955b91cb5e762"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
+          "version": "repo-file-v1:sha256:4c4f7b4ebd9c365c48d815e62e3080e97ada53e446818207011b5570d7e875bb"
+        }
+      ]
+    },
+    {
+      "id": "claim_1428d22eff56c218bd1d8393937bda87",
+      "statement": "Projects hides zero counts, lets a person filter waiting tasks and preserves accessible state labels in status columns.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx",
+          "version": "repo-file-v1:sha256:6b89e4c63afb5639e2e2774b3aa9fe10fe967232a6efa1eafae0d84dbe40df4c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
+          "version": "repo-file-v1:sha256:1d3890185b09d116cb989c1a32aa41835f3c100bb76958a67318007c4152bdfd"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
+          "version": "repo-file-v1:sha256:7e63243366fd464d9f7ca3c41ac05e9239f12b0d66a32ad1a16e47e203352c03"
+        }
+      ]
+    },
+    {
+      "id": "claim_0093a8306d2a540b797daa5284c84e30",
+      "statement": "An unsent plan preview explains missing recipients, prevents duplicate confirmation and keeps long identifiers under Details.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx",
+          "version": "repo-file-v1:sha256:f7a6a44c5dbf2092480175f2354603cb4d01f5cea79c04decfcd3c03d47e7b18"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx",
+          "version": "repo-file-v1:sha256:7bcfec66d045e35418fdaa05e14e3366e66f33b7dd813cc9f12e4f0e7a472f3a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
+          "version": "repo-file-v1:sha256:63a8d36c8bac78cb3b1b9e22a013701f5b7113af8801ee0ddf1fb814d6c6891d"
+        }
+      ]
+    },
+    {
+      "id": "claim_85fd703b11a608fdd34f2059ddb794a4",
+      "statement": "Local conversations can choose a new branch or unbound worktree. Unfinished rebases block integration and removal; changed files invalidate discard confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/project-workspaces/worktrees.test.ts",
+          "version": "repo-file-v1:sha256:7e57b1965ee2a493396bc88aa78beb778675bca529bd4a1eee6d516cd7ef777e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx",
+          "version": "repo-file-v1:sha256:2fa5ef789a8ee9f89aa6c61c8bee416ac09d14b03461cd13cb6139d410b817d0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx",
+          "version": "repo-file-v1:sha256:17681dd7f372b0e95feecbc5c5a701535d4439635f62c1fa23e9bab001931136"
+        }
+      ]
+    },
+    {
+      "id": "claim_52cd76fcf0227af19a56fbabb43f1cb0",
+      "statement": "Desktop uses persisted card state after a timeout and leaves closure on send to the server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/toolApprovals.test.ts",
+          "version": "repo-file-v1:sha256:91a7e3cbb15ecf0b42067c7e575e2e02e22522f8e3ab1fe82ccb4daf40c269ed"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
+          "version": "repo-file-v1:sha256:a49ee4398a622addcae4e65c692a08a06d2c10e4bd285ba1085cd555378b35ae"
+        }
+      ]
+    },
+    {
+      "id": "claim_fe74146bc069286536ef9de3d67fa6a9",
+      "statement": "Desktop shows Gmail review decisions and the latest receipt. Only subject and body can be edited; the recipient remains fixed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/gmail-review/GmailReviewCard.test.tsx",
+          "version": "repo-file-v1:sha256:42a41c86b776f83758d0e71a8fa4f048a172032f8de497724ab6cefde9abeab1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/approval-edit.test.ts",
+          "version": "repo-file-v1:sha256:d211df349d84d8934b7f70c495e945334bd1515cee1001bdb8ddc0fc2e59b780"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa4acc6e54b2817d0e0acfe642d43c43",
+      "statement": "Desktop checks version 3, supports first sends with attachments and promotion in place, and uses server time.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/computer-wait/computer-wait.test.ts",
+          "version": "repo-file-v1:sha256:e0ef8dbb9f5bec607fef17a8f4c0aa70ecfcb5bb9ff6d4a7fa00c14ac3a6203d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/computer-wait/promote.ts",
+          "version": "repo-file-v1:sha256:fddfec6c4dd93ee5706bec05d04550189ce395ea65adbf82a0dbd157a4a63c29"
+        },
+        {
+          "resource": "repo://scripts/e2e/computer-wait-scenarios.ts",
+          "version": "repo-file-v1:sha256:3aaf0c036274d4484741f5c1772ba72db54150f06a6d2a51394d57b133d80c82"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/computer-wait-files.test.ts",
+          "version": "repo-file-v1:sha256:43ece90520255673b8f8e36e9598454966036252b47b86e17bcfb7a3a1a8da84"
+        }
+      ]
+    },
+    {
+      "id": "claim_b178de2379df4a3fb1ce73ca0ebf86d9",
+      "statement": "Waiting project cards open the task with a question, sign-in or approval label for a single native request kind, otherwise retaining Reply.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/model.test.ts",
+          "version": "repo-file-v1:sha256:f43cefe380e2415bac7c2aec1126a3ac8ce1b92b4dfd4f8fd433a52e22d894b8"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
+          "version": "repo-file-v1:sha256:6a0bf19c8458acd3c936281efe97f334eecebfd1d0a9e105422a9227a3f724d7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
+          "version": "repo-file-v1:sha256:f03a0d636e77f02e9796a4c837b89bd615df8d75b3db1655f293d48ac888d36f"
+        }
+      ]
+    },
+    {
+      "id": "claim_6832575ab9bb63134c126bd56bd3d3b1",
+      "statement": "Desktop search shows local recents before synchronization, imports history once, preserves local visits on older servers and replays offline changes across restarts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/lib/sessionHistory.ts",
+          "version": "repo-file-v1:sha256:93b9553f7319031bc6af455e37bf8625eb7ba1a9b38a2c670a3cec9ee1c7b06f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/sessionHistory.test.ts",
+          "version": "repo-file-v1:sha256:6d781470d61c96d81ff2c508fdd88730bba8a776dc83e0e58a8c0b2ffbfa400f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/session-search/useSearchResults.test.ts",
+          "version": "repo-file-v1:sha256:6e1bee3270522e7e5675b3f6c89faa4e528cf7aad72cfa1a1ccfbe1e00726a77"
+        }
+      ]
+    },
+    {
+      "id": "claim_eef00a5b7a1356e7446f9c9390edadb3",
+      "statement": "Mexerica Light overrides shared light colors and uses peach outgoing bubbles in Task and Bot chats, separately from Classic and dark mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/lightPalette.ts",
+          "version": "repo-file-v1:sha256:34cd517c3da36553a25cf291182b2a2e442d37a39b499bb238aecdfc7fdc5295"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/chatBubble.test.ts",
+          "version": "repo-file-v1:sha256:f83cc01c035471f3a05f8168a3cd8e6b42a91e9cf5a4e8db8d77217db688f1c2"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/themeContrast.test.ts",
+          "version": "repo-file-v1:sha256:c9cb4b06d3c4b6407e6a3d0176eea2c8d53f527e2165298e0f89dce4cff8f1b8"
+        }
+      ]
+    },
+    {
+      "id": "claim_36cad6009dd8f62645a9868aa29f4d15",
+      "statement": "Desktop groups Bot reactions and emoji and the Berga-dependent Notices and focus under Appearance, preserving search and older links.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
+          "version": "repo-file-v1:sha256:cc987b0d61294d6d3cdba261f4d9b0ce46f6d3b5c7735076132d69d7b4cb9d39"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
+          "version": "repo-file-v1:sha256:f880d5678e0688eae5ace775f17f4230670c1507ce7fa49a02c636b30e743310"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
+          "version": "repo-file-v1:sha256:464e83f2674a7f0f82fa26ec753137c93c2c5398e68abb38ab52cb5ba5e201f9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a4f40c8810d28749f3e2604cd4a8d2d",
+      "statement": "Desktop classifies an explicit balance refusal as a usage limit and ignores incidental mentions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/failedReplyReason.ts",
+          "version": "repo-file-v1:sha256:a90b31653909776db453103b9c0804453a782e8ccb89692fbe14b590794ad4e7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
+          "version": "repo-file-v1:sha256:442c1da8868a31acccb5276cc247878aff2463c8bd0d0c92bfb3de852fa9dc76"
+        }
+      ]
+    },
+    {
+      "id": "claim_846178769f309a2ec43a054f7d06414d",
+      "statement": "Tool calls, approval requests and created items are shown in plain language, and a single-line tool entry still counts as activity.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/approval-copy.ts",
+          "version": "repo-file-v1:sha256:b80286ef5d9476a86e4c44ac730a8aff17041c39dc608876040c45c46880fbfc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/approval-copy.test.ts",
+          "version": "repo-file-v1:sha256:ef110de4eba941a22efca4272d2e113a2c8e30d92c65527719201ca444d2f87f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/created-item.ts",
+          "version": "repo-file-v1:sha256:aa5dc2ce07c48a86fd9a548dab2badad2bccd275ad25f0c01dcda11d94830107"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx",
+          "version": "repo-file-v1:sha256:c9feffcf94c2310801d4fe1b8c464ae462568e0f1e2625404cf3292cb0c05cca"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f7738d88c95c520c6fb9c5b8452c0ca",
+      "statement": "A turn with server-attributed routine or delegation inputs emits the existing repeat notice once after three serial calls to the same tool with distinct inputs and identical complete failure evidence. Claude Code Bash uses its full terminal output and reported nonzero exit code. The notice omits failure evidence and the turn continues. A human response in the inputs or carried queue disables this observation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
+          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
+          "version": "repo-file-v1:sha256:5fa1ace95b7d391994dc853e7ff52a4ed216cbaa6e86c306a08242588fec550d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
+          "version": "repo-file-v1:sha256:21604418f64aafdfac7eed80b72530aa39720f760667471d13d2cad6505e5e80"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
+          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
+          "version": "repo-file-v1:sha256:2b284c6bc57bbd6dbea858450341b259ab9c30445cdaae1fb98ff43f0544c57d"
+        },
+        {
+          "resource": "repo://apps/runtime/image/claude-agent-acp/package.json",
+          "version": "repo-file-v1:sha256:98e47ff45a0b9a70e1a9f562c71f799d53e1b01e4aefb6aaf17c35ed1b5a0671"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
+          "version": "repo-file-v1:sha256:2ab6e4c7a79062f873035df688c7557ccc170e4478305d2879c71875126cd53e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
+          "version": "repo-file-v1:sha256:cf6500c2cbfed3d94af44adfd609dbb7f1d72c848b09921a1ac955b91cb5e762"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
+          "version": "repo-file-v1:sha256:4c4f7b4ebd9c365c48d815e62e3080e97ada53e446818207011b5570d7e875bb"
+        }
+      ]
+    },
+    {
+      "id": "claim_06bee7d9b509489eda7884975587f567",
+      "statement": "Desktop rules require Base UI components, global toasts for errors with toast.apiError showing only backend business errors, TanStack Query for backend reads with scoped query keys, and keep streams outside the query cache; guard tests enforce primitives and toast usage.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/CLAUDE.md#L1-L60",
+          "version": "repo-lines-v1:sha256:4f8007677aa3336fc96df32eb6cdbc666b2012d4f02b721b52b0af6488127a76:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYzk1MWY2N2U3OGFjZTYzMjUxZDc0NjY5YTQ1MDZhNTA0ZjIwNTNjMmUxNDg0ZDExNDliMzgwOTNjOTFlMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4YTE5NTBjOTE4YmFjYzFhNDBhZjRkYWUyNjA5ZWRhYmY0MzljN2M2YmM1MGEyYzBmYjA4ZDg4NGFkZWI3NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkOTIxMjUwYzNkYzE5Yjg2ZTY4NzNjYzJjNzQ3ZTRlOTM2YTZmMDFhOTEwYTlkZTFhMmVjNzE3YTA5NzA0MzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a3d07e0bd165eba081b82e41f0dec61",
+      "statement": "The main process sends chat messages with fetch to the signed-in account's API base at /agent/chat.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L75-L85",
+          "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmVjMDk4ZTdlYzcxODg4MDdhNTQ3MzUzY2ViNDJmMDNkYjMwZGVmOGRlMGIyZmZlZThkMWRmZTU1ZTBiYjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bace10df1571f2f42fb8f90c78ca447f",
+      "statement": "Desktop language options include Brazilian Portuguese and French.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/i18n/languages.ts",
+          "version": "repo-file-v1:sha256:7ad627f1f711c118864db6f8f2aebe93828a444f0598c9ee3ce260b320f2d924"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-17T19:13:07.276Z"
   }
 }

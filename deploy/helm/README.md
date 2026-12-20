@@ -153,7 +153,7 @@ the address of the connection it accepted, so N is the number of proxies between
 the client and the backend, and anything a caller prepended sits to the left of
 the entry that is read. Too few hops and every user shares one bucket — 20
 sign-ins an hour for the whole installation; too many and a caller picks its own
-address. [docs/client-ip.md](../docs/client-ip.md) has how to count them for
+address. [docs/client-ip.md](../../docs/client-ip.md) has how to count them for
 your setup. Whatever the value, admit only the ingress controller to the backend
 Service — a `NetworkPolicy` that selects it — since anything that can reach it
 directly can write its own `X-Forwarded-For` and pick its bucket.

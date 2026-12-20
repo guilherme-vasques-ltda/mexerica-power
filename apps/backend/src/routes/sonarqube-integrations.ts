@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
@@ -43,7 +44,11 @@ sonarqubeIntegrationsRoutes.get('/', async (c) => {
     { projection: { sonarqubeIntegrations: 1 } },
   )
 
-  return c.json({ integrations: (doc?.sonarqubeIntegrations ?? []).map(sonarqubePublicView) })
+  return c.json({
+    integrations: (doc?.sonarqubeIntegrations ?? []).map((binding) =>
+      sonarqubePublicView(binding, c),
+    ),
+  })
 })
 
 sonarqubeIntegrationsRoutes.post(

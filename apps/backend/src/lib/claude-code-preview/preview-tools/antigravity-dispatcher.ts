@@ -14,10 +14,27 @@ export const DISPATCH_TOOL = 'nuphos_tool'
 
 /** What the agent needs to know to reach the tools this one stands in for. */
 export const DISPATCH_INSTRUCTIONS =
-  `Every tool below is called through \`${DISPATCH_TOOL}\`: pass a name as \`tool\` to read ` +
-  `that tool's description and input schema, then call \`${DISPATCH_TOOL}\` again with the ` +
-  `same \`tool\` and its \`arguments\` to run it. The \`tool\` enum is the whole list, so no ` +
-  `tool is missing here. `
+  `Every tool below is called through \`${DISPATCH_TOOL}\`: pass \`query\` to search tools by ` +
+  `name or description, pass a name as \`tool\` to read its description and input schema, then ` +
+  `call \`${DISPATCH_TOOL}\` again with the same \`tool\` and its \`arguments\` to run it. ` +
+  `The \`tool\` enum is the whole list, so no tool is missing here. `
+
+function searchDefinitions(definitions: readonly Definition[], rawQuery: string) {
+  const terms = rawQuery.trim().toLowerCase().split(/\s+/u).filter(Boolean)
+  const matches = definitions
+    .filter((entry) => {
+      if (!terms.length) return true
+      const haystack = `${entry.name} ${entry.description ?? ''}`.toLowerCase()
+
+      return terms.every((term) => haystack.includes(term))
+    })
+    .map((entry) => ({
+      name: entry.name,
+      ...(entry.description ? { description: entry.description.slice(0, 200) } : {}),
+    }))
+
+  return { tools: matches, total: matches.length }
+}
 
 /** One tool standing in for all of `modules`, for a runtime that cannot declare them all. */
 export function dispatcherModule(modules: readonly PreviewToolModule[]): PreviewToolModule {
@@ -28,22 +45,25 @@ export function dispatcherModule(modules: readonly PreviewToolModule[]): Preview
       {
         name: DISPATCH_TOOL,
         description:
-          "Read a Nuphos tool's input schema, then run it. With `tool` alone it answers with " +
-          "that tool's description and input schema; with `arguments` as well it runs the tool " +
-          "and answers with that tool's own result. " +
+          'Search, inspect, or run a Nuphos tool. With `query` it searches tools by name and ' +
+          "description; with `tool` alone it returns that tool's description and input schema; " +
+          'with `tool` and `arguments` it runs the tool and returns its result. ' +
           // The rule the agent most needs before it reads any description here (#6575).
           'A question, choice or offer of a next step for the user goes in a ' +
           '`request_user_decision` card, never only in your reply or a `channel_post`.',
         inputSchema: {
           type: 'object',
           properties: {
+            query: {
+              type: 'string',
+              description: 'Search tools by name or description without loading full schemas.',
+            },
             tool: { type: 'string', enum: definitions.map((definition) => definition.name) },
             arguments: {
               type: 'object',
               description: "The tool's own arguments, once you have read its input schema.",
             },
           },
-          required: ['tool'],
         },
       },
     ],
@@ -52,6 +72,9 @@ export function dispatcherModule(modules: readonly PreviewToolModule[]): Preview
 
       return {
         [DISPATCH_TOOL]: async (args) => {
+          if (typeof args.query === 'string' && args.tool === undefined) {
+            return toolResult(searchDefinitions(definitions, args.query))
+          }
           const name = args.tool
           const definition =
             typeof name === 'string' ? definitions.find((entry) => entry.name === name) : undefined
@@ -59,7 +82,7 @@ export function dispatcherModule(modules: readonly PreviewToolModule[]): Preview
 
           if (!definition || !handler)
             return toolError(
-              `There is no Nuphos tool named ${JSON.stringify(name)}. The \`tool\` enum lists them all.`,
+              `There is no Nuphos tool named ${JSON.stringify(name)}. Pass \`query\` to search or pick from the \`tool\` enum.`,
             )
           if (args.arguments === undefined) return toolResult(definition)
           if (typeof args.arguments !== 'object' || args.arguments === null)

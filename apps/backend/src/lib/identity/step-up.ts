@@ -77,8 +77,18 @@ const STEP_UP: [RegExp, RegExp][] = [
   [/^POST$/, /^\/auth\/account-deletion\/?$/],
 ]
 
+export function isMcpRegistrationStepUpRoute(method: string, path: string): boolean {
+  return (
+    (method === 'POST' && /^\/teams\/[^/]+\/mcp-servers\/?$/.test(path)) ||
+    (method === 'PATCH' && /^\/teams\/[^/]+\/mcp-servers\/[^/]+\/?$/.test(path))
+  )
+}
+
 export function isStepUpRoute(method: string, path: string): boolean {
-  return STEP_UP.some(([m, p]) => m.test(method) && p.test(path))
+  return (
+    isMcpRegistrationStepUpRoute(method, path) ||
+    STEP_UP.some(([m, p]) => m.test(method) && p.test(path))
+  )
 }
 
 export async function requireRecentVerification(

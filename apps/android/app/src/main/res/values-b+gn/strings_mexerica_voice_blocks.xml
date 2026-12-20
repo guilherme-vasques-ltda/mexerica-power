@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">Dictación (micrófono) rehegua.</string>
+    <string name="mexerica_voice_block_dictation_help">Reñe’ẽ micrófono botón-pe ha ojekuaa pe jehaipyre marandu ryrúpe.</string>
+    <string name="mexerica_voice_tag_included">Oike avei</string>
+    <string name="mexerica_voice_tag_paid">Ojepagáva pe proveedor-pe, nde llave reheve</string>
+    <string name="mexerica_voice_tag_needs_connecting">Oikotevê ombojoaju haguã</string>
+    <string name="mexerica_voice_block_read_title">Bot ñe’ẽ (emoñe’ẽ hatã).</string>
+    <string name="mexerica_voice_block_read_help">Pe botón ohendu peteĩteĩva ñembohovái guýpe: pe Bot omoñe’ẽ pe ohaiva’ekue.</string>
+    <string name="mexerica_voice_phone_voice">Ko teléfono ñe’ẽ</string>
+    <string name="mexerica_voice_tag_free">Gratis</string>
+    <string name="mexerica_voice_block_live_title">Ñomongeta oikovéva</string>
+    <string name="mexerica_voice_tag_costs_more">hepyetereive</string>
+    <string name="mexerica_voice_block_live_help">Peteĩ ñehenói Bot ndive: reñe\'ẽ ha ombohovái hatã pya\'e.</string>
+    <string name="mexerica_voice_block_live_unavailable">Ñemongeta en vivo ndojeguerekói ko servidor-pe ko’áĝaite.</string>
+    <string name="mexerica_voice_block_transcription_title">Embohasa audio ha video</string>
+    <string name="mexerica_voice_block_transcription_help">Nde Bots ikatu omoambue umi marandu audio ha video ohupytyva’ekue chupekuéra jehaipyrépe.</string>
+    <string name="mexerica_voice_block_transcription_unavailable">Oñembohasávo audio ha video ndojeguerekói ko servidor-pe.</string>
+    <string name="mexerica_voice_block_tools_title">Tembiporu ñehendurã Bots-pe g̃uarã.</string>
+    <string name="mexerica_voice_tag_soon">Oúta pya\'e</string>
+    <string name="mexerica_voice_block_tools_help">Pya’e nde Bots ikatúta omoheñói audio, mombe’upy ha ñe’ẽicha, peteĩ servicio rembojoajúva reheve.</string>
+    <string name="mexerica_voice_block_tools_empty">Mba\'eve omohenda haguã gueteri. Mba’eve ko’ápe ndojeporúi ni ndojefacturái.</string>
+    <string name="mexerica_voice_accounts_title">Umi cuenta oñembojoajúva</string>
+    <string name="mexerica_voice_accounts_help">Peteĩ clave por proveedor oservi opa mba’e proveedor ojapóva. Oñongatu cifrado ha araka’eve ndojehechaukavéima.</string>
+    <string name="mexerica_voice_used_for">Ojeporu: %1$s-pe g̃uarã.</string>
+    <string name="mexerica_voice_used_nowhere">Mba’eve ko servidor-pe ndoiporúi gueteri.</string>
+    <string name="mexerica_voice_use_dictation">Dictación rehegua</string>
+    <string name="mexerica_voice_use_bot_voice">Bot ñe’ẽ</string>
+</resources>

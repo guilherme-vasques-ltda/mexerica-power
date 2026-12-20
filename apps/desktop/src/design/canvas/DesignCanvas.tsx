@@ -11,35 +11,33 @@ import { useCallback, useInsertionEffect, useMemo, useRef, useState } from 'reac
 import '@xyflow/react/dist/style.css'
 
 import { useTheme } from '../../hooks/useTheme'
+import { reactFlowProps } from '../../lib/reactFlow'
 import { FRAME_PRESETS } from '../schema'
 import { useDesignSync } from '../useDesignSync'
 
-import { DesignCanvasContext } from './context'
 import { CanvasChrome } from './CanvasChrome'
 import { CanvasOverlays } from './CanvasOverlays'
+import { DesignCanvasContext } from './context'
 import { CreateOverlay } from './CreateOverlay'
 import { edgeTypes, nodeTypes } from './flowTypes'
-import { DEFAULT_INK, downloadHtml, firstFrame } from './helpers'
-import { useCanvasGraph } from './useCanvasGraph'
+import { DEFAULT_INK, downloadFrame, firstFrame, reviewTarget } from './helpers'
+import { isEditableTarget } from './tools'
 import { useCanvasController } from './useCanvasController'
+import { useCanvasGraph } from './useCanvasGraph'
 import { useCanvasPages } from './useCanvasPages'
 import { useCanvasTools } from './useCanvasTools'
 import { useDesignHistory } from './useDesignHistory'
 
+import type { Design, DesignPage, DesignShapeKind, FramePreset } from '../schema'
 import type { DesignCanvasActions } from './context'
-import { isEditableTarget } from './tools'
-
 import type { Tool } from './tools'
-import type { Design, DesignFrame, DesignPage, DesignShapeKind, FramePreset } from '../schema'
 
 type Props = {
   teamId: string
   initial: Design
   onRename?: (name: string) => void
-  /** The name shown around the canvas; it is corrected whenever it differs from the design's. */
   shownName?: string | null
-  /** Open a fresh agent chat and auto-send the given prompt. */
-  onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
+  onOpenAgentChat?: (prompt: string, options?: { send?: boolean; draftTask?: boolean }) => void
 }
 
 export function DesignCanvas(props: Props) {
@@ -57,13 +55,14 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
   const page = design.pages.find((p) => p.id === pageId) ?? design.pages[0]
   const { resolved: colorMode } = useTheme()
   const flow = useReactFlow()
-
   const [tool, setTool] = useState<Tool>('select')
   const [shape, setShape] = useState<DesignShapeKind>('rect')
   const [framePreset, setFramePreset] = useState<FramePreset>('desktop')
   const [inkColor, setInkColor] = useState(DEFAULT_INK)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [interactiveId, setInteractiveId] = useState<string | null>(null)
+  const [reviewFrom, setReview] = useState<ReturnType<typeof reviewTarget>>(null)
+  const setReviewFrom = (id: string | null) => setReview(reviewTarget(design, page, id))
   const [playFrom, setPlayFrom] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; pane: boolean } | null>(null)
   const [askAgentOpen, setAskAgentOpen] = useState(false)
@@ -81,7 +80,7 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
   })
 
   const history = useDesignHistory(designRef, setDesign)
-  const saveState = useDesignSync({
+  const { saveState, adopt } = useDesignSync({
     teamId,
     initial,
     design,
@@ -128,7 +127,7 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
     history,
     flow,
     containerRef,
-    suspended: Boolean(playFrom || askAgentOpen || renamingPage || deletingPage),
+    suspended: Boolean(reviewFrom || playFrom || askAgentOpen || renamingPage || deletingPage),
     setTool,
     setEditingId,
     setInteractiveId,
@@ -152,13 +151,7 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
           { record: true },
         ),
       play: setPlayFrom,
-      download: (id) => {
-        const frame = designRef.current.pages
-          .flatMap((p) => p.objects)
-          .find((o): o is DesignFrame => o.id === id && o.type === 'frame')
-
-        if (frame) downloadHtml(frame.title, frame.html)
-      },
+      download: (id) => downloadFrame(designRef.current, id),
     }),
     [editingId, interactiveId, updateObject],
   )
@@ -171,13 +164,13 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
         ref={containerRef}
         tabIndex={-1}
         className="relative h-full w-full select-none bg-main outline-none"
-        // Any press on the canvas brings the keyboard here, so the shortcuts
-        // work even when the chat composer had the focus a moment ago.
         onPointerDownCapture={(e) => {
           if (!isEditableTarget(e.target)) containerRef.current?.focus({ preventScroll: true })
         }}
       >
         <CanvasChrome
+          onReview={setReviewFrom}
+          onAsk={onOpenAgentChat ? () => setAskAgentOpen(true) : undefined}
           design={design}
           page={page}
           setDesign={setDesign}
@@ -203,6 +196,7 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
           fitAll={fitAll}
           fitSelection={fitSelection}
           hasSelection={graph.selectedObjects.length > 0}
+          selectedFrames={graph.selectedFrames}
           onPlay={() => {
             const start = graph.selectedFrames[0] ?? firstFrame(page)
 
@@ -212,7 +206,7 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
         <ReactFlow
           nodes={graph.rfNodes}
           edges={graph.rfEdges}
-          colorMode={colorMode}
+          {...reactFlowProps(colorMode)}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           onNodesChange={graph.onNodesChange}
@@ -253,7 +247,9 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
           minZoom={0.1}
           maxZoom={4}
           connectionMode={ConnectionMode.Loose}
-          deleteKeyCode={editingId || interactiveId ? [] : ['Backspace', 'Delete']}
+          deleteKeyCode={
+            reviewFrom || playFrom || editingId || interactiveId ? [] : ['Backspace', 'Delete']
+          }
           defaultEdgeOptions={{ type: 'designLink' }}
           onlyRenderVisibleElements
           proOptions={{ hideAttribution: true }}
@@ -281,6 +277,10 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
           onPaste={paste}
           onDuplicate={duplicate}
           onDelete={graph.deleteSelection}
+          reviewFrom={reviewFrom}
+          setReviewFrom={setReviewFrom}
+          reviewReady={saveState === 'saved' || saveState === 'idle'}
+          adopt={adopt}
           playFrom={playFrom}
           setPlayFrom={setPlayFrom}
           askAgentOpen={askAgentOpen}

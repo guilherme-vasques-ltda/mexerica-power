@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -34,6 +36,15 @@ const bot: CatalogBot = {
   teamId: team,
   ownerUserId: alice,
   botId: 'bot-alice',
+  claims: {
+    sub: alice,
+    own: alice,
+    sid: 'bot-alice',
+    tid: team,
+    hum: true,
+    prv: 'owner_direct',
+    req: 'direct-nonce-1',
+  },
   stillAllowed: () => Promise.resolve(true),
 }
 
@@ -103,6 +114,7 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
 const store = mongoConnectionPolicyStore
 let clock = Date.now()
 const actions = createCatalogActions({ request, store, now: () => clock })
+const gmailActions = createCatalogActions({ request, store, now: () => clock, migrated: ['gmail'] })
 const catalog = {
   listActions: (slug: string) =>
     Promise.resolve({
@@ -123,11 +135,11 @@ const flags = {
 }
 let resolved: CatalogBot = bot
 
-function appFor(teamId = team) {
+function appFor(teamId = team, catalogActions = actions) {
   const app = new Hono()
   const routes = createComposioActionRoutes(flags, {
     resolveBot: () => Promise.resolve(resolved),
-    actions,
+    actions: catalogActions,
     catalog,
   })
 
@@ -253,6 +265,25 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     await db()
       .collection('mexerica_composio_action_rate')
       .deleteMany({ _id: { $regex: `^${team}:` } } as never)
+    await agentConversations().updateOne(
+      { sessionId: 'bot-alice' },
+      {
+        $set: {
+          sessionId: 'bot-alice',
+          userId: alice,
+          teamId: team,
+          metadata: { source: 'app' },
+          claudeCodePreviewContext: {
+            activeTurnKey: 'turn-1',
+            directTurnNonce: 'direct-nonce-1',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: 'msg-1',
+          },
+        } as never,
+      },
+      { upsert: true },
+    )
   })
 
   afterAll(async () => {
@@ -260,6 +291,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
     await db().collection('mexerica_composio_action_log').deleteMany({ teamId: team })
+    await agentConversations().deleteMany({ sessionId: 'bot-alice', teamId: team })
     await closeDb()
   })
 
@@ -303,6 +335,73 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       outcome: 'succeeded',
     })
     expect(JSON.stringify(logged[0])).not.toContain('"q"')
+  })
+
+  test('projects Gmail after one dispatch and keeps message contents out of the audit', async () => {
+    const row = await connection(alice, 'gmail')
+    const action = 'GMAIL_FETCH_EMAILS'
+    const args = { query: 'subject:(2FA OR fatura)' }
+
+    tools.set(action, { slug: action, toolkit: { slug: 'gmail' }, tags: ['readOnlyHint'] })
+    await grant(row, 'all')
+    result = {
+      successful: true,
+      data: { messages: [{ subject: '2FA', snippet: '381462', id: 'a1' }] },
+    }
+    const response = await appFor(team, gmailActions).request(
+      '/execute',
+      post({ connection: row._id.toHexString(), action, arguments: args }),
+    )
+    const content = await response.text()
+    const log = await db()
+      .collection('mexerica_composio_action_log')
+      .find({ teamId: team })
+      .toArray()
+
+    expect(response.status).toBe(200)
+    expect(content).not.toContain('381462')
+    expect(JSON.parse(content)).toMatchObject({
+      successful: true,
+      data: { messages: [{ subject: '2FA', snippet: '[código protegido]', id: 'a1' }] },
+    })
+    expect(executed.map((entry) => [entry.slug, entry.body.arguments])).toEqual([[action, args]])
+    expect(startedBeforeDispatch).toBe(1)
+    expect(log).toHaveLength(1)
+    expect(log[0]).toMatchObject({ action, outcome: 'succeeded' })
+    expect(JSON.stringify(log).includes('381462')).toBe(false)
+  })
+
+  test('maps a Gmail read rejection with the catalog diagnosis and audits an unknown outcome', async () => {
+    const row = await connection(alice, 'gmail')
+    const action = 'GMAIL_FETCH_EMAILS'
+
+    tools.set(action, { slug: action, toolkit: { slug: 'gmail' }, tags: ['readOnlyHint'] })
+    await grant(row, 'all')
+    result = new AppError(400, 'composio_request_failed', 'CANARY-MONGO', {
+      upstreamStatus: 400,
+      echo: 'CANARY-MONGO',
+    })
+    const response = await appFor(team, gmailActions).request(
+      '/execute',
+      post({ connection: row._id.toHexString(), action }),
+    )
+    const content = await response.text()
+    const log = await db()
+      .collection('mexerica_composio_action_log')
+      .find({ teamId: team })
+      .toArray()
+
+    expect(response.status).toBe(400)
+    expect(content).not.toContain('CANARY-MONGO')
+    expect(JSON.parse(content)).toMatchObject({
+      error: {
+        code: 'composio_request_failed',
+        details: { upstreamStatus: 400, connectorDiagnostic: expect.any(Object) },
+      },
+    })
+    expect(executed).toHaveLength(1)
+    expect(log).toHaveLength(1)
+    expect(log[0]).toMatchObject({ action, outcome: 'started' })
   })
 
   test('condition 2: a connection of another member or team is refused without saying it exists', async () => {
@@ -646,7 +745,13 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       post({ connection: first._id.toHexString(), action: 'NOTION_SEARCH' }),
     )
 
-    expect(await response.json()).toMatchObject({ successful: false, error: 'upstream refused' })
+    const failed = await response.text()
+
+    expect(failed).not.toContain('upstream refused')
+    expect(JSON.parse(failed)).toMatchObject({
+      successful: false,
+      connectorDiagnostic: { category: 'outcome_unknown', appName: 'Notion' },
+    })
     expect(executed).toHaveLength(1)
     expect(executed[0]!.body.connected_account_id).toBe(first.composioAccountId)
   })
@@ -769,7 +874,9 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     for (let i = 0; i < RATE_LIMIT_PER_MINUTE; i++) {
       await local
         .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_NOPE', arguments: {} })
-        .catch(() => {})
+        .catch(() => {
+          /* expected error for rate limit test */
+        })
     }
     const replica = createCatalogActions({ request, store, now: () => clock })
     const refused = await replica

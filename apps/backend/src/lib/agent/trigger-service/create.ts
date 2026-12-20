@@ -8,6 +8,10 @@ import { isValidCronExpression } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { parseScheduledGate } from '@/mexerica/scheduled-gate'
+import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
+import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
+
 import { agentConversations } from '../db/shared'
 import { assertCanCreateTrigger } from '../trigger-access'
 import { agentTriggers, generateWebhookSecret } from '../trigger-db'
@@ -45,6 +49,9 @@ export async function createTrigger(
   // Keep the role check at the service boundary so HTTP, Agent tools, and
   // automation cannot disagree about who may create a team Trigger.
   await assertCanCreateTrigger(ctx)
+  const agentDraft = isAgentCaller(ctx)
+
+  input = draftForAgent(input, ctx)
 
   const name = input.name.trim().slice(0, 100)
 
@@ -78,6 +85,10 @@ export async function createTrigger(
     input.minIntervalSeconds ??
     (input.triggerType === 'composio' ? COMPOSIO_DEFAULT_MIN_INTERVAL_SECONDS : undefined)
 
+  const precheck =
+    input.precheck === undefined
+      ? undefined
+      : parseTriggerPrecheck(input.triggerType, input.precheck)
   const payloadFilters =
     input.payloadFilters === undefined
       ? []
@@ -86,6 +97,17 @@ export async function createTrigger(
           input.payloadFilters,
           (input.composio as { event?: unknown } | undefined)?.event,
         )
+  let scheduledGate: AgentTrigger['scheduledGate']
+
+  if (input.scheduledGate !== undefined) {
+    if (input.triggerType !== 'cron')
+      throw new AppError(
+        400,
+        'invalid_scheduled_gate',
+        'scheduledGate is only valid for cron triggers',
+      )
+    scheduledGate = parseScheduledGate(input.scheduledGate, ctx, ctx.userId)
+  }
   const { dedupeKey } = input
 
   // Idempotency: a dedupeKey that already exists returns the existing trigger
@@ -122,17 +144,20 @@ export async function createTrigger(
       triggerType: input.triggerType,
       ...(cronExpression ? { cronExpression } : {}),
       ...(input.timeZone ? { timeZone: input.timeZone } : {}),
+      ...(precheck ? { precheck, precheckRevision: 1 } : {}),
       ...(webhookSecret ? { webhookSecret } : {}),
       ...(composio ? { composio } : {}),
       targetSessionId: input.targetSessionId,
       messageTemplate,
       enabled: input.enabled ?? true,
+      ...(agentDraft ? { lifecycle: 'draft' as const } : {}),
       ...(ctx.source !== 'user' ? { source: ctx.source } : {}),
       ...(ctx.sourceContext ? { sourceContext: ctx.sourceContext } : {}),
       ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
       ...(dedupeKey ? { dedupeKey } : {}),
       ...(minIntervalSeconds !== undefined ? { minIntervalSeconds } : {}),
       ...(payloadFilters.length > 0 ? { payloadFilters } : {}),
+      ...(scheduledGate ? { scheduledGate } : {}),
       configRevision: 1,
       createdAt: now,
       updatedAt: now,

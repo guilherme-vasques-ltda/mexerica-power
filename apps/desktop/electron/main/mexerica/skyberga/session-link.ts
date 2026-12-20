@@ -1,0 +1,180 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { authSession } from '../../../auth-session.ts'
+import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
+import {
+  isActionIntent,
+  isSkybergaGrant,
+  isBrowserStartOrigin,
+  isBrowserBinding,
+  isPreparedBrowser,
+} from '../../../../../../packages/skyberga/src/v1.2.ts'
+import type { BrowserBinding, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import type { createSkybergaRuntime } from './runtime.ts'
+import { sameGrant } from './safety-gate.ts'
+import { fields } from './settings-wire.ts'
+import type { SessionOwner } from './session-controller.ts'
+import type { createBotInk } from './bot-ink.ts'
+
+export type Binding = SessionOwner & { teamId: string }
+export function matches(owner: SessionOwner, other: SessionOwner | null) {
+  return (
+    !!other &&
+    owner.userId === other.userId &&
+    owner.deviceId === other.deviceId &&
+    owner.conversationId === other.conversationId
+  )
+}
+
+type Options = {
+  runtime: ReturnType<typeof createSkybergaRuntime>
+  binding: () => Binding | null
+  current: (grant: SkybergaGrant) => boolean
+  ink?: ReturnType<typeof createBotInk>
+  liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
+  cloudConsent: () => boolean
+  prepareBrowser?: (grant: SkybergaGrant, origin: string, signal: AbortSignal) => Promise<unknown>
+  browserAllowed: (
+    grant: SkybergaGrant,
+    browser: BrowserBinding,
+    signal: AbortSignal,
+  ) => boolean | Promise<boolean>
+}
+
+export function desktopRequest(options: Options) {
+  const { runtime } = options
+  const denied = { kind: 'policy_denied', status: 403 } as const
+
+  return async (body: Record<string, unknown>) => {
+    const grant = runtime.controller.grant()
+    const binding = options.binding()
+
+    if (
+      !grant ||
+      !binding ||
+      body.teamId !== binding.teamId ||
+      !matches(grant, binding) ||
+      !fields(body.owner, ['conversationId', 'deviceId', 'userId']) ||
+      !matches(grant, body.owner as SessionOwner) ||
+      !options.current(grant)
+    )
+      return null
+    switch (body.op) {
+      case 'live-mint':
+      case 'live-status':
+        return (
+          options.liveMint?.(body.grant, body.config, body.op === 'live-mint', body.streamId) ===
+          true
+        )
+      case 'status':
+        return {
+          grant,
+          cloudConsent: options.cloudConsent(),
+          ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
+        }
+      case 'ink-frame':
+      case 'ink':
+        if (
+          !isSkybergaGrant(body.grant) ||
+          !sameGrant(grant, body.grant) ||
+          typeof body.turnId !== 'string' ||
+          !/^[a-zA-Z0-9._:-]{1,128}$/.test(body.turnId)
+        )
+          return null
+
+        return body.op === 'ink-frame'
+          ? options.ink?.issue(grant, body.turnId)
+          : options.ink?.submit(body.request, grant, body.turnId)
+      case 'prepareBrowser': {
+        if (
+          !isSkybergaGrant(body.grant) ||
+          !sameGrant(body.grant, grant) ||
+          grant.mode === 'show' ||
+          !runtime.controller.acceptsLegacy(grant) ||
+          runtime.checkCapture(grant).kind !== 'allowed' ||
+          !isBrowserStartOrigin(body.origin) ||
+          !options.prepareBrowser
+        )
+          return null
+        const signal = runtime.controller.signalFor(grant)
+
+        if (!signal) return null
+        const prepared = await options.prepareBrowser(grant, body.origin, signal)
+
+        return !signal.aborted &&
+          options.current(grant) &&
+          runtime.controller.acceptsLegacy(grant) &&
+          runtime.checkCapture(grant).kind === 'allowed' &&
+          isPreparedBrowser(prepared) &&
+          prepared.browser.origin === body.origin
+          ? prepared
+          : null
+      }
+      case 'browser': {
+        const signal = runtime.controller.signalFor(grant)
+
+        return (
+          signal !== null &&
+          isSkybergaGrant(body.grant) &&
+          sameGrant(body.grant, grant) &&
+          runtime.checkCapture(grant).kind === 'allowed' &&
+          isBrowserBinding(body.browser) &&
+          options.browserAllowed(grant, body.browser, signal)
+        )
+      }
+      case 'gate': {
+        const req = body.request
+
+        return fields(req, ['route', 'intent', 'grant']) &&
+          req.route === 'action' &&
+          isSkybergaGrant(req.grant) &&
+          sameGrant(grant, req.grant) &&
+          isActionIntent(req.intent) &&
+          sameGrant(req.intent.grant, grant)
+          ? runtime.checkAction(req.intent)
+          : denied
+      }
+      case 'run': {
+        const { turnId, intent } = body
+
+        if (
+          !isActionIntent(intent) ||
+          !sameGrant(grant, intent.grant) ||
+          typeof turnId !== 'string' ||
+          !/^[a-zA-Z0-9._:-]{1,128}$/.test(turnId)
+        )
+          return null
+
+        return runtime.submit(intent, turnId)
+      }
+      default:
+        return null
+    }
+  }
+}
+
+export async function cloudRequest(
+  b: Binding,
+  connected: boolean,
+  body?: string,
+  signal?: AbortSignal,
+) {
+  const auth = authSession.context()
+
+  if (!auth.token || auth.userId !== b.userId || !connected) throw new Error('Offline')
+  const query = new URLSearchParams({ conversationId: b.conversationId, deviceId: b.deviceId })
+  const endpoint = body ? 'decide' : 'status?' + query.toString()
+  const url = auth.api + '/teams/' + encodeURIComponent(b.teamId) + '/skyberga/' + endpoint
+
+  return fetch(url, {
+    method: body ? 'POST' : 'GET',
+    body,
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.any([auth.signal, signal ?? AbortSignal.timeout(6000)]),
+    headers: {
+      [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+      Authorization: `Bearer ${auth.token}`,
+      'Content-Type': 'application/json',
+    },
+  })
+}

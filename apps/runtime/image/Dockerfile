@@ -16,7 +16,7 @@ ARG RUNTIME_PROVIDER=claude-code
 
 FROM ${BASE_IMAGE:?BASE_IMAGE-build-arg-is-required-see-the-README} AS openab
 
-FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS common
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS common
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -75,7 +75,7 @@ FROM common AS claude-code
 # Pin the SDK used by the adapter so the model picker lists current models and
 # retains the idle wakeup fixes introduced in SDK 0.3.238.
 # The committed lockfile is the integrity boundary for this build step.
-ARG CLAUDE_AGENT_SDK_VERSION=0.3.346
+ARG CLAUDE_AGENT_SDK_VERSION=0.3.347
 COPY claude-agent-acp/package.json claude-agent-acp/package-lock.json \
      claude-agent-acp/patch-adapter.mjs claude-agent-acp/session-state.mjs \
      claude-agent-acp/turn-completion.mjs claude-agent-acp/default-effort.mjs \
@@ -107,6 +107,10 @@ COPY mexerica/whatsapp-turn-profile.mjs /opt/nuphos-claude-agent-acp/
 RUN node /opt/nuphos-claude-agent-acp/whatsapp-turn-profile.mjs \
       /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js
 ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1"
+COPY mexerica/voice-turn-profile.mjs /opt/nuphos-claude-agent-acp/
+RUN node /opt/nuphos-claude-agent-acp/voice-turn-profile.mjs \
+      /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js
+ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-voice-turn.1"
 
 # Mexerica: the runtime a bot woken by WhatsApp runs in, with only its WhatsApp MCP
 # server (mexerica/whatsapp-profile.mjs). The claude-code stage above stays as it is.
@@ -202,28 +206,24 @@ ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs hermes" \
     OPENAB_ADAPTER_VERSION="hermes@0.23.1" \
     HERMES_DISABLE_LAZY_INSTALLS=1
 
-# DeepSeek Harness (MIT, npm) needs Node 24, so this stage alone carries it beside the
-# image's Node 22, which every other process keeps using. `dsh` runs on Node 24.
-FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS node24
+# DeepSeek Harness (MIT, npm) needs Node 24.22.3 or newer (or 26.13.1 or newer), which the
+# image's own Node 26 meets, so `dsh` runs on it like everything else.
 FROM common AS dsh
 ARG DSH_VERSION=0.2.2-rc.1
-COPY --from=node24 /usr/local/bin/node /opt/nuphos-node24/bin/node
-COPY --from=node24 /usr/local/lib/node_modules/npm /opt/nuphos-node24/lib/node_modules/npm
-RUN PATH="/opt/nuphos-node24/bin:${PATH}" \
-    node /opt/nuphos-node24/lib/node_modules/npm/bin/npm-cli.js install \
+RUN npm install \
       --prefix /opt/nuphos-dsh --omit=dev --no-audit --no-fund "@deepseek-ai/dsh@${DSH_VERSION}" \
- && rm -rf /opt/nuphos-node24/lib/node_modules/npm /root/.npm \
- && printf '#!/bin/sh\nexec /opt/nuphos-node24/bin/node /opt/nuphos-dsh/node_modules/@deepseek-ai/dsh/lib/bin.js "$@"\n' \
+ && rm -rf /root/.npm \
+ && printf '#!/bin/sh\nexec node /opt/nuphos-dsh/node_modules/@deepseek-ai/dsh/lib/bin.js "$@"\n' \
       > /usr/local/bin/dsh \
  && chmod 755 /usr/local/bin/dsh \
- && chmod -R a+rX /opt/nuphos-node24 /opt/nuphos-dsh \
+ && chmod -R a+rX /opt/nuphos-dsh \
  && test "$(dsh --version)" = "${DSH_VERSION}"
 ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs dsh" \
     OPENAB_ADAPTER_VERSION="dsh@${DSH_VERSION}" \
     DSH_HOME=/home/node/.dsh
 
 # Empty unless the build passes the nuphos-agent context (see below).
-FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS nuphos-agent
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS nuphos-agent
 RUN mkdir -p /linux-amd64 /linux-arm64
 
 FROM ${RUNTIME_PROVIDER}

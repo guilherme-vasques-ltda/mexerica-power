@@ -1,20 +1,14 @@
-// Native crash reports from Nuphos Desktop: Electron's crashReporter (Crashpad)
-// uploads a minidump as multipart/form-data. A small metadata
-// object goes to the Zeabur-owned S3 store under `crash-reports/`, so crashes
-// can be counted by version and platform.
-// Only allowlisted, non-identifying fields are kept. The raw dump is not
-// stored: it is read for its size and dropped.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Electron's Crashpad upload yields one expiring metadata record, never a dump.
 import { createHash, randomUUID } from 'node:crypto'
 
-import { PutObjectCommand } from '@aws-sdk/client-s3'
-
 import { config } from '@/config'
+import { db } from '@/lib/db'
 import { consumePairQuota } from '@/lib/download-handoff-rate-limit'
 import { AppError } from '@/lib/errors'
-import { capture } from '@/lib/posthog'
-import { makeS3Client } from '@/lib/storage/s3-client'
 
 import type { DownloadHandoffRateLimitResult } from '@/lib/download-handoff-rate-limit'
+import type { Db } from 'mongodb'
 
 export const CRASH_REPORT_MAX_BYTES = 10 * 1024 * 1024
 const DAY = 24 * 60 * 60
@@ -24,6 +18,7 @@ const DEVICE_PER_DAY = 10
 const DEVICE_PER_HOUR = 3
 const IP_PER_DAY = 50
 const GLOBAL_PER_DAY = 1000
+const RETENTION_SECONDS = 7 * DAY
 
 export type CrashReportMetadata = {
   electronVersion?: string
@@ -31,38 +26,25 @@ export type CrashReportMetadata = {
   platform?: string
   arch?: string
   processType?: string
-  heapUsedMb?: number
-  heapLimitMb?: number
-  uptimeSeconds?: number
 }
 
-const TEXT_FIELDS = {
-  ver: 'electronVersion',
-  _version: 'appVersion',
-  platform: 'platform',
-  arch: 'arch',
-  process_type: 'processType',
+const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}(?:-(?:alpha|beta|rc|dev|nightly)[.-]\d{1,8})?$/
+const FIELDS = {
+  ver: ['electronVersion', VERSION],
+  _version: ['appVersion', VERSION],
+  platform: ['platform', /^(?:darwin|linux|win32)$/],
+  arch: ['arch', /^(?:arm64|x64|arm|ia32)$/],
+  process_type: ['processType', /^(?:browser|renderer|gpu-process|utility|zygote)$/],
 } as const
-const NUMBER_FIELDS = {
-  heap_used_mb: 'heapUsedMb',
-  heap_limit_mb: 'heapLimitMb',
-  uptime_s: 'uptimeSeconds',
-} as const
-const SAFE_TEXT = /^[\w.+-]{1,64}$/
 
 /** Keeps only the allowlisted Crashpad annotations, in a fixed shape. */
 export function crashReportMetadata(fields: Record<string, unknown>): CrashReportMetadata {
   const metadata: CrashReportMetadata = {}
 
-  for (const [field, key] of Object.entries(TEXT_FIELDS)) {
+  for (const [field, [key, pattern]] of Object.entries(FIELDS)) {
     const value = fields[field]
 
-    if (typeof value === 'string' && SAFE_TEXT.test(value)) metadata[key] = value
-  }
-  for (const [field, key] of Object.entries(NUMBER_FIELDS)) {
-    const value = Number(fields[field])
-
-    if (typeof fields[field] === 'string' && Number.isSafeInteger(value) && value >= 0) {
+    if (typeof value === 'string' && value === value.trim() && pattern.test(value)) {
       metadata[key] = value
     }
   }
@@ -115,51 +97,50 @@ export function isMinidump(bytes: Uint8Array): boolean {
   return bytes[0] === 0x4d && bytes[1] === 0x44 && bytes[2] === 0x4d && bytes[3] === 0x50
 }
 
-type CrashReportObject = { key: string; body: Uint8Array | string; contentType: string }
+type CrashReportRecord = CrashReportMetadata & { _id: string; receivedAt: Date; sizeBytes: number }
 
-/** The metadata object only; the dump itself is read for its size and dropped. */
-export function crashReportObjects(
-  id: string,
-  receivedAt: string,
-  dump: Uint8Array,
-  metadata: CrashReportMetadata,
-): CrashReportObject[] {
-  const prefix = `crash-reports/${receivedAt.slice(0, 10)}/${id}`
-  const record = { id, receivedAt, sizeBytes: dump.byteLength, ...metadata }
+const crashReports = (database: Db) =>
+  database.collection<CrashReportRecord>('desktop_crash_report_metadata')
+const retentionIndexes = new WeakMap<Db, Promise<string>>()
 
-  return [{ key: `${prefix}.json`, body: JSON.stringify(record), contentType: 'application/json' }]
+function ensureRetentionIndex(database: Db): Promise<string> {
+  const existing = retentionIndexes.get(database)
+
+  if (existing) return existing
+  const created = crashReports(database)
+    .createIndex(
+      { receivedAt: 1 },
+      { expireAfterSeconds: RETENTION_SECONDS, name: 'desktop_crash_report_metadata_ttl' },
+    )
+    .catch((error: unknown) => {
+      retentionIndexes.delete(database)
+      throw error
+    })
+
+  retentionIndexes.set(database, created)
+
+  return created
 }
 
 export async function saveCrashReport(
-  dump: Uint8Array,
+  sizeBytes: number,
   metadata: CrashReportMetadata,
 ): Promise<{ id: string }> {
-  const { bucket, region, accessKeyId, secretAccessKey, endpoint } = config.fileTransfer.s3
+  const { bucket, accessKeyId, secretAccessKey } = config.fileTransfer.s3
 
   if (!bucket || !accessKeyId || !secretAccessKey) {
     throw new AppError(503, 'crash_reports_unconfigured', 'Crash report storage is not configured')
   }
-  const client = makeS3Client({
-    region,
-    accessKeyId,
-    secretAccessKey,
-    endpoint,
-    requestChecksumCalculation: undefined,
-  })
-  const id = randomUUID()
-  const objects = crashReportObjects(id, new Date().toISOString(), dump, metadata)
+  const database = db()
 
-  for (const { key, body, contentType } of objects) {
-    await client.send(
-      new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }),
-    )
-  }
-  capture('desktop_native_crash', {
-    properties: {
-      report_id: id,
-      size_bytes: dump.byteLength,
-      ...metadata,
-    },
+  await ensureRetentionIndex(database)
+  const id = randomUUID()
+
+  await crashReports(database).insertOne({
+    ...metadata,
+    _id: id,
+    receivedAt: new Date(),
+    sizeBytes,
   })
 
   return { id }

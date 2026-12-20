@@ -28,7 +28,11 @@ let sourceBypassFetch: () => Promise<{ enabled: boolean; bypass: boolean }> = as
 let bypassFetchCount = 0
 let persist: () => Promise<void> = () => Promise.resolve()
 let link: () => Promise<void> = () => Promise.resolve()
-let fork: (source: string, edit?: { messageId: string; text: string }) => Promise<void>
+let fork: (
+  source: string,
+  edit?: { messageId: string; text: string },
+  isolated?: boolean,
+) => Promise<void>
 let sourceMessages = [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Hello' }] }]
 let sequence = 0
 
@@ -277,6 +281,44 @@ test('fork loads source permission mode from the server when not yet cached loca
   assert.equal(bypassBySession[created.sessionId], true)
 })
 
+// Mexerica: a switch that is on but suspended by a request said in a live call is not in effect,
+// and a copy or an edit of that conversation starts in the mode that is in effect.
+test('a copy of a conversation whose Full Access is suspended starts in Auto when the server is asked', async () => {
+  sourceDetail = {
+    isOwner: true,
+    workspace: { kind: 'folder', path: '/Users/dev/project', runtimeId: 'source-runtime' },
+  }
+  // What is in effect counts, not the reason beside it.
+  sourceBypassFetch = async () => ({
+    enabled: true,
+    bypass: false,
+    suspended: { by: 'voice', waiting: true },
+  })
+
+  await fork('source')
+  const created = uploads[0]
+
+  assert.ok(created)
+  assert.equal(bypassFetchCount, 1)
+  assert.equal(created.permissionMode, 'auto')
+  assert.equal(bypassBySession[created.sessionId], false)
+})
+
+test('a copy or an edit of a suspended conversation starts in Auto from what the panel keeps, which is the mode in effect', async () => {
+  sourceDetail = {
+    isOwner: true,
+    workspace: { kind: 'folder', path: '/Users/dev/project', runtimeId: 'source-runtime' },
+  }
+  // The panel keeps what is in effect while the conversation is open, never the switch as shown.
+  bypassBySession.source = false
+
+  await fork('source')
+  await fork('source', { messageId: 'u1', text: 'Edited prompt' })
+  assert.equal(bypassFetchCount, 0)
+  assert.equal(uploads[0]?.permissionMode, 'auto')
+  assert.equal(uploads[1]?.permissionMode, 'auto')
+})
+
 test('forking a teammate conversation does not inherit their workspace or Full Access', async () => {
   sourceDetail = {
     isOwner: false,
@@ -355,4 +397,37 @@ test('an edit whose stop request fails starts no second run', async () => {
   assert.equal(uploads.length, 0)
   assert.equal(tabs[0].sessionId, 'source')
   assert.deepEqual(errors, ['Could not send the stop request'])
+})
+
+test('an isolated fork prepares a separate checkout before storing its transcript', async () => {
+  sourceDetail = {
+    isOwner: true,
+    workspace: { kind: 'folder', path: '/source', runtimeId: 'source-runtime' },
+  }
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      api: {
+        projectWorkspace: (channel: string) => {
+          if (channel === 'project-workspaces:fork') {
+            calls.push('prepare worktree')
+
+            return Promise.resolve({ workspacePath: '/worktrees/fork/source' })
+          }
+
+          return Promise.resolve([])
+        },
+      },
+    },
+  })
+  try {
+    await fork('source', undefined, true)
+    assert.deepEqual(calls, ['prepare worktree', 'store'])
+    assert.deepEqual(uploads[0]?.workspace, { kind: 'folder', path: '/worktrees/fork/source' })
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow)
+    else Reflect.deleteProperty(globalThis, 'window')
+  }
 })

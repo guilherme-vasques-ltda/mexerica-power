@@ -30,6 +30,7 @@ struct LoginView: View {
     @State private var oidcName = "SSO"
     @State private var loadingProviders = true
     @State private var providerError = false
+    @State private var mfaRecovery = false
     @FocusState private var focused: Field?
     @ScaledMetric(relativeTo: .title2) private var codeCellHeight: CGFloat = 56
 
@@ -113,6 +114,9 @@ struct LoginView: View {
                             .accessibilityLabel("Mexerica logo")
                         Text("Sign in or create an account.")
                             .font(.subheadline).foregroundStyle(Theme.body)
+                            .multilineTextAlignment(.center)
+                        Text("Use the same account from Desktop to sync Berga, your Bots, and your computers.")
+                            .font(.footnote).foregroundStyle(Theme.muted)
                             .multilineTextAlignment(.center)
                     }.padding(.top, 24)
                     if !session.savedAccounts.accounts.isEmpty || session.addingAccount || session.savedAccounts.error != nil {
@@ -283,19 +287,27 @@ struct LoginView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Two-factor authentication")
                         .font(.title.bold()).foregroundStyle(Theme.heading)
-                    Text("Enter the 6-digit code from your authenticator app.").foregroundStyle(Theme.body)
+                    Group {
+                        if mfaRecovery {
+                            Text("Enter one of the recovery codes you saved when you turned on two-factor authentication.")
+                        } else {
+                            Text("Enter the 6-digit code from your authenticator app.")
+                        }
+                    }
+                    .foregroundStyle(Theme.body).accessibilityIdentifier("mfa.subtitle")
                 }
                 MfaCodeEntry(submitLabel: "Sign in", submit: { try await session.verifyMfa(code: $0) }, passkey: MexericaPasskeys.enabled ? {
                     guard let challenge = session.mfaChallenge?.token else { return }
                     let options = try await AccountAPI.signInPasskeyOptions(mfaToken: challenge)
                     try await session.verifyMfa(passkey: try await Passkeys.answer(options))
-                } : nil)
+                } : nil, recovery: $mfaRecovery)
             }
             .padding(24).frame(maxWidth: 440).frame(maxWidth: .infinity)
         }
         .background(Theme.canvas)
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
+        .onDisappear { mfaRecovery = false }
     }
 
     private var verificationCodeField: some View {
@@ -322,7 +334,7 @@ struct LoginView: View {
             .allowsHitTesting(false).accessibilityHidden(true)
         }
         .onChange(of: credential) {
-            if error != nil { clearFeedback() }
+            if error != nil, !credential.isEmpty { clearFeedback() }
             guard path.last == .code, validCode, !signingIn else { return }
             codeFocused = false
             Task { await signIn(password: false) }
@@ -410,8 +422,11 @@ struct LoginView: View {
             try await session.emailSignIn(email: cleanEmail, credential: credential, password: password)
         } catch {
             self.error = error.localizedDescription
-            // Keep the code and the focus: editing a digit and completing six again resubmits on its own.
-            if !password { codeFocused = true }
+            // A code is single-use, and the server may have taken it before the sign-in failed.
+            if !password {
+                credential = ""
+                codeFocused = true
+            }
         }
     }
 

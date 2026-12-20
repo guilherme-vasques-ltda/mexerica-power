@@ -5,12 +5,14 @@ description: How the Mexerica backend signs people in, which bearer tokens it ac
 tags: [backend, auth, identity, teams, mfa, tokens]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-16T14:23:19.709Z
 sources:
   - id: openwiki-source-0809e709fa20b129c2e7498f
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/data/TwoFactorApiTest.kt
   - id: openwiki-source-5c50c21499d0860103899d70
     resource: repo://apps/backend/src/config/core.ts
+  - id: openwiki-source-0772b6ce5dcd7acccd38ce09
+    resource: repo://apps/backend/src/lib/download-handoff-rate-limit.ts
   - id: openwiki-source-4a7999b868c56fa0e3712d04
     resource: repo://apps/backend/src/lib/identity/auth.ts
   - id: openwiki-source-dcf576d974c3599d70a9cd1a
@@ -23,6 +25,10 @@ sources:
     resource: repo://apps/backend/src/lib/identity/mfa.test.ts
   - id: openwiki-source-009b412a924b1354b3a01884
     resource: repo://apps/backend/src/lib/identity/mfa.ts
+  - id: openwiki-source-41ba660481028b01ab4a639c
+    resource: repo://apps/backend/src/lib/identity/password.test.ts
+  - id: openwiki-source-c099dd29c0f3a0da48740c0b
+    resource: repo://apps/backend/src/lib/identity/password.ts
   - id: openwiki-source-fcefe852e6cdf6a154335ef4
     resource: repo://apps/backend/src/lib/identity/sessions.ts
   - id: openwiki-source-208db8b51c9dd67e96cb497f
@@ -41,6 +47,8 @@ sources:
     resource: repo://apps/backend/src/routes/auth-mfa.ts
   - id: openwiki-source-e98b3c94c88be1093f55179e
     resource: repo://apps/backend/src/routes/cli-auth.ts
+  - id: openwiki-source-bfdf74320e03fc39967e0cbc
+    resource: repo://apps/backend/src/routes/team-mcp-step-up.test.ts
   - id: openwiki-source-c2f8dd664045b690ed5df150
     resource: repo://apps/backend/src/routes/team-role-capabilities.test.ts
   - id: openwiki-source-203c8951252a73866787ecfe
@@ -96,8 +104,12 @@ token runs the request inside that team (`runInTokenTeamScope`).
 3. **Step-up**: on sensitive routes a normal session must have been verified in
    the last 10 minutes — at sign-in or by `POST /auth/mfa/reauth`
    (`lib/identity/step-up.ts`). Connector bindings (AWS, GCP, GitHub, databases
-   and many more) are among the step-up routes. CLI tokens and agent runs are
-   exempt because minting them already required a step-up.
+   and many more) are among the step-up routes. Creating or editing a team MCP
+   server requires a human session. With MFA enabled it uses the same 10-minute
+   check and MFA challenge as other connector bindings; a signed-in account
+   without MFA receives no extra challenge. CLI tokens and agent runs cannot
+   create or edit these servers, even though newer checks are waived for them
+   on some other step-up routes.
 4. **AI consent**: when the client sends `x-nuphos-ai-consent-version`, the user
    must have accepted that notice before using AI routes (auth, push-device
    registration and abort/cancel routes are exempt).
@@ -113,6 +125,8 @@ token runs the request inside that team (`runInTokenTeamScope`).
   the `mexerica-admin` tool to print codes (see
   [Self-hosting](../operations/self-hosting-deployment.md)).
 - **Password**: `/auth/password/sign-in` and `/auth/password/set`.
+  Password sign-in keeps enforcing its request limit if Redis is unavailable.
+  The backend counts attempts locally until shared counting resumes.
 - **Google / social**: `/auth/google/sign-in` and `routes/auth-social.ts`
   (`/auth/social/:provider/start`, `/auth/social/session`). OIDC helpers live in
   `lib/identity/google.ts` and `oidc.ts`.

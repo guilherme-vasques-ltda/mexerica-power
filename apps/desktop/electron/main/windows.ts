@@ -18,6 +18,7 @@ import {
 import { flushPendingDeepLinks } from './deep-links'
 import { APP_NAME, isDev } from './env'
 import { guardFrames } from './frame-guards'
+import { skybergaCapabilities } from './mexerica/skyberga/entry.ts'
 import { closeHidesLastWindow } from './mexerica/tray.ts'
 import { openExternal } from './open-external'
 import { initSidebarGestures } from './sidebar-gestures'
@@ -34,8 +35,8 @@ import { windowShortcut } from './window-shortcuts'
 import { titleBarOverlayFor } from './window-titlebar'
 import { trafficLightPositionFor, zoomForKey, zoomStepForKey } from './zoom'
 
-import type { SavedWindow } from './window-session-core'
 import type { AppShortcutAction as AppShortcut } from '../../src/api/window-shell'
+import type { SavedWindow } from './window-session-core'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -175,7 +176,10 @@ export function createWindow(
       // enforces isolated browser sessions and restricts the reader to the
       // changelog origin by initWebviewGuard().
       webviewTag: true,
-      additionalArguments: [bootConfigAdditionalArg()],
+      additionalArguments: [
+        bootConfigAdditionalArg(),
+        ...(skybergaCapabilities().skyberga ? ['--mexerica-skyberga=app'] : []),
+      ],
     },
   })
 
@@ -296,6 +300,8 @@ export function createWindow(
       sendShortcut('open-settings')
     } else if (!input.shift && key === 'b') {
       sendShortcut('toggle-sidebar')
+    } else if (input.shift && key === 'b') {
+      sendShortcut('toggle-broadcast-mode')
     } else if (input.shift && key === 'enter') {
       sendShortcut('toggle-dock-expanded')
     } else if (!input.shift && key === 'j' && modOnly) {

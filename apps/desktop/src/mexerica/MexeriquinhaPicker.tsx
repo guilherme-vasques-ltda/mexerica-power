@@ -14,7 +14,7 @@ import {
   mexeriquinhaNeedsNotice,
   mexeriquinhaUrl,
 } from './mexeriquinhas'
-import { searchRoles } from './mexeriquinhaSearch'
+import { fold, searchRoles } from './mexeriquinhaSearch'
 import { moveFocus, scrollToShow } from './pickerFocus'
 
 import type { MexeriquinhaRole } from './mexeriquinhas'
@@ -126,26 +126,24 @@ function SearchResults({
   wanted,
   found,
   grid,
-  choice,
 }: {
   wanted: string
-  found: readonly MexeriquinhaRole[]
+  found: React.ReactNode[]
   grid: string
-  choice: (role: MexeriquinhaRole) => React.ReactNode
 }) {
   if (!found.length)
     return (
       <p role="status" className="px-2 py-6 text-center text-[12.5px] text-tertiary">
-        {t('No role matches “{query}”', { query: wanted })}
+        {t('No mascot matches “{query}”', { query: wanted })}
       </p>
     )
 
   return (
     <>
       <p role="status" className="sr-only">
-        {found.length === 1 ? t('1 role') : t('{count} roles', { count: found.length })}
+        {found.length === 1 ? t('1 mascot') : t('{count} mascots', { count: found.length })}
       </p>
-      <div className={grid}>{found.map(choice)}</div>
+      <div className={grid}>{found}</div>
     </>
   )
 }
@@ -156,12 +154,14 @@ function SearchResults({
  * an unknown one or none presses no choice. The list scrolls inside its own box.
  */
 export function MexeriquinhaPicker({
+  baseLabel = t('No role'),
   value,
   onPick,
   onPreview,
   autoFocus = true,
   listClassName = 'max-h-[min(340px,45vh)]',
 }: {
+  baseLabel?: string
   value?: string | null
   onPick: (id: string) => void
   /** The art under the pointer, or null once it leaves the list. */
@@ -176,7 +176,17 @@ export function MexeriquinhaPicker({
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const wanted = query.trim()
-  const found = wanted ? searchRoles(wanted, TEXT) : []
+  const base = (
+    <Choice
+      key={MEXERIQUINHA_BASE}
+      art={MEXERIQUINHA_BASE}
+      name={baseLabel}
+      notice={false}
+      pressed={value === MEXERIQUINHA_BASE}
+      onPick={() => onPick(MEXERIQUINHA_BASE)}
+      onPreview={onPreview}
+    />
+  )
 
   const choice = (role: MexeriquinhaRole) => (
     <Choice
@@ -201,6 +211,9 @@ export function MexeriquinhaPicker({
     if (box && pressed) box.scrollTop += scrollToShow(box, pressed)
   }, [])
   const grid = 'grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-1'
+  const found = wanted ? searchRoles(wanted, TEXT).map(choice) : []
+
+  if (wanted && fold(baseLabel).includes(fold(wanted))) found.unshift(base)
 
   return (
     <div ref={root} className="flex min-h-0 flex-col gap-2">
@@ -227,8 +240,8 @@ export function MexeriquinhaPicker({
               list.current?.querySelector<HTMLElement>('[data-mexeriquinha-choice]')?.focus()
             }
           }}
-          placeholder={t('Search roles')}
-          aria-label={t('Search roles')}
+          placeholder={t('Search by mascot or role')}
+          aria-label={t('Search by mascot or role')}
           className="text-main placeholder:text-tertiary"
         />
       </InputGroup>
@@ -248,19 +261,10 @@ export function MexeriquinhaPicker({
         className={clsx('-mx-1 min-h-0 overflow-y-auto px-1 py-0.5 scrollbar-thin', listClassName)}
       >
         {wanted ? (
-          <SearchResults wanted={wanted} found={found} grid={grid} choice={choice} />
+          <SearchResults wanted={wanted} found={found} grid={grid} />
         ) : (
           <div className="flex flex-col gap-3">
-            <div className={grid}>
-              <Choice
-                art={MEXERIQUINHA_BASE}
-                name={t('No role')}
-                notice={false}
-                pressed={value === MEXERIQUINHA_BASE}
-                onPick={() => onPick(MEXERIQUINHA_BASE)}
-                onPreview={onPreview}
-              />
-            </div>
+            <div className={grid}>{base}</div>
             {GROUPS.map(({ category, roles }) => (
               <section key={category.id} aria-labelledby={`${titleId}-${category.id}`}>
                 <h3

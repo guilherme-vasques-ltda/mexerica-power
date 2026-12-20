@@ -22,6 +22,8 @@ const agentField = (entry: Doc, key: string, value: unknown) =>
 // The operator filters the store uses: no added agent with that instance id yet, and no
 // pending entry for that agent yet.
 function matches(doc: Doc, [key, value]: [string, unknown]): boolean {
+  if (key === 'vaultRetired' && typeof value === 'object' && value && '$ne' in value)
+    return doc[key] !== value.$ne
   if (key === 'removedAgents' || key === 'pendingResets') {
     const same = (value as { $not: { $elemMatch: Doc } }).$not.$elemMatch
 
@@ -525,7 +527,7 @@ describe('an agent that signs out', () => {
           deviceId: 'mac-1',
           state: `signed_out:local_u1_mac-1_codex_${work}`,
           title: 'Codex is signed out on Yuanlin’s MacBook Pro',
-          body: "2 conversations on it can't run until you sign it in again from the Runtimes page.",
+          body: "2 conversations on it can't run until you sign it in again in Settings → Computers.",
         },
       },
     ])

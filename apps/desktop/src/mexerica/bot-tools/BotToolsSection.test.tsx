@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 
-import { mock, test } from 'bun:test'
+import { mock, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
+import type { StatusRules } from '../plan-status-approval/StatusControls'
 import type { BotTools, BotToolsOffer } from './client'
 
 let offer: BotToolsOffer | null = null
@@ -55,11 +56,12 @@ const { queryClient } = await import('../../lib/query/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { BotToolsSection } = await import('./BotToolsSection')
 const { refreshBotTranscriptions } = await import('./use-bot-tools')
+const { toast } = await import('../../components/ui/toast')
 
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
-async function render(owned = true) {
+async function render(owned = true, planStatus?: StatusRules) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -68,7 +70,7 @@ async function render(owned = true) {
   await act(async () =>
     root.render(
       <CurrentUserContext value={viewer}>
-        <BotToolsSection teamId="team" bot="bot" owned={owned} />
+        <BotToolsSection teamId="team" bot="bot" owned={owned} planStatus={planStatus} />
       </CurrentUserContext>,
     ),
   )
@@ -191,5 +193,54 @@ test('a changed transcription key makes the card read the bot again', async () =
     assert.deepEqual(reads, ['bot', 'bot'])
   } finally {
     await view.unmount()
+  }
+})
+
+test('revocation is confirmed and a refusal keeps the authorization visible', async () => {
+  offer = null
+  const revoked: string[] = []
+  const error = spyOn(toast, 'error').mockReturnValue('error')
+  const success = spyOn(toast, 'success').mockReturnValue('success')
+  const view = await render(true, {
+    rules: [{ id: 'rule', planRef: '00000027', expiresAt: Date.UTC(2026, 0, 8) }],
+    revoke: (id) => {
+      revoked.push(id)
+
+      return Promise.resolve(revoked.length > 1)
+    },
+  })
+
+  async function confirm() {
+    const trigger = view.container.querySelector('button')
+
+    assert.ok(trigger)
+    await act(async () => trigger.click())
+    const dialog = dom.document.querySelector('[role="alertdialog"]')
+
+    assert.ok(dialog)
+    assert.match(dialog.textContent ?? '', /Revoke authorization\?/)
+    const accept = [...dialog.querySelectorAll('button')].find(
+      ({ textContent }) => textContent === 'Revoke',
+    )
+
+    assert.ok(accept)
+    await act(async () => accept.click())
+    await settle()
+  }
+
+  try {
+    assert.match(view.container.textContent ?? '', /Valid until/)
+    await confirm()
+    assert.deepEqual(revoked, ['rule'])
+    assert.equal(success.mock.calls.length, 0)
+    assert.equal(error.mock.calls[0]?.[0], 'Could not revoke authorization')
+    assert.match(view.container.textContent ?? '', /Plan 00000027/)
+    await confirm()
+    assert.deepEqual(revoked, ['rule', 'rule'])
+    assert.equal(success.mock.calls[0]?.[0], 'Authorization revoked')
+  } finally {
+    await view.unmount()
+    error.mockRestore()
+    success.mockRestore()
   }
 })

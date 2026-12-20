@@ -7,6 +7,8 @@ export const designChannels = {
     atlas.designsStamp(teamId, designId),
   'designs:get': (_e: unknown, teamId: string, designId: string) =>
     atlas.designsGet(teamId, designId),
+  'designs:review': (_e: unknown, teamId: string, designId: string, input: unknown) =>
+    atlas.designsReview(teamId, designId, input),
   'designs:create': (_e: unknown, teamId: string, input: unknown) =>
     atlas.designsCreate(teamId, input),
   'boards:create': (_e: unknown, teamId: string, input: unknown) =>

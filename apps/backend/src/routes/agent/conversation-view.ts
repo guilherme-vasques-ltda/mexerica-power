@@ -24,6 +24,8 @@ export type ConversationOwner = Pick<NuphosUser, 'id' | 'name' | 'email' | 'avat
   // Former member (removed from the team, or account deleted). Clients render
   // these dimmed with a "Deactivated" tag.
   deactivated?: boolean
+  /** Mexerica: the account was deleted and anonymized; clients show a neutral label (MEP-1272). */
+  removed?: true
 }
 
 type SlackThreadLink = {
@@ -142,6 +144,7 @@ export async function buildConversationOwnerMap(
         email: '',
         avatarURL: cachedUser.avatarURL,
         ...(teamId ? { deactivated: true } : {}),
+        ...(cachedUser.removed ? { removed: true as const } : {}),
       })
     }
   }
@@ -185,6 +188,17 @@ export function serializeConversationForViewer(
 
   return {
     ...serializeConversationDoc(conversation, answering),
+    approvalCards: grants.approvalCards?.map((card) => ({
+      waitId: card.waitId,
+      toolCallId: card.toolCallId,
+      toolName: card.toolName,
+      askedAt: card.askedAt,
+      status: card.status,
+      canAnswer: card.actorUserId === viewer.id && canReply(access),
+      chatClosable: card.chatClosable,
+      delivery: card.delivery,
+      ...(card.status === 'answered' && { late: true }),
+    })),
     instructions: instructionsShownTo(conversation, viewer.id),
     claudeCodeRuntimeAttached: true,
     agentRuntime: runtimeProvider(conversation.agentRuntime),

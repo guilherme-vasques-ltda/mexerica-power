@@ -20,12 +20,14 @@ import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { cmdShell } from './cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
+  openCodeBuild,
   openCodeCompatibleSession,
   openCodeEndpoint,
+  openCodeInitializeCache,
   openCodePermissions,
   openCodeRefusal,
   openCodeSessionConfig,
@@ -379,6 +381,46 @@ export function instructionsBlock(text) {
   return { type: 'text', text: `<nuphos-instructions>\n${text}\n</nuphos-instructions>` }
 }
 
+/**
+ * Why the session's bridged `nuphos-tools` server cannot list its tools, or undefined when it
+ * can (or the session has none). An agent quietly drops an MCP server that fails, so the session
+ * would open without the tools and no one would learn why.
+ */
+export function nuphosToolsProblem(servers, timeoutMs = 15_000) {
+  const server = servers.find((s) => s?.name === 'nuphos-tools' && s.command)
+  if (!server) return Promise.resolve(undefined)
+  return new Promise((resolve) => {
+    const child = spawn(server.command, server.args ?? [], {
+      env: Object.fromEntries((server.env ?? []).map(({ name, value }) => [name, value])),
+      windowsHide: true,
+    })
+    let stderr = ''
+    const done = (problem) => {
+      clearTimeout(timer)
+      child.kill()
+      resolve(problem)
+    }
+    const timer = setTimeout(() => done(`no answer in ${timeoutMs / 1000}s`), timeoutMs)
+    child.on('error', (error) => done(error.message))
+    child.on('close', (code) => {
+      const error = stderr
+        .split('\n')
+        .find((line) => /Error\b/u.test(line))
+        ?.trim()
+      done(`the MCP bridge exited (${code})${error ? `: ${error}` : ''}`)
+    })
+    child.stderr.on('data', (chunk) => (stderr = `${stderr}${chunk}`.slice(0, 4000)))
+    createInterface({ input: child.stdout }).once('line', (line) => {
+      let reply
+      try {
+        reply = JSON.parse(line)
+      } catch {}
+      done(reply?.result ? undefined : (reply?.error?.message ?? 'no tool list'))
+    })
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`)
+  })
+}
+
 export function runShim({
   provider,
   resolveOpenCodeConfig = readOpenCodeConfig,
@@ -390,9 +432,8 @@ export function runShim({
     const launch = cmdShell(command[0], command.slice(1))
 
     return spawn(launch.file, launch.args, {
-      env,
+      ...cmdLaunchOptions(launch, env),
       stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
-      shell: launch.shell,
       windowsHide: true,
     })
   },
@@ -413,6 +454,7 @@ export function runShim({
   stallLogMs = 300_000,
   stallCheckMs = 60_000,
   listProcesses,
+  agentBuild = openCodeBuild,
 }) {
   const spec = PROVIDERS[provider]
   if (!spec) throw new Error(`Unknown ACP provider: ${String(provider)}`)
@@ -425,6 +467,8 @@ export function runShim({
     for (const out of masks.messages(message)) output.write(`${JSON.stringify(out)}\n`)
   }
   const pendingInstructions = new Map()
+  const givenInstructions = new Map()
+  const contextUsed = new Map()
   // Mexerica: OpenCode sessions on its own default model, held until a model is chosen.
   const awaitingModel = new Set()
   // session/prompt ids in flight, by session, and the sessions running a turn the
@@ -491,6 +535,18 @@ export function runShim({
   let agent
   const compatibleBridge =
     provider === 'opencode' ? runtimeEnv.MEXERICA_COMPATIBLE_BRIDGE : undefined
+  const initializeCache =
+    provider === 'opencode' &&
+    platform !== 'win32' &&
+    !compatibleBridge &&
+    runtimeEnv.MEXERICA_AI_RELAY !== '1' &&
+    !process.env.MEXERICA_VAULT_MASKS &&
+    !runtimeEnv.MEXERICA_VAULT_MASKS
+      ? openCodeInitializeCache(
+          runtimeEnv.HOME,
+          agentBuild(runtimeEnv.NUPHOS_AGENT_EXECUTABLE || spec.command[0], runtimeEnv),
+        )
+      : undefined
   let agentEnvironment
   let agentEndpoint
   let pendingInitialize
@@ -648,6 +704,8 @@ export function runShim({
       ungroup(message.params?.update?.configOptions)
       if (pendingInitialize && message.id === pendingInitialize.id && !message.method) {
         initialized = true
+        if (!internal.has(message.id) && message.result)
+          initializeCache?.write(pendingInitialize.params, message.result)
         pendingInitialize = undefined
       }
       fromAgent(message)
@@ -695,6 +753,15 @@ export function runShim({
       activityVersion.set(sessionId, (activityVersion.get(sessionId) ?? 0) + 1)
     }
     const kind = message.params?.update?.sessionUpdate
+    if (kind === 'usage_update' && givenInstructions.has(sessionId) && !opening.has(sessionId)) {
+      const used = message.params.update.used
+      if (Number.isFinite(used) && used >= 0) {
+        const previous = contextUsed.get(sessionId)
+        contextUsed.set(sessionId, used)
+        if (used < previous / 2)
+          pendingInstructions.set(sessionId, givenInstructions.get(sessionId))
+      }
+    }
     if (sessionId && spec.mcpReady && message.method === spec.mcpReady) mcpRelease(sessionId)
     if (sessionId && spec.mcpConnecting && message.method === spec.mcpConnecting) {
       if (message.params.connected < message.params.total) mcpWait(sessionId)
@@ -906,6 +973,17 @@ export function runShim({
       send({ jsonrpc: '2.0', id, method, params })
     })
 
+  const ensureAgent = async (
+    env = agentEnv(provider, undefined, runtimeEnv),
+    cwd,
+    replay = true,
+  ) => {
+    if (agent) return
+    await start(env, false, cwd)
+    if (restarting) await restarting
+    if (replay && initialize) await request('initialize', initialize.params)
+  }
+
   // Gives the warm agent the session's env and cwd; false when it cannot take them.
   const adopt = async (env, cwd) => {
     const channel = handoff
@@ -933,7 +1011,10 @@ export function runShim({
     const env = context?.env || spawnEnv ? agentEnv(provider, context, runtimeEnv) : undefined
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
     const bound = `${env?.NUPHOS_SESSION_HOME ?? ''}\n${spec.boundTo?.(context?.env) ?? ''}`
-    if (env && (spawnEnv || bound !== boundHome)) {
+    if (!agent) {
+      await ensureAgent(env, cwd)
+      if (env) boundHome = bound
+    } else if (env && (spawnEnv || bound !== boundHome)) {
       // The agent runs under the runtime's own env (a warmed one under the pool's), or
       // the previous actor's when a teammate now acts in the conversation; restart it
       // under this one's before it opens the session. The client already holds the
@@ -956,6 +1037,16 @@ export function runShim({
       _meta: meta,
       mcpServers: nuphosBridgeMcpServers(message.params?.mcpServers ?? [], runtimeEnv),
     }
+    const problem = await nuphosToolsProblem(params.mcpServers)
+    if (problem)
+      return write({
+        jsonrpc: '2.0',
+        id: message.id,
+        error: {
+          code: -32603,
+          message: `The Mexerica tools could not start: ${problem}. If this computer reaches the internet through a proxy or a TLS-inspecting gateway, give the runtime HTTPS_PROXY or NODE_EXTRA_CA_CERTS.`,
+        },
+      })
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
     if (params.sessionId) opening.add(params.sessionId)
     transforms.set(message.id, async (reply) => {
@@ -966,7 +1057,13 @@ export function runShim({
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
       // A new session's first prompt can come before the agent reports it is connecting.
       if (spec.mcpReady && !params.sessionId && params.mcpServers.length) mcpWait(sessionId)
-      if (text && !spec.instruct) pendingInstructions.set(sessionId, text)
+      if (sessionId && !spec.instruct) {
+        contextUsed.delete(sessionId)
+        for (const map of [pendingInstructions, givenInstructions]) {
+          if (text) map.set(sessionId, text)
+          else map.delete(sessionId)
+        }
+      }
       const agentApi = {
         setSessionConfigOption: (options) => request('session/set_config_option', options),
       }
@@ -1000,6 +1097,11 @@ export function runShim({
         },
       }
       initialize = message
+      if (!agent) {
+        const cached = initializeCache?.read(message.params)
+        if (cached) return write({ jsonrpc: '2.0', id: message.id, result: cached })
+        await ensureAgent(undefined, undefined, false)
+      }
       // The warm agent opens its throwaway session as soon as it is initialized.
       if (handoff)
         transforms.set(message.id, async (reply) => {
@@ -1042,6 +1144,7 @@ export function runShim({
       message = { ...message, method: 'session/resume' }
     if (['session/new', 'session/load', 'session/resume'].includes(message.method))
       return openSession(message)
+    await ensureAgent()
     const sessionId = message.params?.sessionId
     if (spec.promptSteering && message.method === '_session/steering') {
       const prompt = message.params?.prompt
@@ -1144,9 +1247,11 @@ export function runShim({
 
   // Frames are handled in order: a prompt must not overtake the session it belongs to.
   let startupError
-  let queue = start(agentEnv(provider, undefined, runtimeEnv)).catch((error) => {
-    startupError = error
-  })
+  let queue = initializeCache?.has()
+    ? Promise.resolve()
+    : start(agentEnv(provider, undefined, runtimeEnv)).catch((error) => {
+        startupError = error
+      })
   createInterface({ input }).on('line', (line) => {
     let message
     try {
@@ -1171,7 +1276,10 @@ export function runShim({
         }),
     )
   })
-  input.on('end', () => agent?.stdin.end())
+  input.on('end', () => {
+    if (agent) return agent.stdin.end()
+    void queue.then(() => (agent ? agent.stdin.end() : onExit(0)))
+  })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

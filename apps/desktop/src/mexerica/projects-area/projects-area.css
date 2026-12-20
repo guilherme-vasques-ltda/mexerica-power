@@ -1,4 +1,5 @@
 /* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+@import '../theme/states.css';
 .projects-page {
   container-type: inline-size;
   max-width: 1040px;
@@ -84,7 +85,7 @@
   color: rgb(var(--color-text-tertiary));
 }
 .projects-row-meta [data-urgent] {
-  color: #c2570c;
+  color: rgb(var(--mx-state-waiting-text));
   font-weight: 600;
 }
 .projects-icon {
@@ -118,7 +119,7 @@
   font-size: 13px;
   color: rgb(var(--color-text-secondary));
 }
-.projects-counts span::before {
+.projects-counts > *::before {
   content: '';
   display: inline-block;
   width: 6px;
@@ -129,25 +130,46 @@
   background: currentColor;
 }
 [data-state='done'] {
-  --state: rgb(var(--color-status-success));
+  --state: rgb(var(--mx-state-done-text));
+  --state-fill: rgb(var(--mx-state-done-fill));
 }
 [data-state='working'] {
-  --state: #3b6fd0;
+  --state: rgb(var(--mx-state-working-text));
+  --state-fill: rgb(var(--mx-state-working-fill));
 }
 [data-state='waiting'] {
-  --state: #c2570c;
+  --state: rgb(var(--mx-state-waiting-text));
+  --state-fill: rgb(var(--mx-state-waiting-fill));
 }
 [data-state='stopped'] {
-  --state: rgb(var(--color-text-tertiary));
+  --state: rgb(var(--mx-state-stopped-text));
+  --state-fill: rgb(var(--mx-state-stopped-fill));
 }
 [data-state='failed'] {
-  --state: rgb(var(--color-status-danger));
+  --state: rgb(var(--mx-state-failed-text));
+  --state-fill: rgb(var(--mx-state-failed-fill));
 }
 .projects-bar span[data-state] {
-  background: var(--state);
+  background: var(--state-fill);
 }
-.projects-counts span[data-state]::before {
-  background: var(--state);
+.projects-counts > [data-state]::before {
+  background: var(--state-fill);
+}
+.projects-counts button {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.projects-counts button[aria-pressed='true'] {
+  color: rgb(var(--color-text-base));
+  font-weight: 600;
+  text-decoration-style: solid;
+}
+.projects-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
 }
 .projects-state {
   font-size: 12.5px;
@@ -163,7 +185,7 @@
   margin-right: 6px;
   border-radius: 999px;
   vertical-align: middle;
-  background: var(--state);
+  background: var(--state-fill);
 }
 .projects-ask {
   display: flex;
@@ -204,13 +226,20 @@
   border-top: 1px solid rgb(var(--color-border));
 }
 .projects-task[data-state='waiting'] {
-  background: rgb(245 139 22 / 0.12);
+  background: rgba(var(--mx-brand), 0.12);
 }
 .projects-task-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 500;
+}
+.projects-task-title-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 .projects-who {
   display: flex;
@@ -344,7 +373,7 @@
   font-size: 14px;
 }
 .projects-taskcard[data-state='waiting'] {
-  background: rgb(245 139 22 / 0.12);
+  background: rgba(var(--mx-brand), 0.12);
 }
 .projects-taskcard[draggable='true'] {
   cursor: grab;
@@ -386,7 +415,7 @@
   padding: 12px;
 }
 .projects-column[data-over] {
-  outline: 2px dashed #f58b16;
+  outline: 2px dashed rgb(var(--mx-drop-outline));
 }
 .projects-column h3 {
   display: flex;

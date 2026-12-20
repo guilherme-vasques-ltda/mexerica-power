@@ -19,7 +19,8 @@ import { signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { partsToText, persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
-import { permissionCard } from './card-identity'
+import { claimForVoice, takesVoice, voiceCard } from './engines'
+import { saidByVoice } from './origin'
 import { queuedRun } from './queued-run'
 
 import type { UIMessage } from 'ai'
@@ -48,7 +49,7 @@ export type Waiting = { count: number; ids: string[]; card: CardFacts | null }
  * it is over, with the id the run of that turn stores its reply under, or null when no run is
  * known to have taken it. `queued` is a message that waits behind a turn already running.
  */
-export type Sent = { id: string; done?: Promise<string | null>; queued?: true }
+export type Sent = { id: string; done?: Promise<string | null>; queued?: true; closed?: true }
 
 export type ChatBridge = {
   working: () => Promise<boolean>
@@ -116,11 +117,10 @@ export function guarded(
 }
 
 /** The real bridge for one person's own conversation, checked when the call opened. */
-export function conversationBridge(call: {
-  userId: string
-  sessionId: string
-  teamId?: string
-}): ChatBridge {
+/** The call a bridge serves: whose, in which conversation, and through which provider. */
+export type VoiceCall = { userId: string; sessionId: string; teamId?: string; provider?: string }
+
+export function conversationBridge(call: VoiceCall): ChatBridge {
   const { userId, sessionId, teamId } = call
   /** Runs of queued requests already tied to an answer in this call. */
   const told = new Set<string>()
@@ -141,7 +141,7 @@ export function conversationBridge(call: {
       )
       const ids = waits.map((wait) => wait.waitId)
       const only = waits.length === 1 ? waits[0] : undefined
-      const known = only?.ref ? permissionCard(only.waitId) : undefined
+      const known = only?.ref ? await voiceCard(sessionId, only.waitId) : undefined
       const card =
         only?.ref && known
           ? {
@@ -186,22 +186,29 @@ export function runReply(
  * sent, files and all: the queue starts each as its own turn once this one is over.
  */
 async function sendToBot(
-  call: { userId: string; sessionId: string; teamId?: string },
+  call: VoiceCall,
   text: string,
   history: (tail?: number) => Promise<{ messageId: string; role: string; parts: unknown[] }[]>,
   over?: () => boolean,
   told = new Set<string>(),
 ): Promise<Sent | null> {
   const { userId, sessionId, teamId } = call
-  const metadata = await createMessageMetadata(userId, 'nuphos')
+
+  // Nothing is stored, queued or marked for a Bot whose engine takes no requests by voice.
+  if (!(await takesVoice(sessionId))) return { id: '', closed: true }
+  const metadata = saidByVoice(await createMessageMetadata(userId, 'nuphos'), {
+    provider: call.provider ?? 'unknown',
+    proven: call.provider === 'openai',
+  })
   const pending = buildPendingUserMessage({
     renderedText: text,
     source: 'mcp',
     actorUserId: userId,
     metadata,
   })
-  const claim = await turnRunner.claimAgentRunOrEnqueue({ userId, sessionId, message: pending })
+  const claim = await claimForVoice(call, pending)
 
+  if (claim === 'closed') return { id: '', closed: true }
   if (claim.mode === 'dropped') return null
   if (claim.mode === 'queued') {
     const taken = async (runId: string) => {

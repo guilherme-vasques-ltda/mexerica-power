@@ -6,4 +6,12 @@
     <string name="vault_confirm_body">在 %1$s 上打开保险库，确认它显示的代码与此相同：\n\n%2$s\n\n仅在一致时确认：之后你在这里保存的内容也能在那里打开。</string>
     <string name="vault_confirm_match">一致</string>
     <string name="vault_remove_elsewhere">你的其他设备打开保险库时将不再信任它。如果它丢失或被盗，也请结束它的会话。</string>
+    <string name="vault_removed_session_ended">%1$s 已退出保险库，它的会话已结束。如果它还以其他方式登录，请在“已登录设备”中结束这些会话。</string>
+    <string name="vault_removed_session_kept">%1$s 已退出保险库，但它的会话没有结束。如果它丢失或被盗，请在“已登录设备”中结束它的会话。</string>
+    <string name="vault_removed_this_device">此设备已退出保险库。你仍登录着此账户。</string>
+    <string name="vault_error_approver_required">请在已加入保险库的另一台设备上操作</string>
+    <string name="vault_error_proof_failed">无法确认此设备，请重试</string>
+    <string name="vault_error_proof_limit">尝试次数过多，请几分钟后再试</string>
+    <string name="vault_error_last_enrolled">这是你保险库中的最后一台设备，不能移除</string>
+    <string name="vault_error_session_required">请在此设备上登录后再操作</string>
 </resources>

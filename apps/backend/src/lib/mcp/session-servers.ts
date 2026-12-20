@@ -5,6 +5,11 @@ import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { OutboundBlockedError, resolvePublicTarget } from '@/lib/net/safe-outbound'
 import { logError, logEvent } from '@/lib/observability'
+import {
+  DECLARATION_SCAN_BYTES,
+  handoffCandidate,
+  planCatalogHandoff,
+} from '@/mexerica/mcp-discovery/handoff'
 import { queryServerHandoff } from '@/mexerica/mcp-query-profile'
 
 import {
@@ -13,12 +18,13 @@ import {
   customDeclarationFits,
   declarationBytes,
 } from './declaration-budget'
-import { listRemoteMcpDeclaration } from './remote-declaration'
+import { listRemoteMcpDeclaration, mcpListFailure } from './remote-declaration'
 import { mcpServerUrlReason, reservedMcpServerName, teamMcpServers } from './team-servers'
 
 import type { McpToolDeclaration } from './declaration-budget'
 import type { TeamMcpServer } from './team-servers'
 import type { AcpHttpMcpServer } from '@/lib/claude-code-preview/openab-acp-session'
+import type { CatalogHandoff, HandoffCandidate } from '@/mexerica/mcp-discovery/handoff'
 
 export type ConversationMcpServers = {
   servers: AcpHttpMcpServer[]
@@ -31,7 +37,7 @@ export type PreviewSessionAccess = {
   runtimeEnv?: Record<string, string>
 }
 
-type Declaration = { tools: McpToolDeclaration[]; instructions: string }
+type Declaration = { tools: McpToolDeclaration[]; instructions: string; truncated?: true }
 
 export type CustomMcpProxyTarget = {
   /** Backend mount prefix ending in `/mcp-servers` (e.g. `${mount}/mcp-servers`). */
@@ -51,6 +57,7 @@ export type AssembleMcpServersArgs = {
    * is then authorized live and dialed via `pinnedFetch` on the backend.
    */
   proxy?: CustomMcpProxyTarget
+  discovery?: CatalogHandoff
   /** Classifies the host the way a dial would. Defaults to `resolvePublicTarget`. */
   checkEgress?: (url: string) => Promise<void>
   /** Reads the server's tool declaration. Defaults to a streamable-HTTP `tools/list`. */
@@ -58,6 +65,7 @@ export type AssembleMcpServersArgs = {
     url: string
     headers: { name: string; value: string }[]
     maxBytes?: number
+    protect?: (value: string) => void
   }) => Promise<Declaration>
   /** Bytes the nuphos servers already occupy. Measured when omitted on Antigravity. */
   reservedBytes?: number
@@ -119,10 +127,10 @@ function sizeNotice(name: string, bytes: number): string {
   )
 }
 
-function unreadNotice(name: string): string {
+function unreadNotice(name: string, err: unknown): string {
   return (
-    `${name} was not added: its tool list could not be read. Antigravity drops tools that do not ` +
-    'fit its budget, with no error, so an unread server is left out.'
+    `${name} was not added: its tool list could not be read: ${mcpListFailure(err)}. ` +
+    'Antigravity drops tools that do not fit its budget, with no error, so an unread server is left out.'
   )
 }
 
@@ -138,6 +146,22 @@ function openHeaders(server: TeamMcpServer): { name: string; value: string }[] |
 }
 
 type ListDeclaration = NonNullable<AssembleMcpServersArgs['listDeclaration']>
+
+const proxyUrl = (proxy: CustomMcpProxyTarget, id: string) =>
+  `${proxy.baseUrl.replace(/\/$/u, '')}/${id}`
+
+function runtimeEntry(
+  server: TeamMcpServer,
+  headers: { name: string; value: string }[],
+  proxy: CustomMcpProxyTarget | undefined,
+): AcpHttpMcpServer {
+  return {
+    name: server.name,
+    type: 'http',
+    url: proxy ? proxyUrl(proxy, server._id.toHexString()) : server.url,
+    headers: proxy ? [{ name: 'Authorization', value: proxy.authorization }] : headers,
+  }
+}
 
 // Antigravity shares one declaration budget across every MCP server (#4148). A server
 // that does not fit is omitted; attaching it would drop other tools with no error.
@@ -155,8 +179,8 @@ async function antigravityRoom(
       headers,
       maxBytes: Math.max(0, ANTIGRAVITY_NUPHOS_RESERVE - used),
     })
-  } catch {
-    return { used, notice: unreadNotice(server.name) }
+  } catch (err) {
+    return { used, notice: unreadNotice(server.name, err) }
   }
   const bytes = declarationBytes(declared.tools, declared.instructions)
 
@@ -183,11 +207,13 @@ export async function assembleConversationMcpServers(
   const checkEgress = args.checkEgress ?? defaultEgress
   const listDeclaration =
     args.listDeclaration ??
-    ((input: { url: string; headers: { name: string; value: string }[]; maxBytes?: number }) =>
-      listRemoteMcpDeclaration(input.url, input.headers, undefined, input.maxBytes))
+    ((input: Parameters<ListDeclaration>[0]) =>
+      listRemoteMcpDeclaration(input.url, input.headers, undefined, input.maxBytes, input.protect))
   const byId = new Map(args.servers.map((server) => [server._id.toHexString(), server]))
   const notices: string[] = []
   const servers: AcpHttpMcpServer[] = []
+  const candidates: HandoffCandidate[] = []
+  const discovery = antigravity && args.proxy && args.reservedBytes !== undefined && args.discovery
   let used = antigravity ? (args.reservedBytes ?? ANTIGRAVITY_NUPHOS_RESERVE) : args.reservedBytes
 
   for (const id of args.selectedIds) {
@@ -219,7 +245,25 @@ export async function assembleConversationMcpServers(
       notices.push(egressNotice(server.name, err))
       continue
     }
-    if (antigravity) {
+    const entry = runtimeEntry(server, headers, args.proxy)
+
+    if (discovery) {
+      try {
+        const protectedValues = headers.map(({ value }) => value)
+        const declared = await (load ?? listDeclaration)({
+          url: server.url,
+          headers,
+          maxBytes: DECLARATION_SCAN_BYTES,
+          protect: (value) => {
+            protectedValues.push(value)
+          },
+        })
+
+        candidates.push(handoffCandidate(server, entry, declared, protectedValues))
+      } catch (err) {
+        notices.push(unreadNotice(server.name, err))
+      }
+    } else if (antigravity) {
       const room = await antigravityRoom(server, headers, used ?? 0, load ?? listDeclaration)
 
       if (room.notice) {
@@ -227,21 +271,17 @@ export async function assembleConversationMcpServers(
         continue
       }
       used = room.used
-    }
-    if (args.proxy) {
-      const base = args.proxy.baseUrl.endsWith('/')
-        ? args.proxy.baseUrl.slice(0, -1)
-        : args.proxy.baseUrl
-
-      servers.push({
-        name: server.name,
-        type: 'http',
-        url: `${base}/${server._id.toHexString()}`,
-        headers: [{ name: 'Authorization', value: args.proxy.authorization }],
-      })
+      servers.push(entry)
     } else {
-      servers.push({ name: server.name, type: 'http', url: server.url, headers })
+      servers.push(entry)
     }
+  }
+  if (discovery && args.proxy && args.reservedBytes !== undefined) {
+    const planned = planCatalogHandoff(args.reservedBytes, candidates, args.proxy, discovery)
+
+    servers.push(...planned.servers)
+    notices.push(...planned.omitted.map(({ eager, bytes }) => sizeNotice(eager.name, bytes)))
+    if (planned.notice) notices.push(planned.notice)
   }
   args.log?.(customMcpLogFields(servers, notices))
 
@@ -257,6 +297,8 @@ export async function selectedConversationMcpServers(args: {
   teamId: string
   agentRuntime?: string
   proxy?: CustomMcpProxyTarget
+  discovery?: CatalogHandoff
+  reservedBytes?: number
 }): Promise<ConversationMcpServers> {
   const empty: ConversationMcpServers = { servers: [], notices: [] }
   let source: Awaited<ReturnType<typeof credentialSourceOf>>
@@ -288,6 +330,8 @@ export async function selectedConversationMcpServers(args: {
     servers: found,
     agentRuntime: args.agentRuntime ?? source.agentRuntime,
     proxy: args.proxy,
+    discovery: args.discovery,
+    reservedBytes: args.reservedBytes,
   })
 
   logEvent('info', 'agent.mcp.custom_servers', {

@@ -1,16 +1,21 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { participantsQuery, teamMembersQuery } from '../../../lib/query/team'
+import { supportReady } from '../../../../shared/mexerica/support'
+import { offersDevMention } from '../../../mexerica/support/dev-mention'
+import { useSupportCapabilities } from '../../../mexerica/support/use-support'
 import { agentSessionsQuery } from '../../sidebar/agentSessions'
 import { AppAlertDialog } from '../../ui/alert-dialog'
 import { computerUseNeeded, needsComputerUse } from '../computerUse'
 import { ComputerUseConfirm } from '../ComputerUseConfirm'
 
 import { matchDevices, matchMembers, matchSessions, mentionQuery } from './composerMention'
-import { mentionedMembers, optionChip } from './composerMentionChips'
+import { mentionedChipOffsetsFor } from './draftMentionSpans'
+import { optionChip } from './composerMentionChips'
 import { MentionPicker } from './composerMentionOptions'
 import { announceTimelineChange } from './timelineEvents'
 
@@ -66,6 +71,7 @@ export function useComposerMentions(
   const teamId = scope?.teamId ?? ''
   const only = scope?.only
   const channelId = only ? scope.sessionId : undefined
+  const chat = only !== undefined
   const team = useQuery({ ...teamMembersQuery(teamId), enabled: Boolean(scope) })
   const access = useQuery({
     ...participantsQuery(teamId, channelId ?? ''),
@@ -88,6 +94,7 @@ export function useComposerMentions(
     ),
   ]
   const loading = team.isLoading || access.isLoading || chats.isLoading
+  const reports = supportReady(useSupportCapabilities())
   const matches: MentionOption[] =
     query === null || loading
       ? []
@@ -103,6 +110,7 @@ export function useComposerMentions(
             kind: 'session',
             session,
           })),
+          ...(offersDevMention(query, reports) ? [{ kind: 'dev' } as const] : []),
         ]
 
   function onInput() {
@@ -194,8 +202,8 @@ export function useComposerMentions(
   /** Read the mentions before the composer clears; ask about them once sent. */
   function wrapSend(send: ComposerSend): ComposerSend {
     return (text, filePaths, _mentions, options) => {
-      const mentions = mentionedMembers(editorRef.current)
-      const ids = mentions.map((mention) => mention.id)
+      const mentions = mentionedChipOffsetsFor(editorRef.current, text)
+      const ids = [...new Set(mentions.map((mention) => mention.id))]
       const accepted = send(text, filePaths, mentions, options)
 
       setQuery(null)
@@ -223,14 +231,24 @@ export function useComposerMentions(
         open={uninvited.length > 0}
         title={
           uninvited.length === 1
-            ? t('Invite {name} to this task?', { name: names[0] })
-            : t('Invite {n} people to this task?', { n: String(uninvited.length) })
+            ? chat
+              ? t('Add {name} to this chat', { name: names[0] })
+              : t('Add {name} to this task', { name: names[0] })
+            : chat
+              ? t('Add {n} people to this chat', { n: String(uninvited.length) })
+              : t('Add {n} people to this task', { n: String(uninvited.length) })
         }
-        description={t('You mentioned {names}, but they are not in this task yet.', {
-          names: names.join(', '),
-        })}
-        confirmLabel={t('Invite')}
-        cancelLabel={t("Don't invite")}
+        description={
+          chat
+            ? t('You mentioned {names}, but they are not in this chat yet.', {
+                names: names.join(', '),
+              })
+            : t('You mentioned {names}, but they are not in this task yet.', {
+                names: names.join(', '),
+              })
+        }
+        confirmLabel={t('Add')}
+        cancelLabel={t("Don't add")}
         onConfirm={async () => {
           if (!scope?.sessionId) return
           const { sessionId } = scope

@@ -29,6 +29,8 @@ declare -A segredo=(
   [MEXERICA_WHATSAPP_RUN_TURNS]='MEXERICA_WHATSAPP_SESSION_KEY'
   # Os Documentos do Cofre precisam de armazenamento duravel proprio (pasta em volume ou balde).
   [MEXERICA_VAULT_ENTRIES]='MEXERICA_VAULT_FILES_DIR MEXERICA_VAULT_FILES_S3_BUCKET'
+  # O bucket proprio de cada pessoa guarda as chaves dele cifradas; sem a chave, nao liga.
+  [MEXERICA_BOT_STORAGE_S3]='MEXERICA_BOT_STORAGE_ENCRYPTION_KEY'
 )
 
 # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
@@ -95,6 +97,41 @@ for nome in "${listas_exigidas[@]}"; do
     faltam=$((faltam + 1))
   fi
 done
+
+# Configuracoes de reuniao (Recall.ai) lidas em config/meetings.ts. Sem elas no
+# override, o .env nao chega ao conteiner. As credenciais ficam vazias. A receita
+# abre novas entradas explicitamente; sem configuracao, o Compose mantem a pausa.
+reunioes="$root/apps/backend/src/config/meetings.ts"
+if [[ -f $reunioes ]]; then
+  # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
+  reuniao_lidas="$(perl -0777 -ne 'while (/\b(?:optional|optionalList|boundedInt)\(\s*'"'"'([A-Z0-9_]+)'"'"'/g) { print "$1\n" }' "$reunioes" | sort -u)"
+  exemplo="$root/deploy/mexerica/env.exemplo"
+  while IFS= read -r nome; do
+    [[ -z $nome ]] && continue
+    if [[ $nome == MEETING_NEW_JOINS_PAUSED ]]; then
+      if ! grep -qE "^[[:space:]]+$nome:[[:space:]]*\\\$\\{$nome:-true\\}[[:space:]]*$" "$root/deploy/mexerica/docker-compose.override.yml"; then
+        echo "receita nao pausa novas entradas por padrao: $nome; use \${$nome:-true} no override do backend"
+        faltam=$((faltam + 1))
+      fi
+      if ! grep -qsx -- "$nome=false" "$exemplo"; then
+        echo "receita nao libera novas entradas explicitamente: $nome; deixe $nome=false no env.exemplo"
+        faltam=$((faltam + 1))
+      fi
+      continue
+    fi
+    if ! grep -qE "^[[:space:]]+$nome:" <<<"$receita"; then
+      echo "falta na receita: $nome (configuracao de reuniao; ponha \${$nome:-} no environment do backend em deploy/mexerica/docker-compose.override.yml e $nome= no env.exemplo)"
+      faltam=$((faltam + 1))
+    elif ! grep -qE "^[[:space:]]+$nome:[[:space:]]*\\\$\\{$nome:-\\}[[:space:]]*$" <<<"$receita"; then
+      echo "receita liga por padrao: $nome (configuracao de reuniao); use \${$nome:-} em deploy/mexerica/docker-compose.override.yml"
+      faltam=$((faltam + 1))
+    fi
+    if [[ -f $exemplo ]] && ! grep -qx -- "$nome=" "$exemplo"; then
+      echo "falta vazia no env.exemplo: $nome (configuracao de reuniao; deixe $nome= em deploy/mexerica/env.exemplo)"
+      faltam=$((faltam + 1))
+    fi
+  done <<<"$reuniao_lidas"
+fi
 
 # Todo subcomando do mexerica-admin (ou do nome antigo nuphos-admin) citado nas
 # receitas de deploy tem de existir no script. Os que a receita cita so para

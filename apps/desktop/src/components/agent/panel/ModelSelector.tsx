@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the picker's effort column adds its lines */
 import clsx from 'clsx'
 import { Cpu, Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -9,14 +10,18 @@ import { effortStops } from '../../../lib/effortStops'
 import { ChatModelPicker } from '../../../mexerica/chat/ChatModelPicker'
 import { chatSpeedMode } from '../../../mexerica/chat/chatSpeedMode'
 import { ModelPickerChip } from '../../../mexerica/chat/ModelPickerChip'
+import { NO_MODELS } from '../../../mexerica/chat/noModels'
+import { useApplyEnginePick } from '../../../mexerica/chat/pendingEnginePick'
 import { Menu, MenuPanel } from '../../ui/menu'
-import { SummaryMenuNote, SummaryMenuRow } from '../summary/ChatSummaryRows'
+import { SummaryMenuNote, SummaryMenuRow, SummaryRow } from '../summary/ChatSummaryRows'
 
 import { ModelEffortPanel } from './ModelEffortPanel'
 import { ModelMenuFooter } from './ModelFooter'
 import { ModelMenu } from './ModelMenu'
 import { composerOf, effortName, modelHint, modelName, ownsShortcut } from './modelSelectorParts'
 
+import type { ChatEngine } from '../../../mexerica/chat/ChatEngineRow'
+import type { AgentProvider } from '../../../types/runtime'
 import type { useSessionConfig } from './useSessionConfig'
 
 export type ModelControl = Pick<
@@ -27,6 +32,7 @@ export type ModelControl = Pick<
   refresh: () => void
   teamId?: string
   runtimeId?: string
+  engine?: ChatEngine
 }
 
 function chipLabel(name: string, fast: string | undefined) {
@@ -43,6 +49,7 @@ export function ModelSelector({
   disabledHint,
   asRow,
   inComposer,
+  provider,
 }: {
   control: ModelControl
   disabled: boolean
@@ -53,6 +60,7 @@ export function ModelSelector({
   /** A row of a details panel, opening the menu under it, instead of a composer chip. */
   asRow?: boolean
   inComposer?: boolean
+  provider?: AgentProvider
 }) {
   const { data, loading, slow, saving, error, writeError } = control
   // A refused change reports its own reason; a stalled connection keeps its note.
@@ -122,6 +130,7 @@ export function ModelSelector({
 
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, setOpen])
+  useApplyEnginePick(control)
 
   // A runtime that exposes no model controls gets no picker at all.
   if (status === 'unsupported') return null
@@ -171,11 +180,18 @@ export function ModelSelector({
   // Shown once the task's own settings are known, never a placeholder before them.
   if (loading && !slow && !error && !data) return null
 
-  const searchable = inComposer && model
+  // Mexerica: with the engine offered, the same three columns open from the composer and from a
+  // details row, even before the engine lists its models, so the other engines stay in reach.
+  const searchable =
+    (inComposer || (asRow && control.engine)) && (model ?? (control.engine && NO_MODELS))
+  // Mexerica (MEP-1111): with the engine offered, effort is the picker's own column.
+  const effortColumn = Boolean(searchable && control.engine)
   const chip = (
     <ModelPickerChip
-      {...{ chipRef, open, hero, saving, name, level }}
+      {...{ chipRef, open, hero, saving, name, level, unavailable: status === 'offline' }}
       label={chipLabel([name, level].filter(Boolean).join(' '), fast?.currentValue)}
+      provider={provider}
+      runtimeId={control.runtimeId}
       hasModel={Boolean(model)}
       searchable={Boolean(searchable)}
       levels={effortLevels}
@@ -184,10 +200,10 @@ export function ModelSelector({
   )
   const panelFooter = (
     <>
-      {(effort || fast) && (
+      {((effort && !effortColumn) || fast) && (
         <div className={clsx((model || effort) && 'border-t border-line-control/60')}>
           <ModelEffortPanel
-            effort={effort}
+            effort={effortColumn ? undefined : effort}
             fast={fast}
             blocked={blocked && !saving}
             saving={saving}
@@ -214,11 +230,38 @@ export function ModelSelector({
       <ChatModelPicker
         {...{ open, setOpen, blocked, chipRef, menuRef, finalFocus }}
         model={searchable}
-        trigger={chip}
+        trigger={
+          asRow ? (
+            <span ref={chipRef} className="block">
+              <SummaryRow
+                icon={
+                  saving ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Cpu className="size-3.5" strokeWidth={1.8} />
+                  )
+                }
+                label={t('AI used')}
+                title={[name, level].filter(Boolean).join(' · ')}
+                note={
+                  <SummaryMenuNote>{[name, level].filter(Boolean).join(' · ')}</SummaryMenuNote>
+                }
+                onClick={() => setOpen(!open)}
+              />
+            </span>
+          ) : (
+            chip
+          )
+        }
+        side={asRow ? 'bottom' : 'top'}
+        engineRow={!asRow}
         footer={panelFooter}
         onSelect={pickModel}
+        effort={effort}
+        onSelectEffort={select}
         teamId={control.teamId}
         runtimeId={control.runtimeId}
+        engine={control.engine}
       />
     )
   }
@@ -257,7 +300,7 @@ export function ModelSelector({
               <Cpu className="size-3.5" strokeWidth={1.8} />
             )
           }
-          label={t('Model')}
+          label={t('AI used')}
           note={<SummaryMenuNote>{[name, level].filter(Boolean).join(' · ')}</SummaryMenuNote>}
         />
       ) : (

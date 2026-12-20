@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
+import type { TriggerPrecheck, TriggerPrecheckState } from '@/mexerica/trigger-precheck'
 import type { TriggerCredentialMode } from './trigger-credential-access'
 import type { PayloadFilter } from './trigger-payload-filter'
+import type { ScheduledGate } from '@/mexerica/scheduled-gate'
 import type { ObjectId } from 'mongodb'
 
 export const TRIGGER_TYPES = ['cron', 'webhook', 'composio'] as const
@@ -36,6 +39,26 @@ export type TriggerSourceContext = {
   sessionId?: string
 }
 
+/** Why a run went wrong: it never started, or a restart cut it off after it ran a tool. */
+export type TriggerRunAnomalyReason = 'did-not-run' | 'cut-off-after-tools'
+
+/**
+ * Mexerica (MEP-781): one run of a cron Trigger that went wrong, kept after the next good run.
+ * `id` is stable per occurrence: `scheduled:<due time>` for a scheduled time, so the sweep and a
+ * redelivered fire share it, and `manual:fire:<message>` for a Run now, which never takes a
+ * scheduled slot.
+ */
+export type TriggerRunAnomaly = {
+  id: string
+  kind: 'scheduled' | 'manual'
+  /** When it was due; for a Run now, when it was fired. */
+  at: Date
+  /** When the fire reached the worker, if it did. */
+  firedAt?: Date
+  /** Absent only on entries whose cause was not known when recorded. */
+  reason?: TriggerRunAnomalyReason
+}
+
 export type AgentTrigger = {
   _id?: ObjectId
   /**
@@ -63,6 +86,12 @@ export type AgentTrigger = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** Mexerica (MEP-902): optional zero-token HTTP SHA-256 precheck for cron Triggers. */
+  precheck?: TriggerPrecheck
+  /** Mexerica (MEP-902): incremented only when `precheck` changes, independent of unrelated edits. */
+  precheckRevision?: number
+  /** Mexerica (MEP-902): latest result of the HTTP precheck. */
+  precheckState?: TriggerPrecheckState
   webhookSecret?: string
   composio?: ComposioTriggerBinding
   /**
@@ -88,6 +117,8 @@ export type AgentTrigger = {
   minIntervalSeconds?: number
   /** Webhook and Composio only: a delivery that fails these rules is answered and starts no turn. */
   payloadFilters?: PayloadFilter[]
+  /** Mexerica (MEP-1207): cron only zero-token gate checked before scheduled fires. */
+  scheduledGate?: ScheduledGate
   /**
    * Optimistic fence for execution-affecting edits. Legacy rows without this
    * field are revision 0; new triggers start at revision 1.
@@ -103,10 +134,23 @@ export type AgentTrigger = {
   /** Time of the latest fire that never ran; unset by the next turn that runs. */
   missedRunAt?: Date
   /**
+   * Mexerica (MEP-781): the latest runs that went wrong, oldest first, at most
+   * MAX_RUN_ANOMALIES. Not cleared by a run, so the Agenda keeps each one and why.
+   */
+  runAnomalies?: TriggerRunAnomaly[]
+  /**
    * Fires in a row whose turn failed for a reason that cannot pass with time.
    * Unset by a turn that runs and by the pause it leads to.
    */
   failedRunCount?: number
+  /** Mexerica (MEP-713): `draft` when a Bot created it; absent or `armed` is read only for Bots. */
+  lifecycle?: 'draft' | 'armed'
+  /** Mexerica (MEP-713): failed fires in a row, any cause; the fifth pauses the Trigger. */
+  consecutiveFailures?: number
+  /** When the current run of failures began; a run that ran after it ends the streak. */
+  failingSince?: Date
+  autoPausedAt?: Date
+  autoPauseReason?: string
   createdAt: Date
   updatedAt: Date
 }

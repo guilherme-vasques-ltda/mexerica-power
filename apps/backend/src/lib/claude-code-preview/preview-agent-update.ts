@@ -1,4 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { asNuphosToolCall } from '@/mexerica/dispatched-tool/call-shape'
+
+import { bashTerminalEvidence } from './bash-terminal-evidence'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
+
+import type { BashTerminalEvidence } from './bash-terminal-evidence'
 
 export type PreviewTextMetadata = {
   messageId?: string
@@ -19,6 +25,8 @@ export type PreviewAgentUpdate =
       /** The raw `mcp__<server>__<tool>` id when the call is an MCP tool. */
       mcpToolId?: string
       status: string
+      /** Execution identity and lifecycle for observers, independent of the card title. */
+      acpCall?: AcpCall
       rawInput?: unknown
       rawOutput?: unknown
       contentText?: string
@@ -44,6 +52,8 @@ export type PreviewAgentUpdate =
   // a non-schema `turn_usage` session update carrying ACP `PromptResponse.usage`
   // and the agent's `_meta.quota`; the recorder reads them, so both stay `unknown` here.
   | { kind: 'turn-usage'; usage: unknown; quota?: unknown; stopReason?: string }
+  // Mexerica: a tool is running with no output for a while (`since` is when it went quiet).
+  | { kind: 'turn-quiet'; quiet: boolean; since: number }
 
 // ACP ToolCallContent: [{ type: 'content', content: { type: 'text', text } }, …]
 export function extractToolContentText(content: unknown): string {
@@ -172,11 +182,37 @@ function claudeCodeMeta(payload: Record<string, unknown>): Record<string, unknow
   return claudeCode && typeof claudeCode === 'object' ? (claudeCode as Record<string, unknown>) : {}
 }
 
+type AcpCall = {
+  started: boolean
+  tool?: string
+  didNotRun?: true
+  bashTerminal?: BashTerminalEvidence
+}
+
+function acpCallIdentity(
+  sessionUpdate: unknown,
+  mcpToolId: string | undefined,
+  meta: Record<string, unknown>,
+  bashTerminal: BashTerminalEvidence | undefined,
+): AcpCall | undefined {
+  if (sessionUpdate !== 'tool_call' && sessionUpdate !== 'tool_call_update') return
+  const nativeName = typeof meta.toolName === 'string' ? meta.toolName : undefined
+  // A Bash card title is its command, which can look like an MCP tool name.
+  const tool = nativeName === 'Bash' ? nativeName : (mcpToolId ?? nativeName)
+
+  return {
+    started: sessionUpdate === 'tool_call',
+    ...(tool ? { tool } : {}),
+    ...(typeof meta.nonExecutionKind === 'string' ? { didNotRun: true as const } : {}),
+    ...(bashTerminal ? { bashTerminal } : {}),
+  }
+}
+
 export function parseToolUpdate(
   toolCallId: string,
   codexOrClaudeUpdate: Record<string, unknown>,
 ): PreviewAgentUpdate {
-  const updatePayload = asClaudeCodeMcpCall(codexOrClaudeUpdate)
+  const updatePayload = asClaudeCodeMcpCall(asNuphosToolCall(codexOrClaudeUpdate, toolCallId))
   const contentText = extractToolContentText(updatePayload.content)
   const terminalId = extractTerminalId(updatePayload.content)
   const rawTitle = typeof updatePayload.title === 'string' ? updatePayload.title : ''
@@ -186,11 +222,20 @@ export function parseToolUpdate(
       ? meta.parentToolUseId
       : undefined
 
+  const mcpToolId = rawTitle.startsWith('mcp__') ? rawTitle : undefined
+  const acpCall = acpCallIdentity(
+    updatePayload.sessionUpdate,
+    mcpToolId,
+    meta,
+    bashTerminalEvidence(updatePayload._meta, toolCallId, terminalId),
+  )
+
   return {
     kind: 'tool',
     toolCallId,
     title: toolTitle(updatePayload),
-    ...(rawTitle.startsWith('mcp__') ? { mcpToolId: rawTitle } : {}),
+    ...(mcpToolId ? { mcpToolId } : {}),
+    ...(acpCall ? { acpCall } : {}),
     status: typeof updatePayload.status === 'string' ? updatePayload.status : '',
     ...(updatePayload.rawInput === undefined ? {} : { rawInput: updatePayload.rawInput }),
     ...(updatePayload.rawOutput === undefined ? {} : { rawOutput: updatePayload.rawOutput }),

@@ -26,7 +26,7 @@ const initialize = {
   },
 }
 
-function config(model: string) {
+function config(runtime: Runtime, model = runtime.model) {
   return {
     configOptions: [
       {
@@ -35,7 +35,7 @@ function config(model: string) {
         category: 'model',
         type: 'select',
         currentValue: model,
-        options: [{ value: model, name: model }],
+        options: runtime.readModels().visible.map((value) => ({ value, name: value })),
       },
     ],
   }
@@ -130,7 +130,7 @@ class EngineSocket extends EventEmitter implements SocketLike {
   private refuse(id?: number) {
     this.sendFrame({
       id: id ?? null,
-      error: { code: -32003, message: 'Mexerica Engine is unavailable.' },
+      error: { code: -32003, message: 'The AI is unavailable.' },
     })
   }
 
@@ -145,7 +145,7 @@ class EngineSocket extends EventEmitter implements SocketLike {
     if (!this.initialized) throw unavailable()
     if (method === '_openab/runtime/state')
       return { sessions: [...sessions.values()].map(snapshot) }
-    if (method === '_openab/agent/config_options') return config(runtime.model)
+    if (method === '_openab/agent/config_options') return config(runtime)
     const id = method === 'session/new' ? `sess_engine_${randomUUID()}` : params.sessionId
 
     if (typeof id !== 'string') throw unavailable()
@@ -175,7 +175,21 @@ class EngineSocket extends EventEmitter implements SocketLike {
 
       return {}
     }
-    if (method === '_openab/session/config_options') return config(runtime.model)
+    if (method === '_openab/session/config_options') return config(runtime, session?.model)
+    if (method === 'session/set_config_option') {
+      if (
+        !session ||
+        session.active ||
+        (purpose !== 'control' && session.owner !== this.owner) ||
+        params.configId !== 'model' ||
+        typeof params.value !== 'string' ||
+        !runtime.readModels().visible.includes(params.value)
+      )
+        throw unavailable()
+      session.model = params.value
+
+      return config(runtime, session.model)
+    }
     if (purpose === 'control') return control(method, session, params)
     if (method === 'session/new' || method === 'session/resume')
       return this.attach(client, id, fields(params._meta), method === 'session/new')
@@ -209,12 +223,13 @@ class EngineSocket extends EventEmitter implements SocketLike {
 
   private attach({ runtime, sessions }: Client, id: string, meta: Fields, fresh: boolean) {
     if (!/^sess_engine_[0-9a-f-]{36}$/u.test(id)) throw unavailable()
-    const { scope } = chatContext(meta, runtime.model)
+    const { scope, model } = chatContext(meta, runtime.model, runtime.readModels().available)
     const existing = sessions.get(id)
     const session = existing ?? startSession(id, scope)
 
     if (session.scope !== scope || session.active) throw unavailable()
     if (!existing) runtime.discard(id)
+    if (!existing) session.model = model
     sessions.set(id, session)
     session.owner = this.owner
 

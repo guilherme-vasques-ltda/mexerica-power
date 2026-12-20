@@ -1,4 +1,9 @@
-import { postChatAttempt } from './chat-attempt'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { t } from '../main/i18n.ts'
+import { attachmentScope } from '../mexerica/draft-scope'
+import { beginWorkspaceTurn } from '../project-workspaces/turns.ts'
+
+import { postChatAttempt, recoverHeldReceipt } from './chat-attempt'
 import { handleChatHttpFailure } from './chat-http-failure'
 import { resolveStreamOutcome } from './chat-outcome'
 import { consumeChatStream } from './chat-read'
@@ -104,6 +109,8 @@ export async function startChat(args: StartChatArgs): Promise<void> {
     state,
   }
 
+  let releaseWorkspace: (() => void) | undefined
+
   try {
     const account = await agentAccount().catch(() => null)
 
@@ -114,13 +121,30 @@ export async function startChat(args: StartChatArgs): Promise<void> {
 
       return
     }
-    if (!account) {
+    if (!account || (args.attachmentScope && attachmentScope(account) !== args.attachmentScope)) {
       emit({ type: 'error', error: 'Not signed in' })
 
       return
     }
     // The turn runs as this account; a sign-out or another account ends it.
     account.signal.addEventListener('abort', () => ac.abort(), { once: true, signal: ac.signal })
+    try {
+      releaseWorkspace = await beginWorkspaceTurn({
+        account,
+        teamId,
+        sessionId,
+        runtimeId: args.runtimeId,
+        path: args.workspace?.path,
+      })
+    } catch {
+      emit({
+        type: 'error',
+        error: t('This worktree is unavailable. Open a new conversation in a worktree.'),
+      })
+
+      return
+    }
+    let attempted = false
 
     while (!state.completedSuccessfully && !state.aborted) {
       logLocalTool('posting chat', {
@@ -140,10 +164,13 @@ export async function startChat(args: StartChatArgs): Promise<void> {
 
       try {
         const shouldResume =
-          !state.forceFreshStart &&
-          (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0)
+          !args.computerWait &&
+          ((args.noFreshReplay === true && attempted) ||
+            (!state.forceFreshStart &&
+              (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0)))
 
         state.forceFreshStart = false
+        attempted = true
         const res = await postChatAttempt(ctx, args, account, attemptAc, shouldResume)
 
         if (!res) return
@@ -156,6 +183,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
         // eslint-disable-next-line require-atomic-updates -- one writer per turn; ChatStreamState is deliberately shared across awaits
         if (res.ok) state.continuationAccepted = true
         if (!res.ok) {
+          if (args.noFreshReplay) return
           if ((await handleChatHttpFailure(ctx, res, shouldResume)) === 'stop') return
           continue
         }
@@ -192,6 +220,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
           'warn',
         )
         if (state.reconnectAttempts > CHAT_STREAM_RECONNECT_MAX_ATTEMPTS) {
+          if (await recoverHeldReceipt(ctx, args, account)) return
           const rawMessage = e instanceof Error ? e.message : String(e)
           const msg = rawMessage.includes('context=')
             ? rawMessage
@@ -251,6 +280,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
       emit({ type: 'error', error: msg })
     }
   } finally {
+    releaseWorkspace?.()
     if (connectStallTimer) clearTimeout(connectStallTimer)
     if (activeStreams.get(streamId) === ac) {
       emit({ type: 'end' })

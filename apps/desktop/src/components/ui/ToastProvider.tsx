@@ -45,7 +45,7 @@ function ToastList({ inDialog }: { inDialog: boolean }) {
             key={item.id}
             toast={item}
             className={clsx(
-              'flex gap-3 rounded-lg border border-main bg-elevated p-3 shadow-lg shadow-black/20',
+              'flex gap-3 rounded-lg border border-main bg-elevated p-3 [box-shadow:var(--surface-shadow)]',
               // Top-align with the first line when there's a description, otherwise
               // center the single line so the title doesn't sit visually high.
               hasDescription ? 'items-start' : 'items-center',

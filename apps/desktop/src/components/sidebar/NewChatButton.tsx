@@ -18,6 +18,9 @@ import {
   wantsConnectOnLanding,
 } from '../../mexerica/first-use/firstBotDraft'
 import { FirstUseGuide } from '../../mexerica/first-use/FirstUseGuide'
+import { connectExternalBot } from '../../mexerica/bot-bridge/connectExternalBot'
+import { AgentConnectDialog } from '../../mexerica/bot-bridge/AgentConnectDialog'
+import { useExternalBots, useExternalCapabilities } from '../../mexerica/bot-bridge/useExternalBots'
 import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
@@ -59,14 +62,36 @@ export function NewChatButton({
   const [connecting, setConnecting] = useState(() => empty && wantsConnectOnLanding())
   // Counts the AIs that became ready while connecting, so the form goes on with the Bot it held.
   const [connected, setConnected] = useState(0)
+  // Set when Back leaves "Connect your AI" with no AI: Create then explains and waits for the
+  // person to reopen the step, rather than opening the same step again by itself.
+  const [declined, setDeclined] = useState(false)
+  const [needsAi, setNeedsAi] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
+  const externalBots = useExternalBots(teamId)
+  const connectingExternal = useRef(false)
+  const externalOffer = useExternalCapabilities(teamId)
+  const [agentDialog, setAgentDialog] = useState<'capy' | 'devin'>()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [template, setTemplate] = useState<{ id: string; version: string } | null>(null)
 
   useEffect(() => {
     if (empty) clearConnectOnLanding()
   }, [empty])
+  // Mexerica: no form; the new chat opens on its page with the steps in Grok.
+  const connectExternal = (provider: 'grok' | 'muse' = 'grok') => {
+    if (connectingExternal.current) return
+    connectingExternal.current = true
+    void connectExternalBot(teamId, externalBots.links, provider)
+      .then((channel) => {
+        void externalBots.refresh()
+        onCreated(channel)
+      })
+      .catch((error: unknown) => toast.apiError(t('Could not connect the Bot'), error))
+      .finally(() => {
+        connectingExternal.current = false
+      })
+  }
   const created = (sessionId: string) => {
     setOpen(false)
     onCreated(sessionId)
@@ -90,6 +115,7 @@ export function NewChatButton({
           }
           onTemplate={() => setPickerOpen(true)}
           onImport={() => setImportOpen(true)}
+          onExternal={externalBots.available ? () => connectExternal() : undefined}
         />
       ) : (
         <Menu>
@@ -109,8 +135,35 @@ export function NewChatButton({
             <MenuItem icon={<Users className="size-3.5" />} onClick={() => setGroupOpen(true)}>
               {t('New Group Chat')}
             </MenuItem>
+            {externalBots.available && (
+              <MenuItem onClick={() => connectExternal()}>{t('Connect external Bot')}</MenuItem>
+            )}
+            {externalBots.available &&
+              externalOffer.providers.some((provider) => provider.id === 'muse') && (
+                <MenuItem onClick={() => connectExternal('muse')}>{t('Connect Muse')}</MenuItem>
+              )}
+            {externalBots.available && externalOffer.agents.includes('capy') && (
+              <MenuItem onClick={() => setAgentDialog('capy')}>
+                {t('Talk to a Capy Captain')}
+              </MenuItem>
+            )}
+            {externalBots.available && externalOffer.agents.includes('devin') && (
+              <MenuItem onClick={() => setAgentDialog('devin')}>{t('Talk to Devin')}</MenuItem>
+            )}
           </MenuContent>
         </Menu>
+      )}
+      {agentDialog && (
+        <AgentConnectDialog
+          teamId={teamId}
+          provider={agentDialog}
+          onClose={() => setAgentDialog(undefined)}
+          onCreated={(channel) => {
+            setAgentDialog(undefined)
+            void externalBots.refresh()
+            onCreated(channel)
+          }}
+        />
       )}
       {open && (
         <Modal
@@ -118,7 +171,12 @@ export function NewChatButton({
           title={connecting ? t('Connect your AI') : t('New Bot')}
           appearance="prompt"
           width={connecting ? 600 : 440}
-          onClose={() => (connecting ? setConnecting(false) : setOpen(false))}
+          onClose={() => {
+            if (connecting) return setConnecting(false)
+            setOpen(false)
+            setDeclined(false)
+            setNeedsAi(false)
+          }}
         >
           <div className="titlebar-no-drag px-5 pt-1 pb-5">
             {connecting && (
@@ -127,11 +185,19 @@ export function NewChatButton({
                   teamId={teamId}
                   onReady={() => {
                     setConnecting(false)
+                    setDeclined(false)
+                    setNeedsAi(false)
                     setConnected((count) => count + 1)
                   }}
                 />
                 <div className="flex justify-end">
-                  <Button variant="secondary" onClick={() => setConnecting(false)}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setDeclined(true)
+                      setConnecting(false)
+                    }}
+                  >
                     {t('Back')}
                   </Button>
                 </div>
@@ -141,9 +207,23 @@ export function NewChatButton({
               <NewBotForm
                 teamId={teamId}
                 onCreated={created}
-                onNeedRuntime={() => setConnecting(true)}
+                onNeedRuntime={() => (declined ? setNeedsAi(true) : setConnecting(true))}
                 connected={connected}
               />
+              {needsAi && (
+                <div role="alert" className="mt-3 space-y-2 text-[13px] text-secondary">
+                  <p>{t('Your Bot needs an AI to think with before it can be created.')}</p>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setNeedsAi(false)
+                      setConnecting(true)
+                    }}
+                  >
+                    {t('Connect your AI')}
+                  </Button>
+                </div>
+              )}
               <div className="mt-3 flex flex-wrap gap-1">
                 <Button
                   variant="ghost"
@@ -229,6 +309,7 @@ function NewBotForm({
   const [name, setName] = useState(() => peekFirstBotDraft()?.name ?? '')
   const [busy, setBusy] = useState(false)
   const [coordinate, setCoordinate] = useState(false)
+  const [linkedEngine, setLinkedEngine] = useState<{ id: string; model?: string }>()
   // A new Bot is private until its maker makes it public.
   const [isPublic, setIsPublic] = useState(false)
   const [createdBot, setCreatedBot] = useState<{
@@ -250,6 +331,12 @@ function NewBotForm({
   const vps = useBotVps(engineEnabled ? runtimeInstances : [], current, busy || Boolean(createdBot))
   const runtime = vps.selected ?? current
   const model = vps.selected ? vps.selected.local?.engine?.model : pick.model
+  const engine =
+    runtime?.provider === 'mexerica-engine' ||
+    (engineEnabled &&
+      linkedEngine &&
+      linkedEngine.id === runtime?.id &&
+      linkedEngine.model === model)
 
   const resume = useStableCallback(() => void create())
   const resumed = useRef(0)
@@ -258,8 +345,9 @@ function NewBotForm({
   useEffect(() => {
     if (resumed.current === connected || !runtime || !usable(runtime) || runtime.deletion) return
     resumed.current = connected
+    if (engine && coordinate) return
     resume()
-  }, [connected, runtime, resume])
+  }, [connected, runtime, resume, engine, coordinate])
 
   async function create() {
     const title = name.trim()
@@ -279,20 +367,31 @@ function NewBotForm({
     setBusy(true)
     try {
       const startedAt = Date.now()
-      const bot =
-        createdBot ??
-        (await api.agentCreateBot(teamId, {
+      let bot = createdBot
+
+      if (!bot) {
+        const target = engineEnabled
+          ? await newBotBinding(teamId, runtime, botComputer, model)
+          : binding(runtime)
+
+        if (coordinate && !engine && target.agentRuntime === 'mexerica-engine') {
+          setLinkedEngine({ id: runtime.id, model })
+          setCoordinate(false)
+          setBusy(false)
+
+          return
+        }
+        bot = await api.agentCreateBot(teamId, {
           onboarding: true,
           locale,
-          ...(coordinate ? { starter: 'coordinate' as const } : {}),
+          ...(coordinate && !engine ? { starter: 'coordinate' as const } : {}),
           title,
           public: isPublic,
           avatar,
           ...(background === 'none' ? {} : { background }),
-          ...(engineEnabled
-            ? await newBotBinding(teamId, runtime, botComputer, model)
-            : binding(runtime)),
-        }))
+          ...target,
+        })
+      }
 
       setCreatedBot(bot)
       clearFirstBotDraft()
@@ -333,18 +432,25 @@ function NewBotForm({
         <div className="space-y-1.5">
           <label className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-secondary">
             <Checkbox
-              checked={coordinate}
+              checked={!engine && coordinate}
               onCheckedChange={(checked) => setCoordinate(checked)}
-              disabled={busy || Boolean(createdBot)}
+              disabled={busy || Boolean(createdBot) || Boolean(engine)}
               aria-describedby="bot-coordination-description"
             />
             {t('Help me coordinate work')}
           </label>
           <p
             id="bot-coordination-description"
-            className="pl-6 text-[12px] leading-relaxed text-tertiary"
+            aria-live="polite"
+            className="pl-6 text-[12px] leading-4 text-secondary"
           >
-            {t('Break down work, delegate tasks, and follow up on results.')}
+            {engine
+              ? t(
+                  'Coordination setup is unavailable with Mexerica Engine. You can create the Bot without it.',
+                )
+              : t(
+                  'If checked, the Bot asks what to coordinate and gets instructions to delegate and follow up. Otherwise, it asks how it can help.',
+                )}
           </p>
         </div>
         {PUBLIC_BOTS_ENABLED && (
@@ -354,6 +460,14 @@ function NewBotForm({
             disabled={busy || Boolean(createdBot)}
           />
         )}
+        <div className="space-y-1">
+          <h2 className="text-[13px] font-medium text-main">{t('Choose your mascot')}</h2>
+          <p className="text-[12px] leading-4 text-secondary">
+            {t(
+              'The mascot sets the look. For a ready-made role and instructions, choose “Start from a template”.',
+            )}
+          </p>
+        </div>
       </BotIdentityFields>
     </form>
   )

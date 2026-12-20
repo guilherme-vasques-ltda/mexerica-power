@@ -12,7 +12,7 @@ const scope = `teams/sync-download-${String(Date.now())}`
 const objects = Array.from({ length: 40 }, (_, i) => ({
   key: `${scope}/skills/s${String(i)}/SKILL.md`,
   etag: `e${String(i)}`,
-  size: 1,
+  size: Buffer.byteLength('# skill'),
   lastModified: new Date(0),
 }))
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -79,7 +79,10 @@ test('a failed download stops the sync before it answers', async () => {
   failing = `${failed}/skills/s0/SKILL.md`
   fetched = 0
 
-  await expect(syncScope(failed)).rejects.toThrow('store unavailable')
+  await expect(syncScope(failed)).rejects.toMatchObject({
+    code: 'scan_incomplete',
+    message: 'This skill could not be checked and is unavailable. Check that its files are text.',
+  })
   // Nothing it started is still writing, and nothing was taken after the failure.
   expect(fetching).toBe(0)
   expect(fetched).toBeLessThanOrEqual(16)

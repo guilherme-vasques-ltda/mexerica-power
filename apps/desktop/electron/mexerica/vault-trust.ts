@@ -139,7 +139,7 @@ export async function confirmedFor<D extends Listed>(listed: D[], own: Own, ref:
  * The wraps for each of `deviceIds` that is enrolled: the one `kept` has, or a `fresh` one for a
  * device confirmed here. `own` reads this device as stored, its private key in base64.
  */
-export async function keysFor<D extends Listed & { state: string }>(
+export async function keysFor<D extends Listed & { state: string; computer?: boolean }>(
   listed: D[],
   at: {
     deviceIds: string[]
@@ -165,13 +165,24 @@ export async function keysFor<D extends Listed & { state: string }>(
     at.ref,
   )
 
-  return asked.flatMap((d) => {
+  const keys = asked.flatMap((d) => {
     const kept = keptFor(d)
 
     if (kept) return [kept]
 
     return confirmed.includes(d) ? [{ deviceId: d.id, wrapped: at.fresh(d) }] : []
   })
+
+  if (
+    !asked.some(
+      (d) =>
+        (d.computer === false || (d.computer === undefined && d.id === own.deviceId)) &&
+        keys.some((k) => k.deviceId === d.id),
+    )
+  )
+    throw buildAtlasError('Keep a personal device selected', 'vault_personal_reader_required')
+
+  return keys
 }
 
 /**

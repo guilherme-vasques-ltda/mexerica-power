@@ -22,6 +22,7 @@ import {
 import { createAgentRun, registerAgentRun } from './run-registry'
 
 import type { AgentChatBody, AgentRun } from './types'
+import type { ConversationTriggerRunKind } from '@/lib/agent/conversation-trigger-run'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
@@ -38,10 +39,15 @@ export type PreviewChatTurnArgs = {
   actorUserId?: string
   origin: AgentSessionOrigin
   scheduledTriggerId?: string
+  turnSource?: string
+  triggerKind?: ConversationTriggerRunKind
+  /** Server-side origin confirmed this turn started without interactive input. */
+  observeRepeatedFailures?: boolean
   /** The actor sent this turn's message themselves, so their Personal Credentials apply. */
   humanTurn?: boolean
   /** An authenticated sign-in initiated this send. CLI or agent tokens do not qualify. */
   signedIn?: boolean
+  catalogSignInId?: string
   /** The open question this turn's message answers. */
   decisionReplyTo?: string
   messages: UIMessage[]
@@ -53,8 +59,13 @@ export type PreviewChatTurnArgs = {
   localToolsEnabled?: boolean
   /** The client driving this turn draws the secure input card. */
   secretCardEnabled?: boolean
+  /** Chart types the client driving this turn can draw. */
+  chartTypes?: string[]
+  /** Chat UI blocks the client driving this turn can draw. */
+  uiCatalog?: string[]
   /** Set when the client is resuming a turn rather than sending a new message. */
   resume?: { reason?: NonNullable<AgentChatBody['resumeReason']> }
+  canvasContext?: string
   diagramId?: string
   currentUrl?: string | null
   slackThread?: { teamId: string; channelId: string; threadTs: string }
@@ -70,6 +81,7 @@ export type PreviewChatTurnArgs = {
   queued?: PendingUserMessage
   /** `queued` was sent just now and never waited there, so a Stop is aimed at it. */
   direct?: boolean
+  onComputerWaitAccepted?: () => Promise<void>
   onRunHandoff?: (next: AgentRun) => void
   /** The usage the runtime reported for this turn, for per-turn accounting. */
   onTurnUsage?: (report: TurnUsageReport) => void
@@ -152,9 +164,14 @@ export async function requeueUnsent(
 /**
  * Set when the runtime connection dropped mid-turn and the turn was left to it; `-after-tools`
  * when the turn had already run a tool, which sending it again would run a second time.
+ * `cancelled` when it was stopped: not a finished turn, so nothing reminds its agent to answer.
  */
 export type TurnEnd =
-  'connection-lost' | 'connection-lost-after-tools' | 'local-connection-lost' | undefined
+  | 'connection-lost'
+  | 'connection-lost-after-tools'
+  | 'local-connection-lost'
+  | 'cancelled'
+  | undefined
 
 export type PreviewRunState = {
   current: () => AgentRun
@@ -177,12 +194,15 @@ export function createPreviewRunState(args: {
   run: AgentRun
   userId: string
   sessionId: string
+  observeFrame?: (frame: Record<string, unknown>) => void
 }): PreviewRunState {
   let current = args.run
   let handedOff = false
   let frameConsumer: PreviewFrameConsumer | undefined
   const bindCurrent = () =>
     bindPreviewRunFrameBridge(current, args.userId, args.sessionId, (frame) => {
+      args.observeFrame?.(frame)
+
       return frameConsumer ? frameConsumer(frame) : false
     })
   let unbind = bindCurrent()
@@ -205,6 +225,7 @@ export function createPreviewRunState(args: {
   follow(current)
 
   const emit = (frame: Record<string, unknown>) => {
+    args.observeFrame?.(frame)
     appendAgentRunFrame(current, `data: ${JSON.stringify({ ...frame, emittedAt: Date.now() })}\n\n`)
   }
   const close = () => {

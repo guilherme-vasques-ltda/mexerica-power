@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 
@@ -27,9 +28,15 @@ const sent = (url: string, endedAt?: Date) => ({
   meeting: { botId: 'b', botName: 'Ada', url, ...(endedAt ? { endedAt } : {}) },
 })
 const others = (count: number) =>
-  Array.from({ length: count }, (_, i) => sent(`https://meet.google.com/other-${String(i)}`))
+  Array.from({ length: count }, (_, i) =>
+    sent(`https://meet.google.com/other-${String(i)}`, new Date(now - 60_000)),
+  )
 
 const status = spyOn(recall, 'meetingBotStatus')
+
+afterAll(() => {
+  status.mockRestore()
+})
 
 beforeEach(() => {
   recent = []
@@ -117,5 +124,22 @@ describe('assertCanJoin', () => {
     status.mockRejectedValue(new Error('Recall is down'))
 
     await expect(assertCanJoin('team-1', call, 20, now)).rejects.toThrow('already in that call')
+  })
+
+  test('refuses a second simultaneous bot on another call when workspace cap is 1', async () => {
+    recent = [sent('https://meet.google.com/other-call')]
+
+    await expect(assertCanJoin('team-1', call, 20, now, 1)).rejects.toThrow(
+      'already has 1 active meeting bot (limit: 1)',
+    )
+    // Raising the cap to 2 lets the second call proceed.
+    await expect(assertCanJoin('team-1', call, 20, now, 2)).resolves.toBeUndefined()
+  })
+
+  test('a finished bot on another call whose end webhook was lost does not block the concurrency cap', async () => {
+    recent = [sent('https://meet.google.com/other-call')]
+    status.mockResolvedValue({ joined: true, last: { code: 'call_ended' } })
+
+    await expect(assertCanJoin('team-1', call, 20, now, 1)).resolves.toBeUndefined()
   })
 })

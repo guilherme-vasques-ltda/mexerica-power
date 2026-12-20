@@ -10,6 +10,8 @@ import { queryKeys } from '../../lib/query/keys'
 import { vaultStatusQuery } from '../../lib/query/vault'
 import { PRODUCT_SITE_URL } from '../../mexerica/product-urls.ts'
 import { VaultEntries } from '../../mexerica/vault-entries/VaultEntries'
+import { VaultPasswordCard, VaultPasswordJoin } from '../../mexerica/vault-password/VaultPassword'
+import { VaultRestart, VaultRestartNotice } from '../../mexerica/vault-restart/VaultRestart'
 
 import { SectionHeader } from './shared'
 import { VaultDevices, vaultCard } from './VaultDevices'
@@ -51,6 +53,9 @@ export function VaultSection({ userId }: { userId: string }) {
         </p>
       )}
       {status.isSuccess && <ThisComputer userId={userId} mine={mine} first={!devices.length} />}
+      {mine?.state === 'enrolled' && <VaultPasswordCard userId={userId} />}
+      {status.isSuccess && mine?.state !== 'enrolled' && <VaultRestartNotice userId={userId} />}
+      {status.isSuccess && mine?.state !== 'enrolled' && <VaultRestart userId={userId} />}
       {devices.length > 0 && <VaultDevices userId={userId} devices={devices} mine={mine} />}
       {mine?.state === 'enrolled' && (
         <VaultEntries userId={userId} deviceIds={devices.map((d) => d.id)} />
@@ -80,18 +85,7 @@ function ThisComputer({
   })
 
   if (mine?.state === 'enrolled') return null
-  if (mine)
-    return (
-      <div className={`${vaultCard} mb-6`}>
-        <p className="text-[13px] text-main">{t('This computer waits for approval.')}</p>
-        <p className="mt-1 text-[12.5px] text-tertiary">
-          {t(
-            'Approve it from a device already in your vault and check that it shows this fingerprint:',
-          )}
-        </p>
-        <p className="mt-2 font-mono text-[13px] text-main">{mine.fingerprint}</p>
-      </div>
-    )
+  if (mine) return <VaultPasswordJoin userId={userId} fingerprint={mine.fingerprint} />
 
   return (
     <div className={`${vaultCard} mb-6`}>

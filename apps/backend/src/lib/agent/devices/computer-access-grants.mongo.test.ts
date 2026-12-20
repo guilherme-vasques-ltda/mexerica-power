@@ -44,6 +44,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('computer access grants (real Mon
     await closeDb()
   })
 
+  test('a remembered yes counts only at the cut mark it was given in (MEP-1077)', async () => {
+    const grant = {
+      sessionId: SESSION,
+      ownerUserId: OWNER_A,
+      deviceId: 'mac-stop',
+      kind: 'screen' as const,
+    }
+
+    await grantComputerAccessInConversation({ ...grant, stopMark: 'mark-1' })
+    expect(await hasComputerAccessGrant({ ...grant, stopMark: 'mark-1' })).toBe(true)
+    expect(await hasComputerAccessGrant({ ...grant, stopMark: 'mark-2' })).toBe(false)
+    expect(await hasComputerAccessGrant(grant)).toBe(false)
+    await grantComputerAccessInConversation({ ...grant, stopMark: 'mark-2' })
+    expect(await hasComputerAccessGrant({ ...grant, stopMark: 'mark-2' })).toBe(true)
+    await grantComputerAccessInConversation(grant)
+    expect(await hasComputerAccessGrant(grant)).toBe(true)
+    expect(await hasComputerAccessGrant({ ...grant, stopMark: 'mark-2' })).toBe(false)
+  })
+
   test('a remembered yes is found for the actor who gave it, and only them', async () => {
     await grantComputerAccessInConversation({
       sessionId: SESSION,

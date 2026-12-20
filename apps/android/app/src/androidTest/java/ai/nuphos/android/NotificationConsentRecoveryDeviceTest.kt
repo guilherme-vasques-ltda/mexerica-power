@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import androidx.compose.animation.AnimatedContent
@@ -40,7 +41,7 @@ class NotificationConsentRecoveryDeviceTest {
     private val pending = PendingLocalNotification()
     private val target = LocalNotificationTarget("fixture", "team", "chat")
     private val navigated = mutableListOf<LocalNotificationTarget>()
-    private val team = mutableStateOf("team")
+    private val memberTeams = mutableStateOf(setOf("team"))
     private val entered = CountDownLatch(1)
     private val release = CountDownLatch(1)
     @Volatile private var reply = "failure"
@@ -97,7 +98,7 @@ class NotificationConsentRecoveryDeviceTest {
                 fadeIn(tween(1000)) togetherWith fadeOut(tween(1000))
             }, label = "consent-recovery") { stage ->
                 if (stage == "home") {
-                    NotificationNavigationEffect(pending, auth.user?.id, team.value, auth.aiAllowed) { navigated += it }
+                    NotificationNavigationEffect(pending, auth.user?.id, memberTeams.value, auth.aiAllowed) { navigated += it }
                     Text("Fixture home")
                 } else if (stage == "restoring") Text("Fixture restoring")
                 else auth.user?.let { ConsentScreen(it) } ?: Text("Fixture signed out")
@@ -140,9 +141,9 @@ class NotificationConsentRecoveryDeviceTest {
     }
     @Test fun declinedConsentClearsTapWithoutNavigation() = refusedConsentClearsTap("rejected")
     @Test fun incompatibleConsentVersionClearsTapWithoutNavigation() = refusedConsentClearsTap("version")
-    @Test fun workspaceChangeDuringFailureCannotNavigateToPreviousTarget() {
+    @Test fun workspaceRemovalDuringFailureCannotNavigateToPreviousTarget() {
         failWhileHomeLeaves(); compose.mainClock.advanceTimeBy(2000)
-        compose.runOnUiThread { team.value = "other-team" }
+        compose.runOnUiThread { memberTeams.value = setOf("other-team") }
         reply = "accepted"
         compose.onNodeWithText("Retry loading consent").performScrollTo().performClick()
         compose.waitUntil(10_000) { auth.aiAllowed }

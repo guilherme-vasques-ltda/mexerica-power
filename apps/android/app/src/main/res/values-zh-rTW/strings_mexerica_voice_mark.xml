@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">透過語音傳送</string>
+    <string name="mexerica_voice_mark_delegated">來源：通話</string>
+    <string name="mexerica_voice_suspended">完整存取已因語音要求而暫停。</string>
+    <string name="mexerica_voice_suspended_type">完整存取已因語音要求而暫停。輸入新的要求即可恢復。</string>
+    <string name="mexerica_voice_suspended_type_waiting">完整存取已因語音要求而暫停。工作完成後，輸入新的要求即可恢復。</string>
+    <string name="mexerica_voice_not_run">此語音要求未執行。請在 App 中輸入要求。</string>
+</resources>

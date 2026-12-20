@@ -71,6 +71,17 @@ object ServerErrorText {
         "sign_in_failed" -> R.string.mx_server_error_sign_in_failed
         "account_exists" -> R.string.mx_server_error_account_exists
         "invalid_state" -> R.string.mx_server_error_invalid_state
+        "vault_approver_required" -> R.string.vault_error_approver_required
+        "vault_proof_failed" -> R.string.vault_error_proof_failed
+        "vault_proof_limit" -> R.string.vault_error_proof_limit
+        "vault_last_enrolled" -> R.string.vault_error_last_enrolled
+        "vault_session_required" -> R.string.vault_error_session_required
+        "vault_password_changed" -> R.string.vault_error_password_changed
+        "vault_password_not_set" -> R.string.vault_error_password_not_set
+        "vault_password_proof_failed" -> R.string.vault_error_password_proof_failed
+        "vault_password_device_not_yours" -> R.string.vault_error_password_device_not_yours
+        "vault_password_holder_required" -> R.string.vault_error_password_holder_required
+        "vault_devices_changed" -> R.string.vault_error_devices_changed
         "invalid_handle" -> R.string.mx_server_error_invalid_handle
         "invalid_mfa_code" -> R.string.mx_server_error_invalid_mfa_code
         "mfa_challenge_expired" -> R.string.mx_server_error_mfa_challenge_expired
@@ -82,6 +93,18 @@ object ServerErrorText {
         "session_required" -> R.string.mx_server_error_session_required
         "credential_key_unavailable", "database_credential_key_unavailable" -> R.string.mx_server_error_credential_key_unavailable
         "ai_consent_required" -> R.string.mx_server_error_ai_consent_required
+        "vault_restart_method" -> R.string.vault_restart_error_method
+        "vault_restart_attempts" -> R.string.vault_restart_error_attempts
+        "vault_restart_challenge_invalid" -> R.string.vault_restart_error_challenge_invalid
+        "vault_restart_proof_invalid" -> R.string.vault_restart_error_proof_invalid
+        "vault_restart_not_fresh" -> R.string.vault_restart_error_not_fresh
+        "vault_restart_identity" -> R.string.vault_restart_error_identity
+        "vault_restart_code_sent" -> R.string.vault_restart_error_code_sent
+        "vault_restart_email_unavailable" -> R.string.vault_restart_error_email_unavailable
+        "vault_restart_limit" -> R.string.vault_restart_error_limit
+        "vault_restart_conflict" -> R.string.vault_restart_error_conflict
+        "vault_restart_box_reader" -> R.string.vault_restart_error_box_reader
+        "vault_restarted" -> R.string.vault_restart_error_restarted
         else -> null
     }
 }

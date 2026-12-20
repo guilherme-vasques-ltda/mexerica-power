@@ -6,6 +6,8 @@ import { teams } from '@/lib/identity/shared'
 import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 import { revokeDriveMembership } from '@/mexerica/drive/departure'
 import { revokeProjectMembership } from '@/mexerica/shared-projects/store'
+import { revokeSharedTaskMembership } from '@/mexerica/shared-tasks/departure'
+import { protectTeamBoxes } from '@/mexerica/vault-readers'
 
 export type RemoveUserFromTeamResult =
   'removed' | 'team_not_found' | 'member_not_found' | 'owner' | 'self' | 'forbidden' | 'last_admin'
@@ -56,6 +58,7 @@ export async function removeUserFromTeam(
   let removed = false
 
   await withTransaction(async (session) => {
+    const at = new Date()
     const result = await teams().updateOne(
       {
         _id: teamObjectId,
@@ -64,14 +67,15 @@ export async function removeUserFromTeam(
         members: {
           $elemMatch: {
             userId: userObjectId,
+            joinedAt: target.joinedAt,
             deletedAt: { $exists: false },
           },
         },
       },
       {
         $set: {
-          'members.$.deletedAt': new Date(),
-          updatedAt: new Date(),
+          'members.$.deletedAt': at,
+          updatedAt: at,
         },
       },
       { session },
@@ -79,6 +83,7 @@ export async function removeUserFromTeam(
 
     removed = result.modifiedCount > 0
     if (removed) {
+      await revokeSharedTaskMembership(teamObjectId, target, at, session)
       await revokeDriveMembership(teamId, userId, session)
       await revokeProjectMembership(teamId, userId, session)
     }
@@ -95,7 +100,11 @@ export type DeleteTeamResult = 'deleted' | 'team_not_found' | 'forbidden'
  * (`deletedAt: { $exists: false }`) excludes it, so the team disappears for all
  * members.
  */
-export async function deleteTeam(teamId: string, actorUserId: string): Promise<DeleteTeamResult> {
+export async function deleteTeam(
+  teamId: string,
+  actorUserId: string,
+  listed?: { userId: string; deviceId: string }[],
+): Promise<DeleteTeamResult> {
   if (!MongoObjectId.isValid(teamId) || !MongoObjectId.isValid(actorUserId)) {
     return 'team_not_found'
   }
@@ -110,14 +119,34 @@ export async function deleteTeam(teamId: string, actorUserId: string): Promise<D
   if (!team) return 'team_not_found'
   if (!team.ownerID.equals(actorObjectId)) return 'forbidden'
 
-  const result = await teams().updateOne(
-    { _id: teamObjectId, deletedAt: { $exists: false }, ownerID: actorObjectId },
-    { $set: { deletedAt: new Date(), updatedAt: new Date() } },
-  )
+  let deleted = false
 
-  if (result.modifiedCount > 0) await revokeComposioOnTeamDeletion(teamId)
+  await withTransaction(async (session) => {
+    deleted = false
+    const current = {
+      _id: teamObjectId,
+      deletedAt: { $exists: false as const },
+      ownerID: actorObjectId,
+    }
+    const claimed = await teams().updateOne(
+      current,
+      { $set: { updatedAt: new Date() } },
+      { session },
+    )
 
-  return result.modifiedCount > 0 ? 'deleted' : 'team_not_found'
+    if (!claimed.matchedCount) return
+    await protectTeamBoxes(teamId, session, listed)
+    const result = await teams().updateOne(
+      current,
+      { $set: { deletedAt: new Date(), updatedAt: new Date() } },
+      { session },
+    )
+
+    deleted = result.modifiedCount > 0
+  })
+  if (deleted) await revokeComposioOnTeamDeletion(teamId)
+
+  return deleted ? 'deleted' : 'team_not_found'
 }
 
 export type LeaveTeamResult =
@@ -184,6 +213,7 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
   let removed = false
 
   await withTransaction(async (session) => {
+    const at = new Date()
     const result = await teams().updateOne(
       {
         _id: teamObjectId,
@@ -192,6 +222,7 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
         members: {
           $elemMatch: {
             userId: actorObjectId,
+            joinedAt: self.joinedAt,
             deletedAt: { $exists: false },
           },
         },
@@ -199,8 +230,8 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
       },
       {
         $set: {
-          'members.$.deletedAt': new Date(),
-          updatedAt: new Date(),
+          'members.$.deletedAt': at,
+          updatedAt: at,
         },
       },
       { session },
@@ -208,6 +239,7 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
 
     removed = result.modifiedCount > 0
     if (removed) {
+      await revokeSharedTaskMembership(teamObjectId, self, at, session)
       await revokeDriveMembership(teamId, actorUserId, session)
       await revokeProjectMembership(teamId, actorUserId, session)
     }

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
+import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
 import {
@@ -7,17 +7,20 @@ import {
   nextTaskProjectId,
   takeNextTaskWorkspace,
 } from '../../../lib/taskProjects.ts'
+import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { credentialSelectionSignature } from './credentialAccess.ts'
 import { newConversationCredentialAccessForRequest } from './credentialRequest.ts'
 import { optimisticSenderMetadata } from './optimisticSender.ts'
+import { rememberDispatchedDraft } from './queuedAutoSend.ts'
 import { markMessageSent } from './sentMessageMotion.ts'
 import { retainOpenedTabs } from './sessionContinuity.ts'
 import { newAgentStreamId, uid } from './stall.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toUiMessages } from './toUiMessages.ts'
 
+import type { WorktreeRecord } from '../../../mexerica/project-workspaces/contract.ts'
 import type { PanelCtx } from './ctx'
 import type { Message, Tab } from './model'
 import type { TransferUploadPart } from './parts'
@@ -46,13 +49,14 @@ export function runStartChatWith(
   ctx: StartChatCtx,
   prompt: string,
   initialMessage?: Message,
-  // When the first message carries attachments, hold the agent
-  // until the upload finalizes: the chat opens immediately with a loading
-  // card, then `run` resolves the upload part and the stream starts.
+  // First-message attachments: the chat opens at once with a loading card, and
+  // the stream starts once `run` resolves the upload part.
   deferredUpload?: {
     messageId: string
     run: () => Promise<TransferUploadPart>
+    filePaths?: string[]
   },
+  prepared?: WorktreeRecord,
 ): boolean {
   const {
     currentUser,
@@ -85,15 +89,17 @@ export function runStartChatWith(
     // Refused: no conversation was opened, so the draft stays with the caller.
     return false
   }
+  const canvasContext = canvasAtSend(teamId)
   const id = uid()
-  const sessionId = uid()
+  const sessionId = prepared?.sessionId ?? uid()
   const mexericaProjectId = nextTaskProjectId(teamId)
   const mexericaProjectGroupId = nextTaskGroupId(teamId)
-  const workspace = takeNextTaskWorkspace(teamId, newConversationRuntime)
+  const selectedFolder = takeNextTaskWorkspace(teamId, newConversationRuntime)
+  const workspace = prepared
+    ? { kind: 'folder' as const, path: prepared.workspacePath }
+    : selectedFolder
 
-  // Preserve the selected mode immediately. Transcript sync can create the
-  // conversation before /chat initializes its permissions, so the permissions
-  // hook waits for the first turn to settle before reconciling with the server.
+  // Preserve the mode while transcript sync and the first turn initialize permissions.
   setBypassBySession((prev) => ({
     ...prev,
     [sessionId]: defaultPermissionMode === 'bypass',
@@ -101,9 +107,7 @@ export function runStartChatWith(
   track('agent_chat_started', {
     prompt_length: prompt.length,
     has_initial_message: Boolean(initialMessage),
-    // Which mode the user chose to open this conversation in. Bypass is a
-    // deliberate, standing hand-over of confirmation, so its share of new
-    // conversations reads as trust depth per team.
+    // The chosen mode: bypass is a standing hand-over, so its share reads as trust per team.
     permission_mode: defaultPermissionMode,
   })
   const title = prompt.length > 32 ? `${prompt.slice(0, 32)}…` : prompt
@@ -121,6 +125,9 @@ export function runStartChatWith(
   const streamStartedAt = Date.now()
   const credentialAccess = newConversationCredentialAccess
   const credentialAccessForRequest = newConversationCredentialAccessForRequest(credentialAccess)
+  const initialConfig = Object.keys(newConversationSessionConfig).length
+    ? newConversationSessionConfig
+    : undefined
   const initial: Tab = {
     id,
     sessionId,
@@ -139,6 +146,8 @@ export function runStartChatWith(
     error: null,
     autoResumeAttempts: 0,
     credentialAccess,
+    stored: false,
+    ...(initialConfig ? { heldInitialSessionConfig: initialConfig } : {}),
     readOnly: false,
     slackThread: null,
   }
@@ -153,6 +162,14 @@ export function runStartChatWith(
   syncTranscriptNow(initial)
 
   const launch = (messages: Message[], sId: string) => {
+    const draftText = userMsg.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n\n')
+
+    rememberDispatchedDraft(sId, {
+      id: userMsg.id,
+      text: draftText,
+      filePaths: deferredUpload?.filePaths ?? [],
+      ...(userMsg.turnKind ? { turnKind: userMsg.turnKind } : {}),
+    })
     void window.api
       .agentStart({
         streamId: sId,
@@ -162,7 +179,7 @@ export function runStartChatWith(
         locale: getAgentLocale(),
         url: urlRef.current,
         kubeContext: kubeContextRef.current ?? undefined,
-        diagramId: getActiveDiagramId() ?? undefined,
+        canvasContext,
         credentialAccess: credentialAccessForRequest,
         // Only here: this call is what creates the conversation, and the
         // backend initializes it once on the first turn. Later turns must not
@@ -171,12 +188,11 @@ export function runStartChatWith(
         permissionMode: defaultPermissionMode,
         agentRuntime: newConversationRuntime.provider,
         runtimeId: newConversationRuntime.id,
+        ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
         workspace,
         mexericaProjectId,
         ...(mexericaProjectGroupId && { mexericaProjectGroupId }),
-        ...(Object.keys(newConversationSessionConfig).length
-          ? { initialSessionConfig: newConversationSessionConfig }
-          : {}),
+        ...(initialConfig ? { initialSessionConfig: initialConfig } : {}),
       })
       .catch((err: unknown) => {
         const message = err instanceof Error ? err.message : String(err)
@@ -218,33 +234,17 @@ export function runStartChatWith(
           ...userMsg,
           parts: userMsg.parts.map((p) => (p.type === 'transfer-upload' ? uploadPart : p)),
         }
-        const nextStreamId = uid()
-        const nextStartedAt = Date.now()
+        const next = { streaming: true, streamId: uid(), streamStartedAt: Date.now() }
 
         setTabs((prev) =>
           prev.map((t) =>
             t.id === id
-              ? {
-                  ...t,
-                  messages: [patched],
-                  streaming: true,
-                  connected: false,
-                  phase: null,
-                  streamId: nextStreamId,
-                  streamStartedAt: nextStartedAt,
-                  error: null,
-                }
+              ? { ...t, messages: [patched], ...next, connected: false, phase: null, error: null }
               : t,
           ),
         )
-        syncTranscriptNow({
-          ...initial,
-          messages: [patched],
-          streaming: true,
-          streamId: nextStreamId,
-          streamStartedAt: nextStartedAt,
-        })
-        launch([patched], nextStreamId)
+        syncTranscriptNow({ ...initial, messages: [patched], ...next })
+        launch([patched], next.streamId)
       })
       .catch((err: unknown) => {
         uploadingTabsRef.current.delete(id)
@@ -260,34 +260,17 @@ export function runStartChatWith(
               : p,
           ),
         }
+        const halted = { streaming: false, streamId: null, streamStartedAt: null }
 
         setTabs((prev) =>
-          prev.map((t) =>
-            t.id === id
-              ? {
-                  ...t,
-                  messages: [patched],
-                  streaming: false,
-                  streamId: null,
-                  streamStartedAt: null,
-                }
-              : t,
-          ),
+          prev.map((t) => (t.id === id ? { ...t, messages: [patched], ...halted } : t)),
         )
         // Persist the failed card so reopening the conversation doesn't show a
         // stale "uploading" state (the optimistic card was already synced).
-        syncTranscriptNow({
-          ...initial,
-          messages: [patched],
-          streaming: false,
-          streamId: null,
-          streamStartedAt: null,
-        })
+        syncTranscriptNow({ ...initial, messages: [patched], ...halted })
         toast.apiError(t('Upload failed'), err)
       })
 
-    // The chat is open with the user's message; the upload reports its own
-    // failure on the card, so the draft is no longer the composer's.
     return true
   }
 

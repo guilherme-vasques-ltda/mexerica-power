@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, createElement } from 'react'
+import { act, createElement, useState } from 'react'
 
 import type { AreaGroupView, AreaTask } from './model'
 
@@ -44,7 +44,8 @@ mock.module('../../components/channels/channelParts', () => ({
   ChatIcon: (props: { title: string }) => createElement('i', { 'data-face': props.title }),
 }))
 const { GroupBoard, StateBoard, TaskCards, ViewSwitch } = await import('./views')
-const { WhoCell } = await import('./parts')
+const { TaskRow, WhoCell } = await import('./parts')
+const { nativeTask } = await import('./useAreaData')
 const { useAreaView } = await import('./view-state')
 
 const G = '22222222-2222-2222-2222-222222222222'
@@ -201,7 +202,8 @@ test('who does it: the Bot with its face and the agent as a detail, or the capta
   )
 
   try {
-    assert.match(capy.container.textContent ?? '', /CaMexerica Powers/)
+    assert.match(capy.container.textContent ?? '', /Mexerica Powers/)
+    assert.ok(capy.container.querySelector('[data-provider="capy"] img'), 'the Capy logo')
   } finally {
     await capy.close()
   }
@@ -275,5 +277,152 @@ test('the group board shows the grip, says how to drag until the first move, and
     assert.doesNotMatch(again.container.textContent ?? '', /Drag a task/)
   } finally {
     await again.close()
+  }
+})
+
+test('cards and both boards say what a native task waits for, and still open that task', async () => {
+  const acted: string[] = []
+  const onAct = (t: AreaTask) => acted.push(t.ref)
+  const tasks = [
+    task('task:q', 'waiting', { waitingFor: 'question' }),
+    task('task:s', 'waiting', { waitingFor: 'sign-in' }),
+    task('task:a', 'waiting', { waitingFor: 'approval' }),
+    task('task:both', 'waiting'),
+    task('capy:c:t', 'waiting', { source: 'capy', runtime: 'Capy' }),
+  ]
+  const labels = (root: Element) =>
+    [...root.querySelectorAll('article button')].map((b) => b.textContent)
+  const expected = ['Answer question', 'Sign in', 'Review approval', 'Reply', 'Reply']
+
+  const cards = await render(createElement(TaskCards, { tasks, now: 0, onAct }))
+
+  try {
+    assert.deepEqual(labels(cards.container), expected)
+    const signIn = [...cards.container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Sign in',
+    )!
+
+    await act(() => signIn.click())
+    assert.deepEqual(acted, ['task:s'])
+  } finally {
+    await cards.close()
+  }
+  const board = await render(createElement(StateBoard, { tasks, now: 0, onAct }))
+
+  try {
+    const waiting = board.container.querySelector('section[data-state="waiting"]')!
+
+    assert.deepEqual(labels(waiting), expected)
+  } finally {
+    await board.close()
+  }
+  const groups = await render(
+    createElement(GroupBoard, {
+      views: [{ id: null, name: 'Loose', tasks }],
+      now: 0,
+      onAct,
+      onMove: () => {},
+    }),
+  )
+
+  try {
+    assert.deepEqual(
+      [...groups.container.querySelectorAll('article')].map(
+        (card) => card.querySelector('button:last-of-type')?.textContent,
+      ),
+      expected,
+    )
+    assert.match(groups.container.textContent ?? '', /5 waiting for you/)
+  } finally {
+    await groups.close()
+  }
+})
+
+test('the list keeps the generic Reply', async () => {
+  const view = await render(
+    createElement(TaskRow, {
+      task: task('task:s', 'waiting', { waitingFor: 'sign-in' }),
+      groups: [{ id: null, name: 'Loose', tasks: [] }],
+      currentGroup: null,
+      onAct: () => {},
+      onMove: () => {},
+      now: 0,
+    }),
+  )
+
+  try {
+    assert.equal(view.container.querySelector('li > button')?.textContent, 'Reply')
+  } finally {
+    await view.close()
+  }
+})
+
+test('a native task carries only the kind it waits for, and drops it once resolved', async () => {
+  const base = {
+    sessionId: 's-1',
+    userId: 'u',
+    title: 'Ship it',
+    firstMessage: '',
+    agentRuntime: 'codex',
+  } as unknown as Parameters<typeof nativeTask>[0]
+  const question = {
+    id: 'ask-1',
+    category: 'question',
+    question: 'Which menu?',
+    status: 'open',
+    askedAt: new Date().toISOString(),
+  }
+  const signIn = {
+    runtimeId: 'r',
+    requesterId: 'u',
+    requesterName: 'Ana',
+    askedUserIds: ['u'],
+    askedName: 'Ana',
+    askedAt: new Date().toISOString(),
+  }
+  const approval: Parameters<typeof nativeTask>[1] = {
+    state: 'active',
+    requests: [{ waitId: 'w', kind: 'agent-permission', ref: 'call-1', createdAt: 0 }],
+  }
+  const kind = (conversation: object, live?: Parameters<typeof nativeTask>[1]) => {
+    const row = nativeTask({ ...base, ...conversation }, live)
+
+    return [row.state, row.waitingFor]
+  }
+
+  assert.deepEqual(kind({ inputRequests: [question] }), ['waiting', 'question'])
+  assert.deepEqual(kind({ signInRequest: signIn }), ['waiting', 'sign-in'])
+  assert.deepEqual(kind({}, approval), ['waiting', 'approval'])
+  assert.deepEqual(kind({ inputRequests: [question] }, approval), ['waiting', undefined])
+  assert.deepEqual(kind({}), ['done', undefined])
+  // Only the kind: never the question, the tool or its arguments.
+  assert.doesNotMatch(
+    JSON.stringify(nativeTask({ ...base, inputRequests: [question] }, approval)),
+    /Which menu|call-1/,
+  )
+
+  let resolve: () => void = () => {}
+  const Probe = () => {
+    const [row, setRow] = useState(() => nativeTask({ ...base, signInRequest: signIn }, undefined))
+
+    resolve = () =>
+      setRow(
+        nativeTask(
+          { ...base, activeRun: { streamId: 'run', startedAt: new Date().toISOString() } },
+          undefined,
+        ),
+      )
+
+    return createElement(TaskCards, { tasks: [row], now: 0, onAct: () => {} })
+  }
+  const view = await render(createElement(Probe))
+
+  try {
+    assert.equal(view.container.querySelector('article button')?.textContent, 'Sign in')
+    await act(() => resolve())
+    assert.equal(view.container.querySelector('article')?.getAttribute('data-state'), 'working')
+    assert.equal(view.container.querySelector('article button')?.textContent, 'View')
+  } finally {
+    await view.close()
   }
 })

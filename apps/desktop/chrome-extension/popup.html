@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.js"></script>
+    <title>Mexerica</title>
+  </head>
+  <body>
+    <main>
+      <h1>Mexerica</h1>
+      <p id="status" role="status">Disconnected</p>
+      <form id="site-form">
+        <label for="site">Allowed site origin</label>
+        <div class="row">
+          <input id="site" type="url" required placeholder="https://example.com" />
+          <button>Add</button>
+        </div>
+      </form>
+      <ul id="sites" aria-label="Allowed sites"></ul>
+      <button id="pair" type="button">Paste invitation from Desktop</button>
+      <button id="return" type="button" hidden>Hand back to agent</button>
+      <button id="stop" type="button">Stop and disconnect</button>
+    </main>
+  </body>
+</html>

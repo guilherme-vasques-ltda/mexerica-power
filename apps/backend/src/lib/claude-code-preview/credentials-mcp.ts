@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 // The Claude Code runtime's credentials MCP surface: list what the
 // conversation has selected, then fetch one value. The value fetch is injected
 // as `vend` (an internal dispatch to the existing per-provider vending routes)
@@ -14,7 +15,10 @@ import { mintPreviewMcpToken } from './mcp-token'
 import { runtimeBackendUrl } from './runtime-backend-url'
 import { skillSyncEnv } from './runtime-skills-token'
 
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { PreviewSessionAccess } from '@/lib/mcp/session-servers'
+import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
+import type { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
 
 export {
   CREDENTIALS_MCP_SURFACE,
@@ -116,12 +120,17 @@ export function previewSessionActor(
 }
 
 export type PreviewSessionAccessOptions = {
+  renewal?: boolean
   engine?: import('@/mexerica/engine/actions').ChatGrant
   coordinationOnly?: boolean
   external?: boolean
   backendUrl?: string
   /** The actor sent this turn's message; otherwise the turn acts as the session owner. */
   humanTurn?: boolean
+  turnProvenance?: TokenProvenance // Server-resolved turn provenance minted into JWT (MEP-900)
+  ownerRequestId?: string // Live ownerRequestId bound at turn start (MEP-900)
+  turnKey?: string
+  turnOrigin?: AgentSessionOrigin
   /** From `nuphosToolsVersion`; a change makes the runtime respawn an idle agent. */
   toolsVersion?: string
   /** Set for a sub-agent thread: its tokens name the parent as the RFC 8693 actor. */
@@ -131,6 +140,7 @@ export type PreviewSessionAccessOptions = {
   bot?: boolean
   agentRuntime?: string // Antigravity is held to the tool-declaration budget
   includeCustomMcp?: boolean
+  catalog?: { turn: Parameters<typeof runtimeMcpCatalog.prepare>[2]; coreBytes: number }
 }
 
 export async function previewSessionAccess(
@@ -140,12 +150,10 @@ export async function previewSessionAccess(
   conversationOwnerUserId = userId,
   options?: PreviewSessionAccessOptions,
 ): Promise<PreviewSessionAccess> {
+  const baseEnv = { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId }
+
   if (options?.agentRuntime === 'mexerica-engine' && !options.engine)
-    return {
-      mcpServers: [],
-      notices: [],
-      runtimeEnv: { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId },
-    }
+    return { mcpServers: [], notices: [], runtimeEnv: baseEnv }
   const base = previewMcpBaseUrl(options?.external, options?.backendUrl)
 
   if (!base && options?.external) warnNoPublicBackendUrl()
@@ -161,7 +169,12 @@ export async function previewSessionAccess(
     sessionId: conversationId,
     teamId,
     apiOrigin: base,
+    ...(options?.renewal ? { ttlSec: 8 * 60 * 60 } : {}),
     humanTurn: options?.humanTurn,
+    ...(options?.turnProvenance ? { provenance: options.turnProvenance } : {}),
+    ...(options?.ownerRequestId ? { ownerRequestId: options.ownerRequestId } : {}),
+    ...(options?.turnKey ? { turnKey: options.turnKey } : {}),
+    ...(options?.turnOrigin ? { turnOrigin: options.turnOrigin } : {}),
     engine: options?.engine,
     coordinationOnly: options?.coordinationOnly,
     ...(options?.parentSessionId ? { actor: `session:${options.parentSessionId}` } : {}),
@@ -169,15 +182,7 @@ export async function previewSessionAccess(
   const headers = [{ name: 'Authorization', value: `Bearer ${token}` }]
 
   if (options?.engine)
-    return {
-      mcpServers: [],
-      notices: [],
-      runtimeEnv: {
-        NUPHOS_TOKEN: token,
-        NUPHOS_TEAM_ID: teamId,
-        NUPHOS_SESSION_ID: conversationId,
-      },
-    }
+    return { mcpServers: [], notices: [], runtimeEnv: { NUPHOS_TOKEN: token, ...baseEnv } }
   if (options?.coordinationOnly) {
     const tools = options.toolsVersion ? `?tools=${options.toolsVersion}` : ''
 
@@ -190,8 +195,7 @@ export async function previewSessionAccess(
       runtimeEnv: {
         NUPHOS_BACKEND_URL: base,
         NUPHOS_TOKEN: token,
-        NUPHOS_TEAM_ID: teamId,
-        NUPHOS_SESSION_ID: conversationId,
+        ...baseEnv,
         NUPHOS_SESSION_HOME_EPOCH: String(options.sessionHomeEpoch ?? 0),
         CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
       },
@@ -204,6 +208,7 @@ export async function previewSessionAccess(
       ...(conversationOwnerUserId !== userId ? { conversationOwnerUserId } : {}),
     },
     teamId,
+    options?.agentRuntime,
   ).catch(() => [])
   // Skill discovery only. No plugin credentials enter the session environment.
   const coding =
@@ -212,6 +217,21 @@ export async function previewSessionAccess(
           .then(({ codingProviders }) => codingProviders({ teamId, userId }, conversationId))
           .catch(() => [])
       : []
+  const catalogTurn = options?.catalog
+  const catalog =
+    catalogTurn && options?.agentRuntime === 'antigravity'
+      ? await import('@/mexerica/mcp-discovery/runtime-catalog')
+          .then(({ runtimeMcpCatalog }) => {
+            const discovery = runtimeMcpCatalog.prepare(
+              token,
+              new URL(`${mount}/mcp-servers/catalog`).pathname,
+              catalogTurn.turn,
+            )
+
+            if (discovery) return { discovery, reservedBytes: catalogTurn.coreBytes }
+          })
+          .catch(() => undefined)
+      : undefined
   const custom =
     options?.includeCustomMcp === false
       ? { servers: [], notices: [] }
@@ -223,7 +243,24 @@ export async function previewSessionAccess(
             baseUrl: `${mount}/mcp-servers`,
             authorization: `Bearer ${token}`,
           },
+          ...catalog,
         })
+  const official =
+    options?.includeCustomMcp === false
+      ? []
+      : await import('@/mexerica/official-mcp/session')
+          .then(({ officialConversationMcpServers }) =>
+            officialConversationMcpServers({
+              teamId,
+              userId,
+              conversationOwnerUserId,
+              conversationId,
+              agentRuntime: options?.agentRuntime,
+              mount,
+              authorization: `Bearer ${token}`,
+            }),
+          )
+          .catch(() => [])
 
   return {
     mcpServers: [
@@ -237,6 +274,7 @@ export async function previewSessionAccess(
         headers,
       },
       ...custom.servers,
+      ...official,
     ],
     notices: custom.notices,
     runtimeEnv: {

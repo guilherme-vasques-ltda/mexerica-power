@@ -6,6 +6,7 @@ import { useState } from 'react'
 
 import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
 import { t } from '../../i18n'
+import { personName } from '../../mexerica/removed-person/removedPerson'
 import { Button } from '../ui/button'
 import { toast } from '../ui/toast'
 
@@ -62,19 +63,21 @@ export function AvatarStack({
   )
 }
 
-/** The titlebar Share button's face. A narrow pane keeps one avatar, or an icon. */
+/** The titlebar button's face: Add people on a task, Members in a group chat. A narrow pane keeps one avatar, or an icon. */
 export function ShareButtonFace({
   participants,
   compact,
+  label,
 }: {
   participants: AgentConversationParticipant[]
   compact?: boolean
+  label: string
 }) {
   if (!compact)
     return (
       <>
         <AvatarStack participants={participants} />
-        {t('Share')}
+        {label}
       </>
     )
 
@@ -82,7 +85,7 @@ export function ShareButtonFace({
     <>
       <AvatarStack participants={participants} visible={1} />
       {participants.length === 0 && <UserPlus className="h-3.5 w-3.5" aria-hidden />}
-      <span className="sr-only">{t('Share')}</span>
+      <span className="sr-only">{label}</span>
     </>
   )
 }
@@ -191,7 +194,7 @@ export function ParticipantList({
                 className={clsx('!rounded-full', participant.deactivated && 'opacity-50')}
               />
               <span className="min-w-0 flex-1 truncate text-main">
-                {participant.name}
+                {personName(participant)}
                 {participant.id === currentUserId && (
                   <span className="text-tertiary"> {t('(you)')}</span>
                 )}

@@ -30,6 +30,10 @@ import { googleLink, accountSocialLinks } from '@/mexerica/google-link-routes'
 import { GOOGLE_SIGNUP_NEEDS_CODE } from '@/mexerica/google-signup'
 import { beginConfirmation, confirmSocialLink, finishSignIn } from '@/mexerica/social-link-browser'
 import { SOCIAL_LINK_CAPABILITY, socialLinkPage } from '@/mexerica/social-link-page'
+import {
+  finishVaultRestartSocial,
+  vaultRestartBrowserRoutes,
+} from '@/mexerica/vault-restart/routes'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
 
 import type { SocialProvider } from '@/lib/identity/social'
@@ -100,6 +104,7 @@ socialAuth.route('/device', deviceApproval)
 socialAuth.route('/google/link', googleLink)
 socialAuth.route('/account-links', accountSocialLinks)
 socialAuth.post('/confirm-link', confirmSocialLink)
+socialAuth.route('/vault-restart', vaultRestartBrowserRoutes())
 
 socialAuth.get('/session', async (c) => {
   const token = getCookie(c, '__Host-nuphos-social')
@@ -202,6 +207,9 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
     if (typeof input.code !== 'string' || !input.code || input.error)
       throw new Error('Provider sign-in was cancelled')
     const claims = await exchangeSocialCode(provider, input.code, attempt.nonce)
+    const restart = await finishVaultRestartSocial(c, provider, claims, attempt)
+
+    if (restart) return restart
 
     if (attempt.accountLink && attempt.handle) {
       const link = await captureAccountSocialLink(provider, attempt.handle, claims)

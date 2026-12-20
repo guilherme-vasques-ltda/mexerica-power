@@ -184,7 +184,9 @@ O que reduz esse risco:
 
 **Sem registro do sha256** (o serviço de aviso perdeu o histórico, por exemplo), existe a opção `--sem-sha256-por-minha-conta`, no lugar de `--sha256`. Ela imprime o risco e pede uma confirmação própria (digitar `SEM SHA256`) antes do `APAGAR`. Use só se não houver outro jeito e se você confiar em quem pode gravar no bucket: nada prova que o arquivo foi feito pelo servidor.
 
-Antes do `APAGAR`, nada fora de uma pasta só do usuário muda. O script decifra o backup em `~/.cache/mexerica-backup`, recusa o pacote se ele tiver link, arquivo especial, caminho absoluto ou `..` (vale também para a cópia dos arquivos do RustFS dentro dele), confere as somas e lê o manifesto.
+Antes do `APAGAR`, o script não para a pilha nem altera seus volumes. Ele decifra o backup em `~/.cache/mexerica-backup`, confere as somas externas e lê o manifesto. O pacote e as cópias dos três volumes não podem conter links, arquivos especiais, caminhos absolutos ou `..`.
+
+Cada cópia de volume é conferida separadamente em um contêiner descartável, sem rede, com sistema de arquivos somente leitura e sem montar o volume de destino. Em uma máquina limpa, obtenha antes a imagem do Mongo indicada na receita; a prévia não baixa imagens. A conferência lê o conteúdo dos arquivos em fluxo; só as listas de somas usam o espaço temporário em memória, limitado a 32 MiB. Se as listas não couberem, a restauração recusa o backup antes de parar a pilha. A lista `arquivos.sha256` precisa existir e corresponder exatamente aos arquivos e às suas somas. Uma lista vazia só vale se a cópia não tiver nenhum arquivo; ela ainda pode conter diretórios vazios.
 
 ### O que acontece depois do APAGAR
 
@@ -193,7 +195,7 @@ Primeiro vêm todas as conferências. Depois do `APAGAR`, os passos seguem esta 
 1. Para a pilha inteira.
 2. Se o backup tem arquivos fora da pilha, prepara os buckets de fora **antes de tocar no mongo e no RustFS**. Primeiro grava e apaga um objeto de teste em cada bucket, para provar que a chave escreve nos dois. Depois envia cada pasta ao seu bucket sem trocar nem apagar nada que já esteja lá e confere a cópia arquivo por arquivo, baixando o conteúdo. Um objeto que já exista com conteúdo diferente do backup para a restauração aqui, com a lista dos objetos, e os volumes ficam intactos: confira cada um antes de decidir. Um arquivo que já está lá e é igual ao do backup não é enviado de novo. Com `--ensaio`, ou sem arquivos fora, o passo não envia nada.
 3. Cria os contêineres do mongo e do RustFS, sem subir.
-4. Apaga o volume do RustFS, grava os arquivos e confere a soma de cada um. Faz o mesmo no volume dos arquivos dos bots, se o backup os tem (numa máquina limpa, cria o volume com o rótulo do projeto do compose).
+4. Confere de novo as somas dos pacotes de volume antes de limpar qualquer volume. Limpa o volume do RustFS, grava os arquivos e confere de novo o inventário e as somas. Faz o mesmo nos volumes dos bots e dos Documentos do Cofre presentes no backup (numa máquina limpa, cria cada volume com o rótulo do projeto do compose).
 5. Apaga os volumes do banco e grava o banco com um mongo **provisório e sem rede**. Confere a contagem de documentos e para o provisório.
 6. Grava a configuração: `.env`, override (só se não existir) e túnel. Os que existiam ficam ao lado com o sufixo `.antes-da-restauracao-<data>`.
 7. Sobe o mongo e o RustFS da pilha e confere a contagem de novo.
@@ -250,7 +252,7 @@ E entre no Desktop com uma conta conhecida: conversas, times e arquivos anexados
 
 ### Teste automático
 
-`bash deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh`, na raiz do repositório, monta uma pilha falsa (mongo de verdade, RustFS local no papel do bucket de destino), faz um backup, apaga os volumes e restaura com `--ensaio`, conferindo banco, arquivos dos bots e do Cofre (soma, dono e permissão). Não toca na pilha real e apaga tudo no fim. Precisa de docker, age, jq e curl; sem eles, é pulado.
+`env -i PATH="$PATH" HOME="$HOME" bash deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh`, na raiz do repositório e em um Docker isolado, monta uma pilha falsa (mongo de verdade, RustFS local no papel do bucket de destino). O ambiente limpo não herda configurações de armazenamento. O teste verifica os três volumes com e sem arquivos, a recusa de listas inválidas e de espaço temporário insuficiente antes de parar a pilha, a recusa de alterações no pacote antes de limpar volumes e a volta pelo backup anterior. Confere banco, conteúdo, dono e permissões. Não toca na pilha real e apaga tudo no fim. Precisa de docker, age, jq e curl; sem eles, é pulado.
 
 ## Trava, limpeza e pasta de trabalho
 

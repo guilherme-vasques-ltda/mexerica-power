@@ -120,6 +120,70 @@ function setup(
   return { search, request, catalog }
 }
 
+test('the execute route returns a safe localized diagnosis instead of raw failed action output', async () => {
+  const base = createCatalogActions()
+  const id = new ObjectId()
+  const app = new Hono()
+  const connection = {
+    _id: id,
+    teamId: 'team',
+    userId: 'member',
+    toolkit: 'notion',
+    serviceName: 'Notion',
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  } as ComposioConnection
+  const execute = mock(async () => ({
+    connection,
+    action: { slug: 'NOTION_SEARCH', name: 'Search', toolkit: { slug: 'notion' } },
+    effects: ['read'] as ConnectionEffect[],
+    result: { successful: false, error: 'private-marker', data: { value: 'private-marker' } },
+  }))
+
+  app.use('*', async (c, next) => {
+    c.set('conversationAgent' as never, {} as never)
+    await next()
+  })
+  app.route(
+    '/teams/:teamId',
+    createComposioActionRoutes(
+      {
+        mexericaComposioCatalog: true,
+        mexericaConnectionNames: false,
+        composio: { apiKey: 'fixture' },
+      },
+      {
+        actions: { ...base, execute },
+        resolveBot: async () => ({
+          teamId: 'team',
+          ownerUserId: 'member',
+          botId: 'bot',
+          stillAllowed: async () => true,
+        }),
+      },
+    ),
+  )
+  const response = await app.request('/teams/team/execute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept-Language': 'pt-BR' },
+    body: JSON.stringify({ connection: id.toHexString(), action: 'NOTION_SEARCH' }),
+  })
+  const body = await response.text()
+
+  expect(JSON.parse(body)).toMatchObject({
+    successful: false,
+    data: null,
+    connectorDiagnostic: {
+      appName: 'Notion',
+      provider: 'mexerica_plugins',
+      category: 'outcome_unknown',
+      userMessage: expect.stringContaining('Confira o resultado'),
+    },
+  })
+  expect(body).not.toContain('private-marker')
+  expect(execute).toHaveBeenCalledTimes(1)
+})
+
 test('one cached page serves different selections before the ten-result cap, with a smaller read-only response', async () => {
   const { search, request, catalog } = setup([
     tool('NOTION_CREATE_PAGE', 'Create page', ['createHint']),

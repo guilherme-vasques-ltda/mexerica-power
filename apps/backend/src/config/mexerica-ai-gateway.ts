@@ -140,6 +140,8 @@ export function mexericaAiGatewayConfig() {
     dailyUsd: boundedFloat('MEXERICA_AI_GATEWAY_DAILY_USD', 20, { min: 0.01, max: 1_000_000 }),
     /** USD per million input and output tokens, for the usage record's estimate and the cap. */
     estimate: price,
+    /** Whether to shorten eligible old client tool results in large outbound requests. */
+    l2Prune: bool('MEXERICA_AI_GATEWAY_L2_PRUNE', false),
     /**
      * Whether a request may carry a tool the provider runs inside it (search and the like). Off by
      * default: such a tool can spend beyond the request's own tokens, so it is refused unless the

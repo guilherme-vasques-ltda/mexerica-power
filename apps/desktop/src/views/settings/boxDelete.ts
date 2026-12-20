@@ -4,10 +4,14 @@ import { t } from '../../i18n'
 
 import { deletedBoxIds } from './boxPresentation'
 
-/** Delete, from a Box's ⋯ menu: always deleted, and the owner hears when its machine may still run. */
+export { showReaderBlock } from '../../mexerica/vault-readers'
+
 export const deleteBox = (name: string) => async (deviceId: string, teamId: string) => {
   deletedBoxIds.add(deviceId)
-  const { machineLeft } = await api.boxDelete(deviceId, teamId)
+  const { machineLeft } = await api.boxDelete(deviceId, teamId).catch((error: unknown) => {
+    deletedBoxIds.delete(deviceId)
+    throw error
+  })
 
   if (machineLeft)
     toast.info(

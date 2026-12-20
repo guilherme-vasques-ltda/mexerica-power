@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
@@ -52,9 +53,9 @@ useConversationChatRoute({
 useBoxWake({ wakeOfflineBox: () => wake() })
 useDb({
   db: () => ({
-    collection: () => ({
-      // The fired Trigger still exists.
-      findOne: async () => ({ _id: TRIGGER_ID }),
+    collection: (name: string) => ({
+      // The fired Trigger still exists, with no held send ahead of it.
+      findOne: async () => (name === 'mexerica_computer_waits' ? null : { _id: TRIGGER_ID }),
       updateOne: write('updateOne'),
       findOneAndUpdate: write('findOneAndUpdate'),
     }),
@@ -118,21 +119,50 @@ test('a fire whose computer stays offline past the grace is a missed run', async
   expect(writes).toHaveLength(1)
   expect(writes[0]?.op).toBe('findOneAndUpdate')
   expect(String(writes[0]?.filter._id)).toBe(TRIGGER_ID)
-  expect(writes[0]?.update).toEqual({ $set: { missedRunAt: new Date(message.receivedAt) } })
+  expect(writes[0]?.filter).toEqual({ _id: expect.anything(), enabled: true })
+  // MEP-781: one update records the fire in the run history and moves the marker to when it
+  // arrived (trigger-anomaly-write.ts; its effect on a stored Trigger is covered against Mongo).
+  const arrived = new Date(message.receivedAt)
+  const update = JSON.stringify(writes[0]?.update)
+
+  expect(update).toContain(
+    JSON.stringify({
+      $literal: {
+        id: `manual:fire:${message.id}`,
+        kind: 'manual',
+        at: arrived,
+        firedAt: arrived,
+        reason: 'did-not-run',
+      },
+    }),
+  )
+  expect(update).toContain(JSON.stringify({ $max: ['$missedRunAt', arrived] }))
 })
 
 test('a fire that runs once the computer is back records the run and ends the outage', async () => {
   online = true
-  await enqueuePendingUserMessage('owner', 'target', fire())
+  const message = fire()
+
+  await enqueuePendingUserMessage('owner', 'target', message)
 
   await startQueuedTurn('owner', 'target')
-  expect(writes).toHaveLength(1)
-  expect(writes[0]?.op).toBe('updateOne')
-  expect(String(writes[0]?.filter._id)).toBe(TRIGGER_ID)
+  expect(writes).toHaveLength(2)
+  for (const { op, filter } of writes) {
+    expect(op).toBe('updateOne')
+    expect(String(filter._id)).toBe(TRIGGER_ID)
+  }
   expect(writes[0]?.update).toEqual({
     $set: { lastRunAt: expect.any(Date) },
-    $unset: { missedRunAt: '', failedRunCount: '' },
+    $unset: { failedRunCount: '' },
   })
+  // MEP-781: the outage ends in its own update, unless it began after this fire arrived.
+  const settled = JSON.stringify(writes[1]?.update)
+
+  expect(Array.isArray(writes[1]?.update)).toBe(true)
+  expect(settled).toContain('"missedRunAt":{"$cond"')
+  expect(settled).toContain(
+    JSON.stringify({ $lte: ['$missedRunAt', new Date(message.receivedAt)] }),
+  )
 })
 
 test('a fire whose turn fails for a lasting reason counts toward pausing its Trigger', async () => {
@@ -140,11 +170,15 @@ test('a fire whose turn fails for a lasting reason counts toward pausing its Tri
   await enqueuePendingUserMessage('owner', 'target', fire())
 
   await expect(startQueuedTurn('owner', 'target')).rejects.toThrow('too long')
-  expect(writes).toHaveLength(1)
-  expect(writes[0]?.op).toBe('findOneAndUpdate')
-  expect(writes[0]?.filter).toEqual({ _id: expect.anything(), enabled: true })
-  expect(String(writes[0]?.filter._id)).toBe(TRIGGER_ID)
-  expect(writes[0]?.update).toEqual({ $inc: { failedRunCount: 1 } })
+  // Mexerica (MEP-713) also counts every failed fire toward its five-in-a-row pause.
+  expect(writes).toHaveLength(2)
+  expect(writes[0]?.update).toEqual({
+    $set: { consecutiveFailures: 1, failingSince: expect.any(Date) },
+  })
+  expect(writes[1]?.op).toBe('findOneAndUpdate')
+  expect(writes[1]?.filter).toEqual({ _id: expect.anything(), enabled: true })
+  expect(String(writes[1]?.filter._id)).toBe(TRIGGER_ID)
+  expect(writes[1]?.update).toEqual({ $inc: { failedRunCount: 1 } })
 })
 
 test('a fire whose agent is out of usage waits in the queue and writes nothing to its Trigger', async () => {
@@ -181,9 +215,13 @@ test('a fire on a Box its plan will not start fails, and counts toward pausing i
 
   await startQueuedTurn('owner', 'target')
   expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
-  expect(writes.map((w) => String(w.filter._id))).toEqual([TRIGGER_ID, other])
-  for (const { op, update } of writes) {
-    expect(op).toBe('findOneAndUpdate')
-    expect(update).toEqual({ $inc: { failedRunCount: 1 } })
-  }
+  // Mexerica (MEP-713): each fire first counts toward its five-in-a-row pause.
+  expect(writes.map((w) => String(w.filter._id))).toEqual([TRIGGER_ID, other, TRIGGER_ID, other])
+  expect(writes.map((w) => w.update)).toEqual([
+    { $set: { consecutiveFailures: 1, failingSince: expect.any(Date) } },
+    { $set: { consecutiveFailures: 1, failingSince: expect.any(Date) } },
+    { $inc: { failedRunCount: 1 } },
+    { $inc: { failedRunCount: 1 } },
+  ])
+  for (const { op } of writes) expect(op).toBe('findOneAndUpdate')
 })

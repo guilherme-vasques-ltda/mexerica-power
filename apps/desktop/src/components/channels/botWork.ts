@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { waitingInputRequests } from '../../lib/agentInputRequests.ts'
 import { runtimeTypingIn, runtimeTurnActive } from '../../lib/runtimeExecution.ts'
 import { subAgentState } from '../../lib/subAgentState.ts'
@@ -5,6 +6,7 @@ import { activityOf } from '../sidebar/bot-activity.ts'
 
 import { pendingToolApprovals } from './toolApprovals.ts'
 
+import type { AgentConversation } from '../../api/agent-types.ts'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 import type { Run } from '../sidebar/bot-activity.ts'
 
@@ -79,11 +81,13 @@ export function botWorkOf(bot: Run | undefined, kids: Run[], channelId: string):
   const working = activeKids(kids)
   // Every open question of the Bot and the agents under it, the oldest first.
   // A tool call the Bot's turn waits on is asked too, by its title.
-  const approvals = pendingToolApprovals(bot?.runtimeState).map((approval) => ({
-    id: approval.toolCallId,
-    question: approval.title,
-    askedAt: new Date(approval.at).toISOString(),
-  }))
+  const approvals = pendingToolApprovals(bot?.runtimeState, bot?.conversation.approvalCards).map(
+    (approval) => ({
+      id: approval.toolCallId,
+      question: approval.title,
+      askedAt: new Date(approval.at).toISOString(),
+    }),
+  )
   const open = [
     ...approvals,
     ...[...(bot ? [bot] : []), ...kids].flatMap((run) => waitingInputRequests(run.conversation)),
@@ -160,4 +164,68 @@ export function workSince(work: BotWork | null, bot: Run | undefined): number | 
   if (work.kind === 'waiting') return earliest(work.kids.map(runStartedAt))
 
   return undefined
+}
+
+/**
+ * Every Task dispatched under `botId` (direct children and deeper sub-Tasks),
+ * excluding Bots and channels.
+ */
+export function botDescendantIds(
+  sessions: readonly Pick<AgentConversation, 'sessionId' | 'parentSessionId' | 'avatar' | 'kind'>[],
+  botId: string,
+): Set<string> {
+  const kids = new Set<string>()
+  let grew = true
+
+  while (grew) {
+    grew = false
+    for (const row of sessions) {
+      if (row.kind === 'channel' || row.avatar || kids.has(row.sessionId)) continue
+      if (row.parentSessionId === botId || (row.parentSessionId && kids.has(row.parentSessionId))) {
+        kids.add(row.sessionId)
+        grew = true
+      }
+    }
+  }
+
+  return kids
+}
+
+function isMainTurnFallback(bot: Run | undefined, botPresenceState?: string): boolean {
+  const state = bot?.runtimeState
+
+  if (!state) return Boolean(bot?.conversation.activeRun) || botPresenceState === 'busy'
+
+  return runtimeTurnActive(state) && !state.requests?.length && !state.channelIds?.length
+}
+
+/**
+ * Whether a 1:1 Bot chat should reuse its existing "Thinking…" working row as
+ * a fallback: true when the Bot's main Task has an active turn or any sub-Task
+ * under it is running, and the chat renders no other live indicator.
+ */
+export function botChatFallbackWorking({
+  bot,
+  kids,
+  botPresenceState,
+  channelId,
+  hasBottomRunningTaskCard,
+}: {
+  bot: Run | undefined
+  kids: Run[]
+  botPresenceState?: string
+  channelId: string
+  hasBottomRunningTaskCard: boolean
+}): boolean {
+  if (hasBottomRunningTaskCard) return false
+  // The chat already shows its live thinking/working line for this channel.
+  if (
+    bot?.runtimeState &&
+    runtimeTypingIn(bot.runtimeState, channelId) &&
+    !bot.runtimeState.requests?.length
+  )
+    return false
+  if (isMainTurnFallback(bot, botPresenceState)) return true
+
+  return kids.some((kid) => subAgentState(kid.conversation, kid.runtimeState) === 'running')
 }

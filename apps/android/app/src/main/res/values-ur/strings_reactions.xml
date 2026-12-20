@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reactions_add">رد عمل شامل کریں</string>
+    <string name="reactions_save_failed">ردعمل کو محفوظ نہیں کیا جا سکا</string>
+    <string name="reactions_search">ایموجی تلاش کریں</string>
+    <string name="reactions_empty">کوئی ایموجی نہیں ملا</string>
+    <string name="reactions_you">آپ</string>
+    <string name="reactions_by">%1$s نے %2$s کے ساتھ رد عمل ظاہر کیا</string>
+    <string name="reactions_names_two">%1$s اور %2$s</string>
+    <plurals name="reactions_names_more">
+        <item quantity="one">%1$s، %2$s اور %3$d دیگر</item>
+        <item quantity="other">%1$s، %2$s اور %3$d دیگر</item>
+    </plurals>
+</resources>

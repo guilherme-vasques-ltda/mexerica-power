@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { eventEmittedAt } from './sessionContinuity.ts'
 import { normalizeAgentError, uid } from './stall.ts'
 import { appendTextDelta } from './streamText.ts'
@@ -162,7 +163,12 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
         ? {
             ...p,
             state: 'approval-requested',
-            approval: { id: approvalId, signature, ...(source ? { source } : {}) },
+            approval: {
+              id: approvalId,
+              signature,
+              ...(source ? { source } : {}),
+              ...(event.hasNativeCuaSummary === true ? { hasNativeCuaSummary: true } : {}),
+            },
           }
         : p,
     )

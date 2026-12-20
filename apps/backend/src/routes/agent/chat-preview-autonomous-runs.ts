@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Runs for turns the runtime starts on its own (wakeups, background tasks, or
 // a turn adopted from a replica that shut down) and their durable transcript.
 import { randomUUID } from 'node:crypto'
@@ -8,6 +9,7 @@ import {
   setClaudeCodeAutonomousUpdateHandler,
 } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { logError } from '@/lib/observability'
+import { createTurnRepeatGuard } from '@/mexerica/turn-guards/frames'
 
 import { createClaudeCodeAutonomousUpdateHandler } from './chat-preview-autonomous'
 import { registerBackgroundToolPersistence } from './chat-preview-background-tools'
@@ -44,6 +46,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
       sessionId: context.conversationId,
     })
     const tools = createPreviewToolLog()
+    const repeats = createTurnRepeatGuard(state.emit)
 
     state.consumeFrames((frame) => consumePreviewToolPresentation(state.emit, tools, frame))
 
@@ -53,6 +56,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
     return {
       emit: state.emit,
       finish: () => {
+        repeats.clear()
         state.finish()
         // What it posted in channels this turn wakes their other agents now, once.
         void wakeAfterTurn(context.conversationId).catch((err: unknown) => {
@@ -62,9 +66,11 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
         })
       },
       handleTool: (toolUpdate) => {
+        repeats.tool(toolUpdate)
         handlePreviewToolUpdate(state.emit, tools, toolUpdate)
       },
       toolSteps: tools.list,
+      knownTool: (toolCallId) => tools.states.get(toolCallId),
     }
   },
 })

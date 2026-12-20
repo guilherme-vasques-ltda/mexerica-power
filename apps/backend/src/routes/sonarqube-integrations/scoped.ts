@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
@@ -51,7 +52,7 @@ export function registerSonarqubeScopedRoutes(
   scoped: Hono<{ Variables: SonarqubeIntegrationVariables }>,
 ) {
   scoped.get('/', requireSonarqubeMemberAccess(), (c) =>
-    c.json(sonarqubePublicView(c.get('sonarqubeBinding'))),
+    c.json(sonarqubePublicView(c.get('sonarqubeBinding'), c)),
   )
 
   scoped.delete(

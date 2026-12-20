@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the memory limit request adds its lines */
 import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 
@@ -51,13 +52,24 @@ export type VaultShared = z.infer<typeof vaultSharedSchema>
 const responseSchema = z.discriminatedUnion('ok', [
   z.object({
     ok: z.literal(true),
+    skyberga: z.unknown().optional(),
     instance: agentInstanceSchema.optional(),
     display: z.number().int().min(0).optional(),
     enabled: z.boolean().optional(),
     stopDocker: z.boolean().optional(),
+    /** Mexerica (MEP-997): the RAM limit a machine saved (`method: 'memoryLimit'`). */
+    percent: z.number().int().optional(),
     vault: vaultTokensSchema.optional(),
     shared: vaultSharedSchema.optional(),
     path: z.string().max(4096).optional(),
+    /** Mexerica (MEP-393): the switches a computer answers with (`method: 'computerAccess'`). */
+    computerAccess: z
+      .object({
+        screen: z.boolean().optional(),
+        apps: z.boolean().optional(),
+        terminal: z.boolean().optional(),
+      })
+      .optional(),
   }),
   z.object({ ok: z.literal(false), error: z.string().max(500) }),
 ])
@@ -84,7 +96,9 @@ export function requestInstances(
       | 'agentUpdate'
       | 'autoInstall'
       | 'computerAccess'
+      | 'skyberga'
       | 'memoryProtection'
+      | 'memoryLimit'
       | 'vaultTokens'
       | 'useVaultToken'
       | 'vaultList'
@@ -148,11 +162,8 @@ export async function createLocalAgentInstance(
   instance: AgentInstance,
   options: Options = {},
 ): Promise<AgentInstance> {
-  const { instance: created } = await requestInstances(
-    target,
-    { method: 'create', ...instance },
-    options,
-  )
+  const body = { method: 'create' as const, ...instance }
+  const { instance: created } = await requestInstances(target, body, options)
 
   if (!created) throw invalid()
 

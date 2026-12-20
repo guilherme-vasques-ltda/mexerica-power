@@ -27,6 +27,7 @@ export function normalizeTurnInterruptedPart(
     message: value.message,
     createdAt: value.createdAt,
     ...(isCause(value.cause) ? { cause: value.cause } : {}),
+    ...(typeof value.code === 'string' ? { code: value.code } : {}),
   }
 }
 

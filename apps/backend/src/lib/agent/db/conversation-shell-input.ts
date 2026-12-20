@@ -25,6 +25,7 @@ export type ConversationShellInput = {
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
+  initialModel?: string
   parentSessionId?: string
   webhookId?: string
   delegation?: { requestId: string; promptHash: string }
@@ -37,6 +38,7 @@ export type ConversationShellInput = {
   botOnboarding?: 'pending'
   bot?: {
     avatar: string
+    visualOnlyAvatar?: true
     background?: string
     public?: boolean
     change: ConversationTimelineEvent

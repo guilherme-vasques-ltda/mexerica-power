@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { AppError, errorHandler } from '@/lib/errors'
@@ -12,6 +12,7 @@ const OWNER = '64b5f1c2e4b0a1d2c3e4f5a6'
 const ID = '123e4567-e89b-42d3-a456-426614174000'
 const DEVICE = '223e4567-e89b-42d3-a456-426614174000'
 let enabled = true
+let retired = false
 let files: { dir: string } | null = { dir: '/data/vault-files' }
 let calls: unknown[][] = []
 
@@ -71,6 +72,11 @@ const routes = new Hono()
 
         return new Uint8Array([1, 2, 3])
       },
+      refuseRetired: async (c, next) => {
+        if (retired && c.req.method !== 'GET')
+          throw new AppError(403, 'vault_restarted', 'This device is no longer in it.')
+        await next()
+      },
       remove: async (...args) => {
         calls.push(['remove', ...args])
         if (args[2] !== 1) throw new AppError(409, 'vault_entry_changed', 'changed')
@@ -79,8 +85,28 @@ const routes = new Hono()
   )
   .onError(errorHandler)
 
+// The Vault's switches as each test sets them, put back as the run had them (MEP-539).
+const SWITCHES = [
+  'MEXERICA_VAULT_APPROVAL_V2',
+  'MEXERICA_VAULT_RESTART',
+  'MEXERICA_VAULT_PASSWORD',
+] as const
+const runSwitches = SWITCHES.map((name) => process.env[name])
+const switches = (approval: string, restart: string, password = 'false') => {
+  process.env.MEXERICA_VAULT_APPROVAL_V2 = approval
+  process.env.MEXERICA_VAULT_RESTART = restart
+  process.env.MEXERICA_VAULT_PASSWORD = password
+}
+
+afterEach(() => {
+  SWITCHES.forEach((name, i) => {
+    if (runSwitches[i] === undefined) delete process.env[name]
+    else process.env[name] = runSwitches[i]
+  })
+})
 beforeEach(() => {
   enabled = true
+  retired = false
   calls = []
 })
 
@@ -103,6 +129,7 @@ const write = (over: Record<string, unknown> = {}) =>
   })
 
 test('capabilities say v2 entries only when the server has them on', async () => {
+  switches('false', 'false')
   expect(await (await call('/capabilities')).json()).toEqual({
     vaultEntries: { version: 2, documents: true },
   })
@@ -113,6 +140,52 @@ test('capabilities say v2 entries only when the server has them on', async () =>
   files = { dir: '/data/vault-files' }
   enabled = false
   expect(await (await call('/capabilities')).json()).toEqual({})
+})
+
+test('capabilities announce approval only with the restart on, and the restart when on', async () => {
+  const announced = async (approval: string, restart: string) => {
+    switches(approval, restart)
+
+    return (await call('/capabilities')).json()
+  }
+
+  enabled = false
+  expect(await announced('false', 'false')).toEqual({})
+  expect(await announced('true', 'false')).toEqual({})
+  expect(await announced('false', 'true')).toEqual({ vaultRestart: 1 })
+  expect(await announced('true', 'true')).toEqual({ vaultApproval: 2, vaultRestart: 1 })
+})
+
+test('capabilities announce the Vault password unless it is switched off', async () => {
+  enabled = false
+  switches('false', 'false')
+  delete process.env.MEXERICA_VAULT_PASSWORD
+  expect(await (await call('/capabilities')).json()).toEqual({ vaultPassword: 1 })
+  switches('true', 'true', 'true')
+  expect(await (await call('/capabilities')).json()).toEqual({
+    vaultApproval: 2,
+    vaultRestart: 1,
+    vaultPassword: 1,
+  })
+  switches('false', 'false', 'false')
+  expect(await (await call('/capabilities')).json()).toEqual({})
+})
+
+test('the Vault password routes are the person’s alone and off with the switch', async () => {
+  switches('false', 'false', 'true')
+  for (const token of ['agent-cli', 'bot-cli', 'run-token'])
+    expect((await call('/password', { token })).status).toBe(403)
+  switches('false', 'false', 'false')
+  expect((await call('/password')).status).toBe(404)
+})
+
+test('a session a restart retired reads, but writes nothing', async () => {
+  retired = true
+  expect((await call(`/entries/${ID}`)).status).toBe(200)
+  const res = await call(`/entries/${ID}`, { method: 'PUT', body: write() })
+
+  expect(res.status).toBe(403)
+  expect(calls.filter(([name]) => name === 'put')).toEqual([])
 })
 
 test('off, every entry route is not found, and nothing reaches the store', async () => {
@@ -235,4 +308,17 @@ test('an entry write may list up to four file ids, and nothing else', async () =
     expect((await call(`/entries/${ID}`, { method: 'PUT', body: write({ files }) })).status).toBe(
       400,
     )
+})
+
+test('a write carrying a one-time code setup is refused: it never leaves the Desktop (MEP-804)', async () => {
+  for (const extra of [
+    { totpUri: 'otpauth://totp/a?secret=GEZDGNBVGY3TQOJQ' },
+    { totpSecret: 'GEZDGNBVGY3TQOJQ' },
+    { allowedDomains: ['https://login.example.com'] },
+  ])
+    expect((await call(`/entries/${ID}`, { method: 'PUT', body: write(extra) })).status).toBe(400)
+  const capabilities = (await (await call('/capabilities')).json()) as Record<string, unknown>
+
+  expect(JSON.stringify(capabilities)).not.toContain('totp')
+  expect(calls).toEqual([])
 })

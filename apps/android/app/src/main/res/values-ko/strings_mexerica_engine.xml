@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_engine_bundled">Mexerica Engine — 기본 제공 및 테스트 완료</string>
+    <string name="mexerica_engine_builtin_name">기본 제공 AI</string>
+    <string name="mexerica_engine_bundled">기본 제공 AI — 포함 및 테스트 완료</string>
     <string name="mexerica_external_opencode">OpenCode — 이 컴퓨터에 설치됨</string>
     <string name="mexerica_legacy_opencode">OpenCode — 이전 구성</string>
     <string name="mexerica_external_pi">Pi — 이 컴퓨터에 설치됨</string>

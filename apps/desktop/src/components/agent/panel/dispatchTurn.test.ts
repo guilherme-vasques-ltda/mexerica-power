@@ -1,11 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { before, mock, test } from 'node:test'
 
-import type { DispatchTurnCtx } from './dispatchTurn.ts'
-import type { Message, Tab } from './model'
 import { inboxCount } from '../../../views/inbox/inboxItems.ts'
 
+import type { DispatchTurnCtx } from './dispatchTurn.ts'
+import type { TransferUploadPart } from './parts'
+import type { Message, Tab } from './model'
 import type { AgentConversation } from '../../../api/agent-types'
 import type { WindowAgentApi } from '../../../api/window-agent'
 
@@ -21,10 +23,11 @@ let startGate: Promise<void> = Promise.resolve()
 // Holds the import open until a test lets it finish.
 let importGate: Promise<void> | null = null
 const toasts: string[] = []
+let legacyApprovalUpdates = 0
 
 before(async () => {
-  mock.module('../../../architecture/activeDiagram.ts', {
-    namedExports: { getActiveDiagramId: () => null },
+  mock.module('../../../activeCanvas.ts', {
+    namedExports: { canvasAtSend: () => {} },
   })
   mock.module('../../../lib/analytics.ts', {
     namedExports: { track: () => {}, trackError: () => {} },
@@ -40,10 +43,19 @@ before(async () => {
   })
   mock.module('./attachments.ts', {
     namedExports: {
-      makeAttachmentTurn: (text: string) => ({
-        messageId: text,
+      makeAttachmentTurn: (
+        text: string,
+        _paths: string[],
+        _team: string,
+        options?: { draftMessageId?: string },
+      ) => ({
+        messageId: options?.draftMessageId ?? text,
         optimisticPart: () => null,
-        buildUserMsg: (): Message => ({ id: text, role: 'user', parts: [{ type: 'text', text }] }),
+        buildUserMsg: (part?: TransferUploadPart): Message => ({
+          id: options?.draftMessageId ?? text,
+          role: 'user',
+          parts: part ? [part] : [{ type: 'text', text }],
+        }),
         runUpload: () => Promise.resolve(null),
       }),
     },
@@ -51,7 +63,11 @@ before(async () => {
   mock.module('./clientTools.ts', {
     namedExports: {
       finalizeIncompleteTools: (messages: Message[]) => messages,
-      supersedePendingApprovals: (messages: Message[]) => messages,
+      supersedePendingApprovals: (messages: Message[]) => {
+        legacyApprovalUpdates++
+
+        return messages
+      },
     },
   })
   mock.module('./queuedAutoSend.ts', {
@@ -181,6 +197,61 @@ test('a saved chat sends without an import', async () => {
   assert.equal((calls[0][1] as StartArgs).decisionReplyTo, undefined)
 })
 
+test('a confirmed Skyberga crop reaches only a saved, writable conversation as one ready attachment', async () => {
+  calls.length = 0
+  const part: TransferUploadPart = {
+    type: 'transfer-upload',
+    status: 'ready',
+    groupId: '0123456789abcdef01234567',
+    files: [{ fileName: 'Skyberga.png', size: 128, status: 'ready' }],
+  }
+  let accepted = 0
+  const confirmedCrop = {
+    chat: 'fork',
+    part,
+    accepted: () => {
+      accepted++
+    },
+  }
+
+  for (const tab of [
+    { sessionId: 'other' },
+    { foreign: true },
+    { readOnly: true },
+    { streaming: true },
+    { unsaved: true },
+    {},
+  ]) {
+    const { ctx } = context(tab)
+
+    await runDispatchTurn({ ...ctx, confirmedCrop }, 'tab', '', [])
+  }
+  assert.equal(accepted, 1)
+  assert.equal(calls.length, 1)
+  const turn = calls[0][1] as StartArgs
+
+  assert.equal(turn.sessionId, 'fork')
+  assert.deepEqual(turn.messages.at(-1)?.parts, [{ type: 'data-attachment', data: part }])
+})
+
+test('a local outbox sends the original message id without creating its own delivery receipt', async () => {
+  calls.length = 0
+  const state = context({ unsaved: false, agentRuntime: 'codex' })
+
+  state.ctx.outbox = { id: 'offline-id', scope: 'scope-fixture', sessionId: 'fork' }
+  await runDispatchTurn(state.ctx, 'tab', 'Saved offline', [])
+  await settle()
+
+  assert.equal(state.synced.length, 0)
+  const request = calls[0]?.[1] as StartArgs
+
+  assert.equal(request.messages.at(-1)?.id, 'offline-id')
+  assert.equal(request.streamId, 'offline-id')
+  assert.equal(request.noFreshReplay, true)
+  assert.equal(request.attachmentScope, 'scope-fixture')
+  assert.equal(request.decisionReplyTo, undefined)
+})
+
 test('an explicit answer carries the question id to the agent turn', async () => {
   calls.length = 0
   failImport = false
@@ -248,6 +319,23 @@ test('an answer to a busy agent leaves the badge at once, without a toast', asyn
   // The server holds the question for the queued answer, so its listing agrees.
   publish([{ sessionId: 'fork' } as AgentConversation])
   assert.equal(count(), 0)
+})
+
+test('composer sends leave server-managed approvals for the server to close', async () => {
+  const before = legacyApprovalUpdates
+
+  startGate = Promise.resolve()
+  await runDispatchTurn(context({ claudeCodeRuntimeAttached: true }).ctx, 'tab', 'Attached', [])
+  await runDispatchTurn(
+    context({ runtimeState: { state: 'active', schemaVersion: 2 } }).ctx,
+    'tab',
+    'Runtime v2',
+    [],
+  )
+  assert.equal(legacyApprovalUpdates, before)
+
+  await runDispatchTurn(context({}).ctx, 'tab', 'Legacy', [])
+  assert.equal(legacyApprovalUpdates, before + 1)
 })
 
 test('a failed import does not start the turn and surfaces the error', async () => {
@@ -336,4 +424,126 @@ test("a send during a fork's failed import is not sent with the first prompt as 
   )
   assert.equal(state.tabs()[0].error, 'import failed')
   assert.equal(state.tabs()[0].unsaved, true)
+})
+
+test('retrying an unstored first send for Hold preserves model config and uses team-scoped uploads', async () => {
+  calls.length = 0
+  const uploaded: { sessionId?: string; teamId: string; scope: string; path: string }[] = []
+  const api = window.api as Record<string, unknown>
+  const previous = {
+    mexericaAttachmentScope: api.mexericaAttachmentScope,
+    mexericaUploadAttachment: api.mexericaUploadAttachment,
+    mexericaCancelAttachment: api.mexericaCancelAttachment,
+    onMexericaAttachmentProgress: api.onMexericaAttachmentProgress,
+  }
+
+  api.mexericaAttachmentScope = async () => 'scope-1'
+  api.mexericaCancelAttachment = async () => {}
+  api.onMexericaAttachmentProgress = () => () => {}
+  api.mexericaUploadAttachment = async (req: {
+    sessionId?: string
+    teamId: string
+    scope: string
+    path: string
+  }) => {
+    uploaded.push({
+      sessionId: req.sessionId,
+      teamId: req.teamId,
+      scope: req.scope,
+      path: req.path,
+    })
+
+    return {
+      groupId: 'group-hold-1',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      files: [{ fileName: 'relatorio.pdf', size: 12, status: 'ready' }],
+    }
+  }
+
+  try {
+    const textTab = context({
+      id: 'hold-text-tab',
+      sessionId: 'unopened-text',
+      stored: false,
+      messages: [],
+      runtimeId: 'instance-codex',
+      heldInitialSessionConfig: { model: 'gpt-6.1', effort: 'high' },
+    })
+
+    await runDispatchTurn(
+      { ...textTab.ctx, completeWait: () => {} },
+      'hold-text-tab',
+      'Segurar texto',
+      [],
+    )
+    await settle()
+
+    const [, textStart] = calls.at(-1) as ['start', StartArgs]
+
+    assert.deepEqual(textStart.initialSessionConfig, { model: 'gpt-6.1', effort: 'high' })
+    assert.ok(textStart.computerWait?.intentId)
+
+    const attTab = context({
+      id: 'hold-att-tab',
+      sessionId: 'unopened-att',
+      stored: false,
+      messages: [],
+      runtimeId: 'instance-codex',
+      heldInitialSessionConfig: { model: 'gpt-6.1', effort: 'medium' },
+    })
+
+    await runDispatchTurn(
+      {
+        ...attTab.ctx,
+        currentUser: {
+          id: 'user-1',
+          name: 'Ana',
+          username: 'ana',
+          email: 'ana@example.com',
+        } as DispatchTurnCtx['currentUser'],
+        completeWait: () => {},
+      },
+      'hold-att-tab',
+      'Segurar anexo',
+      ['/fixtures/relatorio.pdf'],
+    )
+    await settle()
+
+    assert.equal(uploaded.length, 1)
+    assert.equal(uploaded[0]?.sessionId, undefined)
+    assert.equal(uploaded[0]?.teamId, 'team')
+
+    const [, attStart] = calls.at(-1) as ['start', StartArgs]
+
+    assert.equal(attStart.attachmentScope, 'scope-1')
+    assert.deepEqual(attStart.initialSessionConfig, { model: 'gpt-6.1', effort: 'medium' })
+    assert.ok(attStart.computerWait?.intentId)
+
+    // "Try sending normally" on an unstored offer keeps initialSessionConfig too; a queued follow-up does not.
+    const normalTab = context({
+      id: 'normal-retry-tab',
+      sessionId: 'unopened-normal',
+      stored: false,
+      messages: [],
+      runtimeId: 'instance-codex',
+      heldInitialSessionConfig: { model: 'gpt-6.1', effort: 'high' },
+    })
+
+    await runDispatchTurn(normalTab.ctx, 'normal-retry-tab', 'Tentar normalmente', [])
+    await settle()
+
+    const [, normalStart] = calls.at(-1) as ['start', StartArgs]
+
+    assert.deepEqual(normalStart.initialSessionConfig, { model: 'gpt-6.1', effort: 'high' })
+    assert.equal(normalStart.computerWait?.mode, undefined)
+
+    await runDispatchTurn(normalTab.ctx, 'normal-retry-tab', 'Segunda na fila', [])
+    await settle()
+
+    const [, secondStart] = calls.at(-1) as ['start', StartArgs]
+
+    assert.equal(secondStart.initialSessionConfig, undefined)
+  } finally {
+    Object.assign(api, previous)
+  }
 })

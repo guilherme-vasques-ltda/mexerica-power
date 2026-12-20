@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ChevronDown, X } from 'lucide-react'
 import { useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { snoozedUntil } from '../../../lib/agentInputRequests'
-import { comboText } from '../../../lib/platform'
+import { comboText, isMac } from '../../../lib/platform'
 import { returnTime } from '../../../views/inbox/snooze'
 import { SnoozeMenu } from '../../../views/inbox/SnoozeMenu'
 import { PushedFiles } from '../../channels/ChannelFiles'
@@ -12,7 +13,7 @@ import { Button } from '../../ui/button'
 import { MessageResponse } from '../MessageResponse'
 
 import { CardConversationContext, ConnectCardContext } from './connectCardContext'
-import { DecisionAnswersContext } from './decisionAnswers'
+import { AnsweredInChatContext, DecisionAnswersContext } from './decisionAnswers'
 import { clickOptions, formQuestions, ownBody } from './decisionFormModel'
 import { DecisionOptions, PILL, SelectToAnswer } from './DecisionOptions'
 import { DecisionTitle } from './DecisionTitle'
@@ -26,18 +27,12 @@ import type { DecisionQuestion } from './decisionFormModel'
 import type { CardAnswerState, DecisionCardRef } from './replyTarget'
 
 /**
- * A user decision other than a Connect card: the question as its heading, under
- * who asked it when that is another conversation, with each option an answer,
- * "Other…" to type one in the card instead, then "Snooze" to set it aside until a time
- * (once snoozed, when it comes back and "Unsnooze", its options still answering it)
- * and "Dismiss" to withdraw it unanswered, all one row of the same pill
- * (`DecisionOptions`). A multi-select or several questions pick their options and
- * send them at once with Send, in one footer after Snooze and Dismiss. The answer
- * wakes the agent that asked; no message is sent. Once answered, the options go;
- * while they can't be chosen, the card says why.
+ * A user decision other than a Connect card: heading with optional source, options
+ * (or form for multi-select / several questions), "Other…", Snooze and Dismiss.
  */
 export function ChoiceCard({
   toolCallId,
+  requestId,
   category,
   question,
   body,
@@ -49,6 +44,7 @@ export function ChoiceCard({
   selectOnly,
 }: {
   toolCallId: string
+  requestId?: string
   category: string
   question: string
   /** What the agent wrote to decide from: context, findings, links, risks. */
@@ -66,14 +62,14 @@ export function ChoiceCard({
 }) {
   const ctx = useContext(ConnectCardContext)
   const teamId = useContext(CardConversationContext)?.teamId
-  // What the server recorded when it woke the agent with the answer, read from the transcript.
   const recorded = useContext(DecisionAnswersContext).get(toolCallId)?.option
   const card = { toolCallId, question, options }
   const { chosen, failed, submit } = useSubmit(ctx, card, recorded)
   const [dismissed, setDismissed] = useState<'no' | 'sending' | 'yes'>('no')
   // Dismiss asks for its optional reason first, in a field under the options.
   const [asking, setAsking] = useState(false)
-  const canAct = state === 'open'
+  const answeredInChat = useContext(AnsweredInChatContext).has(requestId ?? toolCallId)
+  const canAct = state === 'open' && !answeredInChat
   const interactive = Boolean(ctx?.answer) && canAct && !chosen && dismissed !== 'yes'
   const answers = interactive && !selectOnly
   // A credential takes words only beside its options, never as its value (#4029).
@@ -119,8 +115,10 @@ export function ChoiceCard({
       data-decision-options={JSON.stringify(options)}
       className="flex flex-col rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
     >
-      {ctx?.source && <div className="pb-1.5">{ctx.source}</div>}
-      <DecisionTitle className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main">
+      <DecisionTitle
+        source={ctx?.source}
+        className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main"
+      >
         {question}
       </DecisionTitle>
       <DecisionBody text={ownBody(body, questions)} full={ctx?.fullBody} />
@@ -129,13 +127,18 @@ export function ChoiceCard({
           <PushedFiles teamId={teamId} groupIds={files} />
         </div>
       )}
-      <AnswerStatus
-        recorded={recorded}
-        failed={failed}
-        dismissed={dismissed === 'yes'}
-        state={chosen ? 'open' : state}
-      />
-      {!chosen &&
+      {answeredInChat ? (
+        <div className="mt-2 text-[12.5px] text-secondary">{t('Answered in chat')}</div>
+      ) : (
+        <AnswerStatus
+          recorded={recorded}
+          failed={failed}
+          dismissed={dismissed === 'yes'}
+          state={chosen ? 'open' : state}
+        />
+      )}
+      {!answeredInChat &&
+        !chosen &&
         (selectOnly ? (
           <SelectToAnswer>{asides}</SelectToAnswer>
         ) : (
@@ -150,6 +153,9 @@ export function ChoiceCard({
             }
             keyTitle={(index) =>
               index < 9 ? comboText(`mod+alt+${String(index + 1)}`) : undefined
+            }
+            keyAria={(index) =>
+              index < 9 ? `${isMac ? 'Meta' : 'Control'}+Alt+${String(index + 1)}` : undefined
             }
             onSubmit={(answer) => act(() => submit(answer))}
             onTyping={(open) => open && setAsking(false)}
@@ -173,10 +179,7 @@ export function ChoiceCard({
   )
 }
 
-/**
- * Snooze, offered to its owner; once their Inbox has it snoozed until a time still to
- * come, when it comes back and Unsnooze instead. Its options still answer it meanwhile.
- */
+/** Snooze menu, or when it comes back and Unsnooze if already snoozed. */
 function SnoozeAside({ ctx, card }: { ctx: ConnectCardContextValue; card: DecisionCardRef }) {
   const open = ctx.openQuestions && matchInputRequest(card, ctx.openQuestions)
   const until = open ? snoozedUntil(open) : undefined
@@ -234,7 +237,6 @@ export function WhyNotOpen({ state, className }: { state: CardAnswerState; class
   const why = {
     open: null,
     loading: null,
-    // The record keeps no trace of how it closed: answered elsewhere, or withdrawn.
     closed: t('This question is no longer open. It was answered elsewhere or withdrawn.'),
     offline: t('You can read this question here but not answer it.'),
   }[state]
@@ -242,10 +244,7 @@ export function WhyNotOpen({ state, className }: { state: CardAnswerState; class
   return why ? <div className={clsx('text-[12.5px] text-secondary', className)}>{why}</div> : null
 }
 
-/**
- * The question's markdown body: four whole lines at first, the last ending in an
- * ellipsis, and a full-width "Show more" under them when that cuts it.
- */
+/** Question markdown body: four lines clamped initially with a "Show more" toggle. */
 export function DecisionBody({ text, full = false }: { text: string | undefined; full?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [cut, setCut] = useState(false)

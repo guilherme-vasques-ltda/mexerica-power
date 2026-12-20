@@ -20,6 +20,7 @@ import { DEVICE_CREDENTIAL_PREFIX } from '@/lib/agent/devices/join-tokens'
 import { recordDeviceAgents } from '@/lib/agent/devices/agent-registry-store'
 import { settlePendingRemovals } from '@/lib/agent/devices/pending-removals'
 import { settlePendingResets } from '@/lib/agent/devices/pending-resets'
+import { adoptAnnouncedAccess } from '@/mexerica/computer-access/adopt'
 import { presenceChanged } from '@/lib/agent/devices/presence-alerts'
 import { wakeMissedPosts } from '@/lib/agent/channel-missed-posts'
 import { deliverWaitingAnswersOn, onDevice } from '@/lib/agent/deliver-waiting-answers'
@@ -29,6 +30,7 @@ import { AppError } from '@/lib/errors'
 import { requestOrigin } from '@/lib/request-origin'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import { wakeComputerWaits } from '@/mexerica/computer-wait/delivery'
 import { SESSION_TUNNEL_CLOSE_REVOKED, guardSessionTunnel } from '@/mexerica/session-tunnels'
 import { zv } from '@/lib/validate'
 
@@ -59,10 +61,16 @@ export type DeviceRuntimeRouteDependencies = {
   signedIn?: (authorization: string | undefined) => Promise<boolean>
 }
 
-const reportDeps = {
+const reportDeps: {
+  record: typeof recordDeviceAgents
+  settleRemovals: typeof settlePendingRemovals
+  settleResets: typeof settlePendingResets
+  adoptAccess?: typeof adoptAnnouncedAccess
+} = {
   record: recordDeviceAgents,
   settleRemovals: settlePendingRemovals,
   settleResets: settlePendingResets,
+  adoptAccess: adoptAnnouncedAccess,
 }
 
 /** Notes a status report. Back online, the computer deletes what was removed while it was
@@ -88,6 +96,7 @@ export function settleReported(
 ): void {
   void deps.settleRemovals(userId, deviceId, status).catch(() => undefined)
   void deps.settleResets(userId, deviceId, status).catch(() => undefined)
+  void deps.adoptAccess?.(userId, deviceId, status).catch(() => undefined)
 }
 
 export function defaultDependencies(): DeviceRuntimeRouteDependencies {
@@ -107,12 +116,18 @@ export function defaultDependencies(): DeviceRuntimeRouteDependencies {
       connectionChanged: (userId, deviceId, online) => {
         void noteBoxPresence(userId, deviceId, getAgentDevice)
         void presenceChanged(userId, deviceId, online).catch(() => undefined)
-        if (online) void deliverWaitingAnswersOn(onDevice(userId, deviceId))
-        else void noteBoxEviction(userId, deviceId, getAgentDevice)
+        if (online) {
+          void deliverWaitingAnswersOn(onDevice(userId, deviceId))
+          // Mexerica (MEP-796): sends held for this computer look at their queue again.
+          void wakeComputerWaits(userId, deviceId)
+        } else void noteBoxEviction(userId, deviceId, getAgentDevice)
       },
       // The computer stayed connected: every agent on it can run again. Not on connect, since a
       // sleeping computer's dark wake drops again before its agents could answer.
-      connectionSteady: (userId, deviceId) => void wakeMissedPosts(onDevice(userId, deviceId)),
+      connectionSteady: (userId, deviceId) => {
+        void wakeMissedPosts(onDevice(userId, deviceId))
+        void wakeComputerWaits(userId, deviceId)
+      },
       recordMetrics: recordDeviceMetricSample,
     },
     listActivity: listLocalRuntimeActivity,
@@ -201,8 +216,10 @@ export function runtimeTunnelEvents(
         })
     },
     onMessage: (event: MessageEvent) => {
-      if (typeof event.data !== 'string') return
-      const data = event.data
+      const frame: unknown = event.data
+
+      if (typeof frame !== 'string' && !(frame instanceof ArrayBuffer)) return
+      const data = typeof frame === 'string' ? frame : Buffer.from(frame)
 
       void tunnel?.then((attached) => {
         if (!socketClosed) attached?.receive(data)

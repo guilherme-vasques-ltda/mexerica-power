@@ -6,9 +6,9 @@ import { errorTelemetryProperties, logEvent } from '@/lib/observability'
 import { ENGINE, engineRefusal } from '@/mexerica/engine/report'
 
 import { parseLocalRuntimeUrl, purposeFromProtocols } from './address'
-import { tunnelBus } from './bus'
+import { hear, sendHere, tunnelBus } from './bus'
 import { runtimePresenceStore } from './presence'
-import { holderChannel, parseJson, streamChannel } from './protocol'
+import { holderChannel, streamChannel } from './protocol'
 
 import type { TunnelBus } from './bus'
 import type { LocalRuntimePresence, LocalRuntimePresenceStore } from './presence'
@@ -16,9 +16,9 @@ import type {
   HolderMessage,
   LocalAgentProvider,
   LocalRuntimeStatus,
-  StreamMessage,
   TunnelPurpose,
 } from './protocol'
+import type { StreamMessage } from './stream-relay'
 
 type SocketEvent = { data?: unknown; code?: number; reason?: string }
 type Listener = (event: SocketEvent) => void
@@ -117,7 +117,9 @@ export class DeviceRuntimeSocket {
 
   send(data: string): void {
     if (this.readyState !== OPEN) throw new Error('Local runtime stream is not open')
-    void this.toHolder({ t: 'data', s: this.streamId, d: data, conn: this.conn })
+    const message = { t: 'data', s: this.streamId, d: data, conn: this.conn } as const
+
+    if (!this.conn || !sendHere(this.deps.bus, this.conn, message)) void this.toHolder(message)
   }
 
   close(): void {
@@ -184,9 +186,7 @@ export class DeviceRuntimeSocket {
     this.emit('close', { code, reason })
   }
 
-  private onStream = (raw: string) => {
-    const message = parseJson<StreamMessage>(raw)
-
+  private onStream = (message: StreamMessage | undefined) => {
     if (!message || this.readyState === CLOSED) return
     if (message.t === 'opened') {
       this.readyState = OPEN
@@ -249,7 +249,12 @@ export class DeviceRuntimeSocket {
 
         return
       }
-      this.unsubscribe = await this.deps.bus.subscribe(streamChannel(this.streamId), this.onStream)
+      this.unsubscribe = await hear(
+        this.deps.bus,
+        streamChannel(this.streamId),
+        this.streamId,
+        this.onStream,
+      )
       if (this.readyState === CLOSED) {
         this.unsubscribe()
 

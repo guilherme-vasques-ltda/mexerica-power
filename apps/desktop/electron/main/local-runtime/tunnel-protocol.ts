@@ -24,14 +24,18 @@ export type StreamPurpose =
   | 'private'
   | 'whatsapp'
 
+export type OpenFrame = {
+  t: 'open'
+  s: string
+  purpose: StreamPurpose
+  provider?: LocalAgentProvider
+  instanceId?: string
+  /** The backend takes this stream's bytes in binary frames; an older one never says so. */
+  binary?: boolean
+}
+
 export type BackendFrame =
-  | {
-      t: 'open'
-      s: string
-      purpose: StreamPurpose
-      provider?: LocalAgentProvider
-      instanceId?: string
-    }
+  | OpenFrame
   | { t: 'data'; s: string; d: string }
   | { t: 'close'; s: string; reason?: string }
   /** `every`: how often the backend pings, which older backends leave out. */
@@ -56,8 +60,16 @@ export function parseFrame(raw: unknown): BackendFrame | null {
   }
 }
 
+/** A stream's bytes as one binary frame: a byte with the stream id's length, the id, then the bytes. */
+export function binaryFrame(s: string, bytes: Buffer): Buffer {
+  return Buffer.concat([Buffer.from([s.length]), Buffer.from(s, 'latin1'), bytes])
+}
+
 /** Lists only the agents running right now; the owner sees exactly these. */
 export type LocalRuntimeTunnelStatus = {
+  localCua?: boolean
+  chromeProfileV1?: boolean
+  macPidInputV1?: boolean
   mexericaEngine?: { vps?: boolean; profiles: { instanceId: string }[] }
   agents: Partial<
     Record<
@@ -102,9 +114,17 @@ export type LocalRuntimeTunnelStatus = {
   agentUpdate?: AgentUpdateStatus
   /** Whether this computer reclaims memory under pressure; `method: 'memoryProtection'` sets it. */
   memoryProtection?: { enabled: boolean; stopDocker: boolean }
+  /** Each access kind's cut mark; the server stamps a call with it, and an older mark never runs. */
+  stopMarks?: Record<'screen' | 'apps' | 'terminal', string>
+  /** The person paused computer use here; only this computer resumes it (MEP-1077). */
+  computerPaused?: boolean
+  /** Mexerica (MEP-1241): how free the owner's own Bots are here; set with `method: 'computerAccess'`. */
+  computerPreferences?: { avoidBrowsers: boolean; askEachApp: boolean; phoneResume: boolean }
   desktops?: { sessionId: string; display: number }[]
   /** Opens a conversation's desktop on request (`method: 'desktop'`). */
   desktopOpen?: boolean
+  /** It can serve a desktop as H.264 over WebRTC, besides the RFB bytes (#7476). */
+  webrtc?: boolean
   /** What it opens is this computer's own screen, not a desktop per conversation (#5321). */
   ownScreen?: boolean
   /** This computer keeps bots' files under ~/.mexerica/storage (`mexerica/bot-storage-device.ts`). */

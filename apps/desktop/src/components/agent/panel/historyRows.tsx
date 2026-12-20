@@ -122,6 +122,7 @@ export function HistoryConversationRow({
             <Avatar
               src={conversation.owner?.avatarURL}
               name={conversationOwnerName(conversation)}
+              removed={conversation.owner?.removed}
               size={avatarSize}
               className={clsx(
                 'rounded-full',

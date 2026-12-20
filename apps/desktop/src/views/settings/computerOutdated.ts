@@ -31,6 +31,17 @@ export function outdatedNotice(
   device: AgentDevice,
   thisComputer: boolean,
 ): { text: string; hint: string } | null {
+  if (
+    device.cliUpdate?.mode === 'manual' &&
+    device.access === 'owner' &&
+    device.online === true &&
+    !device.box &&
+    !device.app
+  )
+    return {
+      text: `${t('Update available')} · ${device.cliUpdate.version}`,
+      hint: t('Run “nuphos update” on it.'),
+    }
   if (!device.outdated) return null
 
   return {

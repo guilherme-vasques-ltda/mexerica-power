@@ -14,11 +14,31 @@ import {
   parseArtifactClick,
   readArtifactFrameMessage,
   readArtifactLink,
+  simulationHtml,
   withArtifactHead,
 } from './artifactSandbox.ts'
 import { SANDBOX_CDNS } from './sandboxCdns.ts'
+import { visualizeSrcDoc } from '../visualize/visualizeSandbox.ts'
 
 const bootstrapAt = (doc: string) => doc.indexOf('<base target="_blank">')
+
+test('active previews install the frame guard before content and leave template content inert', () => {
+  const html = '<template SHADOWROOTMODE="open"><p>Template sample</p></template>'
+  const previews = [
+    artifactSrcDoc(html, 'c'),
+    artifactSrcDoc(html, 'c', true),
+    visualizeSrcDoc(html, 'c', { theme: 'light', vars: {} }),
+  ]
+
+  for (const doc of previews) {
+    const guard = doc.indexOf('MutationObserver')
+    const content = doc.indexOf('<template')
+
+    assert.ok(guard > doc.indexOf('Content-Security-Policy') && guard < content)
+    assert.match(doc.slice(content), /^<template data-removed-shadowrootmode="open">/u)
+    assert.match(doc, /<p>Template sample<\/p>/u)
+  }
+})
 
 test('the bootstrap runs before anything the page loads', () => {
   const doc = artifactSrcDoc(
@@ -246,4 +266,36 @@ test('page script keeps working under Trusted Types, but a javascript: URL does 
     'createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}',
   ])
     assert.ok(TRUSTED_TYPES_DEFAULT.includes(rule), rule)
+})
+
+test('simulation restrictions precede the supplied document without affecting normal artifacts', () => {
+  const content = '<script>fetch("/submit")</script>'
+  const doc = artifactSrcDoc(content, 'id', true)
+
+  assert.match(doc, /script-src 'nonce-[a-f0-9]+'/)
+  assert.doesNotMatch(doc, /script-src 'unsafe-inline'/)
+  assert.match(doc, /connect-src 'none'/)
+  assert.match(doc, /form-action 'none'/)
+  assert.ok(doc.indexOf('Content-Security-Policy') < doc.indexOf(content))
+  assert.ok(doc.includes("require-trusted-types-for 'script'"))
+  assert.ok(doc.includes('RTCPeerConnection'))
+  assert.ok(doc.includes('x-dns-prefetch-control'))
+  assert.ok(!doc.includes(SANDBOX_CDNS[0]))
+  const nonce = /script-src 'nonce-([a-f0-9]+)'/.exec(doc)?.[1]
+
+  assert.ok(nonce)
+  assert.equal(doc.split(`<script nonce="${nonce}">`).length, 3)
+  assert.ok(artifactSrcDoc(content, 'id').includes(ARTIFACT_POLICY))
+})
+
+test('simulations keep the local destination and remove redirects, scripts and outgoing URLs', () => {
+  const win = new Window()
+  const safe = simulationHtml(
+    '<meta http-equiv="refresh" content="0;url=/go"><a href="/charge" target="_self" data-goto="done">Confirm</a><script>location="/go"</script>',
+    win.document as unknown as Document,
+  )
+
+  assert.match(safe, /data-goto="done"/)
+  assert.doesNotMatch(safe, /charge|refresh|script|_self/)
+  void win.close()
 })

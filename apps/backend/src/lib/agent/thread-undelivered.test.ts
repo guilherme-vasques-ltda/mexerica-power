@@ -6,6 +6,7 @@ import { useBoxWake } from '@/lib/test/doubles/box-wake'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { useVoiceOrigin } from '@/lib/test/doubles/voice-origin'
 
 import { startConversationTurn } from './conversation-turn'
 import { parseMessageMetadata, systemSender } from './message-metadata'
@@ -55,6 +56,8 @@ let boxResuming = false
 let claims = 0
 const runs: Parameters<TurnRunner['runAgentForTrigger']>[0][] = []
 
+// No conversation here is marked as started from a live call: a delivery passes as it is.
+useVoiceOrigin({ passVoiceMark: async (delivery) => ({ ...delivery, voice: {} }) })
 useIdentity({
   getTeamMembership: async () => ({ role: 'MEMBER' }),
   signNuphosToken: () => 'test-token',
@@ -74,6 +77,7 @@ const waiting: { requestId: string; cause: string }[] = []
 useDb({
   db: (() => ({
     collection: () => ({
+      findOne: async () => null,
       updateOne: async (
         _filter: unknown,
         update: {

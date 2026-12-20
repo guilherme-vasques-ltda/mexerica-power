@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Chrome 用 Mexerica"
+  },
+  "extDescription": {
+    "message": "どのサイトの横でもチャットでき、画面の要素に注釈を付け、あなたの管理下で別のバックグラウンドタブで Mexerica に作業を手伝ってもらえます。"
+  },
+  "actionTitle": {
+    "message": "Mexerica サイドパネルを開く"
+  }
+}

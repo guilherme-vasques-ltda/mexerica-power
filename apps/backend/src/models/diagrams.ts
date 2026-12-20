@@ -1,13 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Collection, ObjectId } from 'mongodb'
-
 import { db } from '@/lib/db'
+
+import type { Collection, ObjectId } from 'mongodb'
 
 // --- Architecture diagrams ---------------------------------------------------
 
 export type DiagramNode = {
   id: string
   label: string
+  owner?: string
   kind?: string
   // Absolute position (top-left). All nodes are flat / absolute — there is no
   // parent nesting. A node is "inside" a group purely by geometry.
@@ -105,6 +106,8 @@ export type FileTransferGroup = {
   deliveredAt?: Date
   // Items the consumer confirmed, one by one (MEP-392): only these temporary objects are deleted.
   deliveredItemIds?: string[]
+  // Mexerica (MEP-796): the held sends that keep this group past its usual lifetime.
+  retainedBy?: string[]
   createdAt: Date
   expiresAt: Date
 }

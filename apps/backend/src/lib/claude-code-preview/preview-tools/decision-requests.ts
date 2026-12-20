@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Follow-ups to request_user_decision: the agent lists, corrects or withdraws
 // the questions it asked while they are still open in the user's Inbox.
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { agentFileParts } from '@/lib/agent/channel-attachments'
+import { ObjectId } from 'mongodb'
+
 import { getConversationBySessionId } from '@/lib/agent/db'
 import {
   listOpenInputRequests,
@@ -11,11 +12,14 @@ import {
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { botFace } from '@/lib/agent/mentions'
 import { queuedAnswers } from '@/lib/agent/pending-queue'
+import { loadGroup } from '@/lib/file-transfer/service-shared'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { plainText, truncate } from '@/lib/push/turn-outcome'
 import { decisionFilesEnabled } from '@/mexerica/decision-files'
 import { releaseSettingsCardById } from '@/mexerica/chat-settings/release'
+import { refreshSlackDecisionCards } from '@/mexerica/slack-decision-cards'
+import { fileTransferItems } from '@/models/diagrams'
 
 import { owner } from './channel-members'
 
@@ -67,12 +71,21 @@ const requestFollowUps = {
     if (Object.keys(patch).length === 0)
       return toolError('Pass question, body, options, multiSelect or questions to change.')
 
-    return (
-      (await closedNotice(ctx, requestId)) ??
-      ((await updateInputRequest(ctx.sessionId, requestOwner(ctx), requestId, patch))
-        ? toolResult({ ok: true, requestId, status: 'updated' })
-        : toolError(NOT_OPEN))
-    )
+    const closed = await closedNotice(ctx, requestId)
+
+    if (closed) return closed
+    const ownerUserId = requestOwner(ctx)
+    const updated = await updateInputRequest(ctx.sessionId, ownerUserId, requestId, patch)
+
+    if (!updated) return toolError(NOT_OPEN)
+    void refreshSlackDecisionCards({
+      sessionId: ctx.sessionId,
+      ownerUserId,
+      teamId: ctx.teamId,
+      requestId,
+    })
+
+    return toolResult({ ok: true, requestId, status: 'updated' })
   },
   withdraw_user_decision: async (ctx: PreviewToolContext, { requestId }: RequestFollowUp) =>
     (await closedNotice(ctx, requestId)) ??
@@ -173,21 +186,47 @@ export async function aboutRefs(
 }
 
 /**
- * The files a question shows, as channel_post takes them: finished groups pushed in
- * this team, which any member who sees the question can then read. Or why one is not.
+ * Cards are readable by the conversation owner. A team-visible group ID alone is
+ * not permission to attach it to that owner's card.
  */
 export async function questionFiles(
   ctx: PreviewToolContext,
   files: unknown,
 ): Promise<string[] | string> {
   if (!decisionFilesEnabled() || !Array.isArray(files) || files.length === 0) return []
+  const unavailable = 'Attachment not available for this question.'
 
   try {
-    const parts = await agentFileParts(await owner(ctx), files as string[])
+    const self = await owner(ctx)
 
-    return parts.map((part) => part.groupId)
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error)
+    if (self.teamId !== ctx.teamId || self.userId !== requestOwner(ctx)) return unavailable
+    const teamId = new ObjectId(ctx.teamId)
+    const scope = { teamId, userId: self.userId, sessionId: self.sessionId }
+    const groups = await Promise.all(
+      [...new Set(files as string[])].map((id) => loadGroup(scope, id)),
+    )
+
+    if (groups.some((group) => group.userId !== self.userId || group.sessionId !== self.sessionId))
+      return unavailable
+    if (groups.some((group) => group.direction !== 'download' || group.status !== 'ready'))
+      return 'The files are not finished uploading.'
+    if (groups.some((group) => group.deliveredAt || group.deliveredItemIds?.length))
+      return unavailable
+    const confirmed = await Promise.all(
+      groups.map(async (group) => {
+        const items = await fileTransferItems().find({ groupId: group._id, teamId }).toArray()
+
+        return (
+          items.length > 0 && items.every((item) => item.status === 'ready' && !item.deliveredAt)
+        )
+      }),
+    )
+
+    return confirmed.every(Boolean)
+      ? [...new Set(groups.map((group) => group._id.toHexString()))]
+      : unavailable
+  } catch {
+    return unavailable
   }
 }
 

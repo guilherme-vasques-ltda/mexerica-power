@@ -72,8 +72,32 @@ function keys(node: ts.Node | undefined): { name: string; value?: ts.Node }[] | 
   return found
 }
 
+// An update pipeline's stages that only add or drop fields; any other stage could rewrite all.
+const STAGES = new Set(['$set', '$addFields', '$unset'])
+
+// What a pipeline writes, stage by stage: `$set`/`$addFields` keys, `$unset` names.
+function pipelineWritten(update: ts.ArrayLiteralExpression): string[] | undefined {
+  const written: string[] = []
+
+  for (const stage of update.elements) {
+    const [operator, ...more] = keys(stage) ?? []
+
+    if (!operator?.value || more.length || !STAGES.has(operator.name)) return undefined
+    const { value } = operator
+    const fields = ts.isArrayLiteralExpression(value)
+      ? value.elements.map((field) => (ts.isStringLiteral(field) ? field.text : undefined))
+      : keys(value)?.map((field) => field.name)
+
+    if (!fields || fields.some((field) => field === undefined)) return undefined
+    written.push(...(fields as string[]).filter((field) => CONFIG.has(field)))
+  }
+
+  return written
+}
+
 // What an update writes to a Trigger's configuration; undefined when it cannot be told.
 function configWritten(update: ts.Node | undefined): string[] | undefined {
+  if (update && ts.isArrayLiteralExpression(update)) return pipelineWritten(update)
   const operators = keys(update)
 
   if (!operators) return undefined
@@ -150,4 +174,26 @@ test('the guard sees each kind of unrecorded write, and lets run state through',
   expect(
     probe(`writeTrigger(change, (session) => agentTriggers().deleteOne({ _id }, { session }))`),
   ).toEqual([])
+})
+
+test('the guard reads an update pipeline stage by stage', () => {
+  const probe = (text: string) => unrecordedTriggerWrites(join(SRC, 'probe.ts'), text)
+
+  expect(
+    probe(
+      `triggers.findOneAndUpdate(f, [{ $set: { __a: x, missedRunAt: y } }, { $unset: ['__a'] }])`,
+    ),
+  ).toEqual([])
+  expect(probe(`triggers.updateOne(f, [{ $set: { enabled: false } }])`)).toEqual([
+    'probe.ts:1 updateOne of enabled',
+  ])
+  expect(probe(`triggers.updateOne(f, [{ $unset: ['cronExpression'] }])`)).toEqual([
+    'probe.ts:1 updateOne of cronExpression',
+  ])
+  expect(probe(`triggers.updateOne(f, [{ $replaceWith: doc }])`)).toEqual([
+    'probe.ts:1 updateOne of an update it cannot read',
+  ])
+  expect(probe(`triggers.updateOne(f, [...stages])`)).toEqual([
+    'probe.ts:1 updateOne of an update it cannot read',
+  ])
 })

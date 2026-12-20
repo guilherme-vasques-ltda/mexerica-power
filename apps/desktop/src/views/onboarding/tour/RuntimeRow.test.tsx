@@ -22,7 +22,15 @@ type Login = { busy: boolean; retry: boolean }
 let login: Login = { busy: false, retry: false }
 let started = 0
 let rescans = 0
+let located = true
+const pickedFor: string[] = []
+const errors: string[] = []
 let deviceId: string | undefined = 'device-here'
+const defaultInstances = [
+  { id: 'grok@elsewhere', provider: 'grok', local: { deviceId: 'device-elsewhere' } },
+  { id: 'grok@here', provider: 'grok', local: { deviceId: 'device-here' } },
+]
+let instances = defaultInstances
 const dialogs: { teamId: string; instanceId: string; onClose: () => void }[] = []
 
 mock.module('../../settings/InstallAgentButton', () => ({
@@ -40,11 +48,18 @@ mock.module('../../../api', () => ({
       { id: 'team-hooli', isOwner: false },
       { id: 'team-pied-piper', isOwner: true },
     ],
-    atlasListRuntimeInstances: async () => [
-      { id: 'grok@elsewhere', provider: 'grok', local: { deviceId: 'device-elsewhere' } },
-      { id: 'grok@here', provider: 'grok', local: { deviceId: 'device-here' } },
-    ],
+    atlasListRuntimeInstances: async () => instances,
+    localRuntimeRefresh: async () => {},
+    localRuntimeLocateAgent: async (provider: string) => {
+      pickedFor.push(provider)
+      if (!located) throw new Error('not a CLI')
+
+      return true
+    },
   },
+}))
+mock.module('../../../components/ui/toast', () => ({
+  toast: { error: (title: string) => errors.push(title) },
 }))
 mock.module('../../../components/agent/panel/icons', () => ({ AgentProviderIcon: () => null }))
 mock.module('../../../hooks/useLocalRuntimeState', () => ({
@@ -125,7 +140,7 @@ test('a missing runtime says to install it and offers no Sign in', async () => {
   const row = await render({ provider: 'codex', status: 'missing' })
 
   try {
-    assert.match(row.text(), /Install this runtime to get started/)
+    assert.match(row.text(), /Install this AI to get started/)
     assert.match(row.text(), /Not installed/)
     assert.equal(row.button('Sign in'), undefined)
   } finally {
@@ -189,16 +204,51 @@ test('another runtime signs in through this computer’s instance in the owned w
   }
 })
 
-test('before this computer is registered, another runtime only says it needs signing in', async () => {
+test('before this computer is registered, Sign in says where to go and can try again', async () => {
   deviceId = undefined
+  dialogs.length = 0
+  const row = await render({ provider: 'grok', status: 'signed-out' })
+
+  try {
+    assert.match(row.text(), /Sign in to use your subscription/)
+    await act(() => row.button('Sign in')?.click())
+    assert.equal(dialogs.length, 0)
+    assert.match(row.text(), /Connect or enable an AI in Settings → Computers\./)
+    deviceId = 'device-here'
+    await row.unmount()
+    const again = await render({ provider: 'grok', status: 'signed-out' })
+
+    try {
+      await act(() => again.button('Sign in')?.click())
+      assert.equal(
+        dialogs.at(-1)?.instanceId,
+        'grok@here',
+        'once registered, the same button finds it',
+      )
+    } finally {
+      await again.unmount()
+    }
+  } finally {
+    deviceId = 'device-here'
+  }
+})
+
+test('Sign in finds the instance even when it appears after the row was shown', async () => {
+  dialogs.length = 0
+  instances = []
   const row = await render({ provider: 'grok', status: 'signed-out' })
 
   try {
     await act(async () => {})
-    assert.match(row.text(), /Sign in to use your subscription/)
-    assert.equal(row.button('Sign in'), undefined)
+    await act(() => row.button('Sign in')?.click())
+    assert.equal(dialogs.length, 0)
+    assert.ok(row.button('Try again'))
+    instances = defaultInstances
+    await act(() => row.button('Try again')?.click())
+    assert.equal(dialogs.at(-1)?.instanceId, 'grok@here')
+    assert.doesNotMatch(row.text(), /Settings → Computers/)
   } finally {
-    deviceId = 'device-here'
+    instances = defaultInstances
     await row.unmount()
   }
 })
@@ -220,13 +270,33 @@ test('a runtime not installed offers a short Install in place of the Not install
 
   try {
     assert.match(row.text(), /Codex/)
-    assert.match(row.text(), /Install this runtime to get started/)
+    assert.match(row.text(), /Install this AI to get started/)
     assert.doesNotMatch(row.text(), /Not installed/, 'the button stands in for the pill')
     assert.ok(row.button('Install'), 'the label drops the name the row already shows')
     assert.equal(row.button('Install with name'), undefined)
     await act(() => row.button('Install')?.click())
     assert.equal(rescans, 1, 'once the installer is done, the computer looks again')
   } finally {
+    await row.unmount()
+  }
+})
+
+test('a runtime not installed can be located by hand, and a file that does not run is refused', async () => {
+  rescans = 0
+  pickedFor.length = 0
+  errors.length = 0
+  const row = await render({ provider: 'antigravity', status: 'missing' }, MissingRuntimeRow)
+
+  try {
+    await act(() => row.button('Locate…')?.click())
+    assert.deepEqual(pickedFor, ['antigravity'])
+    assert.equal(rescans, 1, 'a kept file is looked for again')
+    located = false
+    await act(() => row.button('Locate…')?.click())
+    assert.deepEqual(errors, ['Could not use that file'])
+    assert.equal(rescans, 1)
+  } finally {
+    located = true
     await row.unmount()
   }
 })

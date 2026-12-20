@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isMexeriquinha } from '../../src/mexerica/mexeriquinhas.ts'
-import { supportsBotRoles } from '../mexerica/bot-faces.ts'
+import { botFaceCapabilities } from '../mexerica/bot-faces.ts'
 import { agentAccount, callJson, teamQuery } from './http.ts'
 
 import type { ChannelAgent, ChannelMention } from '../../src/api/agent-types'
@@ -51,9 +51,19 @@ export async function createBot(
 ): Promise<{ sessionId: string; title: string; avatar: string; avatarBackground?: string }> {
   const account = await agentAccount()
   const { avatar, ...rest } = bot
-  const body = isMexeriquinha(avatar) && !(await supportsBotRoles(account)) ? rest : bot
+  const features = isMexeriquinha(avatar) ? await botFaceCapabilities(account) : null
+  const body = features && !features.roleAvatars ? rest : bot
 
-  return callJson('POST', `/agent/bots${teamQuery(teamId)}`, body, undefined, account)
+  return callJson(
+    'POST',
+    `/agent/bots${teamQuery(teamId)}`,
+    {
+      ...body,
+      ...(bot.onboarding && features?.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
+    },
+    undefined,
+    account,
+  )
 }
 
 /** "Make this a Bot": the Task gets its face and is asked to name itself. */

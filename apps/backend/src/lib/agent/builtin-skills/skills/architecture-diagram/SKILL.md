@@ -1,17 +1,24 @@
 ---
 name: architecture-diagram
-description: "Draw or restructure architecture diagrams on the user's Nuphos canvas."
+description: "Map business processes, responsibilities, decisions and system architecture in Mexerica Mapas."
 ---
 
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # Designing a good architecture diagram
 
-You edit the open diagram through the canonical Nuphos REST API. Never reply
-with Mermaid / DOT / ASCII — the canvas is the only output surface. GET the
-diagram first, modify its `nodes` and `views`, and PUT each coherent increment
-back so the canvas updates while you work. **Do NOT create a plan** for diagram
-work.
+## Business processes first
+
+Use the person's language. For a process, start from their account of the work
+and chosen sources, such as a Project note, Bling order or WhatsApp handoff.
+Show short action labels, decision branches and the optional `owner` field (up to 80 characters). Leave unknown facts marked
+“A confirmar”. Distinguish current practice from a proposed change. Never activate
+automation by drawing it. Skip infrastructure discovery for this kind of map.
+For technical maps, follow only relevant authorized dependencies.
+
+Documents are team-visible. Keep private details out unless sharing is authorized.
+Find an existing map first. After an explicit request, use the API below, read
+back the saved changes and return the map link from the GUI route catalog.
 
 ## API workflow
 
@@ -21,21 +28,31 @@ token, accepts inline JSON or `@file`, and fails on non-2xx responses:
 ```bash
 SCRIPT=skills/architecture-diagram/scripts/diagram-api.sh
 bash "$SCRIPT" "$TEAM" GET "$DIAGRAM" > /tmp/diagram.json
-bash "$SCRIPT" "$TEAM" PUT "$DIAGRAM" @/tmp/diagram-update.json
+bash "$SCRIPT" "$TEAM" POST "$DIAGRAM/ops" @/tmp/diagram-update.json
 ```
 
 | Action | Call |
 |---|---|
 | List | `GET /teams/{teamId}/architecture-diagrams` |
-| Create | `POST …/architecture-diagrams` with `{ "name": string }` |
+| Create | `POST …/architecture-diagrams` with `{ name, nodes?, views? }` (pass "" as the diagram id) |
 | Read | `GET …/architecture-diagrams/{diagramId}` |
-| Update | `PUT …/{diagramId}` with any of `{ name, nodes, views }` |
+| Check | `GET …/{diagramId}/stamp` returns updatedAt |
+| Edit | `POST …/{diagramId}/ops` with `{ updatedAt, ops }` |
+| Replace | `PUT …/{diagramId}` with required `updatedAt` and any of `{ name, nodes, views }` |
 | Delete | `DELETE …/{diagramId}`; only when explicitly requested |
 
-An update replaces the supplied `nodes` or `views` array, so always derive it
+Always include the exact updatedAt from the GET. On 409, re-read and reconcile
+before retrying. Never replay a stale replacement. Prefer incremental ops, e.g.
+`{"type":"upsertNodes","nodes":[...]}`, deleteNodes (ids), upsertView (view),
+deleteView (viewId), upsertEdges (viewId, edges), deleteEdges (viewId, ids),
+setNodeStyle (viewId, nodeId, style), rename (name). Keep at least one view.
+
+A PUT replaces the supplied `nodes` or `views` array, so always derive it
 from the latest GET. Preserve unknown fields and untouched views. Generate
-stable unique string ids locally. Do not call `arch_*` bound tools; this API is
+stable unique string ids locally. This API is
 the single contract shared with Desktop.
+
+## Technical maps only
 
 What separates a clear diagram from a tangled one is not the tool — it's these decisions. And a diagram is only as good as what you actually discovered: don't stop at one provider.
 
@@ -128,3 +145,11 @@ its own edges/colours.
 - One giant view holding every relationship → split into views.
 - Flat diagram with no containers when there's an obvious cluster/VPC.
 - Three nodes for a 3-replica Deployment → use **one** node labelled `×3`.
+
+## Testing a process step
+
+When the team needs to try a customer's decision, suggest linking an existing
+screen from Steps in edit mode. Include distinct labels on alternate paths.
+Explain that changing a step, its owner or its outcomes calls for another
+screen review. A person approves the version in the app. Testing a path
+does not send an order or start an automation.

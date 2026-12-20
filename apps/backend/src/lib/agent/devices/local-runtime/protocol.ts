@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the minimax/custom providers add their lines */
 import { z } from 'zod'
 import { engineReport } from '@/mexerica/engine/report'
+import { memoryLimitSchema } from '@/mexerica/machine-memory/limit'
 import { boxMetricsSchema } from '../metrics-schema'
 import { agentUpdateSchema } from './agent-update-schema'
 import { localUsageSchema } from './usage-schema'
@@ -124,8 +125,7 @@ export type LocalAgentInstanceStatus = z.infer<typeof localAgentInstanceStatusSc
 export const localRuntimeStatusSchema = z.object({
   mexericaEngine: engineReport.optional().catch(undefined),
   agentInstances: z.boolean().optional(),
-  /** The computer's own agents it lists, each removable for good, running or not; it reports
-   *  only these. Without it, every installed CLI's default agent (#6501). */
+  /** Its own agents it lists, each removable for good; only these are reported. Without it, every CLI's default (#6501). */
   agentInventory: z.array(z.string()).optional(),
   agentReset: z.boolean().optional(),
   instances: z
@@ -139,6 +139,8 @@ export const localRuntimeStatusSchema = z.object({
     .optional(),
   localAttachments: z.boolean().optional(),
   fileImport: z.boolean().optional(),
+  /** Mexerica (MEP-1018): this computer says whether a folder exists there, before a move. */
+  folderCheck: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
   botStorageDocuments: z.boolean().optional(),
   /** This computer opens sealed private-room packets for its owner's bot (MEP-396). */
@@ -152,15 +154,28 @@ export const localRuntimeStatusSchema = z.object({
   localMetrics: z.boolean().optional(),
   localTerminal: z.boolean().optional(),
   localCua: z.boolean().optional(),
+  /** Mexerica (MEP-712): this computer enforces Computer Use's allowed apps and blocked apps itself. */
+  localCuaGuard: z.boolean().optional(),
+  chromeProfileV1: z.boolean().optional(),
+  macPidInputV1: z.boolean().optional(),
   /** This computer's Desktop drives its workspace browser tabs for `local_browser`. */
   localBrowser: z.boolean().optional(),
   /** This computer's Desktop streams a dock browser tab to its owner's phone. */
   localBrowserView: z.boolean().optional(),
-  /** This computer opens a conversation's desktop on request (`method: 'desktop'`), or its own screen (#5321). */
+  /** This computer opens a conversation's desktop on request (`method: 'desktop'`), or its own screen (#5321), and serves it over WebRTC (`webrtc`, #7476). */
   desktopOpen: z.boolean().optional(),
   ownScreen: z.boolean().optional(),
+  webrtc: z.boolean().optional(),
   /** The `nuphos` CLI running this host; a Box updates by installing a newer one. */
   cliVersion: z.string().max(50).optional(),
+  cliUpdate: z
+    .object({
+      mode: z.literal('manual'),
+      version: z.string().regex(/^\d{1,5}\.\d{1,5}\.\d{1,5}$/u),
+    })
+    .strict()
+    .optional()
+    .catch(undefined),
   /** The Nuphos Desktop running this host, and an update it found: downloading, or staged for
    *  the restart its owner may ask for from another computer (`method: 'update'`). Never fatal. */
   app: z
@@ -178,13 +193,33 @@ export const localRuntimeStatusSchema = z.object({
     .object({ enabled: z.boolean(), stopDocker: z.boolean() })
     .optional()
     .catch(undefined),
+  /** Mexerica (MEP-997): above this share of RAM the machine starts no new session. */
+  memoryLimit: memoryLimitSchema.optional().catch(undefined),
   /** Standing access an agent may use without asking (MEP-393); the computer keeps these switches. */
+  skyberga: z.literal(true).optional().catch(undefined),
   computerAccess: z
     .object({
       screen: z.boolean().optional(),
       apps: z.boolean().optional(),
       terminal: z.boolean().optional(),
     })
+    .optional()
+    .catch(undefined),
+  /** Mexerica (MEP-1077): each kind's cut mark, which a person's stop changes; calls carry it. */
+  stopMarks: z
+    .object({
+      screen: z.string().min(1).max(64).optional(),
+      apps: z.string().min(1).max(64).optional(),
+      terminal: z.string().min(1).max(64).optional(),
+    })
+    .optional()
+    // Malformed marks read as none confirmed, never as an app from before them.
+    .catch({}),
+  /** Mexerica (MEP-1077): the person paused computer use there; only that computer resumes it. */
+  computerPaused: z.boolean().optional().catch(undefined),
+  /** Mexerica (MEP-1241): how free the owner's own Bots are there; absent keeps the old mode. */
+  computerPreferences: z
+    .object({ avoidBrowsers: z.boolean(), askEachApp: z.boolean(), phoneResume: z.boolean() })
     .optional()
     .catch(undefined),
   /** Desktops this computer runs for conversations (a Box: its one X display; a Mac: its screen, :0), once per session using it. */
@@ -218,7 +253,9 @@ export type LocalRuntimeStatus = z.infer<typeof localRuntimeStatusSchema>
 
 const streamIdSchema = z.string().min(1).max(64)
 // One ACP frame; openab caps a session/update well below this.
-const payload = z.string().max(8 * 1024 * 1024)
+const maxPayload = 8 * 1024 * 1024
+const bytes = z.instanceof(Buffer).refine((data) => data.length <= maxPayload)
+const payload = z.string().max(maxPayload).or(bytes)
 /** Desktop → backend over the tunnel WebSocket. */
 
 export const desktopFrameSchema = z.discriminatedUnion('t', [
@@ -251,6 +288,8 @@ export type BackendFrame =
       purpose: TunnelPurpose
       provider?: LocalAgentProvider
       instanceId?: string
+      /** The computer may send this stream's bytes in binary frames (`parseFrame`); an older one ignores it. */
+      binary?: true
     }
   | { t: 'data'; s: string; d: string }
   | { t: 'close'; s: string; reason?: string }
@@ -285,9 +324,6 @@ export type HolderMessage =
   /** The holder's own echo, proving its subscription still delivers. */
   | { t: 'ping'; conn: string }
   | { t: 'metrics'; conn: string; leaseMs: number }
-/** The holder → the replica that opened one stream. */
-export type StreamMessage =
-  { t: 'opened' } | { t: 'data'; d: string } | { t: 'close'; code?: number; reason?: string }
 
 export function holderChannel(userId: string, deviceId: string): string {
   return `agent:device:runtime:holder:${userId}:${deviceId}`

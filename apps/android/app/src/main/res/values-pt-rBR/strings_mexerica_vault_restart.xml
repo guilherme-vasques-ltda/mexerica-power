@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Starting the Vault again (MEP-731). -->
+<resources>
+    <string name="vault_restart_title">Recomeçar o Cofre</string>
+    <string name="vault_restart_entry_body">Este aparelho não está no seu Cofre. Se você perdeu seus aparelhos, ou não sobrou nenhum aparelho para aprovar este, dá para recomeçar o Cofre aqui.</string>
+    <string name="vault_restart_warning_intro">Recomeçar cria um Cofre novo e vazio, com este aparelho dentro. Antes de seguir:</string>
+    <string name="vault_restart_warning_sealed">As fichas de antes continuam guardadas, mas não abrem mais.</string>
+    <string name="vault_restart_warning_devices">Os computadores e o Box perdem o acesso ao Cofre.</string>
+    <string name="vault_restart_warning_sessions">Seus outros aparelhos vão sair da conta, a não ser que você desmarque a opção abaixo.</string>
+    <string name="vault_restart_warning_nothing_back">Nada volta sozinho: você coloca as fichas de novo.</string>
+    <string name="vault_restart_end_sessions">Sair da conta nos outros aparelhos</string>
+    <string name="vault_restart_accept">Entendi o que isso significa</string>
+    <string name="vault_restart_continue">Continuar</string>
+    <string name="vault_restart_method_title">Confirme que é você</string>
+    <string name="vault_restart_method_body">Escolha como você entra nesta conta. Você entra de novo: escolher uma conta numa lista não basta.</string>
+    <string name="vault_restart_method_password">Senha</string>
+    <string name="vault_restart_method_google">Entrar com o Google</string>
+    <string name="vault_restart_method_apple">Entrar com a Apple</string>
+    <string name="vault_restart_method_oidc">Login da empresa (SSO)</string>
+    <string name="vault_restart_password_label">A senha da sua conta</string>
+    <string name="vault_restart_social_body">Entre de novo no navegador. Quando terminar, volte para cá.</string>
+    <string name="vault_restart_social_open">Abrir o navegador</string>
+    <string name="vault_restart_social_back">Já voltei</string>
+    <string name="vault_restart_email_body">Mandamos um código para o e-mail da sua conta.</string>
+    <string name="vault_restart_email_sent">Código enviado. Confira seu e-mail.</string>
+    <string name="vault_restart_email_send">Enviar código</string>
+    <string name="vault_restart_email_label">Código do e-mail</string>
+    <string name="vault_restart_mfa_label">Código do seu app autenticador</string>
+    <string name="vault_restart_confirm">Confirmar</string>
+    <string name="vault_restart_other_method">Escolher outro jeito</string>
+    <string name="vault_restart_finish_body">Último passo: este aparelho cria a nova chave do Cofre e a guarda, aberta só com o bloqueio de tela.</string>
+    <string name="vault_restart_keep_failed">Seu Cofre recomeçou, mas este aparelho ainda não conseguiu guardar a chave nova. Desbloqueie e tente de novo.</string>
+    <string name="vault_restart_keep_retry">Tentar de novo</string>
+    <string name="vault_restart_done_title">Seu Cofre recomeçou</string>
+    <string name="vault_restart_done_generation">Esta é a geração %1$d do seu Cofre, com este aparelho dentro.</string>
+    <string name="vault_restart_done_sessions_none">Nenhum outro aparelho saiu da conta.</string>
+    <string name="vault_restart_done_sessions">Aparelhos que saíram da conta: %1$d.</string>
+    <string name="vault_restart_done_note">Você continua conectado aqui, e o resto da sua conta segue como estava. Coloque as fichas do Cofre de novo neste aparelho.</string>
+    <string name="vault_restart_done">Concluir</string>
+    <string name="vault_restart_retired_notice">Seu Cofre foi recomeçado em %1$s (geração %2$d). Este aparelho não faz mais parte dele e não pode mudar o Cofre.</string>
+    <string name="vault_restart_error_method">Esta conta não entra desse jeito.</string>
+    <string name="vault_restart_error_attempts">Tentativas demais. Tente de novo em uma hora.</string>
+    <string name="vault_restart_error_challenge_invalid">Comece a confirmação de identidade de novo.</string>
+    <string name="vault_restart_error_proof_invalid">Confirme sua identidade de novo para recomeçar o Cofre.</string>
+    <string name="vault_restart_error_not_fresh">Entre de novo no provedor com a sua senha.</string>
+    <string name="vault_restart_error_identity">Não foi possível confirmar que é você.</string>
+    <string name="vault_restart_error_code_sent">Não há código para enviar nesta etapa.</string>
+    <string name="vault_restart_error_email_unavailable">Não dá para confirmar isso aqui agora. Fale com o suporte.</string>
+    <string name="vault_restart_error_limit">Seu Cofre foi recomeçado há pouco. Tente amanhã.</string>
+    <string name="vault_restart_error_conflict">Seu Cofre mudou. Tente de novo.</string>
+    <string name="vault_restart_error_restarted">Seu Cofre foi recomeçado em outro aparelho. Este aparelho não faz mais parte dele.</string>
+    <string name="vault_restart_error_box_reader">O recomeço não foi feito. Há um item que só abre no Box. Guarde uma cópia em um aparelho pessoal e confirme que consegue abri-la antes de tentar de novo.</string>
+</resources>

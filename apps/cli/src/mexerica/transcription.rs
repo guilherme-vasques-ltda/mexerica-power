@@ -225,7 +225,7 @@ pub fn key_line(key: Option<&(String, bool)>, language: Option<&str>) -> String 
 pub fn refusal(error: &ApiError, language: Option<&str>) -> String {
     let text = match error.code.as_deref() {
         Some("transcription_key_invalid") => "The provider did not accept this key.",
-        Some("transcription_key_malformed") => "This does not look like an API key.",
+        Some("transcription_key_malformed") => "This does not look like an access key.",
         Some("transcription_key_missing") => "No key saved.",
         Some("transcription_key_changed") => "The key changed meanwhile. Try again.",
         Some("transcription_key_checks_limited") => "Too many key checks. Try again later.",
@@ -269,15 +269,11 @@ fn require_safe_origin(api: &Api, language: Option<&str>) -> Result<()> {
 
 /// The client for the key calls: no redirect is followed, and saving or testing sends the AI notice version.
 fn key_client(api: &Api, consent: bool, language: Option<&str>) -> Result<Api> {
-    let headers: &[(&'static str, &str)] =
-        if consent {
-            &[
-                ("x-mexerica-ai-consent-version", AI_CONSENT_VERSION),
-                ("x-nuphos-ai-consent-version", AI_CONSENT_VERSION),
-            ]
-        } else {
-            &[]
-        };
+    let headers: &[(&'static str, &str)] = if consent {
+        &[("x-mexerica-ai-consent-version", AI_CONSENT_VERSION), ("x-nuphos-ai-consent-version", AI_CONSENT_VERSION)]
+    } else {
+        &[]
+    };
     api.pinned(headers).map_err(|e| anyhow!(refusal(&e, language)))
 }
 
@@ -379,7 +375,7 @@ async fn status(api: &Api, json: bool, language: Option<&str>) -> Result<i32> {
         );
         return Ok(0);
     }
-    println!("{}", lang::tr_in(language, "Audio and video transcription", &[]));
+    println!("{}", lang::tr_in(language, "Transcribe audio and video", &[]));
     if let Some(usage) = &usage {
         usage_lines(usage, &offer, language).iter().for_each(|line| println!("{}", clean(line)));
     }

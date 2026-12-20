@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
+import { isAutomationInput } from '@/lib/agent/automation-input'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
 import { startTraceSpan } from '@/lib/agent/tracing'
@@ -24,13 +25,27 @@ import {
 import { HUMAN_SENDER_SOURCES, attachAgentRunFrameSink, createAgentRun } from './run-registry'
 import { persistAcceptedConversationTurn } from './transcript'
 import { recordTriggerRunFailure } from './trigger-run-observability'
-import { acceptAgentRun } from './turn-start-frame'
+import { acceptAgentRun, turnInputMessages } from './turn-start-frame'
 import { restoreArchivedForTurn } from './turn-unarchive'
 
 import type { AgentRun, AgentRunTrace } from './types'
 import type { AgentRunOutcome, TriggerRunParams } from '@/lib/agent/turn-runner'
 
 export type { AgentRunFrameSink, TriggerRunParams } from '@/lib/agent/turn-runner'
+
+const UNATTENDED_SOURCES = new Set(['agent.trigger', 'agent.resource', 'agent.thread'])
+
+function observeRepeatedFailures(source: string, params: TriggerRunParams): boolean {
+  if (!UNATTENDED_SOURCES.has(source) || params.channelIds?.length) return false
+  const inputs = turnInputMessages(params.messages)
+  const scheduledTriggerId =
+    source === 'agent.resource' && inputs.length === 1 ? params.scheduledTriggerId : undefined
+
+  return (
+    inputs.length > 0 &&
+    inputs.every((message) => isAutomationInput(message.metadata, scheduledTriggerId))
+  )
+}
 
 /**
  * Runs a trigger without an HTTP stream. The resumable AgentRun lets the UI
@@ -190,6 +205,9 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       actorUserId: userId,
       origin: params.origin ?? 'user',
       scheduledTriggerId: params.scheduledTriggerId,
+      turnSource: source,
+      ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
+      observeRepeatedFailures: observeRepeatedFailures(source, params),
       // Only bridges whose actor is the verified human sender act as that sender;
       // triggers, agent threads and resource events act as the session owner.
       humanTurn: HUMAN_SENDER_SOURCES.has(source),

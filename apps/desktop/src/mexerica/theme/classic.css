@@ -1,0 +1,98 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+/* The Classic style, from classicPalettes.ts (classic.test.ts keeps them equal).
+   Graphite is the dark result and the .theme-dark islands; Porcelain the light one. */
+html[data-mexerica-style='classic'],
+html[data-mexerica-style='classic'] .theme-dark {
+  --color-surface-canvas: 20, 21, 22;
+  --color-surface-panel: 38, 41, 43;
+  --color-surface-sheet: 32, 34, 36;
+  --color-surface-raised: 44, 47, 50;
+  --color-surface-sunken: 50, 53, 56;
+  --color-surface-muted: rgba(240, 241, 242, 0.08);
+  --color-surface-hover: 58, 62, 65;
+  --color-state-hover: rgba(240, 241, 242, 0.05);
+  --color-state-selected: rgba(54, 167, 119, 0.18);
+  --color-text-primary: 240, 241, 242;
+  --color-text-secondary: 180, 187, 192;
+  --color-text-tertiary: 163, 171, 176;
+  --color-text-inverse: 16, 45, 36;
+  --color-text-link: 171, 215, 198;
+  --color-line-control: 58, 64, 66;
+  --color-line-focus: 180, 187, 192;
+  --color-line-brand: 171, 215, 198;
+  --color-action-primary: 171, 215, 198;
+  --color-status-success: 168, 213, 174;
+  --color-status-warning: 232, 197, 122;
+  --color-status-danger: 255, 167, 171;
+  --color-status-attention: 182, 232, 212;
+  --color-data-1: 165, 197, 244;
+}
+
+html.light[data-mexerica-style='classic'] {
+  --color-surface-canvas: 239, 242, 246;
+  --color-surface-panel: 247, 249, 251;
+  --color-surface-sheet: 255, 255, 255;
+  --color-surface-raised: 255, 255, 255;
+  --color-surface-sunken: 233, 237, 242;
+  --color-surface-muted: rgba(29, 37, 51, 0.06);
+  --color-surface-hover: 225, 230, 237;
+  --color-state-hover: rgba(29, 37, 51, 0.04);
+  --color-state-selected: rgba(118, 161, 249, 0.16);
+  --color-text-primary: 29, 37, 51;
+  --color-text-secondary: 80, 96, 120;
+  --color-text-tertiary: 84, 99, 120;
+  --color-text-inverse: 255, 255, 255;
+  --color-text-link: 32, 76, 151;
+  --color-line-control: 213, 220, 230;
+  --color-line-focus: 80, 96, 120;
+  --color-line-brand: 32, 76, 151;
+  --color-action-primary: 32, 76, 151;
+  --color-status-success: 40, 100, 72;
+  --color-status-warning: 122, 79, 0;
+  --color-status-danger: 168, 50, 69;
+  --color-status-attention: 39, 73, 130;
+  --color-data-1: 49, 90, 159;
+}
+
+/* Task states: the approved Classic colours. Pending and in progress are close in hue,
+   so bars keep a fixed order, a gap and the counts in words under them. */
+html[data-mexerica-style='classic'],
+html[data-mexerica-style='classic'] .theme-dark,
+html.light[data-mexerica-style='classic'] {
+  --mx-state-done-text: var(--color-status-success);
+  --mx-state-working-text: var(--color-data-1);
+  --mx-state-waiting-text: var(--color-status-attention);
+  --mx-state-stopped-text: var(--color-text-tertiary);
+  --mx-state-failed-text: var(--color-status-danger);
+  --mx-state-done-fill: var(--color-status-success);
+  --mx-state-working-fill: var(--color-data-1);
+  --mx-state-waiting-fill: var(--color-status-attention);
+  --mx-state-stopped-fill: var(--color-text-tertiary);
+  --mx-state-failed-fill: var(--color-status-danger);
+  --mx-drop-outline: var(--color-action-primary);
+  --mx-brand: var(--color-action-primary);
+  --mx-brand-ink: var(--color-text-inverse);
+}
+
+/* Classic lines are quiet (1.4:1), so a control or a selection never relies on them
+   alone: unchecked boxes, off switches and fields get the focus line (3:1 or more),
+   and the selected row of the list a bar at its left edge. */
+html[data-mexerica-style='classic'] [role='checkbox']:not([data-checked]),
+html[data-mexerica-style='classic']
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range']),
+    textarea,
+    select,
+    [role='combobox']
+  ) {
+  border-color: rgb(var(--color-line-focus));
+}
+html[data-mexerica-style='classic'] [role='switch'][aria-checked='false'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--color-line-focus));
+}
+html[data-mexerica-style='classic'] [data-sidebar-row][data-selected-row],
+html[data-mexerica-style='classic']
+  [data-sidebar-row]:not([data-selected-row])
+  [aria-current='page'] {
+  box-shadow: inset 3px 0 0 rgb(var(--color-action-primary));
+}

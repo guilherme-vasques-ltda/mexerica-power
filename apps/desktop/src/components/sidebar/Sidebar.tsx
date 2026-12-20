@@ -5,7 +5,10 @@ import { memo, useState } from 'react'
 
 import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
 import { isFullWidthTeamPage } from '../../lib/teamOverviewNav'
+import { groupAgentChats } from '../../mexerica/bot-bridge/agentGroups'
+import { useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
 import { RAIL_WIDTH } from '../../mexerica/shell/AppRail'
+import { fromInlineStart, towardInlineStart } from '../../mexerica/shell/inline-direction'
 import { ListResizeHandle } from '../../mexerica/shell/ListResizeHandle'
 import { useAppRail } from '../../mexerica/shell/useAppRail'
 import { useSidebarHeader } from '../../mexerica/shell/useTopBar'
@@ -38,6 +41,7 @@ export const Sidebar = memo(function Sidebar({
   agentSessionId = null,
   chatShown = true,
   onChatArchived,
+  onProjectCommands,
   currentHref = null,
   onSelect,
   onOpenPath,
@@ -79,7 +83,7 @@ export const Sidebar = memo(function Sidebar({
   const canPeek = collapsed && !fullWidthMainPage
   const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: RAIL_WIDTH })
   const { width, dragging, setDragging, peek, setPeek } = chrome
-  const { agentSessions, chatItems, newChatActive, archiveChat, unlinkChat, archivingIds } =
+  const { agentSessions, newChatActive, archiveChat, unlinkChat, archivingIds, ...chats } =
     useSidebarChats({
       teamId,
       agentSessionId,
@@ -87,6 +91,8 @@ export const Sidebar = memo(function Sidebar({
       onArchived: onChatArchived,
       onBotArchiveSelect: chatShown && sidebarPage === 0 ? onSelect : undefined,
     })
+  const externalBots = useExternalBots(teamId)
+  const chatItems = groupAgentChats(chats.chatItems, externalBots.links, chrome.toggleGroup)
   const teamScope = { kind: 'team' as const, teamId }
   const navigationScope = dynamicNavigation ? scope : teamScope
   const customResourceTypeSections = useSidebarCrdSections({
@@ -124,7 +130,7 @@ export const Sidebar = memo(function Sidebar({
     })
   const [itemMenu, setItemMenu] = useState<ItemMenuRequest | null>(null)
   const confirms = useRowConfirms(teamId, archiveChat)
-  const projects = useProjectRows(teamId, onSelect, chrome.toggleGroup)
+  const projects = useProjectRows(teamId, onSelect, chrome.toggleGroup, onProjectCommands)
   const openBot = (botId: string) => openBotChannel(teamId, botId, onSelect)
   const renderSections = withChatSections(sections, openBot, projects.rows)
 
@@ -211,24 +217,24 @@ export const Sidebar = memo(function Sidebar({
       {canPeek && (
         <div
           className="absolute top-0 bottom-0 z-30 w-2.5"
-          style={{ left: RAIL_WIDTH }}
+          style={{ insetInlineStart: RAIL_WIDTH }}
           onMouseEnter={() => setPeek(true)}
         />
       )}
       <aside
         inert={fullWidthMainPage}
         style={{
-          left: RAIL_WIDTH,
+          insetInlineStart: RAIL_WIDTH,
           width,
           // Hidden, it slides out from under the rail, past the window's edge.
-          transform: showSidebar
-            ? 'translateX(0)'
-            : `translateX(calc(-100% - ${String(RAIL_WIDTH)}px))`,
+          transform: showSidebar ? 'translateX(0)' : towardInlineStart(RAIL_WIDTH),
         }}
         onMouseEnter={collapsed ? () => setPeek(true) : undefined}
         // Only leaving past the trailing edge dismisses the peek.
         onMouseLeave={
-          collapsed ? (event) => setPeek(event.clientX < RAIL_WIDTH + width) : undefined
+          collapsed
+            ? (event) => setPeek(fromInlineStart(event.clientX) < RAIL_WIDTH + width)
+            : undefined
         }
         data-focus-region={showSidebar ? 'sidebar' : undefined}
         className={clsx(

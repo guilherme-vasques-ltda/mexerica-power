@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Starting the Vault again (MEP-731). -->
+<resources>
+    <string name="vault_restart_title">보관함 다시 시작</string>
+    <string name="vault_restart_entry_body">이 기기는 보관함에 없습니다. 기기를 잃어버렸거나 이 기기를 승인할 기기가 남아 있지 않다면 여기에서 보관함을(를) 다시 시작할 수 있습니다.</string>
+    <string name="vault_restart_warning_intro">다시 시작하면 이 기기가 들어 있는 비어 있는 새 보관함이(가) 만들어집니다. 계속하기 전에:</string>
+    <string name="vault_restart_warning_sealed">이전 항목은 그대로 보관되지만 더 이상 열리지 않습니다.</string>
+    <string name="vault_restart_warning_devices">컴퓨터와 Box는 보관함에 접근할 수 없게 됩니다.</string>
+    <string name="vault_restart_warning_sessions">아래 옵션을 해제하지 않으면 다른 세션이 종료됩니다.</string>
+    <string name="vault_restart_warning_nothing_back">자동으로 돌아오는 것은 없습니다. 항목을 다시 추가해야 합니다.</string>
+    <string name="vault_restart_end_sessions">다른 세션 종료</string>
+    <string name="vault_restart_accept">이 내용을 이해했습니다</string>
+    <string name="vault_restart_continue">계속</string>
+    <string name="vault_restart_method_title">본인 확인</string>
+    <string name="vault_restart_method_body">이 계정에 로그인하는 방법을 선택하세요. 다시 로그인해야 하며, 목록에서 계정을 고르는 것만으로는 충분하지 않습니다.</string>
+    <string name="vault_restart_method_password">비밀번호</string>
+    <string name="vault_restart_method_google">Google로 로그인</string>
+    <string name="vault_restart_method_apple">Apple로 로그인</string>
+    <string name="vault_restart_method_oidc">회사 로그인(SSO)</string>
+    <string name="vault_restart_password_label">계정 비밀번호</string>
+    <string name="vault_restart_social_body">브라우저에서 다시 로그인하세요. 완료되면 여기로 돌아오세요.</string>
+    <string name="vault_restart_social_open">브라우저 열기</string>
+    <string name="vault_restart_social_back">돌아왔습니다</string>
+    <string name="vault_restart_email_body">계정 이메일로 코드를 보냅니다.</string>
+    <string name="vault_restart_email_sent">코드를 보냈습니다. 이메일을 확인하세요.</string>
+    <string name="vault_restart_email_send">코드 보내기</string>
+    <string name="vault_restart_email_label">이메일의 코드</string>
+    <string name="vault_restart_mfa_label">인증 앱의 코드</string>
+    <string name="vault_restart_confirm">확인</string>
+    <string name="vault_restart_other_method">다른 방법 선택</string>
+    <string name="vault_restart_finish_body">마지막 단계: 이 기기가 새 보관함 키를 만들어 보관하며, 화면 잠금으로만 열 수 있습니다.</string>
+    <string name="vault_restart_keep_failed">보관함이(가) 다시 시작되었지만 이 기기가 아직 새 키를 보관하지 못했습니다. 잠금을 해제하고 다시 시도하세요.</string>
+    <string name="vault_restart_keep_retry">다시 시도</string>
+    <string name="vault_restart_done_title">보관함을(를) 다시 시작했습니다</string>
+    <string name="vault_restart_done_generation">보관함의 %1$d세대이며, 이 기기가 들어 있습니다.</string>
+    <string name="vault_restart_done_sessions_none">종료된 다른 세션이 없습니다.</string>
+    <string name="vault_restart_done_sessions">종료된 다른 세션: %1$d개</string>
+    <string name="vault_restart_done_note">여기에서는 계속 로그인되어 있고 계정의 나머지 부분도 그대로입니다. 이 기기에서 보관함 항목을 다시 추가하세요.</string>
+    <string name="vault_restart_done">완료</string>
+    <string name="vault_restart_retired_notice">보관함이(가) %1$s에 다시 시작되었습니다(%2$d세대). 이 기기는 더 이상 포함되지 않아 보관함을(를) 변경할 수 없습니다.</string>
+    <string name="vault_restart_error_method">이 계정은 이 방식으로 로그인하지 않습니다.</string>
+    <string name="vault_restart_error_attempts">시도 횟수가 너무 많습니다. 1시간 후 다시 시도하세요.</string>
+    <string name="vault_restart_error_challenge_invalid">본인 확인을 처음부터 다시 시작하세요.</string>
+    <string name="vault_restart_error_proof_invalid">보관함을(를) 다시 시작하려면 본인 확인을 다시 하세요.</string>
+    <string name="vault_restart_error_not_fresh">제공업체에서 비밀번호로 다시 로그인하세요.</string>
+    <string name="vault_restart_error_identity">본인임을 확인할 수 없습니다.</string>
+    <string name="vault_restart_error_code_sent">이 단계에서 보낼 코드가 없습니다.</string>
+    <string name="vault_restart_error_email_unavailable">지금은 여기에서 확인할 수 없습니다. 지원팀에 문의하세요.</string>
+    <string name="vault_restart_error_limit">보관함을(를) 최근에 다시 시작했습니다. 내일 다시 시도하세요.</string>
+    <string name="vault_restart_error_conflict">보관함이(가) 변경되었습니다. 다시 시도하세요.</string>
+    <string name="vault_restart_error_restarted">보관함이(가) 다른 기기에서 다시 시작되었습니다. 이 기기는 더 이상 포함되지 않습니다.</string>
+    <string name="vault_restart_error_box_reader">다시 시작하지 않았습니다. Box에서만 열리는 항목이 있습니다. 개인 기기에 사본을 보관하고 열 수 있는지 확인한 뒤 다시 시도하세요.</string>
+</resources>

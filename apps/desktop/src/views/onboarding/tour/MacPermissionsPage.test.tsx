@@ -180,7 +180,9 @@ test('after Allow, Screen Recording still off offers Finder and a restart', asyn
 
   assert.doesNotMatch(page.container.textContent, /Don’t see Mexerica in the list/)
   await act(() => page.buttons()[0].click())
-  assert.match(page.container.textContent, /drag Mexerica from Applications into the list/)
+  assert.match(page.container.textContent, /Click \+, confirm with Touch ID or your password/)
+  assert.match(page.container.textContent, /choose Mexerica in Applications/)
+  assert.doesNotMatch(page.container.textContent, /drag/i)
   assert.match(page.container.textContent, /click − to remove it/)
   // Quit and reopen is the main action, next to Later; Finder sits with the help.
   assert.deepEqual(

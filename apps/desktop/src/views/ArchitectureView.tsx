@@ -1,18 +1,26 @@
-import { Workflow as WorkflowIcon, Network, Plus, Trash2 } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Workflow as WorkflowIcon, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../api'
 import { DiagramCanvas } from '../architecture/Canvas'
+import { mapWriteMode } from '../architecture/mapProtocol'
 import { ContextMenu } from '../components/ContextMenu'
-import { EmptyState } from '../components/EmptyState'
 import { Table } from '../components/Table'
 import { toast } from '../components/ui/toast'
 import { UiIcon } from '../components/ui/ui-icon'
 import { useToolbarPrimaryAction } from '../hooks/useToolbarPrimaryAction'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { architectureDiagramsQuery } from '../lib/query/team'
+import { WEB_BASE_URL } from '../lib/webBaseUrl'
+import { useRowLinkActions } from '../lib/workspaceRowLink'
 
 import { useResetOnKey } from './useResetOnKey'
+import { useVisualProjects } from './useVisualProjects'
+import { LinkedStepDialog } from './VisualLinks'
+import { mapStart } from './visualExamples'
+import { VisualStart } from './VisualStart'
 
 import type { Diagram, DiagramSummary } from '../architecture/schema'
 import type { Column } from '../components/Table'
@@ -23,15 +31,13 @@ type Props = {
   filter?: string
   onCount?: (n: number) => void
   onLoading?: (loading: boolean) => void
-  // Drill-down lives on the workspace tab so the global breadcrumb owns it.
+  focus?: { view: string; step: string }
   openDiagramId?: string | null
   onOpenDiagram?: (id: string, name: string) => void
   onCloseDiagram?: () => void
   onRenameDiagram?: (name: string) => void
-  // Open a node's link: nuphos.ai pages open in-app, everything else external.
   onOpenUrl?: (url: string) => void
-  /** Open a fresh agent chat and auto-send the given prompt. */
-  onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
+  onOpenAgentChat?: (prompt: string, options?: { send?: boolean; draftTask?: boolean }) => void
 }
 
 export function ArchitectureView({
@@ -40,6 +46,7 @@ export function ArchitectureView({
   filter = '',
   onCount,
   onLoading,
+  focus,
   openDiagramId = null,
   onOpenDiagram,
   onCloseDiagram,
@@ -47,20 +54,42 @@ export function ArchitectureView({
   onOpenUrl,
   onOpenAgentChat,
 }: Props) {
-  const [diagrams, setDiagrams] = useState<DiagramSummary[]>([])
-  // Local mirror of the list-fetch state: without it the Table renders the
-  // empty copy for the moment between mount and the first response.
-  const [listLoading, setListLoading] = useState(true)
-  // The full diagram fetched for the open drill-down (the list only has summaries).
   const [loaded, setLoaded] = useState<Diagram | null>(null)
   const [creating, setCreating] = useState(false)
   const [menu, setMenu] = useState<{ row: DiagramSummary; x: number; y: number } | null>(null)
+  const client = useQueryClient()
+  const listQuery = architectureDiagramsQuery(teamId)
+  const {
+    data,
+    error,
+    isFetching: listLoading,
+    refetch,
+  } = useQuery({
+    ...listQuery,
+    enabled: !openDiagramId,
+  })
+  const diagrams = data?.diagrams ?? []
+  const canWrite =
+    !listLoading && !error && data !== undefined && mapWriteMode(data) !== 'read-only'
   const { isActive } = useWorkspaceTab()
+  const project = useVisualProjects({ teamId, path: 'architecture' })
+  const links = useRowLinkActions<DiagramSummary>(
+    (row) => `/teams/${teamId}/architecture/${row.id}`,
+  )
 
-  async function createDiagram() {
+  async function createDiagram(example = false, copy?: Diagram) {
+    if (!copy && !canWrite) return
     setCreating(true)
     try {
-      const dg = await api.archCreateDiagram(teamId, 'Untitled diagram')
+      const dg = await api.archCreateDiagram(
+        teamId,
+        copy
+          ? `${copy.name.slice(0, 83)} · ${t('Copy')}`
+          : example
+            ? t('Order flow')
+            : t('New diagram'),
+        copy ? { nodes: copy.nodes, views: copy.views } : mapStart(example),
+      )
 
       onOpenDiagram?.(dg.id, dg.name)
     } catch (e) {
@@ -70,40 +99,24 @@ export function ArchitectureView({
     }
   }
 
-  // Publish "New diagram" to the shared toolbar CTA slot (nothing while drilled
-  // into a diagram, or while this is a keep-alive'd background tab). Creating and
-  // opening both live here now, not in App.
   useToolbarPrimaryAction(
-    isActive && !openDiagramId ? t('New diagram') : null,
+    isActive && !openDiagramId && canWrite ? t('New diagram') : null,
     () => void createDiagram(),
     creating,
   )
 
-  const load = useCallback(() => {
-    onLoading?.(true)
-    api
-      .archListDiagrams(teamId)
-      .then((list) => {
-        setDiagrams(list)
-        onCount?.(list.length)
-      })
-      .catch((e: unknown) => {
-        toast.apiError(t('Failed to load diagrams'), e)
-      })
-      .finally(() => {
-        onLoading?.(false)
-        setListLoading(false)
-      })
-  }, [teamId, onCount, onLoading])
-
-  // Reset during render (not in the effect below — synchronous setState in an
-  // effect cascades) so the refetch never renders a frame of stale "empty".
-  useResetOnKey(`${teamId}|${String(refreshKey)}|${String(openDiagramId)}`, () => {
-    if (!openDiagramId) setListLoading(true)
-  })
   useEffect(() => {
-    if (!openDiagramId) load()
-  }, [load, refreshKey, openDiagramId])
+    if (!openDiagramId && refreshKey > 0) void refetch()
+  }, [openDiagramId, refreshKey, refetch])
+  useEffect(() => {
+    onLoading?.(listLoading)
+  }, [listLoading, onLoading])
+  useEffect(() => {
+    if (data) onCount?.(data.diagrams.length)
+  }, [data, onCount])
+  useEffect(() => {
+    if (error) toast.apiError(t('Failed to load diagrams'), error)
+  }, [error])
 
   // A diagram id is only unique within a team — drop any cached diagram when the
   // team changes so the id check below can't render another team's data.
@@ -137,21 +150,18 @@ export function ArchitectureView({
 
   const remove = useCallback(
     async (id: string) => {
-      setDiagrams((list) => {
-        const next = list.filter((d) => d.id !== id)
-
-        onCount?.(next.length)
-
-        return next
-      })
+      if (!canWrite) return
       try {
         await api.archDeleteDiagram(teamId, id)
+        client.setQueryData(architectureDiagramsQuery(teamId).queryKey, (list) =>
+          list ? { ...list, diagrams: list.diagrams.filter((d) => d.id !== id) } : list,
+        )
       } catch (e) {
         toast.apiError(t('Failed to delete diagram'), e)
-        load()
+        void refetch()
       }
     },
-    [teamId, load, onCount],
+    [teamId, client, refetch, canWrite],
   )
 
   if (openDiagramId) {
@@ -160,12 +170,33 @@ export function ArchitectureView({
     }
 
     return (
-      <DiagramCanvas
-        teamId={teamId}
-        initial={loaded}
-        onRename={(name) => onRenameDiagram?.(name)}
-        onOpenUrl={onOpenUrl}
-      />
+      <>
+        {focus && isActive && (
+          <LinkedStepDialog
+            close={() => onOpenDiagram?.(loaded.id, loaded.name)}
+            map={loaded}
+            focus={focus}
+          />
+        )}
+        <DiagramCanvas
+          task={onOpenAgentChat}
+          key={loaded.id}
+          onAsk={
+            onOpenAgentChat
+              ? (request, send) =>
+                  onOpenAgentChat(
+                    `${request}\n${WEB_BASE_URL}/teams/${teamId}/architecture/${loaded.id}`,
+                    { send },
+                  )
+              : undefined
+          }
+          onCopy={creating ? undefined : (copy) => void createDiagram(false, copy)}
+          teamId={teamId}
+          initial={loaded}
+          onRename={(name) => onRenameDiagram?.(name)}
+          onOpenUrl={onOpenUrl}
+        />
+      </>
     )
   }
 
@@ -187,7 +218,7 @@ export function ArchitectureView({
     },
     {
       key: 'nodes',
-      header: t('Nodes'),
+      header: t('Steps'),
       width: 110,
       sortAccessor: (d) => d.nodeCount,
       render: (d) => <span className="text-tertiary font-mono text-[12px]">{d.nodeCount}</span>,
@@ -220,42 +251,41 @@ export function ArchitectureView({
           y={menu.y}
           onClose={() => setMenu(null)}
           items={[
-            {
-              key: 'delete',
-              label: t('Delete diagram'),
-              icon: Trash2,
-              destructive: true,
-              confirm: t('Delete "{name}"? This is irreversible.', { name: menu.row.name }),
-              onSelect: () => void remove(menu.row.id),
-            },
+            ...links(menu.row),
+            ...(canWrite
+              ? [
+                  {
+                    key: 'delete',
+                    label: t('Delete diagram'),
+                    icon: Trash2,
+                    destructive: true,
+                    confirm: t('Delete "{name}"? This is irreversible.', { name: menu.row.name }),
+                    onSelect: () => void remove(menu.row.id),
+                  },
+                ]
+              : []),
           ]}
         />
       )}
-      {!listLoading && diagrams.length === 0 ? (
-        <EmptyState
-          icon={Network}
-          title={t('Architecture')}
-          description={t(
-            'Architecture diagrams map how your systems connect. Create one from scratch, or let Nuphos chart your systems.',
-          )}
-          primaryAction={{
-            label: t('New diagram'),
-            icon: Plus,
-            onClick: () => void createDiagram(),
-            disabled: creating,
-          }}
-          agentAction={{
-            label: t('Map my system for me'),
-            prompt: t(
-              'Map my system architecture — look at my connected accounts and create an architecture diagram of how everything connects.',
-            ),
-          }}
-          onOpenAgentChat={onOpenAgentChat}
+      {canWrite && (
+        <VisualStart
+          map
+          empty={diagrams.length === 0}
+          busy={creating}
+          create={(example) => void createDiagram(example)}
+          ask={onOpenAgentChat}
         />
-      ) : (
+      )}
+      {!listLoading && data && !error && !canWrite && (
+        <p role="status" className="p-4 text-sm text-tertiary">
+          {t('Update the server to edit maps. Maps are read-only.')}
+        </p>
+      )}
+      {diagrams.length > 0 && project.filter}
+      {(diagrams.length > 0 || listLoading) && (
         <Table<DiagramSummary>
           columns={columns}
-          rows={visible}
+          rows={visible.filter(project.includes)}
           rowKey={(d) => d.id}
           onPrimaryAction={(d) => onOpenDiagram?.(d.id, d.name)}
           onRowContextMenu={(row, e) => setMenu({ row, x: e.clientX, y: e.clientY })}

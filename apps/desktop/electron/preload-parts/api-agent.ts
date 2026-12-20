@@ -1,10 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import { withTranscriptTail } from '../agent/transcript-window.ts'
 
 import type { AgentProvider } from '../../src/types/runtime'
+import type { decideToolApproval } from '../agent/decisions.ts'
+import type { catalogApproval } from '../mexerica/mcp-catalog.ts'
 
 export const agentApi = {
+  agentCatalogApproval: (...args: Parameters<typeof catalogApproval>) =>
+    ipcRenderer.invoke('agent:catalogApproval', ...args) as ReturnType<typeof catalogApproval>,
   agentResolveDecision: (
     sessionId: string,
     toolCallId: string,
@@ -13,12 +18,12 @@ export const agentApi = {
     reason?: string,
   ) =>
     ipcRenderer.invoke('agent:resolveDecision', sessionId, toolCallId, teamId, resolution, reason),
+  agentNativeCuaSummary: (sessionId: string, approvalId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:nativeCuaSummary', sessionId, approvalId, teamId),
   agentDecideToolApproval: (
-    sessionId: string,
-    toolCallId: string,
-    teamId: string | undefined,
-    decision: 'allow' | 'reject',
-  ) => ipcRenderer.invoke('agent:decideToolApproval', sessionId, toolCallId, teamId, decision),
+    ...[sessionId, toolId, teamId, decision, identity]: Parameters<typeof decideToolApproval>
+  ) =>
+    ipcRenderer.invoke('agent:decideToolApproval', sessionId, toolId, teamId, decision, identity),
   agentSnoozeDecision: (
     sessionId: string,
     requestId: string,

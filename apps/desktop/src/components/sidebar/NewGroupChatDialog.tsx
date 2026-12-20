@@ -4,6 +4,11 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import {
+  bridgeCall,
+  externalMention,
+  useExternalBots,
+} from '../../mexerica/bot-bridge/useExternalBots'
 import { addableAgents, teammateBots } from '../agent/channelPeople'
 import { TeammatePicker } from '../agent/TeammatePicker'
 import { useTeamDirectory } from '../agent/useTeamDirectory'
@@ -34,6 +39,7 @@ export function NewGroupChatDialog({
   const [members, setMembers] = useState<Pickable[] | null>(null)
   const [picked, setPicked] = useState<Pickable[]>([])
   const [busy, setBusy] = useState(false)
+  const externalBots = useExternalBots(teamId)
 
   useEffect(() => {
     api
@@ -49,6 +55,13 @@ export function NewGroupChatDialog({
     ...(members ?? []).filter((member) => member.id !== viewerId),
     ...addableAgents(teamId, viewerId, []),
     ...teammates,
+    ...externalBots.links.map((bot) => ({
+      id: externalMention(bot.id),
+      name: `${bot.name} · ${t('External')} · ${bot.account}`,
+      email: '',
+      agent: {},
+      externalLinkId: bot.id,
+    })),
   ]
   const only = picked.length === 1 ? picked[0] : undefined
   const directBot = only?.agent && !name.trim() ? only : undefined
@@ -65,14 +78,36 @@ export function NewGroupChatDialog({
     setBusy(true)
     try {
       if (directBot) {
-        const sessionId = await openChatWithBot(teamId, directBot.id)
+        const link = externalBots.links.find((item) => item.id === directBot.externalLinkId)
+        const existing = link?.conversations.find((item) => item.kind === 'direct')
+        const sessionId = directBot.externalLinkId
+          ? (existing?.channel ??
+            (await api.agentCreateChannel(teamId, false, link?.name ?? directBot.name)).sessionId)
+          : await openChatWithBot(teamId, directBot.id)
+
+        if (directBot.externalLinkId && !existing) {
+          await bridgeCall(teamId, {
+            kind: 'attach',
+            id: directBot.externalLinkId,
+            channel: sessionId,
+            mode: 'direct',
+          })
+          await externalBots.refresh()
+        }
 
         onCreated(sessionId)
 
         return
       }
-      const { sessionId } = await api.agentCreateChannel(teamId, true, name.trim())
       const people = picked.filter((member) => !member.agent).map((member) => member.id)
+
+      if (people.length && picked.some((member) => member.externalLinkId)) {
+        toast.error(t('External Bots are only available in your private groups for now.'))
+        setBusy(false)
+
+        return
+      }
+      const { sessionId } = await api.agentCreateChannel(teamId, true, name.trim())
 
       markChannel(sessionId)
       // The chat exists now: a member who fails to join is added later from Share.
@@ -82,8 +117,18 @@ export function NewGroupChatDialog({
           : undefined,
         ...picked
           .filter((member) => member.agent)
-          .map((agent) => api.agentAddChannelAgent(sessionId, teamId, agent.id)),
+          .map((agent) =>
+            agent.externalLinkId
+              ? bridgeCall(teamId, {
+                  kind: 'attach',
+                  id: agent.externalLinkId,
+                  channel: sessionId,
+                  mode: 'room',
+                })
+              : api.agentAddChannelAgent(sessionId, teamId, agent.id),
+          ),
       ]).catch((err: unknown) => toast.apiError(t('Failed to add teammates'), err))
+      await externalBots.refresh()
       onCreated(sessionId)
     } catch (err) {
       toast.apiError(t('Could not create the group chat'), err)

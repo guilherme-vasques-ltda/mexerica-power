@@ -13,16 +13,48 @@ sources:
     resource: repo://apps/backend/src/lib/agent/trigger-executor.ts
   - id: openwiki-source-24726300cd63b484732673fd
     resource: repo://apps/backend/src/lib/agent/trigger-held-claim.ts
+  - id: openwiki-source-eb081751bd60686fe15ee137
+    resource: repo://apps/backend/src/lib/agent/trigger-lost-turn.mongo.test.ts
   - id: openwiki-source-8ddc55fbb474f11ba5576d62
     resource: repo://apps/backend/src/lib/agent/trigger-payload-filter.ts
+  - id: openwiki-source-755abfc7591117d494a25ec7
+    resource: repo://apps/backend/src/lib/agent/trigger-run-anomalies.ts
   - id: openwiki-source-c874c06985c39aa0960e9038
     resource: repo://apps/backend/src/lib/agent/trigger-scheduler.ts
   - id: openwiki-source-bb814dc84ccb4ce5e15eb68b
     resource: repo://apps/backend/src/lib/agent/trigger-service/quota.ts
   - id: openwiki-source-0b6c3ec2c031dac55c762a1b
     resource: repo://apps/backend/src/lib/agent/trigger-service/shared.ts
+  - id: openwiki-source-a9f7d10210fe516a2443f24d
+    resource: repo://apps/backend/src/lib/cron-v4.test.ts
+  - id: openwiki-source-3a5a2c0b7b9bc7faa77bbfd9
+    resource: repo://apps/backend/src/lib/cron.ts
+  - id: openwiki-source-5d5afb3868d4a73fe23f7878
+    resource: repo://apps/backend/src/mexerica/agenda/audience-guard.test.ts
+  - id: openwiki-source-bcc8ec62251fbd00d79ba8cc
+    resource: repo://apps/backend/src/mexerica/agenda/follow-task-state.test.ts
+  - id: openwiki-source-b293c0c429bbf93ddc2a4dac
+    resource: repo://apps/backend/src/mexerica/agenda/follow-task-state.ts
+  - id: openwiki-source-de04f15e80f4be0f07366b9d
+    resource: repo://apps/backend/src/mexerica/home/automation-anomalies-retention.mongo.test.ts
+  - id: openwiki-source-ad9cfdb20ab5555f5268f0cd
+    resource: repo://apps/backend/src/mexerica/home/automation-anomalies.mongo.test.ts
+  - id: openwiki-source-903f25bc099c1cb3d5472d17
+    resource: repo://apps/backend/src/mexerica/trigger-auto-pause-flow.test.ts
+  - id: openwiki-source-bae7fd7c4c05bbdb3df46296
+    resource: repo://apps/backend/src/mexerica/trigger-guard-agents.test.ts
+  - id: openwiki-source-d6b1dccb48f450231dc3dfc6
+    resource: repo://apps/backend/src/mexerica/trigger-guard.ts
   - id: openwiki-source-0d96eda75c288bb187ae7de4
     resource: repo://apps/backend/src/routes/webhooks.ts
+  - id: openwiki-source-1587d71f4a0019d0e773dd3e
+    resource: repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx
+  - id: openwiki-source-f4d01eb617a93a40ebe7a69d
+    resource: repo://apps/desktop/src/mexerica/calendar/calendarData.test.ts
+  - id: openwiki-source-fb87bce9ece0be0366a7a6ed
+    resource: repo://apps/desktop/src/views/triggers/calendar/cron-v4.test.ts
+  - id: openwiki-source-17ee0e9ba6111e8bd5fc705a
+    resource: repo://apps/desktop/src/views/triggers/calendar/occurrences.ts
   - id: openwiki-source-458457a97455a11661763fb9
     resource: repo://docs/reminders.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -57,9 +89,16 @@ it from then on. Webhook triggers carry a secret that can be rotated
 
 Service functions live in `lib/agent/trigger-service/` (create with validation,
 read, list filters, update with rollback, delete, quota); HTTP routes in
-`routes/agent-triggers/` under `/agent/triggers`. Agents create triggers with the
+`routes/agent-triggers/` under `/agent/triggers`. Agents draft triggers with the
 `triggers` built-in skill and the CLI has a `triggers` command (see
 [CLI](../clients/cli.md)).
+
+Bot-created automations start disabled. A Bot cannot enable or test-fire
+its draft, or change an automation already armed by a person. The owner
+can test and enable it. Five consecutive failed runs pause the automation
+and notify its owner once. Different failure causes count together, but
+the same run is not counted twice. Success or manual re-enabling resets
+the count. A paused automation does not restart itself.
 
 **Credentials**: a new trigger binds `selected` credentials when its caller names
 a scope, otherwise `all`, so it keeps following the team's connectors instead of
@@ -68,17 +107,19 @@ session's scope only when the user actually narrowed it (`trigger-service/quota.
 
 ### Scheduling and execution
 
-<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
-
-```text
+```mermaid
 flowchart LR
-  C[cron schedule<br/>BullMQ repeatable] --> Q[(BullMQ queue<br/>on Redis)]
-  W[POST /webhooks/:triggerId<br/>X-Webhook-Secret] --> F{payload filters<br/>+ min interval}
-  F -->|held| H[held deliveries<br/>flushed later]
+  D[Bot draft] --> A{Owner enables}
+  A -->|Cron| C[Active schedule]
+  A -->|Webhook| W[Webhook delivery]
+  C --> Q[(BullMQ on Redis)]
+  W --> F{Filters and minimum interval}
+  F -->|held| H[Flush later]
   F -->|fire| Q
   H --> Q
   Q --> X[trigger executor]
-  X --> S[bound conversation<br/>start turn or park]
+  X --> S[Start turn or park]
+  S -->|Five consecutive failures| P[Pause and notify owner]
 ```
 
 - `initTriggerScheduler` (`lib/agent/trigger-scheduler.ts`) creates a **BullMQ**
@@ -86,6 +127,9 @@ flowchart LR
   logged), so cron triggers do not fire in Redis-less setups. The same worker
   also runs other deferred jobs: task-report delivery and recovery,
   resource-session turns, answer delivery and held-delivery flushes.
+- The backend validator and Desktop calendar preserve cron-parser 4.9
+  behavior after moving to newer libraries. This keeps previews and missed-run
+  checks aligned with the rules the BullMQ scheduler still uses.
 - Stale cron schedules whose trigger is gone or no longer an enabled cron are
   dropped. A job whose runtime is gone fails at once instead of retrying.
 - The executor (`trigger-executor.ts`) hands the fire to the bound conversation
@@ -98,6 +142,19 @@ flowchart LR
 - **Missed runs** (`trigger-missed-runs.ts`): a scheduled occurrence that is
   overdue beyond a threshold and never fired is claimed once and reported, so a
   backend outage is visible in the trigger's history (`trigger-history.ts`).
+
+### Agenda history
+
+Each routine keeps its 20 most recent abnormal runs by due time. The owner
+can distinguish a missed start from an interruption after tools ran, even
+after a later success. A scheduled run keeps its original slot across retries;
+**Run now** has its own entry. A delayed confirmation clears only a suspected
+miss for its own slot. It does not erase a confirmed interruption or a later
+outage. An inconclusive reconnect is not proof of completion.
+
+Desktop uses recorded events, not reconstructed calendar dates. Older
+servers can report a single missed run without a reason. When both the
+legacy marker and the history describe the same occurrence, it appears once.
 
 ### Webhooks
 
@@ -117,6 +174,14 @@ static header was chosen over HMAC body signing so senders that cannot sign
 Outgoing team webhooks — for example `task.reported` when a Task reports to its
 parent — are a separate feature (`routes/team-webhooks.ts`, delivery loop started
 at boot).
+
+## Agenda rules
+
+The Agenda helpers compute changes without writing them. Completing a task
+closes open blocks through today and removes future ones. Cancelling skips
+open blocks. Reopening a completed task can restore only today's block
+closed by that completion. Personal tasks and routines cannot start Bot
+work without the owner; a missing audience defaults to personal.
 
 ## Reminders
 

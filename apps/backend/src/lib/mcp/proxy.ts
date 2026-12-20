@@ -4,12 +4,36 @@ import { AppError } from '@/lib/errors'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
 import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
+import { resolveLanguage } from '@/mexerica/error-copy'
+import {
+  checkedMcpCallId,
+  checkedMcpFailure,
+  checkedMcpReply,
+} from '@/mexerica/mcp-call-diagnostic'
+import {
+  DISCOVERY_BODY_LIMIT,
+  DISCOVERY_ROUTE,
+  serveCatalogBridge,
+} from '@/mexerica/mcp-discovery/bridge'
+import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
+import {
+  APPROVAL_BODY_LIMIT,
+  CATALOG_APPROVAL_ROUTE,
+  serveDirectedCard,
+} from '@/mexerica/mcp-discovery/directed-card-http'
+import {
+  catalogFetch,
+  catalogForwardAllowed,
+  isOrdinaryCatalogForward,
+} from '@/mexerica/mcp-discovery/forward-scope'
 import { runQueryMcp } from '@/mexerica/mcp-query-dispatch'
 import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import { mcpServerUrlReason, teamMcpServers } from './team-servers'
 
+import type { AgentRef } from '@/lib/agents/identity'
+import type { CatalogBridge } from '@/mexerica/mcp-discovery/bridge'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { AgentVars } from '@/routes/agent-sessions/shared'
 import type { Context } from 'hono'
@@ -64,7 +88,15 @@ export type McpProxyFetch = typeof pinnedFetch
 
 export type TeamMcpProxyDeps = {
   fetch?: McpProxyFetch
+  ordinaryTransport?: NonNullable<Parameters<typeof catalogFetch>[1]>
   getAccess?: typeof getAgentCredentialAccess
+  discovery?: (request: {
+    path: string
+    agent: AgentRef
+    teamId: string
+    authorization: string | undefined
+    signal: AbortSignal
+  }) => Promise<CatalogBridge | undefined>
 }
 
 /**
@@ -83,6 +115,38 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
   return async (c: Context<{ Variables: AgentVars & TeamAuthVariables }>) => {
     const teamId = c.get('teamId')
     const rawId = c.req.param('serverId') ?? ''
+
+    if (rawId === CATALOG_APPROVAL_ROUTE && deps.discovery) {
+      const agent = c.get('agent')
+      const actor = c.get('userId')
+      const signInId =
+        actor === agent.userId && actor === (agent.conversationOwnerUserId ?? agent.userId)
+          ? catalogSignIn(c.var, c.req.header('X-Mexerica-Mcp-Approval') === '1')
+          : undefined
+
+      return serveDirectedCard(
+        { actorId: actor, teamId, sessionId: agent.sessionId, signInId },
+        c.req.method,
+        c.req.header('X-Mexerica-Mcp-Approval') === '1',
+        () => readBoundedBody(c.req.raw, APPROVAL_BODY_LIMIT),
+      )
+    }
+    if (rawId === DISCOVERY_ROUTE && deps.discovery) {
+      if (c.req.method !== 'POST')
+        return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+      const bridge = await deps.discovery({
+        path: c.req.path,
+        agent: c.get('agent'),
+        teamId,
+        authorization: c.req.header('Authorization'),
+        signal: c.req.raw.signal,
+      })
+
+      if (!bridge)
+        throw new AppError(403, 'forbidden', 'MCP catalog is not available for this turn.')
+
+      return serveCatalogBridge(await readBoundedBody(c.req.raw, DISCOVERY_BODY_LIMIT), bridge)
+    }
     const serverObjectId = parseObjectId(rawId, 'mcpServerId')
     const access = await getAccess(c.get('agent'), teamId)
     const selected = access.mcpServerIds.some(
@@ -138,9 +202,12 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     const body =
       method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
 
-    const forward = (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) =>
-      forwardMcp(
-        fetchUpstream,
+    const forward = async (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) => {
+      if (!(await catalogForwardAllowed(serverObjectId.toHexString(), upstreamBody)))
+        throw new AppError(403, 'connection_policy_denied', 'MCP approval is no longer current.')
+
+      return forwardMcp(
+        catalogFetch(fetchUpstream, deps.ordinaryTransport),
         server.url,
         method,
         upstreamHeaders,
@@ -149,6 +216,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
           ? AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(20_000)])
           : c.req.raw.signal,
       )
+    }
 
     if (boundary.kind === 'query') {
       return runQueryMcp({
@@ -167,7 +235,20 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
 
     await enforceMcpConnectionPolicy(teamId, c.get('agent'), serverObjectId.toHexString(), body)
 
-    return forward(headers, body)
+    if (isOrdinaryCatalogForward()) return forward(headers, body)
+    const callId = checkedMcpCallId(body)
+
+    if (callId === undefined) return forward(headers, body)
+    const locale = resolveLanguage({
+      atlasLocale: c.req.header('X-Atlas-Locale'),
+      acceptLanguage: c.req.header('Accept-Language'),
+    })
+
+    try {
+      return await checkedMcpReply(await forward(headers, body), callId, server, locale)
+    } catch (error) {
+      return c.json(checkedMcpFailure(callId, server, locale, error))
+    }
   }
 }
 
@@ -184,6 +265,7 @@ async function forwardMcp(
   try {
     upstream = await fetchUpstream(url, { method, headers, body, signal })
   } catch (err) {
+    if (err instanceof AppError) throw err
     if (err instanceof OutboundBlockedError) {
       throw new AppError(err.status, 'outbound_blocked', err.message)
     }

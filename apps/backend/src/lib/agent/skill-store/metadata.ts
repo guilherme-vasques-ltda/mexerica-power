@@ -231,6 +231,7 @@ export class SkillMetadataRepository {
           ...(current?.appliedMutations ?? []).slice(-(MAX_APPLIED_MUTATION_RECEIPTS - 1)),
           { mutationId: input.mutationId, revision },
         ],
+        ...(input.scan !== undefined ? { scan: input.scan } : {}),
       }
 
       if (!current) {

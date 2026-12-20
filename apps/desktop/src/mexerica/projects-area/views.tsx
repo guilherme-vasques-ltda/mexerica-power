@@ -1,18 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Columns3, GripVertical, LayoutGrid, Rows3 } from 'lucide-react'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
+import { TaskDeliverySummary } from './deliverables/DeliverySummary'
 import { countText } from './labels'
-import { actionLabel, sinceLabel, stateLabel } from './model'
+import { cardActionLabel, sinceLabel, stateLabel } from './model'
 import { StateWord, WhoCell } from './parts'
 import { boardStates, dragHintSeen, markDragHintSeen } from './view-state'
 
 import type { AreaGroupView, AreaTask } from './model'
 import type { AreaView, BoardBy } from './view-state'
+import type { ReactNode } from 'react'
 
 /** Which way the person looks at the tasks; the list opens first. */
 export function ViewSwitch({
@@ -58,6 +59,8 @@ export function BoardBySwitch({ by, onChange }: { by: BoardBy; onChange: (b: Boa
   )
 }
 
+type SummaryProps = { teamId: string; projectId: string }
+
 type CardProps = {
   task: AreaTask
   now: number
@@ -69,13 +72,20 @@ type CardProps = {
     onMove: (task: AreaTask, to: string | null) => void
   }
   draggable?: boolean
+  /** In a column of its state, the card does not repeat it; its name still says it. */
+  inStateColumn?: boolean
+  /** Where a done task offers its delivery summary, when the page knows the project. */
+  summary?: SummaryProps
 }
 
-export function TaskCard({ task, now, onAct, move, draggable }: CardProps) {
+export function TaskCard({ task, now, onAct, move, draggable, inStateColumn, summary }: CardProps) {
   return (
     <article
       className="projects-taskcard"
       data-state={task.state}
+      aria-label={
+        inStateColumn ? `${task.title || t('Untitled task')}, ${stateLabel(task.state)}` : undefined
+      }
       draggable={draggable}
       onDragStart={(event) => event.dataTransfer.setData('text/x-mexerica-task', task.ref)}
     >
@@ -84,7 +94,7 @@ export function TaskCard({ task, now, onAct, move, draggable }: CardProps) {
         {task.title || t('Untitled task')}
       </strong>
       <span className="projects-taskcard-meta">
-        <StateWord state={task.state} />
+        {inStateColumn ? <span /> : <StateWord state={task.state} />}
         <span className="text-tertiary">{sinceLabel(task.lastActivityAt, now)}</span>
       </span>
       <WhoCell task={task} />
@@ -102,13 +112,16 @@ export function TaskCard({ task, now, onAct, move, draggable }: CardProps) {
             }))}
           />
         )}
-        <button
-          type="button"
-          className={task.state === 'waiting' ? 'plugin-button primary' : 'projects-act'}
-          onClick={() => onAct(task)}
-        >
-          {actionLabel(task.state)}
-        </button>
+        <span className="flex items-center gap-2">
+          {summary && <TaskDeliverySummary task={task} summary={summary} />}
+          <button
+            type="button"
+            className={task.state === 'waiting' ? 'plugin-button primary' : 'projects-act'}
+            onClick={() => onAct(task)}
+          >
+            {cardActionLabel(task)}
+          </button>
+        </span>
       </span>
     </article>
   )
@@ -139,11 +152,12 @@ export function TaskCards({
   now,
   onAct,
   move,
+  summary,
 }: Omit<CardProps, 'task'> & { tasks: AreaTask[] }) {
   return (
     <div className="projects-cards">
       {tasks.map((task) => (
-        <TaskCard key={task.ref} task={task} now={now} onAct={onAct} move={move} />
+        <TaskCard key={task.ref} {...{ task, now, onAct, move, summary }} />
       ))}
     </div>
   )
@@ -154,10 +168,12 @@ export function StateBoard({
   tasks,
   now,
   onAct,
+  summary,
 }: {
   tasks: AreaTask[]
   now: number
   onAct: (task: AreaTask) => void
+  summary?: SummaryProps
 }) {
   return (
     <div className="projects-board">
@@ -177,7 +193,16 @@ export function StateBoard({
             </h3>
             <ColumnCards
               tasks={column}
-              card={(task) => <TaskCard key={task.ref} task={task} now={now} onAct={onAct} />}
+              card={(task) => (
+                <TaskCard
+                  key={task.ref}
+                  task={task}
+                  now={now}
+                  onAct={onAct}
+                  inStateColumn
+                  summary={summary}
+                />
+              )}
             />
           </section>
         )
@@ -192,11 +217,13 @@ export function GroupBoard({
   now,
   onAct,
   onMove,
+  summary,
 }: {
   views: AreaGroupView[]
   now: number
   onAct: (task: AreaTask) => void
   onMove: (task: AreaTask, to: string | null) => void
+  summary?: SummaryProps
 }) {
   const [over, setOver] = useState<string | null>(null)
   const [hint, setHint] = useState(() => !dragHintSeen())
@@ -255,6 +282,7 @@ export function GroupBoard({
                     onAct={onAct}
                     draggable
                     move={{ groups: views, current: view.id, onMove }}
+                    summary={summary}
                   />
                 )}
               />

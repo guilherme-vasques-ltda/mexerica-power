@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Starting the Vault again (MEP-731). -->
+<resources>
+    <string name="vault_restart_title">Recommencer le Coffre</string>
+    <string name="vault_restart_entry_body">Cet appareil n’est pas dans votre Coffre. Si vous avez perdu vos appareils, ou s’il n’en reste aucun pour approuver celui-ci, vous pouvez recommencer le Coffre ici.</string>
+    <string name="vault_restart_warning_intro">Recommencer crée un Coffre neuf et vide, avec cet appareil dedans. Avant de continuer :</string>
+    <string name="vault_restart_warning_sealed">Vos éléments d’avant restent conservés, mais ne s’ouvrent plus.</string>
+    <string name="vault_restart_warning_devices">Vos ordinateurs et vos Box perdent l’accès au Coffre.</string>
+    <string name="vault_restart_warning_sessions">Vos autres sessions seront fermées, sauf si vous décochez l’option ci-dessous.</string>
+    <string name="vault_restart_warning_nothing_back">Rien ne revient tout seul : vous ajoutez à nouveau vos éléments.</string>
+    <string name="vault_restart_end_sessions">Fermer mes autres sessions</string>
+    <string name="vault_restart_accept">Je comprends ce que cela implique</string>
+    <string name="vault_restart_continue">Continuer</string>
+    <string name="vault_restart_method_title">Confirmez que c’est vous</string>
+    <string name="vault_restart_method_body">Choisissez comment vous vous connectez à ce compte. Vous vous reconnectez : choisir un compte dans une liste ne suffit pas.</string>
+    <string name="vault_restart_method_password">Mot de passe</string>
+    <string name="vault_restart_method_google">Se connecter avec Google</string>
+    <string name="vault_restart_method_apple">Se connecter avec Apple</string>
+    <string name="vault_restart_method_oidc">Connexion d’entreprise (SSO)</string>
+    <string name="vault_restart_password_label">Le mot de passe de votre compte</string>
+    <string name="vault_restart_social_body">Reconnectez-vous dans votre navigateur. Une fois terminé, revenez ici.</string>
+    <string name="vault_restart_social_open">Ouvrir le navigateur</string>
+    <string name="vault_restart_social_back">Je suis de retour</string>
+    <string name="vault_restart_email_body">Nous envoyons un code à l’adresse e-mail de votre compte.</string>
+    <string name="vault_restart_email_sent">Code envoyé. Consultez vos e-mails.</string>
+    <string name="vault_restart_email_send">Envoyer le code</string>
+    <string name="vault_restart_email_label">Code reçu par e-mail</string>
+    <string name="vault_restart_mfa_label">Code de votre application d’authentification</string>
+    <string name="vault_restart_confirm">Confirmer</string>
+    <string name="vault_restart_other_method">Choisir une autre méthode</string>
+    <string name="vault_restart_finish_body">Dernière étape : cet appareil crée la nouvelle clé du Coffre et la garde, ouverte seulement avec votre verrouillage d’écran.</string>
+    <string name="vault_restart_keep_failed">Votre Coffre a recommencé, mais cet appareil n’a pas encore pu garder sa nouvelle clé. Déverrouillez et réessayez.</string>
+    <string name="vault_restart_keep_retry">Réessayer</string>
+    <string name="vault_restart_done_title">Votre Coffre a recommencé</string>
+    <string name="vault_restart_done_generation">Ceci est la génération %1$d de votre Coffre, avec cet appareil dedans.</string>
+    <string name="vault_restart_done_sessions_none">Aucune autre session n’a été fermée.</string>
+    <string name="vault_restart_done_sessions">Autres sessions fermées : %1$d.</string>
+    <string name="vault_restart_done_note">Vous restez connecté ici, et le reste de votre compte est inchangé. Ajoutez à nouveau les éléments du Coffre sur cet appareil.</string>
+    <string name="vault_restart_done">Terminé</string>
+    <string name="vault_restart_retired_notice">Votre Coffre a été recommencé le %1$s (génération %2$d). Cet appareil n’en fait plus partie et ne peut plus modifier le Coffre.</string>
+    <string name="vault_restart_error_method">Ce compte ne se connecte pas de cette façon.</string>
+    <string name="vault_restart_error_attempts">Trop de tentatives. Réessayez dans une heure.</string>
+    <string name="vault_restart_error_challenge_invalid">Recommencez la confirmation de votre identité.</string>
+    <string name="vault_restart_error_proof_invalid">Confirmez à nouveau votre identité pour recommencer votre Coffre.</string>
+    <string name="vault_restart_error_not_fresh">Reconnectez-vous chez le fournisseur avec votre mot de passe.</string>
+    <string name="vault_restart_error_identity">Impossible de confirmer que c’est bien vous.</string>
+    <string name="vault_restart_error_code_sent">Aucun code à envoyer pour cette étape.</string>
+    <string name="vault_restart_error_email_unavailable">Impossible de le confirmer ici pour l’instant. Contactez l’assistance.</string>
+    <string name="vault_restart_error_limit">Votre Coffre a été recommencé récemment. Réessayez demain.</string>
+    <string name="vault_restart_error_conflict">Votre Coffre a changé. Réessayez.</string>
+    <string name="vault_restart_error_restarted">Votre Coffre a été recommencé sur un autre appareil. Cet appareil n’en fait plus partie.</string>
+    <string name="vault_restart_error_box_reader">Le Coffre n’a pas été recommencé. Un élément ne s’ouvre que sur la Box. Gardez-en une copie sur un appareil personnel et vérifiez que vous pouvez l’ouvrir avant de réessayer.</string>
+</resources>

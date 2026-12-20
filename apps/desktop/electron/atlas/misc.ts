@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { call } from './client'
+
+import type { SignedIn } from '../account-request'
 // ---------- File transfer ----------
 // When a sessionId is present the transfer is tagged to that conversation via
 // the agent-session-scoped mount; otherwise it's a plain team-level transfer.
@@ -13,11 +16,15 @@ export async function postFileTransfer<T>(
   sessionId: string | undefined,
   suffix: string,
   body?: unknown,
+  account?: SignedIn,
 ): Promise<T> {
   // No retries: create-transfer is non-idempotent — a lost response after the
   // backend already inserted the group would otherwise spawn a duplicate pending
   // transfer + presign set on retry.
-  return call<T>('POST', `${fileTransferBase(teamId, sessionId)}${suffix}`, body, { retry: false })
+  return call<T>('POST', `${fileTransferBase(teamId, sessionId)}${suffix}`, body, {
+    retry: false,
+    ...(account ? { account, noRedirect: true } : {}),
+  })
 }
 
 export async function getFileTransfer<T>(

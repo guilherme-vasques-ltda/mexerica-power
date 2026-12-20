@@ -2,7 +2,7 @@ import { t, locale } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { zoneLabel } from '../../views/triggers/cronTime'
 
-import { dayFormat, statusLabels } from './calendarData'
+import { anomalyReasonLabel, dayFormat, statusLabels } from './calendarData'
 
 import type { CalendarOccurrence } from './calendarData'
 
@@ -35,7 +35,13 @@ export function OccurrenceDetails({
       </p>
       <p>
         {t('Status')}: {statusLabels[row.status]}
+        {row.anomaly?.kind === 'manual' && <> · {t('Manual run')}</>}
       </p>
+      {row.status === 'missed' && (
+        <p className="break-words">
+          {t('Reason')}: {anomalyReasonLabel(row)}
+        </p>
+      )}
       {row.trigger.triggerType === 'cron' && (
         <p>
           {t('Schedule time zone')}: {row.trigger.timeZone ?? 'UTC'}

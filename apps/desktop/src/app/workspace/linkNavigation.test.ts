@@ -46,3 +46,51 @@ test('a plain conversation link leads where its mention did', () => {
   assert.equal(target?.type, 'agent-session')
   assert.deepEqual(navigationForLink(new URL(CHAT)), target && navigationFromMentionTarget(target))
 })
+
+for (const [type, section] of [
+  ['map', 'architecture'],
+  ['design', 'designs'],
+] as const) {
+  test(`a ${type} mention opens the same team document as its link`, () => {
+    const teamId = 'a'.repeat(24)
+    const id = 'b'.repeat(24)
+    const url = new URL(`https://web.mexerica.app/teams/${teamId}/${section}/${id}`)
+    const target = parseAtlasLink(url.href)
+
+    assert.ok(target)
+    assert.equal(target.type, type)
+    const navigation = navigationFromMentionTarget(target)
+
+    assert.deepEqual(navigation?.scope, { kind: 'team', teamId })
+    assert.equal(navigation?.active, `team.${section}`)
+    assert.equal(
+      type === 'map'
+        ? navigation?.architectureDetail?.diagramId
+        : navigation?.designDetail?.designId,
+      id,
+    )
+    assert.deepEqual(navigationForLink(url), navigation)
+  })
+}
+
+test('implementation links and mentions keep the approval or map step when reopened', async () => {
+  const { pageLocationForNavigation } =
+    await load<typeof import('../../lib/appRoutes.ts')>('/src/lib/appRoutes.ts')
+  const base = `https://web.mexerica.app/teams/${'a'.repeat(24)}`
+  const id = 'b'.repeat(24)
+
+  for (const path of [
+    `designs/${id}?approval=${'c'.repeat(24)}`,
+    `architecture/${id}?view=team&step=a%26b`,
+  ]) {
+    const url = new URL(`${base}/${path}`)
+    const target = parseAtlasLink(url.href)
+
+    assert.ok(target)
+    const nav = navigationFromMentionTarget(target)
+
+    assert.ok(nav)
+    assert.deepEqual(navigationForLink(url), nav)
+    assert.equal(pageLocationForNavigation(nav).href, url.pathname + url.search)
+  }
+})

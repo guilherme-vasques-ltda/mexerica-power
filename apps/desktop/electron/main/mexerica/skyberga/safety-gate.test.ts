@@ -1,0 +1,337 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
+
+import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
+import { SafetyGate, checkCuaGate, isTerminal } from './safety-gate.ts'
+import type { GuardHealth, Surface } from './safety-gate.ts'
+
+const grant: SkybergaGrant = {
+  sessionId: 'session',
+  generation: 1,
+  mode: 'act',
+  userId: 'u',
+  deviceId: 'device',
+  conversationId: 'chat',
+}
+const intent: ActionIntent = {
+  action: 'click',
+  requestId: 'req',
+  grant,
+  args: { button: 'left' },
+  browser: null,
+  target: {
+    appName: 'Calculator',
+    redactedWindowTitle: 'Calculator',
+    snapshotId: 'snap',
+    windowId: 1,
+    appPid: 2,
+    displayId: 'display',
+    scale: 2,
+    bounds: { x: 0, y: 0, width: 10, height: 10 },
+    semantic: {
+      role: 'AXButton',
+      redactedLabel: 'Add',
+      hierarchy: [],
+      relativeBounds: { x: 0, y: 0, width: 10, height: 10 },
+    },
+  },
+}
+
+const ordinary: Surface = {
+  bundleId: 'com.apple.calculator',
+  appName: 'Calculator',
+  windowTitle: 'Calculator',
+  identity: 'calculator-window',
+  category: 'ordinary',
+  windowId: 1,
+  appPid: 2,
+  focused: true,
+}
+const denied = { kind: 'policy_denied', status: 403 }
+
+function fixture() {
+  let surface = ordinary
+  let allowedBrowser = false
+  let current = grant
+  let health: GuardHealth = { tapActive: true, secureInput: false, human: false }
+  let read = false
+  let approvedCommand: string | null = null
+  let deniedApps: string[] = []
+  let page: string | null = null
+  const gate = new SafetyGate({
+    browserPage: () => page,
+    enabled: () => true,
+    currentGrant: () => current,
+    surface: () => surface,
+    health: () => health,
+    userForbiddenApps: () => deniedApps,
+    browserAllowed: () => allowedBrowser,
+    hadSurfaceRead: () => read,
+    consumeExecApproval: (_grant, turn, command) => {
+      if (turn !== 'test-turn' || command !== approvedCommand) return false
+      approvedCommand = null
+
+      return true
+    },
+  })
+
+  return {
+    gate,
+    setSurface: (changes: Partial<Surface>) => {
+      surface = { ...surface, ...changes }
+    },
+    setPage: (value: string | null) => {
+      page = value
+    },
+    setGrant: (value: SkybergaGrant) => {
+      current = value
+    },
+    setHealth: (changes: Partial<GuardHealth>) => {
+      health = { ...health, ...changes }
+    },
+    setBrowser: () => {
+      allowedBrowser = true
+    },
+    denyApp: (app: string) => {
+      deniedApps = [app]
+    },
+    noteRead: () => {
+      read = true
+    },
+    approve: (command: string) => {
+      approvedCommand = command
+    },
+  }
+}
+
+test('the desktop-owned process is denied even if the window has a harmless name', () => {
+  const f = fixture()
+
+  f.setSurface({ appPid: process.pid })
+  const target = { ...intent.target, appPid: process.pid }
+
+  assert.deepEqual(f.gate.action({ ...intent, target }), denied)
+  assert.deepEqual(
+    f.gate.action({ ...intent, target, action: 'type_text', args: { text: 'Olá' } }),
+    denied,
+  )
+  f.setSurface({ appPid: intent.target.appPid, bundleId: 'computer.mexerica.desktop' })
+  assert.deepEqual(f.gate.action(intent), denied)
+})
+
+test('gate maps human contention to 409, denies policy at 403 and fails closed on comm errors', () => {
+  const f = fixture()
+
+  assert.deepEqual(f.gate.action(intent), { kind: 'allowed' })
+  f.setHealth({ human: true })
+  assert.deepEqual(f.gate.action(intent), { kind: 'busy_human', status: 409 })
+  f.setHealth({ human: false, secureInput: true })
+  assert.deepEqual(f.gate.capture(grant), { kind: 'comm_error' })
+  f.setHealth({ secureInput: false, tapActive: false })
+  assert.deepEqual(f.gate.capture(grant), { kind: 'comm_error' })
+  f.setHealth({ tapActive: true })
+  f.setGrant({ ...grant, generation: 2 })
+  assert.deepEqual(f.gate.action(intent), denied)
+  assert.deepEqual(
+    checkCuaGate(() => {
+      throw new Error('offline')
+    }, grant),
+    { kind: 'comm_error' },
+  )
+  assert.deepEqual(
+    checkCuaGate(() => true as never, grant),
+    { kind: 'comm_error' },
+  )
+})
+
+test('system credential, banking and privacy restrictions survive user settings and Full Access', () => {
+  const f = fixture()
+
+  for (const appName of [
+    '1Password',
+    'Bitwarden',
+    'Keychain Access',
+    'Nubank',
+    'Ajustes do Sistema',
+  ]) {
+    f.setSurface({ appName })
+    assert.deepEqual(f.gate.capture(grant), denied, appName)
+    assert.deepEqual(
+      f.gate.legacy({
+        route: 'full_access',
+        operation: 'override',
+        grant,
+        turnId: 'test-turn',
+        intent,
+      }),
+      denied,
+    )
+  }
+  f.setSurface({ ...ordinary, category: 'privacy' })
+  assert.deepEqual(f.gate.capture(grant), denied)
+  f.setSurface(ordinary)
+  f.denyApp(ordinary.bundleId)
+  assert.deepEqual(f.gate.capture(grant), denied)
+})
+
+test('terminal apps are detected and shell, batch, script and raw execution cannot bypass the gate', () => {
+  const f = fixture()
+
+  for (const appName of ['Terminal', 'iTerm2', 'Warp', 'Ghostty', 'Alacritty', 'Kitty']) {
+    const surface = { ...ordinary, appName }
+
+    assert.ok(isTerminal(surface))
+    f.setSurface(surface)
+    assert.deepEqual(f.gate.action(intent), denied)
+  }
+  f.setSurface(ordinary)
+  for (const action of ['run_steps', 'run_script', 'local_cua.code', 'local_browser.eval']) {
+    assert.deepEqual(f.gate.action({ ...intent, action }), denied)
+    assert.deepEqual(
+      f.gate.legacy({
+        route: 'local_cua',
+        operation: action,
+        grant,
+        turnId: 'test-turn',
+        intent: action,
+      }),
+      denied,
+    )
+  }
+  for (const command of ['rm -rf /', 'git reset --hard', 'git status && pwd', 'sh -c pwd']) {
+    assert.deepEqual(
+      f.gate.legacy({
+        route: 'local_exec',
+        operation: 'exec',
+        grant,
+        command,
+        turnId: 'test-turn',
+      }),
+      denied,
+    )
+  }
+  assert.deepEqual(
+    f.gate.action({ ...intent, action: 'type_text', args: { text: 'sudo reboot' } }),
+    denied,
+  )
+})
+
+test('reading screen or web requires an exact single-use approval for even a read-only shell command', () => {
+  const f = fixture()
+  const exec = {
+    route: 'local_exec' as const,
+    operation: 'exec',
+    grant,
+    command: 'git status --short',
+    turnId: 'test-turn',
+  }
+
+  assert.deepEqual(f.gate.legacy(exec), { kind: 'allowed' })
+  f.noteRead()
+  assert.deepEqual(f.gate.legacy(exec), denied)
+  f.approve(exec.command)
+  assert.deepEqual(f.gate.legacy({ ...exec, command: 'pwd' }), denied)
+  assert.deepEqual(f.gate.legacy({ ...exec, turnId: 'another-turn' }), denied)
+  assert.deepEqual(f.gate.legacy(exec), { kind: 'allowed' })
+  assert.deepEqual(f.gate.legacy(exec), denied)
+  assert.deepEqual(
+    f.gate.legacy({
+      route: 'local_cua',
+      operation: 'get_window_state',
+      grant,
+      turnId: 'test-turn',
+      intent,
+    }),
+    denied,
+  )
+})
+
+test('browser binding, mutation authority and destination are checked independently', () => {
+  const f = fixture()
+  const browser = {
+    target_id: 'target',
+    tab_id: 'tab',
+    url: 'https://example.test/',
+    origin: 'https://example.test',
+    profile: { authenticated: false },
+    mutation_allowed: true,
+  }
+  const action = {
+    ...intent,
+    action: 'browser_navigate',
+    browser,
+    args: { url: 'https://example.test/next' },
+  }
+
+  assert.deepEqual(f.gate.action(action), denied)
+  f.setBrowser()
+  assert.deepEqual(f.gate.action(action), { kind: 'allowed' })
+  assert.deepEqual(f.gate.action({ ...action, args: { url: 'https://other.test/' } }), denied)
+  assert.deepEqual(
+    f.gate.action({ ...action, browser: { ...browser, mutation_allowed: false } }),
+    denied,
+  )
+  f.setSurface({ focused: false })
+  assert.deepEqual(f.gate.action(action), denied)
+})
+
+test('a Mexerica helper or a window named Mexerica is denied for capture and every action', () => {
+  const f = fixture()
+
+  for (const changes of [
+    { appName: 'Mexerica' },
+    { bundleId: 'computer.mexerica.desktop.helper' },
+    { appName: 'Mexerica Helper (Renderer)' },
+  ]) {
+    f.setSurface({ ...ordinary, ...changes })
+    assert.deepEqual(f.gate.capture(grant), denied, JSON.stringify(changes))
+    for (const action of ['click', 'type_text', 'scroll'] as const)
+      assert.deepEqual(
+        f.gate.action({
+          ...intent,
+          action,
+          args:
+            action === 'type_text'
+              ? { text: 'ok' }
+              : action === 'scroll'
+                ? { direction: 'down', amount: 10 }
+                : { button: 'left' },
+        } as ActionIntent),
+        denied,
+        `${action} ${JSON.stringify(changes)}`,
+      )
+  }
+  f.setSurface(ordinary)
+  assert.deepEqual(f.gate.action(intent), { kind: 'allowed' })
+})
+
+test('a browser window is denied unless the supervised browser proves its page is not the app', () => {
+  registerOwnOrigins(() => ['https://api.example.test', 'https://portal.example.test'])
+  try {
+    const f = fixture()
+    const browser = { bundleId: 'com.google.Chrome', appName: 'Google Chrome' }
+
+    f.setSurface({ ...browser, windowTitle: 'Receitas' })
+    assert.deepEqual(f.gate.capture(grant), denied, 'neutral title, no address')
+    f.setPage('https://api.example.test/device-approval')
+    f.setSurface({ ...browser, windowTitle: 'Receitas' })
+    assert.deepEqual(f.gate.capture(grant), denied, 'own page behind a neutral title')
+    f.setPage('https://portal.example.test/passkey')
+    f.setSurface({ ...browser, windowTitle: 'Receitas' })
+    assert.deepEqual(f.gate.capture(grant), denied, 'own portal behind a neutral title')
+    f.setPage('https://news.example.org/')
+    f.setSurface({ ...browser, windowTitle: 'Mexerica — Conversa' })
+    assert.equal(f.gate.capture(grant).kind, 'allowed', 'another site, whatever the title')
+    f.setPage(null)
+    f.setSurface({
+      bundleId: 'com.microsoft.VSCode',
+      appName: 'Code',
+      windowTitle: 'Mexerica — Visual Studio Code',
+    })
+    assert.equal(f.gate.capture(grant).kind, 'allowed', 'not a browser')
+  } finally {
+    registerOwnOrigins(() => [])
+  }
+})

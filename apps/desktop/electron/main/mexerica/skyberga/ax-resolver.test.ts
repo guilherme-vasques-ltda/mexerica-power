@@ -1,0 +1,469 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import { createAxResolver } from './ax-resolver.ts'
+import type { AxSnapshot } from './ax-resolver.ts'
+import { createDecisionClient, createStageTelemetry } from './decision-client.ts'
+import { createDriverWindowObserver, decodeDriverAx } from './driver-window.ts'
+
+const grant = {
+  deviceId: 'desk',
+  userId: 'alice',
+  conversationId: 'chat',
+  sessionId: 'session',
+  generation: 1,
+  mode: 'act',
+} as const
+const box = { x: 0, y: 0, width: 120, height: 100 }
+const frame = { x: 10, y: 20, width: 30, height: 10 }
+const snapshot: AxSnapshot = {
+  snapshot_id: 's1',
+  observedAt: performance.now(),
+  pid: 31,
+  window_id: 12,
+  frontmost: true,
+  surfaceIdentity: 'surface-private',
+  windowFrame: box,
+  displayId: '1',
+  scale: 2,
+  appName: 'Fixture',
+  windowTitle: 'Title',
+  nodes: [
+    {
+      depth: 0,
+      parent_index: null,
+      index: 0,
+      role: 'AXWindow',
+      label: 'Window',
+      frame: box,
+      element_token: 's1:0',
+    },
+    {
+      depth: 1,
+      parent_index: 0,
+      index: 1,
+      role: 'AXButton',
+      label: 'Save',
+      frame,
+      element_token: 's1:1',
+    },
+    {
+      depth: 1,
+      parent_index: 0,
+      index: 2,
+      role: 'AXButton',
+      label: 'Cancel',
+      frame: { ...frame, x: 65 },
+      element_token: 's1:2',
+    },
+  ],
+}
+const query = {
+  action: 'click',
+  role: 'AXButton',
+  label: 'Save',
+  floor: 'approval',
+  requestId: 'req',
+  grant,
+} as const
+const signal = () => new AbortController().signal
+
+test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied candidates', async () => {
+  let count = 0
+  const resolver = createAxResolver(async (query) => {
+    count++
+    assert.equal(query.candidates.length, 15)
+
+    return { ok: true, risk: 'allow', candidateId: 'c2' }
+  })
+  const local = await resolver.resolve(snapshot, query, signal())
+
+  assert.ok('target' in local)
+  assert.equal(local.target.token, 's1:1')
+  assert.equal(count, 0)
+  const ambiguous = {
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      ...Array.from({ length: 20 }, (_, i) => ({
+        ...snapshot.nodes[1]!,
+        index: i + 1,
+        element_token: 's1:' + String(i + 1),
+      })),
+    ],
+  }
+  const picked = await resolver.resolve(ambiguous, query, signal())
+
+  assert.ok('target' in picked)
+  assert.equal(picked.target.token, 's1:2')
+  assert.equal(picked.risk, 'approval')
+  assert.equal(count, 1)
+  await Promise.all(Array.from({ length: 6 }, () => resolver.resolve(snapshot, query, signal())))
+  assert.equal(resolver.history().length, 5)
+  assert.doesNotMatch(JSON.stringify(resolver.history()), /s1:1/)
+})
+
+test('pointing picks the deepest element, abstains on overlaps and does not resolve secure fields', () => {
+  const resolver = createAxResolver(async () => {
+    throw new Error('pointing is local')
+  })
+
+  assert.equal(resolver.point(snapshot, { x: 12, y: 22 })?.token, 's1:1')
+  const overlap = {
+    ...snapshot,
+    nodes: [...snapshot.nodes, { ...snapshot.nodes[1]!, index: 3, element_token: 's1:3' }],
+  }
+
+  assert.equal(resolver.point(overlap, { x: 12, y: 22 }), null)
+  const secure = {
+    ...snapshot,
+    nodes: [...snapshot.nodes, { ...snapshot.nodes[1]!, index: 3, role: 'AXSecureTextField' }],
+  }
+
+  assert.equal(resolver.point(secure, { x: 12, y: 22 }), null)
+})
+
+test('B4 requires a new token and denies a raw semantic change hidden by the same redaction', () => {
+  const resolver = createAxResolver(async () => {
+    throw new Error('B4 is local')
+  })
+  const first = resolver.point(snapshot, { x: 12, y: 22 })
+
+  assert.ok(first)
+  const next = {
+    ...snapshot,
+    snapshot_id: 's2',
+    nodes: snapshot.nodes.map((node) => ({ ...node, element_token: 's2:' + node.index })),
+  }
+
+  assert.equal(resolver.reobserve(next, first)?.token, 's2:1')
+  assert.equal(resolver.reobserve(snapshot, first), null)
+  const changed = {
+    ...next,
+    nodes: next.nodes.map((node) =>
+      node.index === 1 ? { ...node, label: 'Email person@example.test' } : node,
+    ),
+  }
+
+  assert.equal(resolver.reobserve(changed, first), null)
+})
+
+test('structured cua-driver snapshots project frames and tokens without values, selections or observations', () => {
+  const target = { appPid: 31, windowId: 12 } as OverlayTarget
+  const payload = {
+    pid: 31,
+    window_id: 12,
+    snapshot_id: 's1',
+    total_element_count: 2,
+    observations: [{ role: 'AXStaticText', value: 'document text' }],
+    elements: [
+      {
+        element_index: 0,
+        role: 'AXWindow',
+        depth: 0,
+        element_token: 's1:0',
+        frame: { x: 0, y: 0, w: 120, h: 100 },
+      },
+      {
+        element_index: 1,
+        role: 'AXTextField',
+        subrole: 'AXSecureTextField',
+        depth: 1,
+        parent_index: 0,
+        element_token: 's1:1',
+        frame: { x: 10, y: 20, w: 30, h: 10 },
+        value: 'password secret',
+        label: 'private label',
+        selected_text: 'private selection',
+      },
+    ],
+  }
+  const { frontmost, displayId, scale, windowFrame, appName, windowTitle, surfaceIdentity } =
+    snapshot
+  const meta = { frontmost, displayId, scale, windowFrame, appName, windowTitle, surfaceIdentity }
+  const read = decodeDriverAx({ structuredContent: payload }, target, meta, snapshot.observedAt)
+
+  assert.ok(read)
+  assert.equal(read.nodes[1]?.role, 'AXSecureTextField')
+  assert.deepEqual(read.nodes[1]?.frame, frame)
+  assert.doesNotMatch(JSON.stringify(read), /private |password |document text|s1:1/)
+  assert.equal(
+    decodeDriverAx({ ...payload, window_id: 99 }, target, meta, snapshot.observedAt),
+    null,
+  )
+})
+
+test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, emails, addresses and dates', async () => {
+  let cloud = 0
+  let byok = 0
+  let source: 'cloud' | 'byok' = 'cloud'
+  let active = true
+  const metrics = createStageTelemetry()
+  const check = (body: string) => {
+    assert.doesNotMatch(
+      body,
+      /alice@|4111|private-secret|my-document|selected text|AXSecureTextField|s1:99|João|D’Ávila|Lúcia|müller|exémplo|Rua|Amanhã|Depósito|1990|٠٣|29\/02|reunião secreta/u,
+    )
+    assert.match(body, /\[redacted\]/)
+    const wire = JSON.parse(body)
+    const state = wire.state ?? wire
+
+    assert.deepEqual(
+      state.candidates.map((c: { label: string }) => c.label),
+      ['[redacted]', 'salvar como'],
+    )
+    assert.equal(state.label, '[redacted]')
+  }
+  const decide = createDecisionClient({
+    current: () => active,
+    settings: () => ({ source, consent: true, availability: 'available' }),
+    keychain: {
+      get: async (account) => {
+        assert.equal(account, 'TYPESAFE_API_KEY')
+
+        return 'fixture-key'
+      },
+    },
+    cloud: async (body) => {
+      cloud++
+      check(body)
+
+      return Response.json({
+        source: 'cloud',
+        status: 'decided',
+        risk: 'allow',
+        confidence: 1,
+        candidateId: 'c1',
+        requestId: 'req',
+        generation: grant.generation,
+        sessionId: grant.sessionId,
+      })
+    },
+    fetch: async (url, options) => {
+      byok++
+      assert.equal(url, 'https://api.typesafe.ai/v1/systemone')
+      assert.equal(new Headers(options?.headers).get('authorization'), 'Bearer fixture-key')
+      check(String(options?.body))
+      const request = JSON.parse(String(options?.body))
+
+      assert.equal(request.model, 'jev-1.16.0')
+      assert.equal(request.questions.must_abstain.type, 'noul')
+      assert.equal(request.grant, undefined)
+
+      return Response.json({
+        model: 'jev-1.16.0',
+        answers: {
+          candidate: { choice: 'c2', type: 'choice', confidence: 0.9 },
+          must_abstain: { type: 'noul', noul: 0.05 },
+          needs_approval: { type: 'noul', noul: 0.1 },
+        },
+      })
+    },
+    telemetry: metrics,
+  })
+  const candidate = {
+    id: 'c1',
+    role: 'AXButton',
+    label: 'João D’Ávila',
+    description: 'Rua Depósito, 46, Amanhã. Nascimento 29/02/1990',
+    title: 'Lúcia müller@exémplo.pt password=private-secret',
+  }
+  const request = {
+    ...query,
+    label: 'Lúcia müller@exémplo.pt ٠٣/٠٤/١٩٩٠',
+    candidates: [
+      { ...candidate, value: 'my-document', selectedText: 'selected text', token: 's1:99' },
+      {
+        ...candidate,
+        id: 'c2',
+        label: 'Salvar como',
+        description: 'reunião secreta',
+        title: '4111-1111-1111-1111',
+      },
+      { ...candidate, id: 'c3', role: 'AXSecureTextField' },
+    ],
+  }
+
+  assert.deepEqual(await decide(request, signal()), {
+    ok: true,
+    candidateId: 'c1',
+    risk: 'approval',
+  })
+  source = 'byok'
+  assert.deepEqual(await decide(request, signal()), {
+    ok: true,
+    candidateId: 'c2',
+    risk: 'approval',
+  })
+  assert.deepEqual([cloud, byok], [1, 1])
+  active = false
+  assert.deepEqual(await decide(request, signal()), { ok: false, reason: 'offline' })
+  assert.equal(metrics.snapshot().jevMs?.count, 2)
+})
+
+test('BYOK invalid key never falls back, after-generation replies never apply', async () => {
+  let active = true
+  const candidate = { id: 'c1', role: 'AXButton', label: 'Save', description: '', title: '' }
+  const request = { ...query, candidates: [candidate, { ...candidate, id: 'c2' }] }
+  const byok = createDecisionClient({
+    current: () => active,
+    settings: () => ({ source: 'byok', consent: true, availability: 'available' }),
+    keychain: { get: async () => 'fixture' },
+    cloud: async () => {
+      throw new Error('cloud fallback')
+    },
+    fetch: async () => new Response(null, { status: 401 }),
+  })
+
+  assert.deepEqual(await byok(request, signal()), { ok: false, reason: 'invalid_key' })
+  const cloud = createDecisionClient({
+    current: () => active,
+    settings: () => ({ source: 'cloud', consent: true, availability: 'available' }),
+    keychain: {
+      get: async () => {
+        throw new Error('BYOK fallback')
+      },
+    },
+    cloud: async () => {
+      active = false
+
+      return Response.json({})
+    },
+  })
+
+  assert.deepEqual(await cloud(request, signal()), { ok: false, reason: 'offline' })
+})
+
+test('C.1 reobservation compares the complete description and the private surface identity', () => {
+  const resolver = createAxResolver(async () => {
+    throw new Error('pointing is local')
+  })
+  const original = {
+    ...snapshot,
+    nodes: snapshot.nodes.map((node) =>
+      node.index === 1 ? { ...node, description: 'x'.repeat(2048) + 'original' } : node,
+    ),
+  }
+  const picked = resolver.point(original, { x: 12, y: 22 })
+
+  assert.ok(picked)
+  assert.doesNotMatch(JSON.stringify(picked.target), /surface-private|original/)
+  const fresh = {
+    ...original,
+    snapshot_id: 's2',
+    nodes: original.nodes.map((node) => ({ ...node, element_token: 's2:' + String(node.index) })),
+  }
+
+  assert.equal(resolver.reobserve(fresh, picked)?.token, 's2:1')
+  assert.equal(resolver.reobserve({ ...fresh, surfaceIdentity: 'other-surface' }, picked), null)
+  assert.equal(resolver.reobserve({ ...fresh, surfaceIdentity: '' }, picked), null)
+  assert.equal(
+    resolver.reobserve(
+      {
+        ...fresh,
+        nodes: fresh.nodes.map((node) =>
+          node.index === 1 ? { ...node, description: 'x'.repeat(2048) + 'changed' } : node,
+        ),
+      },
+      picked,
+    ),
+    null,
+  )
+})
+
+test('C.1 decoder requires a trusted surface and rejects an identity change inside a driver read', async () => {
+  const target = { appPid: 31, windowId: 12 } as OverlayTarget
+  const intent = { target, grant } as Parameters<ReturnType<typeof createDriverWindowObserver>>[0]
+  const payload = {
+    pid: 31,
+    window_id: 12,
+    snapshot_id: 'fresh',
+    elements: [],
+    total_element_count: 0,
+  }
+  let reads = 0
+  const metadata = { ...snapshot, surfaceIdentity: '' }
+  const observer = createDriverWindowObserver(
+    async () => {
+      reads++
+      if (reads === 2) metadata.surfaceIdentity = 'switched-while-reading'
+
+      return payload
+    },
+    () => metadata,
+  )
+
+  assert.equal(await observer(intent, signal()), null)
+  assert.equal(reads, 0)
+  metadata.surfaceIdentity = 'trusted-window'
+  assert.equal((await observer(intent, signal()))?.surfaceIdentity, 'trusted-window')
+  assert.equal(await observer(intent, signal()), null)
+})
+
+test('C.1 deeper overlapping elements in independent AX branches cause pointing to abstain', () => {
+  const resolver = createAxResolver(async () => {
+    throw new Error('pointing is local')
+  })
+  const deeper = {
+    ...snapshot.nodes[1]!,
+    index: 4,
+    parent_index: 3,
+    depth: 2,
+    element_token: 's1:4',
+  }
+  const base = [
+    snapshot.nodes[0]!,
+    { index: 3, parent_index: 0, depth: 1, role: 'AXGroup', frame, element_token: 's1:3' },
+    deeper,
+  ]
+
+  assert.equal(resolver.point({ ...snapshot, nodes: base }, { x: 12, y: 22 })?.token, 's1:4')
+  assert.equal(
+    resolver.point({ ...snapshot, nodes: [...base, snapshot.nodes[1]!] }, { x: 12, y: 22 }),
+    null,
+  )
+})
+
+for (const field of ['label', 'title', 'automation_id'] as const) {
+  test('C.2 B4 rejects a change beyond character 2048 in ' + field, () => {
+    const target = { appPid: snapshot.pid, windowId: snapshot.window_id } as OverlayTarget
+    const resolver = createAxResolver(async () => {
+      throw new Error('pointing is local')
+    })
+    const long = 'a'.repeat(2048)
+    const decode = (id: string, suffix: string) => {
+      const result = decodeDriverAx(
+        {
+          pid: target.appPid,
+          window_id: target.windowId,
+          snapshot_id: id,
+          total_element_count: 1,
+          elements: [
+            {
+              element_index: 0,
+              depth: 0,
+              role: 'AXButton',
+              frame: { x: 10, y: 20, w: 30, h: 10 },
+              element_token: id + ':0',
+              [field]: long + suffix,
+            },
+          ],
+        },
+        target,
+        snapshot,
+        snapshot.observedAt,
+      )
+
+      assert.ok(result)
+
+      return result
+    }
+    const original = resolver.point(decode('sample-1', 'original'), { x: 12, y: 22 })
+
+    assert.ok(original)
+    assert.doesNotMatch(JSON.stringify(original.target), /original|a{161}/)
+    assert.equal(resolver.reobserve(decode('sample-2', 'original'), original)?.token, 'sample-2:0')
+    assert.equal(resolver.reobserve(decode('sample-2', 'changed'), original), null)
+  })
+}

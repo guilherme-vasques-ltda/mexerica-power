@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { ModalBody, ModalFooter } from '../../mexerica/dialog/ModalLayout'
 
 const FIELD =
   'w-full rounded-md border border-main bg-surface px-3 py-2 text-[13px] text-main outline-none focus:border-line-focus'
@@ -10,12 +11,14 @@ const FIELD =
 /** Ask the agent to change the selected screens: the request, in the user's words. Mount it to open it. */
 export function AskAgentDialog({
   screens,
+  mapName,
   onClose,
   onSend,
 }: {
+  mapName?: string
   screens: string[]
   onClose: () => void
-  onSend: (request: string) => void
+  onSend: (request: string, send?: boolean) => void
 }) {
   const [request, setRequest] = useState('')
 
@@ -23,40 +26,63 @@ export function AskAgentDialog({
     <Modal
       open
       onClose={onClose}
-      title={t('Ask Nuphos to edit')}
+      title={t('Ask Mexerica')}
       appearance="prompt"
       description={
-        screens.length === 1
-          ? t('Nuphos will change “{screen}” and update it here.', {
-              screen: screens[0] ?? '',
-            })
-          : t('Nuphos will change {count} screens and update them here.', {
-              count: screens.length,
-            })
+        mapName ??
+        (screens.length === 0
+          ? t('Create a clickable prototype')
+          : screens.length === 1
+            ? t('Nuphos will change “{screen}” and update it here.', {
+                screen: screens[0] ?? '',
+              })
+            : t('Nuphos will change {count} screens and update them here.', {
+                count: screens.length,
+              }))
       }
       footer={
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={onClose}>
+        <ModalFooter>
+          <Button variant="ghost" size="sm" onClick={onClose}>
             {t('Cancel')}
           </Button>
-          <Button size="sm" disabled={!request.trim()} onClick={() => onSend(request)}>
-            {t('Send to Nuphos')}
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!request.trim()}
+            onClick={() => onSend(request, false)}
+          >
+            {t('Add to chat')}
           </Button>
-        </div>
+          <Button
+            title={t('Send to Nuphos')}
+            size="sm"
+            disabled={!request.trim()}
+            onClick={() => onSend(request, true)}
+          >
+            {t('New task')}
+          </Button>
+        </ModalFooter>
       }
     >
-      <textarea
-        autoFocus
-        value={request}
-        onChange={(e) => setRequest(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && request.trim()) onSend(request)
-        }}
-        rows={4}
-        placeholder={t('Make the primary button larger and move the sign-up link under the form')}
-        aria-label={t('Request')}
-        className={`${FIELD} resize-none`}
-      />
+      <ModalBody>
+        <textarea
+          autoFocus
+          value={request}
+          onChange={(e) => setRequest(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && request.trim())
+              onSend(request, false)
+          }}
+          rows={4}
+          placeholder={
+            mapName
+              ? t('Who handles each step of an order?')
+              : t('Make the primary button larger and move the sign-up link under the form')
+          }
+          aria-label={t('Request')}
+          className={`${FIELD} resize-none`}
+        />
+      </ModalBody>
     </Modal>
   )
 }
@@ -88,28 +114,30 @@ export function RenamePageDialog({
       appearance="prompt"
       width={400}
       footer={
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={onClose}>
+        <ModalFooter>
+          <Button variant="ghost" size="sm" onClick={onClose}>
             {t('Cancel')}
           </Button>
           <Button size="sm" disabled={!draft.trim()} onClick={save}>
             {t('Rename')}
           </Button>
-        </div>
+        </ModalFooter>
       }
     >
-      <input
-        autoFocus
-        value={draft}
-        onFocus={(e) => e.currentTarget.select()}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') save()
-        }}
-        maxLength={100}
-        aria-label={t('Name')}
-        className={FIELD}
-      />
+      <ModalBody>
+        <input
+          autoFocus
+          value={draft}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') save()
+          }}
+          maxLength={100}
+          aria-label={t('Name')}
+          className={FIELD}
+        />
+      </ModalBody>
     </Modal>
   )
 }

@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-f9a448eccd41549fde5c78ab
+    resource: repo://apps/android/package.json
   - id: openwiki-source-faf9b23d544f7b940f16665f
     resource: repo://apps/backend/Dockerfile
   - id: openwiki-source-33984bff61222b388cee423e
@@ -15,10 +17,14 @@ sources:
     resource: repo://apps/cli/Cargo.toml
   - id: openwiki-source-b6f8c3a2eaea9bbe5cd881c7
     resource: repo://apps/desktop/local-runtime/engine-package.test.mjs
+  - id: openwiki-source-aa1125fcf9a119b640da21aa
+    resource: repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-9c844a9300bc4b496cfc2bb9
     resource: repo://apps/runtime/package.json
+  - id: openwiki-source-dc7dcf1447779a3a987e6b66
+    resource: repo://brand/desktop-builder.mjs
   - id: openwiki-source-e6734493837e8ada14310365
     resource: repo://docs/mexerica/engine-upgrades.md
   - id: openwiki-source-850ce4df05017c059ef1c57e
@@ -119,8 +125,13 @@ compare two distinct pinned builds with the same workload and verify the
 packaged module and notices for each target. The embedded module ships with
 the application; it does not use an external CLI updater.
 
-A source import is not a release. For example, the Desktop 0.167 import was
-followed by 0.168.0 in the source tree. Read each component's own version
+On macOS, `afterPack` verifies both the module and its notices before
+setting the packaged copies to `0644` so ShipIt can update them. The
+read-only cache is unchanged. This exception does not apply to other
+platforms or skip the integrity check.
+
+A source import is not a release. For example, the source can declare
+Desktop 0.171.0, backend 0.192.0, Android 1.51.0, CLI 0.40.0 and runtime 0.1.109 without publishing these releases. Read each component's own version
 file, including the CLI's `Cargo.toml`, rather than applying the Desktop version
 to the server or runtime. Check contract changes against older clients and
 self-hosted servers before publishing.

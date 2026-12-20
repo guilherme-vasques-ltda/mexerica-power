@@ -65,7 +65,7 @@ export type ErrorToastDecision =
 // found" business errors also use, so those are matched by message shape.
 const ROUTE_NOT_FOUND_MESSAGE = /^Route [A-Z]+ \S* not found$/
 
-function isRouteNotFound(parsed: AtlasError): boolean {
+export function isRouteNotFound(parsed: AtlasError): boolean {
   if (parsed.code === 'route_not_found') return true
 
   return parsed.code === 'not_found' && ROUTE_NOT_FOUND_MESSAGE.test(parsed.message)
@@ -82,6 +82,19 @@ export function decideErrorToast(e: unknown): ErrorToastDecision {
   }
 
   return { action: 'suppress', reason: 'unexpected_error' }
+}
+
+export function safeApiErrorDescription(
+  e: unknown,
+  describe: (code: string | undefined) => string,
+  networkFallback: string,
+): string | undefined {
+  const { code } = parseAtlasError(e)
+
+  if (decideErrorToast(e).action === 'show') return describe(code)
+  if (code === undefined && !isAccountGone(e) && isNetworkError(e)) return networkFallback
+
+  return undefined
 }
 
 /**

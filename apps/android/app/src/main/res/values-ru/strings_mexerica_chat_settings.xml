@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot имя</string>
+    <string name="mexerica_chat_settings_bot_avatar">Фото Bot</string>
+    <string name="mexerica_chat_settings_bot_model_config">Настройки модели</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">До</string>
+    <string name="mexerica_chat_settings_after">После</string>
+    <string name="mexerica_chat_settings_empty">(пусто)</string>
+    <string name="mexerica_chat_settings_expires">Действительно до %1$s</string>
+    <string name="mexerica_chat_settings_authorize">Авторизовать</string>
+    <string name="mexerica_chat_settings_keep">Оставить как есть</string>
+    <string name="mexerica_chat_settings_executing">Выполнение изменения…</string>
+    <string name="mexerica_chat_settings_done">Готово. Настройка изменена.</string>
+    <string name="mexerica_chat_settings_failed">Изменение не внесено. Ничего не изменилось.</string>
+    <string name="mexerica_chat_settings_refused">Оставлено как было. Ничего не изменилось.</string>
+    <string name="mexerica_chat_settings_expired">Срок предложения истёк. Ничего не изменилось.</string>
+    <string name="mexerica_chat_settings_load_failed">Не удалось загрузить изменение настройки.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">Решение не сохранено: только вы в приложении можете решить.</string>
+    <string name="mexerica_chat_settings_error_not_found">Решение не сохранено: этого предложения больше нет.</string>
+    <string name="mexerica_chat_settings_error_decided">Решение не сохранено: это предложение уже решено.</string>
+    <string name="mexerica_chat_settings_error_busy">Решение не сохранено: выполняется другое изменение. Попробуйте чуть позже.</string>
+    <string name="mexerica_chat_settings_error_not_open">Решение не сохранено: эта карточка больше не открыта.</string>
+    <string name="mexerica_chat_settings_error_changed">Решение не сохранено: настройка изменилась после предложения. Ничего не изменилось.</string>
+    <string name="mexerica_chat_settings_error_failed">Решение не сохранено. Попробуйте чуть позже.</string>
+    <string name="mexerica_chat_settings_tool_read">Чтение настроек</string>
+    <string name="mexerica_chat_settings_tool_propose">Предложение изменения настроек</string>
+    <string name="mexerica_chat_settings_unknown">Не удалось подтвердить, что произошло с изменением.</string>
+    <string name="mexerica_chat_settings_other_team">Откройте команду этой беседы, чтобы увидеть изменение.</string>
+    <string name="mexerica_chat_settings_detail_read">Настройки прочитаны.</string>
+    <string name="mexerica_chat_settings_detail_proposed">Изменение предложено. Посмотрите карточку, чтобы одобрить.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">Не удалось прочитать настройки.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">Не удалось предложить изменение.</string>
+    <string name="mexerica_chat_settings_check_again">Проверьте еще раз</string>
+</resources>

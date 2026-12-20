@@ -66,21 +66,25 @@ function localProvider(provider: AgentProvider): LocalAgentProvider | undefined 
  * the one an added agent signed in as. Undefined for any other agent — another computer's,
  * a teammate's, or one whose host has not said — which leaves its name as it is.
  */
-export function accountOnComputer(
-  state: LocalRuntimeState | null,
-  instance: RuntimeInstance,
-): string | undefined {
+export function cliOnComputer(state: LocalRuntimeState | null, instance: RuntimeInstance) {
   const local = instance.local
   const provider = localProvider(instance.provider)
 
-  if (!state?.userId || !state.deviceId || !local || !provider) return undefined
-  if (local.ownerUserId !== state.userId || local.deviceId !== state.deviceId) return undefined
+  if (!state?.userId || !state.deviceId || !local || !provider) return
+  if (local.ownerUserId !== state.userId || local.deviceId !== state.deviceId) return
 
   const cli = local.instanceId
     ? state.instances?.find((entry) => entry.instanceId === local.instanceId)?.cli
     : state.agents[provider].cli
 
-  return cli?.installed ? cli.account : undefined
+  return cli?.installed ? cli : undefined
+}
+
+export function accountOnComputer(
+  state: LocalRuntimeState | null,
+  instance: RuntimeInstance,
+): string | undefined {
+  return cliOnComputer(state, instance)?.account
 }
 
 /**

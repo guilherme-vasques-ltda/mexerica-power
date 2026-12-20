@@ -5,9 +5,25 @@ import { useMemo, useState } from 'react'
 import { api } from '../../../api'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
+import { t } from '../../../i18n'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
+import { CitationDraftKeyContext } from '../../../mexerica/citations/citationContext'
+import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
+import { promoteQueued } from '../../../mexerica/computer-wait/promote'
+import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
+import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
+import { heldInFull } from '../../../mexerica/queue/held'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
+import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
+import { useQueueCapabilities } from '../../../mexerica/queue/state'
+import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
+import { ConversationControl } from '../../../mexerica/skyberga/ConversationControl'
+import { suspendedControl } from '../../../mexerica/voice/suspended-control'
+import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
+import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { PermissionResumeContext } from '../permissionResumeContext'
@@ -23,14 +39,19 @@ import { ConversationPlaceholder } from './ConversationPlaceholder'
 import { useConversationRuntimeControl } from './conversationRuntimeControl'
 import { DelayedPanelReveal } from './homeAnimation'
 import { canEditMessage } from './messageEdit'
+import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
-import { useSignInHold } from './useSignInHold'
 import { cardReplyId } from './replyTarget'
+import { canQueuePastApproval } from './sendRouting'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
 import { TurnRetryContext, useFailedTurnRetry } from './turnRetryContext'
+import { useOfferedSend } from './useOfferedSend'
+import { useOfflineOutbox } from './useOfflineOutbox'
+import { useSignInHold } from './useSignInHold'
+import { useSkybergaCropHost } from './useSkybergaCropHost'
 import { useTurnFailureActions } from './useTurnFailureActions'
 import { useViewOnlyNotice } from './useViewOnlyNotice'
 
@@ -67,6 +88,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     resumePermissionTurn,
     selectBypassMode,
     sendInActive,
+    setTabs,
     stopActive,
     switchingConversation,
     teamId,
@@ -75,6 +97,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     conversationCredentialSelector,
     visibleConversationCredentialSelector,
   } = c
+
+  useSkybergaCropHost(c)
+
   const { runtimeControl } = useConversationRuntimeControl(c)
   const signInHold = useSignInHold(activeTab)
   const readOnlyNotice = useViewOnlyNotice(c)
@@ -88,12 +113,17 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     activeTab && !activeTab.readOnly && !activeTab.unsaved ? activeTab.sessionId : undefined
   const foreignChat = Boolean(activeTab?.foreign)
   const currentUserId = useCurrentUser()?.id
+  const offline = useOfflineOutbox(c, currentUserId)
+  // Mexerica (MEP-796): a stored conversation can hold a send on the server for its offline computer.
+  const queueCapabilities = useQueueCapabilities()
   const activeMessages = activeTab?.messages
   const history = useMemo(
     () => sentHistory(activeMessages ?? [], currentUserId, foreignChat),
     [activeMessages, currentUserId, foreignChat],
   )
-  const turnRetry = useFailedTurnRetry(activeTab, currentUserId, foreignChat, sendInActive)
+  const turnRetry = useFailedTurnRetry(activeTab, currentUserId, foreignChat, (...args) => {
+    Promise.resolve(sendInActive(...args)).catch(() => {})
+  })
   // Visualizations and follow-up chips seed this conversation's own composer.
   const prompt = useLocalPromptSeed(
     pendingPromptReady,
@@ -101,6 +131,19 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     Boolean(activeTab && !activeTab.readOnly),
     JSON.stringify([teamId, activeTab?.sessionId]),
   )
+  // A send refused mid-way because its computer went offline, with the server's offer (MEP-796).
+  const offered = useOfferedSend(activeTab, setTabs, sendInActive, prompt.actions?.insert)
+  const localDelivery = {
+    isOffline: offline.isOffline,
+    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
+    computerWait: Boolean(
+      queueCapabilities.computerWait &&
+      activeTab &&
+      onLocalRuntime(activeTab.runtimeId) &&
+      serverHasConversation(activeTab),
+    ),
+    offered,
+  }
   // Every message in the transcript receives these handlers. Stable identities
   // keep the messages memoized when this page renders again — opening the dock,
   // a background refresh — instead of rendering the whole transcript each time.
@@ -115,7 +158,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     () => ({
       credentials: activeReadOnly ? undefined : conversationCredentialSelector,
       send: (text, card) =>
-        stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)),
+        stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)) === true,
       answer: canReply ? cardAnswers(teamId, activeSessionId, questions) : undefined,
       // Offered only on a card that can be answered, so `answer` already gates it.
       ...(hasActiveTab
@@ -171,15 +214,36 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   // for the teammates they mention.
   const inviteSessionId = activeTab?.foreign ? undefined : activeTab?.sessionId
   // Undefined until the task's own mode is known, never a default before it.
-  const bypassControl =
-    activeTab && ownsPermissionMode(activeTab)
-      ? { active: bypassBySession[activeTab.sessionId], onSelect: selectBypassMode }
-      : undefined
+  const ownMode = activeTab && ownsPermissionMode(activeTab) ? activeTab : undefined
+  // Mexerica: on but suspended by a voice request; only what is shown changes (voice/VoiceSuspendedNotice).
+  // Read for whoever looks at the conversation; the control below is only its owner's.
+  const voiceSuspension = useVoiceSuspension(activeTab?.sessionId, activeTab?.streaming ?? false)
+  const bypassControl = suspendedControl(
+    ownMode
+      ? { active: bypassBySession[ownMode.sessionId], onSelect: selectBypassMode }
+      : undefined,
+    ownMode?.sessionId,
+    ownMode ? voiceSuspension : undefined,
+  )
 
   const shown = activeTab && !switchingConversation ? activeTab : null
   const waiting = shown ? waitingMessages(shown) : []
   const usageHold = shown && usageHoldNotice(shown.queueHeld)
-  const queued = shown && (waiting.length > 0 || usageHold) && (
+  const hasPendingApproval = Boolean(shown?.approvalCards?.length)
+  const firstSteerableId = shown
+    ? firstSteerableQueuedId(
+        waiting,
+        runtimeAllows(shown.runtimeState, 'steer') &&
+          !shown.readOnly &&
+          !signInHold &&
+          !usageHold &&
+          !hasPendingApproval,
+        heldInFull,
+      )
+    : undefined
+  const sendFirstQueued =
+    shown && firstSteerableId ? () => void steerQueued(shown.id, firstSteerableId) : undefined
+  const serverQueue = shown && (waiting.length > 0 || usageHold) && (
     <MexericaQueuedStrip
       sessionId={shown.sessionId}
       teamId={teamId}
@@ -189,13 +253,47 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       onRemove={(queuedId) => void removeQueued(shown.id, queuedId)}
       onMoveUp={(queuedId) => void moveQueuedUp(shown.id, queuedId)}
       onSteer={(queuedId) => void steerQueued(shown.id, queuedId)}
+      onPromote={(item) => void promoteQueued(setTabs, shown, teamId, item)}
       onRetry={(item) => {
         // The request may have reached the server, so take it back before sending again.
-        void removeQueued(shown.id, item.id).then((gone) => {
-          if (gone) sendInActive(item.text, item.filePaths, item.turnKind)
-        })
+        removeQueued(shown.id, item.id)
+          .then(async (gone) => {
+            if (gone) await sendInActive(item.text, item.filePaths, item.turnKind)
+          })
+          .catch(() => {})
       }}
     />
+  )
+  const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
+  const heldRecovery =
+    !shown?.readOnly && shown?.computerWaitRecovery?.length ? (
+      <ComputerWaitRecoveryCards
+        key={JSON.stringify([currentUserId, teamId, shown.sessionId])}
+        items={shown.computerWaitRecovery}
+        sessionId={shown.sessionId}
+        teamId={teamId}
+        insert={prompt.actions?.insert}
+      />
+    ) : null
+  const queued = offline.items.length ? (
+    <>
+      <OfflineQueuedStrip
+        items={offline.items}
+        offline={offline.isOffline}
+        busy={offline.busy}
+        onTry={(item) => void offline.tryHead(item)}
+        onDiscard={(id) => offline.discard(id)}
+      />
+      {serverQueue}
+      {heldRecovery}
+      {voiceHeld}
+    </>
+  ) : (
+    <>
+      {serverQueue}
+      {heldRecovery}
+      {voiceHeld}
+    </>
   )
 
   return (
@@ -224,28 +322,43 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             >
               <ConnectCardContext.Provider value={connectCardValue}>
                 <TurnSwitchAgentContext.Provider value={turnSwitch}>
-                  <TurnRetryContext.Provider value={turnRetry}>
+                  <TurnRetryContext.Provider
+                    value={
+                      offline.items.some((item) => item.state === 'unconfirmed') ? null : turnRetry
+                    }
+                  >
                     <VisualizePromptContext.Provider value={prompt.actions}>
-                      <RetainedConversations
-                        tabs={c.tabs}
-                        shown={shown}
-                        visible={c.visible && c.showingConversationPage}
-                        teamId={teamId}
-                        isTeamAdmin={isTeamAdmin}
-                        currentUrl={url}
-                        sidebar={isSidebarMode}
-                        composer={composer}
-                        onLoadEarlier={handleLoadEarlier}
-                        onMessageFeedback={handleMessageFeedback}
-                        // Only show docking where a sidebar host exists.
-                        onDockToSidebar={
-                          variant === 'page' && onDockToSidebar ? dockCurrentSession : undefined
-                        }
-                        activePlanCanAct={activePlanCanAct}
-                        onOpenNuphosLink={onOpenNuphosLink}
-                        onOpenAgentSettings={onOpenAgentSettings}
-                        onEditMessage={editMessage}
-                      />
+                      <ChatUiTeamContext.Provider value={teamId}>
+                        <CitationDraftKeyContext.Provider
+                          value={
+                            shown
+                              ? composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)
+                              : undefined
+                          }
+                        >
+                          <RetainedConversations
+                            tabs={c.tabs}
+                            shown={shown}
+                            visible={c.visible && c.showingConversationPage}
+                            teamId={teamId}
+                            isTeamAdmin={isTeamAdmin}
+                            currentUrl={url}
+                            sidebar={isSidebarMode}
+                            composer={composer}
+                            onLoadEarlier={handleLoadEarlier}
+                            onMessageFeedback={handleMessageFeedback}
+                            // Only show docking where a sidebar host exists.
+                            onDockToSidebar={
+                              variant === 'page' && onDockToSidebar ? dockCurrentSession : undefined
+                            }
+                            activePlanCanAct={activePlanCanAct}
+                            onOpenNuphosLink={onOpenNuphosLink}
+                            onOpenAgentSettings={onOpenAgentSettings}
+                            onEditMessage={editMessage}
+                            onSendPrompt={(text) => stableSendInActive(text, [])}
+                          />
+                        </CitationDraftKeyContext.Provider>
+                      </ChatUiTeamContext.Provider>
                     </VisualizePromptContext.Provider>
                   </TurnRetryContext.Provider>
                 </TurnSwitchAgentContext.Provider>
@@ -254,16 +367,52 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             <div ref={setComposer} className="col-start-1 row-start-2 z-10">
               {shown && (
                 <ChatColumn key={shown.sessionId} sidebar={isSidebarMode}>
+                  {c.visible &&
+                    c.showingConversationPage &&
+                    teamId &&
+                    editableSessionId === shown.sessionId &&
+                    !foreignChat &&
+                    !switchingConversation && (
+                      <ConversationControl
+                        key={shown.sessionId}
+                        teamId={teamId}
+                        conversationId={shown.sessionId}
+                        send={stableSendInActive}
+                      />
+                    )}
+                  {import.meta.env.DEV &&
+                    teamId &&
+                    shown.streaming &&
+                    !shown.foreign &&
+                    !shown.readOnly && (
+                      <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
+                    )}
+                  {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
+                    <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                  )}
                   <MexericaLiveCall tab={shown} panel={c} />
+                  <TurnGuardNotice streamId={shown.streamId} />
                   {shown.messages.length === 0 ? (
                     <DelayedPanelReveal>
                       <Composer
-                        onSend={(text, filePaths, mentions, { mode } = {}) =>
-                          sendInActive(text, filePaths, undefined, undefined, mentions, mode)
+                        outbox={localDelivery}
+                        onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
+                          sendInActive(
+                            text,
+                            filePaths,
+                            undefined,
+                            undefined,
+                            mentions,
+                            mode,
+                            undefined,
+                            completeWait,
+                          )
                         }
                         onStop={stopActive}
+                        onSendFirstQueued={sendFirstQueued}
                         autoFocus={focusComposerOnOpen}
                         runtimeState={shown.runtimeState}
+                        queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
                         executing={runtimeIsExecuting(shown.runtimeState)}
                         readOnly={shown.readOnly}
                         readOnlyNotice={readOnlyNotice}
@@ -280,16 +429,32 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         sidebar={isSidebarMode}
                         dropRegisterRef={conversationDropRef}
                         draftKey={composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)}
+                        conversationLabel={shown.title || t('New conversation')}
+                        voiceVisible={c.visible && !c.homeShown}
+                        onOpenConversation={() =>
+                          void c.openConversation(shown.sessionId, shown.title)
+                        }
                         recall={{ retract: retractLatest, history: [] }}
                         mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
                       />
                     </DelayedPanelReveal>
                   ) : (
                     <Composer
-                      onSend={(text, filePaths, mentions, { mode } = {}) =>
-                        sendInActive(text, filePaths, undefined, undefined, mentions, mode)
+                      outbox={localDelivery}
+                      onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
+                        sendInActive(
+                          text,
+                          filePaths,
+                          undefined,
+                          undefined,
+                          mentions,
+                          mode,
+                          undefined,
+                          completeWait,
+                        )
                       }
                       onStop={stopActive}
+                      onSendFirstQueued={sendFirstQueued}
                       promptSuggestion={
                         shown.streaming || runtimeIsExecuting(shown.runtimeState)
                           ? null
@@ -297,6 +462,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       }
                       autoFocus={focusComposerOnOpen}
                       runtimeState={shown.runtimeState}
+                      queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
                       canStop={canStopTurn(shown)}
                       readOnly={shown.readOnly}
                       readOnlyNotice={readOnlyNotice}
@@ -313,6 +479,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       sidebar={isSidebarMode}
                       dropRegisterRef={conversationDropRef}
                       draftKey={composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)}
+                      conversationLabel={shown.title || t('New conversation')}
+                      voiceVisible={c.visible && !c.homeShown}
+                      onOpenConversation={() =>
+                        void c.openConversation(shown.sessionId, shown.title)
+                      }
                       recall={{ retract: retractLatest, history }}
                       mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
                     />

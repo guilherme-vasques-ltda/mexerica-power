@@ -1,13 +1,12 @@
-import {
-  drainPendingUserMessages,
-  hasPendingUserMessage,
-  removePendingUserMessage,
-} from '@/lib/agent/pending-messages'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { hasPendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
+import { runnableQueue, takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { agentRuns, claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { addRunChannels, startAgentRunOwnership } from '@/lib/agent/run-store'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
+import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/schedule'
 
 import { claimAgentRunOrEnqueue } from './claim-or-enqueue'
 import { AGENT_RUN_TTL_MS } from './constants'
@@ -87,6 +86,7 @@ export function createAgentRun(
     releaseOwnership: startAgentRunOwnership(userId, sessionId, streamId, {
       actorUserId: trace?.userId ?? userId,
       teamId: trace?.teamId,
+      turnKey: trace?.requestId,
       runtimeOwned: options.runtimeOwned,
       onCancellationRequested: () => {
         abortController.abort()
@@ -112,6 +112,7 @@ export function registerAgentRun(run: AgentRun): void {
     throw new AppError(503, 'server_draining', 'Server is shutting down; please retry')
   }
   agentRuns.set(run.key, run)
+  void cancelIdleCompactionForSession(run.sessionId, 'new_turn_started')
   traceAgentChatEvent('info', 'agent.chat.run.registered', run.trace, {
     run_key: run.key,
     frame_count: run.frames.length,
@@ -198,22 +199,31 @@ export async function awaitQueuedTurn(
     const release = await claimAgentRunForSession(args.userId, args.sessionId)
 
     if (release) {
-      // A busy turn's step boundary may have taken it before the claim landed.
-      if (!(await hasPendingUserMessage(args.userId, args.sessionId, args.messageId))) {
-        release()
-        continue
-      }
-      const carried = await drainPendingUserMessages(
-        args.userId,
-        args.sessionId,
-        args.actorUserId ?? args.userId,
-      )
+      try {
+        const ready = await runnableQueue(args.userId, args.sessionId)
 
-      return {
-        mode: 'run',
-        release,
-        carried: carried.filter((entry) => entry.id !== args.messageId),
+        if (ready.some((entry) => entry.id === args.messageId)) {
+          const actor = args.actorUserId ?? args.userId
+          const carried = await takePendingUserMessages(
+            args.userId,
+            args.sessionId,
+            ready.filter(
+              (entry) => !entry.computerWait && (entry.actorUserId ?? args.userId) === actor,
+            ),
+          )
+
+          if (carried.some((entry) => entry.id === args.messageId))
+            return {
+              mode: 'run',
+              release,
+              carried: carried.filter((entry) => entry.id !== args.messageId),
+            }
+        }
+      } catch (error) {
+        release()
+        throw error
       }
+      release()
     }
     if (Date.now() >= deadline) {
       await removePendingUserMessage(args.userId, args.sessionId, args.messageId)

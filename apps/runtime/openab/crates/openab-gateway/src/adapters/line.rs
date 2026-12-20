@@ -777,7 +777,7 @@ mod tests {
             .await;
 
         let attachment = download_line_image(
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             "line_token",
             "msg123",
             &server.uri(),
@@ -829,7 +829,7 @@ mod tests {
 
         let gateway_event = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             Some("line_token"),
             &server.uri(),
         )
@@ -879,7 +879,7 @@ mod tests {
 
         let gateway_event = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             Some("line_token"),
             &server.uri(),
         )
@@ -934,7 +934,7 @@ mod tests {
 
         let gateway_event = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             Some("line_token"),
             &server.uri(),
         )
@@ -972,7 +972,7 @@ mod tests {
             .await;
 
         let attachment = download_line_audio(
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             "line_token",
             "msg_audio_big",
             &server.uri(),
@@ -1010,7 +1010,7 @@ mod tests {
             .await;
 
         let attachment = download_line_image(
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             "line_token",
             "msg_big",
             &server.uri(),
@@ -1047,7 +1047,7 @@ mod tests {
 
         let result = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             None,
             LINE_DATA_API_BASE,
         )
@@ -1083,7 +1083,7 @@ mod tests {
 
         let result = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             None,
             LINE_DATA_API_BASE,
         )
@@ -1117,7 +1117,7 @@ mod tests {
 
         let result = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             None, // no access token
             LINE_DATA_API_BASE,
         )
@@ -1146,7 +1146,7 @@ mod tests {
 
         let result = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             None,
             LINE_DATA_API_BASE,
         )
@@ -1227,7 +1227,7 @@ mod tests {
         let event = make_group_text_event("@Bot hello", true);
         let result = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             None,
             LINE_DATA_API_BASE,
         )
@@ -1242,7 +1242,7 @@ mod tests {
         let event = make_group_text_event("hey everyone", false);
         let result = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             None,
             LINE_DATA_API_BASE,
         )
@@ -1260,7 +1260,7 @@ mod tests {
         .unwrap();
         let result = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             None,
             LINE_DATA_API_BASE,
         )
@@ -1278,7 +1278,7 @@ mod tests {
         .unwrap();
         let result = build_gateway_event_from_line_event(
             &event,
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             None,
             LINE_DATA_API_BASE,
         )
@@ -1322,7 +1322,7 @@ mod tests {
         };
 
         let used_reply = dispatch_line_reply(
-            &reqwest::Client::new(),
+            &crate::http_client::client(),
             "line_token",
             &cache,
             &reply,

@@ -88,6 +88,12 @@ final class VoiceOffer {
         }
     }
 
+    /// When this sign-in's offer was last read from the server, nil when it never was.
+    func readAt(for token: String?) -> Date? {
+        guard let token, session == token, loaded else { return nil }
+        return loadedAt
+    }
+
     /// This sign-in's saved keys for a live call or dictation: loading until the offer and its keys are read.
     func keysRead(for token: String?, consent: Bool) -> VoiceKeysRead {
         guard capabilities(for: token, consent: consent) != nil, loaded else { return .loading }

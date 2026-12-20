@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -7,11 +9,14 @@ import { askInTurn } from './runtime-turn.ts'
 import { RuntimeTaskActivity } from './sleep-prevention.ts'
 import { RuntimeTunnelClient, TUNNEL_IDLE_TIMEOUT_MS, tunnelIdleTimeout } from './tunnel-client.ts'
 
+import type { TunnelClientDeps } from './tunnel-streams.ts'
+
 type Listener = (event: { data?: unknown; code?: number }) => void
 
 class FakeSocket {
   readyState = 0
   sent: string[] = []
+  bytes: Buffer[] = []
   closed = false
   closeReason: string | undefined
   private listeners = new Map<string, Listener[]>()
@@ -26,8 +31,9 @@ class FakeSocket {
     for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 
-  send(data: string) {
-    this.sent.push(data)
+  send(data: string | Buffer) {
+    if (typeof data === 'string') this.sent.push(data)
+    else this.bytes.push(data)
   }
 
   close(code?: number, reason?: string) {
@@ -38,7 +44,7 @@ class FakeSocket {
   }
 }
 
-function setup(runtimeUp = true) {
+function setup(runtimeUp = true, extra: Partial<TunnelClientDeps> = {}) {
   const backends: FakeSocket[] = []
   const reclaims: boolean[] = []
   const runtimes: { purpose: string; socket: FakeSocket }[] = []
@@ -64,8 +70,16 @@ function setup(runtimeUp = true) {
 
       return socket
     },
+    connectVnc: () => {
+      const socket = new FakeSocket()
+
+      runtimes.push({ purpose: 'vnc', socket })
+
+      return socket
+    },
     status: () => ({ agents: { 'claude-code': { cli: { installed: true, loggedIn: true } } } }),
     onChange: (connected, superseded) => changes.push([connected, superseded]),
+    ...extra,
   })
 
   client.start()
@@ -105,6 +119,56 @@ test('relays a stream to that agent’s loopback runtime with the key for its pu
   ])
   backend().emit('message', { data: JSON.stringify({ t: 'close', s: 's1' }) })
   assert.equal(runtime?.socket.closed, true)
+  client.stop()
+})
+
+// Mexerica (MEP-997): a machine above its RAM limit answers a new session itself.
+test('a frame the machine refuses is answered on the stream and never reaches the runtime', () => {
+  const { backend, runtimes, frames, client } = setup(true, {
+    refuseData: (data) => (data === 'session/new' ? 'refused' : null),
+  })
+
+  backend().emit('open')
+  backend().emit('message', {
+    data: JSON.stringify({ t: 'open', s: 's1', purpose: 'transport', provider: 'codex' }),
+  })
+  runtimes[0]?.socket.emit('open')
+  backend().emit('message', { data: JSON.stringify({ t: 'data', s: 's1', d: 'session/new' }) })
+  backend().emit('message', { data: JSON.stringify({ t: 'data', s: 's1', d: 'prompt' }) })
+  backend().emit('message', { data: JSON.stringify({ t: 'data', s: 'gone', d: 'session/new' }) })
+
+  assert.deepEqual(runtimes[0]?.socket.sent, ['prompt'])
+  assert.deepEqual(frames().slice(1), [
+    { t: 'opened', s: 's1' },
+    { t: 'data', s: 's1', d: 'refused' },
+  ])
+  client.stop()
+})
+
+test('only a negotiated desktop stream sends binary; old servers and control get base64', () => {
+  const { backend, runtimes, frames, client } = setup()
+
+  backend().emit('open')
+  for (const [s, purpose, binary] of [
+    ['bin', 'vnc', true],
+    ['b64', 'vnc', undefined],
+    ['other', 'control', true],
+  ] as const)
+    backend().emit('message', {
+      data: JSON.stringify({ t: 'open', s, purpose, provider: 'claude-code', binary }),
+    })
+  for (const { socket } of runtimes) {
+    socket.emit('open')
+    socket.emit('message', { data: Buffer.from([0, 255]) })
+  }
+  assert.deepEqual(backend().bytes, [Buffer.from([3, ...Buffer.from('bin'), 0, 255])])
+  assert.deepEqual(frames().slice(1), [
+    { t: 'opened', s: 'bin' },
+    { t: 'opened', s: 'b64' },
+    { t: 'data', s: 'b64', d: 'AP8=' },
+    { t: 'opened', s: 'other' },
+    { t: 'data', s: 'other', d: 'AP8=' },
+  ])
   client.stop()
 })
 
@@ -572,7 +636,7 @@ function openab(turn: () => boolean) {
 
   socket.send = (data) => {
     sent(data)
-    const { id, method } = JSON.parse(data) as { id: number; method: string }
+    const { id, method } = JSON.parse(String(data)) as { id: number; method: string }
     const result =
       method === 'initialize' ? {} : { sessions: [{ state: turn() ? 'active' : 'idle' }] }
 
@@ -766,4 +830,28 @@ test('the idle timeout follows the heartbeat each ping announces', (t) => {
   t.mock.timers.tick(TUNNEL_IDLE_TIMEOUT_MS - 1)
   assert.equal(backends.length, 2)
   client.stop()
+})
+
+test('a paired Chrome profile enables Computer Use status for a Chrome-only tunnel', () => {
+  const socket = new FakeSocket()
+  let paired = false
+  const client = new RuntimeTunnelClient({
+    connectBackend: () => socket,
+    connectRuntime: () => null,
+    connectCua: () => new FakeSocket(),
+    status: () => ({ agents: {}, localCua: paired, chromeProfileV1: paired }),
+  })
+
+  try {
+    client.start()
+    socket.emit('open')
+    assert.deepEqual(JSON.parse(socket.sent[0]).status.localCuaGuard, false)
+    assert.deepEqual(JSON.parse(socket.sent[0]).status.localCua, false)
+    paired = true
+    client.sendStatus()
+    assert.deepEqual(JSON.parse(socket.sent[1]).status.localCuaGuard, true)
+    assert.deepEqual(JSON.parse(socket.sent[1]).status.localCua, true)
+  } finally {
+    client.stop()
+  }
 })

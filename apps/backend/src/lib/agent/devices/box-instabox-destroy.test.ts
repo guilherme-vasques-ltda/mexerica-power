@@ -7,6 +7,7 @@ import { config } from '@/config'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useJoinTokens } from '@/lib/test/doubles/join-tokens'
+import * as readers from '@/mexerica/vault-readers'
 
 import { destroyBox } from './box-instabox'
 
@@ -28,12 +29,15 @@ const installAccount = useBoxInstaboxAccount({})
 useJoinTokens({ deleteDeviceJoinTokens: () => Promise.resolve() })
 
 const saved = config.box.instabox
+let guard: ReturnType<typeof spyOn<typeof readers, 'protectBox'>>
 
 beforeEach(() => {
+  guard = spyOn(readers, 'protectBox').mockResolvedValue(undefined)
   config.box.instabox = { apiKey: 'test' }
 })
 
 afterEach(() => {
+  guard.mockRestore()
   config.box.instabox = saved
 })
 

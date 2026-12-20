@@ -21,11 +21,13 @@ export function ChannelTitlebar({
   dockOpen,
   grip,
   leading,
+  actions,
   className,
   scrollRef,
   onOpenTask,
   onOpenNuphosLink,
   onOpenComputers,
+  externalDirect,
 }: {
   teamId: string
   channelId: string
@@ -37,12 +39,15 @@ export function ChannelTitlebar({
   dockOpen: boolean
   grip?: ReactNode
   leading?: ReactNode
+  /** Buttons on the right of the title row, before the grip. */
+  actions?: ReactNode
   className?: string
   /** The transcript the status pill scrolls to a Bot's question. */
   scrollRef: RefObject<HTMLDivElement | null>
   onOpenTask?: (sessionId: string) => void
   onOpenNuphosLink?: (href: string, beside?: boolean) => boolean
   onOpenComputers?: () => void
+  externalDirect?: boolean
 }) {
   return (
     <div
@@ -65,12 +70,11 @@ export function ChannelTitlebar({
         />
       </div>
       {/* A Bot's 1:1 chat stays the two of you; a group chat starts from "+" on Bots. */}
-      {!bot && (
+      {!bot && !externalDirect && (
         <SessionParticipants
           key={channelId}
           sessionId={channelId}
           teamId={teamId}
-          title={title}
           currentUserId={user.id}
           canManage={detail?.isOwner === true || detail?.canManage === true}
           onOpenComputers={onOpenComputers}
@@ -85,6 +89,7 @@ export function ChannelTitlebar({
           }
         />
       )}
+      {actions}
       {grip}
     </div>
   )

@@ -5,9 +5,11 @@ import { pageLocationForTab } from '../../app/workspaceTabFactory'
 import { Sidebar } from '../../components/Sidebar'
 import { sidebarView } from '../../components/sidebar/view'
 import { useStableCallback } from '../../hooks/useStableCallback'
+import { isConnectorsPage } from '../../lib/connectorScopeCrumb'
 import { historyShortcut } from '../../lib/historyShortcut'
 import { isMac } from '../../lib/platform'
 import { reportShellRender } from '../../lib/tabSwitchLog'
+import { openProjectCommands } from '../../mexerica/project-workspaces/commands-dock.ts'
 import {
   MY_PREFERENCES_DEFAULT_SECTION,
   USER_SETTINGS_DEFAULT_SECTION,
@@ -16,8 +18,8 @@ import { useComputerAccessNotices } from '../../views/settings/useComputerAccess
 
 import { sidebarSurface } from './store/workspaceState'
 
-import type { WorkspaceController } from './useWorkspaceController'
 import type { UserInfo } from '../../types'
+import type { WorkspaceController } from './useWorkspaceController'
 
 export function WorkspaceSidebarPanel({ ws, user }: { ws: WorkspaceController; user: UserInfo }) {
   const {
@@ -142,6 +144,9 @@ export function WorkspaceSidebarPanel({ ws, user }: { ws: WorkspaceController; u
         agentSessionId={selectedSessionId}
         chatShown={chatShown}
         onChatArchived={closeArchivedChatTabs}
+        onProjectCommands={(context) =>
+          openProjectCommands(workspaceActions, scope.teamId, context)
+        }
         currentHref={activeTab ? pageLocationForTab(activeTab).href : null}
         kubeconfigContext={activeTab?.kubeconfigContext ?? null}
         onSelect={onSidebarSelect}
@@ -156,7 +161,7 @@ export function WorkspaceSidebarPanel({ ws, user }: { ws: WorkspaceController; u
         repositoryNav={sidebarRepositoryNav}
         rootIntegrations={rootIntegrations}
         rootIntegrationsLoading={!accounts}
-        connectorsOpen={ws.connectorsDialog !== null}
+        connectorsOpen={isConnectorsPage(scope, active)}
         slackConnected={
           Boolean(accounts?.slackInstallation) || (accounts?.slackLinkedChannels?.count ?? 0) > 0
         }

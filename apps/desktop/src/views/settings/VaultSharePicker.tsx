@@ -8,6 +8,7 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
+import { personalReaders } from '../../mexerica/vault-readers'
 
 import type { VaultDevice } from '../../types/vault'
 
@@ -26,7 +27,7 @@ function Summary({ names }: { names: string[] }) {
 
 function subtitle(device: VaultDevice, last: boolean) {
   if (device.state === 'pending') return t('Approve it under Devices to share with it')
-  if (last) return t('Only computer · can’t be removed')
+  if (last) return t('Keep a personal device selected')
 
   return device.fingerprint
 }
@@ -76,12 +77,7 @@ function ComputerRow({
   if (!last) return row
 
   return (
-    <Tooltip
-      content={t(
-        'Each item stays shared with at least one computer. Add another before removing this one.',
-      )}
-      triggerClassName="block"
-    >
+    <Tooltip content={t('Keep a personal device selected')} triggerClassName="block">
       {row}
     </Tooltip>
   )
@@ -119,6 +115,9 @@ export function VaultSharePicker({
   const [busy, setBusy] = useState(false)
 
   const enrolled = devices.filter((d) => d.state === 'enrolled')
+  const personal = personalReaders(enrolled, chosen, thisDeviceId)
+  const locked =
+    personal.length === 1 ? personal[0]?.id : chosen.length === 1 ? chosen[0] : undefined
   const pending = devices.filter((d) => d.state === 'pending')
   const byId = new Map(devices.map((d) => [d.id, d]))
   const picked = [...chosen].sort((a, b) => Number(b === thisDeviceId) - Number(a === thisDeviceId))
@@ -200,7 +199,7 @@ export function VaultSharePicker({
           collisionPadding={12}
           className="z-floating"
         >
-          <Popover.Popup className="w-[340px] rounded-xl border border-line-control/60 bg-main shadow-[0_10px_28px_-6px_rgba(0,0,0,0.25)] outline-none">
+          <Popover.Popup className="w-[340px] rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none">
             <div className="flex items-start gap-2.5 px-3 pt-3">
               <Laptop className="mt-1 h-4 w-4 shrink-0 text-secondary" strokeWidth={1.8} />
               <div className="min-w-0 flex-1">
@@ -238,8 +237,8 @@ export function VaultSharePicker({
                   key={device.id}
                   device={device}
                   checked={chosen.includes(device.id)}
-                  last={chosen.length === 1 && chosen[0] === device.id}
-                  busy={busy}
+                  last={device.id === locked}
+                  busy={busy || (!personal.length && variant === 'chip')}
                   onToggle={(next) => void toggle(device.id, next)}
                 />
               ))}

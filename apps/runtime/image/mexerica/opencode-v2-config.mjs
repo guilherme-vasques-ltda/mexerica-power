@@ -8,7 +8,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
-import { cmdShell } from '../cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from '../cmd-shell.mjs'
 
 const runFile = promisify(execFile)
 const AI_SDK = 'aisdk:'
@@ -22,11 +22,10 @@ export class OpenCodeConfigRefusal extends Error {}
 
 /** True only for a CLI that reports a major version below 2; an unknown version is taken as 2.x. */
 export async function openCodeAcceptsPure(executable, env, run = runFile) {
-  const cmd = cmdShell(executable, ['--version'])
   try {
+    const cmd = cmdShell(executable, ['--version'])
     const { stdout } = await run(cmd.file, cmd.args, {
-      env,
-      shell: cmd.shell,
+      ...cmdLaunchOptions(cmd, env),
       timeout: 10_000,
       windowsHide: true,
     })

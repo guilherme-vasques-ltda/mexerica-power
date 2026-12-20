@@ -125,6 +125,7 @@ struct LucideIcon: View {
     "folder": "folder",
     "doc.text": "file-text",
     "photo": "image",
+    "camera": "camera",
     "film": "film",
     "music.note": "music",
     "doc.zipper": "file-archive",
