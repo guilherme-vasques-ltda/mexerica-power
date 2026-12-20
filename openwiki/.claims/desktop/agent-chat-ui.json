@@ -750,7 +750,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:2c9fdcd31b8589791082f56f67b3c7e900a6f229f2e1c5e692a798f4177f4d40"
+          "version": "repo-file-v1:sha256:cc987b0d61294d6d3cdba261f4d9b0ce46f6d3b5c7735076132d69d7b4cb9d39"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
@@ -758,7 +758,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:f01eb9ef986d1e11d6d0faeb917d1ffbce295d71c2f2e23e846cc4a44ad48ccf"
+          "version": "repo-file-v1:sha256:464e83f2674a7f0f82fa26ec753137c93c2c5398e68abb38ab52cb5ba5e201f9"
         }
       ]
     },
