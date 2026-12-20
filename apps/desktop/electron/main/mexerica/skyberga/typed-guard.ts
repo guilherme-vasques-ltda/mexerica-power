@@ -172,6 +172,31 @@ export function detectSelfLaunch(text: string): SelfLaunchVerdict | null {
   return inspectSelfLaunch(normalizeBackspaces(text).replace(/\\\r?\n/gu, ''), 0)
 }
 
+const BYPASS_ANYWHERE = BYPASS_FLAGS.map(
+  (rx) => new RegExp(rx.source.replace(/^\^/u, '').replace(/\$$/u, ''), rx.flags),
+)
+
+/** Drops shell expansions and quoting, so `cl${X}aude` or `$'rm' -rf /` read as the shell would run them. */
+export function withoutShellExpansions(text: string): string {
+  return text
+    .replace(/\$\{[^}]*\}/gu, '')
+    .replace(/\$(?:[A-Za-z_]\w*|[@*#?$!0-9-])/gu, '')
+    .replace(/\$(?=['"])/gu, '')
+    .replace(/["'\\]/gu, '')
+}
+
+/** A line the shell would expand is denied when, with expansions removed, it carries a bypass or a destructive command. */
+export function isOpaqueRisk(text: string, isDestructive: (value: string) => boolean): boolean {
+  if (!/[$`]/u.test(text)) return false
+  const plain = withoutShellExpansions(text)
+
+  return (
+    BYPASS_ANYWHERE.some((rx) => rx.test(plain)) ||
+    detectSelfLaunch(plain) === 'deny' ||
+    isDestructive(plain)
+  )
+}
+
 function applyChunk(state: ScopeState, chunk: string, rejectOverflow = false): ScopeState {
   let { buffer, overflow } = state
 
@@ -194,14 +219,12 @@ function applyChunk(state: ScopeState, chunk: string, rejectOverflow = false): S
   return { buffer, overflow }
 }
 
-function scopeKeyOf(
-  grant: { sessionId: string; generation: number },
-  target: { appPid: number; windowId: number },
-): string {
-  return `${grant.sessionId}:${grant.generation}:${target.appPid}:${target.windowId}`
+/** Keyed by the target window alone: text already typed stays there when the session or generation changes. */
+function scopeKeyOf(target: { appPid: number; windowId: number }): string {
+  return `${target.appPid}:${target.windowId}`
 }
 
-/** Tracks typed lines per session/window scope so split commands are validated fail-closed. */
+/** Tracks typed lines per target window so split commands are validated fail-closed. */
 export class TypedLineTracker {
   private readonly scopes = new Map<string, ScopeState>()
 
@@ -224,24 +247,25 @@ export class TypedLineTracker {
           break
         }
       }
-      const victim = evict ?? this.scopes.keys().next().value
-
-      if (victim !== undefined) this.scopes.delete(victim)
+      if (evict === undefined) return
+      this.scopes.delete(evict)
     }
     this.scopes.set(scopeKey, applyChunk(existing, chunk))
   }
 
   isDenied(
-    grant: { sessionId: string; generation: number },
     target: { appPid: number; windowId: number },
     chunk: string,
     isDestructive: (value: string) => boolean,
   ): boolean {
+    const scopeKey = scopeKeyOf(target)
     const cleanChunk = normalizeBackspaces(chunk)
-    const { text: combined, overflow } = this.preview(scopeKeyOf(grant, target), chunk)
+    const { text: combined, overflow } = this.preview(scopeKey, chunk)
 
     return (
+      this.isFull(scopeKey) ||
       overflow ||
+      isOpaqueRisk(combined, isDestructive) ||
       isDestructive(cleanChunk) ||
       isDestructive(combined) ||
       detectSelfLaunch(cleanChunk) === 'deny' ||
@@ -249,12 +273,20 @@ export class TypedLineTracker {
     )
   }
 
+  /** Every tracked window holds a pending line, so a new window cannot be tracked without forgetting one. */
+  private isFull(scopeKey: string): boolean {
+    if (this.scopes.has(scopeKey) || this.scopes.size < MAX_TRACKED_SCOPES) return false
+    for (const state of this.scopes.values())
+      if (state.buffer === '' && !state.overflow) return false
+
+    return true
+  }
+
   recordDispatched(value: unknown): void {
     if (!isActionIntent(value)) return
     if (value.action === 'type_text' || value.action === 'browser_type')
-      this.commit(scopeKeyOf(value.grant, value.target), value.args.text)
-    else if (value.action === 'browser_navigate')
-      this.scopes.delete(scopeKeyOf(value.grant, value.target))
+      this.commit(scopeKeyOf(value.target), value.args.text)
+    else if (value.action === 'browser_navigate') this.scopes.delete(scopeKeyOf(value.target))
   }
 
   clear(): void {

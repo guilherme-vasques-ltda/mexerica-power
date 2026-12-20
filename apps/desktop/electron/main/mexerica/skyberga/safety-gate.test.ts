@@ -131,10 +131,11 @@ test('typed overflow is refused before dispatch; recovery never sends the pendin
   assert.equal(dispatch('a\nOlá'), false)
   assert.deepEqual(sent, [almost, 'a'])
 
+  // The full line is still in that window, so a new session or generation stays refused there.
   current = { ...grant, sessionId: 'fresh-session' }
   f.setGrant(current)
-  assert.equal(dispatch('Olá'), true)
-  assert.deepEqual(sent, [almost, 'a', 'Olá'])
+  assert.equal(dispatch('Olá'), false)
+  assert.deepEqual(sent, [almost, 'a'])
 })
 
 test('the desktop-owned process is denied even if the window has a harmless name', () => {
@@ -401,5 +402,51 @@ test('a browser window is denied unless the supervised browser proves its page i
     assert.equal(f.gate.capture(grant).kind, 'allowed', 'not a browser')
   } finally {
     registerOwnOrigins(() => [])
+  }
+})
+
+test('shell expansions cannot hide a bypass flag or a destructive command', () => {
+  const f = fixture()
+  const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
+
+  for (const text of [
+    'cl${UNSET}aude --dangerously-skip-permissions${UNSET}\n',
+    'claude --dangerously-skip-permissions$@',
+    'c=claude; $c --dangerously-skip-permissions',
+    'claude --dangerously-skip-permi$""ssions',
+    "$'claude' --dangerously-skip-permissions",
+    'r${UNSET}m -rf /',
+    'git${UNSET} reset --hard',
+  ])
+    assert.deepEqual(f.gate.action(type(text)), denied, text)
+
+  const head = type('claude --dangerously-skip-permi')
+
+  assert.deepEqual(f.gate.action(head), { kind: 'allowed' })
+  f.gate.typedLine.recordDispatched(head)
+  assert.deepEqual(f.gate.action(type('ssions${UNSET}\n')), denied)
+  f.gate.typedLine.clear()
+  assert.deepEqual(f.gate.action(type('echo $HOME\n')), { kind: 'allowed' })
+})
+
+test('a line typed in one generation is still checked after the session or generation changes', () => {
+  const f = fixture()
+  const head: ActionIntent = {
+    ...intent,
+    action: 'type_text',
+    args: { text: 'claude --dangerously-skip-permi' },
+  }
+
+  assert.deepEqual(f.gate.action(head), { kind: 'allowed' })
+  f.gate.typedLine.recordDispatched(head)
+  for (const next of [
+    { ...grant, generation: grant.generation + 1 },
+    { ...grant, sessionId: 'another-session' },
+  ]) {
+    f.setGrant(next)
+    assert.deepEqual(
+      f.gate.action({ ...intent, grant: next, action: 'type_text', args: { text: 'ssions\n' } }),
+      denied,
+    )
   }
 })

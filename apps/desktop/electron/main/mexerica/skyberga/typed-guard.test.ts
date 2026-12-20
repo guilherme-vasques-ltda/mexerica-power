@@ -64,8 +64,8 @@ test('normalizeBackspaces resolves backspace and DEL without clearing completed 
 
 test('TypedLineTracker keeps per-scope buffers, resets on newline, and fails closed on overflow', () => {
   const tracker = new TypedLineTracker()
-  const scopeA = 's1:1:10:20'
-  const scopeB = 's1:1:10:21'
+  const scopeA = '10:20'
+  const scopeB = '10:21'
 
   assert.deepEqual(tracker.preview(scopeA, 'rm '), { text: 'rm ', overflow: false })
   assert.deepEqual(tracker.preview(scopeA, 'rm '), { text: 'rm ', overflow: false })

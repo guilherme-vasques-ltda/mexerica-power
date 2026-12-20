@@ -246,7 +246,7 @@ export class SafetyGate {
       if (isTerminal(surface) && value.action !== 'show') return DENIED
       if (
         (value.action === 'type_text' || value.action === 'browser_type') &&
-        this.typedLine.isDenied(value.grant, value.target, value.args.text, destructive)
+        this.typedLine.isDenied(value.target, value.args.text, destructive)
       )
         return DENIED
       if (
