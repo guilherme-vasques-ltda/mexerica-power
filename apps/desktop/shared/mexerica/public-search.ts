@@ -1,7 +1,7 @@
 /** Direct public web search asked by the owner in a Bot's private chat (MEP-1475). */
-export const PUBLIC_SEARCH_QUERY_LIMIT = 1_000
+export const PUBLIC_SEARCH_QUERY_LIMIT = 500
 export const PUBLIC_SEARCH_MIN_COST_MICROS = 10_000
-export const PUBLIC_SEARCH_MAX_COST_MICROS = 100_000_000
+export const PUBLIC_SEARCH_MAX_COST_MICROS = 5_000_000
 export const PUBLIC_SEARCH_OFFER_MS = 120_000
 
 export type PublicSearchScope = { teamId: string; sessionId: string }
@@ -60,6 +60,7 @@ export type PublicSearchWindowApi = {
 type Raw = Record<string, unknown>
 
 const ID = /^[A-Za-z0-9_.:-]{1,200}$/u
+const HIDDEN = /[\p{Cc}\p{Cs}\u2028-\u202e\u2066-\u2069]/u
 const record = (value: unknown): Raw | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Raw) : null
 const micros = (value: unknown): value is number =>
@@ -87,7 +88,7 @@ export function publicSearchRequest(
   if (typeof query !== 'string') return null
   const trimmed = query.trim()
 
-  if (!trimmed || trimmed.length > PUBLIC_SEARCH_QUERY_LIMIT) return null
+  if (!trimmed || trimmed.length > PUBLIC_SEARCH_QUERY_LIMIT || HIDDEN.test(trimmed)) return null
   if (
     !micros(maxCostMicros) ||
     maxCostMicros < PUBLIC_SEARCH_MIN_COST_MICROS ||

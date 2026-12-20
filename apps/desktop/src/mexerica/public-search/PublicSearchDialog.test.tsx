@@ -262,7 +262,7 @@ test('an amount outside the range keeps Review cost off', async () => {
   await showDialog()
   await fill('oi', '0')
   assert.equal(button('Review cost')?.disabled, true)
-  await fill('oi', '100,01')
+  await fill('oi', '5,01')
   assert.equal(button('Review cost')?.disabled, true)
   await fill('   ', '1')
   assert.equal(button('Review cost')?.disabled, true)

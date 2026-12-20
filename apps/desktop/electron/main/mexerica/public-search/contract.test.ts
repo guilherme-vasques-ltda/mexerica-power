@@ -9,7 +9,7 @@ import {
   publicSearchRequest,
   publicSearchScope,
   usdInputMicros,
-} from './public-search.ts'
+} from '../../../../shared/mexerica/public-search.ts'
 
 const request = { v: 1, query: 'feriados no Brasil em 2027', maxCostMicros: 500_000 } as const
 const at = 1_800_000_000_000
@@ -49,9 +49,11 @@ test('the request is trimmed and kept inside the limits', () => {
     maxCostMicros: 10_000,
   })
   assert.equal(publicSearchRequest('   ', 10_000), null)
-  assert.equal(publicSearchRequest('x'.repeat(1_001), 10_000), null)
+  assert.equal(publicSearchRequest('x'.repeat(501), 10_000), null)
+  assert.equal(publicSearchRequest('o\u0000i', 10_000), null)
+  assert.equal(publicSearchRequest('o\u202ei', 10_000), null)
   assert.equal(publicSearchRequest('oi', 9_999), null)
-  assert.equal(publicSearchRequest('oi', 100_000_001), null)
+  assert.equal(publicSearchRequest('oi', 5_000_001), null)
   assert.equal(publicSearchRequest('oi', 1.5), null)
   assert.equal(publicSearchRequest(1, 10_000), null)
 })
@@ -118,8 +120,8 @@ test('dollars typed with a dot or a comma become micros', () => {
   assert.equal(usdInputMicros('0.50'), 500_000)
   assert.equal(usdInputMicros('0,5'), 500_000)
   assert.equal(usdInputMicros('2'), 2_000_000)
-  assert.equal(usdInputMicros('100'), 100_000_000)
-  for (const input of ['0', '0.001', '100.01', '1e3', '-1', '', 'abc', '1.234'])
+  assert.equal(usdInputMicros('5'), 5_000_000)
+  for (const input of ['0', '0.001', '5.01', '1e3', '-1', '', 'abc', '1.234'])
     assert.equal(usdInputMicros(input), null)
 })
 
@@ -128,4 +130,17 @@ test('a reserve is rounded up to the cent', () => {
   assert.equal(microsUpToCent(120_000), 0.12)
   assert.equal(microsUpToCent(1), 0.01)
   assert.equal(microsUpToCent(0), 0)
+})
+
+test('the server ids and limits fit the window contract', () => {
+  const id = '3f2b8c1e-7a4d-4e9b-9c2a-5d6e7f8a9b0c'
+
+  assert.equal(publicSearchOffer(offer({ offerId: id }), request, at)?.offerId, id)
+  assert.equal(
+    publicSearchAccepted({ v: 1, requestId: id, status: 'accepted', actualCostMicros: null })
+      ?.requestId,
+    id,
+  )
+  assert.notEqual(publicSearchRequest('x'.repeat(500), 5_000_000), null)
+  assert.equal(publicSearchRequest('x'.repeat(500), 5_000_001), null)
 })

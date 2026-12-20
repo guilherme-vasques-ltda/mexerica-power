@@ -388,6 +388,18 @@ Um só lugar para versão, ajuda, políticas e downloads oficiais, em toda plata
 
 As duas confirmações usam janelas isoladas do app, abertas pelo processo principal, com os tokens do tema do app e o texto traduzido por `t()`. A primeira, por lote, lista os nomes antes de abrir qualquer arquivo e deixa claro que a contagem de páginas ou a duração é verificada apenas no dispositivo. Tem "Inspect files" e Cancel; recusar mantém o rascunho e não aciona o envio antigo. Quando a mensagem chega para envio à OpenAI, a segunda janela (500 × 500 px, limitada à altura útil e com rolagem) mostra o aviso de cobrança, o texto exato num bloco separado e a seleção final: PDF inteiro ou trecho exato do WAV, sem mostrar contexto interno. Tem "Send attachments" e Cancel; o foco começa em Cancel nas duas janelas. Fechar ou recusar a segunda janela encerra a tentativa sem enviar a mídia à OpenAI.
 
+### 5.19 Busca pública direta no chat privado do Bot
+
+`mexerica/public-search/*` (Desktop): o item "Search the web" (ícone `Globe`) entra no menu de anexos do composer só quando o servidor responde que a busca está disponível naquele chat (`GET .../public-search` com `available: true`). Servidor antigo, resposta negativa, rota ausente ou erro escondem o item e deixam o menu como antes; essa consulta não cobra nem autoriza nada.
+
+O `Modal` "Search the web" (500 px, sem fechar pelo fundo e sem fechar enquanto prepara ou confirma) tem três passos:
+
+- **Formulário:** "What to search" (até 500 caracteres) e "Cost limit (USD)" (de US$ 0,01 a US$ 5,00, ponto ou vírgula). A frase "Only this search text goes to the web search. The chat history is not sent." fica visível. Valor fora da faixa mostra o erro do campo em `status.danger` e deixa "Review cost" desabilitado. Botões: Cancel (`ghost`) e "Review cost" (primário); o rodapé mostra "Preparing…" com spinner ou o erro.
+- **Revisão:** o texto exato num bloco `surface.sunken`, "Search with" (provedor e modelo da conexão), "Paid by" ("The owner of this connection"), "Cost limit" (o teto permitido pelo servidor; quando é menor que o pedido, "You asked for up to {amount}."), "Reserved now" arredondado para cima no centavo e "Actual cost: Not known yet". O rodapé conta "This offer expires in {seconds} s." com números tabulares; quando expira, o aviso vai para `status.danger` e "Confirm search" desliga. Botões: Back (`ghost`) e "Confirm search" (primário). Se qualquer valor mudou desde a revisão, nada é enviado e a pessoa revisa de novo.
+- **Depois do confirmar:** "Search accepted" diz que a busca começou e ainda não terminou, que o resultado aparece no chat e que o custo real ainda não é conhecido. Aceite nunca é mostrado como conclusão. Se a resposta do confirmar se perde, "Could not confirm the search" avisa que nada foi reenviado; o app nunca repete o confirmar sozinho.
+
+Todo erro vira uma frase simples e traduzida; nome de peça interna e código cru não aparecem.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.
