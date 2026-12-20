@@ -27,6 +27,7 @@ export function handleComposerKeyDown(
   // word — and only while the box is still empty, or Tab would stop being the
   // key that leaves the composer.
   const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat
+
   if (!e.defaultPrevented && !composing && plain && state.canCompleteSuggestion) {
     const insert = e.key === 'Tab'
     const dismiss = e.key === 'Escape'

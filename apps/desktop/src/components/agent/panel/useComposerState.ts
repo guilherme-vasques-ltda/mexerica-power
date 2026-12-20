@@ -1,10 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n/index.ts'
 import { composerTextState } from '../../../lib/composerTextState'
-import { cssDurationMs } from '../../../lib/motion'
+import { useComposerPlaceholder } from '../../../mexerica/chat/useComposerPlaceholder'
 import { useImageThumbUrls } from '../../../mexerica/image-annotation/useImageThumbUrls'
 import { useNextPromptOffer } from '../../../mexerica/next-prompt/offer'
 import { useComposerAttachmentPaths } from '../../../mexerica/useComposerAttachmentPaths'
@@ -41,10 +41,9 @@ export function useComposerState({
   placeholder?: string
 }) {
   const placeholderPool = AGENT_PLACEHOLDER_PROMPTS
-  const [placeholderIndex] = useState(
-    () => crypto.getRandomValues(new Uint32Array(1))[0] % placeholderPool.length,
+  const [example] = useState(
+    () => placeholderPool[Math.floor(Math.random() * placeholderPool.length)],
   )
-  const example = placeholderPool[placeholderIndex % placeholderPool.length]
   const nextPrompt = useNextPromptOffer(
     focusKey,
     promptSuggestionId,
@@ -111,10 +110,8 @@ export function useComposerState({
   const composingRef = useRef(false)
   const editListenerRef = useRef<(() => void) | null>(null)
   const lastSeenSeedNonce = useRef<number | null>(null)
-  const placeholderRef = useRef<HTMLSpanElement>(null)
-  const placeholderSwapTimerRef = useRef<number | null>(null)
-  const displayedPlaceholderRef = useRef<string>(idlePlaceholder)
-  const [displayedPlaceholder, setDisplayedPlaceholder] = useState<string>(idlePlaceholder)
+  const { displayedPlaceholder, placeholderRef, swapPlaceholder } =
+    useComposerPlaceholder(idlePlaceholder)
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false)
   const [localSessionsBySource, setLocalSessionsBySource] = useState<
     Partial<Record<LocalSessionSource, LocalAgentSessionInfo[]>>
@@ -195,45 +192,6 @@ export function useComposerState({
 
     return false
   }
-
-  const swapPlaceholder = useCallback((next: string) => {
-    if (displayedPlaceholderRef.current === next) return
-    if (placeholderSwapTimerRef.current !== null) {
-      window.clearTimeout(placeholderSwapTimerRef.current)
-      placeholderSwapTimerRef.current = null
-    }
-
-    const el = placeholderRef.current
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    if (!el || reduced) {
-      displayedPlaceholderRef.current = next
-      setDisplayedPlaceholder(next)
-
-      return
-    }
-
-    const dur = cssDurationMs('--text-swap-dur', 150)
-
-    el.classList.add('is-exit')
-    placeholderSwapTimerRef.current = window.setTimeout(() => {
-      displayedPlaceholderRef.current = next
-      setDisplayedPlaceholder(next)
-      el.classList.remove('is-exit')
-      el.classList.add('is-enter-start')
-      el.getBoundingClientRect() // force the reflow that starts the enter transition
-      el.classList.remove('is-enter-start')
-      placeholderSwapTimerRef.current = null
-    }, dur)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      if (placeholderSwapTimerRef.current !== null) {
-        window.clearTimeout(placeholderSwapTimerRef.current)
-      }
-    }
-  }, [])
 
   useEffect(() => {
     if (!autoFocus || readOnly || streaming || !isEmpty) return

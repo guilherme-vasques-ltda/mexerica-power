@@ -1,13 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { withTransaction } from '@/lib/db'
-import { clearNextPromptFields } from '@/mexerica/next-prompt/store'
 import { scheduleSearchDelete, writeMessagesAndIndex } from '@/mexerica/search/indexer'
 
-import { fallbackTitle } from '../title-fallback'
-
 import { upsertConversationShell } from './conversations'
-import { agentConversations, agentMessages, withTeamScope } from './shared'
+import { agentConversations, agentMessages } from './shared'
+import { recordTranscript } from './transcript-conversation-record'
 import { messageWrites, STORED_MESSAGE_FIELDS } from './transcript-message-writes'
 import { withTranscriptWriteLock } from './transcript-write-lock'
 
@@ -65,34 +63,6 @@ export async function appendReceiptedTranscript(
 ) {
   await conversationShell(data, session)
   await appendMessages(data, session)
-}
-
-async function recordTranscript(
-  data: ConversationTranscriptSync,
-  count: number,
-  now: Date,
-  // An append's messages may be a recent window, whose first is not the conversation's.
-  setFirstMessage = true,
-  session?: ClientSession,
-  endsInUser = data.messages.at(-1)?.role === 'user',
-) {
-  const set: Record<string, unknown> = {
-    ...(setFirstMessage ? { firstMessage: data.firstMessage.slice(0, 500) } : {}),
-    messageCount: count,
-    transcriptUpdatedAt: now,
-    transcriptWrittenAt: now,
-    lastActiveAt: now,
-    ...(data.teamId ? { teamId: data.teamId } : {}),
-    ...(data.credentialAccess ? { credentialAccess: data.credentialAccess } : {}),
-  }
-
-  if (!data.preserveTitle) set.title = data.title || fallbackTitle(data.firstMessage)
-
-  await agentConversations().updateOne(
-    withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
-    { $set: set, ...(endsInUser ? { $unset: clearNextPromptFields } : {}) },
-    { session },
-  )
 }
 
 /** Makes the stored transcript exactly `data.messages`: what it omits is deleted. */

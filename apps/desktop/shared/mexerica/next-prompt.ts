@@ -11,5 +11,5 @@ export type NextPromptGeneration = Pick<NextPromptCapability, 'version' | 'gener
 export function canSetNextPromptGeneration(
   capability: NextPromptCapability | null | undefined,
 ): boolean {
-  return capability?.version === 1 && capability.canManageGeneration === true
+  return capability?.version === 1 && Object.is(capability.canManageGeneration, true)
 }

@@ -229,6 +229,7 @@ export function useComposerActions(
       onSendFirstQueued,
     })
   }
+
   const applyNextPrompt = useNextPromptActions(state.nextPrompt, () =>
     canInsertNextPrompt(
       state.readText(),
@@ -242,6 +243,7 @@ export function useComposerActions(
       state.composingRef.current,
     ),
   )
+
   function actOnNextPrompt(offer: NonNullable<typeof state.nextPrompt>, insert: boolean) {
     return applyNextPrompt(offer, insert ? insertText : undefined)
   }

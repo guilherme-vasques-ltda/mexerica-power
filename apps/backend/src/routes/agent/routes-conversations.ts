@@ -35,6 +35,7 @@ import { serializeTimelineEvents, timelineEventUserIds } from './conversation-ti
 import {
   buildConversationOwnerMap,
   buildSlackThreadLink,
+  serializeConversationActiveRun,
   serializeConversationForViewer,
 } from './conversation-view'
 import { parseArchivedParam, parseSortParam } from './conversations-list-params'
@@ -202,7 +203,6 @@ agent.get('/conversations/:sessionId', async (c) => {
       : [],
   })
   const activeRun = runtimeState.state === 'active' ? transportRun : null
-  const startedAtMs = activeRun?.startedAt ? Number(activeRun.startedAt) : NaN
   const viewer = c.get('user')
   const ownerById = await buildConversationOwnerMap(teamId, [
     result.conversation.userId,
@@ -294,13 +294,6 @@ agent.get('/conversations/:sessionId', async (c) => {
     // `tail` cut off earlier messages; then it doubles as the "there are
     // earlier messages" signal and the `before` cursor for the messages route.
     messagesFirstIndex: result.messages[0]?.index ?? 0,
-    activeRun: activeRun
-      ? {
-          streamId: activeRun.streamId,
-          startedAt: Number.isFinite(startedAtMs)
-            ? new Date(startedAtMs).toISOString()
-            : activeRun.startedAt,
-        }
-      : null,
+    activeRun: serializeConversationActiveRun(activeRun),
   })
 })
