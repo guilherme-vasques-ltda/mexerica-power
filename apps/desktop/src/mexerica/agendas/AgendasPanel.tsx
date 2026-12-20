@@ -5,6 +5,8 @@ import { CloudLogo } from '../../components/CloudLogo'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { CalendlyRow } from '../calendly/CalendlyRow'
+import { useCalendly } from '../calendly/use-calendly'
 import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
 import { LogoFrame } from '../connector-accounts/LogoFrame'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
@@ -34,7 +36,15 @@ const Logo = ({ size }: { size: number }) => (
  * The Calendars page: each Google account with its name, the calendars the Bots may see, the Bots
  * allowed on it and its own disconnect, connecting another account, then calendars by link.
  */
-export function AgendasPanel({ teamId, state }: { teamId: string; state: GoogleCalendarState }) {
+export function AgendasPanel({
+  teamId,
+  state,
+  onOpenCalendly,
+}: {
+  teamId: string
+  state: GoogleCalendarState
+  onOpenCalendly: () => void
+}) {
   const start = useStartGoogleCalendar(teamId)
   const update = useUpdateGoogleCalendarAccount(teamId)
   const disconnect = useDisconnectGoogleCalendar(teamId)
@@ -42,6 +52,7 @@ export function AgendasPanel({ teamId, state }: { teamId: string; state: GoogleC
   const access = usePolicyAccess(teamId, state.accounts.length > 0 ? bots : [])
   const [leaving, setLeaving] = useState<GoogleCalendarAccount | null>(null)
   const canConnect = state.google.available
+  const calendly = useCalendly(teamId).data ?? null
   const accounts = state.accounts.map((account): AccountView => {
     const key = `google-calendar:${account.id}`
     const reconnect = account.status === 'reconnect'
@@ -94,6 +105,7 @@ export function AgendasPanel({ teamId, state }: { teamId: string; state: GoogleC
         'Each account starts open to your Bots, in direct conversations only. Turn off the ones that should not use it.',
       )}
     >
+      {calendly && <CalendlyRow state={calendly} onOpen={onOpenCalendly} />}
       {state.feeds.available && <FeedSection teamId={teamId} feeds={state.feedList} />}
       {access.confirm}
       <ConfirmDialog

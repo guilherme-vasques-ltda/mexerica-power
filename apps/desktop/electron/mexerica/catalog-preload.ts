@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron'
 
+import type { CalendlyEffect } from '../../shared/mexerica/calendly'
 import type {
   GoogleCalendarAccountChange,
   GoogleCalendarEventInput,
@@ -89,6 +90,19 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:googleCalendarRenameFeed', teamId, feedId, name),
   mexericaGoogleCalendarRemoveFeed: (teamId: string, feedId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarRemoveFeed', teamId, feedId),
+  mexericaCalendlyList: (teamId: string) => ipcRenderer.invoke('mexerica:calendlyList', teamId),
+  mexericaCalendlyConnect: (teamId: string, key: string) =>
+    ipcRenderer.invoke('mexerica:calendlyConnect', teamId, key),
+  mexericaCalendlyRename: (teamId: string, accountId: string, name: string | null) =>
+    ipcRenderer.invoke('mexerica:calendlyRename', teamId, accountId, name),
+  mexericaCalendlySetBot: (
+    teamId: string,
+    accountId: string,
+    botId: string,
+    effects: CalendlyEffect[],
+  ) => ipcRenderer.invoke('mexerica:calendlySetBot', teamId, accountId, botId, effects),
+  mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
+    ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
   mexericaLinearList: (teamId: string) => ipcRenderer.invoke('mexerica:linearList', teamId),
   mexericaLinearConnectKey: (teamId: string, key: string) =>
     ipcRenderer.invoke('mexerica:linearConnectKey', teamId, key),
