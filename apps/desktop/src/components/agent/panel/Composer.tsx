@@ -10,6 +10,7 @@ import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
+import { useModelRetirementNotice } from '../../../mexerica/model-retirement/useModelRetirementNotice'
 import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
 import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
@@ -227,6 +228,7 @@ export function Composer({
   })
   const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
   const picker = modelSession ? modelControl : newConversationModelControl
+  const retirementNotice = useModelRetirementNotice(readOnly ? undefined : picker)
   const sendDisabled = sendBlocked || !hasPayload || readOnly
 
   return (
@@ -234,6 +236,7 @@ export function Composer({
       <div className="relative w-full">
         {queued}
         {memoryHold.notice}
+        {retirementNotice}
         {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
