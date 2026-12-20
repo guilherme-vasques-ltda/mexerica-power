@@ -142,8 +142,9 @@ export async function withLinks<T extends Parent | null>(conversation: T): Promi
 }
 
 export async function linkSearch(teamId: string, search: string) {
-  const pattern = new RegExp(escapeRegExp(search), 'i')
-  const number = /^#?(\d{1,9})$/.exec(search)?.[1]
+  const bounded = search.trim().slice(0, 200)
+  const pattern = new RegExp(escapeRegExp(bounded), 'i')
+  const number = /^#?(\d{1,9})$/.exec(bounded)?.[1]
   const ids = await resourceLinks().distinct('conversationId', {
     teamId,
     $or: [

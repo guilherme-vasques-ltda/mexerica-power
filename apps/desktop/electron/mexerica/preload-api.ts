@@ -24,6 +24,7 @@ import { pluginsPreloadApi } from './plugins-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
+import { searchPreloadApi } from './search-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
@@ -227,6 +228,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...skillsDiscoverPreloadApi,
     ...chatPreviewsPreloadApi,
     ...projectsPreloadApi,
+    ...searchPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
