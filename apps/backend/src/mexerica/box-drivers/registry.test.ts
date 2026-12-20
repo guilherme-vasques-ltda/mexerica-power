@@ -1,0 +1,50 @@
+import { describe, expect, test } from 'bun:test'
+
+import { boxDriverRegistry, boxDriver, boxProviders } from './registry'
+import { fakeBoxDriver } from './testing'
+
+describe('box driver registry', () => {
+  test('finds a driver by provider and lists what each one declares', () => {
+    const plain = fakeBoxDriver('plain').driver
+    const rich = {
+      ...fakeBoxDriver('rich', { ephemeral: true }).driver,
+      snapshot: async () => ({ snapshotId: 's' }),
+      resize: async () => {},
+    }
+    const registry = boxDriverRegistry([plain, rich])
+
+    expect(registry.boxDriver('plain')).toBe(plain)
+    expect(registry.boxDriver('rich')).toBe(rich)
+    expect(registry.boxProviders()).toEqual([
+      { id: 'plain', actions: [], ephemeral: false, macos: false, desktop: false },
+      {
+        id: 'rich',
+        actions: ['snapshot', 'resize'],
+        ephemeral: true,
+        macos: false,
+        desktop: false,
+      },
+    ])
+  })
+
+  test('has no driver for instabox, k8s or an unknown provider', () => {
+    const registry = boxDriverRegistry([fakeBoxDriver('plain').driver])
+
+    expect(registry.boxDriver('instabox')).toBeUndefined()
+    expect(registry.boxDriver('k8s')).toBeUndefined()
+    expect(registry.boxDriver('nope')).toBeUndefined()
+  })
+
+  test('refuses two drivers for one provider and the providers that keep their own path', () => {
+    expect(() =>
+      boxDriverRegistry([fakeBoxDriver('a').driver, fakeBoxDriver('a').driver]),
+    ).toThrow()
+    expect(() => boxDriverRegistry([fakeBoxDriver('instabox').driver])).toThrow()
+    expect(() => boxDriverRegistry([fakeBoxDriver('k8s').driver])).toThrow()
+  })
+
+  test('ships with no provider yet, so nothing changes for instabox and k8s', () => {
+    expect(boxProviders()).toEqual([])
+    expect(boxDriver('instabox')).toBeUndefined()
+  })
+})

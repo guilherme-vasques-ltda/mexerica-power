@@ -20,6 +20,7 @@ import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
+import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
@@ -86,6 +87,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CONVERSATION_FILE_MOVES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
+  ...CLOUD_MACHINES_TEAM_DATA,
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
