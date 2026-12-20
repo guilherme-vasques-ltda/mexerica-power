@@ -1,4 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import {
+  extractWwwAuthenticateErrorCode,
+  extractWwwAuthenticateErrorDescription,
+  isRevokedRefreshError,
+} from '../oauth-refresh-errors'
+
 import { Rejected } from './adapter'
 import { createCapy } from './rest-capy'
 import { createCursor } from './rest-cursor'
@@ -46,12 +52,30 @@ export function createRestAdapters(transport: RestTransport = (url, init) => fet
       })
 
       if (!response.ok) {
+        const wwwAuth = response.headers.get('www-authenticate')
+
         await response.body?.cancel()
-        if ([400, 401, 402, 403, 404, 409, 410, 422, 429].includes(response.status))
+        if ([400, 401, 402, 403, 404, 409, 410, 422, 429].includes(response.status)) {
+          const revoked =
+            response.status === 401 ||
+            (response.status === 403 &&
+              isRevokedRefreshError(
+                extractWwwAuthenticateErrorCode(wwwAuth),
+                extractWwwAuthenticateErrorDescription(wwwAuth),
+              ))
+
+          let reason: 'credential_rejected' | 'insufficient_scope' | undefined
+
+          if (revoked) reason = 'credential_rejected'
+          else if (response.status === 403) reason = 'insufficient_scope'
+
           throw new Rejected(
             `Serviço recusou a operação (HTTP ${String(response.status)}).`,
             response.status,
+            revoked,
+            reason,
           )
+        }
         throw new Error('Serviço indisponível; resultado da operação incerto.')
       }
       if (!response.headers.get('content-type')?.toLowerCase().includes('application/json'))
