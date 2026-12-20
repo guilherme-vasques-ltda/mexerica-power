@@ -94,7 +94,13 @@ async function purgeOne(teamId: string, projectId: string, id: string, due?: Dat
   let purged = false
 
   await withTransaction(async (session) => {
-    const match = { _id: id, teamId, projectId, ...(due ? { purgeAfter: { $lte: due } } : trashed) }
+    const match = {
+      _id: id,
+      teamId,
+      projectId,
+      ...trashed,
+      ...(due && { purgeAfter: { $lte: due } }),
+    }
 
     purged = (await deliverables().deleteOne(match, { session })).deletedCount > 0
     if (!purged) return
@@ -182,7 +188,10 @@ export const mongoDeliverableStore: DeliverableStore = {
 /** Deletes for good what has waited its time in the trash, a batch at a time. */
 export async function purgeExpiredDeliverables(now: Date, limit = 200) {
   const due = await deliverables()
-    .find({ purgeAfter: { $lte: now } }, { projection: { _id: 1, teamId: 1, projectId: 1 } })
+    .find(
+      { ...trashed, purgeAfter: { $lte: now } },
+      { projection: { _id: 1, teamId: 1, projectId: 1 } },
+    )
     .limit(limit)
     .toArray()
   let purged = 0
