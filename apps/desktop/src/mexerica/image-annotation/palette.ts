@@ -51,7 +51,7 @@ export function resolveTokenColor(varName: string, el?: Element | null): string 
 }
 
 export function swatchById(id: string): AnnotationSwatch {
-  return ANNOTATION_PALETTE.find((swatch) => swatch.id === id) ?? ANNOTATION_PALETTE[0]
+  return ANNOTATION_PALETTE.find((swatch) => swatch.id === id) ?? ANNOTATION_PALETTE[0]!
 }
 
 export function resolveSwatchColors(
