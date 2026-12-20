@@ -504,11 +504,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/useAreaData.ts",
-          "version": "repo-file-v1:sha256:3cf604c428c00ae7c2074759273b2bf59d8f827d7bb4bdd7571764a4d86669d7"
+          "version": "repo-file-v1:sha256:dc2519c2c7b6c40a3565c547ec86968a026fee5313e2c8b506700dfa19619ca9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/model.ts",
-          "version": "repo-file-v1:sha256:2b25392959c24a59518c5adc4a916bc51106fd4a2fc49682c54aaf26441a1cad"
+          "version": "repo-file-v1:sha256:ff2845953fa8efd6016726d8a079e09f1bbf053ac2b77dba69a1f270a82cd347"
         }
       ]
     },
