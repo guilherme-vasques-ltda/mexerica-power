@@ -129,7 +129,7 @@ export async function verifiedMergedPull(
     checks &&
     Array.isArray(checks.check_runs) &&
     checks.total_count === checks.check_runs.length &&
-    latestRuns(checks.check_runs).every(
+    checks.check_runs.every(
       (run) =>
         run.status === 'completed' &&
         ['success', 'neutral', 'skipped'].includes(run.conclusion ?? ''),

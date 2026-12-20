@@ -63,8 +63,17 @@ const github = {
   requested_reviewers: [] as unknown[],
   requested_teams: [] as unknown[],
 }
+
+type FixtureCheck = {
+  id: number
+  name: string
+  status: string
+  conclusion: string | null
+  check_suite?: { id: number }
+}
+
 let answer = github
-let failedChecks = false
+let checks: FixtureCheck[] = []
 let duringVerification: (() => Promise<unknown>) | undefined
 
 async function task(overrides: Partial<AgentConversation> = {}) {
@@ -139,14 +148,7 @@ export function prepareFixture() {
       if (url.includes('/check-runs')) {
         await duringVerification?.()
 
-        return Response.json(
-          failedChecks
-            ? {
-                total_count: 1,
-                check_runs: [{ id: 1, name: 'CI', status: 'completed', conclusion: 'failure' }],
-              }
-            : { total_count: 0, check_runs: [] },
-        )
+        return Response.json({ total_count: checks.length, check_runs: checks })
       }
 
       return Response.json(answer)
@@ -213,7 +215,7 @@ export function prepareFixture() {
     await userTeamSidebarFavorites().deleteMany({ teamId: team })
     await users().updateMany({ _id: { $in: [owner, member] } }, { $unset: { taskCompletion: '' } })
     answer = github
-    failedChecks = false
+    checks = []
     duringVerification = undefined
   })
 
@@ -261,7 +263,10 @@ export const mergeVerification = {
     answer = value
   },
   set failedChecks(value: boolean) {
-    failedChecks = value
+    checks = value ? [{ id: 1, name: 'CI', status: 'completed', conclusion: 'failure' }] : []
+  },
+  set checks(value: FixtureCheck[]) {
+    checks = value
   },
   set duringVerification(value: typeof duringVerification) {
     duringVerification = value

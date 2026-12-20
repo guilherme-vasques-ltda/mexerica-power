@@ -43,7 +43,18 @@ async function canArchive(row: AgentConversation, now: Date) {
     if (!(await confirmMerge(row, pull.pull, pull.mergedAt))) return false
   }
 
-  return (await protection(row, now)) === 'clear'
+  if ((await protection(row, now)) !== 'clear') return false
+
+  return Boolean(
+    await agentConversations().findOne(
+      {
+        _id: row._id,
+        archivedAt: row.archivedAt ?? { $exists: false },
+        claudeCodePreview: row.claudeCodePreview ?? { $exists: false },
+      },
+      { projection: { _id: 1 } },
+    ),
+  )
 }
 
 export async function recoverProtectedAutoArchives(
@@ -59,7 +70,7 @@ export async function recoverProtectedAutoArchives(
   for await (const row of candidates) {
     try {
       await loadLinks([row])
-      if ((await protection(row, now)) === 'blocked') await restoreAutomaticArchive(row, now)
+      if ((await protection(row, now)) !== 'clear') await restoreAutomaticArchive(row, now)
     } catch (error) {
       logError('agent.conversation_auto_archive.recovery_failed', error)
     }
