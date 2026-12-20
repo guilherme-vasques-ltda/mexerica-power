@@ -410,6 +410,8 @@ final class ChatSession {
         return s
     }
 
+    func matchesSignIn(_ token: String) -> Bool { self.token == token }
+
     #if DEBUG
     /// Seeds a canned transcript for UI previews (`-preview-approval`).
     func seedForPreview(_ seeded: [ChatMessage]) {

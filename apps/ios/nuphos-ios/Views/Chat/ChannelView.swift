@@ -9,6 +9,9 @@ struct ChannelView: View {
     @Bindable var channel: ChannelSession
 
     @Environment(AgentStore.self) private var store
+    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+    @Environment(AuthSession.self) private var auth
+    #endif
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// Opens a Task over this chat by its id and title: the Bot's own, or one it dispatched.
@@ -24,6 +27,9 @@ struct ChannelView: View {
     /// A Bot tapped among the members: its details open once they have closed.
     @State private var memberBot: String?
     @State private var botSession: ChatSession?
+    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+    @State private var liveCallControl = BotDirectCallControl()
+    #endif
     @State private var draft = ""
     /// The agents typing: those in a turn, as of the last read of this chat. See `inTurn`.
     @State private var typing: [ChannelAgent] = []
@@ -59,6 +65,21 @@ struct ChannelView: View {
         guard let viewerId = channel.viewerId else { return false }
         return channel.agents.contains { $0.sessionId == agentId && $0.ownerId == viewerId }
     }
+
+    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+    private var liveCallBot: ChatSession? {
+        guard let botSession, let token = auth.token, !token.isEmpty, let viewer = auth.user?.id else { return nil }
+        let currentSignIn = token == store.token && channel.matchesSignIn(token) && botSession.matchesSignIn(token)
+            && viewer == channel.viewerId && viewer == botSession.userId
+        guard BotDirectCall.allows(channelID: channel.channelId, directBotID: channel.botId, sessionID: botSession.sessionId,
+                                   channelTeamID: channel.teamId, sessionTeamID: botSession.teamId, activeTeamID: store.selectedTeam?.id,
+                                   currentSignIn: currentSignIn, consent: auth.aiConsentAccepted, ownsChannelBot: owns(channel.botId),
+                                   channelWritable: channel.loaded && channel.loadError == nil && !channel.readOnly,
+                                   botWritable: botSession.isBot && botSession.ownsChat && !botSession.fromDevice && botSession.loadError == nil)
+        else { return nil }
+        return botSession
+    }
+    #endif
 
     /// The Bot this is the 1:1 chat of, when its owner can open its desktop now.
     private var desktopBot: String? { channel.botId.flatMap { canOpenDesktop(of: $0) ? $0 : nil } }
@@ -218,6 +239,19 @@ struct ChannelView: View {
                 details(of: shownBot).frame(width: 340)
             }
         }
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            .background {
+                if let botSession = liveCallBot {
+                    BotDirectCallSource { offer in
+                        guard liveCallBot === botSession else { return }
+                        liveCallControl.receive(offer, from: botSession)
+                    }
+                    .mexericaLiveCall(botSession)
+                    .id(ObjectIdentifier(botSession))
+                    .onDisappear { liveCallControl.remove(botSession) }
+                }
+            }
+            #endif
             .sheet(isPresented: Binding(get: { sizeClass != .regular && shownBot != nil }, set: { if !$0 { shownBot = nil } })) {
                 if let shownBot {
                     details(of: shownBot).presentationDetents([.large]).presentationDragIndicator(.visible)
@@ -472,6 +506,9 @@ struct ChannelView: View {
                 },
                 controls: { EmptyView() }
             )
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            .environment(\.mexericaLiveCall, liveCallControl.entry { liveCallBot })
+            #endif
         }
     }
 
