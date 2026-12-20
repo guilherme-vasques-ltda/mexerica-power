@@ -19,6 +19,7 @@ import type { LinearAccessAccount } from './access'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { SessionResource } from '@/lib/agent/session-resources'
 import type { AgentConversation } from '@/lib/agent/db'
+import type { Filter } from 'mongodb'
 import type { LinearItemLink } from './store'
 
 /** Erases Linear links and temporary usage counters for a team or a person. */
@@ -47,7 +48,7 @@ async function waitForOperationDone(id: ObjectId, deadline: number): Promise<Ope
     const doc = await linearItemLinks().findOne({ _id: id, kind: 'operation' })
 
     if (doc?.state === 'done') return { kind: 'done', record: doc }
-    if (!doc || !doc.owner) return { kind: 'retry' }
+    if (!doc || !doc.owner || doc.state === 'resolved') return { kind: 'retry' }
   }
 
   return { kind: 'timeout' }
@@ -74,14 +75,22 @@ export function stableArgsHash(value: unknown): string {
     .slice(0, 32)
 }
 
+export type PriorOperation = {
+  record: LinearItemLink
+  clientId: string
+  sameArgs: boolean
+}
+
 export type OpenOperation = {
   record: LinearItemLink
   cached: boolean
   resumed: boolean
-  priorClientIds: string[]
+  prior?: PriorOperation
   result?: unknown
   partial?: Record<string, unknown>
 }
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
 /** Deterministic UUID v4 sent as the Linear creation id, derived from the operation key. */
 export function operationClientId(input: {
@@ -111,6 +120,8 @@ export async function openLinearOperation(input: {
   argsHash: string
   leaseMs?: number
   now?: number
+  /** Match prior unresolved operations by this opKey prefix instead of the exact key. */
+  priorPrefix?: string
 }): Promise<OpenOperation> {
   await ready()
   const { ctx, account, operation, target, argsHash } = input
@@ -127,6 +138,7 @@ export async function openLinearOperation(input: {
       opKey,
       turnKey,
       argsHash,
+      state: { $ne: 'resolved' },
     })
 
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -138,7 +150,6 @@ export async function openLinearOperation(input: {
           record: existing,
           cached: true,
           resumed: false,
-          priorClientIds: [],
           result: existing.result,
         }
       const activeLease =
@@ -152,7 +163,6 @@ export async function openLinearOperation(input: {
             record: finished.record,
             cached: true,
             resumed: false,
-            priorClientIds: [],
             result: finished.record.result,
           }
         if (finished.kind === 'retry') continue
@@ -174,7 +184,7 @@ export async function openLinearOperation(input: {
         {
           _id: existing._id,
           kind: 'operation',
-          state: { $ne: 'done' },
+          state: { $nin: ['done', 'resolved'] },
           $or: [
             { owner: { $exists: false } },
             { leaseUntil: { $exists: false } },
@@ -198,7 +208,6 @@ export async function openLinearOperation(input: {
           record: claimed,
           cached: false,
           resumed: true,
-          priorClientIds: [],
           partial: claimed.partial ?? {},
         }
       continue
@@ -209,23 +218,40 @@ export async function openLinearOperation(input: {
       .limit(1)
       .next()
 
-    if (last?.argsHash === argsHash) continue
-    const prior = await linearItemLinks()
+    if (last?.argsHash === argsHash && last.state !== 'resolved') continue
+    const priorOpKey: Filter<LinearItemLink>['opKey'] = input.priorPrefix
+      ? { $regex: `^${escapeRegex(input.priorPrefix)}(?::|$)` }
+      : opKey
+    const priorDoc = await linearItemLinks()
       .find({
         teamId: ctx.teamId,
         kind: 'operation',
         account: account.id,
-        opKey,
-        state: { $ne: 'done' },
+        opKey: priorOpKey,
+        state: { $nin: ['done', 'resolved'] },
         clientId: { $exists: true },
-        $or: [{ sessionId: ctx.sessionId }, { turnKey }],
+        $and: [
+          { $or: [{ sessionId: ctx.sessionId }, { turnKey }] },
+          {
+            $or: [
+              { owner: { $exists: false } },
+              { leaseUntil: { $exists: false } },
+              { leaseUntil: { $lte: new Date(now) } },
+            ],
+          },
+        ],
       })
-      .sort({ createdAt: -1 })
-      .limit(5)
-      .toArray()
-    const priorClientIds = [
-      ...new Set(prior.map((doc) => doc.clientId).filter((id): id is string => Boolean(id))),
-    ]
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(1)
+      .next()
+    const prior =
+      priorDoc?.clientId && priorDoc.opKey
+        ? {
+            record: priorDoc,
+            clientId: priorDoc.clientId,
+            sameArgs: priorDoc.argsHash === argsHash,
+          }
+        : undefined
     const callNo = (last?.callNo ?? 0) + 1
     const doc: LinearItemLink = {
       _id: new ObjectId(),
@@ -257,7 +283,7 @@ export async function openLinearOperation(input: {
         record: doc,
         cached: false,
         resumed: false,
-        priorClientIds,
+        ...(prior ? { prior } : {}),
         partial: {},
       }
     } catch (error) {
@@ -278,7 +304,7 @@ export async function renewLinearOperation(
 
   if (!owner) return false
   const result = await linearItemLinks().updateOne(
-    { _id: record._id, kind: 'operation', state: { $ne: 'done' }, owner },
+    { _id: record._id, kind: 'operation', state: { $nin: ['done', 'resolved'] }, owner },
     { $set: { leaseUntil: new Date(now + leaseMs), updatedAt: new Date(now) } },
   )
 
@@ -299,6 +325,17 @@ export async function saveLinearOperationPartial(
   )
 }
 
+/** Consumes a prior unresolved operation once, so its clientId is never reused. */
+export async function resolveLinearOperation(record: LinearItemLink): Promise<void> {
+  await linearItemLinks().updateOne(
+    { _id: record._id, kind: 'operation', state: { $nin: ['done', 'resolved'] } },
+    {
+      $set: { state: 'resolved', updatedAt: new Date() },
+      $unset: { partial: '', owner: '', leaseUntil: '' },
+    },
+  )
+}
+
 export async function finishLinearOperation(
   record: LinearItemLink,
   result: unknown,
@@ -307,7 +344,7 @@ export async function finishLinearOperation(
     {
       _id: record._id,
       kind: 'operation',
-      state: { $ne: 'done' },
+      state: { $nin: ['done', 'resolved'] },
       ...(record.owner ? { owner: record.owner } : {}),
     },
     {
@@ -329,7 +366,12 @@ export async function releaseLinearOperation(record: LinearItemLink): Promise<vo
   const owner = record.owner
 
   await linearItemLinks().updateOne(
-    { _id: record._id, kind: 'operation', ...(owner ? { owner } : {}) },
+    {
+      _id: record._id,
+      kind: 'operation',
+      state: { $nin: ['done', 'resolved'] },
+      ...(owner ? { owner } : {}),
+    },
     {
       $set: { updatedAt: new Date() },
       $unset: { owner: '', leaseUntil: '' },

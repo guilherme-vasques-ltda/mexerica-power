@@ -634,3 +634,28 @@ test('shared turns list session-authorized computers while keeping provider cred
   expect(listed.selected.some((entry) => entry.id === 'owner-role')).toBe(false)
   expect(listed.unselected.some((entry) => entry.id === 'teammate-device')).toBe(false)
 })
+
+test('a personal linear hint follows the runtime that receives the native tools', () => {
+  const savedLinearFlag = process.env.MEXERICA_LINEAR
+
+  delete process.env.MEXERICA_LINEAR
+  try {
+    const options = emptyOptions()
+
+    options.personalCredentials = [{ id: 'conn-1', provider: 'linear', login: 'me' }]
+    const hintFor = (overrides: Partial<AgentCredentialOptions> = {}) =>
+      partitionCredentials(
+        { personalCredentialIds: ['linear'] },
+        { ...options, ...overrides },
+      ).selected.find((entry) => entry.provider === 'personal' && entry.id === 'linear')?.hint
+
+    expect(hintFor()).toContain('native Linear tools')
+    expect(hintFor({ agentRuntime: 'mexerica-engine' })).not.toContain('native Linear tools')
+    expect(hintFor({ agentRuntime: 'mexerica-engine' })).toContain(
+      'Raw personal tokens stay server-side.',
+    )
+  } finally {
+    if (savedLinearFlag === undefined) delete process.env.MEXERICA_LINEAR
+    else process.env.MEXERICA_LINEAR = savedLinearFlag
+  }
+})

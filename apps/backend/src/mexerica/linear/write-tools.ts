@@ -16,6 +16,7 @@ import {
   openLinearOperation,
   releaseLinearOperation,
   renewLinearOperation,
+  resolveLinearOperation,
   saveConversationItemLink,
   saveLinearOperationPartial,
   savePrItemLink,
@@ -47,6 +48,7 @@ import {
 } from './write-queries'
 
 import type { LinearAccessAccount } from './access'
+import type { PriorOperation } from './links'
 import type { WriteArgs } from './write-guards'
 import type { LinearToolDeps } from './tool-runtime'
 import type { ResolvedProvenance } from '../connector-provenance'
@@ -92,7 +94,11 @@ type WriteRelation = {
   relatedIssue?: { id: string; identifier: string; title: string } | null
 }
 
-type OperationRun = { clientId: string; priorClientIds: string[]; resumed: boolean }
+type OperationRun = { clientId: string; resumed: boolean; prior?: PriorOperation }
+
+const PREVIOUS_CREATED_WARNING =
+  'The text of this call was not published; the previous one was already there.'
+const previousCreated = { alreadyCreated: true, warning: PREVIOUS_CREATED_WARNING }
 
 function issueOut(issue: WriteIssue) {
   return {
@@ -149,24 +155,28 @@ async function findCreatedEntity<T>(
   }
 }
 
-async function findCreatedAny<T>(
-  account: LinearAccessAccount,
-  document: string,
-  field: string,
-  ids: string[],
-  deps: LinearToolDeps,
-): Promise<T | null> {
-  for (const id of ids) {
-    const found = await findCreatedEntity<T>(account, document, field, id, deps)
+type PriorLookup<T> = { item: T | null; reused: boolean }
 
-    if (found) return found
+async function findPriorCreated<T>(
+  run: OperationRun,
+  findById: (id: string) => Promise<T | null>,
+  options: { requireSameArgs?: boolean } = {},
+): Promise<PriorLookup<T>> {
+  const prior = run.prior
+
+  if (!prior) return { item: null, reused: false }
+  if (options.requireSameArgs && !prior.sameArgs) {
+    await resolveLinearOperation(prior.record)
+
+    return { item: null, reused: false }
   }
+  const item = await findById(prior.clientId)
 
-  return null
+  await resolveLinearOperation(prior.record)
+
+  return { item, reused: Boolean(item) }
 }
 
-const operationRunIds = (run: OperationRun) => [...run.priorClientIds, run.clientId]
-const shouldFindExisting = (run: OperationRun) => run.resumed || run.priorClientIds.length > 0
 const uncertainOperation = () =>
   new AppError(409, 'linear_uncertain', 'Linear may have created it; check before trying again.')
 const isUncertainError = (error: unknown) =>
@@ -249,6 +259,7 @@ async function withOperation<T>(
     savePartial: (patch: Record<string, unknown>) => Promise<void>,
     run: OperationRun,
   ) => Promise<T>,
+  priorPrefix?: string,
 ): Promise<T> {
   const leaseMs = deps.operationLeaseMs ?? OPERATION_LEASE_MS
   const renewMs = deps.operationRenewMs ?? Math.max(10, Math.floor(leaseMs / 3))
@@ -260,6 +271,7 @@ async function withOperation<T>(
     argsHash: stableArgsHash(args),
     leaseMs,
     now: deps.now?.(),
+    ...(priorPrefix ? { priorPrefix } : {}),
   })
 
   if (opened.cached) return opened.result as T
@@ -299,8 +311,8 @@ async function withOperation<T>(
       },
       {
         clientId: opened.record.clientId ?? '',
-        priorClientIds: opened.priorClientIds,
         resumed: opened.resumed,
+        ...(opened.prior ? { prior: opened.prior } : {}),
       },
     )
   } catch (error) {
@@ -341,10 +353,22 @@ export async function createIssueTool(
     deps,
     async (partial, savePartial, run) => {
       let issue = partial.issue as WriteIssue | null | undefined
-      const findExisting = () =>
-        findCreatedAny<WriteIssue>(account, ISSUE_BY_ID_QUERY, 'issue', operationRunIds(run), deps)
+      let reused = false
+      const findCurrent = () =>
+        findCreatedEntity<WriteIssue>(account, ISSUE_BY_ID_QUERY, 'issue', run.clientId, deps)
 
-      if (!issue && shouldFindExisting(run)) issue = await findExisting()
+      if (!issue && run.prior) {
+        const prior = await findPriorCreated(run, (id) =>
+          findCreatedEntity<WriteIssue>(account, ISSUE_BY_ID_QUERY, 'issue', id, deps),
+        )
+
+        issue = prior.item ?? undefined
+        reused = prior.reused
+      }
+      if (!issue && run.resumed) {
+        issue = (await findCurrent()) ?? undefined
+        reused = Boolean(issue)
+      }
       if (issue) await savePartial({ issue })
       if (!issue) {
         const teamId = await resolveTeamId(account, args.team, deps)
@@ -373,7 +397,7 @@ export async function createIssueTool(
           if (!payload.issue) throw fail('Linear did not return the new issue.')
 
           return payload.issue
-        }, findExisting)
+        }, findCurrent)
         await savePartial({ issue })
       }
       const conversation = await getConversationBySessionId(ctx.sessionId)
@@ -382,8 +406,9 @@ export async function createIssueTool(
 
       await linkConversationResource(conversation, account, issue)
 
-      return { issue: issueOut(issue) }
+      return { issue: issueOut(issue), ...(reused ? previousCreated : {}) }
     },
+    `${account.id}:create_issue:team:${args.team}`,
   )
 }
 
@@ -415,16 +440,23 @@ export async function createLabelTool(
     deps,
     async (partial, savePartial, run) => {
       let label = partial.label as WriteLabel | null | undefined
-      const findExisting = () =>
-        findCreatedAny<WriteLabel>(
-          account,
-          LABEL_BY_ID_QUERY,
-          'issueLabel',
-          operationRunIds(run),
-          deps,
+      let reused = false
+      const findCurrent = () =>
+        findCreatedEntity<WriteLabel>(account, LABEL_BY_ID_QUERY, 'issueLabel', run.clientId, deps)
+
+      if (!label && run.prior) {
+        const prior = await findPriorCreated(run, (id) =>
+          findCreatedEntity<WriteLabel>(account, LABEL_BY_ID_QUERY, 'issueLabel', id, deps),
         )
 
-      if (!label && shouldFindExisting(run)) label = await findExisting()
+        label = prior.item ?? undefined
+        reused = prior.reused
+      }
+      if (!label && run.resumed) {
+        label = (await findCurrent()) ?? undefined
+        reused = Boolean(label)
+      }
+      if (label) await savePartial({ label })
       if (!label) {
         const teamId = await resolveTeamId(account, args.team, deps)
         const input: Record<string, unknown> = {
@@ -447,7 +479,7 @@ export async function createLabelTool(
           if (!payload.issueLabel) throw fail('Linear did not return the new label.')
 
           return payload.issueLabel
-        }, findExisting)
+        }, findCurrent)
         await savePartial({ label })
       }
 
@@ -457,8 +489,10 @@ export async function createLabelTool(
           name: label.name,
           color: label.color ?? null,
         },
+        ...(reused ? previousCreated : {}),
       }
     },
+    `${account.id}:create_label:team:${args.team}`,
   )
 }
 
@@ -484,16 +518,38 @@ export async function projectUpdateTool(
     deps,
     async (partial, savePartial, run) => {
       let update = partial.update as WriteProjectUpdate | null | undefined
-      const findExisting = () =>
-        findCreatedAny<WriteProjectUpdate>(
+      let reused = false
+      const findCurrent = () =>
+        findCreatedEntity<WriteProjectUpdate>(
           account,
           PROJECT_UPDATE_BY_ID_QUERY,
           'projectUpdate',
-          operationRunIds(run),
+          run.clientId,
           deps,
         )
 
-      if (!update && shouldFindExisting(run)) update = await findExisting()
+      if (!update && run.prior) {
+        const prior = await findPriorCreated(
+          run,
+          (id) =>
+            findCreatedEntity<WriteProjectUpdate>(
+              account,
+              PROJECT_UPDATE_BY_ID_QUERY,
+              'projectUpdate',
+              id,
+              deps,
+            ),
+          { requireSameArgs: true },
+        )
+
+        update = prior.item ?? undefined
+        reused = prior.reused
+      }
+      if (!update && run.resumed) {
+        update = (await findCurrent()) ?? undefined
+        reused = Boolean(update)
+      }
+      if (update) await savePartial({ update })
       if (!update) {
         const input: Record<string, unknown> = {
           id: run.clientId,
@@ -514,11 +570,11 @@ export async function projectUpdateTool(
           if (!payload.projectUpdate) throw fail('Linear did not return the project update.')
 
           return payload.projectUpdate
-        }, findExisting)
+        }, findCurrent)
         await savePartial({ update })
       }
 
-      return { projectUpdate: update }
+      return { projectUpdate: update, ...(reused ? previousCreated : {}) }
     },
   )
 }
@@ -542,16 +598,26 @@ export async function commentTool(
     deps,
     async (partial, savePartial, run) => {
       let comment = partial.comment as WriteComment | null | undefined
-      const findExisting = () =>
-        findCreatedAny<WriteComment>(
-          account,
-          COMMENT_BY_ID_QUERY,
-          'comment',
-          operationRunIds(run),
-          deps,
+      let reused = false
+      const findCurrent = () =>
+        findCreatedEntity<WriteComment>(account, COMMENT_BY_ID_QUERY, 'comment', run.clientId, deps)
+
+      if (!comment && run.prior) {
+        const prior = await findPriorCreated(
+          run,
+          (id) =>
+            findCreatedEntity<WriteComment>(account, COMMENT_BY_ID_QUERY, 'comment', id, deps),
+          { requireSameArgs: true },
         )
 
-      if (!comment && shouldFindExisting(run)) comment = await findExisting()
+        comment = prior.item ?? undefined
+        reused = prior.reused
+      }
+      if (!comment && run.resumed) {
+        comment = (await findCurrent()) ?? undefined
+        reused = Boolean(comment)
+      }
+      if (comment) await savePartial({ comment })
       if (!comment) {
         const issue = await resolveIssue(account, args.issue, deps)
         const input: Record<string, unknown> = {
@@ -573,11 +639,11 @@ export async function commentTool(
           if (!payload.comment) throw fail('Linear did not return the comment.')
 
           return payload.comment
-        }, findExisting)
+        }, findCurrent)
         await savePartial({ comment })
       }
 
-      return { comment }
+      return { comment, ...(reused ? previousCreated : {}) }
     },
   )
 }
@@ -941,16 +1007,38 @@ export async function relateIssuesTool(
     deps,
     async (partial, savePartial, run) => {
       let relation = partial.relation as WriteRelation | null | undefined
-      const findExisting = () =>
-        findCreatedAny<WriteRelation>(
+      let reused = false
+      const findCurrent = () =>
+        findCreatedEntity<WriteRelation>(
           account,
           ISSUE_RELATION_BY_ID_QUERY,
           'issueRelation',
-          operationRunIds(run),
+          run.clientId,
           deps,
         )
 
-      if (!relation && shouldFindExisting(run)) relation = await findExisting()
+      if (!relation && run.prior) {
+        const prior = await findPriorCreated(
+          run,
+          (id) =>
+            findCreatedEntity<WriteRelation>(
+              account,
+              ISSUE_RELATION_BY_ID_QUERY,
+              'issueRelation',
+              id,
+              deps,
+            ),
+          { requireSameArgs: true },
+        )
+
+        relation = prior.item ?? undefined
+        reused = prior.reused
+      }
+      if (!relation && run.resumed) {
+        relation = (await findCurrent()) ?? undefined
+        reused = Boolean(relation)
+      }
+      if (relation) await savePartial({ relation })
       if (!relation) {
         const issue = await resolveIssue(account, args.issue, deps)
         const related = await resolveIssue(account, args.relatedIssue, deps)
@@ -984,11 +1072,11 @@ export async function relateIssuesTool(
           if (!payload.issueRelation) throw fail('Linear did not return the relation.')
 
           return payload.issueRelation
-        }, findExisting)
+        }, findCurrent)
         await savePartial({ relation })
       }
 
-      return { relation }
+      return { relation, ...(reused ? previousCreated : {}) }
     },
   )
 }

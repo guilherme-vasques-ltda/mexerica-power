@@ -19,7 +19,7 @@ describe('personalCredentialDetails', () => {
     },
   )
 
-  test('the linear hint points to native tools while native Linear is on and to the old proxy when off', () => {
+  test('the linear hint points to native tools only when the Bot runtime receives them', () => {
     delete process.env.MEXERICA_LINEAR
     const nativeHint = personalCredentialDetails({
       id: 'conn-1',
@@ -29,6 +29,14 @@ describe('personalCredentialDetails', () => {
 
     expect(nativeHint).toContain('native Linear tools')
     expect(nativeHint).not.toContain('linear_accounts')
+    const engineHint = personalCredentialDetails(
+      { id: 'conn-1', provider: 'linear', login: 'me' },
+      { agentRuntime: 'mexerica-engine' },
+    ).hint
+
+    expect(engineHint).not.toContain('native Linear tools')
+    expect(engineHint).not.toContain('linear_accounts')
+    expect(engineHint).toContain('Raw personal tokens stay server-side.')
     process.env.MEXERICA_LINEAR = 'off'
     expect(
       personalCredentialDetails({ id: 'conn-1', provider: 'linear', login: 'me' }).hint,

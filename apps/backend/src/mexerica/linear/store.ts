@@ -87,7 +87,7 @@ export type LinearItemLink = {
   argsHash?: string
   /** Deterministic UUID v4 sent as id on Linear creations for idempotency. */
   clientId?: string
-  state?: 'pending' | 'partial' | 'done'
+  state?: 'pending' | 'partial' | 'done' | 'resolved'
   result?: unknown
   partial?: Record<string, unknown>
   /** Who currently owns the operation lease; others wait or get linear_busy. */

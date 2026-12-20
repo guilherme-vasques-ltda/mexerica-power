@@ -108,9 +108,16 @@ async function seedConversation(extra: Record<string, unknown> = {}) {
   } as never)
 }
 
-function fakeFetch(
-  options: { duplicateIssueCreate?: boolean; failIssueCreateResponse?: 'store' | 'drop' } = {},
-) {
+type FailedCreate = 'store' | 'drop'
+type FakeOptions = {
+  duplicateIssueCreate?: boolean
+  failIssueCreateResponse?: FailedCreate
+  failIssueLabelCreateResponse?: FailedCreate
+  failCommentCreateResponse?: FailedCreate
+  failProjectUpdateCreateResponse?: FailedCreate
+}
+
+function fakeFetch(options: FakeOptions = {}) {
   const calls: { query: string; variables: Record<string, unknown> }[] = []
   const existing = {
     issues: new Map<string, Record<string, unknown>>(),
@@ -291,12 +298,24 @@ function fakeFetch(
         createdAt: '2026-12-01T10:00:00Z',
       }
 
-      if (typeof input.id === 'string') existing.comments.set(input.id, comment)
+      if (typeof input.id === 'string' && options.failCommentCreateResponse !== 'drop')
+        existing.comments.set(input.id, comment)
+      if (options.failCommentCreateResponse)
+        return new Response(JSON.stringify({ errors: [{ message: 'boom' }] }), {
+          status: 502,
+          headers: { 'content-type': 'application/json' },
+        })
       data = { commentCreate: { success: true, comment } }
     } else if (query.includes('issueLabelCreate')) {
       const label = { id: 'label-new', name: input.name, color: input.color ?? null }
 
-      if (typeof input.id === 'string') existing.labels.set(input.id, label)
+      if (typeof input.id === 'string' && options.failIssueLabelCreateResponse !== 'drop')
+        existing.labels.set(input.id, label)
+      if (options.failIssueLabelCreateResponse)
+        return new Response(JSON.stringify({ errors: [{ message: 'boom' }] }), {
+          status: 502,
+          headers: { 'content-type': 'application/json' },
+        })
       data = { issueLabelCreate: { success: true, issueLabel: label } }
     } else if (query.includes('projectUpdateCreate')) {
       const projectUpdate = {
@@ -307,7 +326,13 @@ function fakeFetch(
         createdAt: '2026-12-01T10:00:00Z',
       }
 
-      if (typeof input.id === 'string') existing.projectUpdates.set(input.id, projectUpdate)
+      if (typeof input.id === 'string' && options.failProjectUpdateCreateResponse !== 'drop')
+        existing.projectUpdates.set(input.id, projectUpdate)
+      if (options.failProjectUpdateCreateResponse)
+        return new Response(JSON.stringify({ errors: [{ message: 'boom' }] }), {
+          status: 502,
+          headers: { 'content-type': 'application/json' },
+        })
       data = { projectUpdateCreate: { success: true, projectUpdate } }
     } else if (query.includes('issueRelationCreate')) {
       const relation = {
@@ -342,6 +367,30 @@ function fakeFetch(
   }
 
   return { fetchImpl, calls, existing }
+}
+
+function uncertainLookup(fake: ReturnType<typeof fakeFetch>, marker: string) {
+  let failing = true
+  const fetchImpl = async (url: string, init: RequestInit) => {
+    const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
+      query?: string
+    }
+
+    if (failing && (body.query ?? '').includes(marker))
+      return new Response(JSON.stringify({ errors: [{ message: 'lookup failed' }] }), {
+        status: 503,
+        headers: { 'content-type': 'application/json' },
+      })
+
+    return fake.fetchImpl(url, init)
+  }
+
+  return {
+    fetchImpl,
+    stop: () => {
+      failing = false
+    },
+  }
 }
 
 function deps(
@@ -873,7 +922,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
       expect(fake.calls.filter((call) => call.query.includes(mutation))).toHaveLength(0)
   })
 
-  test('recovers an uncertain create by client id on a rewritten retry and on the next turn', async () => {
+  test('recovers an uncertain create by client id on a rewritten retry and consumes it once', async () => {
     const fake = fakeFetch({ failIssueCreateResponse: 'store' })
     const account = ownerAccount()
     const realFetch = fake.fetchImpl
@@ -922,7 +971,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
     })
 
     expect(retry.isError).toBeUndefined()
-    expect((retry.structuredContent as { issue: { id: string } }).issue.id).toBe('uuid-new')
+    const retryContent = retry.structuredContent as {
+      issue: { id: string }
+      alreadyCreated?: boolean
+      warning?: string
+    }
+
+    expect(retryContent.issue.id).toBe('uuid-new')
+    expect(retryContent.alreadyCreated).toBe(true)
+    expect(retryContent.warning).toContain('not published')
+    const oldOp = await linearItemLinks().findOne({
+      teamId,
+      kind: 'operation',
+      opKey: `${account.id}:create_issue:team:MEX:${args.title}`,
+    })
+
+    expect(oldOp?.state).toBe('resolved')
     const nextCtx = ctx({ turnKey: 'turn-2' })
     const nextHandlers = (
       await linearToolModuleFor(nextCtx, deps(fake, account, { fetch: fetchImpl }))
@@ -934,7 +998,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
 
     expect(next.isError).toBeUndefined()
     expect((next.structuredContent as { issue: { id: string } }).issue.id).toBe('uuid-new')
-    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(1)
+    expect((next.structuredContent as { alreadyCreated?: boolean }).alreadyCreated).toBeUndefined()
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(2)
   })
 
   test('returns linear_uncertain when an uncertain create cannot be found by client id', async () => {
@@ -1034,6 +1099,199 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
     })
 
     expect(link?.provider).toBe('gitlab')
+  })
+
+  test('does not reuse an uncertain comment for a different body and posts B and C', async () => {
+    const options: FakeOptions = { failCommentCreateResponse: 'store' }
+    const fake = fakeFetch(options)
+    const account = ownerAccount()
+    const lookup = uncertainLookup(fake, 'LinearCommentById')
+    const handlers = (
+      await linearToolModuleFor(ctx(), deps(fake, account, { fetch: lookup.fetchImpl }))
+    ).handlers(ctx())
+    const first = await handlers[LINEAR_TOOLS.comment]!({ issue: 'MEX-123', body: 'Corpo A' })
+
+    expect(first.isError).toBe(true)
+    options.failCommentCreateResponse = undefined
+    lookup.stop()
+    const second = await handlers[LINEAR_TOOLS.comment]!({ issue: 'MEX-123', body: 'Corpo B' })
+
+    expect(second.isError).toBeUndefined()
+    expect(
+      (second.structuredContent as { comment: { body: string }; alreadyCreated?: boolean }).comment
+        .body,
+    ).toBe('Corpo B')
+    expect(
+      (second.structuredContent as { comment: { body: string }; alreadyCreated?: boolean })
+        .alreadyCreated,
+    ).toBeUndefined()
+    const third = await handlers[LINEAR_TOOLS.comment]!({ issue: 'MEX-123', body: 'Corpo C' })
+
+    expect(third.isError).toBeUndefined()
+    expect((third.structuredContent as { comment: { body: string } }).comment.body).toBe('Corpo C')
+    expect(fake.calls.filter((call) => call.query.includes('commentCreate'))).toHaveLength(3)
+    const ops = await linearItemLinks()
+      .find({ teamId, kind: 'operation', opKey: `${account.id}:comment:issue:MEX-123` })
+      .sort({ createdAt: 1 })
+      .toArray()
+
+    expect(ops.map((op) => op.state)).toEqual(['resolved', 'done', 'done'])
+  })
+
+  test('does not reuse an uncertain project update for a different body', async () => {
+    const options: FakeOptions = { failProjectUpdateCreateResponse: 'store' }
+    const fake = fakeFetch(options)
+    const account = ownerAccount()
+    const lookup = uncertainLookup(fake, 'LinearProjectUpdateById')
+    const handlers = (
+      await linearToolModuleFor(ctx(), deps(fake, account, { fetch: lookup.fetchImpl }))
+    ).handlers(ctx())
+    const first = await handlers[LINEAR_TOOLS.projectUpdate]!({
+      project: 'project-1',
+      body: 'Avanço A',
+    })
+
+    expect(first.isError).toBe(true)
+    options.failProjectUpdateCreateResponse = undefined
+    lookup.stop()
+    const second = await handlers[LINEAR_TOOLS.projectUpdate]!({
+      project: 'project-1',
+      body: 'Avanço B',
+    })
+
+    expect(second.isError).toBeUndefined()
+    expect(
+      (
+        second.structuredContent as {
+          projectUpdate: { body: string }
+          alreadyCreated?: boolean
+        }
+      ).projectUpdate.body,
+    ).toBe('Avanço B')
+    expect(
+      (
+        second.structuredContent as {
+          projectUpdate: { body: string }
+          alreadyCreated?: boolean
+        }
+      ).alreadyCreated,
+    ).toBeUndefined()
+    expect(fake.calls.filter((call) => call.query.includes('projectUpdateCreate'))).toHaveLength(2)
+    const ops = await linearItemLinks()
+      .find({ teamId, kind: 'operation', opKey: `${account.id}:project_update:project:project-1` })
+      .sort({ createdAt: 1 })
+      .toArray()
+
+    expect(ops.map((op) => op.state)).toEqual(['resolved', 'done'])
+  })
+
+  test('does not create a second issue after an uncertain title is rewritten', async () => {
+    const options: FakeOptions = { failIssueCreateResponse: 'store' }
+    const fake = fakeFetch(options)
+    const account = ownerAccount()
+    const lookup = uncertainLookup(fake, 'LinearIssueById')
+    const handlers = (
+      await linearToolModuleFor(ctx(), deps(fake, account, { fetch: lookup.fetchImpl }))
+    ).handlers(ctx())
+    const first = await handlers[LINEAR_TOOLS.createIssue]!({
+      team: 'MEX',
+      title: 'Corrigir login',
+      description: 'Texto original',
+    })
+
+    expect(first.isError).toBe(true)
+    options.failIssueCreateResponse = undefined
+    lookup.stop()
+    const second = await handlers[LINEAR_TOOLS.createIssue]!({
+      team: 'MEX',
+      title: 'Corrigir o login',
+      description: 'Texto reescrito',
+    })
+
+    expect(second.isError).toBeUndefined()
+    const secondContent = second.structuredContent as {
+      issue: { title: string }
+      alreadyCreated?: boolean
+      warning?: string
+    }
+
+    expect(secondContent.alreadyCreated).toBe(true)
+    expect(secondContent.warning).toContain('not published')
+    expect(secondContent.issue.title).toBe('Corrigir login')
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(1)
+    const oldOp = await linearItemLinks().findOne({
+      teamId,
+      kind: 'operation',
+      opKey: `${account.id}:create_issue:team:MEX:Corrigir login`,
+    })
+
+    expect(oldOp?.state).toBe('resolved')
+  })
+
+  test('creates a rewritten issue after confirming the prior uncertain one does not exist', async () => {
+    const options: FakeOptions = { failIssueCreateResponse: 'drop' }
+    const fake = fakeFetch(options)
+    const account = ownerAccount()
+    const handlers = (await linearToolModuleFor(ctx(), deps(fake, account))).handlers(ctx())
+    const first = await handlers[LINEAR_TOOLS.createIssue]!({
+      team: 'MEX',
+      title: 'Corrigir login',
+    })
+
+    expect(first.isError).toBe(true)
+    options.failIssueCreateResponse = undefined
+    const second = await handlers[LINEAR_TOOLS.createIssue]!({
+      team: 'MEX',
+      title: 'Corrigir o login',
+    })
+
+    expect(second.isError).toBeUndefined()
+    const content = second.structuredContent as {
+      issue: { title: string }
+      alreadyCreated?: boolean
+    }
+
+    expect(content.alreadyCreated).toBeUndefined()
+    expect(content.issue.title).toBe('Corrigir o login')
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(2)
+    const oldOp = await linearItemLinks().findOne({
+      teamId,
+      kind: 'operation',
+      opKey: `${account.id}:create_issue:team:MEX:Corrigir login`,
+    })
+
+    expect(oldOp?.state).toBe('resolved')
+  })
+
+  test('does not create a second label after an uncertain name is rewritten', async () => {
+    const options: FakeOptions = { failIssueLabelCreateResponse: 'store' }
+    const fake = fakeFetch(options)
+    const account = ownerAccount()
+    const lookup = uncertainLookup(fake, 'LinearIssueLabelById')
+    const handlers = (
+      await linearToolModuleFor(ctx(), deps(fake, account, { fetch: lookup.fetchImpl }))
+    ).handlers(ctx())
+    const first = await handlers[LINEAR_TOOLS.createLabel]!({ team: 'MEX', name: 'Bug' })
+
+    expect(first.isError).toBe(true)
+    options.failIssueLabelCreateResponse = undefined
+    lookup.stop()
+    const second = await handlers[LINEAR_TOOLS.createLabel]!({
+      team: 'MEX',
+      name: 'Bug urgente',
+    })
+
+    expect(second.isError).toBeUndefined()
+    const content = second.structuredContent as {
+      label: { name: string }
+      alreadyCreated?: boolean
+      warning?: string
+    }
+
+    expect(content.alreadyCreated).toBe(true)
+    expect(content.warning).toContain('not published')
+    expect(content.label.name).toBe('Bug')
+    expect(fake.calls.filter((call) => call.query.includes('issueLabelCreate'))).toHaveLength(1)
   })
 
   test('runs the edit tools and stores PR associations with explicit fields only', async () => {
