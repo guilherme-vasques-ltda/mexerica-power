@@ -88,6 +88,4 @@ export function googleBlock(access: GoogleAccessView | undefined, failed: boolea
     return t('Google reports that billing is not active for this project, so this test cannot run.')
   if (!access.privateAllowed)
     return t('The declaration on this connection does not allow this test yet.')
-
-  return undefined
 }

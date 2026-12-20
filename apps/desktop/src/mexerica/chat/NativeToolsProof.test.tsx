@@ -14,6 +14,7 @@ const requests: NativeToolsCheck[] = []
 const reads: string[] = []
 const opened: string[] = []
 let respond: () => Promise<unknown> = async () => ({ status: 'ok' })
+
 type Access = { status: string; billing?: string; privateAllowed?: boolean }
 let access: () => Promise<Access> = async () => ({ status: 'declared', privateAllowed: true })
 
@@ -50,7 +51,7 @@ for (const [key, value] of Object.entries({
 
 mock.module('../connect-ai/openConnection', () => ({
   openConnection: (id: string) => opened.push(id),
-  takeConnectionOpening: () => undefined,
+  takeConnectionOpening: () => {},
 }))
 
 const { createRoot } = await import('react-dom/client')
