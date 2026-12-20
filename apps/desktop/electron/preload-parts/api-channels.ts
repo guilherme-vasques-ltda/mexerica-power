@@ -7,7 +7,7 @@ import type {
   StarterBotOptions,
 } from '../../src/api/bot-import-types'
 import type { EntityRef } from '../../src/api/entity-ref-types'
-import type { ChannelReplyPayload } from '../../src/api/mention-types'
+import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
 
 export const channelsApi = {
   agentGetBotImportStatus: (target: BotImportTarget, id: string) =>
