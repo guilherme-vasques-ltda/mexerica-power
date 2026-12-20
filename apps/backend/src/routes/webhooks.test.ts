@@ -466,6 +466,16 @@ describe('multi-provider auth and anti-replay', () => {
     expect(replay.status).toBe(200)
     expect(await replay.json()).toEqual({ ok: true, skipped: true, reason: 'duplicate' })
     expect(fires).toHaveLength(1)
+
+    const upperCaseReplay = await app.request(`/${stored._id!.toHexString().toUpperCase()}`, {
+      method: 'POST',
+      headers,
+      body: raw,
+    })
+
+    expect(upperCaseReplay.status).toBe(200)
+    expect(await upperCaseReplay.json()).toEqual({ ok: true, skipped: true, reason: 'duplicate' })
+    expect(fires).toHaveLength(1)
   })
 
   test('releases replay claim on 429 retry and 500 error so sender retry succeeds', async () => {

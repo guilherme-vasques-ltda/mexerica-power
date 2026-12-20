@@ -39,15 +39,17 @@ webhooksRoutes.route('/composio', composioWebhookRoutes)
 // Sentry, Standard Webhooks, generic HMAC), GitLab token, Bearer, or legacy
 // X-Webhook-Secret / ?secret=.
 webhooksRoutes.post('/:triggerId', async (c) => {
-  const { triggerId } = c.req.param()
+  const { triggerId: requestedId } = c.req.param()
 
-  if (!ObjectId.isValid(triggerId)) throw new AppError(404, 'not_found', 'Unknown trigger')
+  if (!ObjectId.isValid(requestedId)) throw new AppError(404, 'not_found', 'Unknown trigger')
 
-  const trigger = await agentTriggers().findOne({ _id: new ObjectId(triggerId) })
+  const trigger = await agentTriggers().findOne({ _id: new ObjectId(requestedId) })
 
   if (trigger?.triggerType !== 'webhook') {
     throw new AppError(404, 'not_found', 'Unknown trigger')
   }
+  // The stored id, not the URL's spelling: replay keys must not change with the hex case.
+  const triggerId = trigger._id.toHexString()
 
   // Authenticate FIRST on raw bytes before JSON.parse so unauthenticated
   // callers cannot probe trigger.enabled or trigger malformed-JSON parsing.
