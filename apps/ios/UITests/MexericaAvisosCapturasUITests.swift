@@ -27,12 +27,16 @@ final class MexericaAvisosCapturasUITests: XCTestCase {
                                           "push.notifyOnCompletion", Self.label)).firstMatch
     }
 
+    private var helpText: XCUIElement {
+        app.staticTexts[Self.help]
+    }
+
     func testSwitchOn() throws {
         try launch(supported: true, enabled: "YES")
         let control = openNotifications()
         XCTAssertEqual(control.value as? String, "1", "The switch starts on")
         XCTAssertTrue(app.staticTexts[Self.label].exists, "The switch has its label")
-        XCTAssertTrue(app.staticTexts[Self.help].exists, "The switch has its help sentence")
+        XCTAssertTrue(helpText.exists && helpText.isHittable, "The switch has its help sentence")
         shot("avisos-ligado", after: control)
     }
 
@@ -41,7 +45,7 @@ final class MexericaAvisosCapturasUITests: XCTestCase {
         let control = openNotifications()
         XCTAssertEqual(control.value as? String, "0", "The switch can be off")
         XCTAssertTrue(app.staticTexts[Self.label].exists)
-        XCTAssertTrue(app.staticTexts[Self.help].exists)
+        XCTAssertTrue(helpText.exists && helpText.isHittable)
         shot("avisos-desligado", after: control)
     }
 
@@ -72,11 +76,15 @@ final class MexericaAvisosCapturasUITests: XCTestCase {
     private func openNotifications() -> XCUIElement {
         openAccount()
         let control = toggle
-        for _ in 0..<16 {
-            if control.exists && control.isHittable { break }
+        for _ in 0..<24 {
+            if control.exists && control.isHittable && helpText.exists && helpText.isHittable { break }
+            app.swipeUp(velocity: .slow)
+        }
+        if !(control.exists && control.isHittable && helpText.exists && helpText.isHittable) {
             app.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(control.exists && control.isHittable, "The notifications switch is reachable")
+        XCTAssertTrue(helpText.exists && helpText.isHittable, "The notifications help sentence is visible")
         return control
     }
 

@@ -717,6 +717,7 @@ describe('notify on completion preference', () => {
 
     const off = sent.find((r) => r.deviceToken === 'off')
     const on = sent.find((r) => r.deviceToken === 'on')
+
     expect(sent).toHaveLength(2)
     expect(off?.collapseId).toBe('badge')
     expect(off?.payload).toEqual({ accountId: 'user-1', aps: { badge: 3 } })
