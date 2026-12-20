@@ -2,6 +2,7 @@
 import type {
   AgentConversation,
   AgentMessageMention,
+  AgentMessageReply,
   AgentCredentialOptions,
   AgentCredentialSelection,
 } from '../../../api'
@@ -213,6 +214,8 @@ export type PanelCtx = {
     mentions?: AgentMessageMention[],
     outbox?: import('./dispatchTurn').OutboxDelivery,
     completeWait?: (accepted: boolean) => void,
+    replyTo?: AgentMessageReply,
+    onSendFailed?: () => void,
     modelHint?: import('../../../api/agent-types').AgentMessageModelHint,
   ) => Promise<void>
   /** True once a message, queued entry or dispatch owns the draft. */
@@ -225,6 +228,8 @@ export type PanelCtx = {
     mode?: import('./composerMentionChips').ComposerSendMode,
     handoff?: CloudSetupHandoffPart,
     completeWait?: (accepted: boolean) => void,
+    replyTo?: AgentMessageReply,
+    onSendFailed?: () => void,
     modelHint?: import('../../../api/agent-types').AgentMessageModelHint,
   ) => boolean | Promise<boolean>
   steerQueued: (tabId: string, queuedId: string) => Promise<void>

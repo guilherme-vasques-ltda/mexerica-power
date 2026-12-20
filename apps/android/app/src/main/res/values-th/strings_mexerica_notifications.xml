@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">แจ้งเตือนเมื่อคำตอบพร้อม</string>
+    <string name="mexerica_notify_on_completion_help">ปิดเพื่อรับการแจ้งเตือนเฉพาะเมื่อบทสนทนาต้องการคุณ: การอนุมัติ คำถาม แผน และข้อผิดพลาด</string>
+</resources>

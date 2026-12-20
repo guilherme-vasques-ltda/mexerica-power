@@ -8,6 +8,7 @@ import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
 import { conversationRole } from '@/mexerica/agent-prompt/roles'
 import { isBerga } from '@/mexerica/berga/marker'
+import { movedFilesBlock } from '@/mexerica/conversation-move/prompt'
 import {
   bergaInstructions,
   bergaTurnReminder,
@@ -125,6 +126,7 @@ async function renderFor(
     worker +
     mexericaRole(conversation, teamOid.toHexString(), userId) +
     (await projectBlock(conversation)) +
+    (conversation ? movedFilesBlock(conversation) : '') +
     languageSection
 
   return block || extra ? (block ?? '') + extra : null

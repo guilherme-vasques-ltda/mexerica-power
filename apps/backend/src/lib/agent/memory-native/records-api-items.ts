@@ -1,5 +1,7 @@
 import { ObjectId } from 'mongodb'
 
+import { memoryFreshness } from './freshness'
+
 import type { MemoryListItem } from './records-api-types'
 import type { AgentMemoryRecord, AgentTeamMemory } from './types'
 
@@ -78,7 +80,9 @@ export const originOf = (r: AgentMemoryRecord) =>
 
 const feedbackLabel = { wrong: 'contested', useful: 'confirmed' } as const
 
-export function recordToItem(r: AgentMemoryRecord): MemoryListItem {
+export function recordToItem(r: AgentMemoryRecord, now = new Date()): MemoryListItem {
+  const { stale, staleAfterDays } = memoryFreshness(r, now)
+
   return {
     id: r._id.toHexString(),
     ...recallSelection(r),
@@ -90,7 +94,9 @@ export function recordToItem(r: AgentMemoryRecord): MemoryListItem {
             validUntil: r.validUntil?.toISOString() ?? null,
             feedback: r.feedback ?? null,
             confidence: r.feedback ? feedbackLabel[r.feedback] : 'unrated',
-            expired: (r.validUntil?.getTime() ?? Infinity) <= Date.now(),
+            expired: (r.validUntil?.getTime() ?? Infinity) <= now.getTime(),
+            stale,
+            staleAfterDays,
           },
         }
       : {}),

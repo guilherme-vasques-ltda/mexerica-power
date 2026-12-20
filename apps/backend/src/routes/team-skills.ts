@@ -23,6 +23,7 @@ import { skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
+import { isAppSession } from '@/mexerica/skill-packs/scope-gates'
 import { holdLocalSkillEdit, holdSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
 import { requireTeamRole } from '@/middleware/auth'
 
@@ -93,12 +94,7 @@ function requireTeamSkillRole(
   return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
 }
 
-function mutationContext(c: {
-  get: {
-    (key: 'userId'): string
-    (key: 'requestId'): string | undefined
-  }
-}) {
+function mutationContext(c: SkillsContext) {
   const requestId = c.get('requestId')
 
   return {
@@ -107,6 +103,7 @@ function mutationContext(c: {
       userId: c.get('userId'),
       source: 'desktop' as const,
       requestId,
+      appSession: isAppSession(c),
     },
   }
 }

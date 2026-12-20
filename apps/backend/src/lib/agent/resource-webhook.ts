@@ -8,6 +8,7 @@ import {
   resolvePushActor,
   revalidateResourceTurnActor,
 } from '@/mexerica/bot-dispatch/resource-guard'
+import { watchedCi } from '@/mexerica/pr-watch/apply'
 
 import { getConversationBySessionId } from './db'
 import { commitPullKeys } from './github-commit-pulls'
@@ -276,7 +277,10 @@ async function wakeLinkedSessions(
         actorAllowed ??= canPush(routed.installationId, pushActor.repository, pushActor.login)
         if (!(await actorAllowed)) continue
       }
-      const meta = { deliveryId, ci, summary: routed.summary, decision }
+      const wakeCi = ci ? await watchedCi(conversation, resource, ci) : undefined
+
+      if (wakeCi === null) continue
+      const meta = { deliveryId, ci: wakeCi, summary: routed.summary, decision }
 
       await enqueueGuardedResourceTurn(conversation, resource, meta, enqueueResourceTurn)
     }

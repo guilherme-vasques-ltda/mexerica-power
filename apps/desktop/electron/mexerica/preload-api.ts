@@ -18,11 +18,14 @@ import { homePreloadApi } from './home-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { skillLinksPreloadApi } from './skill-links-preload'
 import { skillsDiscoverPreloadApi } from './skills-discover-preload'
+import { skillApprovalPreloadApi } from './skill-approval-preload'
+import { mcpExtrasPreloadApi } from './mcp-extras-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
+import { searchPreloadApi } from './search-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
@@ -66,6 +69,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:removeAccountSocialLink', provider),
     ...catalogPreloadApi,
     ...gmailReviewPreloadApi,
+    ...mcpExtrasPreloadApi,
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
     mexericaChatSettingsCapabilities: () => ipcRenderer.invoke('mexerica:chatSettingsCapabilities'),
@@ -223,8 +227,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...mcpIconsPreloadApi,
     ...skillLinksPreloadApi,
     ...skillsDiscoverPreloadApi,
+    ...skillApprovalPreloadApi,
     ...chatPreviewsPreloadApi,
     ...projectsPreloadApi,
+    ...searchPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,

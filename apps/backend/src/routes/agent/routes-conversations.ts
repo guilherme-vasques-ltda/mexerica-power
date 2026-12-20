@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { resolveConversationAccess } from '@/lib/agent/devices/conversation-computer'
 import './routes-conversation-runtime'
 import './routes-conversation-messages'
@@ -26,6 +27,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
+import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 
 import { serializeTimelineEvents, timelineEventUserIds } from './conversation-timeline'
@@ -123,6 +125,7 @@ agent.get('/conversations', async (c) => {
     search,
     archived,
     sort,
+    lifecycle: parseLifecycleParam(c.req.query('lifecycle')),
     ...(triggerIds ? { triggerIds } : {}),
     ...(c.req.query('pendingDecision') === 'true' ? { pendingDecision: true } : {}),
     ...(c.req.query('includeOnboarding') === 'true' ? { includeOnboarding: true } : {}),

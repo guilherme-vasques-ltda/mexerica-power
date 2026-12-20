@@ -1,6 +1,7 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react'
 
 import { ChatLinkMenuContext } from '../../components/agent/chatLinkMenuContext'
+import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 
 import { WorkspacePaneContext } from './WorkspacePaneContext'
 import { WorkspaceSidebarPanel } from './WorkspaceSidebarPanel'
@@ -12,7 +13,13 @@ import type { UserInfo } from '../../types'
 
 /** Renders whatever sidebar the active pane handed over; only this re-renders on a hand-off. */
 export function SidebarSlotHost({ slot }: { slot: SidebarSlot }) {
-  return <>{useSyncExternalStore(slot.subscribe, slot.current, slot.current)}</>
+  const node = useSyncExternalStore(slot.subscribe, slot.current, slot.current)
+
+  return (
+    <PanelErrorBoundary panel="sidebar" variant="compact" className="w-[240px]">
+      {node}
+    </PanelErrorBoundary>
+  )
 }
 
 /**
@@ -29,11 +36,18 @@ export function ActivePaneSidebar({
   user: UserInfo
 }) {
   const node = (
-    <WorkspacePaneContext.Provider value={pane}>
-      <ChatLinkMenuContext.Provider value={ws.chatLinkMenuActions}>
-        <WorkspaceSidebarPanel ws={ws} user={user} />
-      </ChatLinkMenuContext.Provider>
-    </WorkspacePaneContext.Provider>
+    <PanelErrorBoundary
+      panel="sidebar"
+      variant="compact"
+      className="w-[240px]"
+      resetKey={`${pane.paneId}:${ws.scope?.teamId ?? ''}:${ws.sidebarActive}:${ws.selectedSessionId ?? ''}`}
+    >
+      <WorkspacePaneContext.Provider value={pane}>
+        <ChatLinkMenuContext.Provider value={ws.chatLinkMenuActions}>
+          <WorkspaceSidebarPanel ws={ws} user={user} />
+        </ChatLinkMenuContext.Provider>
+      </WorkspacePaneContext.Provider>
+    </PanelErrorBoundary>
   )
 
   useLayoutEffect(() => {

@@ -4,14 +4,36 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { before, mock, test } from 'node:test'
 
+import { DEFAULT_IDLE_TTL_MS } from '../../mexerica/browser-idle-reaper.ts'
+
 import type { BrowserCall } from './browser-stream.ts'
 import type {
+  isIdleBrowserReaperRunning as IsIdleBrowserReaperRunning,
+  isIdleBrowserReaperStopped as IsIdleBrowserReaperStopped,
   opensHiddenPopups as OpensHiddenPopups,
+  resumeIdleBrowserReaper as ResumeIdleBrowserReaper,
   runBrowserCall as RunBrowserCall,
+  stopIdleBrowserReaper as StopIdleBrowserReaper,
+  sweepIdleBrowserTabs as SweepIdleBrowserTabs,
+  TEARDOWN_DESTROY_ESCALATION_MS as TeardownDestroyEscalationMs,
+  TEARDOWN_FALLBACK_TIMEOUT_MS as TeardownFallbackTimeoutMs,
 } from './browser-tabs.ts'
+import type { CloseDockTabOptions } from './dock-mirror.ts'
+
+type RequestListener = (
+  details: { url: string; webContentsId?: number; resourceType?: string },
+  callback: (response: { cancel?: boolean }) => void,
+) => void
 
 const app = new EventEmitter()
-const browserSession = {}
+const beforeRequestListeners: RequestListener[] = []
+const browserSession = {
+  webRequest: {
+    onBeforeRequest: (_filter: { urls: string[] }, listener: RequestListener) => {
+      beforeRequestListeners.push(listener)
+    },
+  },
+}
 /** The hand-backs the app reported to the server: route and body. */
 const handBacks: { route: string; body: unknown }[] = []
 const windows: Window[] = []
@@ -24,12 +46,28 @@ const closedDockTabs: unknown[] = []
 let appWindow: Window | null = null
 let runBrowserCall: typeof RunBrowserCall
 let opensHiddenPopups: typeof OpensHiddenPopups
+let sweepIdleBrowserTabs: typeof SweepIdleBrowserTabs
+let stopIdleBrowserReaper: typeof StopIdleBrowserReaper
+let resumeIdleBrowserReaper: typeof ResumeIdleBrowserReaper
+let isIdleBrowserReaperRunning: typeof IsIdleBrowserReaperRunning
+let isIdleBrowserReaperStopped: typeof IsIdleBrowserReaperStopped
+let teardownDestroyEscalationMs: typeof TeardownDestroyEscalationMs
+let teardownFallbackTimeoutMs: typeof TeardownFallbackTimeoutMs
+let closeDockTabOverride:
+  | ((
+      call: { dockTab: string },
+      options?: CloseDockTabOptions,
+    ) => Promise<{ content: unknown[]; isError?: boolean }>)
+  | null = null
+let askHook:
+  ((window: Window, url: string, page: Page, token: string) => Promise<void> | void) | null = null
 
 let nextId = 1
 
 /** A tab's page, which loads whatever it is asked to and finishes when a test says so. */
 class Page extends EventEmitter {
   readonly id = nextId++
+  readonly mainFrame = { frameId: this.id }
   url = ''
   loading = false
   throttled = true
@@ -92,7 +130,13 @@ class Page extends EventEmitter {
     this.loading = false
     this.emit('did-stop-loading')
   }
+  closeCalls: ({ waitForBeforeUnload?: boolean } | undefined)[] = []
+  close(opts?: { waitForBeforeUnload?: boolean }): void {
+    this.closeCalls.push(opts)
+    this.destroy()
+  }
   destroy(): void {
+    if (this.destroyed) return
     this.destroyed = true
     this.emit('destroyed')
   }
@@ -141,22 +185,39 @@ class Window extends EventEmitter {
   }
 }
 
+/** Simulates the renderer's synchronous ipcRenderer.sendSync('browser:confirmIdleTabClose', ...). */
+function confirmIdleTabCloseIpc(
+  tabId: string,
+  requestId: string,
+  sender: Page | undefined = appWindow?.webContents,
+  senderFrame: unknown = sender?.mainFrame,
+): boolean {
+  const event: { sender?: unknown; senderFrame?: unknown; returnValue?: unknown } = {
+    sender,
+    senderFrame,
+  }
+
+  ipc.get('browser:confirmIdleTabClose')?.(event, tabId, requestId)
+
+  return event.returnValue === true
+}
 /** Each dock tab's page, by its workspace tab id, as the renderer opened it. */
 const dockTabs = new Map<string, Page>()
 /** The renderer calls `open` made, with the window each went to. */
 const opens: { window: Window; args: unknown[] }[] = []
 
 /** The app window's renderer: opens an agent's page in a dock tab, as `nuphosOpenAgentTab` does. */
-function ask(window: Window, fn: string, args: unknown[]) {
-  if (window.isDestroyed() || fn !== 'nuphosOpenAgentTab') return Promise.resolve(null)
+async function ask(window: Window, fn: string, args: unknown[]) {
+  if (window.isDestroyed() || fn !== 'nuphosOpenAgentTab') return null
   opens.push({ window, args })
   const page = new Page(browserSession, window.webContents)
   const tab = `dock-${String(page.id)}`
 
   dockTabs.set(tab, page)
+  if (askHook) await askHook(window, args[2] as string, page, String(args[3] ?? tab))
   void page.loadURL(args[2] as string)
 
-  return Promise.resolve({ tab, id: page.id })
+  return { tab, id: page.id }
 }
 
 before(async () => {
@@ -203,7 +264,14 @@ before(async () => {
 
         return Promise.resolve({ content: [{ type: 'text', text: call.dockTab }] })
       },
-      closeDockTab: (call: { dockTab: string }) => {
+      closeDockTab: (call: { dockTab: string }, options?: CloseDockTabOptions) => {
+        if (closeDockTabOverride) return closeDockTabOverride(call, options)
+        if (
+          options?.closeRequestId !== undefined &&
+          !confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId)
+        ) {
+          return Promise.resolve({ isError: true, content: [{ type: 'text', text: 'denied' }] })
+        }
         closedDockTabs.push(call)
         dockTabs.get(call.dockTab)?.destroy()
 
@@ -222,7 +290,17 @@ before(async () => {
       teamQuery: (team?: string) => (team ? `?teamId=${team}` : ''),
     },
   })
-  ;({ runBrowserCall, opensHiddenPopups } = await import('./browser-tabs.ts'))
+  ;({
+    runBrowserCall,
+    opensHiddenPopups,
+    sweepIdleBrowserTabs,
+    stopIdleBrowserReaper,
+    resumeIdleBrowserReaper,
+    isIdleBrowserReaperRunning,
+    isIdleBrowserReaperStopped,
+    TEARDOWN_DESTROY_ESCALATION_MS: teardownDestroyEscalationMs,
+    TEARDOWN_FALLBACK_TIMEOUT_MS: teardownFallbackTimeoutMs,
+  } = await import('./browser-tabs.ts'))
   appWindow = new Window({})
 })
 
@@ -278,7 +356,9 @@ test('open loads the page in a dock tab of the window last focused, and opens no
   const page = [...dockTabs.values()].at(-1)
 
   assert.ok(page)
-  assert.deepEqual(opens.at(-1), { window: appWindow, args: ['s1', 't1', 'https://example.com'] })
+  assert.equal(opens.at(-1)?.window, appWindow)
+  assert.deepEqual(opens.at(-1)?.args.slice(0, 3), ['s1', 't1', 'https://example.com'])
+  assert.equal(typeof opens.at(-1)?.args[3], 'string')
   assert.equal(page.session, browserSession)
   assert.equal(windows.length, windowCount)
   assert.equal(done, false, 'the page is still loading')
@@ -373,7 +453,11 @@ test("a Bot answering a chat opens, shows and closes its tab in that chat's dock
   await result
   const dockTab = dockTabOf(page)
 
-  assert.deepEqual(opens.at(-1)?.args, ['bot-chat-1', 't1', 'https://example.com/sign-in'])
+  assert.deepEqual(opens.at(-1)?.args.slice(0, 3), [
+    'bot-chat-1',
+    't1',
+    'https://example.com/sign-in',
+  ])
   // The Bot still lists and drives the tab as its own; the chat does not.
   assert.deepEqual(await listed('bot-1'), [page.id])
   assert.deepEqual(await listed('bot-chat-1'), [])
@@ -646,4 +730,1461 @@ test('a recording tab that is destroyed lets its recording and debugger go at on
   page.destroy()
   assert.equal(page.debugger.attached, false)
   assert.equal(page.debugger.listenerCount('message'), 0)
+})
+
+test('idle agent tabs and hidden popups close after TTL without touching user tabs (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const agent = await opened('idle-close-1')
+  const popup = new Window({ show: false, opacity: 0, webPreferences: { session: browserSession } })
+
+  agent.page.emit('did-create-window', popup)
+  // A user's own dock page is never tracked by browser-tabs.ts and stays untouched.
+  const userPage = new Page(browserSession, appWindow?.webContents ?? null)
+
+  dockTabs.set('user-dock-1', userPage)
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS - 1)
+  await sweepIdleBrowserTabs()
+  assert.deepEqual(await listed('idle-close-1'), [agent.page.id, popup.webContents.id])
+
+  // listed('idle-close-1') refreshed activity; advance a full TTL from then.
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+  await sweepIdleBrowserTabs()
+  assert.equal(agent.page.destroyed, true)
+  assert.equal(popup.destroyed, true)
+  assert.equal(userPage.destroyed, false)
+  assert.deepEqual(await listed('idle-close-1'), [])
+})
+
+test('onScreen and awaited tabs and their popups are never closed while protected (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const visible = await opened('idle-screen-1')
+  const waiting = await opened('idle-await-1')
+  const visiblePopup = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+  const awaitedPopup = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+
+  visible.page.emit('did-create-window', visiblePopup)
+  waiting.page.emit('did-create-window', awaitedPopup)
+  onScreen(visible.page, true)
+  await runBrowserCall({
+    action: 'show',
+    team: 't1',
+    session: 'idle-await-1',
+    tab: waiting.page.id,
+  })
+
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS * 2)
+  await sweepIdleBrowserTabs()
+  assert.equal(visible.page.destroyed, false)
+  assert.equal(visiblePopup.destroyed, false)
+  assert.equal(waiting.page.destroyed, false)
+  assert.equal(awaitedPopup.destroyed, false)
+
+  // Leaving onScreen refreshes activity so the tab gets a full fresh TTL before closing.
+  onScreen(visible.page, false)
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS - 1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(visible.page.destroyed, false)
+  t.mock.timers.tick(1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(visible.page.destroyed, true)
+  assert.equal(waiting.page.destroyed, false)
+
+  // Clean up awaited tab after the check.
+  await runBrowserCall({
+    action: 'close',
+    team: 't1',
+    session: 'idle-await-1',
+    tab: waiting.page.id,
+  })
+})
+
+test('navigate, eval, show, and tabs refresh last activity for idle reaping (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const navTab = await opened('idle-nav-1')
+  const evalTab = await opened('idle-eval-1')
+  const showTab = await opened('idle-show-1')
+  const listTab = await opened('idle-list-1')
+  const staleTab = await opened('idle-stale-1')
+
+  // Advance 10 minutes, then touch each active tab via its action.
+  t.mock.timers.tick(10 * 60_000)
+  navTab.page.loadURL = (url: string) => {
+    navTab.page.url = url
+
+    return Promise.resolve()
+  }
+  await runBrowserCall({
+    action: 'navigate',
+    team: 't1',
+    session: 'idle-nav-1',
+    tab: navTab.page.id,
+    url: 'https://example.com/next',
+  })
+
+  evalTab.page.script = Promise.resolve('ok')
+  await runBrowserCall({
+    action: 'eval',
+    team: 't1',
+    session: 'idle-eval-1',
+    tab: evalTab.page.id,
+    script: '1',
+  })
+
+  await runBrowserCall({ action: 'show', team: 't1', session: 'idle-show-1', tab: showTab.page.id })
+  // Leaving the tab clears awaited while keeping the fresh timestamp from show/leave.
+  onScreen(showTab.page, true)
+  onScreen(showTab.page, false)
+
+  await runBrowserCall({ action: 'tabs', team: 't1', session: 'idle-list-1' })
+
+  // At t = 16 min, staleTab (last touched at t = 0) is closed; the four active tabs stay open.
+  t.mock.timers.tick(6 * 60_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(staleTab.page.destroyed, true)
+  assert.equal(navTab.page.destroyed, false)
+  assert.equal(evalTab.page.destroyed, false)
+  assert.equal(showTab.page.destroyed, false)
+  assert.equal(listTab.page.destroyed, false)
+
+  // At t = 25 min (15 min after the t = 10m touches), the four tabs become idle and close.
+  t.mock.timers.tick(9 * 60_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(navTab.page.destroyed, true)
+  assert.equal(evalTab.page.destroyed, true)
+  assert.equal(showTab.page.destroyed, true)
+  assert.equal(listTab.page.destroyed, true)
+})
+
+test('agent tabs attach tracker blocking once on browserSession without affecting user tabs (MEP-909)', async () => {
+  const { page } = await opened('adblock-1')
+
+  await opened('adblock-2')
+  assert.equal(beforeRequestListeners.length, 1)
+  const [listener] = beforeRequestListeners
+
+  assert.ok(listener)
+  let response: { cancel?: boolean } = {}
+
+  listener(
+    { url: 'https://ad.doubleclick.net/pixel.gif', webContentsId: page.id, resourceType: 'image' },
+    (res) => {
+      response = res
+    },
+  )
+  assert.deepEqual(response, { cancel: true })
+
+  listener(
+    {
+      url: 'https://accounts.google.com/o/oauth2/auth',
+      webContentsId: page.id,
+      resourceType: 'xhr',
+    },
+    (res) => {
+      response = res
+    },
+  )
+  assert.deepEqual(response, {})
+
+  // Non-agent user tab sharing browserSession is never blocked.
+  listener(
+    { url: 'https://ad.doubleclick.net/pixel.gif', webContentsId: 999_999, resourceType: 'image' },
+    (res) => {
+      response = res
+    },
+  )
+  assert.deepEqual(response, {})
+})
+
+test('tracker blocking activates on web-contents-created before loadURL and isolates same-URL user tabs (MEP-909)', async () => {
+  let trackerBeforeLoad: { cancel?: boolean } = {}
+  let fbSdkBeforeLoad: { cancel?: boolean } = {}
+  let fbOauthBeforeLoad: { cancel?: boolean } = {}
+  let fbTrBeforeLoad: { cancel?: boolean } = {}
+  let userTabTracker: { cancel?: boolean } = {}
+
+  askHook = (window, url, page, token) => {
+    const userPage = new Page(browserSession, window.webContents)
+
+    // Concurrent normal user tab on the exact same URL carries no mexericaAgentTab token.
+    window.webContents.emit(
+      'will-attach-webview',
+      {},
+      {},
+      {
+        partition: 'persist:browser',
+        src: url,
+        webpreferences: 'sandbox=yes,contextIsolation=yes',
+      },
+    )
+    app.emit('web-contents-created', {}, userPage)
+    window.webContents.emit('did-attach-webview', {}, userPage)
+
+    // Agent tab carries its exact mexericaAgentTab token and attaches synchronously on web-contents-created BEFORE loadURL/did-attach-webview.
+    window.webContents.emit(
+      'will-attach-webview',
+      {},
+      {},
+      {
+        partition: 'persist:browser',
+        src: url,
+        webpreferences: `sandbox=yes,contextIsolation=yes,mexericaAgentTab=${token}`,
+      },
+    )
+    app.emit('web-contents-created', {}, page)
+    const [listener] = beforeRequestListeners
+
+    assert.ok(listener)
+    // Simulate <head> subresources firing during initial loadURL BEFORE did-attach-webview and dom-ready.
+    listener(
+      {
+        url: 'https://www.googletagmanager.com/gtag/js',
+        webContentsId: page.id,
+        resourceType: 'script',
+      },
+      (res) => {
+        trackerBeforeLoad = res
+      },
+    )
+    listener(
+      {
+        url: 'https://connect.facebook.net/en_US/sdk.js',
+        webContentsId: page.id,
+        resourceType: 'script',
+      },
+      (res) => {
+        fbSdkBeforeLoad = res
+      },
+    )
+    listener(
+      {
+        url: 'https://www.facebook.com/dialog/oauth?client_id=1',
+        webContentsId: page.id,
+        resourceType: 'xhr',
+      },
+      (res) => {
+        fbOauthBeforeLoad = res
+      },
+    )
+    listener(
+      {
+        url: 'https://www.facebook.com/tr?id=123&ev=PageView',
+        webContentsId: page.id,
+        resourceType: 'image',
+      },
+      (res) => {
+        fbTrBeforeLoad = res
+      },
+    )
+    listener(
+      {
+        url: 'https://www.googletagmanager.com/gtag/js',
+        webContentsId: userPage.id,
+        resourceType: 'script',
+      },
+      (res) => {
+        userTabTracker = res
+      },
+    )
+  }
+  try {
+    await opened('pre-dom-ready-1', 'https://news.example.com/article')
+  } finally {
+    askHook = null
+  }
+  assert.deepEqual(trackerBeforeLoad, { cancel: true })
+  assert.deepEqual(fbSdkBeforeLoad, {})
+  assert.deepEqual(fbOauthBeforeLoad, {})
+  assert.deepEqual(fbTrBeforeLoad, { cancel: true })
+  assert.deepEqual(userTabTracker, {})
+})
+
+test('in-flight eval and active recordings protect a tab from idle reaping and refresh TTL on finish (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const evalTab = await opened('idle-inflight-1')
+  const recTab = await opened('idle-recording-1')
+
+  let finishEval = (_value: unknown) => {}
+
+  evalTab.page.script = new Promise((resolve) => {
+    finishEval = resolve
+  })
+  const pendingEval = runBrowserCall({
+    action: 'eval',
+    team: 't1',
+    session: 'idle-inflight-1',
+    tab: evalTab.page.id,
+    script: 'slow()',
+  })
+
+  await runBrowserCall({
+    action: 'record_start',
+    team: 't1',
+    session: 'idle-recording-1',
+    tab: recTab.page.id,
+  })
+
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS * 2)
+  await sweepIdleBrowserTabs()
+  assert.equal(evalTab.page.destroyed, false)
+  assert.equal(recTab.page.destroyed, false)
+
+  // Finishing eval refreshes activity so it stays open for a fresh TTL.
+  finishEval('done')
+  await pendingEval
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS - 1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(evalTab.page.destroyed, false)
+  t.mock.timers.tick(1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(evalTab.page.destroyed, true)
+  assert.equal(recTab.page.destroyed, false)
+
+  recTab.page.destroy()
+})
+
+test('idle opener is protected while any child popup is visible or recently active (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const opener = await opened('idle-tree-1')
+  const popup = new Window({ show: false, opacity: 0, webPreferences: { session: browserSession } })
+
+  opener.page.emit('did-create-window', popup)
+  popup.show()
+
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS * 2)
+  await sweepIdleBrowserTabs()
+  assert.equal(opener.page.destroyed, false)
+  assert.equal(popup.destroyed, false)
+
+  // Hiding the popup but keeping it recent still protects the opener until the popup also ages out.
+  popup.hide()
+  popup.webContents.script = Promise.resolve('active')
+  await runBrowserCall({
+    action: 'eval',
+    team: 't1',
+    session: 'idle-tree-1',
+    tab: popup.webContents.id,
+    script: '1',
+  })
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS - 1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(opener.page.destroyed, false)
+  assert.equal(popup.destroyed, false)
+
+  t.mock.timers.tick(1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(opener.page.destroyed, true)
+  assert.equal(popup.destroyed, true)
+})
+
+test('failed closeDockTab keeps the tab tracked for retry and idle close passes onlyIfHidden (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const { page, dockTab } = await opened('idle-retry-1')
+  const seenOnlyIfHidden: (boolean | undefined)[] = []
+  let failClose = true
+
+  closeDockTabOverride = (call, options) => {
+    if (call.dockTab !== dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return Promise.resolve({ content: [] })
+    }
+    seenOnlyIfHidden.push(options?.onlyIfHidden)
+    if (failClose) {
+      return Promise.resolve({ isError: true, content: [{ type: 'text', text: 'visible' }] })
+    }
+    closedDockTabs.push(call)
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return Promise.resolve({ content: [] })
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    await sweepIdleBrowserTabs()
+    assert.deepEqual(seenOnlyIfHidden, [true])
+    assert.equal(page.destroyed, false)
+    assert.deepEqual(await listed('idle-retry-1'), [page.id])
+
+    // Advance a full TTL after listed() and allow closeDockTab to succeed on retry.
+    failClose = false
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    await sweepIdleBrowserTabs()
+    assert.equal(page.destroyed, true)
+    assert.deepEqual(await listed('idle-retry-1'), [])
+  } finally {
+    closeDockTabOverride = null
+  }
+})
+
+test('reverse-order race: eval and focus cancel and serialize with a pending idle close (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const evalTarget = await opened('race-eval-1')
+  const focusTarget = await opened('race-focus-1')
+  const seenSignals = new Map<string, AbortSignal | undefined>()
+  const resolvers = new Map<string, () => void>()
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== evalTarget.dockTab && call.dockTab !== focusTarget.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    seenSignals.set(call.dockTab, options?.signal)
+    await new Promise<void>((resolve) => {
+      resolvers.set(call.dockTab, resolve)
+    })
+    if (options?.signal?.aborted || (options?.canClose && !options.canClose())) {
+      return { isError: true, content: [{ type: 'text', text: 'cancelled' }] }
+    }
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return { content: [] }
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    const pendingSweep = sweepIdleBrowserTabs()
+
+    await tick()
+    assert.equal(seenSignals.get(evalTarget.dockTab)?.aborted, false)
+
+    // Reverse order: eval arrives while closeDockTab is pending for evalTarget.
+    let evalStarted = false
+
+    evalTarget.page.executeJavaScript = () => {
+      evalStarted = true
+
+      return Promise.resolve('ran-safely')
+    }
+    const evalPromise = runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'race-eval-1',
+      tab: evalTarget.page.id,
+      script: '1',
+    })
+
+    await tick()
+    // Pending close was cancelled immediately and eval waits for the close lock before running.
+    assert.equal(seenSignals.get(evalTarget.dockTab)?.aborted, true)
+    assert.equal(evalStarted, false)
+    resolvers.get(evalTarget.dockTab)?.()
+    const evalResult = await evalPromise
+
+    assert.equal(evalStarted, true)
+    assert.equal(textOf(evalResult), 'ran-safely')
+    assert.equal(evalTarget.page.destroyed, false)
+
+    // Now the sweep reaches focusTarget; focus arrives while closeDockTab is pending.
+    await tick()
+    const focusPromise = runBrowserCall({
+      action: 'focus',
+      team: 't1',
+      session: 'race-focus-1',
+      dockTab: focusTarget.dockTab,
+    })
+
+    await tick()
+    assert.equal(seenSignals.get(focusTarget.dockTab)?.aborted, true)
+    resolvers.get(focusTarget.dockTab)?.()
+    const focusResult = await focusPromise
+
+    assert.equal(focusResult.isError, undefined)
+    assert.equal(focusTarget.page.destroyed, false)
+    await pendingSweep
+  } finally {
+    closeDockTabOverride = null
+    evalTarget.page.destroy()
+    focusTarget.page.destroy()
+  }
+})
+
+test('a popup opening after dispatch to renderer is protected by confirmIdleTabClose IPC (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const opener = await opened('race-popup-1')
+  let requestId: string | undefined
+  let releaseRenderer!: () => void
+  const rendererGate = new Promise<void>((resolve) => {
+    releaseRenderer = resolve
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== opener.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    requestId = options?.closeRequestId
+    await rendererGate
+    // Real renderer contract: even though opener is hidden, renderer MUST confirm via IPC before closing.
+    const confirmed = requestId !== undefined && confirmIdleTabCloseIpc(call.dockTab, requestId)
+
+    if (!confirmed) {
+      return { isError: true, content: [{ type: 'text', text: 'revoked' }] }
+    }
+    opener.page.destroy()
+
+    return { content: [] }
+  }
+  const popup = new Window({ show: true, opacity: 1, webPreferences: { session: browserSession } })
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    const pendingSweep = sweepIdleBrowserTabs()
+
+    await tick()
+    assert.ok(requestId)
+
+    // Visible popup opens AFTER close was dispatched to renderer, BEFORE renderer calls confirmIdleTabClose.
+    opener.page.emit('did-create-window', popup)
+    releaseRenderer()
+    assert.equal(await pendingSweep, 0)
+    assert.equal(opener.page.destroyed, false)
+    assert.equal(popup.destroyed, false)
+  } finally {
+    closeDockTabOverride = null
+    popup.destroy()
+    opener.page.destroy()
+  }
+})
+
+test('timed-out closeDockTab revokes lease so delayed renderer execution cannot close during eval or focus (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const target = await opened('race-timeout-1')
+  let capturedRequestId: string | undefined
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    capturedRequestId = options?.closeRequestId
+    // Simulate dock-mirror ask() timing out after 5s before the renderer runs executeJavaScript.
+    assert.equal(options?.onTimeout?.(), true)
+
+    return { isError: true, content: [{ type: 'text', text: 'timeout' }] }
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 0)
+    assert.ok(capturedRequestId)
+
+    // eval starts after the timed-out close released, then the delayed renderer script finally runs.
+    let finishEval!: (value: unknown) => void
+
+    target.page.script = new Promise((resolve) => {
+      finishEval = resolve
+    })
+    const pendingEval = runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'race-timeout-1',
+      tab: target.page.id,
+      script: '1',
+    })
+
+    await tick()
+    assert.equal(confirmIdleTabCloseIpc(target.dockTab, capturedRequestId), false)
+    assert.equal(target.page.destroyed, false)
+    finishEval('alive')
+    assert.equal(textOf(await pendingEval), 'alive')
+  } finally {
+    closeDockTabOverride = null
+    target.page.destroy()
+  }
+})
+
+test('will-quit after dispatch to renderer revokes lease before confirmIdleTabClose IPC (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const target = await opened('race-quit-1')
+  let requestId: string | undefined
+  let releaseRenderer!: () => void
+  const rendererGate = new Promise<void>((resolve) => {
+    releaseRenderer = resolve
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    requestId = options?.closeRequestId
+    await rendererGate
+    if (requestId === undefined || !confirmIdleTabCloseIpc(call.dockTab, requestId)) {
+      return { isError: true, content: [{ type: 'text', text: 'stopped' }] }
+    }
+    target.page.destroy()
+
+    return { content: [] }
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    const pendingSweep = sweepIdleBrowserTabs()
+
+    await tick()
+    assert.ok(requestId)
+    app.emit('will-quit')
+    releaseRenderer()
+    assert.equal(await pendingSweep, 0)
+    assert.equal(target.page.destroyed, false)
+  } finally {
+    closeDockTabOverride = null
+    resumeIdleBrowserReaper()
+    target.page.destroy()
+  }
+})
+
+test('will-quit keeps reaper stopped through touch and finishing eval until explicit resume (MEP-909)', async () => {
+  const { page } = await opened('quit-lifecycle-1')
+  let finishEval!: (value: unknown) => void
+
+  page.script = new Promise((resolve) => {
+    finishEval = resolve
+  })
+  const pendingEval = runBrowserCall({
+    action: 'eval',
+    team: 't1',
+    session: 'quit-lifecycle-1',
+    tab: page.id,
+    script: '1',
+  })
+
+  await tick()
+  assert.equal(isIdleBrowserReaperRunning(), true)
+  app.emit('before-quit')
+  assert.equal(isIdleBrowserReaperRunning(), true)
+  app.emit('will-quit')
+  assert.equal(isIdleBrowserReaperStopped(), true)
+  assert.equal(isIdleBrowserReaperRunning(), false)
+
+  // Finishing an in-flight eval and touching via tabs after will-quit must NOT rearm the timer.
+  finishEval('done')
+  await pendingEval
+  await runBrowserCall({ action: 'tabs', team: 't1', session: 'quit-lifecycle-1' })
+  assert.equal(isIdleBrowserReaperRunning(), false)
+  assert.equal(isIdleBrowserReaperStopped(), true)
+
+  // Explicit runtime resume restarts the timer cleanly.
+  resumeIdleBrowserReaper()
+  assert.equal(isIdleBrowserReaperStopped(), false)
+  assert.equal(isIdleBrowserReaperRunning(), true)
+
+  page.destroy()
+})
+
+test('browser:confirmIdleTabClose rejects confirmations from another window or subframe (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const target = await opened('ipc-sender-check-1')
+  const otherWindow = new Window({ show: true })
+  let requestId: string | undefined
+  let releaseRenderer!: () => void
+  const rendererGate = new Promise<void>((resolve) => {
+    releaseRenderer = resolve
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    requestId = options?.closeRequestId
+    await rendererGate
+    if (requestId === undefined || !confirmIdleTabCloseIpc(call.dockTab, requestId)) {
+      return { isError: true, content: [{ type: 'text', text: 'denied' }] }
+    }
+    target.page.destroy()
+
+    return { content: [] }
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    const pendingSweep = sweepIdleBrowserTabs()
+
+    await tick()
+    assert.ok(requestId)
+    // Wrong window with identical { tabId, requestId } is rejected.
+    assert.equal(
+      confirmIdleTabCloseIpc(
+        target.dockTab,
+        requestId,
+        otherWindow.webContents,
+        otherWindow.webContents.mainFrame,
+      ),
+      false,
+    )
+    // Subframe inside the target window is also rejected.
+    assert.equal(
+      confirmIdleTabCloseIpc(target.dockTab, requestId, appWindow?.webContents, {
+        frameId: 999_999,
+      }),
+      false,
+    )
+    assert.equal(target.page.destroyed, false)
+
+    // Legitimate target window's mainFrame still commits and closes cleanly.
+    releaseRenderer()
+    assert.equal(await pendingSweep, 1)
+    assert.equal(target.page.destroyed, true)
+  } finally {
+    closeDockTabOverride = null
+    otherWindow.destroy()
+    target.page.destroy()
+  }
+})
+
+test('post-commit renderer hang bounds eval/focus safely and never blocks sweeping another idle tab (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const hungTarget = await opened('post-commit-hung-1')
+  const otherTarget = await opened('post-commit-other-1')
+  let releaseHungTimeout!: () => void
+  const hungTimeoutGate = new Promise<void>((resolve) => {
+    releaseHungTimeout = resolve
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab === hungTarget.dockTab) {
+      // Renderer commits via IPC, then hangs until bounded post-commit timeout expires with guest still alive.
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+      assert.equal(options.onTimeout?.(), false)
+      await hungTimeoutGate
+
+      return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+    }
+    if (
+      options?.closeRequestId !== undefined &&
+      !confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId)
+    ) {
+      return { isError: true, content: [{ type: 'text', text: 'denied' }] }
+    }
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return { content: [] }
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    const pendingSweep = sweepIdleBrowserTabs()
+
+    await tick()
+    // Even while hungTarget is STILL waiting post-commit, otherTarget in the same sweep already closed!
+    assert.equal(otherTarget.page.destroyed, true)
+
+    // Another idle tab opened and swept while hungTarget is still stuck closes cleanly in a new sweep.
+    const laterTarget = await opened('post-commit-later-1')
+
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 1)
+    assert.equal(laterTarget.page.destroyed, true)
+
+    // Once hungTarget's bounded post-commit timeout resolves with the guest still alive,
+    // eval and focus MUST fail fast with a bounded error and NEVER execute unprotected.
+    let evalExecuted = false
+
+    hungTarget.page.executeJavaScript = () => {
+      evalExecuted = true
+
+      return Promise.resolve('should-not-run')
+    }
+    releaseHungTimeout()
+    await pendingSweep
+
+    const evalRes = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'post-commit-hung-1',
+      tab: hungTarget.page.id,
+      script: '1',
+    })
+
+    assert.equal(evalRes.isError, true)
+    assert.equal(evalExecuted, false)
+    assert.match(textOf(evalRes), /closing after an idle sweep/)
+
+    const focusRes = await runBrowserCall({
+      action: 'focus',
+      team: 't1',
+      session: 'post-commit-hung-1',
+      dockTab: hungTarget.dockTab,
+    })
+
+    assert.equal(focusRes.isError, true)
+    assert.match(textOf(focusRes), /closing after an idle sweep/)
+  } finally {
+    closeDockTabOverride = null
+    hungTarget.page.destroy()
+    otherTarget.page.destroy()
+  }
+})
+
+test('opener in committedClosing rejects commands on descendant popups until close resolves (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const opener = await opened('ancestor-closing-1')
+  const popup = new Window({ show: false, opacity: 0, webPreferences: { session: browserSession } })
+  const grandchild = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+  let confirmNotClosedLate: (() => void) | undefined
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== opener.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    // Renderer commits via IPC, then times out post-commit leaving opener in committedClosing.
+    assert.ok(options?.closeRequestId)
+    assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+    confirmNotClosedLate = options.onConfirmedNotClosed
+
+    return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 0)
+
+    // Popups opened from an opener stuck in committedClosing MUST also reject commands.
+    opener.page.emit('did-create-window', popup)
+    popup.webContents.emit('did-create-window', grandchild)
+
+    let popupEvalRan = false
+    let grandchildEvalRan = false
+
+    popup.webContents.executeJavaScript = () => {
+      popupEvalRan = true
+
+      return Promise.resolve('popup-ran')
+    }
+    grandchild.webContents.executeJavaScript = () => {
+      grandchildEvalRan = true
+
+      return Promise.resolve('grandchild-ran')
+    }
+
+    const popupEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'ancestor-closing-1',
+      tab: popup.webContents.id,
+      script: '1',
+    })
+    const popupNavigate = await runBrowserCall({
+      action: 'navigate',
+      team: 't1',
+      session: 'ancestor-closing-1',
+      tab: popup.webContents.id,
+      url: 'https://example.com/next',
+    })
+    const grandchildEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'ancestor-closing-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(popupEval.isError, true)
+    assert.match(textOf(popupEval), /closing after an idle sweep/)
+    assert.equal(popupEvalRan, false)
+    assert.equal(popupNavigate.isError, true)
+    assert.match(textOf(popupNavigate), /closing after an idle sweep/)
+    assert.equal(grandchildEval.isError, true)
+    assert.match(textOf(grandchildEval), /closing after an idle sweep/)
+    assert.equal(grandchildEvalRan, false)
+
+    // If a late explicit confirmation arrives that the opener was NOT removed, popups recover cleanly.
+    confirmNotClosedLate?.()
+    const recovered = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'ancestor-closing-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(recovered.isError, undefined)
+    assert.equal(grandchildEvalRan, true)
+    assert.equal(textOf(recovered), 'grandchild-ran')
+  } finally {
+    closeDockTabOverride = null
+    grandchild.destroy()
+    popup.destroy()
+    opener.page.destroy()
+  }
+})
+
+test('confirmed post-commit non-removal clears committedClosing while lost-response timeout preserves it (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const confirmedFailTab = await opened('post-commit-confirmed-fail-1')
+  const lostResponseTab = await opened('post-commit-lost-response-1')
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab === confirmedFailTab.dockTab) {
+      // Renderer commits via IPC, then store.actions.closeTab throws/fails and confirms non-removal.
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+      options.onConfirmedNotClosed?.()
+
+      return { isError: true, content: [{ type: 'text', text: 'closeTab failed' }] }
+    }
+    if (call.dockTab === lostResponseTab.dockTab) {
+      // Renderer commits via IPC, then times out with no response (indeterminate -> no onConfirmedNotClosed).
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+
+      return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+    }
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return { content: [] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 0)
+
+    // (a) Confirmed non-removal clears committedClosing so both eval and focus work again.
+    confirmedFailTab.page.script = Promise.resolve('recovered-ok')
+    const recoveredEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'post-commit-confirmed-fail-1',
+      tab: confirmedFailTab.page.id,
+      script: '1',
+    })
+
+    assert.equal(recoveredEval.isError, undefined)
+    assert.equal(textOf(recoveredEval), 'recovered-ok')
+
+    const recoveredFocus = await runBrowserCall({
+      action: 'focus',
+      team: 't1',
+      session: 'post-commit-confirmed-fail-1',
+      dockTab: confirmedFailTab.dockTab,
+    })
+
+    assert.equal(recoveredFocus.isError, undefined)
+
+    // (b) Lost-response timeout preserves committedClosing so eval and focus stay blocked.
+    let lostEvalRan = false
+
+    lostResponseTab.page.executeJavaScript = () => {
+      lostEvalRan = true
+
+      return Promise.resolve('should-not-run')
+    }
+    const blockedEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'post-commit-lost-response-1',
+      tab: lostResponseTab.page.id,
+      script: '1',
+    })
+    const blockedFocus = await runBrowserCall({
+      action: 'focus',
+      team: 't1',
+      session: 'post-commit-lost-response-1',
+      dockTab: lostResponseTab.dockTab,
+    })
+
+    assert.equal(blockedEval.isError, true)
+    assert.equal(lostEvalRan, false)
+    assert.match(textOf(blockedEval), /closing after an idle sweep/)
+    assert.equal(blockedFocus.isError, true)
+    assert.match(textOf(blockedFocus), /closing after an idle sweep/)
+  } finally {
+    closeDockTabOverride = null
+    confirmedFailTab.page.destroy()
+    lostResponseTab.page.destroy()
+  }
+})
+
+test('opener destroyed before descendant popups preserves committedClosing on child and grandchild until their own destroyed (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const opener = await opened('cascade-destroy-1')
+  const popup = new Window({ show: false, opacity: 0, webPreferences: { session: browserSession } })
+  const grandchild = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== opener.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    assert.ok(options?.closeRequestId)
+    assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+    // Opener emits `destroyed` FIRST while Electron has not yet destroyed child/grandchild popups.
+    opener.page.destroy()
+
+    return { content: [] }
+  }
+
+  try {
+    // Open popup tree and age every node past TTL so opener is eligible for idle close.
+    opener.page.emit('did-create-window', popup)
+    popup.webContents.emit('did-create-window', grandchild)
+    // Keep popups alive during sweep (override popup window destroy to simulate async Electron cascade).
+    const realPopupDestroy = popup.destroy.bind(popup)
+    const realGrandchildDestroy = grandchild.destroy.bind(grandchild)
+
+    popup.destroy = () => {}
+    grandchild.destroy = () => {}
+
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    await sweepIdleBrowserTabs()
+
+    // Opener is already destroyed, while popup and grandchild are still alive awaiting async teardown.
+    assert.equal(opener.page.destroyed, true)
+    assert.equal(popup.webContents.destroyed, false)
+    assert.equal(grandchild.webContents.destroyed, false)
+    assert.deepEqual(await listed('cascade-destroy-1'), [])
+
+    let popupEvalRan = false
+    let grandchildEvalRan = false
+
+    popup.webContents.executeJavaScript = () => {
+      popupEvalRan = true
+
+      return Promise.resolve('popup-ran')
+    }
+    grandchild.webContents.executeJavaScript = () => {
+      grandchildEvalRan = true
+
+      return Promise.resolve('grandchild-ran')
+    }
+
+    const popupEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'cascade-destroy-1',
+      tab: popup.webContents.id,
+      script: '1',
+    })
+    const grandchildEvalBeforePopupDestroy = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'cascade-destroy-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(popupEval.isError, true)
+    assert.match(textOf(popupEval), /closing after an idle sweep/)
+    assert.equal(popupEvalRan, false)
+    assert.equal(grandchildEvalBeforePopupDestroy.isError, true)
+    assert.match(textOf(grandchildEvalBeforePopupDestroy), /closing after an idle sweep/)
+    assert.equal(grandchildEvalRan, false)
+
+    // Child popup destroys next; grandchild MUST stay blocked until grandchild itself emits `destroyed`.
+    realPopupDestroy()
+    assert.equal(popup.webContents.destroyed, true)
+    assert.equal(grandchild.webContents.destroyed, false)
+
+    const grandchildEvalAfterPopupDestroy = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'cascade-destroy-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(grandchildEvalAfterPopupDestroy.isError, true)
+    assert.match(textOf(grandchildEvalAfterPopupDestroy), /closing after an idle sweep/)
+    assert.equal(grandchildEvalRan, false)
+
+    // Once grandchild emits its own `destroyed`, it is fully cleaned up.
+    realGrandchildDestroy()
+    const afterOwnDestroy = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'cascade-destroy-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(afterOwnDestroy.isError, true)
+    assert.match(textOf(afterOwnDestroy), /not one this conversation opened/)
+  } finally {
+    closeDockTabOverride = null
+    if (!grandchild.destroyed) grandchild.webContents.destroy()
+    if (!popup.destroyed) popup.webContents.destroy()
+    opener.page.destroy()
+  }
+})
+
+test('renderer returning true without immediate webContents destroy keeps guest guarded until native destroyed or fallback teardown (MEP-909)', async (t) => {
+  const asyncTab = await opened('teardown-async-1')
+  const orphanTab = await opened('teardown-orphan-1')
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start })
+  const orphanPopup = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab === asyncTab.dockTab || call.dockTab === orphanTab.dockTab) {
+      // Renderer commits and confirms store removal (`stillPresent() === false`), yet guest is NOT destroyed yet.
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+
+      return { content: [{ type: 'text', text: JSON.stringify({ closed: call.dockTab }) }] }
+    }
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return { content: [] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 2)
+
+    // Both guests are still alive in Electron; neither is exposed in `tabs`, and both reject eval/focus.
+    assert.equal(asyncTab.page.destroyed, false)
+    assert.equal(orphanTab.page.destroyed, false)
+    assert.deepEqual(await listed('teardown-async-1'), [])
+    assert.deepEqual(await listed('teardown-orphan-1'), [])
+
+    // Even a popup attached to the tearing-down orphanTab cannot execute commands.
+    orphanTab.page.emit('did-create-window', orphanPopup)
+
+    let asyncEvalRan = false
+    let orphanEvalRan = false
+    let popupEvalRan = false
+
+    asyncTab.page.executeJavaScript = () => {
+      asyncEvalRan = true
+
+      return Promise.resolve('should-not-run')
+    }
+    orphanTab.page.executeJavaScript = () => {
+      orphanEvalRan = true
+
+      return Promise.resolve('should-not-run')
+    }
+    orphanPopup.webContents.executeJavaScript = () => {
+      popupEvalRan = true
+
+      return Promise.resolve('should-not-run')
+    }
+
+    const asyncEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-async-1',
+      tab: asyncTab.page.id,
+      script: '1',
+    })
+    const orphanEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      tab: orphanTab.page.id,
+      script: '1',
+    })
+    const orphanFocus = await runBrowserCall({
+      action: 'focus',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      dockTab: orphanTab.dockTab,
+    })
+    const popupEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      tab: orphanPopup.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(asyncEval.isError, true)
+    assert.match(textOf(asyncEval), /closing after an idle sweep/)
+    assert.equal(asyncEvalRan, false)
+    assert.equal(orphanEval.isError, true)
+    assert.match(textOf(orphanEval), /closing after an idle sweep/)
+    assert.equal(orphanEvalRan, false)
+    assert.equal(orphanFocus.isError, true)
+    assert.match(textOf(orphanFocus), /closing after an idle sweep/)
+    assert.equal(popupEval.isError, true)
+    assert.match(textOf(popupEval), /closing after an idle sweep/)
+    assert.equal(popupEvalRan, false)
+
+    // Subcase A: asyncTab finishes native unmount before fallback timeout -> cancels fallback timer cleanly.
+    asyncTab.page.destroy()
+    assert.deepEqual(asyncTab.page.closeCalls, [])
+    const afterAsyncDestroy = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-async-1',
+      tab: asyncTab.page.id,
+      script: '1',
+    })
+
+    assert.equal(afterAsyncDestroy.isError, true)
+    assert.match(textOf(afterAsyncDestroy), /not one this conversation opened/)
+
+    // Subcase B: orphanTab never unmounts (e.g. store subscriber threw) -> bounded fallback force-closes it.
+    t.mock.timers.tick(teardownFallbackTimeoutMs)
+    assert.deepEqual(asyncTab.page.closeCalls, [])
+    assert.deepEqual(orphanTab.page.closeCalls, [{ waitForBeforeUnload: false }])
+    assert.equal(orphanTab.page.destroyed, true)
+
+    // After fallback destroys orphanTab, orphanTab is fully removed while orphanPopup stays guarded until its own destroy.
+    const afterFallbackOrphan = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      tab: orphanTab.page.id,
+      script: '1',
+    })
+    const popupAfterFallback = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      tab: orphanPopup.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(afterFallbackOrphan.isError, true)
+    assert.match(textOf(afterFallbackOrphan), /not one this conversation opened/)
+    assert.equal(popupAfterFallback.isError, true)
+    assert.match(textOf(popupAfterFallback), /closing after an idle sweep/)
+  } finally {
+    closeDockTabOverride = null
+    orphanPopup.destroy()
+    asyncTab.page.destroy()
+    orphanTab.page.destroy()
+  }
+})
+
+test('late true after post-commit timeout arms teardown fallback and cleans up live guest (MEP-909)', async (t) => {
+  const target = await opened('late-true-teardown-1')
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start })
+  let fireLateTrue: (() => void) | undefined
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    assert.ok(options?.closeRequestId)
+    assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+    fireLateTrue = options.onConfirmedClosed
+
+    return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 0)
+    assert.equal(target.page.destroyed, false)
+    assert.ok(fireLateTrue)
+
+    // Before late `true` arrives, advancing past TEARDOWN_FALLBACK_TIMEOUT_MS does not force-close yet.
+    t.mock.timers.tick(teardownFallbackTimeoutMs)
+    assert.equal(target.page.destroyed, false)
+
+    // Late `true` confirms store removal while webview is still alive -> arms bounded teardown fallback.
+    fireLateTrue()
+    assert.equal(target.page.destroyed, false)
+    t.mock.timers.tick(teardownFallbackTimeoutMs)
+    assert.deepEqual(target.page.closeCalls, [{ waitForBeforeUnload: false }])
+    assert.equal(target.page.destroyed, true)
+
+    const afterCleanup = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'late-true-teardown-1',
+      tab: target.page.id,
+      script: '1',
+    })
+
+    assert.equal(afterCleanup.isError, true)
+    assert.match(textOf(afterCleanup), /not one this conversation opened/)
+  } finally {
+    closeDockTabOverride = null
+    target.page.destroy()
+  }
+})
+
+test('teardown fallback escalates to destroy() when webContents.close() throws or never emits destroyed (MEP-909)', async (t) => {
+  const throwTab = await opened('fallback-close-throws-1')
+  const silentTab = await opened('fallback-close-silent-1')
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start })
+  let throwCloseCalls = 0
+  let silentCloseCalls = 0
+
+  throwTab.page.close = () => {
+    throwCloseCalls += 1
+    throw new Error('close rejected')
+  }
+  silentTab.page.close = () => {
+    silentCloseCalls += 1
+  }
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab === throwTab.dockTab || call.dockTab === silentTab.dockTab) {
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+
+      return { content: [{ type: 'text', text: JSON.stringify({ closed: call.dockTab }) }] }
+    }
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return { content: [] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 2)
+    assert.equal(throwTab.page.destroyed, false)
+    assert.equal(silentTab.page.destroyed, false)
+
+    // After TEARDOWN_FALLBACK_TIMEOUT_MS, throwing close() escalates to destroy() immediately;
+    // silent close() stays guarded until TEARDOWN_DESTROY_ESCALATION_MS expires.
+    t.mock.timers.tick(teardownFallbackTimeoutMs)
+    assert.equal(throwCloseCalls, 1)
+    assert.equal(throwTab.page.destroyed, true)
+    assert.equal(silentCloseCalls, 1)
+    assert.equal(silentTab.page.destroyed, false)
+
+    // Still guarded during escalation grace window.
+    const duringGrace = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'fallback-close-silent-1',
+      tab: silentTab.page.id,
+      script: '1',
+    })
+
+    assert.equal(duringGrace.isError, true)
+    assert.match(textOf(duringGrace), /closing after an idle sweep/)
+
+    // Escalation timer fires -> destroy() cleans up silentTab so no orphan remains.
+    t.mock.timers.tick(teardownDestroyEscalationMs)
+    assert.equal(silentTab.page.destroyed, true)
+    const afterEscalation = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'fallback-close-silent-1',
+      tab: silentTab.page.id,
+      script: '1',
+    })
+
+    assert.equal(afterEscalation.isError, true)
+    assert.match(textOf(afterEscalation), /not one this conversation opened/)
+  } finally {
+    closeDockTabOverride = null
+    throwTab.page.destroy()
+    silentTab.page.destroy()
+  }
+})
+
+test('repeated post-commit timeout + late false cycles never accumulate destroyed listeners on a live tab (MEP-909)', async (t) => {
+  const target = await opened('listener-leak-1')
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const baselineDestroyedListeners = target.page.listenerCount('destroyed')
+
+  assert.ok(baselineDestroyedListeners >= 1)
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    assert.ok(options?.closeRequestId)
+    assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+    // Simulate askClose entering post-commit wait (registering waitForCommittedExit) and then timing out.
+    const exitController = new AbortController()
+    const waiting = options.waitForCommittedExit?.(exitController.signal)
+
+    assert.equal(target.page.listenerCount('destroyed'), baselineDestroyedListeners + 1)
+    exitController.abort()
+    await waiting
+    assert.equal(target.page.listenerCount('destroyed'), baselineDestroyedListeners)
+    // Late `false` arrives after timeout -> clears committedClosing so tab can go through another cycle.
+    options.onConfirmedNotClosed?.()
+
+    return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+  }
+
+  try {
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+      assert.equal(await sweepIdleBrowserTabs(), 0)
+      assert.equal(target.page.destroyed, false)
+      assert.equal(target.page.listenerCount('destroyed'), baselineDestroyedListeners)
+    }
+
+    target.page.script = Promise.resolve('still-healthy')
+    const evalRes = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'listener-leak-1',
+      tab: target.page.id,
+      script: '1',
+    })
+
+    assert.equal(evalRes.isError, undefined)
+    assert.equal(textOf(evalRes), 'still-healthy')
+    assert.equal(target.page.listenerCount('destroyed'), baselineDestroyedListeners)
+  } finally {
+    closeDockTabOverride = null
+    target.page.destroy()
+    stopIdleBrowserReaper()
+  }
 })
