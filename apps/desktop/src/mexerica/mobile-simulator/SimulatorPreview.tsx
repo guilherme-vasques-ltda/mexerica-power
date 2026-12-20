@@ -74,7 +74,7 @@ function AndroidControls({
           onClick={() => void onInput({ type: 'key', key: 'home' })}
         >
           <House className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-          {t('Home')}
+          {t('Home|device')}
         </Button>
         <Button type="button" variant="secondary" size="sm" onClick={rotate}>
           <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
