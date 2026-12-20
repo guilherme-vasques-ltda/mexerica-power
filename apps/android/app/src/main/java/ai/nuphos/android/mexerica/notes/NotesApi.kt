@@ -56,7 +56,7 @@ class NotesApi(private val token: String, private val teamId: String, private va
         when {
             e.status == 403 || e.status == 404 -> throw NotesError.Unavailable
             e.status == 409 && (e.code == "personal_notes_conflict" || e.code == "personal_notes_gone") -> throw NotesError.Conflict
-            else -> throw NotesError.Failed(e.message)
+            else -> throw NotesError.Failed(e.serverMessage)
         }
     } catch (e: Exception) {
         throw NotesError.Failed(e.message ?: "error")

@@ -51,7 +51,7 @@ class PeopleApi(private val token: String, private val teamId: String, private v
         when {
             e.status == 403 || e.status == 404 -> throw PeopleError.Unavailable
             e.status == 409 && e.code == "personal_people_conflict" -> throw PeopleError.Conflict
-            else -> throw PeopleError.Failed(e.message)
+            else -> throw PeopleError.Failed(e.serverMessage)
         }
     } catch (e: Exception) {
         throw PeopleError.Failed(e.message ?: "error")
