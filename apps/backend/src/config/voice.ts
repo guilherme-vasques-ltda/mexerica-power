@@ -5,7 +5,7 @@ export type VoiceConfig = { openaiApiKey?: string; openaiBaseUrl: string }
 
 export function voiceConfig(): VoiceConfig {
   const openaiApiKey = optional('OPENAI_API_KEY')?.trim()
-  // A stand-in Whisper for tests; OpenAI's own API otherwise.
+  // A compatible transcription endpoint can be configured instead of OpenAI's API.
   const openaiBaseUrl = optional('OPENAI_BASE_URL')?.trim() || 'https://api.openai.com/v1'
 
   return openaiApiKey ? { openaiApiKey, openaiBaseUrl } : { openaiBaseUrl }

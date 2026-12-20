@@ -16,6 +16,7 @@ import {
 } from '@opentelemetry/semantic-conventions'
 
 import { config } from '@/config'
+import { isPrivateOpenAIRequest } from '@/mexerica/openai-async/privacy'
 import { getTracer } from '@/otel/api'
 import { metricsRegistry } from '@/otel/metrics'
 
@@ -57,6 +58,7 @@ export function instrumentGlobalFetch(): void {
     input: Parameters<typeof fetch>[0],
     init?: Parameters<typeof fetch>[1],
   ) => {
+    if (isPrivateOpenAIRequest()) return original(input, init)
     let urlString: string
     let method: string
 

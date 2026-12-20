@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
+          "version": "repo-file-v1:sha256:aecfcb86d92eace9984886066b637262b9e9cde4967cea08ee043e0cd50513f6"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -314,7 +314,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
+          "version": "repo-file-v1:sha256:aecfcb86d92eace9984886066b637262b9e9cde4967cea08ee043e0cd50513f6"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",

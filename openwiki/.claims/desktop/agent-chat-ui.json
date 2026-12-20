@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:3b49f9ec8efb9d68f856e978a59145844f57b10b2fa13a19c2c0c691ad1479b9"
+          "version": "repo-file-v1:sha256:0819ecee3d0858b7abf810aa2f14f03b037e712d7326f5134fbff0d705f6f3ff"
         }
       ]
     },
@@ -17,7 +17,7 @@
       "statement": "The preload bridge exposes the `agent:event` IPC channel to the renderer as a subscription.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L278-L288",
+          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L284-L294",
           "version": "repo-lines-v1:sha256:5c3fd96be14b8f2f2578d9aafb8f5b7e39ad444e79f63dd3926a763add6d49ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMjhiYWQ5ZGJjYjA4NDRjYWY1NjEwNTg5MzRiNTExZjBhNTAxMTkzMjhiOTIwZWM1NDRlMzE2MjEyYzQxYTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5NTFmOGQxYmFhZmUxOTMwOTRmMTRiNDcxNTYxYmE0MjYxNzBlOThlYzY1OGE3MmFlYjEwMTBkYTY0NGFlYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwZWQ0ZGFkMjFlNWUxYzhmZGY3MjZjNDMwNDhkNmFkZDc5MzdhNjc5ZWY1NTMyMjQ5ODVjODg4NDU1ZTJmNDcifQ"
         }
       ]
@@ -294,11 +294,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
+          "version": "repo-file-v1:sha256:deef93eba63601c6f663889774f0df247123e646116256bae046af647eede6ac"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+          "version": "repo-file-v1:sha256:d1fafdc2eb65e85fc761f17e7c816ec2bcccc07773aeea8e77482ae5fed5f14a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -750,15 +750,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:cc987b0d61294d6d3cdba261f4d9b0ce46f6d3b5c7735076132d69d7b4cb9d39"
+          "version": "repo-file-v1:sha256:cb18085b3118bfff76eac9a9ef9dae7d9a2dcfa49632f3a32c5ad72a5c2d6f2c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:f880d5678e0688eae5ace775f17f4230670c1507ce7fa49a02c636b30e743310"
+          "version": "repo-file-v1:sha256:9dd439a2ef03f52f95534c9de8aa92f4645bdad87ebc5cbc44b9094b654fac32"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:a179be8e33727b6915b87f3fca459407af4d0016d9a1d2d1a2386f6adff9114e"
+          "version": "repo-file-v1:sha256:e9a0faa7a77b3ded42daa51fee413b673055c80bb41e769f726a2701c872aeb1"
         }
       ]
     },
@@ -892,11 +892,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
+          "version": "repo-file-v1:sha256:deef93eba63601c6f663889774f0df247123e646116256bae046af647eede6ac"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+          "version": "repo-file-v1:sha256:d1fafdc2eb65e85fc761f17e7c816ec2bcccc07773aeea8e77482ae5fed5f14a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -905,6 +905,26 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts",
           "version": "repo-file-v1:sha256:c76e7c02bd941d018437dedf6cf5577f81eabfc58cb69d635694651896001cdb"
+        }
+      ]
+    },
+    {
+      "id": "claim_b144c41bbaa658e889839a45f1a568bc",
+      "statement": "The renderer starts a chat through the `agent:start` IPC channel, which calls startChat in the main process and, on failure, sends an error event followed by an end event on `agent:event` unless the window is destroyed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
+          "version": "repo-file-v1:sha256:0819ecee3d0858b7abf810aa2f14f03b037e712d7326f5134fbff0d705f6f3ff"
+        }
+      ]
+    },
+    {
+      "id": "claim_e6e18357f78fa3a987a443c7ee53d0be",
+      "statement": "The preload bridge exposes the `agent:event` IPC channel to the renderer as a subscription.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L284-L294",
+          "version": "repo-lines-v1:sha256:5c3fd96be14b8f2f2578d9aafb8f5b7e39ad444e79f63dd3926a763add6d49ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMjhiYWQ5ZGJjYjA4NDRjYWY1NjEwNTg5MzRiNTExZjBhNTAxMTkzMjhiOTIwZWM1NDRlMzE2MjEyYzQxYTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5NTFmOGQxYmFhZmUxOTMwOTRmMTRiNDcxNTYxYmE0MjYxNzBlOThlYzY1OGE3MmFlYjEwMTBkYTY0NGFlYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwZWQ0ZGFkMjFlNWUxYzhmZGY3MjZjNDMwNDhkNmFkZDc5MzdhNjc5ZWY1NTMyMjQ5ODVjODg4NDU1ZTJmNDcifQ"
         }
       ]
     }

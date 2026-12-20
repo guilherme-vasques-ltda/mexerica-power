@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
+          "version": "repo-file-v1:sha256:aecfcb86d92eace9984886066b637262b9e9cde4967cea08ee043e0cd50513f6"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:574b907b4ca0aec52db06e646bd1d65f1d2a1045a93c1dc66bedbd1d49941714"
+          "version": "repo-file-v1:sha256:43e8691748bf78442996ccc5c5becf74a6924cd3e7351dfb4de8d9263970a194"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:b1900ccf4985643e7d3c7f19aa28caa2ca1b02dfb8ecf332f277f44799291da2"
+          "version": "repo-file-v1:sha256:dffe118db75c71314bfba771589e7eb45bc4838c983c40d2e04285070cec7373"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
+          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
+          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
+          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
+          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
         }
       ]
     },
@@ -145,7 +145,7 @@
       "statement": "Desktop loads Workspace lazily and preloads it after startup authentication confirms a session. A test checks the static import graph.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/App.tsx#L30-L41",
+          "resource": "repo://apps/desktop/src/App.tsx#L31-L42",
           "version": "repo-lines-v1:sha256:16a7e3295a41ec883262258e3548d7f9f01ee66cea6b35862b11777818df4c43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzU2OTJhYzc0YjE0NGM0YTQ1MTM2ZjNjM2E3NjlhMzgyMzVjYThjMjhjOTBiMGZjOWFkZThmMmVlNDEzYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlOWQ4YTRmOTc1MThlYTVhMzJhY2YwODcwN2JkZDM4OGViNjVhY2MyOTc0ZjNhNWYzMmViMDEwYzIxOGNjY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMTEwNDExMDMwNzYzYzMxNGQ2NmMzMzIwMDBmMzBjOTVlYTE3MzIzNzk5ZjQ2MTY3YjBiYzExOGY4NGU5ZTYifQ"
         },
         {
@@ -242,7 +242,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:b1900ccf4985643e7d3c7f19aa28caa2ca1b02dfb8ecf332f277f44799291da2"
+          "version": "repo-file-v1:sha256:dffe118db75c71314bfba771589e7eb45bc4838c983c40d2e04285070cec7373"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
@@ -456,11 +456,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
+          "version": "repo-file-v1:sha256:aecfcb86d92eace9984886066b637262b9e9cde4967cea08ee043e0cd50513f6"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:574b907b4ca0aec52db06e646bd1d65f1d2a1045a93c1dc66bedbd1d49941714"
+          "version": "repo-file-v1:sha256:43e8691748bf78442996ccc5c5becf74a6924cd3e7351dfb4de8d9263970a194"
         }
       ]
     },
@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:42fedc9d5bc7eb972f9ca4a729da7cf865a11d03c6ad481a958f6a9a210af99d"
+          "version": "repo-file-v1:sha256:c49031ed3227f40c0476e85ae7b987835d7ec8a68a4876124a420c6532260fcc"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:bd523f3d04fc01136ef79d6000871c132774e3a7d67b6a21ef318ef3ca979d8a"
+          "version": "repo-file-v1:sha256:5b20793cc1c54e49880796935016a37b7beac838b21141bdff957439b0914ba2"
         }
       ]
     },
@@ -484,7 +484,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
+          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
         }
       ]
     },
@@ -494,7 +494,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
+          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
         }
       ]
     },
@@ -504,7 +504,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
+          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
         }
       ]
     },
@@ -514,7 +514,35 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
+          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
+        }
+      ]
+    },
+    {
+      "id": "claim_16c5ffaccb226184ba005e2b1196c327",
+      "statement": "The preload merges per-area API objects and exposes them to the renderer as window.api through contextBridge, exporting their type as API.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/preload.ts",
+          "version": "repo-file-v1:sha256:dffe118db75c71314bfba771589e7eb45bc4838c983c40d2e04285070cec7373"
+        }
+      ]
+    },
+    {
+      "id": "claim_f21ef39c469a6537bbbecbdf1a50fc2f",
+      "statement": "The attachment and offline-draft bridge is also restricted to the app main frame. File progress events carry no presigned destination. Local draft commands are bound to the signed-in hub and account, and refuse persistence when operating-system encryption is unavailable.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/preload.ts",
+          "version": "repo-file-v1:sha256:dffe118db75c71314bfba771589e7eb45bc4838c983c40d2e04285070cec7373"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
+          "version": "repo-file-v1:sha256:162239c99de0d38c0b7e12e15c930e3552502ab0acbf61d42468fd59db4a0cda"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
+          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
         }
       ]
     }

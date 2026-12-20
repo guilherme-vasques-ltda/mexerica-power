@@ -3,7 +3,7 @@
 Open **Settings → Voice**. Which voice features appear (dictation with your own key, live calls, read aloud, transcription) depends on what the server administrator turned on; check the live server flags before promising one.
 
 ## Dictation (Speech-to-Text in the Composer)
-- **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `whisper-1` when configured. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
+- **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `gpt-transcribe` when configured, not your personal key. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
 - **Dictation with your own key:** in **Settings → Voice → Dictation**, **Who turns your speech into text** lists each provider with its state (Included / Paid to the provider, with your key / Needs connecting) and one sentence on what the provider does with the audio:
   - **OpenAI:** `gpt-transcribe` (max 25 MiB)
   - **Google:** `gemini-3.5-transcribe` (max **14 MiB** base64)
@@ -27,6 +27,7 @@ Open **Settings → Voice**. Which voice features appear (dictation with your ow
 
 ## Live Voice Calls & Berga by Voice
 - **Live calls (own key):** real-time voice conversations over **OpenAI** (`gpt-live-1.2` default) or **Google** (`gemini-live-1` default; requires accepting Gemini terms and disconnects after ~10 min). Costs more than text.
+- **Requests to a Bot on an OpenAI call:** say the request clearly. If the request is unclear or is not sent, try saying it again or use the chat. A call does not grant permission to take actions or replace approvals required in the app.
 - **In the car (Apple CarPlay, iPhone with iOS 26.4+):** pick Berga or a Bot on the car's screen to call it; you hear it on the car's speakers and it hears you through the car's microphone. While the Bot speaks, and for a moment after, the microphone pauses so the car's speakers do not answer for you: wait for it to finish, or hang up on the screen. Allow the microphone for Mexerica on the iPhone before driving.
 - **Limits:** requires **HTTPS** (or loopback), default **30 min** max duration (1–120 min), **60 s** silence timeout, 1 live call per person (20 per server).
 - **Berga by voice:** lets you check status (read-only overview, omitting sensitive IDs/titles) and, on by default (the server administrator can turn it off or limit it to listed people), act by voice inside **Before you drive** (iPhone, Settings → Voice): a permission the person gives before the call for 15/30/60 min and one call, naming up to 12 of their Bots, with a recent sign-in. In that call the Berga can forward one short request to one of those Bots, and that Bot can create one simple event on the person's own Google calendar; each is read aloud and needs a spoken yes (3 per call). Messages, deleting, inviting and anything sensitive stay in the app.
@@ -36,6 +37,7 @@ When enabled, Bots can generate speech (up to 2,500 chars), sound effects (up to
 
 ## Voice Use and Cost (Estimate)
 - **What it shows:** Settings > Voice shows, for the current month, how much each block used with **your own keys** (minutes dictated, characters read aloud, minutes of live calls, minutes transcribed, audio tool uses) and an **approximate** cost (marked "≈") at the providers' public list prices, with the date those prices were checked. The provider's invoice is the one that counts: providers bill by their own rules. A use without a published price per unit (OpenAI and Gemini reading aloud, audio tool calls) shows "No estimate". A Bot's own use shows in that Bot's settings, to its creator only. A calculator works out "if I use X a month, it comes to ≈ Y" on the computer, from the same prices.
+- **OpenAI call requests:** OpenAI processes the words of a request to a Bot as a separate use of your voice key. This text use is not included in Mexerica's estimate for live call minutes.
 - **Monthly cap (optional, off by default):** you may pick a monthly cap. From 80% of it the screen warns; once reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio/video transcription are **not** stopped; they only count toward the estimate. Use on the server's own (team) plan is not counted here.
 - **Availability:** on by default; a server admin can turn it off, and older servers show no cost.
 

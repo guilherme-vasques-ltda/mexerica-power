@@ -16,6 +16,7 @@ export const MAX_PROMPT = 500
 export const MAX_MESSAGE = 500
 export const MAX_INPUT = 4000
 export const MAX_OUTPUT = 4000
+export const MAX_SESSION = 128
 export const MAX_HISTORY = 50
 export const MAX_COMPLETED_EFFECTS = 100
 export const MAX_CONCURRENT_RUNS = 10
@@ -24,6 +25,7 @@ export const MAX_TOKENS_PER_RUN = 1_000_000_000
 export const DEFAULT_CONCURRENT_RUNS = 2
 export const DEFAULT_ATTEMPTS_PER_STAGE = 3
 export const MAX_RUNNING_PER_TEAM = 10
+export const MAX_OPEN_RUNS_PER_WORKFLOW = 20
 export const MAX_TIMEOUT_MINUTES = 1440
 export const MAX_APPROVAL_TIMEOUT_MINUTES = 30 * 24 * 60
 export const ENDED_RETENTION_MS = 30 * DAY
@@ -76,6 +78,7 @@ export type WorkflowDefinition = {
   _id: ObjectId
   teamId: string
   projectId: string
+  sessionId: string
   name: string
   createdBy: string
   stages: StageDef[]
@@ -277,3 +280,6 @@ export function validateWorkflowInput(input: unknown): ValidationResult {
     },
   }
 }
+
+export { MAX_STAGE_PROMPT, stagePrompt } from './stage-prompt'
+export type { StagePromptInput } from './stage-prompt'

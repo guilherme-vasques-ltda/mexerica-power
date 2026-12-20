@@ -13,7 +13,8 @@ import { buildTools, checked, collectSources } from './archives.mjs'
 export async function compile(root) {
   const entry = path.join(root, 'worker.mjs')
 
-  await copyFile(new URL('./worker.mjs', import.meta.url), entry)
+  for (const file of ['worker.mjs', 'responses-context.mjs', 'responses-usage.mjs'])
+    await copyFile(new URL(`./${file}`, import.meta.url), path.join(root, file))
   const { build, RUNTIME_MODULE_ID } = buildTools('rolldown')
   const { output: outputs } = await build({
     input: entry,

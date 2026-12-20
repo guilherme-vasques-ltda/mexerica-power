@@ -63,6 +63,7 @@ export function liveServerFlags(): Record<string, boolean> {
     Voice: config.mexericaVoice.enabled,
     'Audio and video transcription': config.mexericaTranscription.enabled,
     Loops: config.mexericaLoops,
+    Workflows: config.mexericaWorkflows,
     'Incognito conversations': config.mexericaPrivateRooms.enabled,
     'Shared tasks': config.mexericaSharedTasks.read || config.mexericaSharedTasks.write,
     'My tasks': config.mexericaPersonalTasks.enabled,

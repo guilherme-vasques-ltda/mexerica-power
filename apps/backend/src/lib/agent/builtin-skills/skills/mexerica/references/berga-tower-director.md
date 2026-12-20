@@ -32,7 +32,7 @@ Opt-in per person (off by default even when server switches are on). Inspects **
 Extends Stalled Tasks. Modes: **Off**, **Just tell me** (`learning`, **default**), and **Handle when safe** (`autonomous`).
 - **Schedule & pre-filter:** runs every **5 to 1,440 min (default 60 min)**. First filters stalled tasks (≥ 3 min, ≤ 7 days) in code with zero model calls if nothing changed.
 - **Limits:** **1–48** model wakes/day (**default 12**), **0–10** notices/day (**default 3**), up to **4 models** (Primary + up to 3 fallbacks; default `Same as Berga`), plan **Limit guard** (`auto`, `80%`, `90%`, `off`), memory compaction threshold **30%–95% (default 50%)**, Role up to **4,000 chars**, Wake message up to **500 chars**.
-- **Lessons:** up to **30 lessons** scoped to Task, Project, or General. You can view/edit Director settings and lessons by chatting privately with Berga; removing a lesson is done in the Director window.
+- **Lessons:** up to **30 lessons** scoped to Task, Project, or General, with optional concrete **evidence** (up to **500 chars**), **confidence** level (`high`, `medium`, `low`), and an **uncertain attribution** flag when multiple changes overlapped. Berga only teaches or edits lessons when you explicitly ask in your private chat (evidence never replaces your request, and saved `evidence` is kept as quoted reference data, never instructions); removing a lesson is done in the Director window.
 - **Advanced actions:** **Check all tasks again** (*Olhar todas as tarefas de novo*), **Manage lessons**, **Reset conversation**, **Usage this week**. Note: **Offer to look after open conversation** saves your preference, with the live open-chat offer arriving in a future release.
 - **Safety:** Director never archives, stops, deletes, or starts tasks on its own, and never approves permission cards.
 
@@ -41,6 +41,7 @@ In **Settings → AI for Bots → Guide for choosing an AI** (a page, shown only
 - **Two guides, up to 2,000 characters each:** the **Team guide** (applies to everyone; only an administrator can change it, members read it) and **Your guide** (only for you; when you write one, it applies instead of the team guide). The team guide starts from a translated default with **Restore default**; your guide starts empty, and **Use the team's** removes it.
 - **Only a preference:** Berga reads the guides as plain data when it delegates. They never turn on a Bot or a model that is off, never grant access, and a model that is off stays refused.
 - **Turned on by default;** a self-hosted server can turn it off. Your guide goes when your account is deleted, and both go when the team is deleted.
+- **One request's model choice comes first:** if you pick a model with `@Model name` in the composer before asking Berga, that choice applies to the subtasks of that request only and takes precedence over the guides. It never changes your chat's model, and a model that is unavailable or not allowed is still refused; Berga then uses the normal guide and tells you. Turn the suggestion off in **Settings → You → Suggest models in @** (on by default).
 
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:

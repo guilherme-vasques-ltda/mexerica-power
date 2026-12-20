@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Incidentes e plantão",
+  "avatar": "cachopo",
+  "summary": "Registra uma linha do tempo factual durante incidentes e rascunha o relato final sem culpar pessoas quando tudo normaliza.",
+  "highlights": [
+    "Durante o incidente, registra horário com fuso, fato ocorrido e referência do alerta ou gráfico",
+    "Separa fatos de palpites e anota o que foi confirmado ou descartado",
+    "Quando acaba, rascunha o relato em 5 partes: resumo, linha do tempo, causa, lições e próximos passos",
+    "Tom sem culpa: analisa sistemas e decisões, nunca aponta o dedo para pessoas"
+  ],
+  "examples": [
+    "Começou um incidente no pagamento às 14h05. Inicia a linha do tempo.",
+    "Adiciona: descartamos falha no banco; o erro começou depois da última publicação.",
+    "O incidente acabou. Rascunha o relato final com causa e próximos passos."
+  ]
+}

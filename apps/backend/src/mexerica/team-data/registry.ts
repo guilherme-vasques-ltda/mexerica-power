@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 
+import { eraseFallbackSettings } from '../ai-fallback/store'
 import { PLUGINS_BRAND_NAME } from '../brand'
 import {
   deleteAllComposioConnections,
@@ -20,6 +21,7 @@ import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
+import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
@@ -27,12 +29,14 @@ import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { CONVERSATION_FILE_MOVES_TEAM_DATA } from './conversation-file-moves-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
+import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MCP_EXTRAS_DATA } from './mcp-extras-data'
 import { MEMORY_DATA } from './memory-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
+import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
 import { SEARCH_TEAM_DATA } from './search-data'
@@ -79,13 +83,23 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...APPROVAL_DATA,
   ...BOT_DISPATCH_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
+  ...OPENAI_ASYNC_TEAM_DATA,
   ...CALENDAR_TEAM_DATA,
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
+  ...GITHUB_ACCOUNT_RULES_TEAM_DATA,
   ...CONVERSATION_FILE_MOVES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
+  ...CLOUD_MACHINES_TEAM_DATA,
+  {
+    collection: 'mexerica_ai_fallback_settings',
+    holds: 'The equivalent models the team chooses for automatic AI switching',
+    exported: false,
+    why: 'It names connections that are not migrated',
+    eraseTeam: eraseFallbackSettings,
+  },
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
