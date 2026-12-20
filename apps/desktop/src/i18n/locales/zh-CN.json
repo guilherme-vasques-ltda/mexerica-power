@@ -10884,6 +10884,7 @@
   "{host} has not come online yet": "{host} 尚未上线",
   "{host} is not a trusted host yet": "{host} 尚未被列为受信任的主机",
   "{hours} h": "{hours} 小时",
+  "{hours}-hour": "{hours} 小时",
   "{hours}h {minutes}m": "{hours} 小时 {minutes} 分",
   "{hours}h {minutes}min": "{hours} 小时 {minutes} 分钟",
   "{h} h {m} min": "{h} 小时 {m} 分钟",

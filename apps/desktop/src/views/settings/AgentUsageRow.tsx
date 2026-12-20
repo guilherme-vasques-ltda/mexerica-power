@@ -9,6 +9,7 @@ import {
   claudeUsageUnsupported,
   quotaLeftPercent,
   quotaNote,
+  quotaWindowLabel,
   quotaWindowTone,
 } from '../../lib/runtimeQuota'
 import { engineDetails } from '../../mexerica/engine/settings'
@@ -79,13 +80,16 @@ function PlanLeft({ quota, vault }: { quota: RuntimeQuota | undefined; vault: bo
     <span className="flex min-w-0 flex-col gap-1 text-[11px]">
       {quota.windows.map((window) => {
         const tone = quotaWindowTone(window)
+        const name = quotaWindowLabel(window)
 
         return (
           <span key={window.id} className="flex min-h-5 min-w-0 items-center gap-2">
-            <span className="w-12 shrink-0 truncate text-tertiary">{window.label}</span>
+            <span className="w-12 shrink-0 truncate text-tertiary" title={name}>
+              {name}
+            </span>
             <QuotaBar
               window={window}
-              label={t('{name} remaining', { name: window.label })}
+              label={t('{name} remaining', { name })}
               className="hidden h-1.5 min-w-0 flex-1 @3xl:block"
             />
             <span

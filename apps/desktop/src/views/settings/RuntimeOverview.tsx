@@ -8,6 +8,7 @@ import {
   claudeUsageUnsupported,
   quotaLeftPercent,
   quotaNote,
+  quotaWindowLabel,
   quotaWindowTone,
 } from '../../lib/runtimeQuota'
 import { quotaPaceSummary, quotaWindowPace } from '../../mexerica/quota/quotaPace'
@@ -48,9 +49,10 @@ function QuotaStats({ quota }: { quota?: RuntimeQuota }) {
           const left = quotaLeftPercent(window)
           const tone = quotaWindowTone(window)
           const pace = quotaWindowPace(window)
+          const name = quotaWindowLabel(window)
 
           return (
-            <PanelStat key={window.id} label={window.label} className="col-span-2">
+            <PanelStat key={window.id} label={name} className="col-span-2">
               <span className={QUOTA_LABEL_CLASS[tone]}>
                 {tone === 'exhausted' ? t('Limit') : t('{percent}% left', { percent: left })}
               </span>
@@ -58,7 +60,7 @@ function QuotaStats({ quota }: { quota?: RuntimeQuota }) {
               <div className="mt-2 flex items-center gap-3">
                 <QuotaBar
                   window={window}
-                  label={t('{name} remaining', { name: window.label })}
+                  label={t('{name} remaining', { name })}
                   showPace
                   className="h-2 min-w-0 flex-1"
                 />

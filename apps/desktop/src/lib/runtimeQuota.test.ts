@@ -11,6 +11,7 @@ import {
   quotaSignedOut,
   quotaSummary,
   quotaTone,
+  quotaWindowLabel,
   quotaWindowTone,
   vaultUsage,
 } from './runtimeQuota.ts'
@@ -173,4 +174,9 @@ test('a Vault token keeps its own note and counts as a sign-in Claude does not r
   assert.equal(quotaNote(read), 'Not reported for access codes from the Vault')
   assert.equal(claudeUsageUnsupported(read), true)
   assert.equal(vaultUsage(quota([], false), false)?.usageUnavailable, undefined)
+})
+
+test('in English a window keeps the name the server gave it', () => {
+  for (const label of ['5-hour', 'Weekly', 'Weekly · Opus', 'Monthly', 'Rolling window'])
+    assert.equal(quotaWindowLabel({ id: label, label, usedPercent: 0, resetsAt: null }), label)
 })

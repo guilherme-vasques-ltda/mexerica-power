@@ -165,10 +165,28 @@ export function formatResetsIn(
   return time && t('resets in {time}', { time })
 }
 
+/** A window's name as the person reads it: the server's English parts ("5-hour", "Weekly")
+ *  in the app's language, a model's name ("Opus") as it is. Logic keeps reading `label`. */
+export function quotaWindowLabel(window: RuntimeQuotaWindow): string {
+  const words: Record<string, string> = {
+    Weekly: t('Weekly'),
+    Monthly: t('Monthly'),
+    Daily: t('Daily'),
+  }
+
+  return labelParts(window)
+    .map((part) => {
+      const hours = isHourPart(part) ? part.split('-')[0] : undefined
+
+      return hours ? t('{hours}-hour', { hours }) : (words[part] ?? part)
+    })
+    .join(' · ')
+}
+
 export function quotaWindowLine(window: RuntimeQuotaWindow, now: Date): string {
   const reset = formatResetsIn(window.resetsAt, now)
   const left = t('{name}: {percent}% left', {
-    name: window.label,
+    name: quotaWindowLabel(window),
     percent: quotaLeftPercent(window),
   })
 

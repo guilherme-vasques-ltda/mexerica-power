@@ -10884,6 +10884,7 @@
   "{host} has not come online yet": "{host} belum online",
   "{host} is not a trusted host yet": "{host} belum menjadi host tepercaya",
   "{hours} h": "{hours} jam",
+  "{hours}-hour": "{hours} jam",
   "{hours}h {minutes}m": "{hours} jam {minutes} mnt",
   "{hours}h {minutes}min": "{hours}h {minutes}min",
   "{h} h {m} min": "{h} jam {m} mnt",

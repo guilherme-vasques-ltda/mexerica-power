@@ -10884,6 +10884,7 @@
   "{host} has not come online yet": "{host} ще не вийшов на сайт",
   "{host} is not a trusted host yet": "{host} ще не є надійним хостом",
   "{hours} h": "{hours} год",
+  "{hours}-hour": "{hours} год",
   "{hours}h {minutes}m": "{hours}h {minutes}m",
   "{hours}h {minutes}min": "{hours}h {minutes}хв",
   "{h} h {m} min": "{h} год {m} хв",

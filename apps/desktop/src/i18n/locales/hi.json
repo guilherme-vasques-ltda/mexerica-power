@@ -10884,6 +10884,7 @@
   "{host} has not come online yet": "{host} अभी तक ऑनलाइन नहीं आया है",
   "{host} is not a trusted host yet": "{host} अभी तक एक विश्वसनीय होस्ट नहीं है",
   "{hours} h": "{hours} एच",
+  "{hours}-hour": "{hours} घंटे",
   "{hours}h {minutes}m": "{hours}h {minutes}m",
   "{hours}h {minutes}min": "{hours}h {minutes}min",
   "{h} h {m} min": "{h} h {m} मि",

@@ -10884,6 +10884,7 @@
   "{host} has not come online yet": "{host} еще не подключен к сети",
   "{host} is not a trusted host yet": "{host} еще не является доверенным хостом",
   "{hours} h": "{hours} ч",
+  "{hours}-hour": "{hours} ч",
   "{hours}h {minutes}m": "{hours}h {minutes}m",
   "{hours}h {minutes}min": "{hours}h {minutes}мин",
   "{h} h {m} min": "{h} ч {m} мин",

@@ -10884,6 +10884,7 @@
   "{host} has not come online yet": "{host} noĩri gueteri en línea",
   "{host} is not a trusted host yet": "{host} ndaha’éi gueteri host ojeroviáva",
   "{hours} h": "{hours} aravo",
+  "{hours}-hour": "{hours} aravo",
   "{hours}h {minutes}m": "{hours}h {minutes}m",
   "{hours}h {minutes}min": "{hours}h {minutes}min",
   "{h} h {m} min": "{h} h {m} min",

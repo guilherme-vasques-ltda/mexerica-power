@@ -10884,6 +10884,7 @@
   "{host} has not come online yet": "{host} nie jest jeszcze dostępny online",
   "{host} is not a trusted host yet": "{host} nie jest jeszcze zaufanym hostem",
   "{hours} h": "{hours} godz",
+  "{hours}-hour": "{hours} godz.",
   "{hours}h {minutes}m": "{hours}h {minutes}m",
   "{hours}h {minutes}min": "{hours}h {minutes}min",
   "{h} h {m} min": "{h} godz. {m} min",
