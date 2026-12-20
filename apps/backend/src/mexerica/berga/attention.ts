@@ -2,7 +2,6 @@ import { config } from '@/config'
 import { NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
-import { canSeeProject } from '@/mexerica/projects/access'
 import { projects } from '@/mexerica/projects/store'
 import { canDecideOnRun } from '@/mexerica/workflows/management'
 import { workflowRuns, workflows } from '@/mexerica/workflows/store'
@@ -121,12 +120,12 @@ async function pausedRoutines(scope: BergaScope): Promise<BergaAttentionItem[]> 
   })
 }
 
-/** Workflow runs waiting for a person to approve them in projects this person can act on. */
+/** Workflow runs waiting for approval in projects this person can decide on; none without a team role. */
 async function waitingWorkflowRuns(
   scope: BergaScope,
   role?: NuphosTeamRole,
 ): Promise<BergaAttentionItem[]> {
-  if (!config.mexericaWorkflows) return []
+  if (!config.mexericaWorkflows || role === undefined) return []
   const runs = await workflowRuns()
     .find({ teamId: scope.teamId, status: 'waiting_approval' })
     .sort({ stageStartedAt: -1, _id: -1 })
@@ -139,11 +138,7 @@ async function waitingWorkflowRuns(
     .toArray()
   const allowed = new Set(
     projectsOfRuns
-      .filter((project) =>
-        role === undefined
-          ? canSeeProject(project, scope.userId)
-          : canDecideOnRun(project, scope.userId, role),
-      )
+      .filter((project) => canDecideOnRun(project, scope.userId, role))
       .map((project) => project._id),
   )
   const relevant = runs.filter((run) => allowed.has(run.projectId))

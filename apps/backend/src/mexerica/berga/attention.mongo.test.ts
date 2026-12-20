@@ -359,7 +359,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
     await projects().insertMany([visibleProject, hiddenProject, foreignProject])
     await workflows().insertMany([visibleWorkflow, hiddenWorkflow, foreignWorkflow])
     await workflowRuns().insertMany([visibleRun, hiddenRun, foreignRun])
-    const items = await listBergaAttention(scope)
+    const items = await listBergaAttention(scope, 'EDITOR')
 
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({
@@ -377,10 +377,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
         (item) => item.kind === 'workflow_waiting',
       ),
     ).toEqual([])
+    expect(
+      (await listBergaAttention(scope)).filter((item) => item.kind === 'workflow_waiting'),
+    ).toEqual([])
     config.mexericaWorkflows = false
     try {
       expect(
-        (await listBergaAttention(scope)).filter((item) => item.kind === 'workflow_waiting'),
+        (await listBergaAttention(scope, 'EDITOR')).filter(
+          (item) => item.kind === 'workflow_waiting',
+        ),
       ).toEqual([])
     } finally {
       config.mexericaWorkflows = true
