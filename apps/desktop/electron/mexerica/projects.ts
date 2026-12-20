@@ -1,10 +1,14 @@
+import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
 import { areaRequest, isAreaOperation } from '../../src/mexerica/projects/area-contract.ts'
+import { projectRequest } from '../../src/mexerica/projects/contract.ts'
 import {
   deliverablesRequest,
   isDeliverablesOperation,
 } from '../../src/mexerica/projects-area/deliverables/contract.ts'
-import { projectRequest } from '../../src/mexerica/projects/contract.ts'
-import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
+import {
+  isWorkflowsOperation,
+  workflowsRequest,
+} from '../../src/mexerica/projects-area/workflows/contract.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
@@ -12,8 +16,8 @@ import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.
 import { defaultProjectFolder } from './project-folders-core.ts'
 import { privateOperation } from './project-notes/private-notes.ts'
 
-import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders.ts'
+import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
 
 /** Where a project's default folder is on this computer: under its home, never anywhere else. */
 export const localProjectFolder = defaultProjectFolder
@@ -35,7 +39,8 @@ export async function runProjects(
     if (own) return own
     let request
 
-    if (isDeliverablesOperation(op)) request = deliverablesRequest(teamId, op)
+    if (isWorkflowsOperation(op)) request = workflowsRequest(teamId, op)
+    else if (isDeliverablesOperation(op)) request = deliverablesRequest(teamId, op)
     else if (isAreaOperation(op)) request = areaRequest(teamId, op)
     else request = projectRequest(teamId, op)
     const { method, path: route, body } = request

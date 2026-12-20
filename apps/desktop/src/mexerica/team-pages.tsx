@@ -19,6 +19,8 @@ import { DeliverablePage } from './projects-area/deliverables/DeliverablePage'
 import { DeliverablesPage } from './projects-area/deliverables/DeliverablesPage'
 import { deliverablesPageOf } from './projects-area/deliverables/navigation'
 import { ProjectsPage } from './projects-area/ProjectsPage'
+import { workflowsPageOf } from './projects-area/workflows/navigation'
+import { WorkflowsPage } from './projects-area/workflows/WorkflowsPage'
 import { SHARED_TASKS_PAGE } from './shared-tasks/contract'
 import { TasksHub } from './tasks-hub/TasksHub'
 
@@ -103,6 +105,16 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         key={`${scope.teamId}:${deliverablesPage.projectId}`}
         teamId={scope.teamId}
         projectId={deliverablesPage.projectId}
+      />
+    )
+  const workflowsPage = active === 'team.projects' ? workflowsPageOf(ctx.filter) : null
+
+  if (workflowsPage)
+    return (
+      <WorkflowsPage
+        key={`${scope.teamId}:${workflowsPage.projectId}`}
+        teamId={scope.teamId}
+        projectId={workflowsPage.projectId}
       />
     )
   if (active === 'team.projects')

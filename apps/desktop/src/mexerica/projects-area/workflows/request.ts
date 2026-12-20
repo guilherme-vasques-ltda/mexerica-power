@@ -1,0 +1,84 @@
+import { boundedInput, draftValue, fail } from './input.ts'
+import { isWorkflowsOperation } from './model.ts'
+
+import type { WorkflowsOperation } from './model.ts'
+
+const SEGMENT = /^[\w.:-]{1,128}$/u
+const PROJECT_ID = /^[a-f0-9-]{36}$/u
+const OBJECT_ID = /^[a-f0-9]{24}$/u
+
+const uuid = (value: unknown): string =>
+  typeof value === 'string' && PROJECT_ID.test(value) ? value : fail('Invalid id')
+const objectId = (value: unknown): string =>
+  typeof value === 'string' && OBJECT_ID.test(value) ? value : fail('Invalid id')
+const teamIdValue = (value: unknown): string =>
+  typeof value === 'string' && SEGMENT.test(value) ? value : fail('Invalid id')
+
+const RUN_ACTION: Record<'pauseWorkflowRun' | 'resumeWorkflowRun' | 'cancelWorkflowRun', string> = {
+  pauseWorkflowRun: 'pause',
+  resumeWorkflowRun: 'resume',
+  cancelWorkflowRun: 'cancel',
+}
+
+const baseOf = (teamId: string, projectId: string) =>
+  `/teams/${encodeURIComponent(teamIdValue(teamId))}/mexerica-projects/${uuid(projectId)}/workflows`
+const workflowPath = (base: string, workflowId: string) => `${base}/${objectId(workflowId)}`
+const runPath = (base: string, runId: string) => `${base}/runs/${objectId(runId)}`
+
+/** The authenticated route for a workflow operation; the renderer's value is checked. */
+export function workflowsRequest(
+  teamId: string,
+  op: WorkflowsOperation,
+): { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; path: string; body?: unknown } {
+  const unchecked = op as WorkflowsOperation | null | undefined
+
+  if (!unchecked) throw new Error('Invalid workflow request')
+  const base = baseOf(teamId, unchecked.projectId)
+
+  if (unchecked.kind === 'workflows') return { method: 'GET', path: base }
+  if (unchecked.kind === 'workflowTemplates')
+    return { method: 'GET', path: `${base}/workflow-templates` }
+  if (unchecked.kind === 'createWorkflow')
+    return { method: 'POST', path: base, body: draftValue(unchecked.draft) }
+  if (unchecked.kind === 'setWorkflowEnabled') {
+    if (typeof unchecked.enabled !== 'boolean') fail('Invalid enabled')
+
+    return {
+      method: 'PATCH',
+      path: workflowPath(base, unchecked.workflowId),
+      body: { enabled: unchecked.enabled },
+    }
+  }
+  if (unchecked.kind === 'removeWorkflow')
+    return { method: 'DELETE', path: workflowPath(base, unchecked.workflowId) }
+  if (unchecked.kind === 'startWorkflowRun') {
+    const body = unchecked.input === undefined ? {} : { input: boundedInput(unchecked.input) }
+
+    return {
+      method: 'POST',
+      path: `${workflowPath(base, unchecked.workflowId)}/runs`,
+      body,
+    }
+  }
+  if (unchecked.kind === 'decideWorkflowRun') {
+    const decision = unchecked.decision as unknown
+
+    if (decision !== 'approve' && decision !== 'reject') fail('Invalid decision')
+
+    return {
+      method: 'POST',
+      path: `${runPath(base, unchecked.runId)}/decide`,
+      body: { decision },
+    }
+  }
+  const action = RUN_ACTION[unchecked.kind]
+
+  if (typeof action !== 'string') throw new Error('Invalid workflow request')
+
+  return {
+    method: 'POST',
+    path: `${runPath(base, unchecked.runId)}/${action}`,
+  }
+}
+
+export { isWorkflowsOperation }

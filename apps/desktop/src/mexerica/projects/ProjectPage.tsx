@@ -12,12 +12,13 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { DeliverablesEntry } from '../projects-area/deliverables/DeliverablesEntry'
+import { WorkflowsEntry } from '../projects-area/workflows/WorkflowsEntry'
 
 import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
 import { FormActions } from './FormActions'
-import { ProjectPageFrame } from './PageFrame'
 import { useProjectPageHome } from './page-home'
+import { ProjectPageFrame } from './PageFrame'
 import { openProjectPage } from './project-page'
 import { ProjectNotes } from './ProjectNotes'
 import { ProjectSections, SectionNav } from './ProjectSections'
@@ -162,7 +163,12 @@ function ProjectForm({
           )}
         </p>
       </header>
-      {project && <DeliverablesEntry teamId={teamId} projectId={project.id} />}
+      {project && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <DeliverablesEntry inline teamId={teamId} projectId={project.id} />
+          <WorkflowsEntry teamId={teamId} projectId={project.id} />
+        </div>
+      )}
       {project && <SectionNav teamId={teamId} />}
       <fieldset disabled={!editable || busy} className="space-y-4 text-[13px] text-main">
         <label className="block space-y-1">

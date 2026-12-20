@@ -1,0 +1,193 @@
+import { useQuery } from '@tanstack/react-query'
+import { Plus, Workflow } from 'lucide-react'
+import { useState } from 'react'
+
+import { EmptyState } from '../../../components/EmptyState'
+import { Button } from '../../../components/ui/button'
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
+import { t } from '../../../i18n'
+import { queryClient } from '../../../lib/query/client'
+import { LoadFailed } from '../../../views/settings/shared'
+import { useProjectPageHome } from '../../projects/page-home'
+import { ProjectPageFrame } from '../../projects/PageFrame'
+import { openProjectPage } from '../../projects/project-page'
+import { useServerProject } from '../../projects/queries'
+
+import { isWorkflowMissing } from './client'
+import { NewWorkflowModal } from './NewWorkflowModal'
+import { useWorkflowSessions, useWorkflowsEnabled, workflowsListQuery } from './queries'
+import { WorkflowCard } from './WorkflowCard'
+
+import type { AgentConversation } from '../../../api/agent-types'
+import type { WorkflowList } from './model'
+import type { UseQueryResult } from '@tanstack/react-query'
+
+/** A project's workflows page: the workflow cards, their open runs, recent runs and New workflow. */
+export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId: string }) {
+  const enabled = useWorkflowsEnabled(teamId)
+  const userId = useCurrentUser()?.id ?? ''
+  const { area, onClose } = useProjectPageHome(teamId)
+  const { project } = useServerProject(teamId, projectId)
+  const [creating, setCreating] = useState(false)
+  const list = useQuery(
+    {
+      ...workflowsListQuery(teamId, userId, projectId),
+      enabled: enabled && Boolean(userId),
+    },
+    queryClient,
+  )
+  const workflows = list.data?.workflows ?? []
+  const sessions = useWorkflowSessions(teamId, enabled && workflows.length > 0)
+  const denied = isWorkflowMissing(list.error)
+  const empty = list.isSuccess && workflows.length === 0
+  const trail = [
+    ...(project ? [{ label: project.name, go: () => openProjectPage(teamId, projectId) }] : []),
+    { label: t('Workflows') },
+  ]
+
+  if (!enabled)
+    return (
+      <ProjectPageFrame area={area} onClose={onClose} trail={trail}>
+        <p className="text-[13px] text-secondary">
+          {t('Workflows are not available on this server yet.')}
+        </p>
+      </ProjectPageFrame>
+    )
+
+  const openCreate = () => setCreating(true)
+
+  return (
+    <ProjectPageFrame area={area} onClose={onClose} trail={trail}>
+      <WorkflowsHeader canCreate={!empty && !denied} onCreate={openCreate} />
+      <WorkflowsBody
+        teamId={teamId}
+        userId={userId}
+        projectId={projectId}
+        list={list}
+        sessions={sessions}
+        denied={denied}
+        empty={empty}
+        onCreate={openCreate}
+      />
+      {creating && (
+        <NewWorkflowModal
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          onClose={() => setCreating(false)}
+        />
+      )}
+    </ProjectPageFrame>
+  )
+}
+
+function WorkflowsHeader({ canCreate, onCreate }: { canCreate: boolean; onCreate: () => void }) {
+  return (
+    <header className="mb-5 flex flex-wrap items-start gap-3">
+      <div className="min-w-0 flex-1 space-y-1">
+        <h1 className="text-[22px] font-semibold text-main">{t('Workflows')}</h1>
+        <p className="text-[13px] text-secondary">
+          {t('Sequences of steps a Bot runs in this project, with your approval when needed.')}
+        </p>
+      </div>
+      {canCreate && (
+        <Button size="sm" variant="secondary" onClick={onCreate}>
+          <Plus className="size-3.5" aria-hidden />
+          {t('New workflow')}
+        </Button>
+      )}
+    </header>
+  )
+}
+
+function WorkflowsBody({
+  teamId,
+  userId,
+  projectId,
+  list,
+  sessions,
+  denied,
+  empty,
+  onCreate,
+}: {
+  teamId: string
+  userId: string
+  projectId: string
+  list: UseQueryResult<WorkflowList>
+  sessions?: AgentConversation[]
+  denied: boolean
+  empty: boolean
+  onCreate: () => void
+}) {
+  const workflows = list.data?.workflows ?? []
+  const runs = list.data?.runs ?? []
+
+  if (list.isLoading) return <WorkflowsSkeleton />
+  if (denied)
+    return (
+      <p role="alert" className="text-[13px] text-secondary">
+        {t('You do not have access to this project.')}
+      </p>
+    )
+  if (list.isError)
+    return (
+      <LoadFailed
+        message={t('Could not load the workflows.')}
+        onRetry={() => void list.refetch()}
+      />
+    )
+  if (empty)
+    return (
+      <div className="flex min-h-[320px] flex-col">
+        <EmptyState
+          icon={Workflow}
+          title={t('No workflows in this project yet.')}
+          description={t('Create one from a template and pick the Bot conversation that runs it.')}
+          primaryAction={{
+            label: t('New workflow'),
+            icon: Plus,
+            onClick: onCreate,
+          }}
+        />
+      </div>
+    )
+
+  return (
+    <div className="space-y-4">
+      {workflows.map((workflow) => (
+        <WorkflowCard
+          key={workflow.id}
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          workflow={workflow}
+          runs={runs.filter((run) => run.workflowId === workflow.id)}
+          conversationTitle={sessions?.find((row) => row.sessionId === workflow.sessionId)?.title}
+        />
+      ))}
+    </div>
+  )
+}
+
+function WorkflowsSkeleton() {
+  return (
+    <div role="status" className="animate-pulse space-y-4 motion-reduce:animate-none">
+      <span className="sr-only">{t('Loading…')}</span>
+      {[0, 1].map((card) => (
+        <div key={card} className="space-y-4 rounded-xl border border-line-control px-4 py-3">
+          <div className="flex items-start gap-3">
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 w-2/5 rounded bg-surface-muted" />
+              <div className="h-3 w-1/3 rounded bg-surface-muted" />
+            </div>
+            <div className="h-8 w-24 rounded bg-surface-muted" />
+          </div>
+          <div className="space-y-2 border-t border-line-control/60 pt-3">
+            <div className="h-3 w-1/4 rounded bg-surface-muted" />
+            <div className="h-3 w-2/5 rounded bg-surface-muted" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
