@@ -285,3 +285,33 @@ struct LiveCallChoice {
         UserDefaults.standard.set(value, forKey: "\(Self.prefix).\(name).\(provider).\(userID)")
     }
 }
+
+/// How a call uses the audio: on the iPhone, a VoIP call with the system's echo cancellation; in the car,
+/// what CarPlay asks of a voice conversation app (play and record, default mode, no mixing). The voice
+/// chat route that echo cancellation brings with it is the car's phone line, open only during a real
+/// phone call, so the car would neither play nor hear. Without it the car's speakers reach its
+/// microphone, so in the car the microphone waits while the Bot speaks and a moment after.
+nonisolated enum LiveCallAudioProfile: Equatable, Sendable {
+    case phone, car
+
+    /// The car's own call, or a call from the iPhone while its audio already goes to the car.
+    static func pick(fromCar: Bool, routeIsCar: Bool) -> LiveCallAudioProfile {
+        fromCar || routeIsCar ? .car : .phone
+    }
+
+    /// The voice chat mode, the speaker by default and Bluetooth hands-free; the default mode and none of them in the car.
+    var voiceChat: Bool { self == .phone }
+    /// The system's echo cancellation, which would set the voice chat mode by itself.
+    var voiceProcessing: Bool { self == .phone }
+
+    /// How long after the Bot's voice stopped the car's microphone stays closed, for the cabin's echo.
+    static let carEchoTailMs = 300
+
+    /// Whether what the microphone hears now goes to the call. `msSinceVoice` is nil when the Bot has not spoken yet.
+    func listens(speaking: Bool, msSinceVoice: Int?) -> Bool {
+        guard self == .car else { return true }
+        if speaking { return false }
+        guard let msSinceVoice else { return true }
+        return msSinceVoice >= Self.carEchoTailMs
+    }
+}
