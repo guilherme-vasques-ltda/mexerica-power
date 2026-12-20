@@ -6,6 +6,7 @@ import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { ChangesCard, UndoGate } from '../../../mexerica/chat/checkpoints'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
@@ -139,6 +140,7 @@ function MessageList({
         onRequestFeedbackComment={onRequestFeedbackComment}
         reactTo={isStreamingMessage ? undefined : reactTo}
       />
+      {!history && <ChangesCard tab={tab} message={m} />}
     </div>
   )
 
@@ -290,7 +292,7 @@ export function ConversationMessageList(props: Parameters<typeof MessageList>[0]
   return (
     <DecisionCardsProvider tab={props.tab}>
       <CardConversationContext.Provider value={conversation}>
-        <MessageList {...props} />
+        <UndoGate tab={props.tab} list={<MessageList {...props} />} />
       </CardConversationContext.Provider>
     </DecisionCardsProvider>
   )

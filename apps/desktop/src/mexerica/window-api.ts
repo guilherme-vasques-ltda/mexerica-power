@@ -2,7 +2,9 @@
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
+import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
@@ -117,12 +119,14 @@ export type MexericaWindowApi = SealedWindowApi &
   } & GmailReviewWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
+  CheckpointsWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
   ChatPreviewsWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
+  AutoCompactionWindowApi &
   ApprovalDefaultWindowApi &
   McpExtrasWindowApi &
   MexericaBridge

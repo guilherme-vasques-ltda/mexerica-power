@@ -1057,6 +1057,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       filter: {
         sessionId: 'conv-teams-e2e',
         'claudeCodePreviewContext.activeTurnKey': 'turn-key-2',
+        'claudeCodePreviewContext.activeTurnCompaction': { $ne: true },
       },
       update: {
         $unset: {

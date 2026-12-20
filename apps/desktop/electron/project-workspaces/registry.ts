@@ -7,9 +7,10 @@ import { object } from './store.ts'
 import type {
   WorkspaceSetRecord,
   WorktreeRecord,
+  WorktreeStatus,
 } from '../../src/mexerica/project-workspaces/contract.ts'
 
-export type { WorkspaceSetRecord }
+export type { WorkspaceSetRecord, WorktreeRecord, WorktreeStatus }
 
 type ProjectGrant = { id: string; path: string; identity: string; revoked?: boolean }
 export type StoredWorktree = WorktreeRecord & { identity: string | null }
@@ -22,6 +23,7 @@ export type StoredSet = {
   runtimeId: string
   members: string[]
   createdAt: number
+  closedAt?: number
 }
 export type Registry = {
   version: 1
@@ -87,7 +89,8 @@ function validSet(value: unknown): value is StoredSet {
     value.members.length <= 20 &&
     value.members.every((member) => typeof member === 'string' && uuidPattern.test(member)) &&
     new Set(value.members).size === value.members.length &&
-    typeof value.createdAt === 'number'
+    typeof value.createdAt === 'number' &&
+    (value.closedAt === undefined || typeof value.closedAt === 'number')
   )
 }
 export function validRegistry(value: unknown): value is Registry {

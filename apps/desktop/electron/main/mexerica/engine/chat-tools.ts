@@ -7,6 +7,7 @@ import type { EngineTool } from './turn.ts'
 const declined = 'Action declined. Check the request or choose another available action.'
 const channelId = { type: 'string', description: 'The current chat UUID.' }
 const maxLength = { title: 64, body: 8000, text: 20000, instructions: 500, option: 300 }
+const original = new WeakSet<EngineTool['run']>()
 const definitions = {
   channel_read: {
     description:
@@ -101,7 +102,12 @@ function toolText(raw: unknown, credential: string) {
 }
 
 // Only the identity from the signed-in host determines the origin. Ignore every proposed MCP server.
-export function chatTools(server: string, env: Fields, token: () => string): EngineTool[] {
+export function chatTools(
+  server: string,
+  env: Fields,
+  token: () => string,
+  posted?: (text: string) => void,
+): EngineTool[] {
   const { NUPHOS_TEAM_ID: team, NUPHOS_SESSION_ID: chat } = env
 
   if (!validId(team) || !validId(chat)) throw unavailable()
@@ -110,7 +116,7 @@ export function chatTools(server: string, env: Fields, token: () => string): Eng
   return Object.entries(definitions).map(([name, { description, properties }]) => {
     const required = Object.keys(properties)
 
-    return {
+    const tool: EngineTool = {
       name,
       description,
       parameters: { type: 'object', properties, required, additionalProperties: false },
@@ -144,8 +150,26 @@ export function chatTools(server: string, env: Fields, token: () => string): Eng
         signal.throwIfAborted()
         token()
 
-        return toolText(reply, credential)
+        const result = toolText(reply, credential)
+
+        if (name === 'channel_post' && typeof input.text === 'string') {
+          try {
+            if (JSON.parse(result)?.posted === true) posted?.(input.text)
+          } catch {
+            return result
+          }
+        }
+
+        return result
       },
     }
+
+    original.add(tool.run)
+
+    return tool
   })
+}
+
+export function originalChatTool(tool: EngineTool | undefined) {
+  return tool !== undefined && original.has(tool.run)
 }

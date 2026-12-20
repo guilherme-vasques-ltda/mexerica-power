@@ -1,4 +1,5 @@
-import { locale, t } from '../../i18n/index.ts'
+import { t } from '../../i18n/index.ts'
+import { clockLabel } from '../clock-format/preference.ts'
 
 import { pausedStepCount, requestNeedsYou } from './request-status.ts'
 import { stepProgress } from './tower-model.ts'
@@ -147,14 +148,15 @@ export function shortTime(iso: string | undefined, now = new Date()): string {
 
   if (Number.isNaN(date.getTime())) return ''
 
-  return date.toDateString() === now.toDateString()
-    ? date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
-    : date.toLocaleString(locale, {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+  return clockLabel(
+    date,
+    date.toDateString() === now.toDateString()
+      ? {}
+      : {
+          day: 'numeric',
+          month: 'short',
+        },
+  )
 }
 
 export function readLabel(rule: Extract<AutonomyRule, { kind: 'read' }>) {

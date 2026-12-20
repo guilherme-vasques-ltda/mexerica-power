@@ -19,7 +19,11 @@ mock.module('electron', {
   },
 })
 mock.module('../main/local-runtime/index.ts', {
-  namedExports: { engineCatalog: undefined, reconnectLocalRuntime: assert.fail },
+  namedExports: {
+    engineCatalog: undefined,
+    reconnectLocalRuntime: assert.fail,
+    testNativeTool: assert.fail,
+  },
 })
 mock.module('../main/mexerica/engine/announcement.ts', {
   namedExports: { refreshBorrowed: assert.fail },
