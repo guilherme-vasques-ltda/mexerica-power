@@ -33,10 +33,13 @@ test('Google Flash uses the tariff at dispatch, including reasoning and separate
   const before = priceNativeModelCall(google)
   const after = priceNativeModelCall({ ...google, dispatchedAt: new Date(january) })
 
-  expect(before?.providerCostUsd).toBeCloseTo(0.11925, 10)
-  expect(after?.providerCostUsd).toBeCloseTo(0.2385, 10)
-  expect(before?.cost.source).toBe('tariff-estimate')
-  expect(before?.cost).not.toEqual(after?.cost)
+  expect(before?.usd).toBeCloseTo(0.11925, 10)
+  expect(after?.usd).toBeCloseTo(0.2385, 10)
+  expect(before).toMatchObject({
+    source: 'tariff-estimate',
+    revision: 'google-standard-2026-12-20',
+  })
+  expect(after).toMatchObject({ source: 'tariff-estimate', revision: 'google-standard-2027-01-01' })
   expect(priceNativeModelCall({ ...google, modelId: 'gemini-3.6-flash' })).toEqual(before)
   expect(priceNativeModelCall({ ...google, modelId: 'gemini-3.7-flash' })).toBeUndefined()
   expect(priceNativeModelCall({ ...google, modelId: 'gemini-3.8-flash-tts' })).toBeUndefined()
@@ -51,8 +54,8 @@ test('Google applies the Gemini 4 write premium only to eligible writes from Jan
   const before = priceNativeModelCall({ ...eligible, dispatchedAt: new Date(cacheChange - 1) })
   const after = priceNativeModelCall({ ...eligible, dispatchedAt: new Date(cacheChange) })
 
-  expect(before?.providerCostUsd).toBeCloseTo(0.632, 10)
-  expect(after?.providerCostUsd).toBeCloseTo(0.642, 10)
+  expect(before?.usd).toBeCloseTo(0.632, 10)
+  expect(after?.usd).toBeCloseTo(0.642, 10)
   expect(
     priceNativeModelCall({
       ...eligible,
@@ -88,7 +91,7 @@ const proPriceAt = (inputTokens: number) =>
       toolInputTokens: 0,
       reasoningTokens: 0,
     },
-  })?.providerCostUsd
+  })?.usd
 
 test('Google Pro changes the whole POST only above the exact prompt token threshold', () => {
   expect(proPriceAt(200_000)).toBeCloseTo(0.400012, 10)
@@ -105,24 +108,24 @@ test('xAI actual ticks take precedence, preserve real zero, and never charge thi
   })
 
   expect(actual).toEqual({
-    providerCostUsd: 0.0037756,
-    cost: { source: 'provider-reported', costInUsdTicks: 37_756_000 },
+    usd: 0.0037756,
+    source: 'provider-reported',
+    costInUsdTicks: 37_756_000,
   })
-  expect(priceNativeModelCall({ ...grok, costInUsdTicks: 0, tokens: {} })?.providerCostUsd).toBe(0)
+  expect(priceNativeModelCall({ ...grok, costInUsdTicks: 0, tokens: {} })?.usd).toBe(0)
   expect(priceNativeModelCall({ ...grok, costInUsdTicks: -5 })).toBeUndefined()
 })
 
 test('xAI estimates the full request at 200,000 and requires text-only evidence if exact ticks are absent', () => {
-  expect(priceNativeModelCall(grok)?.providerCostUsd).toBeCloseTo(0.399998, 10)
+  expect(priceNativeModelCall(grok)?.usd).toBeCloseTo(0.399998, 10)
   expect(
-    priceNativeModelCall({ ...grok, tokens: { ...grok.tokens, inputTokens: 200_000 } })
-      ?.providerCostUsd,
+    priceNativeModelCall({ ...grok, tokens: { ...grok.tokens, inputTokens: 200_000 } })?.usd,
   ).toBeCloseTo(0.8, 10)
   expect(
     priceNativeModelCall({
       ...grok,
       tokens: { ...grok.tokens, outputTokens: 100, reasoningTokens: 80 },
-    })?.providerCostUsd,
+    })?.usd,
   ).toBeCloseTo(0.400598, 10)
   expect(priceNativeModelCall({ ...grok, pricingContext: undefined })).toBeUndefined()
   expect(

@@ -32,12 +32,13 @@ export const KIND_TOKEN_SUMS = {
 const step = { $eq: ['$kind', 'step_total'] }
 const native = { $in: ['$modelCall.route', ['google-generate-content', 'xai-responses']] }
 const nativeStep = { $and: [step, native] }
-const pricedNativeStep = { $and: [nativeStep, { $isNumber: '$providerCostUsd' }] }
+const nativeCost = { $ifNull: ['$modelCall.cost.usd', '$providerCostUsd'] }
+const pricedNativeStep = { $and: [nativeStep, { $isNumber: nativeCost }] }
 
 export const MODEL_CALL_COST_SUMS = {
   nativeCallCount: { $sum: { $cond: [nativeStep, 1, 0] } },
   pricedNativeCallCount: { $sum: { $cond: [pricedNativeStep, 1, 0] } },
-  nativeCostUsd: { $sum: { $cond: [pricedNativeStep, '$providerCostUsd', 0] } },
+  nativeCostUsd: { $sum: { $cond: [pricedNativeStep, nativeCost, 0] } },
   otherCallCount: { $sum: { $cond: [{ $and: [step, { $not: [native] }] }, 1, 0] } },
 } as const
 

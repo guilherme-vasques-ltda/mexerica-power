@@ -12,7 +12,6 @@ type ModelCall = NonNullable<AgentTokenUsageRecord['modelCall']> & {
   modelId: string
   outcome: string
   tokens: AgentTokenUsageTokens
-  providerCostUsd?: number
 }
 
 export function isNativeModelCall(route: unknown): route is NativeModelCallRoute {
@@ -90,7 +89,7 @@ function readCall(value: unknown): ModelCall | undefined {
     outcome: call.outcome,
     tokens,
   }
-  const price = isNativeModelCall(route)
+  const cost = isNativeModelCall(route)
     ? priceNativeModelCall({
         ...event,
         route,
@@ -99,7 +98,8 @@ function readCall(value: unknown): ModelCall | undefined {
       })
     : undefined
 
-  if (price || Object.keys(tokens).length) return { ...event, ...price }
+  if (cost) return { ...event, cost }
+  if (Object.keys(tokens).length) return event
 }
 
 export function readModelCalls(usage: unknown): ModelCall[] | undefined {

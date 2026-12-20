@@ -413,14 +413,15 @@ test('native receipts persist the tariff or exact cost once per POST, at the ori
     new Date(midnight),
     new Date(midnight),
   ])
-  expect(steps[0]?.providerCostUsd).toBeCloseTo(0.00201, 10)
-  expect(steps[1]?.providerCostUsd).toBeCloseTo(0.00402, 10)
-  expect(steps[2]?.providerCostUsd).toBeCloseTo(0.0037756, 10)
-  expect(steps[0]?.modelCall?.cost).toEqual({
+  expect(steps[0]?.modelCall?.cost?.usd).toBeCloseTo(0.00201, 10)
+  expect(steps[1]?.modelCall?.cost?.usd).toBeCloseTo(0.00402, 10)
+  expect(steps[2]?.modelCall?.cost?.usd).toBeCloseTo(0.0037756, 10)
+  expect(inserted.every((row) => row.providerCostUsd === undefined)).toBe(true)
+  expect(steps[0]?.modelCall?.cost).toMatchObject({
     source: 'tariff-estimate',
     revision: 'google-standard-2026-12-20',
   })
-  expect(steps[2]?.modelCall?.cost).toEqual({
+  expect(steps[2]?.modelCall?.cost).toMatchObject({
     source: 'provider-reported',
     costInUsdTicks: 37_756_000,
   })
@@ -431,11 +432,9 @@ test('native receipts persist the tariff or exact cost once per POST, at the ori
   })
   expect(steps[0]?.tokens.totalTokens).toBeUndefined()
   expect(steps[2]?.tokens).toEqual({})
-  expect(
-    inserted
-      .filter(({ kind }) => kind !== 'step_total')
-      .every((row) => row.providerCostUsd === undefined),
-  ).toBe(true)
+  expect(inserted.filter(({ kind }) => kind !== 'step_total').every((row) => !row.modelCall)).toBe(
+    true,
+  )
 })
 
 test('native usage without sufficient pricing evidence is still recorded without a substitute cost or legacy copy', async () => {
@@ -476,11 +475,16 @@ test('a malformed measured counter blocks a tariff estimate without hiding valid
   const steps = inserted.filter(({ kind }) => kind === 'step_total')
 
   expect(steps).toHaveLength(3)
-  expect(steps.map(({ providerCostUsd }) => providerCostUsd)).toEqual([undefined, undefined, 0])
+  expect(steps.every(({ providerCostUsd }) => providerCostUsd === undefined)).toBe(true)
+  expect(steps.map(({ modelCall }) => modelCall?.cost?.usd)).toEqual([undefined, undefined, 0])
   expect(steps[0]?.tokens).toMatchObject({ inputTokens: 4000, toolInputTokens: 0 })
   expect(steps[0]?.tokens.newInputTokens).toBeUndefined()
   expect(steps[1]?.tokens.totalTokens).toBeUndefined()
-  expect(steps[2]?.modelCall?.cost).toEqual({ source: 'provider-reported', costInUsdTicks: 0 })
+  expect(steps[2]?.modelCall?.cost).toEqual({
+    source: 'provider-reported',
+    costInUsdTicks: 0,
+    usd: 0,
+  })
 })
 
 // gemini-cli's ACP usage (acpSession.ts): `inputTokens` is the whole prompt, cache reads

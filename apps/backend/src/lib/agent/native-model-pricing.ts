@@ -1,8 +1,9 @@
 import type { AgentTokenUsageTokens, NativeModelCallRoute } from './token-usage-db'
 
-export type ModelCallCost =
+export type ModelCallCost = { usd?: number } & (
   | { source: 'provider-reported'; costInUsdTicks: number }
   | { source: 'tariff-estimate'; revision: string }
+)
 
 type Call = {
   route: NativeModelCallRoute
@@ -15,7 +16,7 @@ type Call = {
 }
 
 type Rate = readonly [input: number, read: number, output: number]
-type Cost = { providerCostUsd: number; cost: ModelCallCost }
+type Cost = ModelCallCost & { usd: number }
 
 const firstDay = Date.UTC(2026, 11, 20)
 const flashChange = Date.UTC(2027, 0, 1)
@@ -41,8 +42,9 @@ const xaiRates = new Map<string, Rate>([
 ])
 
 const estimated = (price: number, revision: string): Cost => ({
-  providerCostUsd: price / 1_000_000,
-  cost: { source: 'tariff-estimate', revision },
+  usd: price / 1_000_000,
+  source: 'tariff-estimate',
+  revision,
 })
 
 function count(value: unknown): number | undefined {
@@ -152,8 +154,9 @@ export function priceNativeModelCall(call: Call): Cost | undefined {
     if (ticks === undefined) return
 
     return {
-      providerCostUsd: ticks / 10_000_000_000,
-      cost: { source: 'provider-reported', costInUsdTicks: ticks },
+      usd: ticks / 10_000_000_000,
+      source: 'provider-reported',
+      costInUsdTicks: ticks,
     }
   }
   const instant = call.dispatchedAt.getTime()

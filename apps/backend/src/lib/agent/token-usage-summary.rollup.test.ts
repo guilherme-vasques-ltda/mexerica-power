@@ -39,12 +39,13 @@ describe('tokenUsageSummaryPipeline', () => {
         { $in: ['$modelCall.route', ['google-generate-content', 'xai-responses']] },
       ],
     }
-    const pricedStep = { $and: [nativeStep, { $isNumber: '$providerCostUsd' }] }
+    const cost = { $ifNull: ['$modelCall.cost.usd', '$providerCostUsd'] }
+    const pricedStep = { $and: [nativeStep, { $isNumber: cost }] }
 
     expect(group.$group.nativeCallCount).toEqual({ $sum: { $cond: [nativeStep, 1, 0] } })
     expect(group.$group.pricedNativeCallCount).toEqual({ $sum: { $cond: [pricedStep, 1, 0] } })
     expect(group.$group.nativeCostUsd).toEqual({
-      $sum: { $cond: [pricedStep, '$providerCostUsd', 0] },
+      $sum: { $cond: [pricedStep, cost, 0] },
     })
     expect(projection.$project).toMatchObject({
       nativeCallCount: 1,

@@ -58,11 +58,8 @@ export async function writeRuntimeTurnUsage(turn: RuntimeTurnUsage): Promise<voi
   const createdAt = new Date()
 
   if (calls) {
-    const rows = calls.flatMap(({ modelId, tokens, outcome, providerCostUsd, ...modelCall }) =>
-      turnUsageRows({ ...turn, stopReason: outcome }, tokens, modelId, createdAt, {
-        modelCall,
-        providerCostUsd,
-      }),
+    const rows = calls.flatMap(({ modelId, tokens, outcome, ...modelCall }) =>
+      turnUsageRows({ ...turn, stopReason: outcome }, tokens, modelId, createdAt, modelCall),
     )
 
     if (!rows.length) return
@@ -205,9 +202,8 @@ function turnUsageRows(
   tokens: AgentTokenUsageTokens,
   modelId: string,
   createdAt: Date,
-  receipt?: Pick<AgentTokenUsageRecord, 'modelCall' | 'providerCostUsd'>,
+  modelCall?: AgentTokenUsageRecord['modelCall'],
 ): AgentTokenUsageRecord[] {
-  const { modelCall, providerCostUsd } = receipt ?? {}
   const trigger = triggerFields(turn.trigger)
   const id = modelCall
     ? createHash('sha256')
@@ -230,7 +226,6 @@ function turnUsageRows(
     ...trigger,
     ...cleanRecord({
       modelCall: kind === 'step_total' ? modelCall : undefined,
-      providerCostUsd: kind === 'step_total' ? providerCostUsd : undefined,
       finishReason: turn.stopReason,
       actorUserId: turn.actorUserId,
       turnSource: turn.turnSource,
