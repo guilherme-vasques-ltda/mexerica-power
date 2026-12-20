@@ -132,10 +132,10 @@ export function buildDeliverablesZip(
     const data = strToU8(markdownFor(item))
 
     bytesIn += data.length
-    if (bytesIn > ZIP_LIMITS.maxBytes)
-      return { ok: false, reason: 'too_large', bytes: bytesIn, limit: ZIP_LIMITS.maxBytes }
     entries[path] = data
   }
+  if (bytesIn > ZIP_LIMITS.maxBytes)
+    return { ok: false, reason: 'too_large', bytes: bytesIn, limit: ZIP_LIMITS.maxBytes }
   const bytes = zipSync(entries, { level: 6 })
 
   if (bytes.length > ZIP_LIMITS.maxBytes)

@@ -70,12 +70,14 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
   const zipName = `${project?.name ?? t('Deliverables')}.zip`
   const isEmptyFirstUse = list.isSuccess && all.length === 0 && !filterActive && !groupFilter
   const denied = isDeliverableMissing(list.error)
-  const toggleSelected = (id: string) => {
+  const selectMany = (ids: string[], on: boolean) => {
     setSelected((current) => {
       const next = new Set(current)
 
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
+      for (const id of ids) {
+        if (on) next.add(id)
+        else next.delete(id)
+      }
 
       return next
     })
@@ -84,7 +86,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
     if (busy) return
     setBusy(mode)
     try {
-      await downloadDeliverablesZip({ teamId, projectId, zipName, targets })
+      await downloadDeliverablesZip({ teamId, projectId, zipName, targets, mode })
     } finally {
       setBusy(null)
     }
@@ -191,6 +193,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
                   busy={busy}
                   onDownloadSelected={() => void runZip('selected', selectedVisible)}
                   onDownloadAll={() => void runZip('all', visible)}
+                  onClearSelection={() => setSelected(new Set())}
                 />
               </div>
             )}
@@ -250,7 +253,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           currentUserId={userId}
           members={members}
           selected={selected}
-          onToggle={toggleSelected}
+          onSelect={selectMany}
           onOpen={(id) => openDeliverablesPage(teamId, projectId, id)}
         />
       )}

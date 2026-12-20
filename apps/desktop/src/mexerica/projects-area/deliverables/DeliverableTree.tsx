@@ -1,4 +1,4 @@
-import { ChevronRight, Folder } from 'lucide-react'
+import { ChevronRight, Folder, Minus } from 'lucide-react'
 
 import { Checkbox } from '../../../components/ui/checkbox'
 import { t } from '../../../i18n'
@@ -34,20 +34,32 @@ export function DeliverableTree({
   members,
   onOpen,
   selected,
-  onToggle,
+  onSelect,
 }: {
   items: DeliverableSummary[]
   currentUserId: string
   members: TeamMember[]
   onOpen: (id: string) => void
   selected?: ReadonlySet<string>
-  onToggle?: (id: string) => void
+  onSelect?: (ids: string[], on: boolean) => void
 }) {
   return (
     <div className="space-y-6">
       {byFolder(items).map(({ folder, items: rows }) => (
         <section key={folder || 'root'} aria-label={folderLabel(folder)}>
-          <h2 className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-secondary">
+          <h2
+            className={`mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-secondary${
+              onSelect ? ' pl-[17px]' : ''
+            }`}
+          >
+            {onSelect && (
+              <FolderCheckbox
+                folder={folder}
+                ids={rows.map((row) => row.id)}
+                selected={selected}
+                onSelect={onSelect}
+              />
+            )}
             <Folder className="size-3.5 text-tertiary" aria-hidden />
             <span className="min-w-0 truncate">{folderLabel(folder)}</span>
             <span className="font-normal tabular-nums text-tertiary">{rows.length}</span>
@@ -65,12 +77,12 @@ export function DeliverableTree({
                     index > 0 ? ' border-t border-line-control/60' : ''
                   }`}
                 >
-                  {onToggle && (
+                  {onSelect && (
                     <span className="flex items-center self-stretch pl-4">
                       <Checkbox
                         checked={selected?.has(item.id) ?? false}
                         aria-label={t('Select {name}', { name: item.title })}
-                        onCheckedChange={() => onToggle(item.id)}
+                        onCheckedChange={(on) => onSelect([item.id], on)}
                       />
                     </span>
                   )}
@@ -105,5 +117,34 @@ export function DeliverableTree({
         </section>
       ))}
     </div>
+  )
+}
+
+/** Marks or clears every row of one folder; partly marked shows a dash. */
+function FolderCheckbox({
+  folder,
+  ids,
+  selected,
+  onSelect,
+}: {
+  folder: string
+  ids: string[]
+  selected?: ReadonlySet<string>
+  onSelect: (ids: string[], on: boolean) => void
+}) {
+  const marked = ids.filter((id) => selected?.has(id)).length
+  const all = marked === ids.length
+  const some = marked > 0 && !all
+
+  return (
+    <Checkbox
+      className="mr-1.5 data-[indeterminate]:border-action-primary data-[indeterminate]:bg-action-primary"
+      checked={all}
+      indeterminate={some}
+      aria-label={t('Select folder {name}', { name: folderLabel(folder) })}
+      onCheckedChange={() => onSelect(ids, !all)}
+    >
+      {some ? <Minus className="h-3 w-3" strokeWidth={2.4} /> : undefined}
+    </Checkbox>
   )
 }

@@ -428,3 +428,17 @@ test('read back, every entry stays inside the ZIP and declares its names as UTF-
   assert.equal(accented.ok, true)
   if (accented.ok) assert.equal((accented.bytes[7] ?? 0) & 0x08, 0x08)
 })
+
+test('above 50 MB the reason carries the whole total, not where it stopped', () => {
+  const part = 30 * 1024 * 1024
+  const result = buildDeliverablesZip(
+    ['A', 'B', 'C'].map((title) => item({ title, content: 'x'.repeat(part) })),
+  )
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason: 'too_large',
+    bytes: part * 3,
+    limit: ZIP_LIMITS.maxBytes,
+  })
+})

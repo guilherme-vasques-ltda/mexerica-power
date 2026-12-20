@@ -64,7 +64,7 @@ const api = {
       const summaries = items.map(({ content: _content, ...summary }) => summary)
 
       if (screen === 'limit') {
-        const extra = Array.from({ length: 195 }, (_, index) => ({
+        const extra = Array.from({ length: 215 - summaries.length }, (_, index) => ({
           id: `30000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
           projectId: PROJECT_ID,
           folder: 'Campanhas',
@@ -94,7 +94,13 @@ const api = {
       }
     }
     if (op.kind === 'deliverable') {
-      const item = items.find((entry) => entry.id === op.deliverableId)
+      if (screen === 'readfail' && op.deliverableId === FILE_ID)
+        return failure(403, 'forbidden', 'Forbidden')
+      const found = items.find((entry) => entry.id === op.deliverableId)
+      const item =
+        screen === 'big' && found?.id === PLAN_ID
+          ? { ...found, content: 'a'.repeat(51 * 1024 * 1024) }
+          : found
 
       return item
         ? { ok: true, value: { item } }
@@ -146,7 +152,8 @@ const api = {
 
     return { ok: true, value: {} }
   },
-  mexericaSaveDeliverablesZip: async () => ({ saved: false }),
+  mexericaSaveDeliverablesZip: async () =>
+    screen === 'zipping' ? new Promise(() => undefined) : { saved: screen === 'saved' },
   atlasListTeamMembers: async () => [
     { id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' },
     { id: 'bia', name: 'Bia', username: 'bia', email: 'bia@example.invalid' },
@@ -167,13 +174,27 @@ await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
 const DETAIL: Record<string, string> = { readonly: SPEC_ID, file: FILE_ID }
-const LIST = ['list', 'empty', 'loading', 'error', 'denied', 'noserver', 'group', 'limit']
+const LIST = [
+  'list',
+  'empty',
+  'loading',
+  'error',
+  'denied',
+  'noserver',
+  'group',
+  'groupempty',
+  'limit',
+  'zipping',
+  'saved',
+  'readfail',
+  'big',
+]
 
-if (screen === 'group')
+if (screen === 'group' || screen === 'groupempty')
   (await import('../../src/mexerica/projects-area/deliverables/navigation')).openGroupDeliverables(
     TEAM,
     PROJECT_ID,
-    ['demo-lume'],
+    [screen === 'group' ? 'demo-lume' : 'demo-sem-entregaveis'],
     'Lançamento',
   )
 

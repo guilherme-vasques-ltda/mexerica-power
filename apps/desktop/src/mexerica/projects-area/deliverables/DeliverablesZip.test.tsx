@@ -261,7 +261,9 @@ test('the bar shows the selection, downloads only the selected items and saves t
     await pick(view, 'Revisão de dezembro')
     assert.ok(view.container.textContent?.includes('3 selecionados'))
     assert.equal(button(view, 'Baixar selecionados (.zip)').disabled, false)
-    const boxes = [...view.container.querySelectorAll('[role="checkbox"]')]
+    const boxes = [...view.container.querySelectorAll('[role="checkbox"]')].filter(
+      (box) => !box.getAttribute('aria-label')?.startsWith('Selecionar pasta'),
+    )
 
     assert.equal(boxes.filter((box) => box.getAttribute('aria-checked') === 'true').length, 3)
 
@@ -291,7 +293,7 @@ test('the bar shows the selection, downloads only the selected items and saves t
     )
     assert.equal(strFromU8(zip['documentos/Plano da vitrine.md']!), '# Plano\n\nVitrine nova.')
     assert.equal(strFromU8(zip['revisoes/Revisão de dezembro.md']!), '# Revisão\n\nTudo certo.')
-    assert.deepEqual(toasts, [{ kind: 'success', title: 'Zip salvo', description: '3 arquivo(s)' }])
+    assert.deepEqual(toasts, [{ kind: 'success', title: 'ZIP salvo', description: '3 arquivo(s)' }])
   } finally {
     await view.close()
   }
@@ -422,11 +424,73 @@ test('more than 200 deliverables explains the limit and creates no ZIP', async (
     await settle(() => toasts.length === 1, 'the limit toast')
     assert.equal(saves.length, 0)
     assert.equal(toasts[0]?.kind, 'error')
-    assert.ok(toasts[0]?.description?.includes('200'))
+    assert.equal(
+      toasts[0]?.description,
+      'Esta lista tem 201 entregáveis e o ZIP aceita até 200. Filtre ou selecione menos.',
+    )
     assert.equal(
       ops.some((op) => op.kind === 'deliverable'),
       false,
     )
+  } finally {
+    await view.close()
+  }
+})
+
+test('the folder box marks and clears its folder, and Clear selection empties it', async () => {
+  items = seed()
+  const view = await mount()
+  const folderBox = () =>
+    view.container.querySelector<HTMLElement>(
+      '[role="checkbox"][aria-label="Selecionar pasta documentos"]',
+    )
+
+  try {
+    await settle(() => (view.container.textContent ?? '').includes('Plano da vitrine'), 'the list')
+    assert.equal(folderBox()?.getAttribute('aria-checked'), 'false')
+
+    await pick(view, 'Plano da vitrine')
+    assert.equal(folderBox()?.getAttribute('aria-checked'), 'mixed')
+
+    await act(async () => folderBox()?.click())
+    assert.equal(folderBox()?.getAttribute('aria-checked'), 'true')
+    assert.ok(view.container.textContent?.includes('3 selecionados'))
+
+    await act(async () => folderBox()?.click())
+    assert.equal(folderBox()?.getAttribute('aria-checked'), 'false')
+    assert.equal(button(view, 'Baixar selecionados (.zip)').disabled, true)
+
+    await act(async () => folderBox()?.click())
+    await pick(view, 'Revisão de dezembro')
+    assert.ok(view.container.textContent?.includes('4 selecionados'))
+    await act(async () => button(view, 'Limpar seleção').click())
+    assert.equal(/\d+ selecionados/u.test(view.container.textContent ?? ''), false)
+    assert.equal(
+      view.container.querySelectorAll('[role="checkbox"][aria-checked="true"]').length,
+      0,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('more than 50 MB says how much the selection holds and creates no ZIP', async () => {
+  items = seed()
+  items[0] = { ...items[0]!, content: 'a'.repeat(51 * 1024 * 1024) }
+  const view = await mount()
+
+  try {
+    await settle(() => (view.container.textContent ?? '').includes('Plano da vitrine'), 'the list')
+    await pick(view, 'Plano da vitrine')
+    await pick(view, 'Revisão de dezembro')
+    await act(async () => button(view, 'Baixar selecionados (.zip)').click())
+    await settle(() => toasts.length === 1, 'the limit toast')
+    assert.equal(saves.length, 0)
+    assert.deepEqual(toasts[0], {
+      kind: 'error',
+      title: 'Não foi possível montar o ZIP',
+      description: 'A seleção soma 52 MB e o ZIP aceita até 50 MB. Selecione menos.',
+    })
   } finally {
     await view.close()
   }
