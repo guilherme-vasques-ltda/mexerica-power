@@ -9,7 +9,7 @@ import {
 import { mcpSlotKeys } from './rate-limit'
 
 test('each provider declares how it wakes; only bell and poll go through the bridge; api providers are announced apart', () => {
-  expect(bridgeProviderIds).toEqual(['grok', 'muse'])
+  expect(bridgeProviderIds).toEqual(['grok', 'muse', 'dots'])
   expect(externalBotProviders.grok.wake).toBe('bell')
   expect(externalBotProviders.muse.wake).toBe('poll')
   expect(externalBotProviders.capy.wake).toBe('api')
@@ -18,8 +18,10 @@ test('each provider declares how it wakes; only bell and poll go through the bri
     providers: [
       { id: 'grok', wake: 'bell' },
       { id: 'muse', wake: 'poll' },
+      { id: 'dots', wake: 'poll' },
     ],
     quota: 'connection',
+    privateAddress: ['muse', 'dots'],
     agents: ['capy', 'devin'],
   })
 })
@@ -38,4 +40,24 @@ test('each credential gets its own lane and every lane shares one ceiling', () =
   expect(first).not.toContain('a'.repeat(43))
   expect(mcpSlotKeys()[0]).toEndWith(':anonymous')
   expect(mcpSlotKeys('a'.repeat(43))[0]).toBe(first)
+})
+
+test('a provider switched off is neither offered nor given a private address', () => {
+  expect(bridgeCapabilities(['dots'])).toMatchObject({
+    providers: [
+      { id: 'grok', wake: 'bell' },
+      { id: 'muse', wake: 'poll' },
+    ],
+    privateAddress: ['muse'],
+  })
+})
+
+test('with the private address switched off, no provider gets one and Dots is not offered', () => {
+  expect(bridgeCapabilities([], false)).toMatchObject({
+    providers: [
+      { id: 'grok', wake: 'bell' },
+      { id: 'muse', wake: 'poll' },
+    ],
+    privateAddress: [],
+  })
 })

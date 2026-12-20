@@ -12,6 +12,7 @@ import { getTeamMembers } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
 import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
+import { lifecycleOf } from '@/mexerica/conversation-lifecycle/lifecycle'
 
 import { serializeConversationDoc } from './transcript'
 
@@ -220,6 +221,8 @@ export function serializeConversationForViewer(
     watching: grants.watcherIds?.includes(viewer.id) ?? false,
     // Someone else's Task is archived for them when they archived it for themselves.
     archivedAt: grants.archivedAt ?? grants.memberArchivedAt?.[viewer.id],
+    // Per-viewer "Concluded for now" / snooze state (MEP-1385); always present on new servers.
+    lifecycle: lifecycleOf(grants, viewer.id),
     // Who archived and restored it names people and agents: the owner's alone.
     archiveLog: isOwner ? grants.archiveLog : undefined,
     // What this viewer may do; the list and detail routes only return what

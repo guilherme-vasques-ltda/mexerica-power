@@ -18,6 +18,8 @@ export type VisionRequest = {
   confirmed: true
 }
 
+export type VisionFile = File & { type: VisionRequest['mime'] }
+
 export type VisionResult =
   | { ok: true; text: string }
   | { ok: false; reason: 'invalid' | 'unavailable' | 'failed' | 'cancelled' | 'timeout' | 'busy' }

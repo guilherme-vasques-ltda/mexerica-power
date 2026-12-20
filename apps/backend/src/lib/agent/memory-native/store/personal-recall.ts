@@ -5,6 +5,7 @@ import { recallAlternatives } from '@/mexerica/memory-guidance'
 import { searchHybrid } from '@/mexerica/memory-hybrid/search'
 import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
+import { memoryFreshness } from '../freshness'
 import { segmentCjk } from '../search-text'
 
 import { availableTo } from './availability'
@@ -173,10 +174,20 @@ export async function hasPersonalRecall(
   return Boolean(found)
 }
 
-const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant') =>
+const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant', now = new Date()) =>
   records
     .filter((row) => eligible(row, mode))
-    .map((row) => ({ id: row._id.toHexString(), mode, text: row.text }))
+    .map((row) => {
+      const { stale } = memoryFreshness(row, now)
+
+      return {
+        id: row._id.toHexString(),
+        mode,
+        text: row.text,
+        ...(row.updatedAt ? { updatedAt: row.updatedAt.toISOString().slice(0, 10) } : {}),
+        ...(stale ? { stale: true } : {}),
+      }
+    })
 
 export async function personalRecall(input: Owner & { query: string }) {
   if (!input.userId || !input.teamId) return []
@@ -184,7 +195,16 @@ export async function personalRecall(input: Owner & { query: string }) {
   const words = input.query.trimStart().startsWith('/')
     ? []
     : terms([input.query.slice(0, 2048), ...recallAlternatives(input.query)].join(' '), 18)
-  const projection = { type: 1, text: 1 }
+  const projection = {
+    type: 1,
+    text: 1,
+    categories: 1,
+    updatedAt: 1,
+    lastVerifiedAt: 1,
+    profileSlot: 1,
+    validUntil: 1,
+    feedback: 1,
+  }
   const [profile, relevant] = await Promise.all([
     agentMemories()
       .find({ ...filter, profileSlot: { $gte: 0, $lt: SLOTS } }, { projection, maxTimeMS: 150 })

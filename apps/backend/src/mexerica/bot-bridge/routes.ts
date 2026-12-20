@@ -1,30 +1,25 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 
-import {
-  agentProviders,
-  agentRemotes,
-  agentStatus,
-  connectAgent,
-  disconnectAgent,
-  openAgent,
-} from './agents'
+import { agentRemotes, agentStatus, connectAgent, disconnectAgent, openAgent } from './agents'
 import { setBell, switchBell, testBell } from './bell'
-import { attach, enroll, invite, list, pause, revoke } from './channel'
+import { attach, enroll, invite, list, pause, revoke, rotate } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
+import { operation } from './operations'
 import { withoutBridgeTelemetry } from './privacy'
-import { bridgeCapabilities, bridgeProviderIds } from './providers'
+import { bridgeCapabilities, offeredProviders } from './providers'
 import { takeMcpSlot } from './rate-limit'
 import { bridgeLinks } from './store'
 import { ask } from './turns'
 
+import type { BridgeProvider } from './providers'
 import type { Scope } from './store'
+import type { Context } from 'hono'
 
 type BridgeVariables = {
   userId: string
@@ -36,69 +31,6 @@ type BridgeVariables = {
 }
 export const GROK_BRIDGE_PATH = '/mexerica-bot-bridge'
 const mcpHeaders = ['Authorization', 'Origin', 'Content-Type', 'Accept', 'MCP-Protocol-Version']
-const id = z.string().uuid()
-const label = z
-  .string()
-  .trim()
-  .min(1)
-  .max(80)
-  .regex(/^[\p{L}\p{M}\p{N} ._-]+$/u)
-const operation = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('list') }).strict(),
-  z.object({ kind: z.literal('capabilities') }).strict(),
-  z
-    .object({
-      kind: z.literal('invite'),
-      name: label,
-      account: label,
-      provider: z.enum(bridgeProviderIds).optional(),
-    })
-    .strict(),
-  z.object({ kind: z.literal('enroll'), id, code: z.string().regex(/^[\w-]{43}$/u) }).strict(),
-  z
-    .object({ kind: z.literal('attach'), id, channel: id, mode: z.enum(['direct', 'room']) })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('ask'),
-      id,
-      channel: id,
-      request: id,
-      text: z.string().trim().min(1).max(4000),
-    })
-    .strict(),
-  z.object({ kind: z.literal('revoke'), id, channel: id.optional() }).strict(),
-  z.object({ kind: z.literal('pause'), id, channel: id, paused: z.boolean() }).strict(),
-  z
-    .object({
-      kind: z.literal('bell'),
-      id,
-      url: z.string().min(1).max(2048),
-      key: z.string().min(1).max(600),
-    })
-    .strict(),
-  z.object({ kind: z.literal('bell-switch'), id, on: z.boolean() }).strict(),
-  z.object({ kind: z.literal('bell-test'), id }).strict(),
-  z.object({ kind: z.literal('agent-status') }).strict(),
-  z
-    .object({
-      kind: z.literal('agent-connect'),
-      provider: z.enum(agentProviders),
-      key: z.string().min(1).max(600),
-      org: z.string().max(100).optional(),
-    })
-    .strict(),
-  z.object({ kind: z.literal('agent-remotes'), provider: z.enum(agentProviders) }).strict(),
-  z
-    .object({
-      kind: z.literal('agent-open'),
-      provider: z.enum(agentProviders),
-      remote: z.string().min(1).max(100),
-      name: label,
-    })
-    .strict(),
-  z.object({ kind: z.literal('agent-disconnect'), provider: z.enum(agentProviders) }).strict(),
-])
 
 export function createBotBridge({
   allowed,
@@ -106,10 +38,16 @@ export function createBotBridge({
   disabledTeams = [],
   prefix = GROK_BRIDGE_PATH,
   takeSlot = takeMcpSlot,
+  offProviders = [],
+  privateAddress = true,
 }: {
   allowed: readonly Scope[]
   global?: boolean
   disabledTeams?: readonly string[]
+  /** Providers switched off on this server: not announced and no new connection. */
+  offProviders?: readonly BridgeProvider[]
+  /** Whether the connector also answers at the address that carries its secret. */
+  privateAddress?: boolean
   prefix?: string
   takeSlot?: typeof takeMcpSlot
 }) {
@@ -146,23 +84,26 @@ export function createBotBridge({
     await withoutBridgeTelemetry(next)
   })
   const mcpPath = `${prefix}/mcp`
-  const mcp = createOriginalMcp(async (token, room) => {
-    await ensureIndexes()
-    try {
-      return await connector(token, room, { global, allowed, disabledTeams })
-    } catch (error) {
-      if (error instanceof AppError && error.status < 500) return undefined
-      throw error
-    }
-  }, mcpPath)
-
-  app.post('/mcp', async (c) => {
-    if (c.req.path !== mcpPath) return c.body(null, 404)
+  const inbox = (fromAddress: boolean) =>
+    createOriginalMcp(async (token, room) => {
+      await ensureIndexes()
+      try {
+        return await connector(token, room, { global, allowed, disabledTeams, fromAddress })
+      } catch (error) {
+        if (error instanceof AppError && error.status < 500) return undefined
+        throw error
+      }
+    }, mcpPath)
+  const byHeader = inbox(false)
+  const byAddress = inbox(true)
+  const serve = async (
+    c: Context<{ Variables: BridgeVariables }>,
+    credential: string | undefined,
+    mcp: ReturnType<typeof createOriginalMcp>,
+  ) => {
     if (c.req.raw.headers.has('Origin')) return c.body(null, 403)
     if (Number(c.req.header('Content-Length')) > 48_000) return c.body(null, 413)
-    const slot = await takeSlot(
-      /^Bearer ([\w-]{43})$/u.exec(c.req.header('Authorization') ?? '')?.[1],
-    )
+    const slot = await takeSlot(credential)
 
     if (slot === 'unavailable') return c.body(null, 503)
     if (slot === 'limited') {
@@ -177,8 +118,40 @@ export function createBotBridge({
 
       if (value !== undefined) headers.set(name, value)
     }
+    if (mcp === byAddress) headers.set('Authorization', `Bearer ${credential}`)
 
-    return mcp(new Request(c.req.raw, { headers }))
+    return mcp(
+      new Request(new URL(mcpPath, c.req.url).href, {
+        method: 'POST',
+        headers,
+        body: c.req.raw.body,
+        duplex: 'half',
+      } as RequestInit),
+    )
+  }
+
+  app.post('/mcp', async (c) => {
+    if (c.req.path !== mcpPath) return c.body(null, 404)
+
+    return serve(
+      c,
+      /^Bearer ([\w-]{43})$/u.exec(c.req.header('Authorization') ?? '')?.[1],
+      byHeader,
+    )
+  })
+  // For apps that add a connector with no sign-in: the secret is the address. It never reaches a
+  // log or trace (see `maskStorageTickets`), and `rotate` replaces it.
+  app.post('/k/:secret/mcp', async (c) => {
+    const secret = c.req.param('secret')
+
+    if (
+      !privateAddress ||
+      c.req.path !== `${prefix}/k/${secret}/mcp` ||
+      !/^[\w-]{43}$/u.test(secret)
+    )
+      return c.body(null, 404)
+
+    return serve(c, secret, byAddress)
   })
   app.post(
     '/owner/:teamId',
@@ -229,13 +202,21 @@ export function createBotBridge({
       const op = parsed.data
 
       if (op.kind === 'list') return c.json(await list(scope))
-      if (op.kind === 'capabilities') return c.json(bridgeCapabilities())
-      if (op.kind === 'invite')
-        return c.json(await invite(scope, op.name, op.account, op.provider ?? 'grok'))
+      if (op.kind === 'capabilities')
+        return c.json(bridgeCapabilities(offProviders, privateAddress))
+      if (op.kind === 'invite') {
+        const provider = op.provider ?? 'grok'
+
+        if (!offeredProviders(offProviders, privateAddress).includes(provider))
+          throw new AppError(404, 'bridge_unavailable', 'Vínculo ou conversa indisponível.')
+
+        return c.json(await invite(scope, op.name, op.account, provider))
+      }
       if (op.kind === 'enroll') return c.json(await enroll(scope, op.id, op.code))
       if (op.kind === 'attach') await attach(scope, op.id, op.channel, op.mode)
       if (op.kind === 'ask') return c.json(await ask(scope, op.id, op.channel, op.request, op.text))
       if (op.kind === 'revoke') await revoke(scope, op.id, op.channel)
+      if (op.kind === 'rotate') return c.json(await rotate(scope, op.id))
       if (op.kind === 'pause') await pause(scope, op.id, op.channel, op.paused)
       if (op.kind === 'bell') await setBell(scope, op.id, op.url, op.key)
       if (op.kind === 'bell-switch') await switchBell(scope, op.id, op.on)

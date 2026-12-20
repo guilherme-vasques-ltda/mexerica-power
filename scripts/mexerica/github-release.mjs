@@ -1,13 +1,19 @@
 #!/usr/bin/env node
-// Prints {tag, title, notes} for the GitHub release draft of a published app version:
-//   node scripts/mexerica/github-release.mjs <component> <X.Y.Z> <source-sha> [<previous-sha>]
+// Prints {tag, title, notes, changelog, previousSha} for an app version's GitHub release draft:
+//   node scripts/mexerica/github-release.mjs <component> <X.Y.Z> <source-sha> [<previous-sha>] [<summary.md>]
 import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+
+import { plainTitle, renderChangelog } from './docs-changelog.mjs'
 
 export const DOWNLOAD_URL = 'https://download.mexerica.app'
 const REPOSITORY_URL = 'https://github.com/guilherme-vasques-ltda/mexerica-power'
 const STABLE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u
 const SHA = /^[0-9a-f]{40}$/u
+const OPENWIKI_REFRESH = /^docs\(openwiki\): refresh evidence/u
+const COMMIT_TYPE = /^(\w+)(?:\([^)]*\))?!?:\s*/u
+const ISSUE_REFS = / ?\(MEP-\d+(?:, MEP-\d+)*\)/gu
 
 const fromPackageJson = (text) => JSON.parse(text).version
 const fromCargoToml = (text) => text.match(/^version = "([^"]+)"$/mu)?.[1]
@@ -85,7 +91,42 @@ export function pullRequests(log) {
   return found.reverse()
 }
 
-export function renderNotes({ component, version, sourceSha, previousSha, prs, downloads, note }) {
+const compareVersions = (a, b) => {
+  const [x, y] = [a, b].map((v) => v.split('.').map(Number))
+
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
+}
+
+/** A plain summary from the pull request titles, used when no curated summary exists. */
+export function autoSummary(prs) {
+  const groups = { feat: ['Novidades', []], fix: ['Correções', []] }
+
+  for (const { title } of prs) {
+    const type = title.match(COMMIT_TYPE)
+    const items = type && groups[type[1]]?.[1]
+    const text = type ? title.slice(type[0].length).replaceAll(ISSUE_REFS, '').trim() : ''
+
+    const item = text && plainTitle(`${text[0].toUpperCase()}${text.slice(1)}`)
+
+    if (items && item && !items.includes(item)) items.push(item)
+  }
+
+  return Object.values(groups)
+    .filter(([, items]) => items.length > 0)
+    .map(([heading, items]) => [`### ${heading}`, '', ...items.map((i) => `- ${i}`)].join('\n'))
+    .join('\n\n')
+}
+
+export function renderNotes({
+  component,
+  version,
+  sourceSha,
+  previousSha,
+  prs,
+  downloads,
+  note,
+  summary,
+}) {
   const { delivery } = COMPONENTS[component]
   const lines = [
     `${releaseTitle(component, version)}, montado do commit [\`${sourceSha.slice(0, 9)}\`](${REPOSITORY_URL}/commit/${sourceSha}).`,
@@ -93,14 +134,28 @@ export function renderNotes({ component, version, sourceSha, previousSha, prs, d
   ]
 
   if (note) lines.push(note, '')
+  if (summary) lines.push('## O que há de novo', '', summary.trim(), '')
   if (downloads?.length) {
     lines.push('## Baixar', '', ...downloads.map(({ label, url }) => `- [${label}](${url})`), '')
   }
   lines.push(delivery, 'Este release não traz arquivos anexos.', '')
   if (previousSha) {
-    lines.push('## Mudanças', '')
-    if (prs.length === 0) lines.push('- Nenhum pull request novo.')
-    for (const { number, title } of prs) lines.push(`- ${title} (#${number})`)
+    const listed = prs.filter(({ title }) => !OPENWIKI_REFRESH.test(title))
+
+    if (summary) {
+      lines.push(
+        '## Detalhes técnicos',
+        '',
+        '<details>',
+        `<summary>${listed.length} pull requests</summary>`,
+        '',
+      )
+    } else {
+      lines.push('## Mudanças', '')
+    }
+    if (listed.length === 0) lines.push('- Nenhum pull request novo.')
+    for (const { number, title } of listed) lines.push(`- ${plainTitle(title)} (#${number})`)
+    if (summary) lines.push('', '</details>')
     lines.push(
       '',
       `**Comparação completa**: ${REPOSITORY_URL}/compare/${previousSha.slice(0, 12)}...${sourceSha.slice(0, 12)}`,
@@ -134,16 +189,35 @@ function onPublishedBranch(sha) {
   )
 }
 
+function previousRelease(component, version) {
+  const prefix = `${component}-v`
+  const older = git('tag', '--list', `${prefix}*`)
+    .split('\n')
+    .map((tag) => tag.trim().slice(prefix.length))
+    .filter((v) => STABLE.test(v) && compareVersions(v, version) < 0)
+    .sort(compareVersions)
+
+  return older.length > 0
+    ? git('rev-list', '-n', '1', `${prefix}${older.at(-1)}`).trim()
+    : undefined
+}
+
 async function published(downloads, fetcher) {
   const found = []
+  const missing = []
 
   for (const item of downloads) {
-    const response = await fetcher(item.url, { method: 'HEAD', redirect: 'error' })
+    try {
+      const response = await fetcher(item.url, { method: 'HEAD', redirect: 'error' })
 
-    if (response.ok) found.push(item)
+      if (response.ok) found.push(item)
+      else missing.push(`${item.url} ${response.status}`)
+    } catch (error) {
+      missing.push(`${item.url} ${error.message}`)
+    }
   }
 
-  return found
+  return { found, missing }
 }
 
 export async function buildRelease({
@@ -151,12 +225,17 @@ export async function buildRelease({
   version,
   sourceSha,
   previousSha,
+  summary,
+  summaryFile = `docs/releases/${component}/${version}.md`,
+  date = new Date(),
   fetcher = fetch,
 }) {
   checkInputs(component, version, sourceSha, previousSha)
+  const previous = previousSha ?? previousRelease(component, version)
   const spec = COMPONENTS[component]
+  const warnings = []
 
-  for (const sha of [sourceSha, previousSha].filter(Boolean)) {
+  for (const sha of [sourceSha, previous].filter(Boolean)) {
     if (!onPublishedBranch(sha)) throw new Error(`${sha} is not on main or a release/* branch`)
   }
   const manifestVersion = spec.readVersion(git('show', `${sourceSha}:${spec.manifest}`))
@@ -166,24 +245,41 @@ export async function buildRelease({
   let downloads
 
   if (spec.downloads) {
-    downloads = await published(spec.downloads(version), fetcher)
-    if (downloads.length === 0) throw new Error(`${version} is not on ${DOWNLOAD_URL}`)
+    const { found, missing } = await published(spec.downloads(version), fetcher)
+
+    if (found.length === 0)
+      warnings.push(`${version} is not on ${DOWNLOAD_URL} yet: ${missing.join(', ')}`)
+    downloads = found
   }
-  const prs = previousSha
+  const prs = previous
     ? pullRequests(
-        git('log', '--first-parent', '--format=%s%x00%b%x1e', `${previousSha}..${sourceSha}`),
+        git('log', '--first-parent', '--format=%s%x00%b%x1e', `${previous}..${sourceSha}`),
       )
     : []
+
+  const text =
+    summary ?? (existsSync(summaryFile) ? readFileSync(summaryFile, 'utf8') : autoSummary(prs))
 
   return {
     tag: releaseTag(component, version),
     title: releaseTitle(component, version),
-    notes: renderNotes({ component, version, sourceSha, previousSha, prs, downloads }),
+    notes: renderNotes({
+      component,
+      version,
+      sourceSha,
+      previousSha: previous,
+      prs,
+      downloads,
+      summary: text,
+    }),
+    changelog: renderChangelog({ version, summary: text, date, downloads }),
+    previousSha: previous ?? '',
+    warnings,
   }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [component, version, sourceSha, previousSha] = process.argv.slice(2)
+  const [component, version, sourceSha, previousSha, summaryPath] = process.argv.slice(2)
 
   try {
     const release = await buildRelease({
@@ -191,8 +287,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       version,
       sourceSha,
       previousSha: previousSha || undefined,
+      summary: summaryPath ? readFileSync(summaryPath, 'utf8') : undefined,
     })
 
+    for (const warning of release.warnings) console.error(`::warning::${warning}`)
     process.stdout.write(`${JSON.stringify(release)}\n`)
   } catch (error) {
     console.error(`::error::${error.message}`)

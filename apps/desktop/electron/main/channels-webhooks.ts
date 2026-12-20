@@ -1,6 +1,6 @@
 import * as atlas from '../atlas'
 
-import type { WebhookInput } from '../../src/types/webhooks'
+import type { WebhookInput, WebhookRotateSecretOptions } from '../../src/types/webhooks'
 
 export const webhooksChannels = {
   'atlas:listWebhooks': (_e: unknown, teamId: string) => atlas.listWebhooks(teamId),
@@ -12,6 +12,20 @@ export const webhooksChannels = {
     webhookId: string,
     input: Partial<WebhookInput>,
   ) => atlas.updateWebhook(teamId, webhookId, input),
+  'atlas:rotateWebhookSecret': (
+    _e: unknown,
+    teamId: string,
+    webhookId: string,
+    options?: WebhookRotateSecretOptions,
+  ) => atlas.rotateWebhookSecret(teamId, webhookId, options),
+  'atlas:listWebhookDeliveries': (_e: unknown, teamId: string, webhookId: string, limit?: number) =>
+    atlas.listWebhookDeliveries(teamId, webhookId, limit),
+  'atlas:retryWebhookDelivery': (
+    _e: unknown,
+    teamId: string,
+    webhookId: string,
+    deliveryId: string,
+  ) => atlas.retryWebhookDelivery(teamId, webhookId, deliveryId),
   'atlas:deleteWebhook': (_e: unknown, teamId: string, webhookId: string) =>
     atlas.deleteWebhook(teamId, webhookId),
   'atlas:testWebhook': (_e: unknown, teamId: string, webhookId: string) =>

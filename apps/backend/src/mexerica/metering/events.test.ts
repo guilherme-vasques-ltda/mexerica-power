@@ -46,6 +46,29 @@ describe('usage cost', () => {
   test('a unit missing from the table costs nothing', () => {
     expect(costOf({ ...base, units: { seconds: 10, chars: 5 } }, priced).costUsd).toBeCloseTo(0.01)
   })
+
+  test('free web-search calls ($0 estimate) are never billed by a queries price table', () => {
+    const webPriced = { prices: { 'web-search': { queries: 0.005 } }, priceVersion: 'v1' }
+
+    expect(
+      costOf(
+        { service: 'web-search', keySource: 'ours', units: { queries: 1 }, estimatedCostUsd: 0 },
+        webPriced,
+      ),
+    ).toEqual({ costUsd: 0, priceVersion: null })
+
+    expect(
+      costOf(
+        {
+          service: 'web-search',
+          keySource: 'ours',
+          units: { queries: 1 },
+          estimatedCostUsd: 0.008,
+        },
+        webPriced,
+      ),
+    ).toEqual({ costUsd: 0.005, priceVersion: 'v1' })
+  })
 })
 
 describe('usage event', () => {

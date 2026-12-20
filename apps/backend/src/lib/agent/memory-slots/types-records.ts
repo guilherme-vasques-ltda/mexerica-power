@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // SPI file-set member (see types.ts): records wire surface, attribution
 // feedback, storage manifest. Import discipline: boundaries.test.ts rule (b).
 
@@ -72,6 +73,8 @@ export type PersonalRecallItem = {
   id: string
   mode: Exclude<PersonalRecallMode, 'off'>
   text: string
+  updatedAt?: string
+  stale?: boolean
 }
 
 type Owner = { userId: string; teamId: string }
@@ -94,6 +97,10 @@ export type ReviewItem = {
 export type MethodCandidate = Pick<ReviewItem, 'memoryId' | 'revision' | 'evidence'> & {
   text: string
 }
+export type ScanFence = {
+  revision?: number
+  reviewSeq?: number
+}
 export type MemoryControls = {
   history(
     viewer: ControlViewer,
@@ -107,7 +114,7 @@ export type MemoryControls = {
     action: 'accept' | 'dismiss',
   ): Promise<'archived' | 'corrected' | 'candidate' | 'dismissed'>
   candidates(owner: Owner): Promise<MethodCandidate[]>
-  scan(owner: Owner): Promise<void>
+  scan(owner: Owner, expected?: ScanFence): Promise<void>
 }
 
 export type PlaybookStamp = {

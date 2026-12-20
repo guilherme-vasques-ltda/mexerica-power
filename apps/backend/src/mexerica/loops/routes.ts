@@ -30,6 +30,7 @@ export function presentLoop(loop: Loop, now: Date) {
     createdAt: loop.createdAt.toISOString(),
     endedAt: loop.endedAt?.toISOString() ?? null,
     outcome: loop.outcome ?? null,
+    verdict: loop.verdict ?? null,
     tokensWeek: weekTokens(loop, now),
     tokensTotal: loop.tokens,
     forgotten: isForgotten(loop),
