@@ -53,6 +53,49 @@ export const linearKeys = (): Collection<LinearKeyConnection> =>
 export const linearGrants = (): Collection<LinearGrant> =>
   db().collection<LinearGrant>('mexerica_linear_grants')
 
+/** One Linear tool operation, rate-limit counter or link between an issue and a PR/conversation. */
+export type LinearToolUsage = {
+  _id: ObjectId
+  teamId: string
+  account: string
+  hourStart: Date
+  count: number
+  expiresAt: Date
+}
+
+export const linearToolUsage = (): Collection<LinearToolUsage> =>
+  db().collection<LinearToolUsage>('mexerica_linear_tool_usage')
+
+/** A PR/conversation link or an idempotent tool operation record. Operations expire on their own. */
+export type LinearItemLink = {
+  _id: ObjectId
+  teamId: string
+  userId: string
+  account: string
+  orgId: string
+  issueId: string
+  issueIdentifier?: string
+  kind: 'pr' | 'conversation' | 'operation'
+  provider?: 'github' | 'gitlab' | 'url' | 'mexerica'
+  url?: string
+  title?: string
+  attachmentId?: string | null
+  sessionId?: string
+  opKey?: string
+  turnKey?: string
+  callNo?: number
+  argsHash?: string
+  state?: 'pending' | 'partial' | 'done'
+  result?: unknown
+  partial?: Record<string, unknown>
+  createdAt: Date
+  updatedAt: Date
+  expiresAt?: Date
+}
+
+export const linearItemLinks = (): Collection<LinearItemLink> =>
+  db().collection<LinearItemLink>('mexerica_linear_item_links')
+
 let indexes: Promise<unknown> | null = null
 
 export function ready(): Promise<unknown> {
@@ -60,6 +103,21 @@ export function ready(): Promise<unknown> {
     linearKeys().createIndex({ teamId: 1, userId: 1, linearUser: 1 }, { unique: true }),
     linearKeys().createIndex({ userId: 1 }),
     linearGrants().createIndex({ teamId: 1, account: 1, userId: 1, botId: 1 }, { unique: true }),
+    linearToolUsage().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    linearToolUsage().createIndex({ teamId: 1, account: 1, hourStart: 1 }, { unique: true }),
+    linearItemLinks().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    linearItemLinks().createIndex(
+      { teamId: 1, kind: 1, account: 1, issueId: 1, url: 1 },
+      { unique: true, partialFilterExpression: { kind: 'pr' } },
+    ),
+    linearItemLinks().createIndex(
+      { teamId: 1, kind: 1, sessionId: 1, orgId: 1, issueId: 1 },
+      { unique: true, partialFilterExpression: { kind: 'conversation' } },
+    ),
+    linearItemLinks().createIndex(
+      { teamId: 1, opKey: 1, turnKey: 1, callNo: 1 },
+      { unique: true, partialFilterExpression: { kind: 'operation' } },
+    ),
   ]).catch((error: unknown) => {
     indexes = null
     throw error

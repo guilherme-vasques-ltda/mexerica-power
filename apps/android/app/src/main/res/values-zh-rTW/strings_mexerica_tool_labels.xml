@@ -11,4 +11,14 @@
     <string name="mexerica_tool_running_subtask">正在執行子任務</string>
     <string name="mexerica_tool_updating_todos">正在更新待辦事項</string>
     <string name="mexerica_tool_using_tool">正在使用工具</string>
+
+    <string name="mexerica_tool_linear_accounts">查看 Linear 帳戶</string>
+    <string name="mexerica_tool_linear_search_issues">搜尋 Linear 議題</string>
+    <string name="mexerica_tool_linear_get_issue">閱讀 Linear 議題</string>
+    <string name="mexerica_tool_linear_list_comments">閱讀 Linear 留言</string>
+    <string name="mexerica_tool_linear_my_issues">查看我的 Linear 議題</string>
+    <string name="mexerica_tool_linear_team_context">查看 Linear 團隊</string>
+    <string name="mexerica_tool_linear_list_projects">列出 Linear 專案</string>
+    <string name="mexerica_tool_linear_get_project">閱讀 Linear 專案</string>
+    <string name="mexerica_tool_linear_list_cycles">列出 Linear 週期</string>
 </resources>

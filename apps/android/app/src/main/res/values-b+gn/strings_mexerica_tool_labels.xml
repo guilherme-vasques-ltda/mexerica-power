@@ -11,4 +11,13 @@
     <string name="mexerica_tool_running_subtask">Oñemongu’évo peteĩ tembiapo michĩva</string>
     <string name="mexerica_tool_updating_todos">Ombopyahúvo lista de tareas</string>
     <string name="mexerica_tool_using_tool">Oipurúvo peteĩ tembipuru</string>
+    <string name="mexerica_tool_linear_accounts">Ehecha umi cuenta Linear</string>
+    <string name="mexerica_tool_linear_search_issues">Eheka umi mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_get_issue">Emoñe’ẽ peteĩ mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_list_comments">Emoñe’ẽ umi comentario Linear</string>
+    <string name="mexerica_tool_linear_my_issues">Ehecha che mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_team_context">Emoñe’ẽ equipo Linear</string>
+    <string name="mexerica_tool_linear_list_projects">Eliste umi proyecto Linear</string>
+    <string name="mexerica_tool_linear_get_project">Emoñe’ẽ peteĩ proyecto Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">Eliste umi ciclo Linear</string>
 </resources>
