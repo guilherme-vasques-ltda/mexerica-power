@@ -16,10 +16,10 @@ const asked = { server: 0, accounts: 0 }
 
 mkdirSync(project)
 mock.module('electron', {
-  exports: { app: { getPath: () => userData }, shell: {}, BrowserWindow: {} },
+  namedExports: { app: { getPath: () => userData }, shell: {}, BrowserWindow: {} },
 })
 mock.module('../../agent/http.ts', {
-  exports: {
+  namedExports: {
     callJson: async () => {
       asked.server += 1
 
@@ -28,7 +28,7 @@ mock.module('../../agent/http.ts', {
   },
 })
 mock.module('../../auth-session.ts', {
-  exports: {
+  namedExports: {
     authSession: {
       context: () => ({
         epoch: 1,
@@ -47,7 +47,7 @@ mock.module('../../auth-session.ts', {
   },
 })
 mock.module('../../main/local-runtime/sleep-prevention-electron.ts', {
-  exports: { taskActivity: { refresh: async () => false } },
+  namedExports: { taskActivity: { refresh: async () => false } },
 })
 
 const { checkpointChannels } = await import('./channels.ts')
@@ -60,9 +60,9 @@ test('with the switch off, no copy is kept and the screen has no channel to ask'
 
   assert.equal(TURN_UNDO_ENABLED, false)
   assert.deepEqual(checkpointChannels, {})
-  assert.equal(connect('transport', 'claude'), socket)
+  assert.equal(connect('transport', 'claude-code'), socket)
   await new Promise((resolve) => setTimeout(resolve, 10))
-  assert.equal(connect('transport', 'claude'), socket)
+  assert.equal(connect('transport', 'claude-code'), socket)
   await turnCheckpoints.remember(project)
   assert.equal(existsSync(path.join(userData, 'mexerica')), false)
   assert.deepEqual(asked, { server: 0, accounts: 0 })
