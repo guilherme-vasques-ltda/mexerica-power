@@ -11,6 +11,7 @@ final class BotVoicesUITests: XCTestCase {
         XCTAssertTrue(text(app, "Dictation (microphone)").waitForExistence(timeout: 10), "The blocks as before")
         XCTAssertFalse(app.buttons["botVoices.addConnection"].exists, "No Bot voices without the offer")
         XCTAssertFalse(app.segmentedControls["botVoices.area"].exists)
+        shot("bot-voices-before")
         XCTAssertTrue(scrollTo(app, text(app, "Audio tools for Bots")), "The blocks as before")
     }
 
@@ -71,7 +72,7 @@ final class BotVoicesUITests: XCTestCase {
         continueAfterFailure = false
         let app = try openVoice(offer: ["version": 1, "maxBots": 50, "tools": ["translation": true]], portuguese: true)
         let areas = app.segmentedControls["botVoices.area"]
-        XCTAssertTrue(areas.waitForExistence(timeout: 10))
+        XCTAssertTrue(scrollTo(app, areas))
         for (index, title) in ["Leitura e ditado", "Conversa ao vivo", "Transcrição e tradução"].enumerated() {
             XCTAssertTrue(scrollTo(app, areas, up: true))
             areas.buttons.element(boundBy: index).tap()
