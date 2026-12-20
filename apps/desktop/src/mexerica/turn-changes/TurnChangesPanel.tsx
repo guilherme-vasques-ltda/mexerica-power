@@ -54,10 +54,9 @@ function summaryText(data: ReadyChanges) {
   const count = data.files.length
   const added = data.files.reduce((sum, file) => sum + file.additions, 0)
   const deleted = data.files.reduce((sum, file) => sum + file.deletions, 0)
-  const template =
-    count === 1 ? '{count} file · +{added} −{deleted}' : '{count} files · +{added} −{deleted}'
+  if (count === 1) return t('{count} file · +{added} −{deleted}', { count, added, deleted })
 
-  return t(template, { count, added, deleted })
+  return t('{count} files · +{added} −{deleted}', { count, added, deleted })
 }
 
 function LayoutButton({
