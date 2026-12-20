@@ -28,7 +28,7 @@ import type {
   MobileSimulatorDevice,
   MobileSimulatorDiagnosis,
   MobileSimulatorInput,
-} from '../../../../src/mexerica/mobile-simulator/contract.ts'
+} from '../../../../shared/mexerica/mobile-simulator.ts'
 import type { CommandSpec, ExecOptions, Runner } from './commands.ts'
 import type { ProcessRegistry as Registry } from './processes.ts'
 import type { ResolvedTools, ToolDiscoveryOptions } from './tools.ts'

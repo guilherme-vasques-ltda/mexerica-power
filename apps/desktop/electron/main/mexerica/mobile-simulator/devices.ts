@@ -5,7 +5,7 @@ import { parseAdbDevices, parseAvdNames, parseSimctlDevices, toDevices } from '.
 
 import type { Runner } from './commands.ts'
 import type { ResolvedTools } from './tools.ts'
-import type { MobileSimulatorDevice } from '../../../../src/mexerica/mobile-simulator/contract.ts'
+import type { MobileSimulatorDevice } from '../../../../shared/mexerica/mobile-simulator.ts'
 
 export async function listDevices(
   tools: ResolvedTools,

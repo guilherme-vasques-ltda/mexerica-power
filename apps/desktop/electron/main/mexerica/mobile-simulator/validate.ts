@@ -5,7 +5,7 @@ import type {
   MobileSimulatorAppearance,
   MobileSimulatorInput,
   MobileSimulatorRotation,
-} from '../../../../src/mexerica/mobile-simulator/contract.ts'
+} from '../../../../shared/mexerica/mobile-simulator.ts'
 
 export const udidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const adbSerialPattern = /^[A-Za-z0-9._:-]{1,64}$/

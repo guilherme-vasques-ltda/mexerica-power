@@ -2,7 +2,7 @@
 import { MobileSimulatorFailure } from './errors.ts'
 import { adbSerialPattern, avdNamePattern, udidPattern } from './validate.ts'
 
-import type { MobileSimulatorDevice } from '../../../../src/mexerica/mobile-simulator/contract.ts'
+import type { MobileSimulatorDevice } from '../../../../shared/mexerica/mobile-simulator.ts'
 
 export type IosSimulatorDevice = {
   udid: string

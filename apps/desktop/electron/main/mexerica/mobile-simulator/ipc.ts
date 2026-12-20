@@ -11,7 +11,7 @@ import type {
   MobileSimulatorChannel,
   MobileSimulatorRequests,
   MobileSimulatorResult,
-} from '../../../../src/mexerica/mobile-simulator/contract.ts'
+} from '../../../../shared/mexerica/mobile-simulator.ts'
 import type { MobileSimulatorService } from './service.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 

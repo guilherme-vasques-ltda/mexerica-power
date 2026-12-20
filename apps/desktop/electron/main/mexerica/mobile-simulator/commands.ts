@@ -8,7 +8,7 @@ import type {
   MobileSimulatorAppearance,
   MobileSimulatorInput,
   MobileSimulatorRotation,
-} from '../../../../src/mexerica/mobile-simulator/contract.ts'
+} from '../../../../shared/mexerica/mobile-simulator.ts'
 
 export type CommandSpec = { file: string; args: string[] }
 

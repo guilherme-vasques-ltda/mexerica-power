@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
-import type { WindowMobileSimulatorApi } from '../../src/mexerica/mobile-simulator/contract.ts'
+import type { WindowMobileSimulatorApi } from '../../shared/mexerica/mobile-simulator.ts'
 
 export const mobileSimulatorApi: WindowMobileSimulatorApi = {
   mobileSimulator: (channel, teamId, input) => {

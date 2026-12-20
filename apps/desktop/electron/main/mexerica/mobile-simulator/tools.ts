@@ -4,7 +4,7 @@ import { accessSync, constants, statSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import type { MobileSimulatorDiagnosis } from '../../../../src/mexerica/mobile-simulator/contract.ts'
+import type { MobileSimulatorDiagnosis } from '../../../../shared/mexerica/mobile-simulator.ts'
 
 export type ToolProbe = (file: string, args: string[], timeoutMs: number) => Promise<boolean>
 

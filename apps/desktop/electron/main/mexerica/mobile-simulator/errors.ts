@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { MobileSimulatorErrorCode } from '../../../../src/mexerica/mobile-simulator/contract.ts'
+import type { MobileSimulatorErrorCode } from '../../../../shared/mexerica/mobile-simulator.ts'
 
 export class MobileSimulatorFailure extends Error {
   readonly code: MobileSimulatorErrorCode
