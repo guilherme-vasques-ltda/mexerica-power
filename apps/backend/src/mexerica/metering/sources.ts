@@ -2,7 +2,6 @@ import { recordUsage } from './events'
 
 import type { KeySource, UsageUnits } from './events'
 import type { AiCaller, AiUsage } from '@/mexerica/ai-gateway'
-import type { VoiceProvider } from '@/mexerica/voice/capabilities'
 import type { CallSummary } from '@/mexerica/voice/relay/call'
 import type { CallTicket } from '@/mexerica/voice/relay/limits'
 
@@ -50,7 +49,10 @@ export const meterTranslation = ({ context, ...use }: ProviderUse) =>
 
 /** One live voice call, from its ticket and how it ended. Today only on the person's own key. */
 export const meterVoiceCall = (
-  ticket: Pick<CallTicket, 'id' | 'userId' | 'teamId' | 'model'> & { provider: VoiceProvider },
+  ticket: Pick<
+    CallTicket,
+    'id' | 'userId' | 'teamId' | 'model' | 'provider' | 'sessionId' | 'botSettingsRevision'
+  >,
   summary: CallSummary,
   at: Date,
 ) =>
@@ -61,22 +63,26 @@ export const meterVoiceCall = (
     model: ticket.model,
     payerUserId: ticket.userId,
     teamId: ticket.teamId,
+    botId: ticket.botSettingsRevision ? ticket.sessionId : undefined,
     keySource: 'own',
     units: { seconds: summary.usageSeconds ?? summary.seconds },
     ok: summary.seconds > 0,
     at,
   })
 
-/** One read-aloud or dictation on the person's own key: characters read or seconds dictated. */
+/** One read-aloud, dictation or live preview on the person's own key, counts only. */
 export const meterVoiceUse = (use: {
   requestId: string
-  service: 'voice-speech' | 'voice-dictation'
+  service: 'voice-speech' | 'voice-dictation' | 'voice-live'
   provider: string
   model: string | null
   payerUserId: string
+  teamId?: string
+  botId?: string
   units: UsageUnits
+  ok?: boolean
   at: Date
-}) => recordUsage({ ...use, model: use.model ?? undefined, keySource: 'own', ok: true })
+}) => recordUsage({ ...use, model: use.model ?? undefined, keySource: 'own', ok: use.ok ?? true })
 
 /** One Jev classification that reached the model; the server's own key, input tokens only. */
 export const meterJevUse = (use: {

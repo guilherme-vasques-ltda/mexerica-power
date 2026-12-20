@@ -112,6 +112,26 @@ test('a Gemini Live preview goes to the server like any other', async () => {
   })
 })
 
+test('the live preview sends tone and pace without a Bot or a team', async () => {
+  const seen = server(
+    () => new Response(new Uint8Array([82]), { headers: { 'content-type': 'audio/wav' } }),
+  )
+
+  await previewLiveVoice('openai', 'marin', 'pt-BR', 'fixture-model', undefined, {
+    tone: 'calm',
+    pace: 'slow',
+    botId: 'not sent',
+    teamId: 'not sent',
+  })
+  assert.deepEqual(JSON.parse(String(seen[0]?.init?.body)), {
+    voice: 'marin',
+    model: 'fixture-model',
+    language: 'pt-BR',
+    tone: 'calm',
+    pace: 'slow',
+  })
+})
+
 test('a preview answer that is not audio is never played', async () => {
   server(() => new Response('<html>proxy</html>', { headers: { 'content-type': 'text/html' } }))
   await assert.rejects(previewLiveVoice('openai', 'cedar', 'en'), /voice_unreachable/u)
