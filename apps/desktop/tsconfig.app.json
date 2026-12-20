@@ -48,6 +48,7 @@
     "test-fixtures/incognito/*.tsx",
     "test-fixtures/stream-pacing/*.tsx",
     "test-fixtures/voice/*.tsx",
+    "test-fixtures/context-usage/*.tsx",
     "test-fixtures/connect-ai/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and

@@ -1402,6 +1402,7 @@ impl AdapterRouter {
                             }
                             if let Some(ref result) = notification.result {
                                 turn_result = parse_turn_result(result);
+                                prompt_activity.execution.observe_reply_usage(result.get("usage"));
                                 turn_usage = result.get("usage").cloned();
                                 turn_quota = result.pointer("/_meta/quota").cloned();
                                 turn_stop_reason = result.get("stopReason").cloned();

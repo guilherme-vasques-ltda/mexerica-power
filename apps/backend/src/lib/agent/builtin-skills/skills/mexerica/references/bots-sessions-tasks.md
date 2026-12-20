@@ -39,7 +39,7 @@ Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Mentions** in shared channels and **Snooze** (`1 hour`, `Tomorrow, 9:00`, `Next Monday, 9:00`), plus **Dismiss all**.
 
 ## Context Usage & Automatic Pruning
-- When idle, chats display **`{percent}% of context used`** when the AI reports it.
+- When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it.
 - **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic (there is no manual "Compact now" button in the composer).
 
 ## Maps in Chat

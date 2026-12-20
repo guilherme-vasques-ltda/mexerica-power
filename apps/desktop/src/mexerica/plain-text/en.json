@@ -368,7 +368,6 @@
   "{name} is signed out. Ask a team administrator to reconnect this runtime.": "{name} is signed out. Ask a team administrator to reconnect this AI.",
   "{name} runtime added": "{name} AI added",
   "{name}’s Vault token": "{name}’s Vault access code",
-  "{remaining} of {limit} tokens left after the last reply": "Conversation space: {remaining} of {limit} left after the last reply",
   "{vendor} API key": "{vendor} access key",
   "· {provider} runtime · {label}": "· {provider} AI · {label}"
 }

@@ -46,7 +46,16 @@ export type RuntimeExecution = {
   canOpenDesktop?: boolean
   /** The agent's own slash commands, as the runtime last saw them. */
   commands?: AgentCommand[]
-  contextUsage?: { model: string; usedTokens: number; limitTokens: number }
+  contextUsage?: {
+    model: string
+    usedTokens: number
+    limitTokens: number
+    /** The last reply's counts, only those the provider reported (newer servers). */
+    freshTokens?: number
+    cacheReadTokens?: number
+    cacheWriteTokens?: number
+    outputTokens?: number
+  }
   /** The channels the running turn answers; only those show it typing. */
   channelIds?: string[]
   /** How the runtime's last prompt ended; cleared when it takes the next one. */
