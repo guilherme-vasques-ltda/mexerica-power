@@ -1,5 +1,13 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+## Help and About
+Open **Help → About Mexerica** in the desktop app. On iPhone, iPad and Android, open **Help** from your account menu; in Chrome, look in the extension's settings. About shows the installed app version. **Copy version** copies only that version, not account or workspace details. If the app cannot read the version, you can still open the links. About does not depend on the server your app is connected to.
+
+- **Updates** on desktop opens the existing update settings, where you can check for a release or restart to install it. Chrome manages extension updates; the public listing is in the Chrome Web Store.
+- **Downloads** takes you to the [official download page](https://mexerica.app/download/) for Mac (Apple Silicon), Windows and Linux, the public iPhone/iPad TestFlight beta, and Mexerica for Chrome. TestFlight places are limited. There is no public Mexerica listing in the App Store or Google Play yet, and there is no public Android installer.
+- **Documentation**, the **website**, **Terms**, the **Privacy Policy**, **Security**, the **Subprocessors** list and the **licenses and notices** link to published pages. If a page is not published in your language, it opens in a published language.
+- The **Privacy Policy** explains how Mexerica handles data. Your personal choices, such as sharing usage data or allowing AI data sharing, stay in privacy or account settings.
+
 ## Desktop (macOS, Windows, Linux)
 The full workspace app. Runs both the UI and your local computer host for Bots.
 
@@ -44,5 +52,6 @@ Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted serve
 
 ## CLI (`mexerica`, Rust)
 Talks to the same API as Desktop for interactive terminal use and scripting.
+- In a terminal, run `mexerica --version` to see the installed CLI version. `mexerica update` is the CLI's update command; the app's About screen shows the version of that app, not the CLI.
 - Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots`, `agents` (the AIs available to Bots), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
 - Prebuilt CLI binaries are not yet published for general download; currently compiled from source (`apps/cli`).

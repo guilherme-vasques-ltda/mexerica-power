@@ -3,6 +3,8 @@ import { ArrowDown } from 'lucide-react'
 import { Suspense, lazy, useState } from 'react'
 
 import { t } from '../../i18n'
+import { ABOUT_UPDATES_SECTION } from '../../mexerica/about/about'
+import { requestSettingsSection } from '../../mexerica/settings-link/openSettings'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { useChangelog } from '../useChangelog'
 import { useReadyUpdate } from '../useReadyUpdate'
@@ -25,6 +27,7 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
   const update = useReadyUpdate()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [asking, setAsking] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const askToUpdate = () => setAsking(true)
 
   // A newer release that starts downloading takes the offer back until it is ready.
@@ -61,6 +64,13 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
     changelog,
     update,
     onOpenShortcutsHelp,
+    aboutOpen,
+    openAbout: () => setAboutOpen(true),
+    closeAbout: () => setAboutOpen(false),
+    openAboutUpdates: () => {
+      setAboutOpen(false)
+      requestSettingsSection(ABOUT_UPDATES_SECTION)
+    },
     askToUpdate,
     togglePalette: () => setPaletteOpen((open) => !open),
     dialogs,
