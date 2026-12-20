@@ -1,5 +1,5 @@
 import { priceNativeModelCall } from './native-model-pricing'
-import { cleanRecord } from './token-usage-db'
+import { cleanRecord, nativeModelCallRoutes } from './token-usage-db'
 
 import type {
   AgentTokenUsageRecord,
@@ -15,14 +15,19 @@ type ModelCall = NonNullable<AgentTokenUsageRecord['modelCall']> & {
 }
 
 export function isNativeModelCall(route: unknown): route is NativeModelCallRoute {
-  return route === 'google-generate-content' || route === 'xai-responses'
+  return nativeModelCallRoutes.some((value) => value === route)
 }
 
 function knownRoute(route: unknown): route is ModelCallRoute {
   return route === 'openai-responses' || isNativeModelCall(route)
 }
 
-const nativeProviders = { 'google-generate-content': 'google', 'xai-responses': 'xai' } as const
+const nativeProviders = {
+  'google-generate-content': 'google',
+  'xai-responses': 'xai',
+  'anthropic-messages': 'anthropic',
+  'meta-responses': 'meta',
+} as const
 
 export function modelCallProvider(route: unknown): string | undefined {
   return isNativeModelCall(route) ? nativeProviders[route] : undefined
@@ -35,6 +40,8 @@ function count(value: unknown): number | undefined {
 function modelMatchesRoute(model: string, route: ModelCallRoute) {
   if (route === 'google-generate-content') return model.startsWith('gemini-')
   if (route === 'xai-responses') return model.startsWith('grok-')
+  if (route === 'anthropic-messages') return model.startsWith('claude-')
+  if (route === 'meta-responses') return model.startsWith('muse-')
 
   return true
 }
@@ -47,7 +54,9 @@ function readTokens(call: Record<string, unknown>, route: ModelCallRoute) {
     cachedInputTokens: call.cacheReadTokens,
     cacheWriteTokens: call.cacheWriteTokens,
     reasoningTokens: call.reasoningTokens,
-    ...(route === 'google-generate-content' && {
+    ...((route === 'google-generate-content' ||
+      route === 'anthropic-messages' ||
+      route === 'meta-responses') && {
       newInputTokens: call.newInputTokens,
       toolInputTokens: call.toolInputTokens,
     }),
@@ -95,6 +104,8 @@ function readCall(value: unknown): ModelCall | undefined {
         route,
         pricingContext: malformed ? undefined : call.pricingContext,
         costInUsdTicks: call.costInUsdTicks,
+        cacheWrite5mTokens: call.cacheWrite5mTokens,
+        cacheWrite1hTokens: call.cacheWrite1hTokens,
       })
     : undefined
 
