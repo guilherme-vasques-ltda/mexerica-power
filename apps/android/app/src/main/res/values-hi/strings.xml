@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_body">साइन इन करें या खाता बनाएँ।</string>
+    <string name="sign_in">साइन इन करें</string>
+    <string name="signing_in">साइन इन हो रहा है…</string>
+    <string name="sign_out">साइन आउट करें</string>
+    <string name="account">खाता</string>
+    <string name="profile_close_account">खाता बंद करें</string>
+    <string name="done">हो गया</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="try_again">पुनः प्रयास करें</string>
+    <string name="search_plans">योजनाएँ खोजें</string>
+    <string name="filter_chats">कार्य फ़िल्टर करें</string>
+    <string name="filter_plans">योजनाएँ फ़िल्टर करें</string>
+    <string name="team_chats">टीम कार्य</string>
+    <string name="show_dismissed">हटाए गए दिखाएँ</string>
+    <string name="ask_nuphos">Nuphos से कुछ भी पूछें…</string>
+    <string name="queue_message">संदेश कतार में रखें…</string>
+    <string name="send">भेजें</string>
+    <string name="stop">रुकें</string>
+    <string name="no_chats">अभी तक कोई कार्य नहीं</string>
+    <string name="no_chats_body">शुरू किए गए कार्य यहाँ दिखते हैं। शुरू करने के लिए + दबाएँ।</string>
+    <string name="couldnt_load_chats">कार्य लोड नहीं हो सके</string>
+    <string name="couldnt_load_plans">योजनाएँ लोड नहीं हो सकीं</string>
+    <string name="couldnt_load_teams">टीमें लोड नहीं हो सकीं</string>
+    <string name="loading_chats">कार्य लोड हो रहे हैं…</string>
+    <string name="page_agent">कार्य</string>
+    <string name="page_triggers">ट्रिगर</string>
+    <string name="switch_page">पेज बदलें</string>
+    <string name="approve">स्वीकृत करें</string>
+    <string name="approve_once">एक बार अनुमोदन करें</string>
+    <string name="deny">इन्कार</string>
+    <string name="auto_mode">ऑटो मोड</string>
+    <string name="bypass_permissions">पूर्ण प्रवेश</string>
+    <string name="shell_desktop_trackpad">पॉइंटर के लिए खींचें। क्लिक के लिए टैप करें; स्क्रॉल के लिए दो उँगलियाँ।</string>
+    <string name="reply_failed_tools">यह मॉडल उपकरण स्वीकार नहीं करता. दूसरा मॉडल चुनें.</string>
+    <string name="reply_failed_offline">बॉट का कंप्यूटर बंद है या कनेक्ट नहीं है.</string>
+    <string name="reply_failed_auth">Bot की कुंजी या प्रदाता अस्वीकार कर दिया गया।</string>
+    <string name="reply_failed_usage">उपयोग सीमा समाप्त हो गई।</string>
+    <string name="reply_failed_timeout">Bot ने जवाब देने में बहुत देर लगाई।</string>
+    <string name="reply_failed_opencode_config">इस कंप्यूटर पर Mexerica पुराना है। ऐप अपडेट करें।</string>
+    <string name="reply_failed_no_model">कोई मॉडल नहीं चुना गया। इस Bot के लिए AI जोड़ें या मॉडल चुनें।</string>
+    <string name="reply_failed_unknown">Bot उत्तर नहीं दे सका।</string>
+</resources>

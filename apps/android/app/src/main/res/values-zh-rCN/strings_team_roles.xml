@@ -20,6 +20,6 @@
     <string name="team_capability_rename_team">重命名团队并更换图片</string>
     <string name="team_capability_connect_integrations">连接或移除云账号、集群、数据库和其他集成</string>
     <string name="team_capability_manage_members">邀请他人、更改角色和移除成员</string>
-    <string name="team_capability_manage_team_settings">管理 Webhook、MCP servers、运行环境和允许的电子邮件域名</string>
+    <string name="team_capability_manage_team_settings">管理 Webhook、MCP servers、引擎和允许的电子邮件域名</string>
     <string name="team_role_change_confirm">将 %1$s 更改为%2$s？%3$s</string>
 </resources>

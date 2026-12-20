@@ -29,19 +29,20 @@ const on: MexericaVoiceSettings = {
   silenceMaxSeconds: 300,
   maxCalls: 20,
   maxCallsPerPerson: 1,
+  dictationProviders: ['openai', 'google', 'xai'],
 }
 const lastDay = new Date('2027-01-05T23:59:59Z')
 const shutdown = new Date('2027-01-06T00:00:00Z')
 
 test('OpenAI reads aloud until the day it shuts its speech models down, then leaves the offer', () => {
   expect(voiceCapabilities(on, READ_ALOUD_KEPT, lastDay)).toMatchObject({
-    tts: ['openai', 'google', 'xai'],
-    speechVoices: ['openai', 'google', 'xai'],
+    tts: ['openai', 'google', 'xai', 'elevenlabs'],
+    speechVoices: ['openai', 'google', 'xai', 'elevenlabs'],
   })
   expect(voiceCapabilities(on, READ_ALOUD_KEPT, shutdown)).toMatchObject({
-    keys: ['openai', 'google', 'xai'],
-    tts: ['google', 'xai'],
-    speechVoices: ['google', 'xai'],
+    keys: ['openai', 'google', 'xai', 'elevenlabs'],
+    tts: ['google', 'xai', 'elevenlabs'],
+    speechVoices: ['google', 'xai', 'elevenlabs'],
     stt: ['openai', 'google', 'xai'],
   })
 })

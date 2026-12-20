@@ -26,7 +26,7 @@ export function WebhookScopeField({
             <span className="text-main">{t('Session-bound (default)')}</span>
             <span className="block text-tertiary">
               {t(
-                'Only conversations started by nuphos_ask with this webhook_id (and their Tasks).',
+                'Only conversations started through the Mexerica API that name this webhook (and their Tasks).',
               )}
             </span>
           </span>

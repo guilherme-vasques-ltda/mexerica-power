@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">غلط ای میل یا پاس ورڈ</string>
+    <string name="mx_server_error_otp_invalid">غلط یا میعاد ختم ہونے والا کوڈ</string>
+    <string name="mx_server_error_otp_cooldown">بہت زیادہ کوڈز کی درخواست کی گئی — بعد میں دوبارہ کوشش کریں</string>
+    <string name="mx_server_error_unauthorized">آپ کو سائن آؤٹ کر دیا گیا تھا۔ دوبارہ سائن ان کریں۔</string>
+    <string name="mx_server_error_forbidden">آپ اس ٹیم کے رکن نہیں ہیں</string>
+    <string name="mx_server_error_validation_error">غلط ان پٹ</string>
+    <string name="mx_server_error_internal_error">اندرونی سرور کی خرابی</string>
+    <string name="mx_server_error_runtime_offline">کمپیوٹر آف لائن ہے۔ اسے کھولیں اور دوبارہ کوشش کریں۔</string>
+    <string name="mx_server_error_sign_in_failed">سائن ان ناکام ہو گیا۔ اپنا موجودہ سائن ان طریقہ استعمال کریں یا دوبارہ کوشش کریں۔</string>
+    <string name="mx_server_error_account_exists">اپنا پرانا سائن ان طریقہ استعمال کریں۔</string>
+    <string name="mx_server_error_invalid_state">سائن ان کی میعاد ختم ہوگئی۔ براہ کرم دوبارہ کوشش کریں۔</string>
+    <string name="mx_server_error_invalid_handle">ایپ سے دوبارہ سائن ان کرنا شروع کریں</string>
+    <string name="mx_server_error_invalid_mfa_code">وہ کوڈ درست نہیں ہے</string>
+    <string name="mx_server_error_mfa_challenge_expired">اس سائن ان کی میعاد ختم ہو گئی ہے۔ دوبارہ سائن ان کریں۔</string>
+    <string name="mx_server_error_rate_limited">بہت زیادہ کوششیں؛ چند منٹ انتظار کرو</string>
+    <string name="mx_server_error_user_not_found">آپ کا اکاؤنٹ اب موجود نہیں ہے</string>
+    <string name="mx_server_error_username_taken">یہ صارف نام پہلے ہی استعمال میں ہے</string>
+    <string name="mx_server_error_invalid_user_code">یہ کوڈ غلط ہے یا اس کی میعاد ختم ہو چکی ہے</string>
+    <string name="mx_server_error_email_not_configured">ای میل سائن ان اس سرور پر دستیاب نہیں ہے</string>
+    <string name="mx_server_error_session_required">جاری رکھنے کے لیے دوبارہ سائن ان کریں</string>
+    <string name="mx_server_error_ai_consent_required">AI خصوصیات کو استعمال کرنے سے پہلے ایپ میں موجودہ AI ڈیٹا شیئرنگ نوٹس کا جائزہ لیں اور اسے قبول کریں</string>
+    <string name="mx_server_error_forbidden_roles">ان میں سے ایک کردار درکار ہے: %1$s۔</string>
+    <string name="mx_server_error_bad_request">تفصیلات چیک کر کے دوبارہ کوشش کریں۔</string>
+    <string name="mx_server_error_unauthorized_status">دوبارہ سائن ان کریں۔</string>
+    <string name="mx_server_error_forbidden_status">آپ کو اس کی اجازت نہیں۔</string>
+    <string name="mx_server_error_not_found_status">یہ اب موجود نہیں۔</string>
+    <string name="mx_server_error_conflict">ترمیم کے دوران کچھ بدل گیا۔ تازہ کر کے دوبارہ کوشش کریں۔</string>
+    <string name="mx_server_error_too_large">بہت بڑا۔</string>
+    <string name="mx_server_error_too_many_attempts">بہت سی کوششیں۔ تھوڑا انتظار کریں۔</string>
+    <string name="mx_server_error_server_problem">سرور میں مسئلہ ہوا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mx_server_error_offline">آپ آف لائن ہیں۔ کنکشن چیک کریں۔</string>
+    <string name="mx_server_error_timeout">سرور نے دیر کر دی۔ دوبارہ کوشش کریں۔</string>
+    <string name="mx_server_error_unreachable">سرور سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mx_server_error_credential_key_unavailable">اس سرور پر محفوظ اسٹوریج دستیاب نہیں ہے۔ اس کے منتظم کو بتائیں۔</string>
+</resources>

@@ -75,6 +75,7 @@ export const monitoringApi = {
   }) => window.api.fileTransferReadOne(args),
   fileTransferRevealInFolder: (path: string) => window.api.fileTransferRevealInFolder(path),
   readImageAttachment: (path: string) => window.api.readImageAttachment(path),
+  readOriginalImageAttachment: (path: string) => window.api.readOriginalImageAttachment(path),
   attachmentDirectoryPaths: (paths: string[]) => window.api.attachmentDirectoryPaths(paths),
   fileTransferDownloadOne: (args: {
     teamId: string

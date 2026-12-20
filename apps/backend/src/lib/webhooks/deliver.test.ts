@@ -179,6 +179,7 @@ describe('deliverDueWebhooks', () => {
     expect(headers.get('authorization')).toBe('Bearer s3cret')
     expect(headers.get('content-type')).toBe('application/json')
     expect(headers.get('webhook-id')).toBe('evt_1')
+    expect(headers.get('user-agent')).toBe('Mexerica-Webhooks/1.0')
     expect(body).toMatchObject({
       id: 'evt_1',
       type: 'session.turn.completed',
@@ -187,10 +188,41 @@ describe('deliverDueWebhooks', () => {
         session_id: 'session-1',
         status: 'completed',
         answer: 'Done.',
-        next: { check: { tool: 'nuphos_check', session_id: 'session-1' } },
+        next: {
+          check: { action: 'check', tool: 'nuphos_check', session_id: 'session-1' },
+          reply: { action: 'reply', tool: 'nuphos_ask', session_id: 'session-1' },
+        },
       },
     })
     expect(endpoint().lastDelivery).toMatchObject({ ok: true, status: 200 })
+  })
+
+  test('webhook deliveries carry Mexerica branding and no internal tool names', async () => {
+    table('team_webhooks').push(hook())
+    queue('evt_1')
+
+    await deliverDueWebhooks(now)
+    expect(received).toHaveLength(1)
+    const { headers, body } = received[0]!
+
+    expect(headers.get('user-agent')).not.toMatch(/nuphos/iu)
+    // `tool` is the legacy field integrations already read; every other part of the body is clean.
+    const next = (body.data as { next: Record<string, Record<string, unknown>> }).next
+    const withoutLegacy = {
+      ...body,
+      data: {
+        ...(body.data as object),
+        next: Object.fromEntries(
+          Object.entries(next).map(([step, { tool: _tool, ...rest }]) => [step, rest]),
+        ),
+      },
+    }
+
+    expect(JSON.stringify(withoutLegacy)).not.toMatch(/nuphos/iu)
+    expect(next).toEqual({
+      check: { action: 'check', tool: 'nuphos_check', session_id: 'session-1' },
+      reply: { action: 'reply', tool: 'nuphos_ask', session_id: 'session-1' },
+    })
   })
 
   test('a hint picks the event type', async () => {

@@ -8,6 +8,7 @@ export type EngineOrigin = {
   version: string
   sourceInstanceId?: string
   model?: string
+  models?: string[]
   kind?: 'card' | 'managed'
 }
 export type Profile = {
@@ -15,6 +16,9 @@ export type Profile = {
   /** This connection was created directly here, even if later paired with OpenCode. */
   primary?: true
   label: string
+  number?: number
+  customLabel?: string
+  imported?: true
   card: CardId
   model: string
   sourceInstanceId?: string
@@ -22,11 +26,22 @@ export type Profile = {
 }
 export type LocalEngine = {
   build: string
-  profiles: (Profile & { ready: boolean; runtimeId: string; protocol?: CompatibleProtocol })[]
+  canSwitchProfiles?: true
+  legacy?: { instanceId: string; card: CardId }[]
+  canChooseModels?: true
+  /** Cards this server took out of the Engine. */
+  cardsOff?: CardId[]
+  profiles: (Profile & {
+    ready: boolean
+    runtimeId: string
+    protocol?: CompatibleProtocol
+    models?: string[]
+  })[]
 }
 export type EngineSetup = {
   card: CardId
   label: string
+  instanceId?: string
   value?: CustomProviderSaved & { apiKey?: string }
   model?: string
 }
@@ -48,6 +63,16 @@ export type EngineApi = {
   ): Promise<import('../../types/runtime').RuntimeInstance | null>
   engineOffer(): Promise<LocalEngine | 'unsupported-linux' | null>
   engineConnect(team: string, setup: EngineSetup): Promise<LocalEngine['profiles'][number]>
+  engineRename(instance: string, label: string): Promise<void>
+  engineAdoptLegacy(team: string, instance: string): Promise<LocalEngine['profiles'][number] | null>
+  engineModels(
+    instance: string,
+    action: 'read' | 'refresh' | { visible: string[]; showNew: boolean },
+  ): Promise<{
+    showNew: boolean
+    /** `kind` is what the model makes when it is not text; older apps leave it out. */
+    models: { id: string; visible: boolean; kind?: 'image' | 'video' | 'audio' }[]
+  }>
   engineRemove(instance: string): Promise<void>
   engineChange(input: EngineSwitch): Promise<{ runtimeId: string }>
 }

@@ -59,6 +59,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
   - id: openwiki-source-f8980085c6b9d49f9c424456
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
+  - id: openwiki-source-205d727983632bfdf94b1d36
+    resource: repo://apps/backend/src/mexerica/session-recents/routes.test.ts
+  - id: openwiki-source-3e19c4f662d395ef59501396
+    resource: repo://apps/backend/src/mexerica/session-recents/routes.ts
+  - id: openwiki-source-31f44c55557c8613fbde35be
+    resource: repo://apps/backend/src/mexerica/session-recents/store.ts
   - id: openwiki-source-72b36182a5c43de0d5f4a33a
     resource: repo://apps/backend/src/mexerica/team-data/meetings-data.ts
   - id: openwiki-source-d35ae3c2219e5edecbc6c208
@@ -133,14 +139,18 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.ts
   - id: openwiki-source-d69839c7fba9cda2f5d4c906
     resource: repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts
+  - id: openwiki-source-55333fa8abe33c0a479570b1
+    resource: repo://apps/desktop/electron/mexerica/vault-password/crypto.ts
+  - id: openwiki-source-8e3b846978e73c6ced104beb
+    resource: repo://apps/desktop/electron/mexerica/vault-password/service.test.ts
+  - id: openwiki-source-20bcaab28a379e67796f0970
+    resource: repo://apps/desktop/electron/mexerica/vault-password/service.ts
   - id: openwiki-source-8c8862a71b62475a4b268c60
     resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
   - id: openwiki-source-a31046ae94231a18c59e31c6
     resource: repo://apps/desktop/electron/mexerica/vault-trust.ts
   - id: openwiki-source-4bf2cdfcb69a75cac2001b4c
     resource: repo://apps/desktop/electron/vault/vault.test.ts
-  - id: openwiki-source-8a312c42e8674b2954e88e32
-    resource: repo://apps/desktop/src/components/agent/panel/ConnectCard.test.tsx
   - id: openwiki-source-7d17cc4e3863013c673e2f8b
     resource: repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
@@ -238,6 +248,16 @@ The local development stack runs a single replica without Redis; code paths
 that need cross-replica guarantees refuse to run without it outside
 development.
 
+## Recent conversations
+
+`mexerica_session_recents` keeps up to eight distinct conversations per
+user and team, newest first. Each visit contains a session ID and opening
+time, not a copy of the chat. The server checks membership and prunes
+conversations the user can no longer read. Concurrent writes retry against
+the latest revision so pruning does not erase a simultaneous visit.
+See [Desktop search](../desktop/agent-chat-ui.md#recent-conversations-in-search)
+for import and offline behavior.
+
 ## Computer waits
 
 MongoDB stores the sender's consent, full message, deadline and outcome
@@ -299,6 +319,13 @@ the new key in `NAME` and the old one in `NAME_PREVIOUS`, deploy, run
 key. GCM authentication means a wrong key fails instead of returning garbage.
 
 ## The Mexerica Vault
+
+The server can open the Vault with its vault password. Only one vault device
+can change that password, and the check is enforced on the server.
+On a new device, Desktop can open the Vault with the vault password. A device
+trusts only its own key, and signing out forgets the Vault key.
+The CLI, iOS and Android apps can also open the Vault with the vault password.
+An Android device forgets its kept Vault key on restart.
 
 `lib/vault.ts` stores a user's personal secrets **encrypted on their own
 devices**. The backend keeps device public keys (X25519), item ciphertext and

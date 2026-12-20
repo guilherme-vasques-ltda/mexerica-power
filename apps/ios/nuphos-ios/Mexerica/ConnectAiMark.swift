@@ -9,7 +9,7 @@ extension ConnectAiCards {
     static func kindName(_ runtime: RuntimeInstance) -> String { of(runtime)?.displayName ?? runtime.providerName }
 }
 
-/// A card's mark: the published one where its rule allows, else its initial in a color.
+/// A card's mark, else its initial in a color.
 struct ConnectAiMark: View {
     let card: ConnectAiCards.Card
     var size: CGFloat = 30
@@ -21,9 +21,7 @@ struct ConnectAiMark: View {
                 Text(String(name.prefix(1))).font(.system(size: size * 0.5, weight: .semibold)).foregroundStyle(.white)
                     .frame(width: size, height: size).background(Color(hex: initial), in: shape)
             } else if let asset = card.asset {
-                Image(asset).resizable().scaledToFit().frame(width: size * 0.62, height: size * 0.62)
-                    .frame(width: size, height: size).background(Color.white, in: shape)
-                    .overlay(shape.strokeBorder(Theme.hairline))
+                LogoTile(asset: asset, size: size)
             } else {
                 Image(systemName: "powerplug").font(.system(size: size * 0.45)).foregroundStyle(Theme.heading)
                     .frame(width: size, height: size).background(Theme.surface, in: shape)
@@ -31,6 +29,20 @@ struct ConnectAiMark: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// A service's logo on a white tile with a border, the same in light and dark.
+struct LogoTile: View {
+    let asset: String
+    var size: CGFloat = 30
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+        Image(asset).resizable().scaledToFit().frame(width: size * 0.62, height: size * 0.62)
+            .frame(width: size, height: size).background(Color.white, in: shape)
+            .overlay(shape.strokeBorder(Theme.hairline))
+            .accessibilityHidden(true)
     }
 }
 

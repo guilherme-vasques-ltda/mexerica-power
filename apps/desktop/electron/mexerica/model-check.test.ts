@@ -231,3 +231,37 @@ for (const [label, change] of Object.entries(changes)) {
     })
   }
 }
+
+test('a key from another company never leaves for a provider card', async (t) => {
+  const { run, sender } = await setup(t)
+  const fetches = t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
+  const apiKey = 'sk-ant-SYNTHETIC-MARKER-123'
+
+  for (const action of ['list', 'key', 'tools']) {
+    const result = await run({
+      action,
+      protocol: 'openai-chat',
+      baseUrl: 'https://api.openai.com/v1',
+      apiKey,
+      model: 'gpt-fixture',
+    })
+
+    assert.deepEqual(result, { status: 'key' })
+    assert.doesNotMatch(JSON.stringify(result), /SYNTHETIC-MARKER/u)
+  }
+  assert.equal(fetches.mock.callCount(), 0)
+  assert.equal(sender.prompts.length, 0)
+})
+
+test('a gateway card still receives a key from another company', async (t) => {
+  const { run } = await setup(t)
+  const fetches = t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
+
+  await run({
+    action: 'key',
+    protocol: 'openai-chat',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    apiKey: 'sk-ant-SYNTHETIC-MARKER-123',
+  })
+  assert.ok(fetches.mock.callCount() > 0)
+})

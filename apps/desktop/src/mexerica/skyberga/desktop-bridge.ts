@@ -34,9 +34,9 @@ export function desktopBridge(source: unknown = globalThis.window) {
 export const SKYBERGA_SECTION = 'device.skyberga'
 export type DesktopBridge = NonNullable<ReturnType<typeof desktopBridge>>
 
-let destination: 'jev' | 'protectedApps' | 'live' | undefined
+let destination: 'jev' | 'protectedApps' | 'live' | 'quick' | undefined
 
-export function settingsDestination(part?: 'jev' | 'protectedApps' | 'live') {
+export function settingsDestination(part?: 'jev' | 'protectedApps' | 'live' | 'quick') {
   const previous = destination
 
   destination = part

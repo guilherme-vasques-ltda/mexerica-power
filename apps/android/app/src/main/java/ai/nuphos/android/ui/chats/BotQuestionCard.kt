@@ -188,10 +188,10 @@ internal fun BotQuestionCard(
 /** A Bot's inbox panel shares its height with the Tasks and the keyboard: the card's body is the 14sp secondary text and its pills are 36 high. */
 internal val LocalDenseQuestions = staticCompositionLocalOf { false }
 
-/** iOS `Theme.raised` (`#FFFFFE` / `#242321`), the question card's surface. */
+/** Raised question card surface aligned with DESIGN.md (`surface.raised`). */
 @Composable
 internal fun questionCardColor(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF242321) else Color(0xFFFFFFFE)
+    if (ai.nuphos.android.ui.theme.LocalDarkTheme.current) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
 
 /** iOS `Theme.hairline`: the heading colour at 8%. */
 @Composable

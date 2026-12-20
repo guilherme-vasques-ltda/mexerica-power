@@ -1,0 +1,73 @@
+# Bots, Sessions, Group Chats, Tasks, Inbox, Context & Archived
+
+## Bots vs Tasks
+- **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
+- **Task:** an isolated conversation for a single piece of work (started directly, delegated by a Bot/Berga, or fired by a trigger/webhook/CLI).
+- **Converting:** from the conversation menu (**More actions**), you can convert between the two (**Turn into a Bot** / **Turn into a Task**), watch/unwatch, rename, change avatar, copy link/ID, fork, or archive.
+- **Starter models:** **New Bot → Start from a template** offers ready-made Bots (such as Gentileza for customer care, Agendrica for daily routine/schedule, Vendoca for sales, Pixtache for billing/finance, Polpinha for content/social) with pre-written instructions and optional routines (routines arrive off by default).
+
+## Group Chats & Adding People
+- **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).
+- **Adding people & access levels:** click **Add people** (on a Task) or **Members** (in a group). Roles:
+  - **Owner**
+  - **Can view** (read-only)
+  - **Can reply** — requires computer access on the machine where the conversation runs (granted via standing computer access or a per-conversation permission card).
+
+## Grok Bot (external Bot)
+- **What it is:** the Grok Bot keeps running in Grok; Mexerica only carries the conversation to it. Grok Bot needs a paid Grok plan (a free trial works too).
+- **Connect:** **Bots → + → Connect external Bot**. A private chat named "Grok" (then "Grok 2"…) opens on the **Connection with Grok** page, with numbered steps: open Grok (**Open Grok here** opens it in a window of the app, only to make setup easier; or **Open in browser**), go to **Connect apps → Add a custom connector**, name it "Mexerica", choose **Remote HTTPS** and paste the address (**Copy address**), under **Headers** type `Authorization` and paste the value (**Copy value**, shown only right after connecting).
+- **Wake Grok when you write (on by default):** step 4, **Copy message for Grok**, gives a ready message to paste in your chat with Grok: it says what Grok may do (read and answer Mexerica's messages; anything else needs your OK) and asks Grok to create a routine called "Mexerica" with a webhook trigger. In step 5, paste the routine's webhook address and key from its **Webhook** section and **Save routine**. From then on, when you write, Mexerica notifies that routine (the notice carries no message content), Grok fetches the message and answers in the chat. The key is stored encrypted, is used only for this notice, never comes back to the app, and is deleted when you disconnect. Turn it off with **Notify Grok when I write**; **Test now** sends one notice; **Change routine** pastes a new address and key. Only addresses on Grok's own site are accepted.
+- **If Grok does not come:** Mexerica notifies again a few times within the message's half hour (at most 20 notices per hour per connection). The status then says "We notified Grok and it did not come". **Grok said no, or is not answering?** lists fixes: a new chat in Grok, **Copy instruction** for an existing routine, checking the routine is not paused and has the same key. Without the routine, Grok answers only when you ask there: "check my messages on Mexerica".
+- **Status** (top of the chat and on the page): "Not connected in Grok yet", "Grok was notified 1 min ago — waiting for it to come", "We notified Grok and it did not come", "Connected — waiting for Grok to fetch your message", "Last contact from Grok: 2 min ago", "Connection expired — connect again".
+- **Limits:** the connection renews by itself while Grok uses it and ends after 30 days without use; each message waits up to 30 minutes for Grok; up to 40 messages can wait at once. Text only.
+- **Disconnect:** on the page, **Disconnect** (remove the connector and the routine in Grok too). Click the status at the top of the chat to open the page again.
+
+## Muse (external Bot)
+- **What it is:** Muse keeps running in Muse; Mexerica only carries the conversation to it. Muse has no way to be notified, so it comes by on its own every 15 minutes: answers take a while. Shown only when the server offers it.
+- **Connect:** **Bots → + → Connect Muse**. A private chat named "Muse" (then "Muse 2"…) opens on the **Connection with Muse** page: in Muse, add a connector named "Mexerica" with the address (**Copy address**) and, under **Headers**, `Authorization` with the value (**Copy value**, shown only right after connecting); then **Copy message for Muse** and paste it in your chat with Muse, so it comes by every 15 minutes, fetches your messages and answers in the chat.
+- **Status:** "Not connected in Muse yet", "Waiting for Muse to come by (every 15 min)", "Muse last came by 5 min ago". Same limits and **Disconnect** as Grok (remove the connector in Muse too).
+
+## Capy Captains and Devin (external agents)
+- **What it is:** chat with your Capy Captains or with Devin from a private chat in Mexerica. They keep running in Capy or Devin, on your own account there; Mexerica sends what you write through their official API with your key and brings the answers back to the chat. Shown only when the server offers it.
+- **Connect:** **Bots → + → Talk to a Capy Captain** (or **Talk to Devin**). The first time, paste your key: in Capy, **Settings › API** (the key starts with `capy_` and shows only once); in Devin, **Settings › API keys**, plus your Devin organization (starts with `org-`). **Test and save** checks it. The key is stored encrypted on the Mexerica server, never comes back to the app or to the Bots, and is deleted when you disconnect.
+- **Pick who to talk to:** Capy lists your Captains (archived ones are left out); **Start chat** opens a private chat named after the Captain. All Captain chats sit together under one **Capy** row in the list, folded until you open it. Each chat with Devin is a new Devin session.
+- **How answers come:** after each message, Mexerica reads the answers for a few hours (every few seconds, then less often), and only what comes after your first message in that chat: the Captain's earlier history stays in Capy, however long it is. Long answers are cut at 8,000 characters. Text only.
+- **Status** (top of the chat and on its page): "Connected to Capy", "Sending to Capy…", "<Captain> answers here", "Capy did not accept the key. Paste a new key." (with **Paste a new key**), "Capy refused the last message. Start a new chat.". If the Captain itself stops with an error in Capy (for example, its model is no longer available), the chat says "The Captain stopped with an error in Capy. Change its model in Capy, then write again."; for Devin, "Devin stopped with an error. Open the session in Devin to see why, then start a new chat." The notice goes away once it works again.
+- **Limits:** the chat renews by itself while used and ends after 30 days without use; external chats (Grok, Capy, Devin) count together, up to 12 per person.
+- **Disconnect:** on the chat's page, **Disconnect** stops that chat (the conversation stays in Capy or Devin). **Disconnect Capy** (or Devin) in the + dialog deletes the key and stops all those chats; delete the key in Capy or Devin too if you no longer use it.
+
+## Subtasks, Fork, Task Plan, Background & Shared Tasks
+- **Subtasks & background tasks:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
+- **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork task** / **Fork Bot** (or **Fork into an isolated worktree** when applicable) branches a conversation without altering the original.
+- **Task plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the task sees its plan; approving a plan does not auto-trigger a Bot.
+- **Shared tasks (human-to-human 1:1):** separate **Shared tasks** area to assign tasks directly between two people in a team (**Assigned to me**, **Assigned by me**, **Closed**, with Start, Complete, Cancel, and History). Visible only to the assigner and assignee.
+
+## Sidebar counters (Desktop)
+In Bots, Session groups and the folded Bot sub-tasks list, compact counters show what needs you: an orange count for conversations or sub-tasks waiting for you (the same orange as the row's waiting dot; `1` to `9`, then `9+`) and a red alert icon with the count beside it for failed ones (`1` to `9`, then `9+`). Hovering a counter shows the full count in words, and screen readers hear the same. On an open conversation or Bot row, the waiting count only appears from 2 up — with 1, the orange dot is enough — and a failed row shows just one red alert icon, with no number and a translated "Failed" tooltip; it replaces the row's own gray alert icon. A folded group sums its Bots and sub-tasks; when open, each row shows its own count (a Bot sums its conversation and its sub-tasks). Nothing shows at zero. Turn it off in **Settings → Appearance → Sidebar** (on by default).
+
+## Inbox ("Needs your reply")
+Centralizes everything waiting on you so nothing gets lost as chats scroll:
+- **Decision cards:** multiple-choice or free-text questions (`Choose`, `Send`, `Dismiss`). Only a conversation's owner can approve connection requests.
+- **Tool approval cards:** `Approve once` / `Deny` for protected actions.
+- **Vault secret card (`Save secret to Vault`):** when a Bot requests a key, token, or password, you type it directly into the encrypted card — **it never appears in the chat or reaches the AI**. Requires Vault enabled on this computer (`Settings → Vault`).
+- **Mentions** in shared channels and **Snooze** (`1 hour`, `Tomorrow, 9:00`, `Next Monday, 9:00`), plus **Dismiss all**.
+
+## Long documents map (Desktop)
+Long conversations already use the marks along the right side: each mark is one of your requests, hovering shows a preview and clicking jumps to it. In long documents and deliverables, a small map button at the top-right lists the headings and jumps to the section you choose. The map appears only when there are 3 or more headings, highlights where you are reading, and never moves your scroll position when new content arrives. Arrow keys move, Enter jumps and Esc closes. Turn it off in **Settings → Appearance → Documents** (on by default).
+
+## Context Usage & Automatic Pruning
+- When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it.
+- **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic (there is no manual "Compact now" button in the composer).
+
+## Maps in Chat
+Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → General → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears.
+
+## Visuals in Answers
+When a picture explains an idea better than words (a UI change, a new screen, a before-and-after comparison, a complex flow), Bots and Berga add one to the answer:
+- **Diagrams** (flows, steps, states) are drawn right in the chat; click one to enlarge it.
+- **Images** (a simple mockup with made-up data, a chart, a screenshot of your project, or an illustration when the conversation's AI model can create images) are saved in an `assets` folder inside the Bot's work folder and appear inline in the answer on Desktop, iOS and Android; click to enlarge. Up to 8 images per answer, 5 MB each, as PNG, JPEG, GIF or WebP. No extra image service is used.
+
+A team administrator can turn this off in **Settings → General → Visuals in answers** (on by default). On an older server the switch does not appear.
+
+## Archived
+In **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.

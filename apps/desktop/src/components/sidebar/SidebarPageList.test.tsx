@@ -179,10 +179,10 @@ test('a stored Task pin under a Bot stays out of the Bot pin shelf', async () =>
 
   assert.match(
     renderToStaticMarkup(view()),
-    /Bots<\/h3>.*aria-label="New Session".*aria-label="New".*<nav/,
+    /Bots<\/h3>.*aria-label="New group".*aria-label="New".*<nav/,
   )
   sessionCount = MAX_SECTIONS
-  assert.doesNotMatch(renderToStaticMarkup(view()), /aria-label="New Session"/)
+  assert.doesNotMatch(renderToStaticMarkup(view()), /aria-label="New group"/)
   sessionCount = 0
   assert.ok(botPins)
   assert.deepEqual(

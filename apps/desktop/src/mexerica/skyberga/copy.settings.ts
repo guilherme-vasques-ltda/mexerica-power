@@ -7,7 +7,14 @@ export const SETTINGS_PT_BR = {
   'I could not save that. Nothing changed.': 'Não consegui salvar. Nada mudou.',
 
   General: 'Geral',
+  'Learn more': 'Saiba mais',
+  'Show less': 'Mostrar menos',
+  'Helps Skyberga choose between similar buttons on the screen.':
+    'Ajuda o Skyberga a escolher entre botões parecidos na tela.',
   'Use Skyberga on this Mac': 'Usar o Skyberga neste Mac',
+  'Change or remove key': 'Trocar ou remover chave',
+  'Only filtered screen labels go to TypeSafe. Never what you typed.':
+    'Só os rótulos filtrados da tela vão para a TypeSafe. O que você digitou nunca é enviado.',
   'Turns on the floating panel and the pointing shortcut.':
     'Liga o painel flutuante e o atalho de apontar.',
   'Listen while you point': 'Ouvir enquanto você aponta',
@@ -57,12 +64,12 @@ export const SETTINGS_PT_BR = {
   '{app} is no longer protected by you.': '{app} não é mais protegido por você.',
   Undo: 'Desfazer',
 
-  'Quick decisions (Jev)': 'Decisões rápidas (Jev)',
-  'Jev source': 'Origem do Jev',
+  'Quick decisions (Jev)': 'Decisões rápidas',
+  'Jev source': 'Quem ajuda a decidir',
   'In use now: {source}': 'Em uso agora: {source}',
   'In use now: only this Mac': 'Em uso agora: só este Mac',
   'Jev is off until you allow sending screen labels. You chose {source} for when you do.':
-    'O Jev fica desligado até você permitir o envio de rótulos da tela. Você escolheu {source} para quando permitir.',
+    'As decisões rápidas ficam desligadas até você permitir o envio dos nomes dos botões. Você escolheu {source} para quando permitir.',
   'no key is saved': 'não há chave salva',
   'the monthly limit was reached': 'o teto do mês foi atingido',
   'there was no answer': 'não houve resposta',
@@ -76,16 +83,14 @@ export const SETTINGS_PT_BR = {
   '{spent} of {cap} this month': '{spent} de {cap} neste mês',
   'Spending this month': 'Gasto neste mês',
   'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
-    'A sua chave da TypeSafe, guardada nas Chaves do macOS. A TypeSafe cobra de você, e a chave nunca chega aos Bots nem ao chat.',
-  'Saved in the macOS Keychain. It is never shown again.':
-    'Salva nas Chaves do macOS. Ela nunca volta para a tela.',
+    'A sua chave da TypeSafe. Fica só no Chaveiro deste Mac, e a TypeSafe cobra de você.',
+  'Saved in the macOS Keychain. It is never shown again.': 'Salva no Chaveiro deste Mac.',
   'No key saved.': 'Nenhuma chave salva.',
   Replace: 'Trocar',
   'Add key': 'Adicionar chave',
   'Mexerica opens a window of its own for the key. It goes straight to the Keychain and never passes through this page.':
-    'O Mexerica abre uma janela própria para a chave. Ela vai direto para as Chaves do macOS e nunca passa por esta página.',
-  'Type the key in the Mexerica window that opened.':
-    'Digite a chave na janela do Mexerica que abriu.',
+    'A chave é colada numa janela separada e vai direto para o Chaveiro deste Mac, sem passar por esta tela.',
+  'Type the key in the Mexerica window that opened.': 'Cole a chave na janela que abriu.',
   'Test connection': 'Testar conexão',
   'Testing…': 'Testando…',
   'Connection working · {model} answered in {ms} ms':
@@ -97,8 +102,8 @@ export const SETTINGS_PT_BR = {
   '{reason} · {code}': '{reason} · {code}',
   'The key is missing. Until then Skyberga decides only with what this Mac resolves.':
     'Falta a chave. Até lá o Skyberga decide só com o que resolve neste Mac.',
-  'No silent switching.': 'Sem troca silenciosa.',
-  'Send screen labels to Jev': 'Enviar rótulos da tela ao Jev',
+  'No silent switching.': 'Nada muda sozinho.',
+  'Send screen labels to Jev': 'Enviar os nomes dos botões da tela',
   'See an example of what is sent': 'Ver um exemplo do que é enviado',
   'Hide the example': 'Esconder o exemplo',
   'On this Mac': 'Neste Mac',
@@ -107,8 +112,8 @@ export const SETTINGS_PT_BR = {
   'Button “Send to ▮▮▮▮”': 'Botão “Enviar para ▮▮▮▮”',
   'Field “Tax ID 123.456.789-00”': 'Campo “CPF 123.456.789-00”',
   'Field “Tax ID ▮▮▮▮”': 'Campo “CPF ▮▮▮▮”',
-  'Allow sending screen labels to Jev?': 'Permitir o envio de rótulos da tela ao Jev?',
+  'Allow sending screen labels to Jev?': 'Permitir o envio dos nomes dos botões da tela?',
   Allow: 'Permitir',
   'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.':
-    'O Jev só desempata entre alvos parecidos. Ele pode pedir mais cuidado ou se abster, mas nunca liberar o que é proibido. Sem a sua permissão acima, o Skyberga decide só com o que resolve neste Mac.',
+    'Essa ajuda só escolhe entre botões parecidos. Ela pode pedir mais cuidado ou não opinar, mas nunca libera o que é proibido. Sem a sua permissão, o Skyberga decide só com o que este Mac resolve.',
 } as const

@@ -48,6 +48,8 @@ export type AgentCredentialSelection = {
 }
 
 export type AgentCredentialOptions = {
+  /** The Bot runtime receiving this listing; used only to pick runtime-appropriate hints. */
+  agentRuntime?: string
   awsRoles: {
     roleId: string
     accountId: string

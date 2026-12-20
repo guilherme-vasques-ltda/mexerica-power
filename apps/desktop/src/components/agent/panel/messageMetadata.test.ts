@@ -161,3 +161,21 @@ test('only decision notices carry the read-only answer snapshot', () => {
     undefined,
   )
 })
+
+test('a meeting message reads the same with or without the server-only call ranges', () => {
+  const metadata = {
+    version: 1,
+    sender: { type: 'system', id: 'meeting:bot-1', displayName: 'Meeting' },
+    source: 'agent.resource',
+    sentAt: '2026-12-17T00:00:00Z',
+  }
+
+  assert.deepEqual(
+    parseMessageMetadata({ ...metadata, outsideSpans: [[0, 12]] }),
+    parseMessageMetadata(metadata),
+  )
+  assert.equal(
+    'outsideSpans' in (parseMessageMetadata({ ...metadata, outsideSpans: [[0, 12]] }) ?? {}),
+    false,
+  )
+})

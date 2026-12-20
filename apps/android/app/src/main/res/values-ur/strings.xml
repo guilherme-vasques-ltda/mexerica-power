@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_body">سائن ان کریں یا اکاؤنٹ بنائیں۔</string>
+    <string name="sign_in">سائن ان کریں</string>
+    <string name="signing_in">سائن ان ہو رہا ہے…</string>
+    <string name="sign_out">سائن آؤٹ کریں</string>
+    <string name="account">اکاؤنٹ</string>
+    <string name="profile_close_account">اکاؤنٹ بند کریں</string>
+    <string name="done">ہو گیا</string>
+    <string name="cancel">منسوخ کریں</string>
+    <string name="try_again">دوبارہ کوشش کریں</string>
+    <string name="search_plans">منصوبے تلاش کریں</string>
+    <string name="filter_chats">کام فلٹر کریں</string>
+    <string name="filter_plans">منصوبے فلٹر کریں</string>
+    <string name="team_chats">ٹیم کے کام</string>
+    <string name="show_dismissed">ہٹائے گئے دکھائیں</string>
+    <string name="ask_nuphos">Nuphos سے کچھ بھی پوچھیں…</string>
+    <string name="queue_message">پیغام قطار میں رکھیں…</string>
+    <string name="send">بھیجیں</string>
+    <string name="stop">رک جاؤ</string>
+    <string name="no_chats">ابھی تک کوئی کام نہیں ہے</string>
+    <string name="no_chats_body">شروع کیے گئے کام یہاں نظر آتے ہیں۔ شروع کرنے کے لیے + دبائیں۔</string>
+    <string name="couldnt_load_chats">کام لوڈ نہیں ہو سکے</string>
+    <string name="couldnt_load_plans">منصوبے لوڈ نہیں ہو سکے</string>
+    <string name="couldnt_load_teams">ٹیمیں لوڈ نہیں ہو سکیں</string>
+    <string name="loading_chats">کام لوڈ ہو رہے ہیں…</string>
+    <string name="page_agent">کام</string>
+    <string name="page_triggers">محرکات</string>
+    <string name="switch_page">صفحہ بدلیں</string>
+    <string name="approve">منظور کرو</string>
+    <string name="approve_once">ایک بار منظور کریں</string>
+    <string name="deny">انکار کرنا</string>
+    <string name="auto_mode">آٹو موڈ</string>
+    <string name="bypass_permissions">مکمل رسائی</string>
+    <string name="shell_desktop_trackpad">پوائنٹر کے لیے گھسیٹیں۔ کلک کے لیے ٹیپ کریں؛ اسکرول کے لیے دو انگلیاں۔</string>
+    <string name="reply_failed_tools">یہ ماڈل ٹولز کو قبول نہیں کرتا ہے۔ دوسرا ماڈل منتخب کریں۔</string>
+    <string name="reply_failed_offline">بوٹ کا کمپیوٹر آف ہے یا کنیکٹ نہیں ہے۔</string>
+    <string name="reply_failed_auth">Bot کی کلید یا فراہم کنندہ مسترد ہو گیا۔</string>
+    <string name="reply_failed_usage">استعمال کی حد پوری ہو گئی۔</string>
+    <string name="reply_failed_timeout">Bot نے جواب دینے میں دیر کی۔</string>
+    <string name="reply_failed_opencode_config">اس کمپیوٹر پر Mexerica پرانا ہے۔ ایپ اپ ڈیٹ کریں۔</string>
+    <string name="reply_failed_no_model">کوئی ماڈل نہیں چنا گیا۔ اس Bot کے لیے AI جوڑیں یا ماڈل چنیں۔</string>
+    <string name="reply_failed_unknown">Bot جواب نہیں دے سکا۔</string>
+</resources>

@@ -1,0 +1,923 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { revokeDepartedMember } from '@/lib/byos/departing-member'
+import { closeDb, connectDb } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
+
+import { officialMcpProviders } from './availability'
+import {
+  disconnect,
+  disconnectAccount,
+  eraseWhere,
+  listForPerson,
+  renameAccount,
+  setAccountBot,
+  setBots,
+} from './connections'
+import { reconcileDepartures, revokeOfficialMcpOnDeparture, sweepOfficialMcp } from './departures'
+import { completeSignIn, finishCallback, startSignIn } from './flow'
+import { sweepAbandoned } from './grants'
+import { fakeProvider } from './provider.fixture'
+import { OFFICIAL_MCP_PROVIDERS } from './providers'
+import { createOfficialMcpProxyHandler } from './proxy'
+import { officialConversationMcpServers } from './session'
+import { officialMcpClients, officialMcpConnections, officialMcpPending } from './store'
+import { accessTokenFor } from './tokens'
+
+import type { OfficialMcpPending } from './store'
+import type { AgentRef } from '@/lib/agents/identity'
+
+const helium = OFFICIAL_MCP_PROVIDERS.helium10
+const titanos = OFFICIAL_MCP_PROVIDERS.titanos
+const teamId = new ObjectId().toHexString()
+const userId = new ObjectId().toHexString()
+const otherId = new ObjectId().toHexString()
+const otherTeam = new ObjectId().toHexString()
+
+type Entry = { userId: string; ended?: boolean }
+
+async function seedTeam(team: string, entries: Entry[]) {
+  await teams().deleteOne({ _id: new ObjectId(team) })
+  await teams().insertOne({
+    _id: new ObjectId(team),
+    name: 'Team',
+    avatarUrl: '',
+    ownerID: new ObjectId(),
+    contactEmails: [],
+    members: entries.map((entry, at) => ({
+      userId: new ObjectId(entry.userId),
+      role: 'MEMBER',
+      joinedAt: new Date(at),
+      ...(entry.ended ? { deletedAt: new Date() } : {}),
+    })),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as never)
+}
+const initiator = 'i'.repeat(43)
+const settings = config.mexericaOfficialMcp
+const publicUrl = config.agent.publicBackendUrl
+
+let fake: ReturnType<typeof fakeProvider>
+let titanosFake: ReturnType<typeof fakeProvider>
+
+const fetchAll = (async (url: string, init: never) =>
+  (new URL(url).origin === 'https://www.titanos.com.br' ? titanosFake : fake).fetch(
+    url,
+    init,
+  )) as never
+const deps = () => ({ fetch: fetchAll })
+
+type Target = OfficialMcpPending['target']
+
+async function signIn(provider = helium, user = userId, team = teamId, target?: Target) {
+  const started = await startSignIn(
+    {
+      teamId: team,
+      userId: user,
+      provider: provider.id,
+      initiator,
+      acceptBroad: true,
+      ...(target ? { target } : {}),
+    },
+    deps(),
+  )
+  const back = (provider.id === 'titanos' ? titanosFake : fake).approve(started.authorizeUrl)
+  const callback = await finishCallback(provider.id, back, deps())
+
+  if (!('code' in callback)) throw new Error(callback.error)
+
+  return { started, back, callback }
+}
+
+async function connect(provider = helium, user = userId, team = teamId, target?: Target) {
+  const { callback } = await signIn(provider, user, team, target)
+
+  return completeSignIn(
+    {
+      teamId: team,
+      userId: user,
+      provider: provider.id,
+      state: callback.state,
+      code: callback.code,
+      initiator,
+    },
+    deps(),
+  )
+}
+
+// Real Mongo, never the default database.
+describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB', () => {
+  beforeAll(async () => {
+    if (
+      config.mongoUri !== process.env.TEST_MONGODB_URI ||
+      !/^nuphos_test(?:_|$)/u.test(config.mongoDb)
+    )
+      throw new Error('Use an isolated nuphos_test database')
+    await connectDb()
+  })
+
+  afterAll(async () => {
+    config.mexericaOfficialMcp = settings
+    config.agent.publicBackendUrl = publicUrl
+    await closeDb()
+  })
+
+  beforeEach(async () => {
+    await seedTeam(teamId, [{ userId }, { userId: otherId }])
+    await seedTeam(otherTeam, [{ userId }])
+    config.mexericaOfficialMcp = {
+      enabled: true,
+      providers: ['helium10', 'titanos', 'visor'],
+      encryptionKey: '11'.repeat(32),
+      encryptionKeyPrevious: undefined,
+      encryptionKeyId: 'test',
+    }
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    fake = fakeProvider(helium)
+    titanosFake = fakeProvider(titanos)
+  })
+
+  afterEach(async () => {
+    await Promise.all([
+      officialMcpConnections().deleteMany({}),
+      officialMcpPending().deleteMany({}),
+      officialMcpClients().deleteMany({}),
+      agentConversations().deleteMany({ teamId }),
+      teams().deleteMany({ _id: { $in: [new ObjectId(teamId), new ObjectId(otherTeam)] } }),
+    ])
+  })
+
+  describe('availability', () => {
+    test('only listed, classified providers are offered, and only with the flag on', () => {
+      expect(officialMcpProviders()).toEqual(['titanos', 'helium10'])
+      config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, enabled: false }
+      expect(officialMcpProviders()).toEqual([])
+    })
+
+    test('a broad-only provider needs the explicit acceptance', async () => {
+      await expect(
+        startSignIn({ teamId, userId, provider: 'helium10', initiator }, deps()),
+      ).rejects.toMatchObject({ code: 'official_mcp_broad_consent' })
+    })
+
+    test('changed metadata refuses the sign-in before anything is stored', async () => {
+      fake.state.meta.as.token_endpoint = 'https://evil.example/token'
+      await expect(
+        startSignIn({ teamId, userId, provider: 'helium10', initiator, acceptBroad: true }, deps()),
+      ).rejects.toMatchObject({ code: 'official_mcp_provider_changed' })
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+    })
+  })
+
+  describe('sign-in', () => {
+    test('the starting app claims a sealed grant with our one-time code', async () => {
+      const view = await connect()
+
+      expect(view).toMatchObject({
+        provider: 'helium10',
+        status: 'active',
+        scopes: ['mcp:tools'],
+        botIds: [],
+      })
+      const stored = await officialMcpConnections().findOne({ teamId, userId })
+
+      expect(JSON.stringify(stored)).not.toContain('at-')
+      expect(JSON.stringify(stored)).not.toContain('rt-')
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+    })
+
+    test('the app never receives the provider code', async () => {
+      const { back, callback } = await signIn()
+
+      expect(callback.code).not.toBe(back.code)
+      expect(JSON.stringify(await officialMcpPending().findOne({}))).not.toContain(back.code)
+    })
+
+    test('a repeated callback is refused and changes nothing', async () => {
+      const { back } = await signIn()
+
+      expect(await finishCallback('helium10', back, deps())).toEqual({
+        error: 'official_mcp_not_found',
+      })
+    })
+
+    test('a callback on another provider path is refused', async () => {
+      const started = await startSignIn(
+        { teamId, userId, provider: 'helium10', initiator, acceptBroad: true },
+        deps(),
+      )
+      const back = fake.approve(started.authorizeUrl)
+
+      expect(await finishCallback('titanos', back, deps())).toEqual({
+        error: 'official_mcp_not_found',
+      })
+    })
+
+    test('a missing or swapped issuer is refused where the provider sends one', async () => {
+      const started = await startSignIn({ teamId, userId, provider: 'titanos', initiator }, deps())
+      const back = titanosFake.approve(started.authorizeUrl)
+
+      expect(await finishCallback('titanos', { ...back, iss: undefined }, deps())).toEqual({
+        error: 'official_mcp_issuer_mismatch',
+      })
+      const again = await startSignIn({ teamId, userId, provider: 'titanos', initiator }, deps())
+
+      expect(
+        await finishCallback(
+          'titanos',
+          { ...titanosFake.approve(again.authorizeUrl), iss: 'https://evil.example' },
+          deps(),
+        ),
+      ).toEqual({ error: 'official_mcp_issuer_mismatch' })
+    })
+
+    test('scopes beyond the request are refused', async () => {
+      fake.state.grantScope = 'mcp:tools mcp:admin'
+      const started = await startSignIn(
+        { teamId, userId, provider: 'helium10', initiator, acceptBroad: true },
+        deps(),
+      )
+
+      expect(await finishCallback('helium10', fake.approve(started.authorizeUrl), deps())).toEqual({
+        error: 'official_mcp_exchange_failed',
+      })
+    })
+
+    test('completion needs the same person, team, code and app instance', async () => {
+      const { callback } = await signIn()
+      const base = {
+        teamId,
+        userId,
+        provider: 'helium10',
+        state: callback.state,
+        code: callback.code,
+        initiator,
+      }
+
+      for (const wrong of [
+        { userId: otherId },
+        { teamId: new ObjectId().toHexString() },
+        { code: 'x'.repeat(43) },
+        { initiator: 'j'.repeat(43) },
+      ])
+        await expect(completeSignIn({ ...base, ...wrong }, deps())).rejects.toMatchObject({
+          code: 'official_mcp_not_ready',
+        })
+      expect(await completeSignIn(base, deps())).toMatchObject({ status: 'active' })
+      await expect(completeSignIn(base, deps())).rejects.toMatchObject({
+        code: 'official_mcp_not_ready',
+      })
+    })
+
+    test('a newer start replaces the older one', async () => {
+      const first = await signIn()
+
+      await startSignIn(
+        { teamId, userId, provider: 'helium10', initiator, acceptBroad: true },
+        deps(),
+      )
+      await expect(
+        completeSignIn(
+          {
+            teamId,
+            userId,
+            provider: 'helium10',
+            state: first.callback.state,
+            code: first.callback.code,
+            initiator,
+          },
+          deps(),
+        ),
+      ).rejects.toMatchObject({ code: 'official_mcp_not_ready' })
+      expect(fake.state.revoked.length).toBeGreaterThan(0)
+    })
+
+    test('the flag off stops start and completion but not disconnection', async () => {
+      const { callback } = await signIn()
+
+      config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, enabled: false }
+      await expect(
+        completeSignIn(
+          {
+            teamId,
+            userId,
+            provider: 'helium10',
+            state: callback.state,
+            code: callback.code,
+            initiator,
+          },
+          deps(),
+        ),
+      ).rejects.toMatchObject({ code: 'official_mcp_unavailable' })
+      config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, enabled: true }
+      await connect()
+      config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, enabled: false }
+      expect(await disconnect({ teamId, userId, provider: 'helium10' }, deps())).toEqual({
+        revoked: true,
+      })
+    })
+
+    test('an unclaimed grant is revoked by the sweep', async () => {
+      await signIn()
+      await officialMcpPending().updateMany({}, { $set: { expiresAt: new Date(0) } })
+      expect(await sweepAbandoned(deps())).toBe(1)
+      expect(fake.state.revoked).toContain('rt-3')
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+    })
+
+    test('the list shows only the person their own connection', async () => {
+      await connect()
+      const mine = await listForPerson({ teamId, userId })
+      const theirs = await listForPerson({ teamId, userId: otherId })
+
+      expect(mine.find((row) => row.id === 'helium10')?.connection?.status).toBe('active')
+      expect(theirs.find((row) => row.id === 'helium10')?.connection).toBeUndefined()
+      expect(mine.find((row) => row.id === 'visor')?.available).toBe(false)
+    })
+  })
+
+  describe('renewal', () => {
+    async function expired() {
+      await connect()
+
+      return (await officialMcpConnections().findOne({ teamId, userId }))!
+    }
+
+    const later = { now: () => Date.now() + 2 * 3600_000 }
+
+    test('renews on the server and rotates the refresh token', async () => {
+      const row = await expired()
+
+      expect(await accessTokenFor(row._id, { fetch: fetchAll })).toBe('at-3')
+      expect(await accessTokenFor(row._id, { fetch: fetchAll, ...later })).toBe('at-4')
+      expect(fake.state.refreshCalls).toBe(1)
+      expect((await officialMcpConnections().findOne({ _id: row._id }))?.generation).toBe(2)
+    })
+
+    test('concurrent calls renew once', async () => {
+      const row = await expired()
+      let open!: () => void
+
+      fake.state.refreshGate = new Promise((resolve) => {
+        open = resolve
+      })
+      const calls = [1, 2, 3].map(() =>
+        accessTokenFor(row._id, {
+          fetch: fetchAll,
+          ...later,
+          sleep: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 20))),
+        }),
+      )
+
+      await new Promise((r) => setTimeout(r, 50))
+      open()
+      expect(new Set(await Promise.all(calls))).toEqual(new Set(['at-4']))
+      expect(fake.state.refreshCalls).toBe(1)
+    })
+
+    test('invalid_grant drops the grant and asks to sign in again', async () => {
+      const row = await expired()
+
+      fake.state.refreshAnswer = Response.json({ error: 'invalid_grant' }, { status: 400 })
+      await expect(accessTokenFor(row._id, { fetch: fetchAll, ...later })).rejects.toMatchObject({
+        code: 'official_mcp_reconnect',
+      })
+      const after = await officialMcpConnections().findOne({ _id: row._id })
+
+      expect(after?.status).toBe('reconnect')
+      expect(after?.grant).toBeUndefined()
+    })
+
+    test('an answer that may have spent the refresh token is not repeated', async () => {
+      const row = await expired()
+
+      fake.state.refreshAnswer = Response.json({}, { status: 503 })
+      await expect(accessTokenFor(row._id, { fetch: fetchAll, ...later })).rejects.toMatchObject({
+        code: 'official_mcp_reconnect',
+      })
+      expect(fake.state.refreshCalls).toBe(1)
+    })
+
+    test('a renewal that ends after a disconnect restores nothing and is revoked', async () => {
+      const row = await expired()
+      let open!: () => void
+
+      fake.state.refreshGate = new Promise((resolve) => {
+        open = resolve
+      })
+      const pending = accessTokenFor(row._id, { fetch: fetchAll, ...later })
+
+      await new Promise((r) => setTimeout(r, 30))
+      await disconnect({ teamId, userId, provider: 'helium10' }, deps())
+      open()
+      await expect(pending).rejects.toMatchObject({ code: 'official_mcp_not_found' })
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(fake.state.revoked).toContain('rt-4')
+    })
+
+    test('a renewal past an expired lease is discarded', async () => {
+      const row = await expired()
+      let open!: () => void
+
+      fake.state.refreshGate = new Promise((resolve) => {
+        open = resolve
+      })
+      const pending = accessTokenFor(row._id, { fetch: fetchAll, ...later })
+
+      await new Promise((r) => setTimeout(r, 30))
+      await officialMcpConnections().updateOne(
+        { _id: row._id },
+        { $set: { lease: { id: 'someone-else', until: new Date(Date.now() + 60_000) } } },
+      )
+      open()
+      await expect(pending).rejects.toMatchObject({ code: 'official_mcp_not_found' })
+      expect((await officialMcpConnections().findOne({ _id: row._id }))?.generation).toBe(1)
+    })
+  })
+
+  describe('use in a conversation', () => {
+    const conversation = new ObjectId().toHexString()
+    const bot = new ObjectId().toHexString()
+
+    async function seed() {
+      await agentConversations().insertMany([
+        { sessionId: conversation, userId, teamId, createdAt: new Date() },
+        { sessionId: bot, userId, teamId, avatar: 'bot', createdAt: new Date() },
+      ] as never)
+    }
+
+    function app(agent: AgentRef, member = true) {
+      const handler = createOfficialMcpProxyHandler({
+        upstream: fetchAll,
+        fetch: fetchAll,
+        membership: (async () => (member ? { role: 'MEMBER' } : null)) as never,
+      })
+      const hono = new Hono<{ Variables: { agent: AgentRef; teamId: string } }>()
+
+      hono.onError(errorHandler)
+      hono.use('*', async (c, next) => {
+        c.set('agent', agent)
+        c.set('teamId', teamId)
+        await next()
+      })
+      hono.on(['POST', 'GET', 'DELETE'], '/official-mcp/:provider', handler as never)
+      hono.on(['POST', 'GET', 'DELETE'], '/official-mcp/:provider/:connection', handler as never)
+
+      return (body: unknown, provider = 'helium10', method = 'POST') =>
+        hono.request(`/official-mcp/${provider}`, {
+          method,
+          headers: { 'content-type': 'application/json' },
+          ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
+        })
+    }
+
+    const call = (name: string) => ({
+      jsonrpc: '2.0',
+      id: 9,
+      method: 'tools/call',
+      params: { name, arguments: {} },
+    })
+
+    test('the owner reads in their own conversation; the bearer is added on the server only', async () => {
+      await seed()
+      await connect()
+      const response = await app({ userId, sessionId: conversation })(call('get_listing_score'))
+
+      expect(response.status).toBe(200)
+      expect(fake.state.bearers).toEqual(['Bearer at-3'])
+    })
+
+    test('an unclassified tool never reaches the provider', async () => {
+      await seed()
+      await connect()
+      const response = await app({ userId, sessionId: conversation })(call('update_everything'))
+
+      expect(await response.json()).toMatchObject({ id: 9, error: { code: -32001 } })
+      expect(fake.state.bearers).toEqual([])
+    })
+
+    test('a Bot needs the owner to allow it, and loses it when the list changes', async () => {
+      await seed()
+      await connect()
+      const asBot = app({ userId, sessionId: bot })
+
+      expect((await asBot(call('get_listing_score'))).status).toBe(403)
+      await setBots({ teamId, userId, provider: 'helium10', botIds: [bot] })
+      expect((await asBot(call('get_listing_score'))).status).toBe(200)
+      await setBots({ teamId, userId, provider: 'helium10', botIds: [] })
+      expect((await asBot(call('get_listing_score'))).status).toBe(403)
+    })
+
+    test("only the person's own Bots can be allowed", async () => {
+      await seed()
+      await connect()
+      await expect(
+        setBots({ teamId, userId, provider: 'helium10', botIds: [conversation] }),
+      ).rejects.toMatchObject({
+        code: 'official_mcp_bot_invalid',
+      })
+    })
+
+    test('someone else, a guest turn or a former member gets nothing', async () => {
+      await seed()
+      await connect()
+
+      expect(
+        (await app({ userId: otherId, sessionId: conversation })(call('get_listing_score'))).status,
+      ).toBe(403)
+      expect(
+        (
+          await app({ userId: otherId, sessionId: conversation, conversationOwnerUserId: userId })(
+            call('get_listing_score'),
+          )
+        ).status,
+      ).toBe(403)
+      expect(
+        (await app({ userId, sessionId: conversation }, false)(call('get_listing_score'))).status,
+      ).toBe(403)
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(fake.state.revoked).toContain('rt-3')
+    })
+
+    test('a disconnected connection stops at once', async () => {
+      await seed()
+      await connect()
+      await disconnect({ teamId, userId, provider: 'helium10' }, deps())
+      expect(
+        (await app({ userId, sessionId: conversation })(call('get_listing_score'))).status,
+      ).toBe(403)
+    })
+
+    test('a provider that now refuses the token asks to sign in again', async () => {
+      await seed()
+      await connect()
+      fake.state.mcpStatus = 401
+      expect(
+        (await app({ userId, sessionId: conversation })(call('get_listing_score'))).status,
+      ).toBe(409)
+    })
+
+    test('the conversation receives our proxy address, never the provider token', async () => {
+      await seed()
+      await connect()
+      const input = {
+        teamId,
+        userId,
+        conversationOwnerUserId: userId,
+        conversationId: conversation,
+        mount: 'https://api.example.test/agent-sessions/s/teams/t',
+        authorization: 'Bearer conversation-token',
+      }
+      const servers = await officialConversationMcpServers(input)
+
+      const id = (await officialMcpConnections().findOne({ teamId, userId }))!._id.toHexString()
+
+      expect(servers).toEqual([
+        {
+          name: 'mexerica-helium10',
+          type: 'http',
+          url: `https://api.example.test/agent-sessions/s/teams/t/official-mcp/helium10/${id}`,
+          headers: [{ name: 'Authorization', value: 'Bearer conversation-token' }],
+        },
+      ])
+      expect(await officialConversationMcpServers({ ...input, conversationId: bot })).toEqual([])
+      expect(
+        await officialConversationMcpServers({ ...input, conversationOwnerUserId: otherId }),
+      ).toEqual([])
+    })
+  })
+
+  describe('several accounts', () => {
+    const conversation = new ObjectId().toHexString()
+    const bot = new ObjectId().toHexString()
+    const add = { kind: 'add' as const }
+    const mine = { teamId, userId, provider: 'helium10' }
+
+    async function seed() {
+      await agentConversations().insertMany([
+        { sessionId: conversation, userId, teamId, createdAt: new Date() },
+        { sessionId: bot, userId, teamId, avatar: 'bot', createdAt: new Date() },
+      ] as never)
+    }
+
+    function proxy(agent: AgentRef) {
+      const handler = createOfficialMcpProxyHandler({
+        upstream: fetchAll,
+        fetch: fetchAll,
+        membership: (async () => ({ role: 'MEMBER' })) as never,
+      })
+      const hono = new Hono<{ Variables: { agent: AgentRef; teamId: string } }>()
+
+      hono.onError(errorHandler)
+      hono.use('*', async (c, next) => {
+        c.set('agent', agent)
+        c.set('teamId', teamId)
+        await next()
+      })
+      hono.on(['POST'], '/official-mcp/:provider/:connection', handler as never)
+
+      return async (connection: string) =>
+        (
+          await hono.request(`/official-mcp/helium10/${connection}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              jsonrpc: '2.0',
+              id: 1,
+              method: 'tools/call',
+              params: { name: 'get_listing_score', arguments: {} },
+            }),
+          })
+        ).status
+    }
+
+    test('another account is kept beside the first and numbered after the provider', async () => {
+      const first = await connect()
+      const second = await connect(helium, userId, teamId, add)
+      const third = await connect(helium, userId, teamId, add)
+
+      expect([first.name, second.name, third.name]).toEqual([
+        'Helium 10',
+        'Helium 10 2',
+        'Helium 10 3',
+      ])
+      const row = (await listForPerson({ teamId, userId })).find(({ id }) => id === 'helium10')
+
+      expect(row?.connections.map(({ id }) => id)).toEqual([first.id, second.id, third.id])
+      expect(row?.connection?.id).toBe(first.id)
+    })
+
+    test('a name in use is numbered, and an empty name gives the provider name back', async () => {
+      const first = await connect()
+      const second = await connect(helium, userId, teamId, add)
+
+      expect(
+        (await renameAccount({ ...mine, connection: first.id, name: '  Loja  Sul ' })).name,
+      ).toBe('Loja Sul')
+      expect((await renameAccount({ ...mine, connection: second.id, name: 'loja sul' })).name).toBe(
+        'loja sul 2',
+      )
+      expect((await renameAccount({ ...mine, connection: first.id, name: null })).name).toBe(
+        'Helium 10',
+      )
+      await expect(
+        renameAccount({ ...mine, userId: otherId, connection: first.id, name: 'X' }),
+      ).rejects.toMatchObject({ code: 'official_mcp_not_found' })
+      await expect(
+        renameAccount({ ...mine, connection: first.id, name: '\u0007' }),
+      ).rejects.toMatchObject({ code: 'invalid_connection_name' })
+    })
+
+    test('a Bot is allowed on one account only, one Bot at a time', async () => {
+      await seed()
+      const first = await connect()
+      const second = await connect(helium, userId, teamId, add)
+      const asBot = proxy({ userId, sessionId: bot })
+
+      await setAccountBot({ ...mine, connection: second.id, botId: bot, allowed: true })
+      expect(await asBot(second.id)).toBe(200)
+      expect(await asBot(first.id)).toBe(403)
+      expect(await proxy({ userId, sessionId: conversation })(first.id)).toBe(200)
+      const other = new ObjectId().toHexString()
+
+      await officialMcpConnections().updateOne(
+        { _id: new ObjectId(second.id) },
+        { $push: { botIds: other } },
+      )
+      const stopped = await setAccountBot({
+        ...mine,
+        connection: second.id,
+        botId: bot,
+        allowed: false,
+      })
+
+      expect(stopped.botIds).toEqual([other])
+      expect(await asBot(second.id)).toBe(403)
+      await expect(
+        setAccountBot({ ...mine, connection: first.id, botId: conversation, allowed: true }),
+      ).rejects.toMatchObject({ code: 'official_mcp_bot_invalid' })
+      await expect(
+        setAccountBot({
+          ...mine,
+          userId: otherId,
+          connection: first.id,
+          botId: bot,
+          allowed: true,
+        }),
+      ).rejects.toMatchObject({ code: 'official_mcp_bot_invalid' })
+    })
+
+    test('an account signed in again keeps its name, loses its Bots, and old screens miss it', async () => {
+      await seed()
+      const first = await connect()
+      const second = await connect(helium, userId, teamId, add)
+
+      await renameAccount({ ...mine, connection: second.id, name: 'Loja Sul' })
+      await setAccountBot({ ...mine, connection: second.id, botId: bot, allowed: true })
+      const again = await connect(helium, userId, teamId, {
+        kind: 'replace',
+        connectionId: second.id,
+      })
+
+      expect(again).toMatchObject({ name: 'Loja Sul', botIds: [] })
+      expect(again.id).not.toBe(second.id)
+      await expect(
+        setAccountBot({ ...mine, connection: second.id, botId: bot, allowed: true }),
+      ).rejects.toMatchObject({ code: 'official_mcp_not_found' })
+      expect(await officialMcpConnections().countDocuments({ teamId, userId })).toBe(2)
+      expect((await officialMcpConnections().findOne({ _id: new ObjectId(first.id) }))?.name).toBe(
+        'Helium 10',
+      )
+    })
+
+    test('an app that knows one account signs in again the one that needs it, else adds', async () => {
+      const first = await connect()
+      const second = await connect(helium, userId, teamId, add)
+
+      await officialMcpConnections().updateOne(
+        { _id: new ObjectId(second.id) },
+        { $set: { status: 'reconnect' } },
+      )
+      const again = await connect()
+
+      expect(again.name).toBe('Helium 10 2')
+      expect(
+        (await officialMcpConnections().find({ teamId, userId }).toArray()).map(({ _id }) =>
+          _id.toHexString(),
+        ),
+      ).toEqual([first.id, again.id])
+    })
+
+    test('disconnecting one account keeps the others; the old call takes the oldest', async () => {
+      const first = await connect()
+      const second = await connect(helium, userId, teamId, add)
+      const third = await connect(helium, userId, teamId, add)
+
+      expect(await disconnectAccount({ ...mine, connection: second.id }, deps())).toEqual({
+        revoked: true,
+      })
+      await expect(
+        disconnectAccount({ ...mine, userId: otherId, connection: first.id }, deps()),
+      ).rejects.toMatchObject({ code: 'official_mcp_not_found' })
+      await disconnect(mine, deps())
+      expect(
+        (await officialMcpConnections().find({ teamId, userId }).toArray()).map(({ _id }) =>
+          _id.toHexString(),
+        ),
+      ).toEqual([third.id])
+    })
+
+    test('each account is its own server in a conversation, a Bot gets only its own', async () => {
+      await seed()
+      const first = await connect()
+      const second = await connect(helium, userId, teamId, add)
+      const input = {
+        teamId,
+        userId,
+        conversationOwnerUserId: userId,
+        conversationId: conversation,
+        mount: 'https://m',
+        authorization: 'Bearer c',
+      }
+
+      expect(
+        (await officialConversationMcpServers(input)).map(({ name, url }) => [name, url]),
+      ).toEqual([
+        ['mexerica-helium10', `https://m/official-mcp/helium10/${first.id}`],
+        ['mexerica-helium10-2', `https://m/official-mcp/helium10/${second.id}`],
+      ])
+      await setAccountBot({ ...mine, connection: second.id, botId: bot, allowed: true })
+      expect(
+        (await officialConversationMcpServers({ ...input, conversationId: bot })).map(
+          ({ url }) => url,
+        ),
+      ).toEqual([`https://m/official-mcp/helium10/${second.id}`])
+    })
+
+    test('a person connects at most ten accounts of one provider', async () => {
+      for (let n = 0; n < 10; n++) await connect(helium, userId, teamId, add)
+      await expect(
+        startSignIn({ ...mine, initiator, acceptBroad: true, target: add }, deps()),
+      ).rejects.toMatchObject({ code: 'official_mcp_too_many' })
+    })
+  })
+
+  describe('erasure', () => {
+    test('deleting the account revokes and removes its connections and sign-ins', async () => {
+      await connect()
+      await signIn(titanos)
+      await eraseWhere({ userId }, deps())
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+      expect(fake.state.revoked).toContain('rt-3')
+      expect(titanosFake.state.revoked.length).toBeGreaterThan(0)
+    })
+  })
+
+  describe('departure', () => {
+    const left = (entries: Entry[]) => seedTeam(teamId, entries)
+
+    test('leaving the team revokes everything at once, with no call to the server', async () => {
+      await connect()
+      await signIn(titanos)
+      await connect(helium, userId, otherTeam)
+      await left([{ userId, ended: true }, { userId: otherId }])
+      await revokeOfficialMcpOnDeparture(teamId, userId, deps())
+
+      expect(await officialMcpConnections().countDocuments({ teamId })).toBe(0)
+      expect(await officialMcpPending().countDocuments({ teamId })).toBe(0)
+      expect(fake.state.revoked).toContain('rt-3')
+      expect(titanosFake.state.revoked.length).toBeGreaterThan(0)
+      expect(await officialMcpConnections().countDocuments({ teamId: otherTeam, userId })).toBe(1)
+    })
+
+    test('the leave and removal hook closes the sign-ins of that team only', async () => {
+      await signIn()
+      await signIn(helium, userId, otherTeam)
+      await left([{ userId, ended: true }, { userId: otherId }])
+      await revokeDepartedMember(teamId, userId, { actorUserId: otherId, via: 'team_removal' })
+
+      expect(await officialMcpPending().countDocuments({ teamId })).toBe(0)
+      expect(await officialMcpPending().countDocuments({ teamId: otherTeam })).toBe(1)
+    })
+
+    test('someone not in the team cannot start a sign-in', async () => {
+      await left([{ userId, ended: true }])
+      await expect(signIn()).rejects.toMatchObject({ code: 'forbidden' })
+    })
+
+    test('a sign-in finished after leaving is revoked and never stored', async () => {
+      const { callback } = await signIn()
+
+      await left([{ userId, ended: true }])
+      await expect(
+        completeSignIn(
+          {
+            teamId,
+            userId,
+            provider: 'helium10',
+            state: callback.state,
+            code: callback.code,
+            initiator,
+          },
+          deps(),
+        ),
+      ).rejects.toMatchObject({ code: 'forbidden' })
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(fake.state.revoked.length).toBeGreaterThan(0)
+    })
+
+    test('joining again brings back no earlier connection or sign-in', async () => {
+      await connect()
+      const { callback } = await signIn(titanos)
+
+      await left([{ userId, ended: true }, { userId: otherId }, { userId }])
+      expect((await listForPerson({ teamId, userId })).every((row) => !row.connection)).toBe(true)
+      expect(await reconcileDepartures(deps())).toBe(1)
+      expect((await listForPerson({ teamId, userId })).every((row) => !row.connection)).toBe(true)
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+      expect(fake.state.revoked).toContain('rt-3')
+      await expect(
+        completeSignIn(
+          {
+            teamId,
+            userId,
+            provider: 'titanos',
+            state: callback.state,
+            code: callback.code,
+            initiator,
+          },
+          deps(),
+        ),
+      ).rejects.toMatchObject({ code: 'official_mcp_not_ready' })
+    })
+
+    test('the periodic sweep finishes departures and abandoned sign-ins without any sign-in', async () => {
+      await connect()
+      await signIn(helium, userId, otherTeam)
+      await officialMcpPending().updateMany({}, { $set: { expiresAt: new Date(0) } })
+      await left([{ userId, ended: true }, { userId: otherId }])
+      await sweepOfficialMcp(deps())
+
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+      expect(fake.state.revoked.length).toBeGreaterThanOrEqual(2)
+    })
+
+    test('a deleted team keeps nothing after the sweep, and members still in a team keep theirs', async () => {
+      await connect()
+      await connect(helium, userId, otherTeam)
+      await teams().updateOne({ _id: new ObjectId(teamId) }, { $set: { deletedAt: new Date() } })
+      await sweepOfficialMcp(deps())
+
+      expect(await officialMcpConnections().countDocuments({ teamId })).toBe(0)
+      expect(await officialMcpConnections().countDocuments({ teamId: otherTeam })).toBe(1)
+    })
+  })
+})

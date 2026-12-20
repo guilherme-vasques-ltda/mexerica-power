@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_tagline">Eikuaa Berga ha ne Bots aty.\nEike repyta hag̃ua joajúpe.</string>
+    <string name="welcome_sign_in">Eike térã ejapo cuenta</string>
+    <string name="welcome_own_server">Eiporu ne servidor</string>
+    <string name="welcome_art">Bots oguapýva mesa puku rembe’ýpe ra’anga</string>
+    <string name="welcome_language">Ñe’ẽ</string>
+    <string name="welcome_sync_hint">Eiporu cuenta Desktop-gua embojoaju hag̃ua Berga, Bots ha computadoras.</string>
+</resources>

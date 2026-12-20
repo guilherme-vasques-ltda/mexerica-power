@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { memoryReviewStore } from '@/lib/test/fake-gmail-review-store'
+import { testReviewSealer } from '@/lib/test/gmail-review-test-sealer'
 
 import { ReviewChanged, ReviewUnavailable } from './gmail-review-composio'
+import { openContent, sealContent } from './gmail-review-sealing'
 import { createGmailReviewService } from './gmail-review-service'
 
 import type { SendOutcome } from './gmail-review-composio'
@@ -67,27 +70,30 @@ let store: ReturnType<typeof memoryReviewStore>
 const service = () =>
   createGmailReviewService({
     store,
-    local: async () => {
+    local: () => {
       reads.push('local')
       hooks.beforeLocal?.(reads.filter((r) => r === 'local').length)
-      if (localFailure) throw localFailure
+      if (localFailure) return Promise.reject(localFailure)
 
-      return structuredClone(local)
+      return Promise.resolve(structuredClone(local))
     },
-    remote: async () => {
+    remote: () => {
       reads.push('remote')
-      if (hooks.hangRemote) return new Promise<never>(() => undefined)
-      if (remoteFailure) throw remoteFailure
+      if (hooks.hangRemote)
+        return new Promise<never>(() => {
+          /* intentionally unsettled */
+        })
+      if (remoteFailure) return Promise.reject(remoteFailure)
       const state = structuredClone(remote)
 
       hooks.afterRemote?.()
 
-      return state
+      return Promise.resolve(state)
     },
-    send: async (body, timeoutMs) => {
+    send: (body, timeoutMs) => {
       sends.push({ body, timeoutMs })
 
-      return outcome
+      return Promise.resolve(outcome)
     },
     now: () => clock,
     newId: () => {
@@ -764,5 +770,123 @@ describe('deciding', () => {
 
     expect(result.status).toBe(409)
     expect(sends).toHaveLength(0)
+  })
+})
+
+describe('Gmail review provenance preservation and request idempotency (MEP-900)', () => {
+  const stamp = '---\nTriggered automatically via Mexerica bot "bot:session-1" (trigger)'
+
+  test('validates raw body before stamping (bare CR rejected) and keeps requestHash idempotent across stamp changes', async () => {
+    const svc = service()
+
+    await expect(
+      svc.propose({
+        origin,
+        selection: null,
+        requestId: 'req-bare-cr',
+        mail: { to: 'ana@example.test', subject: 'Oi', body: 'Texto\r' },
+        provenanceStamp: stamp,
+      }),
+    ).rejects.toMatchObject({ status: 422, code: 'invalid_field' })
+
+    const first = await svc.propose({
+      origin,
+      selection: null,
+      requestId: 'req-idem',
+      mail: { to: 'ana@example.test', subject: 'Oi', body: 'Corpo original' },
+      provenanceStamp: stamp,
+    })
+    const replay = await svc.propose({
+      origin,
+      selection: null,
+      requestId: 'req-idem',
+      mail: { to: 'ana@example.test', subject: 'Oi', body: 'Corpo original' },
+      provenanceStamp: '---\nTriggered automatically via Mexerica bot "bot:session-1" (webhook)',
+    })
+
+    expect(replay).toEqual(first)
+  })
+
+  test('keeps editable body separate from provenanceStamp, seals stamp at rest, and appends it on allow and edit_allow', async () => {
+    const svc = service()
+    const created = await svc.propose({
+      origin,
+      selection: null,
+      requestId: 'req-edit-stamp',
+      mail: { to: 'ana@example.test', subject: 'Relatório', body: 'Rascunho' },
+      provenanceStamp: stamp,
+    })
+    const stored = (await store.get(scope, created.approvalId))!
+
+    // Editable body stays clean for Desktop UI; provenanceStamp is stored separately.
+    expect(stored.content?.body).toBe('Rascunho')
+    expect(stored.provenanceStamp).toBe(stamp)
+
+    // Sealing hides BOTH content and provenanceStamp (requester identity) from stored document bytes.
+    const sealedDoc = sealContent(stored, testReviewSealer)
+    const serialized = JSON.stringify(sealedDoc)
+
+    expect(serialized).not.toContain('Rascunho')
+    expect(serialized).not.toContain('provenanceStamp')
+    expect(serialized).not.toContain('bot:session-1')
+    expect(openContent(sealedDoc, testReviewSealer).provenanceStamp).toBe(stamp)
+
+    // Legacy v1 client without provenanceFooter capability cannot approve stamped proposals.
+    const refused = await svc.decide(
+      scope,
+      created.approvalId,
+      json({ revision: stored.revision, decision: 'allow' }),
+    )
+
+    expect(refused).toEqual({ status: 409, body: { code: 'client_upgrade_required' } })
+    expect(sends).toHaveLength(0)
+
+    // Owner edits the message (without touching the immutable footer) — server appends it before send.
+    const decided = await svc.decide(
+      scope,
+      created.approvalId,
+      json({
+        revision: stored.revision,
+        decision: 'edit_allow',
+        edit: { subject: 'Relatório final', body: 'Texto editado pelo dono' },
+      }),
+      { supportsProvenanceFooter: true },
+    )
+
+    expect(decided).toEqual({
+      status: 200,
+      body: { approvalId: created.approvalId, status: 'sent' },
+    })
+    expect(sends).toHaveLength(1)
+    const sentPayload = JSON.parse(sends[0]!.body) as {
+      arguments: { subject: string; body: string }
+    }
+
+    expect(sentPayload.arguments.subject).toBe('Relatório final')
+    expect(sentPayload.arguments.body).toBe(`Texto editado pelo dono\n\n${stamp}`)
+
+    // Plain allow also appends provenanceStamp on send when client supports the footer.
+    const second = await svc.propose({
+      origin,
+      selection: null,
+      requestId: 'req-allow-stamp',
+      mail: { to: 'ana@example.test', subject: 'Oi', body: 'Corpo direto' },
+      provenanceStamp: stamp,
+    })
+    const storedSecond = (await store.get(scope, second.approvalId))!
+    const allowed = await svc.decide(
+      scope,
+      second.approvalId,
+      json({ revision: storedSecond.revision, decision: 'allow' }),
+      { supportsProvenanceFooter: true },
+    )
+
+    expect(allowed).toEqual({
+      status: 200,
+      body: { approvalId: second.approvalId, status: 'sent' },
+    })
+    const sentSecond = JSON.parse(sends[1]!.body) as { arguments: { body: string } }
+
+    expect(sentSecond.arguments.body).toBe(`Corpo direto\n\n${stamp}`)
   })
 })

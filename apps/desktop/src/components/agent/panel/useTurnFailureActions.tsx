@@ -58,7 +58,7 @@ export function useTurnFailureActions(c: PanelViewCtx, control: RuntimeControl |
       () => {
         setOpen(false)
         if (runtime) toast.success(t('Fallback saved for {name}', { name: runtime.label }))
-        move?.(next)
+        void move?.(next)
       },
     ),
   )

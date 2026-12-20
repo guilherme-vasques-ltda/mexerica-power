@@ -25,16 +25,19 @@ struct MexericaCatalogGridSections<NativeRow: View>: View {
                         .accessibilityLabel(Text("Clear search"))
                 }
             }
+            MexericaOfficialMcpNoticeRow(model: model.official)
         }
         .listRowBackground(Theme.surface)
         ForEach(MexericaCatalogGrid.order(enabled: true), id: \.self) { place in
-            let items = MexericaCatalogGrid.items(place, native: native(place), cards: cards, query: model.query)
+            let items = MexericaCatalogGrid.items(place, native: native(place), cards: cards, query: model.query,
+                                                  official: model.official.providers ?? [])
             if !items.isEmpty {
                 Section(MexericaCatalogGrid.title(place, enabled: true)) {
                     ForEach(items) { item in
                         switch item {
                         case .native(let connector, let binding): nativeRow(connector, binding)
                         case .catalog(let card): MexericaCatalogCardRow(model: model, card: card)
+                        case .official(let provider): MexericaOfficialMcpRow(model: model.official, provider: provider)
                         }
                     }
                 }

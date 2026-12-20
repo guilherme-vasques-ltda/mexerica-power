@@ -181,7 +181,7 @@ test('the Portuguese picker translates each searchable label with the catalog te
  * Catalog texts that are also app strings in the same sense, so one translation serves
  * both. Add one here only after checking every other use means the same thing.
  */
-const SAME_SENSE = new Set(['Design'])
+const SAME_SENSE = new Set(['Design', 'WhatsApp'])
 
 /** Every literal passed to t() in the Desktop outside catalogText.ts, as i18n.test.ts reads them. */
 function appKeys() {

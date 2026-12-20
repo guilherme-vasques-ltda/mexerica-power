@@ -2,6 +2,17 @@ import { describe, expect, test } from 'bun:test'
 
 import { RelaySlots, TICKET_MS } from './limits'
 import { FRAME_MAX_BYTES, parseAppMessage } from './protocol'
+import { callRequest } from './requests'
+
+test('OpenAI calls default to 1.2 without overriding an explicit 1.1 choice', () => {
+  const body = { provider: 'openai', sessionId: 'test-chat' }
+  const silence = { seconds: 60, maxSeconds: 300 }
+
+  expect(callRequest(body, ['openai'], silence).model).toBe('gpt-live-1.2')
+  expect(callRequest({ ...body, model: 'gpt-live-1.1' }, ['openai'], silence).model).toBe(
+    'gpt-live-1.1',
+  )
+})
 
 describe('the allowlist from the apps', () => {
   test('takes audio frames and the four controls with their exact fields', () => {

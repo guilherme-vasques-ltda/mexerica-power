@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { DESKTOP_UI_CATALOG } from '../../shared/mexerica/chat-ui-catalog.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
@@ -115,7 +116,12 @@ export async function postChatAttempt(
           shouldResume || args.computerWait ? undefined : args.offlineComputerPolicy,
         // A busy session queues the message on the server (202); a refusal
         // mid-start puts it back at the head of that queue (message_queued).
-        clientCapabilities: { localTools: true, serverQueue: true },
+        clientCapabilities: {
+          localTools: true,
+          serverQueue: true,
+          chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
+          uiCatalog: [...DESKTOP_UI_CATALOG],
+        },
         // Only the very first POST of an auto-resumed run carries the
         // nudge; subsequent reconnects within that same run are
         // transport-level resumes against an already-running agent loop

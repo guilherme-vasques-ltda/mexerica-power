@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
-import { getTeamMembership, signNuphosToken } from '@/lib/identity'
+import { getTeamMembership } from '@/lib/identity'
 import { toolError } from '@/lib/mcp/protocol'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -25,15 +25,6 @@ const BOT_TOOLS = new Set([
   'nuphos_capabilities',
 ])
 
-// Token TTL for the minted per-call Nuphos identity. Mirrors executeTrigger's
-// 8h window — long enough to outlive a slow run, short enough to stay bounded.
-const NUPHOS_TOKEN_TTL_SECONDS = 60 * 60 * 8
-
-/** What a run started over MCP calls Nuphos with. A Bot-bound token reaches channels only, so its Task gets a run token, as a Bot's Tasks do in the app. */
-export const runToken = (ctx: McpCallContext) =>
-  (ctx.cliToken?.principal.botSessionId ? undefined : ctx.cliToken?.token) ??
-  signNuphosToken(ctx.userId, NUPHOS_TOKEN_TTL_SECONDS)
-
 // What a Task runs on and how it is triggered comes from its Bot.
 const BOT_FIXED = ['full_access', 'webhook_id', 'runtime_id', 'model', 'effort']
 
@@ -55,10 +46,13 @@ export const actsForPerson = (ctx: McpCallContext) =>
   Boolean(ctx.agentRun) ||
   (ctx.cliToken?.principal.kind === 'agent' && !ctx.cliToken.principal.botSessionId)
 
+const refuseMeetingTranscripts: ToolHandler = async () =>
+  toolError('Meeting transcripts can only be read with a person token, not a task or agent token.')
+
 /**
  * As over REST, such an agent answers none of its person's questions or tool
- * approvals and leaves Full Access and a session's credentials to them, also on
- * a session it starts; the rest it does as they would.
+ * approvals and leaves Full Access, a session's credentials, and meeting transcripts
+ * to them, also on a session it starts; the rest it does as they would.
  */
 export function agentTools(tools: Record<string, ToolHandler>): Record<string, ToolHandler> {
   const { nuphos_ask: ask, nuphos_update_session: update } = tools as Record<
@@ -83,6 +77,9 @@ export function agentTools(tools: Record<string, ToolHandler>): Record<string, T
         ? toolError('Only its person changes Full Access, not a task or agent token.')
         : update(args),
     nuphos_update_credentials: refuseSessionCredentials,
+    nuphos_list_meetings: refuseMeetingTranscripts,
+    nuphos_get_meeting: refuseMeetingTranscripts,
+    nuphos_get_meeting_transcript: refuseMeetingTranscripts,
   }
 }
 

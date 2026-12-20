@@ -1,114 +1,159 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 
-import { AppAlertDialog } from '../../components/ui/alert-dialog'
-import { Button } from '../../components/ui/button'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
-import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
-import { InstallButton } from '../../views/settings/InstallAgentButton'
 import { SectionHeader } from '../../views/settings/shared'
+import { PageCrumbs } from '../shell/PageCrumbs'
 import { cardActions } from '../engine/cardActions'
-import { ConnectionPicker } from '../engine/ConnectionPicker'
-import { useEngineEnabled } from '../engine/useEngineEnabled'
+import { useEngineCapability } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
 
-import { useBotsOn } from './bots'
 import { CardGrid } from './CardGrid'
 import { cardName } from './cardName'
 import { CONNECT_AI_PROVIDERS } from './catalog'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
-import { ConnectedCard, ConnectionFields, ManagedModelPicker } from './ConnectAiParts'
-import { ConnectionChecks } from './ConnectionChecks'
-import { LegacyStatus } from './LegacyStatus'
-import { managedNeedsOpenCode, OPENCODE, OPENCODE_PACKAGE } from './managedReadiness'
-import { useLegacyAiOffer, useMexericaAiModels } from './mexerica-ai-offer'
-import { useConnectAiLinks } from './state'
+import { ConnectionDetail } from './ConnectAiParts'
+import { pageOf } from './connectAiView'
+import { ConnectionList } from './ConnectionList'
+import { KeysOff, Unavailable } from './ConnectNotices'
+import { useMexericaAiModels } from './mexerica-ai-offer'
+import { PlanSetupPage } from './PlanSetupPage'
+import { ProviderPage } from './ProviderPage'
+import { RemoveAiConnection } from './RemoveAiConnection'
+import { useCardProfiles } from './useCardProfiles'
+import { useConnectionRows } from './useConnectionRows'
+import { KeyForm } from './KeyForm'
 import { hostOf, useConnectionChecks } from './verifyKey'
-import { useLegacyCheck } from './verifyLegacy'
 
 import type { CardId, CardsDraft } from './connectAiDraft'
+import type { View } from './connectAiView'
+import type { LocalEngine } from '../engine/contract'
 
 type Props = {
   teamId: string | undefined
   /** Inside a step that has its own heading: no title and no intro. */
   bare?: boolean
+  showPlans?: boolean
   /** A card was just connected, as the runtime it added. */
   onConnected?: (runtimeId: string) => void
 }
 
+const EMPTY: CardsDraft = { selected: null, url: '', model: '' }
+
 export function ConnectAiSection(props: Props) {
   const user = useCurrentUser()
 
-  return <Cards key={user?.id} {...props} userId={user?.id} />
+  return <Cards key={user?.id} {...props} />
 }
 
-function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?: string }) {
+function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
   const here = useThisComputer()
-  const links = useConnectAiLinks()
   const offer = useEngineOffer()
-  const profiles = offer.data?.profiles.filter((profile) => profile.primary) ?? []
-  const localState = useLocalRuntimeState()
-  const providers = localState?.instanceProviders
-  const enabled = useEngineEnabled()
-  const legacyOffer = useLegacyAiOffer(!enabled)
+  const { profiles, confirmed, pending } = useCardProfiles(teamId, offer.data, here)
+  const { available: enabled, checking } = useEngineCapability()
   const managedOffer = useMexericaAiModels(enabled)
   const models = managedOffer.data ?? []
-  const needsOpenCode = managedNeedsOpenCode(enabled, localState)
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
+  const [view, setView] = useState<View>(() => (leftDraft().selected ? 'connect' : 'list'))
   const [managedChoice, setManagedChoice] = useState('')
   const [key, setKey] = useState('')
   const [replacing, setReplacing] = useState(false)
+  const [useSaved, setUseSaved] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [removing, setRemoving] = useState(false)
+  const [removeId, setRemoveId] = useState<string>()
   const { selected, url, model } = cards
+  const { page, detail } = pageOf(view, profiles, enabled)
   const managedModel = managedChoice || models[0] || ''
-  const managedAvailable = models.includes(managedModel)
   const entry = CONNECT_AI_PROVIDERS.find((provider) => provider.id === selected)
-  const [external, setExternal] = useState(false)
-  const primary = profiles.find((row) => row.card === selected)
-  const other = links.find((item) => item.card === selected)
-  const embedded = external && other ? undefined : primary
-  const link = embedded ?? other
-  const saved = !embedded && other ? providers?.[other.instanceId] : undefined
-  const name = embedded?.label ?? entry?.name ?? (hostOf(url) || saved?.name || cardName('other'))
-  const bots = useBotsOn(teamId, link?.runtimeId)
-  const asksKey = selected !== null && selected !== 'mexerica' && (!link || replacing)
+  const managed = profiles.find((row) => row.card === 'mexerica')
+  const legacy = offer.data?.legacy?.filter((row) => row.card === selected) ?? []
+  const savedKey = page === 'connect' && selected !== 'mexerica' ? legacy[0] : undefined
+  const embedded = page === 'detail' && replacing && detail?.kind === 'card' ? detail : undefined
+  const removing = profiles.find((row) => row.instanceId === removeId)
+  const name =
+    selected === 'mexerica'
+      ? cardName(selected)
+      : (embedded?.label ?? entry?.name ?? (hostOf(url) || cardName('other')))
+  const asksKey =
+    Boolean(embedded) ||
+    (page === 'connect' && selected !== null && selected !== 'mexerica' && !(savedKey && useSaved))
 
   const checks = useConnectionChecks(entry, url, key.trim(), model, enabled && asksKey)
-  const legacy = useLegacyCheck(entry, url, model, key.trim(), !enabled && asksKey)
-  const value = enabled ? checks.value : legacy?.value
+  const value = checks.value
   const change = (next: CardsDraft) => {
     setCards(next)
     keepDraft(next)
   }
 
-  const pick = (id: CardId) => {
-    setExternal(false)
+  const closeEditor = () => {
     setKey('')
     setReplacing(false)
+  }
+
+  const go = (next: View) => {
+    if (saving) return
+    closeEditor()
+    if (next === 'list' || next === 'add') {
+      dropDraft()
+      setCards(EMPTY)
+    }
+    setView(next)
+  }
+
+  const openDetail = (profile: LocalEngine['profiles'][number]) => {
+    if (saving) return
+    closeEditor()
+    dropDraft()
+    setCards({ ...EMPTY, selected: profile.card })
+    setView({ detail: profile.instanceId })
+  }
+
+  const { rows, quotas } = useConnectionRows({
+    teamId,
+    here,
+    profiles: enabled ? profiles : [],
+    ready: (row) => confirmed.includes(row) || (pending && row.ready),
+    subscriptions: showPlans,
+    open: openDetail,
+  })
+
+  const pick = (id: CardId) => {
+    if (saving) return
+    if (id === 'mexerica' && managed) return openDetail(managed)
+    closeEditor()
+    checks.setCustom('openai-chat')
     setManagedChoice('')
-    change({ ...cards, selected: selected === id ? null : id, model: '' })
+    setUseSaved(true)
+    change({ ...EMPTY, selected: id })
+    setView('connect')
+  }
+
+  const replace = (profile: LocalEngine['profiles'][number]) => {
+    setKey('')
+    setReplacing(true)
+    checks.setCustom(profile.protocol ?? 'openai-chat')
+    setCards({ selected: profile.card, url: '', model: profile.model })
   }
 
   const done = () => {
-    setKey('')
-    setReplacing(false)
+    closeEditor()
     dropDraft()
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
+    if (page === 'connect') {
+      setCards(EMPTY)
+      setView('list')
+    }
   }
 
-  const { save, remove } = cardActions({
+  const { save, remove, rename, adopt } = cardActions({
     here,
     teamId,
-    userId,
     selected,
     value,
     managedModel,
-    link,
     offer,
     embedded,
     name,
@@ -117,180 +162,132 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
     done,
   })
 
+  const crumbs = (trail: { label: string; go?: () => void }[]) => (
+    <PageCrumbs home={t('Connect your AI')} trail={trail} onHome={() => go('list')} />
+  )
+  const Title = bare ? 'h2' : 'h1'
+
+  const keyForm = asksKey && enabled && (
+    <KeyForm
+      {...{ cards, saving, setKey, entry, checks, name, model, embedded, teamId }}
+      apiKey={key}
+      change={embedded ? setCards : change}
+      canSave={Boolean(value && here && teamId && offer.data)}
+      onCancel={() => (embedded ? closeEditor() : go('add'))}
+      onSave={() => void save()}
+    />
+  )
+
+  const unavailable = <Unavailable failed={offer.isError} linux={offer.unsupportedLinux} />
+  const keysOff = <KeysOff enabled={enabled} checking={checking} />
+
+  const body = () => {
+    if (page === 'add')
+      return (
+        <>
+          {crumbs([{ label: t('Add connection') }])}
+          <SectionHeader
+            sub={bare}
+            title={t('Add connection')}
+            description={t(
+              'Choose where your AI is. You can have more than one connection to the same provider.',
+            )}
+          />
+          {keysOff}
+          <CardGrid
+            saved={profiles.map((item) => item.card)}
+            legacy={offer.data?.legacy?.map((item) => item.card) ?? []}
+            offered={models.length > 0 || Boolean(managed)}
+            off={offer.data?.cardsOff}
+            keys={enabled}
+            teamId={teamId}
+            showPlans={showPlans}
+            onPick={pick}
+            onPlan={(plan) => setView({ plan })}
+          />
+        </>
+      )
+
+    if (page === 'connect' && selected)
+      return (
+        <>
+          {crumbs([
+            { label: t('Add connection'), go: () => go('add') },
+            { label: cardName(selected) },
+          ])}
+          <ProviderPage
+            {...{ selected, name, saving, models, managedModel, savedKey, useSaved }}
+            gateway={entry?.gateway === true}
+            heading={Title}
+            ready={Boolean(here && teamId && offer.data)}
+            managed={offer.data ? 'offered' : 'hidden'}
+            notice={unavailable}
+            keyForm={keyForm}
+            chooseManaged={setManagedChoice}
+            onUseSaved={(next) => {
+              setKey('')
+              setUseSaved(next)
+            }}
+            onCancel={() => go('add')}
+            onAdopt={(instanceId) => void adopt(instanceId)}
+            onManaged={() => void save().then(() => managedOffer.refetch())}
+          />
+        </>
+      )
+
+    if (page === 'plan' && typeof view === 'object' && 'plan' in view)
+      return (
+        <PlanSetupPage
+          opening={view.plan}
+          heading={Title}
+          onAdd={() => go('add')}
+          onDone={() => go('list')}
+        />
+      )
+
+    if (page === 'detail' && detail)
+      return (
+        <>
+          {crumbs([{ label: detail.label }])}
+          <ConnectionDetail
+            profile={detail}
+            teamId={teamId}
+            heading={Title}
+            ready={confirmed.includes(detail) || (pending && detail.ready)}
+            canChooseModels={offer.data?.canChooseModels === true}
+            disabled={saving || Boolean(embedded)}
+            keyForm={embedded ? keyForm : undefined}
+            onRename={(label) => rename(detail.instanceId, label)}
+            onReplace={() => replace(detail)}
+            onRemove={() => setRemoveId(detail.instanceId)}
+          />
+        </>
+      )
+
+    return (
+      <ConnectionList
+        {...{ rows, quotas, teamId, saving, bare }}
+        canAdd={enabled || showPlans}
+        empty={!rows.length && !offer.isLoading}
+        notice={
+          <>
+            {keysOff}
+            {unavailable}
+          </>
+        }
+        onAdd={() => go('add')}
+      />
+    )
+  }
+
   return (
     <div>
-      {!bare && (
-        <SectionHeader
-          title={t('Connect your AI')}
-          description={t(
-            'Pick an AI and paste its key. Your Bots on this computer can then use it. The key is tested before it is saved and kept only in this computer’s secure credential store.',
-          )}
-        />
-      )}
-      <div className="space-y-4">
-        <CardGrid
-          selected={selected}
-          connected={[...links, ...profiles].map((item) => item.card)}
-          offered={enabled ? models.length > 0 : legacyOffer}
-          needsOpenCode={needsOpenCode}
-          onPick={pick}
-        />
-        {selected === 'mexerica' && !needsOpenCode && (
-          <p className="text-xs leading-5 text-secondary">
-            {t('Mexerica AI needs no key: it uses your account.')}
-          </p>
-        )}
-        {selected === 'mexerica' && needsOpenCode && (
-          <div className="space-y-2" role="status">
-            <p className="text-xs leading-5 text-secondary">
-              {t(
-                'Mexerica AI runs through {name}, a third-party tool that is not on this computer. The button below installs it from npm (package {package}). Nothing is installed until you press it.',
-                { name: OPENCODE, package: OPENCODE_PACKAGE },
-              )}
-            </p>
-            <p className="text-xs leading-5 text-secondary">
-              {t('Or pick your Claude or ChatGPT subscription above.')}
-            </p>
-            <InstallButton provider="opencode" label={OPENCODE} />
-          </div>
-        )}
-        {selected === 'mexerica' && !embedded && offer.data && models.length > 0 && (
-          <ManagedModelPicker
-            models={models}
-            model={managedModel}
-            saving={saving}
-            choose={setManagedChoice}
-          />
-        )}
-        {(offer.isError || (embedded && !embedded.ready)) && (
-          <p role="status">
-            {offer.unsupportedLinux
-              ? t(
-                  'Mexerica Engine requires glibc 2.36 or later on Linux. Systems using musl are not supported.',
-                )
-              : t('Engine unavailable')}
-          </p>
-        )}
-        {selected === 'mexerica' && offer.data && (
-          <Button
-            size="sm"
-            type="button"
-            disabled={saving || !teamId || !here || (!embedded && !managedAvailable)}
-            onClick={() => {
-              if (embedded) setRemoving(true)
-              else void save().then(() => managedOffer.refetch())
-            }}
-          >
-            {embedded ? t('Remove') : t('Connect Mexerica AI')}
-          </Button>
-        )}
-        {primary && other && !replacing && (
-          <ConnectionPicker external={external} select={setExternal} />
-        )}
-        {link && selected !== 'mexerica' && !replacing && (
-          <ConnectedCard
-            name={name}
-            host={selected === 'other' && saved ? hostOf(saved.baseUrl) : undefined}
-            bots={bots}
-            onReplace={() => {
-              if (!enabled) return setReplacing(true)
-              if (selected === 'other') {
-                const protocol = embedded ? embedded.protocol : saved?.type
-
-                checks.setCustom(protocol === 'anthropic-messages' ? protocol : 'openai-chat')
-              }
-              change({
-                ...cards,
-                url: embedded && selected === 'other' ? '' : (saved?.baseUrl ?? url),
-                model: embedded?.model ?? saved?.models[0] ?? '',
-              })
-              setReplacing(true)
-            }}
-            onRemove={() => setRemoving(true)}
-          />
-        )}
-        {asksKey && (
-          <>
-            <ConnectionFields {...{ cards, enabled, saving, change, setKey }} apiKey={key} />
-            {entry?.keysUrl && (
-              <a
-                href={entry.keysUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-fit items-center gap-1.5 text-xs text-secondary hover:text-main hover:underline"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                {t('Where do I get the key?')}
-              </a>
-            )}
-            {enabled ? (
-              <ConnectionChecks
-                checks={checks}
-                name={name}
-                model={model}
-                saving={saving}
-                other={selected === 'other'}
-                choose={(next) => change({ ...cards, model: next })}
-              />
-            ) : (
-              legacy && (
-                <LegacyStatus status={legacy.status} name={name} other={selected === 'other'} />
-              )
-            )}
-            {link && bots.length > 0 && (
-              <p className="text-xs text-secondary">
-                {t('These Bots switch to the new key when you save: {bots}', {
-                  bots: bots.join(', '),
-                })}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              {replacing && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  type="button"
-                  onClick={() => {
-                    setKey('')
-                    setReplacing(false)
-                  }}
-                >
-                  {t('Cancel')}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                type="button"
-                disabled={
-                  !value ||
-                  saving ||
-                  !here ||
-                  !teamId ||
-                  (!link && (offer.isLoading || offer.isError))
-                }
-                onClick={() => void save()}
-              >
-                {saving ? t('Saving…') : t('Save')}
-              </Button>
-            </div>
-          </>
-        )}
-      </div>
-      <AppAlertDialog
-        open={removing}
-        destructive
-        title={t('Remove {name}?', { name })}
-        description={
-          bots.length
-            ? t('These Bots use {name} and will need another AI: {bots}', {
-                name,
-                bots: bots.join(', '),
-              })
-            : t('{name} and its key are removed from this computer.', { name })
-        }
-        confirmLabel={t('Remove')}
-        onConfirm={remove}
-        onClose={() => setRemoving(false)}
+      {body()}
+      <RemoveAiConnection
+        profile={removing}
+        teamId={teamId}
+        onRemove={remove}
+        onClose={() => setRemoveId(undefined)}
       />
     </div>
   )

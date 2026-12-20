@@ -6,6 +6,7 @@ import { sealerOf } from '@/lib/personal-credentials/seal'
 import { telegramBots } from '@/lib/telegram/store'
 import { teamWebhooks } from '@/lib/webhooks/store'
 import { whatsappAgents } from '@/lib/whatsapp/store'
+import { googleRevocations } from '@/mexerica/google-direct-revocations'
 import { pluginConnections, pluginPlans } from '@/mexerica/plugins/store'
 import { transcriptionKeyCollection, voiceKeyCollection } from '@/mexerica/voice/key-store'
 import { personalCredentials, teamByosBindings } from '@/models'
@@ -191,6 +192,14 @@ export async function rewrapByokSecrets(options: {
     mexerica_coding_plans: await rewrapCollection(
       pluginPlans() as unknown as Collection,
       sealerForFields('linear', ['secret']),
+      options.dryRun,
+    ),
+    mexerica_google_revocations: await rewrapCollection(
+      googleRevocations() as unknown as Collection,
+      (doc) => (field) =>
+        field === 'encryptedToken'
+          ? sealerOf(doc.provider as PersonalCredentialProvider)
+          : undefined,
       options.dryRun,
     ),
     mexerica_voice_keys: await rewrapCollection(

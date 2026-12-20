@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { parseAtlasError } from '../../api/errors'
 import { t } from '../../i18n'
 import { reportFrontendError } from '../../lib/frontendErrorReporter'
+import { MODAL_FOOTER_CLASS } from '../../mexerica/dialog/ModalLayout'
 
 import { Button } from './button'
 
@@ -19,7 +20,7 @@ type AppAlertDialogProps = {
   confirmLabel?: string
   cancelLabel?: string
   destructive?: boolean
-  /** Defaults to a warning triangle; a routine confirm can pass a calmer icon. */
+  /** Defaults to a warning triangle; a routine confirm can pass a calmer icon, or null for none. */
   icon?: ReactNode
   onConfirm: () => void | Promise<void>
   onClose: () => void
@@ -76,19 +77,21 @@ export function AppAlertDialog({
       }}
     >
       <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-modal bg-black/40 backdrop-blur-sm opacity-100 transition-opacity duration-150 motion-reduce:transition-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
-        <AlertDialogPrimitive.Popup className="fixed left-1/2 top-1/2 z-modal flex w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-control bg-surface-raised shadow-[shadow:var(--surface-shadow-raised)] outline-none transition-[opacity,transform] duration-150 motion-reduce:transition-none data-[ending-style]:-translate-y-[48%] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-[48%] data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
-          <div className="flex items-start gap-3 px-5 py-4">
-            <div
-              className={clsx(
-                'mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md',
-                destructive ? 'bg-error/10 text-error' : 'bg-surface-muted text-primary',
-              )}
-            >
-              {icon}
-            </div>
+        <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-modal bg-[var(--modal-scrim)] opacity-100 transition-opacity duration-150 motion-reduce:transition-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <AlertDialogPrimitive.Popup className="fixed left-1/2 top-1/2 z-modal flex w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-control bg-surface-sheet shadow-[shadow:var(--surface-shadow-raised)] outline-none transition-[opacity,transform] duration-150 motion-reduce:transition-none data-[ending-style]:-translate-y-[48%] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-[48%] data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+          <div className="flex items-start gap-3 px-5 pt-5 pb-1">
+            {icon !== null && (
+              <div
+                className={clsx(
+                  'mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md',
+                  destructive ? 'bg-error/10 text-error' : 'bg-surface-muted text-primary',
+                )}
+              >
+                {icon}
+              </div>
+            )}
             <div className="min-w-0 flex-1">
-              <AlertDialogPrimitive.Title className="text-[14px] font-semibold text-main">
+              <AlertDialogPrimitive.Title className="text-[15px] font-semibold text-main">
                 {title}
               </AlertDialogPrimitive.Title>
               <AlertDialogPrimitive.Description
@@ -104,9 +107,9 @@ export function AppAlertDialog({
               )}
             </div>
           </div>
-          <div className="flex items-center justify-end gap-2 border-t border-line-control bg-surface-sunken/60 px-5 py-3">
+          <div className={MODAL_FOOTER_CLASS}>
             <AlertDialogPrimitive.Close
-              render={<Button type="button" variant="secondary" size="sm" />}
+              render={<Button type="button" variant="ghost" size="sm" />}
               disabled={pending}
             >
               {cancelLabel}

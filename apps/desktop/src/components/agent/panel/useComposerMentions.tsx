@@ -1,9 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { participantsQuery, teamMembersQuery } from '../../../lib/query/team'
+import { supportReady } from '../../../../shared/mexerica/support'
+import { offersDevMention } from '../../../mexerica/support/dev-mention'
+import { useSupportCapabilities } from '../../../mexerica/support/use-support'
 import { agentSessionsQuery } from '../../sidebar/agentSessions'
 import { AppAlertDialog } from '../../ui/alert-dialog'
 import { computerUseNeeded, needsComputerUse } from '../computerUse'
@@ -90,6 +94,7 @@ export function useComposerMentions(
     ),
   ]
   const loading = team.isLoading || access.isLoading || chats.isLoading
+  const reports = supportReady(useSupportCapabilities())
   const matches: MentionOption[] =
     query === null || loading
       ? []
@@ -105,6 +110,7 @@ export function useComposerMentions(
             kind: 'session',
             session,
           })),
+          ...(offersDevMention(query, reports) ? [{ kind: 'dev' } as const] : []),
         ]
 
   function onInput() {

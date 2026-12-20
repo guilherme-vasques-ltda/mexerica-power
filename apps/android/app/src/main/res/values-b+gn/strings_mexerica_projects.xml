@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_projects_title">Proyecto-kuéra rehegua</string>
+    <string name="mexerica_projects_leave">Esẽ proyectógui</string>
+    <string name="mexerica_projects_failed">Ndaikatúi osalva. Eñeha’ã jey.</string>
+    <string name="mexerica_projects_empty">Ndaipóri proyectos gueteri. Proyecto ombyaty GitHub repositorios.</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">%1$d repositorio</item>
+        <item quantity="other">%1$d repositorio</item>
+    </plurals>
+    <string name="mexerica_projects_new">Proyecto pyahu</string>
+    <string name="mexerica_projects_who_team">Mayma tapicha oĩva pe ekípope</string>
+    <string name="mexerica_projects_who_me">Che añoite</string>
+    <string name="mexerica_projects_who_members">Tapichakuéra aiporavóva</string>
+    <string name="mexerica_projects_edit">Emyatyrõ proyecto</string>
+    <string name="mexerica_projects_folder">Carpeta peteĩteĩva komputadórape: %1$s.</string>
+    <string name="mexerica_projects_repos">GitHub ñeñongatuhakuéra</string>
+    <string name="mexerica_projects_no_repos">Ndaipóri repositorios gueteri.</string>
+    <string name="mexerica_projects_instructions">Proyecto rehegua instrucción</string>
+    <string name="mexerica_projects_inside">Tembiapo ha Bots ipype</string>
+    <string name="mexerica_projects_inside_empty">Ndaipóri mba’eve ko proyectópe gueteri.</string>
+    <string name="mexerica_projects_new_task">Tembiapo pyahu ko proyectópe</string>
+    <string name="mexerica_projects_name">Proyecto réra</string>
+    <string name="mexerica_projects_branch">Sucursal rehegua</string>
+    <string name="mexerica_projects_remove_repo">Ojepe\'a %1$s.</string>
+    <string name="mexerica_projects_loading_repos">Ojekargávo umi tendañongatuha...</string>
+    <string name="mexerica_projects_no_more_repos">Ndaiporivéima umi tendañongatuha. Embojoaju GitHub Ñembohekorãme rehecha hag̃ua hetave mba’e.</string>
+    <string name="mexerica_projects_add_repo">Embojoaju peteĩ GitHub ryru</string>
+    <string name="mexerica_projects_who">Mávapa ohecha</string>
+    <string name="mexerica_projects_shared_bots">Bots ambue tapicha oñe’ẽva ndive ikatu oike umi proyecto ohechávape añoite pe ekípo tuichakue.</string>
+    <string name="mexerica_projects_delete">Ombogue proyecto</string>
+    <string name="mexerica_projects_create">Ojapo proyecto</string>
+    <string name="mexerica_projects_save">Oñongatu</string>
+    <string name="mexerica_projects_delete_title">¿Ombogue %1$s?</string>
+    <string name="mexerica_projects_delete_body">Hembiapokuéra ha Bots opyta, proyecto ÿre. Umi clon oĩmava komputadórape ndojepeʼái.</string>
+    <string name="mexerica_projects_bot_menu">Proyecto rehegua</string>
+    <string name="mexerica_projects_bot_title">Proyecto %1$s-pe g̃uarã</string>
+    <string name="mexerica_projects_none">Ndaipóri proyecto</string>
+</resources>

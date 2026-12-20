@@ -35,8 +35,8 @@ export async function buildWebhookDeliveryPayload(
       data: {
         ...params,
         next: {
-          check: { tool: 'nuphos_check', session_id: delivery.sessionId },
-          reply: { tool: 'nuphos_ask', session_id: delivery.sessionId },
+          check: { action: 'check', tool: 'nuphos_check', session_id: delivery.sessionId },
+          reply: { action: 'reply', tool: 'nuphos_ask', session_id: delivery.sessionId },
         },
       },
     }),

@@ -109,7 +109,7 @@ test('a failed turn that explains itself does not also claim the session was int
 
   // An interrupted session and a failed request both end the turn with that notice.
   for (const [phase, label] of [
-    ['interrupted', 'Session interrupted'],
+    ['interrupted', 'Conversation interrupted'],
     ['failed', 'Request failed'],
   ]) {
     const current = tab(label, 'idle')

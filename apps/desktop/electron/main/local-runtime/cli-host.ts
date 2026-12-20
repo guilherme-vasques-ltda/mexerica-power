@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
+import { MEXERICA_ENGINE_VPS_ENABLED } from '../../../src/mexerica/availability.ts'
 import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
 import { dialBackend } from '../../backend-socket.ts'
@@ -23,7 +23,7 @@ import {
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { startVps } from '../mexerica/engine/vps.ts'
 
-import { LOCAL_AGENT_PROVIDERS, probeAgentCli } from './agent-cli.ts'
+import { probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
 import { prepareAgentHome } from './agent-home.ts'
 import { npmAgentUpdate } from './agent-update-request.ts'
@@ -34,29 +34,30 @@ import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
-import { cliSession, formatRuntimeSummary, hostOwner } from './cli-host-session.ts'
+import {
+  cliSession,
+  formatRuntimeSummary,
+  hostOwner,
+  watchRefreshTargets,
+} from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
 import { stopAllComputerAccess } from './computer-access.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { cuaInputCleanup } from './cua-host.ts'
 import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
-import {
-  enableDesktopPool,
-  desktopStatus,
-  openDesktop,
-  watchDesktops,
-  withDesktopRequests,
-} from './desktop-pool.ts'
+import { enableDesktopPool, watchDesktops } from './desktop-pool.ts'
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
 import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
+import { collectRunningRuntimes } from './memory-protection-host.ts'
+import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { OpenabProcess } from './openab-process.ts'
+import { poolDesktops } from './pool-desktops.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import { agentHostDeps } from './vault-token.ts'
-import { VncStream } from './vnc-stream.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
 
 import type { DeviceIdentity } from '../device-identity-core.ts'
@@ -143,7 +144,7 @@ if (!bundle()) {
   console.error(`No local runtime bundle at ${bundleRoot}.`)
   process.exit(1)
 }
-const engine = MEXERICA_ENGINE_ENABLED
+const engine = MEXERICA_ENGINE_VPS_ENABLED
   ? startVps(deviceCredential, dataDir, bundleRoot, vaultCli, () => tunnel?.sendStatus())
   : undefined
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
@@ -175,7 +176,9 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
     const storage = botStorageHost(runtimeStatus)
     const [agentStatus, agentInstances] = agentUpdates.wrap(storage.status, runtimeInstances)
     const [autoStatus, autoInstances] = autoUpdate.wrap(agentStatus, agentInstances)
-    const guarded = memoryGuard.wrap(runtime, runtimeStatus, autoStatus, autoInstances)
+    const guarded = memoryLimit.wrap(
+      ...memoryGuard.wrap(runtime, runtimeStatus, autoStatus, autoInstances),
+    )
     const { status, instances, ...access } = cliAccess(guarded, dataDir, bundleRoot, () => tunnel)
 
     const hostStatus = () => ({ ...status(), ...engine?.status() })
@@ -183,7 +186,10 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
     tunnel = new RuntimeTunnelClient({
       instances,
       activity: autoUpdate.activity,
-      sampleMetrics: readDeviceMetrics,
+      sampleMetrics: memoryLimit.sample(readDeviceMetrics, () =>
+        collectRunningRuntimes(runtimeStatus(), runtime),
+      ),
+      refuseData: memoryLimit.refuse,
       connectBackend: (reclaim) => {
         const fresh = deviceCredential?.credential ?? currentToken()
 
@@ -217,6 +223,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
         : whatsappBridgeStreams(
             path.join(dataDir, 'whatsapp-bridge', 'sessions'),
             path.join(dataDir, 'whatsapp-bridge', 'component'),
+            true,
           )),
       connectRuntime: (purpose, provider, instanceId) => {
         if ((provider as string) === 'mexerica-engine')
@@ -261,6 +268,7 @@ const macScreenHost = cliMacScreenHost(bundleRoot, () => owner)
 // Keeps this computer's Nuphos current when idle (cli-auto-update.ts) and an agent CLI on request.
 const autoUpdate = cliAutoUpdate(apiUrl, sendStatus)
 const agentUpdates = npmAgentUpdate(deps.ownsMachine, deps.userEnv, controller, sendStatus)
+const memoryLimit = hostMemoryLimit(() => dataDir, sendStatus)
 const memoryGuard = hostMemoryProtection(() => dataDir, sendStatus, {
   ownsMachine: ownsMachine(deviceCredential),
   log,
@@ -271,14 +279,7 @@ function desktops(status: () => LocalRuntimeTunnelStatus, instances?: Instances)
   if (macScreen) return macScreenDeps(macScreen, status, macScreenHost, instances)
   if (!desktopPool || !desktopWrapper) return {}
 
-  return {
-    instances: withDesktopRequests(
-      (sessionId) => openDesktop(desktopWrapper, desktopPool, sessionId),
-      instances,
-    ),
-    connectVnc: () => new VncStream(desktopPool),
-    status: () => ({ ...status(), ...desktopStatus(desktopWrapper, desktopPool) }),
-  }
+  return poolDesktops(desktopPool, desktopWrapper, dataDir, status, instances)
 }
 
 /** One line per agent whenever what the user would see changes. */
@@ -318,18 +319,16 @@ console.log(
   'Agents you move onto this computer can be continued by anyone in that team, and their messages run commands here.',
 )
 await controller.setUser(owner)
+let refreshing = false
+
 setInterval(() => {
-  const { agents, instances = [] } = controller.state()
-  const signedOut = LOCAL_AGENT_PROVIDERS.filter((p) => {
-    const { online, cli } = agents[p]
+  if (stopping || refreshing) return
+  const { providers, instanceIds } = watchRefreshTargets(controller.state())
 
-    return online && cli?.installed === true && !cli.loggedIn
+  if (!providers.length && !instanceIds.length) return
+  refreshing = true
+  void controller.refresh(false, providers, false, instanceIds).finally(() => {
+    refreshing = false
   })
-
-  // Added agents follow their own provider's refresh, which also probes every instance.
-  const instanceSignedOut = instances.some(({ cli }) => cli?.installed === true && !cli.loggedIn)
-
-  if (!stopping && (signedOut.length || instanceSignedOut))
-    void controller.refresh(false, signedOut)
 }, 30_000)
 await signInClaude(controller, dataDir, owner, prepareAgentHome)

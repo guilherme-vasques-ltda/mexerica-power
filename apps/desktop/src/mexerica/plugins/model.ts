@@ -11,6 +11,9 @@ export const providerNames = {
   t3: 'T3 Code',
 } as const
 
+/** A service's own id (like project_01…) means nothing to a person, so it is never shown. */
+export const isRawId = (value: string) => /^[a-z]+_[0-9a-z]{16,}$/iu.test(value.trim())
+
 export const targetText = (target: Destination['target']) =>
   [
     target.project,
@@ -21,8 +24,18 @@ export const targetText = (target: Destination['target']) =>
     target.agent,
     target.branch,
   ]
-    .filter(Boolean)
+    .filter((part): part is string => Boolean(part) && !isRawId(String(part)))
     .join(' · ')
+
+/** A step's label with the service's name in place of its code and without raw ids. */
+export function stepLabel(label: string): string {
+  const [first = '', ...rest] = label.split(' · ')
+  const name = Object.hasOwn(providerNames, first)
+    ? providerNames[first as keyof typeof providerNames]
+    : first
+
+  return [name, ...rest.filter((part) => !isRawId(part))].filter(Boolean).join(' · ')
+}
 
 export function eligibleDestinations(
   destinations: Destination[],

@@ -18,6 +18,7 @@ type Metadata = Pick<
   | 'windowTitle'
   | 'appName'
   | 'surfaceIdentity'
+  | 'bundleId'
 >
 export function windowSelector(
   metadata: Metadata & Pick<OverlayTarget, 'appPid' | 'windowId'>,
@@ -144,6 +145,7 @@ export function decodeDriverAx(
     metadata
 
   return {
+    ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
     frontmost,
     observedAt,
     surfaceIdentity,

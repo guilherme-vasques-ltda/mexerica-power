@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">Trascrizione audio e video</string>
+    <string name="mexerica_transcription_usage">%1$s di %2$s usato questo mese</string>
+    <string name="mexerica_translation_usage">Traduzione: %1$s di caratteri %2$s</string>
+    <string name="mexerica_translation_quota_exceeded">Hai utilizzato i caratteri di traduzione di questo mese.</string>
+    <string name="mexerica_transcription_quota_exceeded">Hai usato i tuoi %1$s di trascrizione gratuita questo mese. Usa la tua chiave.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">Hai usato i tuoi %1$s di trascrizione gratuita. Usa la tua chiave o acquista di più.</string>
+    <string name="mexerica_transcription_key_title">La tua chiave di trascrizione</string>
+    <string name="mexerica_transcription_key_privacy">Mamute conserva l\'audio e il testo per 7 giorni e poi li elimina autonomamente; non possono essere eliminati prima.</string>
+    <string name="mexerica_transcription_key_unreachable">Impossibile raggiungere il fornitore di trascrizione. Riprova.</string>
+    <string name="mexerica_transcription_hours">%1$d h</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d h %2$d min</string>
+    <string name="mexerica_transcription_minutes">%1$dmin</string>
+    <string name="mexerica_transcription_usage_failed">Impossibile caricare l’uso di questo mese.</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">Hai usato i tuoi %1$s di trascrizione gratuita questo mese.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">Hai usato i tuoi %1$s di trascrizione gratuita. Acquista di più per continuare.</string>
+    <string name="mexerica_transcription_key_off">La trascrizione con la tua chiave è disattivata. Puoi comunque rimuoverla.</string>
+</resources>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">फ़ाइलें</string>
+    <string name="mexerica_files_open">फ़ाइलें और मीडिया</string>
+    <string name="mexerica_files_takes_up">%1$s लेता है</string>
+    <string name="mexerica_files_usage">%1$d%% उपयोग · %3$s में से %2$s · %4$s खाली</string>
+    <string name="mexerica_files_usage_near">लगभग अंतरिक्ष से बाहर. कुछ फ़ाइलें खाली करने के लिए फ़ाइलें हटाएँ या ट्रैश ख़ाली करें।</string>
+    <string name="mexerica_files_usage_full">कोई जगह नहीं बची. जब तक आप कुछ खाली नहीं कर देते Bot नई फ़ाइलें नहीं रख सकता।</string>
+    <string name="mexerica_files_usage_zero">इस खाते पर फ़ाइलों के लिए कोई स्थान नहीं है. Bot नई फ़ाइलें नहीं रख सकता.</string>
+    <string name="mexerica_files_biggest">सबसे ज़्यादा जगह ले रहा है</string>
+    <string name="mexerica_files_folder_received">प्राप्त हुआ</string>
+    <string name="mexerica_files_folder_generated">उत्पन्न</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">बातचीत</string>
+    <string name="mexerica_files_folder_backups">बैकअप</string>
+    <string name="mexerica_files_folder_exports">निर्यात</string>
+    <string name="mexerica_files_trash">कचरा</string>
+    <string name="mexerica_files_trash_note">कूड़ेदान में फ़ाइलें अभी भी जगह घेरती हैं। उन्हें पुनर्स्थापित करें या हमेशा के लिए हटा दें।</string>
+    <string name="mexerica_files_empty_trash">ट्रैश खाली करें</string>
+    <string name="mexerica_files_empty_trash_title">ट्रैश खाली करें?</string>
+    <string name="mexerica_files_delete_many_title">इन फ़ाइलों को हमेशा के लिए हटा दें?</string>
+    <string name="mexerica_files_delete_many_body">इसे पूर्ववत नहीं किया जा सकता. %1$s (%2$s) हमेशा के लिए हटा दिया जाएगा और पुनर्प्राप्त नहीं किया जा सकेगा।</string>
+    <string name="mexerica_files_delete_one_title">हमेशा के लिए \"%1$s\" हटा दें?</string>
+    <string name="mexerica_files_delete_one_body">इसे पूर्ववत नहीं किया जा सकता. फ़ाइल हमेशा के लिए हटा दी गई है और पुनर्प्राप्त नहीं की जा सकती.</string>
+    <string name="mexerica_files_delete_for_good">हमेशा के लिए हटा दें</string>
+    <string name="mexerica_files_cancel">रद्द करें</string>
+    <string name="mexerica_files_move_to_trash">ट्रैश में भेजें</string>
+    <string name="mexerica_files_restore">पुनर्स्थापित करें</string>
+    <string name="mexerica_files_download">डाउनलोड करें</string>
+    <string name="mexerica_files_deletion_title">Bot हमेशा के लिए फ़ाइलें हटाने के लिए कहता है</string>
+    <string name="mexerica_files_deletion_lost">क्या खो जाएगा: %1$s, %2$s। इसे असंपादित नहीं किया जा सकता है।</string>
+    <string name="mexerica_files_and_more">और %1$d अधिक</string>
+    <string name="mexerica_files_already_confirmed">आपने पहले ही पुष्टि कर दी है. ख़त्म होने से पहले ही विलोपन रुक गया.</string>
+    <string name="mexerica_files_decline">अस्वीकार</string>
+    <string name="mexerica_files_confirm">पुष्टि करें</string>
+    <string name="mexerica_files_finish_deleting">हटाना समाप्त करें</string>
+    <string name="mexerica_files_trash_empty">कचरा खाली है</string>
+    <string name="mexerica_files_folder_empty">इस फ़ोल्डर में कुछ भी नहीं</string>
+    <string name="mexerica_files_failed_load">फ़ाइलें लोड नहीं हो सकीं</string>
+    <string name="mexerica_files_failed_change">फ़ाइल को बदला नहीं जा सका</string>
+    <string name="mexerica_files_failed_download">फ़ाइल डाउनलोड नहीं हो सकी</string>
+    <string name="mexerica_files_saved">फ़ाइल सहेजी गई</string>
+    <string name="mexerica_files_not_available">उपलब्ध नहीं है</string>
+    <string name="mexerica_files_purge_on">%1$s पर हमेशा के लिए हटा दिया गया</string>
+    <string name="mexerica_files_bucket_note">यदि ये फ़ाइलें आपकी खुद की बकेट में हैं, तो पुराने संस्करण और वहां छोड़ी गई प्रतियां उस बकेट के मालिक के पास ही रहती हैं।</string>
+    <string name="mexerica_files_back">वापस</string>
+    <string name="mexerica_files_retry">पुनः प्रयास करें</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 फ़ाइल</item>
+        <item quantity="other">%1$d फ़ाइलें</item>
+    </plurals>
+</resources>

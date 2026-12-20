@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -34,6 +36,15 @@ const bot: CatalogBot = {
   teamId: team,
   ownerUserId: alice,
   botId: 'bot-alice',
+  claims: {
+    sub: alice,
+    own: alice,
+    sid: 'bot-alice',
+    tid: team,
+    hum: true,
+    prv: 'owner_direct',
+    req: 'direct-nonce-1',
+  },
   stillAllowed: () => Promise.resolve(true),
 }
 
@@ -254,6 +265,25 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     await db()
       .collection('mexerica_composio_action_rate')
       .deleteMany({ _id: { $regex: `^${team}:` } } as never)
+    await agentConversations().updateOne(
+      { sessionId: 'bot-alice' },
+      {
+        $set: {
+          sessionId: 'bot-alice',
+          userId: alice,
+          teamId: team,
+          metadata: { source: 'app' },
+          claudeCodePreviewContext: {
+            activeTurnKey: 'turn-1',
+            directTurnNonce: 'direct-nonce-1',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: 'msg-1',
+          },
+        } as never,
+      },
+      { upsert: true },
+    )
   })
 
   afterAll(async () => {
@@ -261,6 +291,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
     await db().collection('mexerica_composio_action_log').deleteMany({ teamId: team })
+    await agentConversations().deleteMany({ sessionId: 'bot-alice', teamId: team })
     await closeDb()
   })
 
@@ -843,7 +874,9 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     for (let i = 0; i < RATE_LIMIT_PER_MINUTE; i++) {
       await local
         .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_NOPE', arguments: {} })
-        .catch(() => {})
+        .catch(() => {
+          /* expected error for rate limit test */
+        })
     }
     const replica = createCatalogActions({ request, store, now: () => clock })
     const refused = await replica

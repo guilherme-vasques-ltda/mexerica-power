@@ -106,9 +106,9 @@ test('only runtime/<id> reaches the runtime route; a conversation id stays one s
     desktops.close(owner, sessionId)
   }
   assert.deepEqual(urls.slice(-3), [
-    `${base}/runtime/local_u1_d-1/2?binary=1`,
-    `${base}/runtime/2?binary=1`,
-    `${base}/c0ffee-1/2?binary=1`,
+    `${base}/runtime/local_u1_d-1/2?binary=1&rtc=1`,
+    `${base}/runtime/2?binary=1&rtc=1`,
+    `${base}/c0ffee-1/2?binary=1&rtc=1`,
   ])
 })
 
@@ -136,8 +136,8 @@ test("a computer card's other computer goes along, since display numbers are per
   await desktops.start(owner, 'own', target)
   desktops.close(owner, 'own')
   assert.deepEqual(urls.slice(-2), [
-    'wss://api.example.test/teams/team/runtime-desktop/chat/2?device=mac+1&binary=1',
-    'wss://api.example.test/teams/team/runtime-desktop/chat/2?binary=1',
+    'wss://api.example.test/teams/team/runtime-desktop/chat/2?device=mac+1&binary=1&rtc=1',
+    'wss://api.example.test/teams/team/runtime-desktop/chat/2?binary=1&rtc=1',
   ])
 })
 

@@ -300,6 +300,8 @@ export function createWindow(
       sendShortcut('open-settings')
     } else if (!input.shift && key === 'b') {
       sendShortcut('toggle-sidebar')
+    } else if (input.shift && key === 'b') {
+      sendShortcut('toggle-broadcast-mode')
     } else if (input.shift && key === 'enter') {
       sendShortcut('toggle-dock-expanded')
     } else if (!input.shift && key === 'j' && modOnly) {

@@ -89,6 +89,7 @@ async fn recover(ctx: &Ctx) -> Result<bool> {
     let devices = ctx.api.vault_devices().await?;
     let Some(id) = made_for(&devices, &public).map(String::from) else { return Ok(false) };
     forget_device(&ctx.me_id)?;
+    super::vault_password_flow::forget_kept(&ctx.me_id)?;
     save_device(&ctx.me_id, &Device { id, key: kept.key })?;
     forget_device(&pending_slot(&ctx.me_id))?;
     Ok(true)
@@ -101,7 +102,7 @@ async fn announced(api: &Api) -> bool {
         .unwrap_or(false)
 }
 
-fn read_line(prompt: &str, hidden: bool) -> Result<String> {
+pub(crate) fn read_line(prompt: &str, hidden: bool) -> Result<String> {
     eprint!("{prompt}");
     std::io::stderr().flush()?;
     if !hidden {
@@ -221,6 +222,7 @@ pub async fn restart(ctx: &Ctx, method: &str, keep_other_sessions: bool, yes: bo
     let id = done["device"]["id"].as_str().ok_or_else(|| anyhow!("Mexerica did not return a device id"))?.to_string();
     // Only now: the server holds the new device, and the earlier one is retired.
     forget_device(&ctx.me_id)?;
+    super::vault_password_flow::forget_kept(&ctx.me_id)?;
     save_device(&ctx.me_id, &Device { id, key })?;
     forget_device(&slot)?;
     if ctx.json {

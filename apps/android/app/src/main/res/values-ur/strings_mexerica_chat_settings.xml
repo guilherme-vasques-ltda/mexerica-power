@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot نام</string>
+    <string name="mexerica_chat_settings_bot_avatar">Bot تصویر</string>
+    <string name="mexerica_chat_settings_bot_model_config">ماڈل کی ترتیبات</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">پہلے</string>
+    <string name="mexerica_chat_settings_after">بعد میں</string>
+    <string name="mexerica_chat_settings_empty">(خالی)</string>
+    <string name="mexerica_chat_settings_expires">%1$s تک درست</string>
+    <string name="mexerica_chat_settings_authorize">اختیار کرنا</string>
+    <string name="mexerica_chat_settings_keep">ویسا ہی رکھیں</string>
+    <string name="mexerica_chat_settings_executing">تبدیلی کی جا رہی ہے…</string>
+    <string name="mexerica_chat_settings_done">ہو گیا۔ سیٹنگ بدل گئی۔</string>
+    <string name="mexerica_chat_settings_failed">تبدیلی نہیں ہوئی۔ کچھ نہیں بدلا۔</string>
+    <string name="mexerica_chat_settings_refused">ویسا ہی رکھا گیا۔ کچھ نہیں بدلا۔</string>
+    <string name="mexerica_chat_settings_expired">تجویز ختم ہو گئی۔ کچھ نہیں بدلا۔</string>
+    <string name="mexerica_chat_settings_load_failed">یہ سیٹنگ تبدیلی لوڈ نہیں ہو سکی۔</string>
+    <string name="mexerica_chat_settings_error_not_allowed">فیصلہ محفوظ نہیں ہوا: ایپ میں صرف آپ ہی فیصلہ کر سکتے ہیں۔</string>
+    <string name="mexerica_chat_settings_error_not_found">فیصلہ محفوظ نہیں ہوا: یہ تجویز اب نہیں رہی۔</string>
+    <string name="mexerica_chat_settings_error_decided">فیصلہ محفوظ نہیں ہوا: یہ تجویز پہلے ہی طے ہو چکی ہے۔</string>
+    <string name="mexerica_chat_settings_error_busy">فیصلہ محفوظ نہیں ہوا: دوسری تبدیلی جاری ہے۔ تھوڑی دیر بعد کوشش کریں۔</string>
+    <string name="mexerica_chat_settings_error_not_open">فیصلہ محفوظ نہیں ہوا: یہ کارڈ اب کھلا نہیں۔</string>
+    <string name="mexerica_chat_settings_error_changed">فیصلہ محفوظ نہیں ہوا: تجویز کے بعد سیٹنگ بدل گئی۔ کچھ نہیں بدلا۔</string>
+    <string name="mexerica_chat_settings_error_failed">فیصلہ محفوظ نہیں ہوا۔ تھوڑی دیر بعد کوشش کریں۔</string>
+    <string name="mexerica_chat_settings_tool_read">سیٹنگز پڑھنا</string>
+    <string name="mexerica_chat_settings_tool_propose">سیٹنگ تبدیلی کی تجویز</string>
+    <string name="mexerica_chat_settings_unknown">اس تبدیلی کے بارے میں تصدیق نہیں ہو سکی۔</string>
+    <string name="mexerica_chat_settings_other_team">تبدیلی دیکھنے کے لیے اس گفتگو کی ٹیم کھولیں۔</string>
+    <string name="mexerica_chat_settings_detail_read">سیٹنگز پڑھی گئیں۔</string>
+    <string name="mexerica_chat_settings_detail_proposed">تبدیلی تجویز کی گئی۔ اجازت کے لیے کارڈ دیکھیں۔</string>
+    <string name="mexerica_chat_settings_detail_read_failed">سیٹنگز پڑھی نہیں جا سکیں۔</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">تبدیلی کی تجویز نہیں دی جا سکی۔</string>
+    <string name="mexerica_chat_settings_check_again">دوبارہ چیک کریں</string>
+</resources>

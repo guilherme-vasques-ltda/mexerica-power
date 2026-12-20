@@ -180,7 +180,9 @@ test('the Inbox shows the files a question attaches, under its body', async () =
   )
   assert.equal(files?.getAttribute('data-files-team'), 'team')
   // After the body, before the options.
-  const ship = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Ship it')
+  const ship = [...container.querySelectorAll('button')].find((b) =>
+    b.textContent?.endsWith('Ship it'),
+  )
 
   assert.ok(ship && files?.compareDocumentPosition(ship) === dom.Node.DOCUMENT_POSITION_FOLLOWING)
   await act(() => root.unmount())

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { scopeOf } from './bridge.ts'
 import { sky } from './copy.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
@@ -44,6 +45,10 @@ export type SkybergaHudAppProps = {
   /** The size the panel needs, in points, whenever it changes: the window should follow it. */
   onContentSize?: (size: { width: number; height: number }) => void
   now?: () => number
+  cornerStatus?: boolean
+  inkCount?: number
+  onClearInk?: () => void
+  localNotice?: string
 }
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
@@ -80,6 +85,12 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     feed: api.live,
     session: snapshot,
     settings: settings.live,
+    actAllowed: settings.actAllowed,
+    enterAct: async () => {
+      const reply = await hud.scoped((scope) => ({ ...scope, type: 'setMode', mode: 'act' }))
+
+      return reply?.ok ? scopeOf(reply.snapshot) : null
+    },
     onOpenSettings: props.onOpenLiveSettings ?? (() => onOpenSettings('jev')),
   })
 
@@ -130,6 +141,11 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         </div>
       )}
       <HudPoint point={point} standalone={!selection} now={now} />
+      {props.localNotice && (
+        <p role="status" className="rounded-xl bg-surface p-3 text-[12px] text-main">
+          {props.localNotice}
+        </p>
+      )}
       {crop.unsent && (
         <p
           role="alert"
@@ -144,6 +160,9 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         </p>
       )}
       <SkybergaHudView
+        cornerStatus={props.cornerStatus}
+        inkCount={props.inkCount}
+        onClearInk={props.onClearInk}
         snapshot={snapshot}
         refused={hud.refused}
         resuming={hud.resuming}

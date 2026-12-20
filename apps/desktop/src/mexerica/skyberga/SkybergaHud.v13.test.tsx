@@ -260,14 +260,14 @@ test('each of the eight new errors says what failed, in its own words, and switc
 
 test('the eight errors have their own words in Portuguese too', () => {
   const titles = {
-    gemini_missing_key: 'O Gemini Decisions está sem chave',
+    gemini_missing_key: 'Falta a chave do Google',
     gemini_invalid_key: 'O Google recusou a chave Gemini',
-    gemini_unavailable: 'O Gemini Decisions não está respondendo',
-    gemini_failed: 'O Gemini Decisions não conseguiu decidir',
-    openai_missing_key: 'O OpenAI Decisions está sem chave',
+    gemini_unavailable: 'O Google Gemini não está respondendo',
+    gemini_failed: 'O Google Gemini não conseguiu decidir',
+    openai_missing_key: 'Falta a chave da OpenAI',
     openai_invalid_key: 'A OpenAI recusou a chave',
-    openai_unavailable: 'O OpenAI Decisions não está respondendo',
-    openai_failed: 'O OpenAI Decisions não conseguiu decidir',
+    openai_unavailable: 'A OpenAI não está respondendo',
+    openai_failed: 'A OpenAI não conseguiu decidir',
   } as const
 
   for (const [, , error] of NEW_ERRORS) {

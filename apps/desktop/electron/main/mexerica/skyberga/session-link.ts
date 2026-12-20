@@ -13,6 +13,7 @@ import type { createSkybergaRuntime } from './runtime.ts'
 import { sameGrant } from './safety-gate.ts'
 import { fields } from './settings-wire.ts'
 import type { SessionOwner } from './session-controller.ts'
+import type { createBotInk } from './bot-ink.ts'
 
 export type Binding = SessionOwner & { teamId: string }
 export function matches(owner: SessionOwner, other: SessionOwner | null) {
@@ -28,6 +29,7 @@ type Options = {
   runtime: ReturnType<typeof createSkybergaRuntime>
   binding: () => Binding | null
   current: (grant: SkybergaGrant) => boolean
+  ink?: ReturnType<typeof createBotInk>
   liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
   cloudConsent: () => boolean
   prepareBrowser?: (grant: SkybergaGrant, origin: string, signal: AbortSignal) => Promise<unknown>
@@ -64,7 +66,24 @@ export function desktopRequest(options: Options) {
           true
         )
       case 'status':
-        return { grant, cloudConsent: options.cloudConsent() }
+        return {
+          grant,
+          cloudConsent: options.cloudConsent(),
+          ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
+        }
+      case 'ink-frame':
+      case 'ink':
+        if (
+          !isSkybergaGrant(body.grant) ||
+          !sameGrant(grant, body.grant) ||
+          typeof body.turnId !== 'string' ||
+          !/^[a-zA-Z0-9._:-]{1,128}$/.test(body.turnId)
+        )
+          return null
+
+        return body.op === 'ink-frame'
+          ? options.ink?.issue(grant, body.turnId)
+          : options.ink?.submit(body.request, grant, body.turnId)
       case 'prepareBrowser': {
         if (
           !isSkybergaGrant(body.grant) ||

@@ -24,6 +24,7 @@ export function ModelPickerChip({
   saving,
   provider,
   runtimeId,
+  unavailable = false,
   ...display
 }: ComponentProps<typeof ModelChipLabel> & {
   chipRef: RefObject<HTMLButtonElement | null>
@@ -35,6 +36,8 @@ export function ModelPickerChip({
   saving: boolean
   provider?: AgentProvider
   runtimeId?: string
+  /** The runtime is offline: the saved model shows, marked, until it returns. */
+  unavailable?: boolean
 }) {
   const Trigger = searchable ? Popover.Trigger : MenuTrigger
 
@@ -45,6 +48,9 @@ export function ModelPickerChip({
           <span className="font-medium text-main">
             {[display.name, display.level].filter(Boolean).join(' · ')}
           </span>
+          {unavailable && (
+            <span>{t('This runtime is offline. Model settings return when it reconnects.')}</span>
+          )}
           <span className="flex items-center gap-2">
             {hasModel ? t('Select model') : t('Select effort')} <Kbd combo={EFFORT_SHORTCUT} />
           </span>
@@ -73,7 +79,17 @@ export function ModelPickerChip({
             />
           )
         )}
-        <ModelChipLabel {...display} />
+        <span className={clsx('flex min-w-0', unavailable && 'opacity-60')}>
+          <ModelChipLabel {...display} />
+        </span>
+        {unavailable && (
+          <span
+            data-model-unavailable=""
+            className="shrink-0 rounded border border-line-control px-1 text-[10.5px] font-normal leading-4 text-secondary"
+          >
+            {t('Unavailable')}
+          </span>
+        )}
         <ChevronUp
           size={12}
           strokeWidth={1.8}

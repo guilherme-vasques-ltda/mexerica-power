@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_runtime_title">Tembipuru pyahu AI rehegua</string>
+    <string name="new_runtime_sign_in">Eike %1$s-pe.</string>
+    <string name="new_runtime_preview">%1$s · Vista previa</string>
+    <string name="new_runtime_on_computer">%1$s-pe. Upéi reike.</string>
+    <string name="new_runtime_name">AI tembipuru réra</string>
+    <string name="new_runtime_name_taken">Ambue tembipuru AI ko komputadórape oguerekóma ko téra.</string>
+    <string name="new_runtime_name_help">Mba’éichapa ko motor IA ojechauka.</string>
+    <string name="new_runtime_ask_owner">Ndaipóri motor IA gueteri. Ejerure ijárape.</string>
+    <string name="new_runtime_install">Ndaipóri motor IA. Emoĩ Claude Code térã Codex %1$s-pe ha eike.</string>
+    <string name="new_runtime_request_failed">Ndaikatúi omoneĩ jerure. Eha’ã jey.</string>
+</resources>

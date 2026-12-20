@@ -6,9 +6,9 @@
     <string name="vault_restart_warning_intro">Recomeçar cria um Cofre novo e vazio, com este aparelho dentro. Antes de seguir:</string>
     <string name="vault_restart_warning_sealed">As fichas de antes continuam guardadas, mas não abrem mais.</string>
     <string name="vault_restart_warning_devices">Os computadores e o Box perdem o acesso ao Cofre.</string>
-    <string name="vault_restart_warning_sessions">As suas outras sessões serão encerradas, a não ser que você desmarque a opção abaixo.</string>
+    <string name="vault_restart_warning_sessions">Seus outros aparelhos vão sair da conta, a não ser que você desmarque a opção abaixo.</string>
     <string name="vault_restart_warning_nothing_back">Nada volta sozinho: você coloca as fichas de novo.</string>
-    <string name="vault_restart_end_sessions">Encerrar minhas outras sessões</string>
+    <string name="vault_restart_end_sessions">Sair da conta nos outros aparelhos</string>
     <string name="vault_restart_accept">Entendi o que isso significa</string>
     <string name="vault_restart_continue">Continuar</string>
     <string name="vault_restart_method_title">Confirme que é você</string>
@@ -33,8 +33,8 @@
     <string name="vault_restart_keep_retry">Tentar de novo</string>
     <string name="vault_restart_done_title">Seu Cofre recomeçou</string>
     <string name="vault_restart_done_generation">Esta é a geração %1$d do seu Cofre, com este aparelho dentro.</string>
-    <string name="vault_restart_done_sessions_none">Nenhuma outra sessão foi encerrada.</string>
-    <string name="vault_restart_done_sessions">Outras sessões encerradas: %1$d.</string>
+    <string name="vault_restart_done_sessions_none">Nenhum outro aparelho saiu da conta.</string>
+    <string name="vault_restart_done_sessions">Aparelhos que saíram da conta: %1$d.</string>
     <string name="vault_restart_done_note">Você continua conectado aqui, e o resto da sua conta segue como estava. Coloque as fichas do Cofre de novo neste aparelho.</string>
     <string name="vault_restart_done">Concluir</string>
     <string name="vault_restart_retired_notice">Seu Cofre foi recomeçado em %1$s (geração %2$d). Este aparelho não faz mais parte dele e não pode mudar o Cofre.</string>

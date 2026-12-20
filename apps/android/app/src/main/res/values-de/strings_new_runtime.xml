@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_runtime_title">Neue Laufzeit</string>
+    <string name="new_runtime_sign_in">Melde dich bei %1$s an</string>
+    <string name="new_runtime_preview">%1$s · Vorschau</string>
+    <string name="new_runtime_on_computer">Auf %1$s. Du meldest dich als Nächstes an.</string>
+    <string name="new_runtime_name">Laufzeitname</string>
+    <string name="new_runtime_name_taken">Eine andere Laufzeit auf diesem Computer hat bereits diesen Namen.</string>
+    <string name="new_runtime_name_help">So erscheint diese KI-Engine auf dem Computer und bei der Auswahl.</string>
+    <string name="new_runtime_ask_owner">Noch keine KI-Engine. Bitte den Eigentümer, eine hinzuzufügen.</string>
+    <string name="new_runtime_install">Noch keine KI-Engine. Installiere Claude Code oder Codex auf %1$s und melde dich an.</string>
+    <string name="new_runtime_request_failed">Anfrage konnte nicht bestätigt werden. Versuche es erneut.</string>
+</resources>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId, updateBotSelf } from '@/lib/agent/db'
 import { isBotChat } from '@/lib/agent/db/archive'
 import { agentConversations, withTeamScope } from '@/lib/agent/db/shared'
@@ -72,20 +73,20 @@ export async function selfEditUnderCard(
 }
 
 /**
- * With chat settings on, a Bot's name is a setting: a Bot or its chat is never renamed here, and
- * the rename itself only writes while its target is still not a Bot. Null with the flag off, where
- * the rename runs as before.
+ * A Bot's name is a human-controlled setting (also used in external provenance stamps, MEP-900):
+ * a Bot or its chat is NEVER renamed via `rename_conversation`, even when `MEXERICA_CHAT_SETTINGS`
+ * is off. For non-Bot conversations, returns null when the flag is off so the rename runs as before.
  */
 export async function renameUnderCard(
   args: Scope & { title: string; onlyIfUnnamed: boolean },
   deps: SelfEditDeps = defaults,
 ): Promise<Record<string, unknown> | null> {
-  if (!deps.available()) return null
   const { sessionId, userId, title } = args
   const target = await deps.load(sessionId)
 
   if (target?.userId === userId && (target.avatar || isBotChat(target)))
     return { error: RENAME_NEEDS_CARD }
+  if (!deps.available()) return null
   const notBot = {
     sessionId,
     userId,

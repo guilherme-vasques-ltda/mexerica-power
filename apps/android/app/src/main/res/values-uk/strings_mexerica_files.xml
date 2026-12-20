@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">Файли</string>
+    <string name="mexerica_files_open">Файли та медіа</string>
+    <string name="mexerica_files_takes_up">Займає %1$s</string>
+    <string name="mexerica_files_usage">Використано %1$d%% · %2$s із %3$s · вільно %4$s</string>
+    <string name="mexerica_files_usage_near">Майже закінчилося місце. Видаліть файли або очистіть кошик, щоб звільнити деякі.</string>
+    <string name="mexerica_files_usage_full">Не залишилося місця. Bot не може зберігати нові файли, доки ви не звільните деякі.</string>
+    <string name="mexerica_files_usage_zero">У цьому обліковому записі немає місця для файлів. Bot не може зберігати нові файли.</string>
+    <string name="mexerica_files_biggest">Займає найбільше місця</string>
+    <string name="mexerica_files_folder_received">Отримано</string>
+    <string name="mexerica_files_folder_generated">Сформований</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Розмови</string>
+    <string name="mexerica_files_folder_backups">Резервні копії</string>
+    <string name="mexerica_files_folder_exports">Експорт</string>
+    <string name="mexerica_files_trash">сміття</string>
+    <string name="mexerica_files_trash_note">Файли в кошику все ще займають місце. Відновіть їх або видаліть назавжди.</string>
+    <string name="mexerica_files_empty_trash">Очистити кошик</string>
+    <string name="mexerica_files_empty_trash_title">Очистити кошик?</string>
+    <string name="mexerica_files_delete_many_title">Видалити ці файли назавжди?</string>
+    <string name="mexerica_files_delete_many_body">Це неможливо скасувати. %1$s (%2$s) буде видалено назавжди та не підлягає відновленню.</string>
+    <string name="mexerica_files_delete_one_title">Видалити “%1$s” назавжди?</string>
+    <string name="mexerica_files_delete_one_body">Це неможливо скасувати. Файл видаляється назавжди та не може бути відновлений.</string>
+    <string name="mexerica_files_delete_for_good">Видалити назавжди</string>
+    <string name="mexerica_files_cancel">Скасувати</string>
+    <string name="mexerica_files_move_to_trash">Перемістити в кошик</string>
+    <string name="mexerica_files_restore">Відновити</string>
+    <string name="mexerica_files_download">Завантажити</string>
+    <string name="mexerica_files_deletion_title">Bot просить остаточно видалити файли</string>
+    <string name="mexerica_files_deletion_lost">Що буде втрачено: %1$s, %2$s. Це неможливо скасувати.</string>
+    <string name="mexerica_files_and_more">і ще %1$d</string>
+    <string name="mexerica_files_already_confirmed">Ви вже підтвердили. Видалення зупинилося до завершення.</string>
+    <string name="mexerica_files_decline">відхилити</string>
+    <string name="mexerica_files_confirm">Підтвердити</string>
+    <string name="mexerica_files_finish_deleting">Завершити видалення</string>
+    <string name="mexerica_files_trash_empty">Кошик порожній</string>
+    <string name="mexerica_files_folder_empty">У цій папці нічого немає</string>
+    <string name="mexerica_files_failed_load">Не вдалося завантажити файли</string>
+    <string name="mexerica_files_failed_change">Не вдалося змінити файл</string>
+    <string name="mexerica_files_failed_download">Не вдалося завантажити файл</string>
+    <string name="mexerica_files_saved">Файл збережено</string>
+    <string name="mexerica_files_not_available">Не доступний</string>
+    <string name="mexerica_files_purge_on">Назавжди видалено %1$s</string>
+    <string name="mexerica_files_bucket_note">Якщо ці файли знаходяться у вашому власному відрі, старіші версії та копії, які залишилися там, залишаються у тих, хто володіє цим відром.</string>
+    <string name="mexerica_files_back">Назад</string>
+    <string name="mexerica_files_retry">Спробуйте знову</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 файл</item>
+        <item quantity="few">%1$d файли</item>
+        <item quantity="many">%1$d файлів</item>
+        <item quantity="other">%1$d файлу</item>
+    </plurals>
+</resources>
