@@ -29,6 +29,17 @@ internal object ToolLabels {
         "linear_list_projects" -> R.string.mexerica_tool_linear_list_projects
         "linear_get_project" -> R.string.mexerica_tool_linear_get_project
         "linear_list_cycles" -> R.string.mexerica_tool_linear_list_cycles
+        "linear_create_issue" -> R.string.mexerica_tool_linear_create_issue
+        "linear_create_label" -> R.string.mexerica_tool_linear_create_label
+        "linear_project_update" -> R.string.mexerica_tool_linear_project_update
+        "linear_comment" -> R.string.mexerica_tool_linear_comment
+        "linear_update_issue" -> R.string.mexerica_tool_linear_update_issue
+        "linear_set_status" -> R.string.mexerica_tool_linear_set_status
+        "linear_set_labels" -> R.string.mexerica_tool_linear_set_labels
+        "linear_set_cycle_project" -> R.string.mexerica_tool_linear_set_cycle_project
+        "linear_link_pr" -> R.string.mexerica_tool_linear_link_pr
+        "linear_relate_issues" -> R.string.mexerica_tool_linear_relate_issues
+        "linear_link_conversation" -> R.string.mexerica_tool_linear_link_conversation
         else -> null
     }
 
