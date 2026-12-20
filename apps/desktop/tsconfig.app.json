@@ -26,6 +26,7 @@
     "src",
     "shared/**/*.ts",
     "test-fixtures/appearance/*.tsx",
+    "test-fixtures/conversation-lifecycle/*.tsx",
     "test-fixtures/activity-detail/*.tsx",
     "test-fixtures/whats-new/*.tsx",
     "test-fixtures/meetings/*.tsx",

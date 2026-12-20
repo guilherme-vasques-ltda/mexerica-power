@@ -4,6 +4,8 @@ import { ChevronRight, GripVertical } from 'lucide-react'
 import { ChatIcon } from '../../components/channels/channelParts'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { TaskLifecycleMenu } from '../conversation-lifecycle/TaskLifecycleActions'
+import { WokeBadge } from '../conversation-lifecycle/WokeBadge'
 import { ProviderMark } from '../plugins/ProviderMark'
 import { CopyPromptLinkButton } from '../prompt-link/CopyPromptLinkButton'
 
@@ -127,6 +129,7 @@ export function TaskRow({
   onMove,
   now,
   summary,
+  showLifecycle,
 }: {
   task: AreaTask
   groups: AreaGroupView[]
@@ -135,12 +138,15 @@ export function TaskRow({
   onMove: (task: AreaTask, groupId: string | null) => void
   now: number
   summary?: { teamId: string; projectId: string }
+  /** The server announced lifecycle and the local switch is on. */
+  showLifecycle?: boolean
 }) {
   return (
     <li className="projects-task" data-state={task.state}>
       <GripVertical aria-hidden className="size-3.5 shrink-0 text-tertiary" />
       <span className="projects-task-title-cell">
         <span className="projects-task-title">{task.title || t('Untitled task')}</span>
+        {showLifecycle && <WokeBadge reason={task.lifecycle?.wokeReason} />}
         <TaskDeliverySummary task={task} summary={summary} />
       </span>
       <StateWord state={task.state} />
@@ -157,6 +163,14 @@ export function TaskRow({
           label: group.id ? group.name : t('Loose'),
         }))}
       />
+      {showLifecycle && task.lifecycle && task.sessionId && summary && (
+        <TaskLifecycleMenu
+          teamId={summary.teamId}
+          sessionId={task.sessionId}
+          lifecycle={task.lifecycle}
+          canArchive={task.canArchive}
+        />
+      )}
       {summary && task.title && (
         <CopyPromptLinkButton
           input={{
