@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc::unbounded_channel;
 
 use crate::api::{Api, StreamEvent};
-use crate::config::{self, Prefs};
+use crate::config::Prefs;
 use crate::render::clean;
 use crate::shared::{self, label, option_of_kind};
 use crate::transcript as tx;
@@ -98,8 +98,10 @@ pub async fn runtime(ctx: &mut Ctx, name: Option<String>, session: Option<String
     match session {
         None if !make_default => bail!("pass --session ID to move a task, or --default to pick it for new tasks"),
         None => {
-            ctx.prefs.runtime_ids.insert(ctx.team_id(), target_id);
-            config::write_prefs(&ctx.prefs);
+            let team = ctx.team_id();
+            crate::mexerica::prefs_file::save(&mut ctx.prefs, |p| {
+                p.runtime_ids.insert(team.clone(), target_id.clone());
+            });
             if ctx.json {
                 ctx.print_json(&target);
             } else {

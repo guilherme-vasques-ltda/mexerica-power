@@ -9,14 +9,20 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 
 /**
- * The app's preferences; `commit` so a write reports whether it reached the disk. A failed `commit`
- * still changes the copy in memory, so it is put back: what is read is only what was saved.
+ * The app's preferences; `commit` so a write reports whether it reached the disk. A `commit` that
+ * fails or throws may still have changed the copy in memory, so it is put back: what is read is only
+ * what was saved.
  */
 class PrefsModeStorage(private val prefs: SharedPreferences) : ModeStorage {
     override fun read(key: String): String? = prefs.getString(key, null)
     override fun write(key: String, value: String): Boolean {
         val before = prefs.getString(key, null)
-        if (prefs.edit().putString(key, value).commit()) return true
+        val saved = try {
+            prefs.edit().putString(key, value).commit()
+        } catch (_: Exception) {
+            false
+        }
+        if (saved) return true
         prefs.edit().apply { if (before == null) remove(key) else putString(key, before) }.apply()
         return false
     }

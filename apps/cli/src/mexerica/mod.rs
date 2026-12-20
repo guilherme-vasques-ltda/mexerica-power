@@ -8,6 +8,7 @@ pub mod engine;
 pub mod files;
 pub mod files_upload;
 pub mod lang;
+pub mod prefs_file;
 pub mod private;
 pub mod projects;
 pub mod removed;

@@ -6,7 +6,8 @@
 use serde_json::Value;
 
 use crate::api::{Api, Method};
-use crate::config::{self, Prefs};
+use crate::config::Prefs;
+use crate::mexerica::prefs_file::{self, on_disk};
 
 pub const CAPABILITIES_PATH: &str = "/agent/bots/capabilities";
 pub const NOTICE: &str =
@@ -27,19 +28,8 @@ pub fn resolve(prefs: &Prefs, guarded: bool) -> bool {
     prefs.full_access.unwrap_or(guarded && prefs.approval_notice)
 }
 
-/// The prefs file as it is now: defaults when there is none, None when it exists but cannot be
-/// read or parsed. Another process may have saved a pick since this one started.
-fn on_disk() -> Option<Prefs> {
-    let path = config::prefs_path();
-    match std::fs::symlink_metadata(&path) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Some(Prefs::default()),
-        Err(_) => return None,
-        Ok(_) => {}
-    }
-    config::read_checked(&path).and_then(|text| serde_json::from_str(&text).ok())
-}
-
-/// Brings the pick and the notice in `prefs` up to date with the file; false when it cannot be read.
+/// Brings the pick and the notice in `prefs` up to date with the file, where another process may
+/// have saved a pick since this one started; false when it cannot be read.
 pub fn reread(prefs: &mut Prefs) -> bool {
     let Some(disk) = on_disk() else { return false };
     prefs.full_access = disk.full_access;
@@ -54,18 +44,19 @@ pub fn decide(prefs: &mut Prefs, guarded: bool) -> bool {
 }
 
 /// Once, for someone who never picked, on a server that checks destructive commands. Adds only the
-/// mark to what the file holds, never this process's copy, and never touches a file it cannot
-/// read. True only when the mark reads back, so a file that cannot be written keeps asking first.
+/// mark to what the file holds under its lock, never this process's copy, and never touches a file
+/// it cannot read. True only when the mark reads back, so a file that cannot be written keeps
+/// asking first.
 pub fn take_notice(prefs: &mut Prefs, guarded: bool) -> bool {
-    let Some(mut disk) = on_disk().filter(|_| guarded) else { return false };
-    if disk.full_access.is_some() || disk.approval_notice {
-        prefs.full_access = disk.full_access;
-        prefs.approval_notice = disk.approval_notice;
+    if !guarded {
         return false;
     }
-    disk.approval_notice = true;
-    config::write_prefs(&disk);
-    reread(prefs) && prefs.full_access.is_none() && prefs.approval_notice
+    let taken = prefs_file::update(|disk| {
+        let fresh = disk.full_access.is_none() && !disk.approval_notice;
+        disk.approval_notice |= fresh;
+        fresh
+    });
+    reread(prefs) && taken == Some(true) && prefs.full_access.is_none() && prefs.approval_notice
 }
 
 /// `exec` on a new task: the saved pick, or the server asked right before sending.
@@ -88,7 +79,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::config::tests::CONFIG_ENV;
+    use crate::config::{self, tests::CONFIG_ENV};
 
     fn prefs(text: &str) -> Prefs {
         serde_json::from_str(text).unwrap()
@@ -186,6 +177,63 @@ mod tests {
         let disk = config::read_prefs();
         assert!(disk.approval_notice);
         assert_eq!(disk.runtime_ids.get("t1").map(String::as_str), Some("r2"), "only the mark is added");
+        std::env::remove_var("NUPHOS_CLI_CONFIG");
+    }
+
+    #[test]
+    fn a_prefs_file_that_cannot_be_read_survives_the_start_and_the_first_send() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("NUPHOS_CLI_CONFIG", dir.path().join("cli.yaml"));
+        let path = config::prefs_path();
+        std::fs::write(&path, b"{\"fullAccess\":fa").unwrap();
+        let mut prefs = config::read_prefs();
+        crate::shared::remember_team(&mut prefs, &json!({ "id": "t1" }));
+        prefs_file::save(&mut prefs, |p| {
+            p.runtime_ids.insert("t1".into(), "r1".into());
+        });
+        assert_eq!(prefs.team_id.as_deref(), Some("t1"), "the team still holds for this run");
+        assert!(!take_notice(&mut prefs, true));
+        assert!(!decide(&mut prefs, true), "the first send asks first");
+        assert_eq!(std::fs::read(&path).unwrap(), b"{\"fullAccess\":fa", "nothing at the start writes over it");
+        std::env::remove_var("NUPHOS_CLI_CONFIG");
+    }
+
+    #[test]
+    fn saving_the_team_or_the_agent_keeps_another_terminals_pick() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("NUPHOS_CLI_CONFIG", dir.path().join("cli.yaml"));
+        let mut stale = config::read_prefs();
+        config::write_prefs(&Prefs { full_access: Some(false), approval_notice: true, ..Prefs::default() });
+        crate::shared::remember_team(&mut stale, &json!({ "id": "t1" }));
+        prefs_file::save(&mut stale, |p| {
+            p.runtime_ids.insert("t1".into(), "r1".into());
+        });
+        let disk = config::read_prefs();
+        assert_eq!(disk.full_access, Some(false), "the other terminal's ask first stays");
+        assert_eq!(disk.team_id.as_deref(), Some("t1"));
+        assert_eq!(disk.runtime_ids.get("t1").map(String::as_str), Some("r1"));
+        assert_eq!(stale.full_access, Some(false), "this run follows the saved pick");
+        std::env::remove_var("NUPHOS_CLI_CONFIG");
+    }
+
+    #[test]
+    fn a_pick_saved_while_another_terminal_writes_the_file_is_kept() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("NUPHOS_CLI_CONFIG", dir.path().join("cli.yaml"));
+        let held = prefs_file::lock().expect("the lock");
+        let mut read = config::read_prefs();
+        let picker = std::thread::spawn(|| prefs_file::save(&mut Prefs::default(), |p| p.full_access = Some(false)));
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        read.approval_notice = true;
+        config::write_prefs(&read);
+        drop(held);
+        picker.join().unwrap();
+        let disk = config::read_prefs();
+        assert_eq!(disk.full_access, Some(false), "the pick is written after the other write, not under it");
+        assert!(disk.approval_notice);
         std::env::remove_var("NUPHOS_CLI_CONFIG");
     }
 

@@ -781,7 +781,9 @@ class ChatSession(
         stoppedByUser = false
         scrollToLatestRevision += 1
         val firstMode = if (wasEmpty && hasAiAccess) confirmedFirstMode() ?: return else null
+        val held = confirmingFirstMode
         syncTranscriptNow()
+        if (!firstTurnGoesOut(held)) return
         if (!hasAiAccess) return
         startTurn(TurnOptions(streamId = newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
             mexericaProjectId = if (wasEmpty) initialProjectId else null))
@@ -888,19 +890,37 @@ class ChatSession(
         messages = messages.map { if (it.id == messageId) it.copy(feedback = rating) else it }
     }
 
-    /** Mexerica (MEP-1429): the first turn's mode, asked again; null when Stop came meanwhile, and the turn does not go out. */
+    /**
+     * Mexerica (MEP-1429): the first turn's mode, asked again; null when Stop came meanwhile, and the turn does not go out.
+     * Stop stays live until the turn starts (firstTurnGoesOut).
+     */
     private suspend fun confirmedFirstMode(): PermissionMode? {
         val confirm = confirmFirstMode?.takeIf { permissionMode == PermissionMode.Bypass } ?: return permissionMode
         confirmingFirstMode = true
         isStreaming = true
         val mode = confirm()
-        if (confirmingFirstMode) return mode.also { confirmingFirstMode = false; permissionMode = it }
-        pendingUserMessage?.let { pending -> messages = messages.filterNot { it.id == pending.id } }
+        if (confirmingFirstMode) return mode.also { permissionMode = it }
+        dropStoppedFirstTurn(mayBeStored = false)
+        return null
+    }
+
+    /** After the transcript write: false when Stop came while it was on its way, and the turn does not go out. */
+    private fun firstTurnGoesOut(held: Boolean): Boolean {
+        if (!held || confirmingFirstMode) return true.also { confirmingFirstMode = false }
+        dropStoppedFirstTurn(mayBeStored = true)
+        return false
+    }
+
+    /** The stopped first turn comes back to edit or send again; one the transcript write may have stored goes again with the same id. */
+    private fun dropStoppedFirstTurn(mayBeStored: Boolean) {
+        pendingUserMessage?.let { pending ->
+            messages = messages.filterNot { it.id == pending.id }
+            if (mayBeStored) { retryUserMessage = pending; retrySubmission = pendingSubmission }
+        }
         pendingUserMessage = null
         rejectedSubmission = pendingSubmission
         pendingSubmission = null
         submissionPending = false
-        return null
     }
 
     fun stop() {

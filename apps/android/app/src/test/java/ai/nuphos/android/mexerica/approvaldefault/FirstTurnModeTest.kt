@@ -42,13 +42,13 @@ class FirstTurnModeTest {
     @Before fun reset() { Dispatchers.setMain(Dispatchers.Unconfined) }
     @After fun clean() { Dispatchers.resetMain() }
 
-    private fun chat(runtime: String? = "openab", confirm: suspend () -> PermissionMode): ChatSession {
+    private fun chat(runtime: String? = "openab", write: suspend () -> Unit = {}, confirm: suspend () -> PermissionMode): ChatSession {
         val observation = """{"schemaVersion":2,"phase":"idle","actions":{"send":true,"reply":false,"steer":false}}"""
         val detail = AgentConversationDetail(agentRuntime = runtime, isOwner = true, runtimeState = JsonValue.parse(observation))
         val chat = ChatSession("synthetic-token", "team", aiAllowed = { true }, readDetail = { _, _, _ -> detail }, readEvents = { request ->
             synchronized(posts) { posts += okio.Buffer().also { request.body!!.writeTo(it) }.readUtf8() }
             flow<SseEvent> { awaitCancellation() }
-        }, writeTranscript = { _, _, _, _, messages, _ -> synchronized(transcripts) { transcripts += messages }; null })
+        }, writeTranscript = { _, _, _, _, messages, _ -> synchronized(transcripts) { transcripts += messages }; write(); null })
         state(chat, "loaded", true); state(chat, "agentRuntime", runtime)
         state(chat, "runtimeObservation", RuntimeObservation(JsonValue.parse(observation)!!, RuntimeObservation.now()))
         chat.presetPermissionMode(PermissionMode.Bypass)
@@ -86,6 +86,23 @@ class FirstTurnModeTest {
             assertEquals(emptyList<List<ai.nuphos.android.model.ChatMessage>>(), transcripts)
             assertEquals(emptyList<String>(), posts)
             assertTrue(chat.messages.isEmpty())
+        } finally { chat.disposeForConsent() }
+    }
+
+    @Test fun stopWhileTheTranscriptIsSavedKeepsTheFirstTurnFromGoingOut() = runBlocking {
+        val put = CompletableDeferred<Unit>()
+        val chat = chat(runtime = null, write = { put.await() }) { PermissionMode.Bypass }
+        try {
+            assertTrue(send(chat, "oi"))
+            withTimeout(5_000) { while (synchronized(transcripts) { transcripts.isEmpty() }) delay(10) }
+            assertTrue("Stop is offered while the transcript is saved", chat.canCancel)
+            chat.stop()
+            put.complete(Unit)
+            withTimeout(5_000) { while (chat.rejectedSubmission == null) delay(10) }
+            delay(100)
+            assertEquals(emptyList<String>(), posts)
+            assertTrue(chat.messages.isEmpty())
+            assertTrue(!chat.isStreaming)
         } finally { chat.disposeForConsent() }
     }
 

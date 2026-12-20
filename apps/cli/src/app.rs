@@ -1125,8 +1125,7 @@ impl App {
         let next = !self.full_access;
         let done = move |app: &mut App| {
             app.full_access = next;
-            app.prefs.full_access = Some(next);
-            config::write_prefs(&app.prefs);
+            crate::mexerica::prefs_file::save(&mut app.prefs, |p| p.full_access = Some(next));
             app.notice = Some(if next { "Full Access is on." } else { "Full Access is off." }.into());
         };
         if self.is_new {
@@ -1538,8 +1537,9 @@ impl App {
         let team = self.team_id();
         if self.is_new {
             if let Some(id) = runtime["id"].as_str() {
-                self.prefs.runtime_ids.insert(team, id.to_string());
-                config::write_prefs(&self.prefs);
+                crate::mexerica::prefs_file::save(&mut self.prefs, |p| {
+                    p.runtime_ids.insert(team.clone(), id.to_string());
+                });
             }
             self.runtime = Some(runtime);
             self.model_label = None;

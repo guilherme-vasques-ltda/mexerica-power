@@ -12,7 +12,7 @@ import org.junit.Test
 /** MEP-1429: the app's preferences as Android keeps them, where a failed `commit` still changes memory. */
 class PrefsModeStorageTest {
     /** Like Android's own: `commit` changes memory first and returns false when the disk write fails. */
-    private class Prefs(var diskWorks: Boolean = true) : SharedPreferences {
+    private class Prefs(var diskWorks: Boolean = true, var commitThrows: Boolean = false) : SharedPreferences {
         val memory = mutableMapOf<String, Any?>()
         val disk = mutableMapOf<String, Any?>()
 
@@ -40,6 +40,7 @@ class PrefsModeStorageTest {
             private fun toMemory() = changes.forEach { (k, v) -> if (v == null) memory.remove(k) else memory[k] = v }
             override fun commit(): Boolean {
                 toMemory()
+                if (commitThrows) throw IllegalStateException("disk gone")
                 if (diskWorks) disk.putAll(memory)
                 return diskWorks
             }
@@ -59,6 +60,14 @@ class PrefsModeStorageTest {
         assertEquals("a notice that is not on disk asks first", PermissionMode.Auto, model.load())
         assertFalse(model.noticeDue)
         assertEquals(PermissionMode.Auto, model.confirm())
+    }
+
+    @Test fun aCommitThatThrowsAfterChangingMemoryLeavesNothingBehind() {
+        val prefs = Prefs(commitThrows = true)
+        val storage = PrefsModeStorage(prefs)
+        assertFalse(ApprovalDefault.takeNotice(storage, guarded = true))
+        assertNull(prefs.getString(ApprovalDefault.NOTICE_KEY, null))
+        assertEquals(PermissionMode.Auto, ApprovalDefault.resolve(storage, guarded = true))
     }
 
     @Test fun aSavedNoticeStillTurnsOnFullAccess() = runBlocking {
