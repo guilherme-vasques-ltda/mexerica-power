@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { nextCronRuns } from '@/lib/cron'
+import { todoStatus } from '@/mexerica/todo-policy/policy'
 
 import { agentConversations, getReadableConversation } from './db'
 import { isBot } from './db/access'
@@ -91,6 +92,7 @@ async function resolveTodos(ids: string[], viewer: Viewer): Promise<Resolved[]> 
       accessible: true,
       title: title(row.title),
       status: row.doneAt ? 'done' : 'open',
+      todoStatus: todoStatus(row),
       ...(due ? { dueAt: due.toISOString() } : {}),
       ...(row.doneAt ? { doneAt: row.doneAt.toISOString() } : {}),
       target: { sessionId: row.taskId },

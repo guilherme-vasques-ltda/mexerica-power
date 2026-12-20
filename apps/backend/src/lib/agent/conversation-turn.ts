@@ -12,6 +12,7 @@ import {
   TurnRequeueDeferredError,
 } from '@/mexerica/bot-dispatch/deferred-requeue'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
+import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -140,6 +141,8 @@ export async function runTurn(
     const history = await readTurnHistory(data, pending, source)
 
     if (!history) throw new Error('Target conversation no longer exists.')
+    pending = await filterAutomaticFollowups(history.conversation, history.messages, pending)
+    taken = pending
     const { messages: fresh, markRead } = await withChannelPosts(
       data.targetSessionId,
       data.userId,

@@ -88,12 +88,16 @@ export function entityState(
 
         return { kind, state, tone: 'success' }
       }
+      if (ref.todoStatus === 'requires_user_auth') return quiet(t('Needs your sign-in'))
+      if (ref.todoStatus === 'in_progress') return quiet(t('In progress'))
       const due = ref.dueAt ? new Date(ref.dueAt) : null
 
       if (due && due.getTime() < now)
         return { kind, state: `${t('Overdue')} · ${date(due)}`, tone: 'attention' }
 
-      return quiet(due ? dueLabel(due, now) : undefined)
+      if (due) return quiet(dueLabel(due, now))
+
+      return quiet(ref.todoStatus === 'pending' ? t('Pending') : undefined)
     }
     case 'trigger': {
       const status = { active: t('Active'), paused: t('Paused') }[ref.status] ?? t('Ended')

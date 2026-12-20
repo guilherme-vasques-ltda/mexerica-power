@@ -1,6 +1,6 @@
 // The marks an object a post names wears in its card row and its chip (#6602).
 import clsx from 'clsx'
-import { Archive, Check, Circle, Clock, Inbox, Moon, Pause, Undo2 } from 'lucide-react'
+import { Archive, Check, Circle, Clock, Inbox, KeyRound, Moon, Pause, Undo2 } from 'lucide-react'
 
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { AgentProviderIcon } from '../agent/panel/icons'
@@ -17,6 +17,9 @@ export type Entity = Extract<ResolvedEntityRef, { accessible: true }>
 export function Glyph({ entity, size }: { entity: Entity; size: number }) {
   switch (entity.kind) {
     case 'todo':
+      if (entity.status !== 'done' && entity.todoStatus === 'requires_user_auth')
+        return <KeyRound size={size} className="shrink-0 text-secondary" aria-hidden />
+
       return entity.status === 'done' ? (
         <span
           className="grid shrink-0 place-items-center rounded-full bg-status-success text-white"
