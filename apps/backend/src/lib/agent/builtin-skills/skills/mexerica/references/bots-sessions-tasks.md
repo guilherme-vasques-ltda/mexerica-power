@@ -45,6 +45,11 @@
 - **Limits:** the chat renews by itself while used and ends after 30 days without use; external chats (Grok, Muse, Dots, Capy, Devin) count together, up to 12 per person.
 - **Disconnect:** on the chat's page, **Disconnect** stops that chat (the conversation stays in Capy or Devin). **Disconnect Capy** (or Devin) in the + dialog deletes the key and stops all those chats; delete the key in Capy or Devin too if you no longer use it.
 
+## Mentions and choosing a model in a request
+- **Models in `@`:** in a Task or Project composer, type `@` and part of a model name to see **Models** from the team's active, connected providers. Picking one inserts a clean `@Model name` chip; the conversation's own model stays the same.
+- **Only for that request:** when you send, the Bot or Berga reads that choice for the subtasks it delegates for this request. It takes precedence over the normal delegation guide, and still obeys the team's permissions: a model that is unavailable or not allowed is refused, and the Bot falls back to the normal guide and tells you.
+- **Switch:** **Settings → You → Suggest models in @** turns the Models section off or on (on by default). With an older server the chip still goes as plain `@Model name` text.
+
 ## Subtasks, Fork, Task Plan, Background & Shared Tasks
 - **Subtasks & background tasks:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork task** / **Fork Bot** (or **Fork into an isolated worktree** when applicable) branches a conversation without altering the original.

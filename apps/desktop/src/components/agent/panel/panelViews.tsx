@@ -162,7 +162,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     composerEl: composer,
     fallbackAuthorName:
       activeTab?.isBot && activeTab.title.trim() ? activeTab.title.trim() : undefined,
-    onSend: (text, filePaths, mentions, mode, completeWait, replyTo, onSendFailed) =>
+    onSend: (text, filePaths, mentions, mode, completeWait, replyTo, onSendFailed, modelHint) =>
       sendInActive(
         text,
         filePaths,
@@ -174,6 +174,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         completeWait,
         replyTo,
         onSendFailed,
+        modelHint,
       ),
   })
   const activeForeign = activeTab?.foreign

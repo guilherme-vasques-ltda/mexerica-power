@@ -154,6 +154,9 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
       options?.mode,
       options?.handoff,
       options?.completeWait,
+      undefined,
+      undefined,
+      options?.modelHint,
     )
   const bypassControl = {
     active: defaultPermissionMode === 'bypass',
