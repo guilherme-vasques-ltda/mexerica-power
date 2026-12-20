@@ -10,6 +10,7 @@ import { useBotsOn } from './bots'
 import { cardName } from './cardName'
 import { providerEndpoint } from './catalog'
 import { ConnectionModels } from './ConnectionModels'
+import { GoogleAccessFor } from './GoogleAccess'
 import { ProviderLogo } from './logos/ProviderLogo'
 import { SearchableModelSelect } from './SearchableModelSelect'
 
@@ -188,6 +189,7 @@ export function ConnectionDetail({
             : t('No Bot uses this connection yet. Pick it in a Bot to use it.')}
         </p>
       </Part>
+      <GoogleAccessFor profile={profile} teamId={teamId} disabled={disabled} />
       {profile.kind === 'card' && (
         <Part title={t('Access key')}>
           {keyForm ?? (

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
@@ -124,6 +125,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
   AutoCompactionWindowApi &
+  ApprovalDefaultWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
 

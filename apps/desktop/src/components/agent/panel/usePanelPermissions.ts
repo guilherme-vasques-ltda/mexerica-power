@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../../api'
 import { t } from '../../../i18n/index.ts'
 import { readDefaultPermissionMode, writeDefaultPermissionMode } from '../../../lib/permissionMode'
+import { useApprovalDefault } from '../../../mexerica/approval-default/useApprovalDefault'
 import { toast } from '../../ui/toast'
 
 import { remembersDefaultMode, saveBypass } from './sessionBypass'
@@ -40,6 +41,8 @@ export function usePanelPermissions(acc: Acc) {
   const [defaultPermissionMode, setDefaultPermissionMode] = useState<PermissionMode>(() =>
     readDefaultPermissionMode(localStorage),
   )
+
+  useApprovalDefault(setDefaultPermissionMode)
 
   // Managers set their own Full Access in a shared conversation, as the owner does.
   const activeSessionId =

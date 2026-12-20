@@ -6,9 +6,19 @@ import type {
   BoxAccess,
   LocalAgentProvider,
 } from '../../src/api/device-types.ts'
+import type { ChatImageDraft, ChatImageScope } from '../../shared/mexerica/chat-images.ts'
 import type { VisionRequest } from '../../src/mexerica/vision/types.ts'
 
 export const deviceApi = {
+  imageStudioList: (scope: ChatImageScope) => ipcRenderer.invoke('mexerica:imageStudioList', scope),
+  imageStudioPrepare: (scope: ChatImageScope, draft: ChatImageDraft) =>
+    ipcRenderer.invoke('mexerica:imageStudioPrepare', scope, draft),
+  imageStudioRun: (id: string) => ipcRenderer.invoke('mexerica:imageStudioRun', id),
+  imageStudioCancel: (id: string) => ipcRenderer.invoke('mexerica:imageStudioCancel', id),
+  imageStudioRead: (scope: ChatImageScope, id: string) =>
+    ipcRenderer.invoke('mexerica:imageStudioRead', scope, id),
+  imageStudioDelete: (scope: ChatImageScope, id: string) =>
+    ipcRenderer.invoke('mexerica:imageStudioDelete', scope, id),
   visionProviders: () => ipcRenderer.invoke('mexerica:visionProviders'),
   visionAnalyze: (input: VisionRequest) => ipcRenderer.invoke('mexerica:visionAnalyze', input),
   visionCancel: (id: string) => ipcRenderer.invoke('mexerica:visionCancel', id),

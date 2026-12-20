@@ -5,6 +5,7 @@ import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalo
 import { logError } from '@/lib/observability'
 
 import { fallbackModelsCapabilities } from '../ai-fallback/routes'
+import { commandGuardCapabilities } from '../command-guard/capability'
 import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
@@ -77,6 +78,7 @@ export const mexericaBotCapabilities = () => ({
   ...(config.mexericaIdleWarmCompaction ? { autoCompaction: 1 } : {}),
   ...resourceMonitorCapabilities(),
   ...turnUndoCapabilities(),
+  ...commandGuardCapabilities(),
 })
 
 type Placement = Awaited<ReturnType<typeof newBotPlacement>>
