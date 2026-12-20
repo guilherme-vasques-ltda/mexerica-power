@@ -6,7 +6,9 @@ import {
   writeTaskCompletionPreference,
 } from './account'
 
-export { readTaskCompletionPreference }
+export function ownTaskPreference(userId: string, capability: string | undefined) {
+  return capability === 'true' ? readTaskCompletionPreference(userId) : Promise.resolve({})
+}
 
 export function patchOwnProfile(userId: string, input: unknown) {
   return preferenceUpdate(input)

@@ -25,7 +25,7 @@ import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
-import { patchOwnProfile, readTaskCompletionPreference } from '@/mexerica/task-completion/profile'
+import { ownTaskPreference, patchOwnProfile } from '@/mexerica/task-completion/profile'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
 import { authAIConsent } from '@/routes/auth-ai-consent'
 import { authLegalConsent } from '@/routes/auth-legal-consent'
@@ -48,10 +48,7 @@ auth.route('/legal-consent', authLegalConsent)
 
 auth.get('/me', requireAuth, async (c) => {
   const cliToken = c.get('cliToken')
-  const preferences =
-    c.req.query('taskCompletion') === 'true'
-      ? await readTaskCompletionPreference(c.get('userId'))
-      : {}
+  const preferences = await ownTaskPreference(c.get('userId'), c.req.query('taskCompletion'))
 
   return c.json({ ...c.get('user'), ...preferences, ...(cliToken ? { cliToken } : {}) })
 })
