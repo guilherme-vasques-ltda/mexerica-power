@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
-import { containsProviderKey } from '../compatible-provider-response.ts'
 import { engineProtocol } from '../engine/policy.ts'
 
 import { imageDraft, imageId, imageScope } from './input.ts'
-import { discoverChatImageModels } from './models.ts'
+import { abortable, discoverChatImageModels, imageModelCatalog } from './models.ts'
 import { requestChatImage } from './provider.ts'
 import { imageConversation } from './store.ts'
 
@@ -71,16 +70,6 @@ function interrupted(job: Job, deadline: AbortSignal, current: boolean): ChatIma
   return { ok: false, reason: 'failed' }
 }
 
-function abortable<T>(work: Promise<T>, signal: AbortSignal) {
-  return new Promise<T>((resolve, reject) => {
-    const stop = () => reject(new Error('Image request ended'))
-
-    if (signal.aborted) stop()
-    else signal.addEventListener('abort', stop, { once: true })
-    void work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop))
-  })
-}
-
 function sameAccount(a: Owner | null, b: Owner) {
   return a?.api === b.api && a.userId === b.userId && a.epoch === b.epoch && !b.signal.aborted
 }
@@ -132,37 +121,8 @@ export function createChatImageService({
       if (!scoped || !store.available()) return null
       const { owner, conversation } = scoped
       const signal = AbortSignal.any([controller.signal, owner.signal, AbortSignal.timeout(10_000)])
-      const providers: ChatImageCatalog['providers'] = []
-      let modelAccess: ChatImageCatalog['modelAccess']
+      const modelCatalog = await imageModelCatalog(catalog(owner), discover, signal)
 
-      for (const card of catalog(owner)) {
-        const { id, name } = card.provider
-
-        try {
-          const key = await abortable(card.readKey(), signal)
-
-          if (!key || containsProviderKey(name, key)) continue
-          const result = await abortable(
-            discoverChatImageModels(discover, card.baseUrl, key, signal),
-            signal,
-          )
-
-          if (result.models.length) {
-            if ((await abortable(card.readKey(), signal)) === key) {
-              providers.push({ id, name, models: result.models })
-            }
-          } else if (result.availability === 'denied') {
-            modelAccess ??= 'denied'
-          } else if (result.availability === 'complete') {
-            modelAccess ??= 'no_models'
-          } else {
-            modelAccess = 'check_failed'
-          }
-        } catch {
-          modelAccess = 'check_failed'
-        }
-        if (signal.aborted) break
-      }
       if (
         !current(owner) ||
         controller.signal.aborted ||
@@ -171,11 +131,7 @@ export function createChatImageService({
       )
         return null
 
-      return {
-        providers,
-        attachments: store.list(conversation),
-        ...(!providers.length && modelAccess ? { modelAccess } : {}),
-      }
+      return { ...modelCatalog, attachments: store.list(conversation) }
     } catch {
       return null
     } finally {
