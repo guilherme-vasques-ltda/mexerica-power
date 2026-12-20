@@ -3,6 +3,7 @@ import { before, beforeEach, mock, test } from 'node:test'
 
 import type { WindowAgentApi } from '../../api/window-agent'
 import type { StartChatCtx } from '../../components/agent/panel/startChat.ts'
+import type { Tab } from '../../components/agent/panel/model'
 import type { PermissionMode } from '../../lib/permissionMode.ts'
 
 let runStartChatWith: typeof import('../../components/agent/panel/startChat.ts').runStartChatWith
@@ -62,9 +63,9 @@ beforeEach(() => {
   asked = 0
 })
 
-/** A composer whose state still says `mode`, as one opened before the latest change. */
-async function firstTurn(mode: PermissionMode) {
-  let bypass: Record<string, boolean> = {}
+/** Opens a conversation from a composer whose state still says `mode`, as one opened earlier. */
+function openConversation(mode: PermissionMode) {
+  const view = { bypass: {} as Record<string, boolean>, tabs: { current: [] as Tab[] } }
   const ctx = {
     teamId: 'team',
     newConversationRuntime: {
@@ -85,17 +86,38 @@ async function firstTurn(mode: PermissionMode) {
     urlRef: { current: undefined },
     setActiveId: () => {},
     setBypassBySession: (update: (prev: Record<string, boolean>) => Record<string, boolean>) => {
-      bypass = update(bypass)
+      view.bypass = update(view.bypass)
     },
-    setTabs: () => {},
+    tabsRef: view.tabs,
+    setTabs: (update: (prev: Tab[]) => Tab[]) => {
+      view.tabs.current = update(view.tabs.current)
+    },
     syncTranscriptNow: () => {},
   } as unknown as StartChatCtx
 
   assert.equal(runStartChatWith(ctx, 'Hello'), true)
-  await new Promise((resolve) => setImmediate(resolve))
+
+  return view
+}
+
+const settle = () => new Promise((resolve) => setImmediate(resolve))
+
+/** A server whose answer waits until the test releases it. */
+function heldServer() {
+  const answer = Promise.withResolvers<boolean>()
+
+  server = () => answer.promise
+
+  return answer.resolve
+}
+
+async function firstTurn(mode: PermissionMode) {
+  const view = openConversation(mode)
+
+  await settle()
   assert.equal(requests.length, 1)
 
-  return { sent: requests[0].permissionMode, shown: Object.values(bypass)[0] }
+  return { sent: requests[0].permissionMode, shown: Object.values(view.bypass)[0] }
 }
 
 test('a server that stopped announcing the check gets a new conversation that asks first', async () => {
@@ -141,4 +163,36 @@ test('a saved pick of automatic approval goes as it is, and Ask first is never u
   stored.delete('nuphos.agentPermissionMode')
   assert.deepEqual(await firstTurn('auto'), { sent: 'auto', shown: false })
   assert.equal(asked, 0)
+})
+
+test('Ask first picked while the server is being asked wins over its answer', async () => {
+  stored.set('mexerica.approvalDefaultNotice', '1')
+  const answer = heldServer()
+  const view = openConversation('bypass')
+
+  await settle()
+  stored.set('nuphos.agentPermissionMode', 'auto')
+  answer(true)
+  await settle()
+
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].permissionMode, 'auto')
+  assert.equal(Object.values(view.bypass)[0], false)
+})
+
+test('Stop pressed while the server is being asked keeps the turn from starting', async () => {
+  stored.set('mexerica.approvalDefaultNotice', '1')
+  const answer = heldServer()
+  const view = openConversation('bypass')
+
+  await settle()
+  view.tabs.current = view.tabs.current.map((tab) => ({ ...tab, phase: 'stopping' }))
+  answer(true)
+  await settle()
+
+  assert.equal(requests.length, 0)
+  assert.deepEqual(
+    view.tabs.current.map(({ streaming, streamId, phase }) => ({ streaming, streamId, phase })),
+    [{ streaming: false, streamId: null, phase: null }],
+  )
 })

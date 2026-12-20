@@ -40,6 +40,7 @@ export type StartChatCtx = Pick<
   | 'setBypassBySession'
   | 'setTabs'
   | 'syncTranscriptNow'
+  | 'tabsRef'
   | 'teamId'
   | 'uploadingTabsRef'
   | 'urlRef'
@@ -72,6 +73,7 @@ export function runStartChatWith(
     setBypassBySession,
     setTabs,
     syncTranscriptNow,
+    tabsRef,
     teamId,
     uploadingTabsRef,
     urlRef,
@@ -171,8 +173,10 @@ export function runStartChatWith(
       filePaths: deferredUpload?.filePaths ?? [],
       ...(userMsg.turnKind ? { turnKind: userMsg.turnKind } : {}),
     })
-    void confirmedModeApi(window.api, () =>
-      setBypassBySession((prev) => ({ ...prev, [sessionId]: false })),
+    void confirmedModeApi(
+      window.api,
+      () => setBypassBySession((prev) => ({ ...prev, [sessionId]: false })),
+      { tabsRef, setTabs },
     )
       .agentStart({
         streamId: sId,
