@@ -1,0 +1,276 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Common AsrEngine interface with macOS Apple Speech adapter, Windows/Linux stub, and WAV replay fake.
+// Audio stays strictly in memory; no PCM or WAV files are ever written to disk.
+import { spawn } from 'node:child_process'
+import { isAbsolute } from 'node:path'
+import { createInterface } from 'node:readline'
+
+import { VOICE_LIMITS } from '../../../../../../../packages/skyberga/src/quick.ts'
+
+import { createUtteranceController, decodePcm16Wav } from './utterance.ts'
+
+import type { ChildProcess } from 'node:child_process'
+import type { VoiceErrorCode } from '../../../../../../../packages/skyberga/src/quick.ts'
+import type { UtteranceCommit } from './utterance.ts'
+
+export type AsrEngineId = 'apple-speech' | 'sherpa' | 'fake'
+
+export type AsrEvent =
+  | { type: 'partial'; text: string }
+  | { type: 'final'; text: string; earlyUsed?: boolean; endOfSpeechToTextMs?: number }
+  | { type: 'level'; rms: number }
+  | { type: 'error'; code: VoiceErrorCode }
+
+export type AsrStartOptions = {
+  locale: string
+  pauseMs?: number
+  onDeviceOnly?: boolean
+}
+
+export type AsrEngine = {
+  readonly id: AsrEngineId
+  start(options: AsrStartOptions): Promise<boolean>
+  stop(): Promise<void>
+  cancel(): void
+  onEvent(listener: (event: AsrEvent) => void): () => void
+}
+
+const MAX_HELPER_LINE = 16_384
+
+/** Local macOS Apple Speech adapter (`skyberga-asr`). Returns `voice_local_unavailable` off macOS. */
+export function createAppleSpeechAsrEngine(options: {
+  platform?: NodeJS.Platform
+  executable: string
+  launch?: typeof spawn
+}): AsrEngine {
+  const platform = options.platform ?? process.platform
+
+  if (platform === 'darwin' && !isAbsolute(options.executable)) {
+    throw new TypeError('Expected absolute ASR helper path')
+  }
+  const listeners = new Set<(event: AsrEvent) => void>()
+  let child: ChildProcess | null = null
+  let active = false
+
+  const emit = (event: AsrEvent) => {
+    for (const listener of listeners) listener(event)
+  }
+
+  function cleanup(killChild: boolean) {
+    active = false
+    const proc = child
+
+    child = null
+    if (proc && killChild && proc.exitCode === null && proc.signalCode === null) {
+      proc.kill('SIGKILL')
+    }
+  }
+
+  return {
+    id: 'apple-speech',
+    onEvent(listener) {
+      listeners.add(listener)
+
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    async start(startOpts) {
+      if (platform !== 'darwin') {
+        emit({ type: 'error', code: 'voice_local_unavailable' })
+
+        return false
+      }
+      if (active) return true
+      const proc = (options.launch ?? spawn)(options.executable, [], {
+        stdio: ['pipe', 'pipe', 'ignore'],
+      })
+
+      child = proc
+      active = true
+      const rl = createInterface({ input: proc.stdout! })
+
+      rl.on('line', (line) => {
+        if (!active || line.length > MAX_HELPER_LINE) return
+        try {
+          const msg = JSON.parse(line) as {
+            type?: unknown
+            text?: unknown
+            rms?: unknown
+            code?: unknown
+          }
+
+          if (msg.type === 'partial' && typeof msg.text === 'string' && msg.text.trim()) {
+            emit({
+              type: 'partial',
+              text: msg.text.trim().slice(0, VOICE_LIMITS.maxTranscriptChars),
+            })
+          } else if (msg.type === 'final' && typeof msg.text === 'string' && msg.text.trim()) {
+            emit({ type: 'final', text: msg.text.trim().slice(0, VOICE_LIMITS.maxTranscriptChars) })
+          } else if (
+            msg.type === 'level' &&
+            typeof msg.rms === 'number' &&
+            Number.isFinite(msg.rms)
+          ) {
+            emit({ type: 'level', rms: Math.max(0, Math.min(1, msg.rms)) })
+          } else if (
+            msg.type === 'error' &&
+            (msg.code === 'voice_unavailable' || msg.code === 'voice_local_unavailable')
+          ) {
+            emit({ type: 'error', code: msg.code })
+          }
+        } catch {
+          /* Ignore malformed helper lines cleanly. */
+        }
+      })
+      proc.once('error', () => {
+        if (active) emit({ type: 'error', code: 'voice_local_unavailable' })
+        cleanup(false)
+      })
+      proc.once('exit', () => {
+        rl.close()
+        cleanup(false)
+      })
+      proc.stdin?.write(
+        JSON.stringify({
+          op: 'start',
+          locale: startOpts.locale,
+          onDeviceOnly: startOpts.onDeviceOnly !== false,
+        }) + '\n',
+      )
+
+      return true
+    },
+    async stop() {
+      if (!child) return
+      try {
+        child.stdin?.write(JSON.stringify({ op: 'stop' }) + '\n')
+      } catch {
+        /* Ignore broken pipe on teardown. */
+      }
+      cleanup(true)
+    },
+    cancel() {
+      if (!child) return
+      try {
+        child.stdin?.write(JSON.stringify({ op: 'cancel' }) + '\n')
+      } catch {
+        /* Ignore broken pipe on cancel. */
+      }
+      cleanup(true)
+    },
+  }
+}
+
+/** Placeholder adapter for Windows/Linux local ASR until offline model support is added. */
+export function createSherpaAsrStub(): AsrEngine {
+  const listeners = new Set<(event: AsrEvent) => void>()
+
+  return {
+    id: 'sherpa',
+    onEvent(listener) {
+      listeners.add(listener)
+
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    async start() {
+      for (const listener of listeners) {
+        listener({ type: 'error', code: 'voice_local_unavailable' })
+      }
+
+      return false
+    },
+    async stop() {},
+    cancel() {},
+  }
+}
+
+/** Deterministic in-memory WAV replay ASR engine for tests and latency benchmarks. */
+export function createFakeAsrEngine(options: {
+  transcribe: (pcm: Int16Array, signal: AbortSignal) => Promise<string>
+  pauseMs?: number
+  silenceCloseMs?: number
+  energyThreshold?: number
+  now?: () => number
+}) {
+  const listeners = new Set<(event: AsrEvent) => void>()
+  let running = false
+  let controller: ReturnType<typeof createUtteranceController> | null = null
+
+  const emit = (event: AsrEvent) => {
+    for (const listener of listeners) listener(event)
+  }
+
+  const engine: AsrEngine & {
+    replayWav(wav: Uint8Array, frameMs?: number): Promise<UtteranceCommit[]>
+  } = {
+    id: 'fake',
+    onEvent(listener) {
+      listeners.add(listener)
+
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    async start(startOpts) {
+      running = true
+      controller = createUtteranceController({
+        pauseMs: startOpts.pauseMs ?? options.pauseMs,
+        silenceCloseMs: options.silenceCloseMs,
+        energyThreshold: options.energyThreshold,
+        transcribe: options.transcribe,
+        onPartial: (text) => emit({ type: 'partial', text }),
+        onLevel: (rms) => emit({ type: 'level', rms }),
+        now: options.now,
+      })
+
+      return true
+    },
+    async stop() {
+      if (!running || !controller) return
+      const committed = await controller.release()
+
+      if (committed) {
+        emit({
+          type: 'final',
+          text: committed.text,
+          earlyUsed: committed.earlyUsed,
+          endOfSpeechToTextMs: committed.endOfSpeechToTextMs,
+        })
+      }
+      running = false
+    },
+    cancel() {
+      controller?.cancel()
+      running = false
+    },
+    async replayWav(wav: Uint8Array, frameMs = VOICE_LIMITS.frameMs): Promise<UtteranceCommit[]> {
+      if (!running || !controller) return []
+      const { sampleRate, samples } = decodePcm16Wav(wav)
+      const frameSize = Math.max(1, Math.floor((sampleRate * frameMs) / 1000))
+      const commits: UtteranceCommit[] = []
+
+      for (let offset = 0; offset < samples.length; offset += frameSize) {
+        if (!running) break
+        const slice = samples.subarray(offset, Math.min(samples.length, offset + frameSize))
+        const committed = await controller.pushFrame(slice)
+
+        if (committed) {
+          commits.push(committed)
+          emit({
+            type: 'final',
+            text: committed.text,
+            earlyUsed: committed.earlyUsed,
+            endOfSpeechToTextMs: committed.endOfSpeechToTextMs,
+          })
+        }
+      }
+
+      return commits
+    },
+  }
+
+  return engine
+}

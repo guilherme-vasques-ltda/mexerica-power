@@ -59,6 +59,8 @@ export type AgentTrigger = {
   runAnomalies?: AgentTriggerRunAnomaly[]
   /** MEP-906: compact diagnostics of the latest webhook delivery. Absent from older servers. */
   lastWebhookDelivery?: AgentTriggerWebhookDelivery
+  /** MEP-1022: the message is the event's text alone, with nothing for the Bot to do. Absent from older servers. */
+  eventOnlyMessage?: boolean
   createdAt: string
   updatedAt: string
   // Present only on the single-trigger GET and the create POST; stripped from

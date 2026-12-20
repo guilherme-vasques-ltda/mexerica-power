@@ -5,6 +5,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { mexeriquinhaRole } from '@/lib/agent/mexeriquinhas'
 import { currentPick } from '@/lib/agent/thread-runtime'
 import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
+import { meetingJoinAvailability } from '@/lib/meetings/join-availability'
 
 import { isPublicBot, publicBotsEnabled } from '../public-bots'
 
@@ -15,6 +16,7 @@ import { routeLocale, routeText, ruleText } from './routing-text'
 import type { BergaScope, StoredBergaRoutePolicy } from './routing-policy'
 import type { RouteLocale } from './routing-text'
 import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { MeetingJoinAvailability } from '@/lib/meetings/join-availability'
 
 export type BergaBot = {
   botId: string
@@ -35,6 +37,7 @@ export type BergaBot = {
   resetsAt?: string
   rule?: string
   checkedAt: string
+  meetingJoin?: { status: MeetingJoinAvailability; chat?: string }
 }
 
 const MAX_BOTS = 200
@@ -180,12 +183,15 @@ export async function catalogBerga(
 ): Promise<BergaBot[]> {
   const locale = routeLocale(opts.locale)
   const bots = await listBots(scope)
-  const [policies, presence, labelOf] = await Promise.all([
+  const [policies, presence, labelOf, meetingJoin] = await Promise.all([
     routePolicies()
       .find({ teamId: scope.teamId, botId: { $in: bots.map((bot) => bot.sessionId) } })
       .toArray(),
     presenceOf(scope.teamId, bots),
     machineLabels(scope),
+    bots.some((bot) => bot.userId === scope.userId)
+      ? meetingJoinAvailability(scope.teamId)
+      : undefined,
   ])
   const policyOf = new Map(policies.map((policy) => [`${policy.userId}:${policy.botId}`, policy]))
   const checkedAt = new Date().toISOString()
@@ -198,6 +204,8 @@ export async function catalogBerga(
       locale,
       labelOf,
       checkedAt,
+      meetingJoin,
+      teamId: scope.teamId,
     }),
   )
 }
@@ -209,6 +217,8 @@ type BotFacts = {
   locale: RouteLocale
   labelOf: (runtimeId: string) => string
   checkedAt: string
+  meetingJoin: MeetingJoinAvailability | undefined
+  teamId: string
 }
 
 /** Where and how an own Bot runs; a teammate's Bot shows none of it. */
@@ -248,5 +258,17 @@ function bergaBotOf(bot: AgentConversation, facts: BotFacts): BergaBot {
     ...(unavailable ? { unavailable } : {}),
     ...(state?.resetsAt ? { resetsAt: state.resetsAt } : {}),
     checkedAt: facts.checkedAt,
+    ...(facts.owned && facts.meetingJoin
+      ? {
+          meetingJoin: {
+            status: facts.meetingJoin,
+            ...(!unavailable && ['team', 'managed'].includes(facts.meetingJoin)
+              ? {
+                  chat: `/teams/${encodeURIComponent(facts.teamId)}/agent/${encodeURIComponent(bot.sessionId)}`,
+                }
+              : {}),
+          },
+        }
+      : {}),
   }
 }

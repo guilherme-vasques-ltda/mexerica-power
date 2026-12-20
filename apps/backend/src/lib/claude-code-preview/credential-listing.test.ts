@@ -173,7 +173,8 @@ describe('usage notes', () => {
       id: 'github',
       credentialPath: 'personal-credentials/github/token',
     })
-    expect(entry?.hint).toContain('skills/github/scripts/setup-credentials.sh $TEAM personal')
+    expect(entry?.hint).toContain('/personal-credentials/github/read')
+    expect(entry?.hint).toContain('/personal-credentials/github/write')
   })
 
   test('a selected Google Personal Credential names the google-workspace setup', () => {
@@ -191,9 +192,8 @@ describe('usage notes', () => {
       label: 'me@example.com (your own Google Calendar)',
       credentialPath: 'personal-credentials/google-calendar/token',
     })
-    expect(entry?.hint).toContain(
-      'skills/google-workspace/scripts/setup-credentials.sh $TEAM google-calendar',
-    )
+    expect(entry?.hint).toContain('/personal-credentials/google/read')
+    expect(entry?.hint).toContain('google-calendar')
   })
 
   test('an unset Personal Credential selection lists every own credential, like a connector', () => {
@@ -633,4 +633,29 @@ test('shared turns list session-authorized computers while keeping provider cred
   ).toEqual(['teammate-role'])
   expect(listed.selected.some((entry) => entry.id === 'owner-role')).toBe(false)
   expect(listed.unselected.some((entry) => entry.id === 'teammate-device')).toBe(false)
+})
+
+test('a personal linear hint follows the runtime that receives the native tools', () => {
+  const savedLinearFlag = process.env.MEXERICA_LINEAR
+
+  delete process.env.MEXERICA_LINEAR
+  try {
+    const options = emptyOptions()
+
+    options.personalCredentials = [{ id: 'conn-1', provider: 'linear', login: 'me' }]
+    const hintFor = (overrides: Partial<AgentCredentialOptions> = {}) =>
+      partitionCredentials(
+        { personalCredentialIds: ['linear'] },
+        { ...options, ...overrides },
+      ).selected.find((entry) => entry.provider === 'personal' && entry.id === 'linear')?.hint
+
+    expect(hintFor()).toContain('native Linear tools')
+    expect(hintFor({ agentRuntime: 'mexerica-engine' })).not.toContain('native Linear tools')
+    expect(hintFor({ agentRuntime: 'mexerica-engine' })).toContain(
+      'Raw personal tokens stay server-side.',
+    )
+  } finally {
+    if (savedLinearFlag === undefined) delete process.env.MEXERICA_LINEAR
+    else process.env.MEXERICA_LINEAR = savedLinearFlag
+  }
 })

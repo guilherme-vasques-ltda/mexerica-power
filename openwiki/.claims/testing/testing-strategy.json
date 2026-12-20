@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e083b135e005f9d9989454816cdc635eda44a6776835b0cb556800ac42969964",
+  "pageVersion": "sha256:237ac474e3101982ced53f733637181903bb74a8cdb4b6b0e0a48e3886ea4e48",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:d75b8e5930f93e8c792247e2a0e355c08f3961f574f28dd3a5aa21db37fb3a3d"
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:a14e70f4e6b5230543c911a41795676bfb970903ebcfc8a27548b9a352481fc8"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
         }
       ]
     },
@@ -132,11 +132,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+          "version": "repo-file-v1:sha256:910cba52962258f39fbe69368b4ac46f71178aec0135d2c487e363fbfe6c3300"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:e952173b288397ca365083d48e619c312dfcf514ebf431d3070d2f0d1541fc1b"
+          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
@@ -178,7 +178,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/scripts/mexerica/README.md",
-          "version": "repo-file-v1:sha256:1bd114e2c89d0cad21072ae1e321a890881968ea55cc4e2a9fc8942de92ace76"
+          "version": "repo-file-v1:sha256:47a9430a7d69c096b2a1f1262fc160bdfd5468ac5d072a4c5eabf82b2d6fc206"
         },
         {
           "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs",
@@ -186,7 +186,7 @@
         },
         {
           "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp-client.test.mjs",
-          "version": "repo-file-v1:sha256:2e417520384f312632cd9ae03a0b68aa452f505cdba5bf9bfa38d364c306bf62"
+          "version": "repo-file-v1:sha256:418a85dbbc8a73737c77c437bb5a0e239d285772fdd69495cbb3ceaab851e1bf"
         }
       ]
     },
@@ -210,7 +210,7 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/package.json",
-          "version": "repo-file-v1:sha256:dd5201e45042d3e8ba2a33a06a8b3930f15caea6d6e2a7f7a2af79dcedc64e69"
+          "version": "repo-file-v1:sha256:e44b5d8080cc8546eab45297b74af88002330a875810f9c3640f43270772338b"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts",
@@ -229,6 +229,132 @@
         {
           "resource": "repo://scripts/e2e/computer-wait-replicas.ts",
           "version": "repo-file-v1:sha256:4f022acb2da598676522ebbc7a4c95f906e749d7b59e3a479921136c1e2f112a"
+        }
+      ]
+    },
+    {
+      "id": "claim_07a32cc0b72028543b82538c3cd9b355",
+      "statement": "The offline scenario suite checks actual prompt assembly across five contexts, core activation and the ordinary chat size budget, not generated responses.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
+          "version": "repo-file-v1:sha256:005c5efe21d3a897c509a859373c372f7333fb992068766fd55facf27189de25"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
+          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
+          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
+        }
+      ]
+    },
+    {
+      "id": "claim_fdfeaeba259bd00419366da158400fe9",
+      "statement": "Role tests distinguish delegated tasks from grouped Bots and cover queued messages in automation turns.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts",
+          "version": "repo-file-v1:sha256:f1fafbca1e071be5a592d11ab063bb222910a120be4e2a149126d04ddbd8aa82"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts",
+          "version": "repo-file-v1:sha256:289d31695828af907c0bb91c197d68dd1fa951979dced75f6ed3cbb3d371b11c"
+        }
+      ]
+    },
+    {
+      "id": "claim_09fea5ceef47a5804a3a4538bde19a1b",
+      "statement": "Embedded prompt tests cover assembly and fallback, and scenarios require explicit reasons for exclusions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
+          "version": "repo-file-v1:sha256:fa547f0c4452d7f288f825e35d46b9bab4caa6b2975bb07d93eef60af6b0c574"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
+          "version": "repo-file-v1:sha256:005c5efe21d3a897c509a859373c372f7333fb992068766fd55facf27189de25"
+        }
+      ]
+    },
+    {
+      "id": "claim_edc7c66fb1afd2f4384658a51d368639",
+      "statement": "Required backend checks run shared unit tests in four groups and isolate contended suites and run-frames. Desktop checks run unit and component tests.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c22007482f84a339f7fcd53d78a00d4",
+      "statement": "*.mongo.test.ts suites run in their own process against a real single-node MongoDB replica set in CI, while other unit tests keep an unreachable MONGODB_URI.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_4590d4a7a3cc6126aa14aaf832f7cee5",
+      "statement": "Heavy tests are limited to same-repository changes and are not required by the ok job.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
+        }
+      ]
+    },
+    {
+      "id": "claim_126e18fe06c6e49eb232f171210dcfaf",
+      "statement": "Desktop tests run with Node's test runner using type stripping and module mocks over electron, src and local-runtime tests, and component tests run via scripts/test-ui.mjs with each file in its own bun test process.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/package.json",
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
+          "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
+        }
+      ]
+    },
+    {
+      "id": "claim_50ee108b7cd44a21871adcbf238cf6ba",
+      "statement": "The offline scenario suite checks actual prompt assembly across five contexts, core activation and the ordinary chat size budget, not generated responses.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
+          "version": "repo-file-v1:sha256:005c5efe21d3a897c509a859373c372f7333fb992068766fd55facf27189de25"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
+          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
+          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
+        }
+      ]
+    },
+    {
+      "id": "claim_f26c487b52e1847f60c9f93b6e108377",
+      "statement": "A model-based ruler in the agent-eval folder runs scenarios with and without the core prompt and judges replies on demand, separate from the offline test.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/eval.ts",
+          "version": "repo-file-v1:sha256:1788ed31de8cdeedd9bf247732c6c860e9d2ceca4561ed714719f320e7d60811"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/judge.ts",
+          "version": "repo-file-v1:sha256:d55f162c4b6938c22937090c9f035263c2897c63c3936b6c88a5bc2cb6c8438e"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
+          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
         }
       ]
     }

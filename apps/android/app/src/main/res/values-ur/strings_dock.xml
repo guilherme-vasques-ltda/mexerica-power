@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_dock_new_tab">نیا ٹیب</string>
+    <string name="chat_dock_recent">حالیہ</string>
+    <string name="chat_dock_workspace">کام کی جگہ</string>
+    <string name="chat_dock_browser">براؤزر</string>
+    <string name="chat_dock_files">فائلیں</string>
+    <string name="chat_dock_local_terminal">مقامی ٹرمینل</string>
+    <string name="chat_dock_runtime_terminal">AI ٹرمینل</string>
+    <string name="chat_dock_architecture">فن تعمیر</string>
+    <string name="chat_dock_designs">ڈیزائنز</string>
+    <string name="chat_dock_dashboards">ڈیش بورڈز</string>
+    <string name="chat_dock_monitoring">نگرانی</string>
+    <string name="chat_dock_opened_on_mac">%1$s آپ کے Mac پر کھلا ہے۔</string>
+    <string name="chat_dock_favorites">پسندیدہ</string>
+    <string name="chat_dock_search_destinations">منزلیں یا تاریخ تلاش کریں</string>
+    <string name="chat_dock_search_for">“%1$s” تلاش کریں</string>
+</resources>

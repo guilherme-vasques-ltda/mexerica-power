@@ -27,10 +27,13 @@ export function parseSharedTaskPairs(raw?: string) {
 
 export function mexericaSharedTasksConfig() {
   const read = bool('MEXERICA_SHARED_TASKS_READ', false)
+  const allowTeamMembers = bool('MEXERICA_SHARED_TASKS_TEAM_MEMBERS', false)
+  const pairs = optional('MEXERICA_SHARED_TASKS_PAIRS')
 
   return {
     read,
     write: read && bool('MEXERICA_SHARED_TASKS_WRITE', false),
-    pairs: parseSharedTaskPairs(optional('MEXERICA_SHARED_TASKS_PAIRS')),
+    teamMembers: read && allowTeamMembers && !pairs,
+    pairs: parseSharedTaskPairs(pairs),
   }
 }

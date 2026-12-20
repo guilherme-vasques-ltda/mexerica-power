@@ -3,7 +3,8 @@ import { useMemo, useRef, useState } from 'react'
 
 import { urlProblem } from '../../views/settings/customProviderDraft'
 
-import { chosenModels } from './catalog'
+import { keyIssuerConflict } from './apiKeyIssuer'
+import { chosenModels, providerEndpoint } from './catalog'
 import { validModel } from './checks'
 
 import type { ConnectAiProvider } from './catalog'
@@ -43,7 +44,7 @@ export function useConnectionChecks(
 ) {
   const [custom, setCustom] = useState<CompatibleProtocol>('openai-chat')
   const protocol = entry?.protocol ?? custom
-  const baseUrl = entry?.baseUrl ?? url.trim()
+  const baseUrl = entry ? (providerEndpoint(entry, url) ?? '') : url.trim()
   const { scope, input } = useMemo(
     () => ({ scope: Symbol('connection'), active, entry, input: { baseUrl, protocol, apiKey } }),
     [active, entry, baseUrl, protocol, apiKey],
@@ -62,7 +63,7 @@ export function useConnectionChecks(
   const clearTool = () => setState({ scope, results: { ...results, tools: undefined } })
   const check = async (action: Action) => {
     if (!ready || busy || pending.current || (action === 'tools' && !usable)) return
-    if (!/^\S{1,4096}$/u.test(apiKey)) {
+    if (!/^\S{1,4096}$/u.test(apiKey) || (entry && keyIssuerConflict(entry.id, apiKey))) {
       setState({ scope, results: { key: 'key' } })
 
       return

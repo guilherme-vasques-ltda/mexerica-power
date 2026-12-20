@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { takeTurnQueue } from '@/lib/agent/pending-queue'
 
@@ -31,7 +32,10 @@ export async function settleOwnerRequest(
 
   if (joined > 0)
     await agentConversations().updateOne(active, {
-      $unset: { 'claudeCodePreviewContext.ownerRequestId': '' },
+      $unset: {
+        'claudeCodePreviewContext.ownerRequestId': '',
+        'claudeCodePreviewContext.directTurnNonce': '',
+      },
     })
   else
     await agentConversations().updateOne(
@@ -65,7 +69,12 @@ export async function insertedUnsigned(sessionId: string) {
   }
   await conversations.updateOne(
     { sessionId },
-    { $unset: { 'claudeCodePreviewContext.ownerRequestId': '' } },
+    {
+      $unset: {
+        'claudeCodePreviewContext.ownerRequestId': '',
+        'claudeCodePreviewContext.directTurnNonce': '',
+      },
+    },
   )
 }
 

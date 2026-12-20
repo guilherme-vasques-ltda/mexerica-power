@@ -89,3 +89,30 @@ test('an account from a backend without status stays connected', async () => {
   assert.deepEqual(buttons(container), ['Disconnect octo-dev'])
   await unmount()
 })
+
+test('only the account name can be truncated, not its reconnection status', async () => {
+  const login = 'long-personal-account-with-a-long-name@example.test'
+  const { container, unmount } = await render(
+    createElement(PersonalAccountLines, {
+      accounts: [{ ...account(login, 'reconnect_required'), available: false }],
+      displayNames: [{ id: login, displayName: 'Example account' }],
+      busy: false,
+      canAddMore: false,
+      onDisconnect: ignore,
+      onReconnect: ignore,
+      onConnectAnother: ignore,
+    }),
+  )
+
+  try {
+    const label = container.querySelector('.truncate')
+
+    assert.equal(label?.getAttribute('title'), login)
+    assert.match(label?.textContent ?? '', /Example account/)
+    assert.doesNotMatch(label?.textContent ?? '', /Reconnect required|Unavailable/)
+    assert.match(container.textContent, /Unavailable.*Reconnect required/)
+    assert.deepEqual(buttons(container), [`Reconnect ${login}`, `Disconnect ${login}`])
+  } finally {
+    await unmount()
+  }
+})

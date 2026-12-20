@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1700] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1745] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -99,6 +99,7 @@ export type Observation = {
   /** Native capability, private to main and obtained again after approval. */
   elementToken?: string
   redactedSummary?: string
+  lock?: ApprovalChallenge['lock'] | null
 }
 export type DriverResult =
   | 'verified'
@@ -155,6 +156,8 @@ export type SessionDependencies = {
   pointPinCapture?: PointPinCapture
   pointReplyActions?: PointReplyActions
   decisionSettings?: () => DecisionConfig
+  /** The mode a new session opens in. Only Act or Show me; anything else opens in Show me. */
+  startMode?: () => Mode
   now?: () => number
   monotonicNow?: () => number
   setTimer?: (work: () => void, delay: number) => Timer
@@ -170,8 +173,20 @@ const emptySummary = (): Summary => ({
   cancelled: 0,
   uncertain: 0,
 })
-const gateError = (gate: Exclude<CuaGateResult, { kind: 'allowed' }>): SkybergaErrorCode =>
-  gate.kind
+/** Each blocker keeps its own cause, so a missing signal never reads as "you are using the Mac". */
+const blockerError = (reason: PauseReason): SkybergaErrorCode =>
+  reason === 'secureInput'
+    ? 'secure_input'
+    : reason === 'tapLost'
+      ? 'tap_lost'
+      : reason === 'disconnected'
+        ? 'comm_error'
+        : 'busy_human'
+
+/** A gate answer, or a blocker on this Mac named by its own cause. */
+type Admission = CuaGateResult | { kind: 'blocked'; error: SkybergaErrorCode }
+const gateError = (gate: Exclude<Admission, { kind: 'allowed' }>): SkybergaErrorCode =>
+  gate.kind === 'blocked' ? gate.error : gate.kind
 
 export class SkybergaSessionController {
   private readonly deps: SessionDependencies
@@ -196,6 +211,7 @@ export class SkybergaSessionController {
   private mode: Mode = DEFAULT_MODE
   private decision = noDecision
   private sessionOptOut = false
+  private openedByPerson = false
   private consentRevision = 0
   private state: SessionSnapshot | null = null
   private summary = emptySummary()
@@ -304,8 +320,19 @@ export class SkybergaSessionController {
     }
   }
 
+  /** The person opened this session from the app, so their own mouse and keys never pause it. */
+  personStarted(): boolean {
+    return this.openedByPerson && this.grant() !== null
+  }
+
   handleGuardEvent(event: unknown, classification?: 'mouse' | 'keyboard' | 'pointing'): void {
     if (!isGuardEvent(event) || !this.current(event)) return
+    if (
+      event.type === 'takeover' &&
+      (classification === 'mouse' || classification === 'keyboard') &&
+      this.personStarted()
+    )
+      return
     const reason = event.type === 'takeover' ? (classification ?? 'takeover') : event.type
 
     this.pause(reason)
@@ -383,8 +410,10 @@ export class SkybergaSessionController {
 
     if (!before) return denied('policy_denied')
     if (this.pins.length >= SKYBERGA_MAX_PINS) return { ok: false, error: 'pin_limit' }
-    if (this.pendingPin || this.cleanup || this.cleanupFailed || this.reason())
-      return denied('busy_human')
+    const pinBlocker = this.reason()
+
+    if (pinBlocker) return denied(blockerError(pinBlocker))
+    if (this.pendingPin || this.cleanup || this.cleanupFailed) return denied('busy_human')
 
     const job = new AbortController()
 
@@ -753,7 +782,8 @@ export class SkybergaSessionController {
       if (this.grant()) return denied('busy_session')
       if (this.cleanup || this.cleanupFailed) return denied('comm_error')
       const sessionId = randomUUID()
-      const grant = { ...owner, sessionId, generation: this.generation + 1, mode: DEFAULT_MODE }
+      const mode: Mode = this.deps.startMode?.() === 'act' ? 'act' : DEFAULT_MODE
+      const grant = { ...owner, sessionId, generation: this.generation + 1, mode }
 
       if (!isSkybergaGrant(grant)) return denied('invalid_command')
       const settings = this.deps.decisionSettings?.() ?? noDecision
@@ -761,8 +791,9 @@ export class SkybergaSessionController {
       if (!isDecisionConfig(settings)) return denied('comm_error')
       this.owner = { ...owner }
       this.sessionId = sessionId
-      this.mode = DEFAULT_MODE
+      this.mode = mode
       this.sessionOptOut = false
+      this.openedByPerson = true
       this.decision = { ...settings }
       this.summary = emptySummary()
       this.recipient = undefined
@@ -812,7 +843,10 @@ export class SkybergaSessionController {
         if (input.mode === this.mode) break
         if (this.state?.state === 'pointing' || this.state?.state === 'confirming_crop')
           return denied('busy_human')
-        if (isExecutionMode(input.mode) && (this.cleanup || this.cleanupFailed || this.reason()))
+        const modeBlocker = isExecutionMode(input.mode) ? this.reason() : null
+
+        if (modeBlocker) return denied(blockerError(modeBlocker))
+        if (isExecutionMode(input.mode) && (this.cleanup || this.cleanupFailed))
           return denied('busy_human')
         const previous = this.state
 
@@ -825,10 +859,14 @@ export class SkybergaSessionController {
         }
         break
       }
-      case 'beginPointing':
-        if (this.reason() || this.cleanupFailed) return denied('busy_human')
+      case 'beginPointing': {
+        const blocker = this.reason()
+
+        if (blocker) return denied(blockerError(blocker))
+        if (this.cleanupFailed) return denied('busy_human')
         this.beginPointing()
         break
+      }
       case 'endPointing':
         if (this.state?.state !== 'pointing') return denied('invalid_command')
         this.endPointing()
@@ -868,12 +906,14 @@ export class SkybergaSessionController {
     if (this.cleanup || this.cleanupFailed)
       return Promise.resolve(this.actionFailure(intent, 'comm_error', false))
     if (this.pasting) return Promise.resolve(this.actionFailure(intent, 'busy_human', false))
+    const blocker = this.reason()
+
+    if (blocker) return Promise.resolve(this.actionFailure(intent, blockerError(blocker), false))
     if (
       this.state?.state === 'paused_human' ||
       this.state?.state === 'pointing' ||
       this.state?.state === 'confirming_crop' ||
-      this.state?.state === 'error' ||
-      this.reason()
+      this.state?.state === 'error'
     )
       return Promise.resolve(this.actionFailure(intent, 'busy_human', false))
     const gate = this.admit(intent)
@@ -904,9 +944,7 @@ export class SkybergaSessionController {
         return 'comm_error'
       const blocker = this.reason()
 
-      if (blocker === 'tapLost' || blocker === 'disconnected') return 'comm_error'
-
-      return blocker ? 'busy_human' : null
+      return blocker ? blockerError(blocker) : null
     } catch {
       return 'comm_error'
     }
@@ -1330,7 +1368,12 @@ export class SkybergaSessionController {
     try {
       const current = this.grant()
 
-      if (this.deps.enabled() && grant.mode === 'show' && current && sameGrant(current, grant)) {
+      if (
+        this.deps.enabled() &&
+        grant.mode !== 'background' &&
+        current &&
+        sameGrant(current, grant)
+      ) {
         const result = this.deps.captureGate(grant)
 
         if (result.kind === 'allowed' && isSurfaceIdentity(result.surface)) {
@@ -1358,14 +1401,16 @@ export class SkybergaSessionController {
     return null
   }
 
-  private admit(intent: ActionIntent): CuaGateResult {
+  private admit(intent: ActionIntent): Admission {
     try {
       const grant = this.grant()
 
       if (!this.deps.enabled() || !grant || !sameGrant(grant, intent.grant))
         return { kind: 'policy_denied', status: 403 }
       if (this.cleanup || this.cleanupFailed) return { kind: 'comm_error' }
-      if (this.reason()) return { kind: 'busy_human', status: 409 }
+      const blocker = this.reason()
+
+      if (blocker) return { kind: 'blocked', error: blockerError(blocker) }
       const result = this.deps.actionGate(intent)
 
       return isCuaGateResult(result) ? result : { kind: 'comm_error' }
@@ -1447,7 +1492,8 @@ export class SkybergaSessionController {
     }
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
-    const challenge = this.slot.issue(initial.intent, initial.redactedSummary)
+    if (initial.lock === null) return this.dispatch(job, observed, signal)
+    const challenge = this.slot.issue(initial.intent, initial.redactedSummary, initial.lock)
     const answer = new Promise<ReturnType<typeof this.slot.respond>>((wake) => {
       this.approval = { challenge, initial, wake }
     })

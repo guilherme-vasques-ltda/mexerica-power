@@ -2,6 +2,7 @@
 import { useContext, useEffect } from 'react'
 
 import { useThisComputer } from '../../../hooks/useThisComputer'
+import { t } from '../../../i18n'
 import { agentTier } from '../../../lib/agentName'
 import {
   pickNextTaskAgent,
@@ -187,6 +188,8 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         dropRegisterRef={homeDropRef}
         teamId={teamId}
         draftKey={draftKey}
+        conversationLabel={t('New conversation')}
+        voiceVisible={c.visible && c.homeShown}
       />
     </>
   ) : (
@@ -214,6 +217,8 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
           sidebar={isSidebarMode}
           dropRegisterRef={homeDropRef}
           draftKey={draftKey}
+          conversationLabel={t('New conversation')}
+          voiceVisible={c.visible}
           onImportSession={importSession}
           mentionScope={teamId ? { teamId } : undefined}
         />

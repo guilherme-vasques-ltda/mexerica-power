@@ -55,6 +55,8 @@ Object.defineProperty(dom.HTMLElement.prototype, 'animate', { value: undefined }
 Object.defineProperty(dom, 'api', {
   value: {
     mexericaWhatsappCapabilities: async () => capabilities,
+    mexericaComponents: async () => [{ id: 'whatsapp-bridge', installed: '0.1.0' }],
+    onMexericaComponents: () => unsubscribe,
     mexericaWhatsapp: async (_team: string, _bot: string, op: WhatsappOp) => {
       calls.push(op.kind)
 
@@ -118,6 +120,7 @@ const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { BotWhatsappSection } = await import('./WhatsappSection')
 const { BotWhatsappPane } = await import('./WhatsappPane')
 const { closeWhatsappPane } = await import('./pane-state')
+const { setPluginComponents } = await import('../plugins/use-plugin-components')
 
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
@@ -172,6 +175,21 @@ test('a server without WhatsApp (old, or the area off) shows nothing and asks no
   }
 })
 
+test('without the WhatsApp plugin installed on this computer, the Bot panel shows no WhatsApp', async () => {
+  capabilities = OFFER
+  number = LINKED
+  setPluginComponents([{ id: 'whatsapp-bridge', latest: '0.1.0' }])
+  const view = await render()
+
+  try {
+    assert.equal(view.container.innerHTML, '')
+    assert.deepEqual(calls, [])
+  } finally {
+    setPluginComponents([{ id: 'whatsapp-bridge', installed: '0.1.0' }])
+    await view.unmount()
+  }
+})
+
 test("someone else's Bot shows nothing, even with WhatsApp on", async () => {
   capabilities = OFFER
   const view = await render(false)
@@ -215,7 +233,7 @@ test('a turn refusal is named by its reason; without a key the switches show but
   const view = await render()
 
   try {
-    assert.match(view.container.textContent ?? '', /Update this bot's runtime/u)
+    assert.match(view.container.textContent ?? '', /Update this bot's AI/u)
     await view.open()
     const text = view.container.textContent ?? ''
 
@@ -300,7 +318,7 @@ test('with the bridge on the bot computer, a runtime without it explains instead
       if (missing) {
         assert.match(text, /WhatsApp needs a computer with Mexerica Desktop/u)
         assert.match(text, /never on the server/u)
-        assert.match(text, /Change it in Runtime/u)
+        assert.match(text, /Change it in AI/u)
         assert.doesNotMatch(text, /Link with QR code/u)
       } else {
         assert.doesNotMatch(text, /WhatsApp needs a computer/u)

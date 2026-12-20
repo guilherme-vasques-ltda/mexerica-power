@@ -78,6 +78,7 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
     ChatConnectSession.watch(auth)
     val token = auth.token ?: return CatalogGridState.Off
     ChatConnectSession.account(auth.signedInId() ?: return CatalogGridState.Off)
+    val official = ai.nuphos.android.mexerica.officialmcp.rememberOfficialMcp(teamId, token, auth.signedInId().orEmpty(), loader)
     val api = remember(token) { ChatConnectApi(token) }
     val model = remember(api, teamId) { CatalogModel(api, teamId) }
     val progress = remember(api, teamId) { ChatConnectReturns.progress("catalog|$teamId") }
@@ -191,10 +192,11 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
     }
     val categories = CatalogGridContract.order(ConnectorCatalog.categoryOrder, enabled = true)
     val entries = remember(api) { CatalogEntries { slug -> api.servicesPage(slug, null).items.firstOrNull { it.slug == slug } } }
-    val all = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, entries.logos) else emptyList()
-    LaunchedEffect(all.mapTo(HashSet()) { it.slug }, pages.loading) {
+    val listed = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, entries.logos) else emptyList()
+    val all = if (enabled) listed + ai.nuphos.android.mexerica.officialmcp.OfficialMcpContract.cards(official.providers, "") else emptyList()
+    LaunchedEffect(listed.mapTo(HashSet()) { it.slug }, pages.loading) {
         entries.seen(pages.items)
-        if (!pages.loading) entries.resolve(CatalogGridContract.unknown(all, entries.known.keys))
+        if (!pages.loading) entries.resolve(CatalogGridContract.unknown(listed, entries.known.keys))
     }
     val shownDetail = detail?.let { slug -> all.firstOrNull { it.slug == slug } }
     LaunchedEffect(detail, shownDetail) { if (detail != null && shownDetail == null) detail = null }
@@ -320,8 +322,15 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
         pages = pages,
         loader = loader,
         label = model::label,
-        open = { card -> if (card.accounts.isEmpty()) connect(card.slug) else detail = card.slug },
-        notices = notices,
+        open = { card ->
+            val provider = card.official
+            when {
+                provider != null -> official.open(provider)
+                card.accounts.isEmpty() -> connect(card.slug)
+                else -> detail = card.slug
+            }
+        },
+        notices = { notices(); official.notices() },
         team = {
             if (model.visible) MexericaTeamSection(team, signInBusy = progress.busy != null || teamProgress.busy != null || model.busy, problem = teamProgress.problem,
                 onConnect = { teamProgress.problem = null; pickingTeam = true },

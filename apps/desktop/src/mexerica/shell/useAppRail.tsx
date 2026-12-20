@@ -9,11 +9,19 @@ import { BergaRow } from '../berga/BergaRow'
 import { BERGA_TOWER_PAGE } from '../berga/page'
 import { useBergaAttention, useBergaEnabled, useBergaPending } from '../berga/queries'
 import { useBergaSession } from '../berga/shell'
+import { useHiddenAreas } from '../areas/visibility'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
+import { usePersonalNotesEnabled } from '../personal-notes/client'
+import { PERSONAL_NOTES_PAGE } from '../personal-notes/contract'
+import { usePersonalPeopleEnabled } from '../personal-people/client'
+import { PERSONAL_PEOPLE_PAGE } from '../personal-people/contract'
 import { SHARED_TASKS_PAGE } from '../shared-tasks/contract'
 import { useSharedTaskCapability, useSharedTaskScope } from '../shared-tasks/useSharedTasks'
+import { usePersonalTasksEnabled } from '../personal-tasks/client'
+import { PERSONAL_TASKS_PAGE } from '../personal-tasks/contract'
 
 import { AppRail } from './AppRail'
+import { ListTop } from './AreaTitle'
 import { railTabPicker } from './railActions'
 import { useSidebarArchive } from './useSidebarArchive'
 import { useSidebarCounts } from './useSidebarCounts'
@@ -83,6 +91,10 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const sharedTaskCapability = useSharedTaskCapability(sharedTaskScope)
   const bergaEnabled = useBergaEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
+  const personalTasks = usePersonalTasksEnabled(teamId, userId)
+  const peopleEnabled = usePersonalPeopleEnabled(teamId ?? '', userId)
+  const notesEnabled = usePersonalNotesEnabled(teamId ?? '', userId)
+  const hiddenAreas = useHiddenAreas(userId)
   const bergaSession = useBergaSession(teamId ?? '', userId)
   const attention = useBergaAttention(teamId ?? '', userId, bergaEnabled && Boolean(userId))
   const pending = useBergaPending(teamId ?? '', userId, bergaEnabled && Boolean(userId))
@@ -102,10 +114,8 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             key={`${userId}:${teamId}`}
             teamId={teamId}
             userId={userId}
-            towerActive={active === BERGA_TOWER_PAGE}
-            chatActive={chatActive}
-            onOpenSession={openSession}
-            onOpenTower={() => onSelect(BERGA_TOWER_PAGE)}
+            botsActive={teamView && context.page === 0 && !isFullWidthTeamPage(active)}
+            onOpenBots={() => pickTab(0)}
             onOpenComputers={props.onOpenComputers}
             urgent={attention.urgent}
             focus={attention.focus}
@@ -122,10 +132,32 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             }
           : undefined
       }
-      calendar={{ active: active === 'team.schedule', onOpen: () => onSelect('team.schedule') }}
+      calendar={
+        hiddenAreas.has('agenda')
+          ? undefined
+          : { active: active === 'team.schedule', onOpen: () => onSelect('team.schedule') }
+      }
       sharedTasks={
         sharedTaskCapability.data
           ? { active: active === SHARED_TASKS_PAGE, onOpen: () => onSelect(SHARED_TASKS_PAGE) }
+          : undefined
+      }
+      personalTasks={
+        personalTasks && !hiddenAreas.has('tasks')
+          ? { active: active === PERSONAL_TASKS_PAGE, onOpen: () => onSelect(PERSONAL_TASKS_PAGE) }
+          : undefined
+      }
+      people={
+        peopleEnabled && !hiddenAreas.has('people')
+          ? {
+              active: active === PERSONAL_PEOPLE_PAGE,
+              onOpen: () => onSelect(PERSONAL_PEOPLE_PAGE),
+            }
+          : undefined
+      }
+      notes={
+        notesEnabled && !hiddenAreas.has('notes')
+          ? { active: active === PERSONAL_NOTES_PAGE, onOpen: () => onSelect(PERSONAL_NOTES_PAGE) }
           : undefined
       }
       plugins={
@@ -147,7 +179,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
     />
   )
 
-  const berga =
+  const bergaRow =
     bergaEnabled && teamId && userId ? (
       <BergaRow
         key={`${userId}:${teamId}`}
@@ -160,6 +192,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         onOpenComputers={props.onOpenComputers}
       />
     ) : undefined
+  const berga = <ListTop teamView={teamView} page={context.page} berga={bergaRow} />
 
   return { rail, berga, changePage, archive }
 }

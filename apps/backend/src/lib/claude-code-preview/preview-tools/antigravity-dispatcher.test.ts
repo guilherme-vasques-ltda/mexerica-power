@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { createTeamMemoryTools } from '@/lib/agent/memory-native/tools'
 import { createTodoTools } from '@/lib/agent/todos'
 import { createSessionTools } from '@/lib/agent/tools-sessions'
@@ -130,8 +131,15 @@ describe('Antigravity tools', () => {
       ((declared[0] as Definition).inputSchema as { properties: { tool: { enum: string[] } } })
         .properties.tool.enum,
     ).toEqual(all)
-    expect(names(nuphosToolsSurface(toolModulesForRuntime(modules(), 'codex')).toolDefinitions)) //
-      .toEqual(all)
+    const leanCodex = config.mexericaLeanToolsCodex
+
+    config.mexericaLeanToolsCodex = false
+    try {
+      expect(names(nuphosToolsSurface(toolModulesForRuntime(modules(), 'codex')).toolDefinitions)) //
+        .toEqual(all)
+    } finally {
+      config.mexericaLeanToolsCodex = leanCodex
+    }
     expect(names(nuphosToolsSurface(toolModulesForRuntime(modules())).toolDefinitions)).toEqual(all)
   })
 

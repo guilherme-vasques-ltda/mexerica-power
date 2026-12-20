@@ -653,7 +653,7 @@ describe('agent device routes', () => {
     ])
   })
 
-  test("GET /devices offers a Box's desktop to whoever manages it, not to someone who only uses it", async () => {
+  test("GET /devices offers a Box's desktop to everyone it is shared with", async () => {
     onlineNow = true
     // Teammates' Boxes: the caller manages one and only uses the other.
     devices[key('user-2', 'managed')] = boxDevice('user-2', 'managed')
@@ -669,8 +669,7 @@ describe('agent device routes', () => {
     const runtimeOf = (id: string) => body.devices.find((device) => device.deviceId === id)
 
     expect(runtimeOf('managed')?.desktopRuntimeId).toBe('local_user-2_managed')
-    expect(runtimeOf('used')).toBeDefined()
-    expect(runtimeOf('used')?.desktopRuntimeId).toBeUndefined()
+    expect(runtimeOf('used')?.desktopRuntimeId).toBe('local_user-2_used')
   })
 
   test('GET /devices tells the viewer where their own computer opens its screen, and its update', async () => {

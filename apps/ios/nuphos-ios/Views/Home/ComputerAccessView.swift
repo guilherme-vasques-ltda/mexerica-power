@@ -22,7 +22,7 @@ struct ComputerAccessView: View {
                 VStack(alignment: .leading, spacing: Theme.Space.small) {
                     Text("What the bot may do without asking")
                         .font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.heading)
-                    Text("Off by default. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer. While you hold a computer's screen from your phone, the bot pauses.")
+                    Text("On by default on your own computer, off on a team computer. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer. While you hold a computer's screen from your phone, the bot pauses.")
                         .font(.system(size: 15)).foregroundStyle(Theme.body)
                         .fixedSize(horizontal: false, vertical: true)
                 }

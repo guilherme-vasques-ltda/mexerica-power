@@ -34,6 +34,14 @@ class ToolLabelsTest {
     }
 
     @Test
+    fun renderUiIsShownByItsLabel() {
+        assertEquals(
+            listOf(ai.nuphos.android.R.string.mx_tool_render_ui),
+            ToolLabels.resources("mcp__nuphos-tools__render_ui")?.map { it.first },
+        )
+    }
+
+    @Test
     fun anUnknownToolIsShownWithoutTheProductWord() {
         assertEquals("Do thing", ToolLabels.plain("nuphos_do_thing"))
     }

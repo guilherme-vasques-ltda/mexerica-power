@@ -1,3 +1,4 @@
+import { config } from '@/config'
 import { NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
@@ -15,7 +16,7 @@ const DETAIL = 300
 export type BergaAttentionItem = {
   /** Stable for the case and its round: a Task that fails again, or a routine paused again, is a new item. */
   key: string
-  kind: 'task_failed' | 'routine_paused'
+  kind: 'task_failed' | 'step_blocked' | 'routine_paused'
   title: string
   detail?: string
   reasonCode?: BergaReasonCode
@@ -24,28 +25,32 @@ export type BergaAttentionItem = {
   at: string
 }
 
-/** The Tasks of BERGA requests that closed as failed, with the reason the request holds. */
+/** The Tasks of BERGA requests that closed as failed or blocked, with the reason the request holds. */
 async function failedSteps(scope: BergaScope, since: Date): Promise<BergaAttentionItem[]> {
+  const statuses = config.mexericaBergaOutcomes ? ['failed', 'blocked'] : ['failed']
   const requests = await bergaRequests()
-    .find({ ...scope, 'steps.status': 'failed', updatedAt: { $gte: since } })
+    .find({ ...scope, 'steps.status': { $in: statuses }, updatedAt: { $gte: since } })
     .sort({ updatedAt: -1 })
     .limit(KEPT)
     .toArray()
 
   return requests.flatMap((request) =>
     request.steps
-      .filter((step) => step.status === 'failed' && step.prepared)
-      .map((step) => ({
-        key: `step:${request._id}:${String(step.index)}`,
-        kind: 'task_failed' as const,
-        title: step.title,
-        ...(step.reason || step.summary
-          ? { detail: clip(step.reason ?? step.summary ?? '', DETAIL) }
-          : {}),
-        ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
-        sessionId: step.sessionId,
-        at: (step.finishedAt ?? request.updatedAt).toISOString(),
-      })),
+      .filter((step) => step.prepared && statuses.includes(step.status))
+      .map((step) => {
+        const blocked = step.status === 'blocked'
+        const detail = step.reason ?? step.outcome?.summary ?? step.summary
+
+        return {
+          key: `step:${request._id}:${String(step.index)}`,
+          kind: blocked ? ('step_blocked' as const) : ('task_failed' as const),
+          title: step.title,
+          ...(detail ? { detail: clip(detail, DETAIL) } : {}),
+          ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
+          sessionId: step.sessionId,
+          at: (step.finishedAt ?? request.updatedAt).toISOString(),
+        }
+      }),
   )
 }
 
@@ -131,11 +136,18 @@ export async function listBergaAttention(scope: BergaScope): Promise<BergaAttent
     ).map((row) => row.sessionId),
   )
 
+  const priority = (item: BergaAttentionItem) => {
+    if (item.kind === 'step_blocked') return 0
+    if (item.kind === 'task_failed') return 1
+
+    return 2
+  }
+
   return [
     ...steps.filter((item) => !archived.has(item.sessionId ?? '')),
     ...reports.filter((item) => !inRequests.has(item.sessionId)),
     ...routines,
   ]
-    .sort((a, b) => b.at.localeCompare(a.at))
+    .sort((a, b) => b.at.localeCompare(a.at) || priority(a) - priority(b))
     .slice(0, KEPT)
 }

@@ -67,6 +67,16 @@ export async function storedOrigins(repo: string): Promise<PackOrigin[]> {
   return storedWithPacks(origins, createdBefore)
 }
 
+/**
+ * Origins of skills installed or linked from GitHub, in every scope, that are still
+ * stored and not a pack's own: the pack watch checks those.
+ */
+export async function storedLinkedOrigins(): Promise<PackOrigin[]> {
+  const origins = await db().collection<SkillOrigin>(SKILL_ORIGINS_COLLECTION).find({}).toArray()
+
+  return (await storedWithPacks(origins, createdBefore)).filter((origin) => !origin.packId)
+}
+
 /** Origins whose skill is still stored: deleting a skill keeps its origin record. */
 export async function storedScopeOrigins(scope: string): Promise<PackOrigin[]> {
   return storedWithPacks(await listSkillOrigins(scope), async () => true)

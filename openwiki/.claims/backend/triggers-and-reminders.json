@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:5aee0d06606676f060e3878bb19564916fa38d37b5e710a4ab86a9363237b794"
+          "version": "repo-file-v1:sha256:de52fef1b22da32c4e7c4879402259aea5bedbb96810a6cd257bc69bc5f4d900"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:c13fa49194caab95b40b5297d8a115555a92c96efed019ad904723e0161e43e2"
+          "version": "repo-file-v1:sha256:24f0cf58e59e8d9a0368c5d30279602a455962856a43d06b5a5dcbe2fdd72cfd"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:7fe488af6e8cdcd0ef64e73a36eda1d3b527296d1a14644fc98c3a6718056369"
+          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:fb67c683c59fe34acfcb238bac5b7f08d8eb6269892435de5c60dfa42539606c"
+          "version": "repo-file-v1:sha256:42e8bc8293d2b6a7bc5bf6d3871abaf551af9d96dde8590281afaaaa75be1722"
         }
       ]
     },
@@ -187,6 +187,40 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx",
           "version": "repo-file-v1:sha256:f08fc01755ea20fd04a74ddfe613c535cc4579043ea36348ad73edcbc3fc8d46"
+        }
+      ]
+    },
+    {
+      "id": "claim_b268b24cbc519491de97f874ca713a5f",
+      "statement": "The trigger executor hands a fire to its bound conversation, starting a turn or parking it behind a running turn where identical parked fires coalesce; fires are attributed to the Trigger and templates expose trigger.* and payload.* context.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
+          "version": "repo-file-v1:sha256:42e8bc8293d2b6a7bc5bf6d3871abaf551af9d96dde8590281afaaaa75be1722"
+        }
+      ]
+    },
+    {
+      "id": "claim_45ef178f53d571c7cb969207c7c73437",
+      "statement": "Triggers are of type cron or webhook and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
+          "version": "repo-file-v1:sha256:de52fef1b22da32c4e7c4879402259aea5bedbb96810a6cd257bc69bc5f4d900"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
+          "version": "repo-file-v1:sha256:24f0cf58e59e8d9a0368c5d30279602a455962856a43d06b5a5dcbe2fdd72cfd"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a0fca3964704fbfa63df1087c5b32f5",
+      "statement": "The trigger scheduler runs a BullMQ queue and worker on Redis, is skipped with a warning when Redis is disabled, and the same worker also runs task-report delivery, resource-session turns, answer delivery and held-delivery flushes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
+          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
         }
       ]
     }

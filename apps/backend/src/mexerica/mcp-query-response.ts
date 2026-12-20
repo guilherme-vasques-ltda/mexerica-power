@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 
 import { readUniqueMcpMessages } from './connection-policy-mcp'
+import { outsideOutputBlocks } from './outside-content'
 
 import type { McpQueryProfile } from './connector-query-tools'
 import type { McpQueryId, McpQueryReply } from './mcp-query-rpc'
@@ -129,6 +130,12 @@ function projectReply(
   return { ...base, result: { content: parsed.data.content } }
 }
 
+function withOutsideBlock(reply: ReturnType<typeof projectReply>) {
+  return 'result' in reply && 'content' in reply.result && reply.result.content
+    ? { ...reply, result: { content: [...outsideOutputBlocks(), ...reply.result.content] } }
+    : reply
+}
+
 function replyCollector(
   profile: McpQueryProfile,
   expected: Map<McpQueryId, McpQueryReply>,
@@ -162,7 +169,9 @@ function replyCollector(
           : [],
       )
 
-      return canPublishBlocks(profile, blocks, hidden) ? results : ids.map(rpcError)
+      return canPublishBlocks(profile, blocks, hidden)
+        ? results.map(withOutsideBlock)
+        : ids.map(rpcError)
     },
   }
 }

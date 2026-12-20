@@ -31,13 +31,13 @@ function notice(tab: Partial<Tab>, catalog: RuntimeInstance[] = [], admin = fals
 test('a new teammate with nothing to run on is offered setup, never a dead end', () => {
   const { result, calls } = notice({})
 
-  assert.equal(result?.action.label, 'Set up a runtime')
+  assert.equal(result?.action.label, 'Set up an AI')
   assert.deepEqual(calls, ['setup'])
   assert.equal(result?.secondary, undefined)
 })
 
 test('an admin may take a cloud runtime instead of setting one up here', () => {
-  assert.equal(notice({}, [], true).result?.secondary?.label, 'Use a cloud runtime instead')
+  assert.equal(notice({}, [], true).result?.secondary?.label, 'Use a cloud AI instead')
   assert.equal(notice({}, [agent(timsComputer)], true).result?.secondary, undefined)
 })
 

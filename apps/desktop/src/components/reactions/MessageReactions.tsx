@@ -146,7 +146,7 @@ export function AddReactionButton({
           <Popover.Popup
             initialFocus={search}
             style={{ transformOrigin: 'var(--transform-origin)' }}
-            className="t-dropdown is-open rounded-lg border border-line-control/60 bg-main shadow-[0_10px_28px_-6px_rgba(0,0,0,0.6)] outline-none"
+            className="t-dropdown is-open rounded-lg border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none"
           >
             <ReactionPicker onPick={pick} search={search} />
           </Popover.Popup>

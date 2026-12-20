@@ -38,7 +38,12 @@ const boundaries: Record<string, Record<string, unknown>> = {
   },
   '../../auth-session.ts': {
     authSession: {
-      context: () => ({ api: 'https://example.test', token: 'test-token', userId: 'u1' }),
+      context: () => ({
+        api: 'https://example.test',
+        token: 'test-token',
+        userId: 'u1',
+        signal: new AbortController().signal,
+      }),
     },
   },
   '../../auth-status.ts': { unverifiedTokenSubject: noop },

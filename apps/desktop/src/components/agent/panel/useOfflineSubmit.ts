@@ -18,18 +18,20 @@ export function useOfflineSubmit(
   hold: ReturnType<typeof usePastedSecretGuard>['hold'],
   clearDraft: () => void,
   queue: OfflineComposer['queue'],
+  composeOutgoing?: (text: string) => string,
 ) {
   const queuing = useRef(false)
 
   return function submit(anyway = false) {
     if (!queue || queuing.current || state.composingRef.current || state.filePaths.length) return
-    const text = state.readText().trim()
+    const raw = state.readText().trim()
+    const text = composeOutgoing ? composeOutgoing(raw) : raw
 
     if (!text || (!anyway && hold(text, () => submit(true)))) return
     queuing.current = true
     void queue(text)
       .then((saved) => {
-        if (saved && state.readText().trim() === text && !state.filePaths.length) clearDraft()
+        if (saved && state.readText().trim() === raw && !state.filePaths.length) clearDraft()
       })
       .catch(() => {})
       .finally(() => {

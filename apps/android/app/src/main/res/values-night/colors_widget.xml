@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Bot widgets' palette, iOS Theme in light and dark (#5803). -->
+<!-- The Bot widgets' palette aligned with DESIGN.md neutral light and Ardósia dark. -->
 <resources>
-    <color name="widget_card">#2A2927</color>
-    <color name="widget_bubble">#383633</color>
-    <color name="widget_canvas">#1A1917</color>
-    <color name="widget_surface">#1A1917</color>
-    <color name="widget_heading">#F2F0EC</color>
-    <color name="widget_muted">#A09C95</color>
+    <color name="widget_card">#23272B</color>
+    <color name="widget_bubble">#30353B</color>
+    <color name="widget_canvas">#0F1113</color>
+    <color name="widget_surface">#171A1D</color>
+    <color name="widget_heading">#F3F4F6</color>
+    <color name="widget_muted">#9AA1AA</color>
 </resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">Реакція %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine">Містить вашу реакцію</string>
+    <string name="mexerica_reactions_add">Додайте реакцію</string>
+    <string name="mexerica_reactions_add_other">додати</string>
+    <string name="mexerica_reactions_other">Інше емодзі</string>
+    <string name="mexerica_reactions_someone">Хтось</string>
+    <string name="mexerica_reactions_too_many">У цього повідомлення забагато реакцій.</string>
+    <string name="mexerica_reactions_failed">Не вдалося зберегти реакцію.</string>
+    <string name="mexerica_reactions_bot_setting">Bot реакції та емодзі</string>
+    <string name="mexerica_reactions_bot_setting_help">Bot реагують емодзі на ваші повідомлення. Вимкніть для відповідей лише текстом без реакцій.</string>
+    <string name="mexerica_reactions_setting_failed">Не вдалося зберегти налаштування.</string>
+</resources>

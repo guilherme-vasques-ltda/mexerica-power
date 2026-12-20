@@ -27,6 +27,8 @@ export type CuaCall = CuaPolicyCall & {
   computerAccess?: 'screen' | 'apps'
   /** The owner approved this conversation on the chat card, not the computer's switch. */
   approvedInChat?: boolean
+  /** The computer's cut mark the server saw when it sent the call; absent from an older server. */
+  stopMark?: string
 }
 
 export type CuaElicitation = { message: string; meta: Record<string, unknown> }

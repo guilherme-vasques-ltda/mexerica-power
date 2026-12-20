@@ -26,7 +26,7 @@
     <string name="fixed_continue_in_agent">Continuar en el agente</string>
     <string name="fixed_open_agent">Abrir agente</string>
     <string name="fixed_schedule">Programación: %1$s (UTC)</string>
-    <string name="fixed_webhook_when">Cuando llegue un webhook</string>
+    <string name="fixed_webhook_when">Cuando llegue un aviso por el enlace</string>
     <string name="fixed_starting_computer">Iniciando el equipo…</string>
     <string name="fixed_you">Tú</string>
     <string name="fixed_for_ios">Mexerica para iOS</string>
@@ -44,7 +44,7 @@
     <string name="fixed_wake_computer_failed">No se pudo activar el equipo.</string>
     <string name="fixed_team_name_length">El nombre del equipo debe tener de 1 a 80 caracteres.</string>
     <string name="fixed_signin_in_progress_none">No hay un inicio de sesión en curso para esta cuenta.</string>
-    <string name="fixed_runtime_rejected">El runtime rechazó la solicitud (%1$d).</string>
+    <string name="fixed_runtime_rejected">La IA del Bot rechazó la solicitud. Inténtalo de nuevo. (error %1$d)</string>
     <string name="fixed_voice_choose_team">Elige un equipo e inicia sesión para usar la voz.</string>
     <string name="fixed_voice_expired">Tu sesión caducó. Inicia sesión de nuevo para usar la voz.</string>
     <string name="fixed_voice_subscription">La entrada de voz está incluida en una suscripción de Mexerica. Elige un equipo con suscripción para continuar.</string>

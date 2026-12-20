@@ -28,7 +28,7 @@
     <string name="box_create_failed">ไม่สามารถสร้างคอมพิวเตอร์</string>
     <string name="box_refresh_failed">รีเฟรชคอมพิวเตอร์ไม่ได้ โปรดลองอีกครั้ง</string>
     <string name="box_resume_failed">เปิดใช้งานคอมพิวเตอร์ต่อไม่ได้ โปรดลองอีกครั้ง</string>
-    <string name="box_uncertain">คำขออาจสำเร็จแล้ว ตรวจสอบคอมพิวเตอร์และรันไทม์ก่อนสร้างคอมพิวเตอร์อีกเครื่อง</string>
+    <string name="box_uncertain">คำขออาจสำเร็จแล้ว ตรวจสอบคอมพิวเตอร์และ AI ก่อนสร้างคอมพิวเตอร์อีกเครื่อง</string>
     <string name="box_visit">ไปที่ Mexerica</string>
     <string name="box_name">ชื่อ</string>
     <string name="box_not_available">ทีมนี้ไม่สามารถสร้างคอมพิวเตอร์ Mexerica ได้ในขณะนี้</string>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reply_file_unavailable">Marandurenda ndaipóri</string>
+    <string name="mexerica_mfa_verifying">Omoañetevo...</string>
+    <string name="mexerica_mfa_use_authenticator">Eipuru ne app autenticación rehegua</string>
+    <string name="mexerica_mfa_use_recovery">Eipuru peteĩ código recuperación rehegua</string>
+    <string name="mexerica_mfa_confirm_title">Emoañete ha’eha nde</string>
+    <string name="mexerica_mfa_confirm_body">Emoinge peteĩ código nde app autenticado-gui eñepyrũ hag̃ua.</string>
+    <string name="mexerica_mfa_continue">Esegíkena</string>
+    <string name="mexerica_github_account_organization">Organización rehegua</string>
+    <string name="mexerica_github_account_user">Pojoapy puruhára</string>
+</resources>

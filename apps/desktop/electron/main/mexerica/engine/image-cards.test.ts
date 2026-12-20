@@ -73,7 +73,11 @@ test('replacing or removing a direct card invalidates an earlier image selection
   const { catalog, list, changed } = fixture(t)
   const row = await catalog.connect(card, config.model)
   const [first] = list()
-  const second = { ...card, value: { ...card.value, apiKey: 'fixture-replaced' } }
+  const second = {
+    ...card,
+    instanceId: row.instanceId,
+    value: { ...card.value, apiKey: 'fixture-replaced' },
+  }
 
   await catalog.connect(second, config.model)
   const [current] = list()

@@ -75,7 +75,12 @@ export function TriggerRow({
           />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-[13px] leading-5 text-main">{trigger.name}</span>
-            <span className="break-words text-xs leading-4 text-tertiary">{schedule}</span>
+            <span className="break-words text-xs leading-4 text-tertiary">
+              {schedule}
+              {trigger.eventOnlyMessage && (
+                <span className="text-status-warning"> · {t('Only the incoming text')}</span>
+              )}
+            </span>
           </span>
         </button>
         <Switch
@@ -105,6 +110,13 @@ export function TriggerRow({
           <p className="whitespace-pre-wrap break-words rounded-md bg-surface-sunken px-2 py-1.5 text-xs leading-5 text-secondary">
             {trigger.messageTemplate}
           </p>
+          {trigger.eventOnlyMessage && (
+            <p className="text-xs leading-5 text-status-warning">
+              {t(
+                'This automation uses only the incoming text. For the Bot to act, write what it should do, for example: Do what the text below asks.',
+              )}
+            </p>
+          )}
           {conditions.map((line) => (
             <p key={line} className="break-words text-xs leading-5 text-tertiary">
               {line}

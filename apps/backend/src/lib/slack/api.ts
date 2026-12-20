@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export {
   searchSlackAssistantContext,
   setSlackAssistantStatus,
@@ -17,6 +18,7 @@ export {
   postSlackEphemeral,
   postSlackMessage,
   postSlackResponseUrl,
+  updateSlackMessage,
 } from '@/lib/slack/api/messaging'
 export {
   addSlackReaction,

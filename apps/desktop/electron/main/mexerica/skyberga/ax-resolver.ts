@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -10,6 +11,7 @@ import type {
 import { exportAxLabel, isExportableRole, redactAxLabel } from './decision-client.ts'
 import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-client.ts'
 
+import { axLock } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
@@ -41,6 +43,7 @@ export type AxSnapshot = {
   scale: number
   appName: string
   windowTitle: string
+  bundleId?: string
   nodes: readonly Node[]
 }
 export type AxTarget = {
@@ -49,6 +52,7 @@ export type AxTarget = {
   controlIdentity: ControlIdentity
   token: string
   geometryExpiresAt: number
+  lock: ReturnType<typeof axLock>
 }
 export type AxQuery = {
   grant: SkybergaGrant
@@ -168,6 +172,7 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
           controlIdentity: controlIdentityOf(node),
           token: node.element_token,
           geometryExpiresAt: snapshot.observedAt + AX_GEOMETRY_TTL_MS,
+          lock: axLock(node, snapshot),
         },
       },
     ]

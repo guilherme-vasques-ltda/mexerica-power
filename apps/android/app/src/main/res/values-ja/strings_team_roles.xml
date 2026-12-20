@@ -20,6 +20,6 @@
     <string name="team_capability_rename_team">チーム名と画像を変更</string>
     <string name="team_capability_connect_integrations">クラウドアカウント、クラスター、データベースなどの連携を接続・削除</string>
     <string name="team_capability_manage_members">ユーザーの招待、ロールの変更、メンバーの削除</string>
-    <string name="team_capability_manage_team_settings">Webhook、MCP サーバー、ランタイム、許可するメールドメインを管理</string>
+    <string name="team_capability_manage_team_settings">Webhook、MCP サーバー、エンジン、許可するメールドメインを管理</string>
     <string name="team_role_change_confirm">%1$s を%2$sに変更しますか？%3$s</string>
 </resources>

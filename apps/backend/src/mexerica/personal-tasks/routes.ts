@@ -1,0 +1,78 @@
+import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+
+import { config } from '@/config'
+import { AppError } from '@/lib/errors'
+
+import { notFound, operation } from './model'
+import { createPersonalTasksService, mongoPersonalTasks } from './store'
+
+import type { Owner } from './store'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
+
+type Env = { Variables: TeamAuthVariables & { personalTasksOwner: Owner } }
+type Deps = {
+  enabled: (owner: Owner) => boolean
+  server: string
+  service: ReturnType<typeof createPersonalTasksService>
+}
+
+export function createPersonalTasksRoutes(
+  deps: Deps = {
+    enabled: ({ teamId, userId }) =>
+      Boolean(config.auth.jwtSecret) &&
+      config.mexericaPersonalTasks.enabled &&
+      (config.mexericaPersonalTasks.pilot.size === 0 ||
+        config.mexericaPersonalTasks.pilot.has(`${teamId}:${userId}`)),
+    server: config.auth.publicBaseUrl,
+    service: createPersonalTasksService(mongoPersonalTasks, config.auth.jwtSecret ?? ''),
+  },
+) {
+  const app = new Hono<Env>()
+
+  app.use('*', async (c, next) => {
+    c.header('Cache-Control', 'private, no-store')
+    const userId = c.get('userId')
+
+    if (
+      !userId ||
+      !c.get('sessionId') ||
+      c.get('agentRun') ||
+      c.get('cliToken') ||
+      c.get('previewConversationOwnerUserId') ||
+      c.get('previewCredentialLimit') ||
+      c.req.header('X-Mexerica-Expected-User') !== userId
+    )
+      return notFound()
+    const owner = { teamId: c.get('team').id, userId, server: deps.server }
+
+    if (!deps.enabled(owner)) return notFound()
+    if (new URL(c.req.url).search)
+      throw new AppError(400, 'invalid_request', 'Unexpected personal tasks query parameters.')
+    c.set('personalTasksOwner', owner)
+    await next()
+  })
+
+  app.get('/capability', (c) =>
+    c.json({
+      personalTasks: true,
+      version: 1,
+      features: ['details', 'repeat', 'archive'],
+      teamName: c.get('team').name,
+    }),
+  )
+  app.get('/snapshot', async (c) =>
+    c.json(await deps.service.snapshot(c.get('personalTasksOwner'))),
+  )
+  app.post('/apply', bodyLimit({ maxSize: 16_384 }), async (c) => {
+    const body: unknown = await c.req.json().catch(() => null)
+    const parsed = operation.safeParse(body)
+
+    if (!parsed.success)
+      throw new AppError(400, 'invalid_request', 'Invalid personal tasks operation.')
+
+    return c.json(await deps.service.apply(c.get('personalTasksOwner'), parsed.data))
+  })
+
+  return app
+}

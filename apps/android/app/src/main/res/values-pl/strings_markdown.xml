@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_copy_code">Skopiuj kod</string>
+    <string name="markdown_code_copied">Skopiowano</string>
+    <string name="markdown_image_alt">Obraz</string>
+</resources>

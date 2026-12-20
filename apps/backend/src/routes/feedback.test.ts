@@ -8,6 +8,7 @@ import { peerEnv } from '@/lib/test/client-peer'
 import { createFeedbackRoutes } from '@/routes/feedback'
 
 import type { FeedbackRateLimitResult, FeedbackReport } from '@/lib/feedback'
+import type { MiddlewareHandler } from 'hono'
 
 const REPORT = {
   type: 'bug',
@@ -15,7 +16,12 @@ const REPORT = {
   description: 'get_kubeconfig returned no context for the EKS cluster I just connected.',
 }
 
-function setup(limit: FeedbackRateLimitResult = 'allowed') {
+const signedIn: MiddlewareHandler = (_c, next) => next()
+
+function setup(
+  limit: FeedbackRateLimitResult = 'allowed',
+  auth: MiddlewareHandler | null = signedIn,
+) {
   const saved: { report: FeedbackReport; ip: string }[] = []
   const clients: string[] = []
   const app = new Hono()
@@ -24,6 +30,7 @@ function setup(limit: FeedbackRateLimitResult = 'allowed') {
   app.route(
     '/feedback',
     createFeedbackRoutes({
+      ...(auth ? { auth } : {}),
       consume: (clientIp) => {
         clients.push(clientIp)
 
@@ -64,6 +71,14 @@ afterEach(() => {
 })
 
 describe('feedback route', () => {
+  test('refuses a caller who is not signed in to the app, before anything is read or kept', async () => {
+    const { post, saved, clients } = setup('allowed', null)
+
+    expect((await post(REPORT, {}, '203.0.113.7')).status).toBe(401)
+    expect(saved).toEqual([])
+    expect(clients).toEqual([])
+  })
+
   test('records a valid report for triage', async () => {
     const { post, saved, clients } = setup()
     const response = await post(REPORT, {}, '203.0.113.7')
