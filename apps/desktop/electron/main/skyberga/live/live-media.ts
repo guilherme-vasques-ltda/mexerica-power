@@ -140,7 +140,8 @@ export async function connectMedia(
     if (signal.aborted || !options.current()) return
     media.timer = setInterval(() => {
       if (options.check() && config.videoEnabled)
-        void video.tick(signal).catch(() => options.pause('window_lost'))
+        // One frame that fails is skipped: Live waits for the next one instead of pausing.
+        void video.tick(signal).catch(() => undefined)
     }, 100)
     media.timer.unref()
   }

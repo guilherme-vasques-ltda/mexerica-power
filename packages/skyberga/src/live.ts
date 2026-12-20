@@ -25,6 +25,7 @@ export const LIVE_PAUSE_REASONS = Object.freeze([
   'user_interrupted',
   'mic_muted',
   'window_lost',
+  'screen_permission',
   'provider_disconnected',
   'consent_revoked',
   'cost_cap',
@@ -228,6 +229,16 @@ export const LIVE_ERRORS = Object.freeze([
 ] as const)
 export const isLiveError = literal(...LIVE_ERRORS)
 export type LiveError = Infer<typeof isLiveError>
+
+/** The error a start answers with when a pause stops it. The pause notice already says why. */
+export const LIVE_PAUSE_ERRORS: Readonly<Partial<Record<LivePauseReason, LiveError>>> =
+  Object.freeze({
+    protected_app: 'live_protected_app',
+    secure_input: 'live_secure_input',
+    consent_revoked: 'live_consent_revoked',
+    screen_permission: 'live_screen_unavailable',
+    cost_cap: 'live_cost_cap',
+  })
 
 export function isLiveErrorFor(config: unknown, error: unknown): error is LiveError {
   if (!isLiveConfig(config) || !isLiveError(error)) return false

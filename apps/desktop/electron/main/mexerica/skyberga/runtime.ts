@@ -48,6 +48,8 @@ type Options = Omit<
     /** Current backend-confirmed grant, cached only for this exact generation and mode. */
     grantAllowed: (grant: SkybergaGrant) => boolean
     deferGuard?: boolean
+    /** The window in front for seeing only; acting keeps `surface`. Defaults to `surface`. */
+    sightSurface?: SafetyDependencies['surface']
     launchGuard: (options: InputGuardOptions) => InputGuard
     /** The Onda A native release hook. The main process can invoke it without the watchdog. */
     releaseInputOnInterrupt: ReleaseCuaInput
@@ -87,7 +89,7 @@ export function createSkybergaRuntime(options: Options) {
     JSON.stringify([grant.deviceId, grant.userId, grant.conversationId, turnId])
   const validTurn = (turnId: unknown) =>
     typeof turnId === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(turnId)
-  const gate = new SafetyGate({
+  const gateDeps: SafetyDependencies = {
     enabled: options.enabled,
     currentGrant: () => controller.grant(),
     health: () => guard?.health() ?? { tapActive: false, secureInput: false, human: false },
@@ -99,7 +101,12 @@ export function createSkybergaRuntime(options: Options) {
     hadSurfaceRead: (grant, turnId) =>
       surfaceReads.has(turnKey(grant, turnId)) || options.hadSurfaceRead(grant, turnId),
     consumeExecApproval: options.consumeExecApproval,
-  })
+  }
+  const gate = new SafetyGate(gateDeps)
+  // Same rules as `gate`, but only to see: it admits no action.
+  const sightGate = options.sightSurface
+    ? new SafetyGate({ ...gateDeps, surface: options.sightSurface })
+    : gate
 
   function stopExecutor(child: Child): Promise<boolean> {
     const stopping = stoppedExecutors.get(child)
@@ -177,6 +184,13 @@ export function createSkybergaRuntime(options: Options) {
     if (!connected() || inputCleanup.blocked) return offline
 
     return options.grantAllowed(grant) ? gate.capture(grant) : denied
+  }
+
+  /** Whether Live may look at the window in front. Never admits an action. */
+  function checkSight(grant: SkybergaGrant) {
+    if (!connected() || inputCleanup.blocked) return offline
+
+    return options.grantAllowed(grant) ? sightGate.capture(grant) : denied
   }
 
   const controller: SkybergaSessionController = new SkybergaSessionController({
@@ -468,6 +482,7 @@ export function createSkybergaRuntime(options: Options) {
   return {
     controller,
     checkCapture,
+    checkSight,
     quickInput,
     checkAction(intent: unknown) {
       if (

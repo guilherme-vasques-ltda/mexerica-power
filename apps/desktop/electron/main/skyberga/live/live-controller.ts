@@ -240,6 +240,13 @@ export function createLiveController(options: LiveOptions) {
   return {
     sync,
     recheck: () => stream && config && check(stream, config),
+    /** Goes on by itself only after this pause, with the config and session it had. */
+    resume(reason: LivePauseReason) {
+      const grant = options.grant()
+
+      if (pause !== reason || !config || stream || !grant || !sameScope(scope, grant)) return
+      void start(grant, config)
+    },
     suspend,
     interrupt,
     snapshot: () => snapshot,

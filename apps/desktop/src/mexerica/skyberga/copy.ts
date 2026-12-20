@@ -15,6 +15,7 @@ import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { LIVE_COST_LOCALES, LIVE_COST_PT_BR } from './copy.live-cost.ts'
 import { LIVE_FREE_KEY_LOCALES, LIVE_FREE_KEY_PT_BR } from './copy.live-free-key.ts'
 import { LIVE_PROVIDERS_LOCALES, LIVE_PROVIDERS_PT_BR } from './copy.live-providers.ts'
+import { LIVE_SCREEN_LOCALES, LIVE_SCREEN_PT_BR } from './copy.live-screen.ts'
 import { POINT_PT_BR } from './copy.point.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_PT_BR } from './copy.settings.ts'
@@ -38,6 +39,7 @@ export const SKY_PT_BR = {
   ...LIVE_PROVIDERS_PT_BR,
   ...LIVE_FREE_KEY_PT_BR,
   ...LIVE_CAPTION_PT_BR,
+  ...LIVE_SCREEN_PT_BR,
   ...QUICK_PT_BR,
   ...ENGINE_PT_BR,
 }
@@ -69,6 +71,7 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     LIVE_PROVIDERS_LOCALES[language],
     LIVE_FREE_KEY_LOCALES[language],
     LIVE_CAPTION_LOCALES[language],
+    LIVE_SCREEN_LOCALES[language],
     ENGINE_LOCALES[language],
     language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
   ] as Record<string, string>[])

@@ -47,7 +47,7 @@ export const LIVE_CREDENTIAL_COPY: Record<
 }
 
 /** What a button inside a Live notice asks for. The panel reports it; nothing happens alone. */
-export type LiveAction = 'continue' | 'unmute' | 'openSettings' | 'end'
+export type LiveAction = 'continue' | 'unmute' | 'openSettings' | 'openScreenSettings' | 'end'
 
 const CONTINUE: LiveAction[] = ['continue', 'end']
 
@@ -79,6 +79,11 @@ export const LIVE_PAUSE_COPY: Record<
     title: 'Live paused: I lost the window',
     line: 'The window I was following closed or changed.',
     actions: CONTINUE,
+  },
+  screen_permission: {
+    title: 'Live paused: Screen Recording is off',
+    line: 'macOS does not let Mexerica see the screen. Turn Mexerica on in Screen Recording.',
+    actions: ['openScreenSettings', 'end'],
   },
   provider_disconnected: {
     title: 'Live paused: {provider} disconnected',

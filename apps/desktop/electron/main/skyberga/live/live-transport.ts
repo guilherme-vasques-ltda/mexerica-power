@@ -20,6 +20,7 @@ export const TOOL_REFUSALS = Object.freeze([
   'live_paused',
   'screen_unavailable',
   'actions_disabled',
+  'apps_off',
   'show_mode',
   'not_found',
   'cancelled',

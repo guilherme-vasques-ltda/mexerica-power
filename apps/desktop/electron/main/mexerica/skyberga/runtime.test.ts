@@ -833,3 +833,33 @@ test('Quick input with an uncertain executor outcome interrupts the driver inste
     f.runtime.dispose()
   }
 })
+
+test('Live sight admits the window in front without admitting any action on it', async () => {
+  const f = runtimeFixture({ surface: () => null, sightSurface: () => surface })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    assert.equal(f.runtime.checkSight(grant).kind, 'allowed')
+    assert.notEqual(f.runtime.checkCapture(grant).kind, 'allowed')
+    assert.notEqual(f.runtime.checkAction(f.intent('show')).kind, 'allowed')
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('without its own sight surface, Live sees exactly what acting may see', async () => {
+  const f = runtimeFixture({ surface: () => null })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    assert.equal(f.runtime.checkSight(grant).kind, f.runtime.checkCapture(grant).kind)
+  } finally {
+    f.runtime.dispose()
+  }
+})

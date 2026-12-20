@@ -1446,21 +1446,30 @@ Faixa entre o corpo e o composer, com borda Laranja:
 ### 22.4 Pausas (`live_paused`)
 
 Aviso âmbar com `role="alert"`, sempre com estas três frases: o motivo, “Microfone e tela estão
-pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
+pausados. Nada está sendo enviado.” e “O Live não volta sozinho.” A exceção é
+`screen_permission`, que diz “O Live volta sozinho quando você permitir.”
 
-| `pausedReason`          | Título                               | Botões                               |
-| ----------------------- | ------------------------------------ | ------------------------------------ |
-| `protected_app`         | Live pausado: app protegido          | Continuar o Live, Encerrar o Live    |
-| `secure_input`          | Live pausado: campo de senha         | Continuar o Live, Encerrar o Live    |
-| `user_interrupted`      | Live pausado: você interrompeu       | Continuar o Live, Encerrar o Live    |
-| `mic_muted`             | Live pausado: microfone silenciado   | Reativar microfone, Encerrar o Live  |
-| `window_lost`           | Live pausado: perdi a janela         | Continuar o Live, Encerrar o Live    |
-| `provider_disconnected` | Live pausado: {provedor} desconectou | Continuar o Live, Encerrar o Live    |
-| `consent_revoked`       | Live pausado: permissão retirada     | Abrir Configurações, Encerrar o Live |
-| `cost_cap`              | Live pausado: teto de custo atingido | Abrir Configurações, Encerrar o Live |
+Trocar de janela ou de aba não pausa: entre janelas, ou sem janela que o Live possa ver na
+frente, ele continua ouvindo e a imagem espera a próxima janela. Um quadro que falha é pulado.
+Quando uma pausa já explica por que o `startLive` foi recusado, o aviso de erro dessa recusa não
+aparece junto.
+
+| `pausedReason`          | Título                                   | Botões                                  |
+| ----------------------- | ---------------------------------------- | --------------------------------------- |
+| `protected_app`         | Live pausado: app protegido              | Continuar o Live, Encerrar o Live       |
+| `secure_input`          | Live pausado: campo de senha             | Continuar o Live, Encerrar o Live       |
+| `user_interrupted`      | Live pausado: você interrompeu           | Continuar o Live, Encerrar o Live       |
+| `mic_muted`             | Live pausado: microfone silenciado       | Reativar microfone, Encerrar o Live     |
+| `window_lost`           | Live pausado: perdi a janela             | Continuar o Live, Encerrar o Live       |
+| `screen_permission`     | Live pausado: Gravação de Tela desligada | Abrir Gravação de Tela, Encerrar o Live |
+| `provider_disconnected` | Live pausado: {provedor} desconectou     | Continuar o Live, Encerrar o Live       |
+| `consent_revoked`       | Live pausado: permissão retirada         | Abrir Configurações, Encerrar o Live    |
+| `cost_cap`              | Live pausado: teto de custo atingido     | Abrir Configurações, Encerrar o Live    |
 
 - **Continuar o Live** é um `startLive` novo, com a mesma configuração, e só por clique. Nada
-  retoma sozinho, nem quando a causa some.
+  retoma sozinho, nem quando a causa some, exceto `screen_permission`: o Main pergunta de novo ao
+  macOS a cada 2 s e, quando a Gravação de Tela é dada, faz o mesmo `startLive` sozinho.
+- **Abrir Gravação de Tela** abre direto a lista de Gravação de Tela dos Ajustes do Sistema.
 - Continuar exige que as Configurações ainda permitam exatamente aquela configuração. Se a
   escolha ou a permissão mudou, o botão vira **Abrir Configurações** com a frase “A escolha do
   Live ou a permissão mudou nas Configurações. Confira lá primeiro.”
