@@ -93,7 +93,7 @@ export function PublicSearchReview({
           <Row label={t('Search with')} note={offer.connection.model}>
             {`Anthropic · ${offer.connection.label}`}
           </Row>
-          <Row label={t('Paid by')}>{t('The owner of this connection')}</Row>
+          <Row label={t('Who pays')}>{t('The owner of this connection')}</Row>
           <Row
             label={t('Cost limit')}
             note={

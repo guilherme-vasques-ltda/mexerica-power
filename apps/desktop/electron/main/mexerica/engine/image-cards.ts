@@ -16,6 +16,7 @@ export function imageCard(
 ): ImageConnection {
   return {
     ...selection,
+    engineInstanceId: profile.instanceId,
     name: profile.label,
     sourceInstanceId: profile.sourceInstanceId,
     async readKey() {

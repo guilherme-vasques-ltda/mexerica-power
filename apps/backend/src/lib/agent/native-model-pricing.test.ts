@@ -149,3 +149,84 @@ test('unknown context, missing counters, impossible partitions and pre-snapshot 
   ).toBeUndefined()
   expect(priceNativeModelCall({ ...google, outcome: 'failed' })).toBeUndefined()
 })
+
+const haiku = {
+  route: 'anthropic-messages',
+  modelId: 'claude-haiku-5-5',
+  dispatchedAt: new Date(january),
+  outcome: 'completed',
+  pricingContext: 'anthropic-standard-local-tools',
+  cacheWrite5mTokens: 5_000,
+  cacheWrite1hTokens: 5_000,
+  tokens: {
+    inputTokens: 100_000,
+    newInputTokens: 50_000,
+    cachedInputTokens: 40_000,
+    cacheWriteTokens: 10_000,
+    outputTokens: 1_000,
+    reasoningTokens: 500,
+    totalTokens: 101_000,
+  },
+} as const
+
+test('Haiku 5.5 prices the whole call above 100,000, including both cache write lifetimes', () => {
+  const above = {
+    ...haiku.tokens,
+    inputTokens: 100_001,
+    cachedInputTokens: 40_001,
+    totalTokens: 101_001,
+  }
+
+  expect(priceNativeModelCall(haiku)?.usd).toBeCloseTo(0.007525, 11)
+  expect(priceNativeModelCall({ ...haiku, tokens: above })?.usd).toBeCloseTo(0.03762505, 11)
+  expect(
+    priceNativeModelCall({ ...haiku, modelId: 'claude-haiku-4-5-20251001', tokens: above })?.usd,
+  ).toBeCloseTo(0.0752501, 11)
+  expect(priceNativeModelCall(haiku)).toMatchObject({
+    source: 'tariff-estimate',
+    revision: 'anthropic-standard-2026-12-20',
+  })
+})
+
+test('direct Anthropic never prices missing, incomplete or contradictory billable categories as zero', () => {
+  for (const patch of [
+    { cacheWrite1hTokens: undefined },
+    { cacheWrite5mTokens: 4_999 },
+    { pricingContext: undefined },
+    { outcome: 'cancelled' },
+    { modelId: 'claude-haiku-5-5-unknown' },
+    { tokens: { ...haiku.tokens, outputTokens: undefined } },
+    { tokens: { ...haiku.tokens, reasoningTokens: 1_001 } },
+    { tokens: { ...haiku.tokens, toolInputTokens: 1 } },
+    { tokens: { ...haiku.tokens, newInputTokens: 50_001 } },
+  ])
+    expect(priceNativeModelCall({ ...haiku, ...patch })).toBeUndefined()
+  expect(priceNativeModelCall({ ...haiku, outcome: 'incomplete' })).toEqual(
+    priceNativeModelCall(haiku),
+  )
+})
+
+test('Ember 1.0 changes tiers above 200,000 including cache; Ember 1.1 does not', () => {
+  const ember = {
+    route: 'meta-responses',
+    modelId: 'muse-ember-1.0',
+    dispatchedAt: new Date(january),
+    outcome: 'completed',
+    pricingContext: 'meta-standard-local-tools',
+    tokens: {
+      inputTokens: 200_000,
+      cachedInputTokens: 40_000,
+      outputTokens: 1_000,
+      reasoningTokens: 800,
+    },
+  } as const
+  const above = { ...ember.tokens, inputTokens: 200_001, cachedInputTokens: 40_001 }
+
+  expect(priceNativeModelCall(ember)?.usd).toBeCloseTo(0.01666, 11)
+  expect(priceNativeModelCall({ ...ember, tokens: above })?.usd).toBeCloseTo(0.049980012, 11)
+  expect(
+    priceNativeModelCall({ ...ember, tokens: above, modelId: 'muse-ember-1.1' })?.usd,
+  ).toBeCloseTo(0.011630002, 11)
+  expect(priceNativeModelCall({ ...ember, route: 'anthropic-messages' })).toBeUndefined()
+  expect(priceNativeModelCall({ ...ember, pricingContext: undefined })).toBeUndefined()
+})
