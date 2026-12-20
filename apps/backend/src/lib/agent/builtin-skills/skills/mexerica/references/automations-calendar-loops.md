@@ -5,6 +5,7 @@ Open **Automation calendar** from the sidebar to see scheduled work across **Day
 - **Combined sources:**
   - **Google Calendar** (connected calendars — Bots only touch your calendar when you ask in a direct chat; **inviting guests and deleting events with guests can only be done by you in the app**, never by Bots).
   - **Linked calendars** (iCal / URL feeds).
+  - **Calendly** is connected from **Connectors → Calendars → Calendly** (see Connectors); its meetings do not show in this calendar yet.
   - **Automations** (upcoming scheduled trigger runs).
   - **Loops** (next scheduled check-ins).
   - **My tasks** (personal tasks with dates).

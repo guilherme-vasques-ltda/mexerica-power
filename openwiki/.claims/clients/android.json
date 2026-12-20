@@ -294,7 +294,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt",
-          "version": "repo-file-v1:sha256:fad517dffa298b147788d24ca106618e279a8d18a14d1174d80078ed8f7cd9e3"
+          "version": "repo-file-v1:sha256:6ab354fad12f52cf24925d224b59a4163af7475e8a3e49f32e6724baaf2c37f8"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt",
@@ -358,11 +358,11 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/NubieOnboardingImport.kt",
-          "version": "repo-file-v1:sha256:1f4ea4a2073c8cfe5ffcbe23b7c910622ba16825f7e5c78b210e10cb867fd649"
+          "version": "repo-file-v1:sha256:eb2b45a16a3439d378698220be4d297dbe3edd44877463be979581760b2d3c6c"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt",
-          "version": "repo-file-v1:sha256:3a2838343b20922173e4bc8507438c07603839302b8a7af0aba6b479decfe66c"
+          "version": "repo-file-v1:sha256:e50dfd5ca01c52f103f26ccaaef4eb2839478d2c120c67191af57e6ac2ba019a"
         }
       ]
     },
@@ -440,7 +440,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/VaultStringsTest.kt",
-          "version": "repo-file-v1:sha256:54ffa546d279aa458a2862cfce8a2442659cd3372f5e2688368678f40ef4e10e"
+          "version": "repo-file-v1:sha256:8300d22c29abb50d36c3129c5a575d69c454fdcb2e22c0ef22595b85a3071575"
         }
       ]
     },

@@ -167,6 +167,23 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await (await mutate({ kind: 'list' })).json()).toMatchObject([
         { id: offer.id, seenAt: null },
       ])
+      expect(await (await mutate({ kind: 'capabilities' })).json()).toMatchObject({
+        providers: [{ id: 'grok' }, { id: 'muse' }],
+      })
+      expect((await mutate({ ...accept, provider: 'capy' })).status).toBe(400)
+      const muse = (await (
+        await mutate({ ...accept, name: 'Muse', provider: 'muse' })
+      ).json()) as typeof offer
+
+      await mutate({ ...muse, kind: 'enroll' })
+      const listed = (await (await mutate({ kind: 'list' })).json()) as { id: string }[]
+
+      expect(listed.find((link) => link.id === muse.id)).toMatchObject({
+        provider: 'Muse',
+        providerId: 'muse',
+        wake: 'poll',
+      })
+      await mutate({ kind: 'revoke', id: muse.id })
       expect((await mutate(accept, token, otherTeamId)).status).toBe(404)
       expect((await mutate({ ...direct, channel: foreignChat })).status).toBe(404)
       const otherOffer = (await (await mutate(accept, foreign, otherTeamId)).json()) as typeof offer
@@ -234,6 +251,8 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           account: 'Conta A',
           provider: 'Grok Bot',
           activation: 'manual',
+          providerId: 'grok',
+          wake: 'bell',
           seenAt: expect.any(String),
           expiresAt: expect.any(String),
           conversations: [

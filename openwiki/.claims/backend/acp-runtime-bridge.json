@@ -296,15 +296,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/wake-detector.ts",
-          "version": "repo-file-v1:sha256:8f4c790c7d3d6a6b5007245391a62c40a647475681ee0600614fb2c6bca8d89b"
+          "version": "repo-file-v1:sha256:61211ba640ca577c663db953bb122bf5bb58c25e42400f774a8dc6b49449f180"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/wake-detector.test.ts",
-          "version": "repo-file-v1:sha256:d20f13bd3fde0b863676715dd397fd2d11cd356656316f4eb286f68a8f7fb0e4"
+          "version": "repo-file-v1:sha256:143e1b9e0495f5bb5b81fafb00042ebf720e7442d599563966e084efb0e88207"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/wake-phrases.ts",
-          "version": "repo-file-v1:sha256:9a2d83b92b1f08fa23b5553e737d4f7cb9e388183ade4f4d6d82e1c43f265809"
+          "version": "repo-file-v1:sha256:79756a347515fa06e312215e21429c6ebf1ddba7e4f2210649163928ce847b18"
         }
       ]
     },
@@ -328,7 +328,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/voice-output.ts",
-          "version": "repo-file-v1:sha256:738f2e57e69c15c99a3bbaef7f6ec2f8a169cbf31d1cb7c0d845bc8589ef39c8"
+          "version": "repo-file-v1:sha256:438b4117f2316c9b42ed9f3cfdb3d541fc42ae6a3cd9f7b05fd899c3dce6ba45"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/voice-output.test.ts",
@@ -372,7 +372,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/meeting-maintenance.ts",
-          "version": "repo-file-v1:sha256:4f2db934009b3b0da236efd8f4c74571dd6b27f73668f46773c664dad8b45661"
+          "version": "repo-file-v1:sha256:6b7fdf76b3a3ebd81925f5034ce55290038af977daf7a203bbe1bc642404f6a6"
         }
       ]
     },
