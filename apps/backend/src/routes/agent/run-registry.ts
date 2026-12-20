@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/schedule'
-import { createIdleReplay } from '@/mexerica/idle-memory/replay'
+import { createIdleReplay } from '@/mexerica/idle-replay/replay'
 
 import { claimAgentRunOrEnqueue } from './claim-or-enqueue'
 import { AGENT_RUN_TTL_MS } from './constants'

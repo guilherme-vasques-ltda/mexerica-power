@@ -40,7 +40,7 @@ import {
   startIdleCompactionSweeper,
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
-import { startIdleReplaySweeper } from '@/mexerica/idle-memory/sweeper'
+import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
