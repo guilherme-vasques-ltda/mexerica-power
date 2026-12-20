@@ -94,3 +94,20 @@ test('implementation links and mentions keep the approval or map step when reope
     assert.equal(pageLocationForNavigation(nav).href, url.pathname + url.search)
   }
 })
+
+test('a cited deliverable link opens that deliverable in its project (MEP-1308)', () => {
+  const project = '11111111-1111-4111-8111-111111111111'
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  const url = `https://web.mexerica.app/teams/team-1/projects/${project}/deliverables/${id}`
+
+  assert.deepEqual(parseAtlasLink(url), {
+    type: 'deliverable',
+    teamId: 'team-1',
+    projectId: project,
+    deliverableId: id,
+  })
+  const navigation = navigationForLink(new URL(url))
+
+  assert.equal(navigation?.active, 'team.projects')
+  assert.equal(navigation?.filter, `${project}/deliverables/${id}`)
+})
