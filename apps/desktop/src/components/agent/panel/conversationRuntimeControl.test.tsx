@@ -4,6 +4,15 @@ import { expect, mock, test } from 'bun:test'
 let moveCalls = 0
 let checks = 0
 let notice: string | undefined
+let checkResult: unknown = {}
+let moveError: unknown
+const moveResult: unknown = {
+  runtimeId: 'next',
+  runtimeLabel: 'Next runtime',
+  agentRuntime: 'codex',
+}
+const moveArgs: unknown[][] = []
+const toastErrors: { title: unknown; description: unknown }[] = []
 const slots: unknown[] = []
 let cursor = 0
 const runtime = {
@@ -14,10 +23,17 @@ const runtime = {
   status: 'active',
 }
 const managed = { ...runtime, id: 'managed', kind: 'managed' }
+const source = {
+  ...runtime,
+  id: 'old',
+  label: 'Codex on Notebook da Ana',
+  local: { ownerUserId: 'owner', deviceId: 'ana', deviceLabel: 'Notebook da Ana', signedIn: true },
+}
 
 mock.module('react', () => ({
   useMemo: (fn: () => unknown) => fn(),
   useCallback: (fn: unknown) => fn,
+  useEffect: () => {},
   useRef: (value: unknown) => {
     const i = cursor++
 
@@ -40,27 +56,55 @@ mock.module('react', () => ({
 }))
 mock.module('../../../api', () => ({
   api: {
-    agentMoveConversationRuntime: async () => {
+    agentMoveConversationRuntime: async (...args: unknown[]) => {
       moveCalls++
+      moveArgs.push(args)
+      if (moveError) throw moveError
 
-      return { runtimeId: 'next', runtimeLabel: 'Next runtime', agentRuntime: 'codex' }
+      return moveResult
     },
     agentGetConversation: async () => ({}),
     agentCheckConversationMove: async () => {
       checks++
 
-      return {}
+      return checkResult
     },
+    agentGetConversationMoveFiles: async () => undefined,
+    agentRetryConversationMoveFiles: async () => undefined,
   },
 }))
-mock.module('../../../api/errors', () => ({ decideErrorToast: () => ({ action: 'show' }) }))
-mock.module('../../../i18n/index.ts', () => ({ t: (text: string) => text }))
+mock.module('../../../api/errors', () => ({
+  decideErrorToast: () => ({ action: 'show' }),
+  parseAtlasError: (e: unknown) => {
+    const raw = e instanceof Error ? e.message : String(e)
+    const idx = raw.indexOf('__ATLAS_API_ERROR__')
+
+    if (idx === -1) return { message: raw }
+
+    return JSON.parse(raw.slice(idx + '__ATLAS_API_ERROR__'.length))
+  },
+}))
+mock.module('../../../i18n/index.ts', () => ({
+  locale: 'en',
+  t: (text: string, vars?: Record<string, string | number>) =>
+    vars ? text.replace(/\{(\w+)\}/g, (match, key: string) => String(vars[key] ?? match)) : text,
+}))
 mock.module('../../../lib/agentAvatarChoices.ts', () => ({ agentAvatarPick: () => undefined }))
 mock.module('../../../lib/localAgentSharing', () => ({
   localAgentMoveWarning: () => {},
   moveNotice: () => notice,
 }))
-mock.module('../../ui/toast', () => ({ toast: { error: () => {}, apiError: () => {} } }))
+mock.module('../../ui/toast', () => ({
+  toast: {
+    error: (title: unknown, description?: unknown) => {
+      toastErrors.push({ title, description })
+    },
+    success: () => {},
+    apiError: (title: unknown, description?: unknown) => {
+      toastErrors.push({ title, description })
+    },
+  },
+}))
 
 const { useSessionRuntimeControl } = await import('./conversationRuntimeControl')
 const patches: unknown[] = []
@@ -142,4 +186,61 @@ test('Bot and Task runtime controls preserve access, confirmation, and move dedu
   expect(patches).toContainEqual(
     expect.objectContaining({ runtimeId: 'next', agentRuntime: 'codex' }),
   )
+})
+
+test('files are carried only after consent and an old server keeps its move untouched', async () => {
+  globalThis.window = new EventTarget() as never
+  slots.length = 0
+  notice = undefined
+  moveArgs.length = 0
+  checkResult = { computer: null, losing: [], canGrant: false }
+
+  render({ runtimeInstances: [source, runtime, managed] })?.onSelect?.('next', 'owner')
+  await settle()
+  expect(moveArgs).toHaveLength(1)
+  expect(moveArgs[0]?.[4]).toBeUndefined()
+
+  checkResult = {
+    computer: null,
+    losing: [],
+    canGrant: false,
+    files: { count: 2, bytes: 3_400_000 },
+    filesDestination: 'ok',
+  }
+  render({ runtimeInstances: [source, runtime, managed] })?.onSelect?.('next', 'owner')
+  await settle()
+  expect(moveArgs).toHaveLength(1)
+  const confirmation = render({ runtimeInstances: [source, runtime, managed] })?.confirm
+
+  expect(confirmation?.confirmLabel).toBe('Move with files')
+  expect(confirmation?.description).toBe(
+    '2 files (3.4 MB) from this conversation go to Next runtime.',
+  )
+  confirmation?.onConfirm()
+  await settle()
+  expect(moveArgs).toHaveLength(2)
+  expect(moveArgs[1]?.[4]).toBe(true)
+})
+
+test('a file copy refusal says the conversation stayed and why', async () => {
+  globalThis.window = new EventTarget() as never
+  slots.length = 0
+  notice = undefined
+  checkResult = { computer: null, losing: [], canGrant: false }
+  moveError = new Error(
+    `__ATLAS_API_ERROR__${JSON.stringify({
+      code: 'conversation_files_over_limit',
+      message: 'Too large.',
+    })}`,
+  )
+  toastErrors.length = 0
+
+  render({ runtimeInstances: [source, runtime, managed] })?.onSelect?.('next', 'owner')
+  await settle()
+  expect(toastErrors).toHaveLength(1)
+  expect(toastErrors[0]?.title).toBe('Could not move this task')
+  expect(toastErrors[0]?.description).toBe(
+    "The conversation stayed on Notebook da Ana. This conversation's files are larger than the limit to move (500 files or 200 MB).",
+  )
+  moveError = undefined
 })

@@ -118,6 +118,10 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Shows how many conversations wait for you and how many failed.'),
     t('Document sections'),
     t('Shows a map to jump to any part of a long document.'),
+    t("Bring the conversation's files when moving"),
+    t(
+      'When a conversation without a project moves to another computer, its own files go too (up to 200 MB).',
+    ),
   ],
   [NOTICES_SECTION]: [
     t('Focus'),
