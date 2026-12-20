@@ -21,4 +21,15 @@
     <string name="mexerica_tool_linear_list_projects">Daftar proyek Linear</string>
     <string name="mexerica_tool_linear_get_project">Baca proyek Linear</string>
     <string name="mexerica_tool_linear_list_cycles">Daftar siklus Linear</string>
+    <string name="mexerica_tool_linear_create_issue">Buat issue Linear</string>
+    <string name="mexerica_tool_linear_create_label">Buat label Linear</string>
+    <string name="mexerica_tool_linear_project_update">Kirim pembaruan proyek Linear</string>
+    <string name="mexerica_tool_linear_comment">Komentari issue Linear</string>
+    <string name="mexerica_tool_linear_update_issue">Ubah issue Linear</string>
+    <string name="mexerica_tool_linear_set_status">Ubah status issue Linear</string>
+    <string name="mexerica_tool_linear_set_labels">Ubah label issue Linear</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Pindahkan issue Linear</string>
+    <string name="mexerica_tool_linear_link_pr">Tautkan pull request ke Linear</string>
+    <string name="mexerica_tool_linear_relate_issues">Hubungkan issue Linear</string>
+    <string name="mexerica_tool_linear_link_conversation">Tautkan issue Linear ke percakapan</string>
 </resources>

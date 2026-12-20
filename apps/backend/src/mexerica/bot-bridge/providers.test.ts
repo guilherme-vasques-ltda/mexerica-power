@@ -8,7 +8,7 @@ import {
 } from './providers'
 import { mcpSlotKeys } from './rate-limit'
 
-test('each provider declares how it wakes; only bell and poll go through the bridge', () => {
+test('each provider declares how it wakes; only bell and poll go through the bridge; api providers are announced apart', () => {
   expect(bridgeProviderIds).toEqual(['grok', 'muse'])
   expect(externalBotProviders.grok.wake).toBe('bell')
   expect(externalBotProviders.muse.wake).toBe('poll')
@@ -20,6 +20,7 @@ test('each provider declares how it wakes; only bell and poll go through the bri
       { id: 'muse', wake: 'poll' },
     ],
     quota: 'connection',
+    agents: ['capy', 'devin'],
   })
 })
 

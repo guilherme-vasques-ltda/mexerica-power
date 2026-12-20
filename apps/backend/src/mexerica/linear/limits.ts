@@ -5,8 +5,6 @@ import { ObjectId } from 'mongodb'
 import { rateLimited } from './connections'
 import { linearToolUsage, ready } from './store'
 
-import type { AppError } from '@/lib/errors'
-
 export const MAX_LINEAR_CALLS_PER_TURN = 30
 export const MAX_LINEAR_CALLS_PER_HOUR = 300
 
@@ -63,8 +61,4 @@ export async function consumeLinearToolCall(
 ): Promise<void> {
   consumeTurn(ctx.turnKey ?? `session:${ctx.sessionId}`, now)
   if (account) await consumeHour(ctx.teamId, account, now)
-}
-
-export function linearLimitError(): AppError {
-  return rateLimited(60)
 }

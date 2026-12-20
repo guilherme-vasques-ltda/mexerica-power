@@ -85,9 +85,14 @@ export type LinearItemLink = {
   turnKey?: string
   callNo?: number
   argsHash?: string
-  state?: 'pending' | 'partial' | 'done'
+  /** Deterministic UUID v4 sent as id on Linear creations for idempotency. */
+  clientId?: string
+  state?: 'pending' | 'partial' | 'done' | 'resolved'
   result?: unknown
   partial?: Record<string, unknown>
+  /** Who currently owns the operation lease; others wait or get linear_busy. */
+  owner?: string
+  leaseUntil?: Date
   createdAt: Date
   updatedAt: Date
   expiresAt?: Date

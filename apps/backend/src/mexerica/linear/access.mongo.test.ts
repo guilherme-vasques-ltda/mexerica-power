@@ -371,7 +371,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear access on MongoDB', () =>
     })
     await expect(
       withLinearAccount(account!, () => Promise.reject(new LinearApiError(500))),
-    ).rejects.toMatchObject({ status: 502, code: 'linear_failed' })
+    ).rejects.toMatchObject({
+      status: 502,
+      code: 'linear_failed',
+      message: 'Linear did not answer',
+      details: { uncertain: true },
+    })
+    await expect(
+      withLinearAccount(account!, () => Promise.reject(new LinearApiError(400, null, false, true))),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'linear_conflict',
+      message: 'Linear already has an item like this',
+    })
     expect(accountId).toBe(account!.id)
   })
 

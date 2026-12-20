@@ -20,4 +20,15 @@
     <string name="mexerica_tool_linear_list_projects">Показати проєкти Linear</string>
     <string name="mexerica_tool_linear_get_project">Прочитати проєкт Linear</string>
     <string name="mexerica_tool_linear_list_cycles">Показати цикли Linear</string>
+    <string name="mexerica_tool_linear_create_issue">Створити проблему Linear</string>
+    <string name="mexerica_tool_linear_create_label">Створити мітку Linear</string>
+    <string name="mexerica_tool_linear_project_update">Опублікувати оновлення проєкту Linear</string>
+    <string name="mexerica_tool_linear_comment">Прокоментувати проблему Linear</string>
+    <string name="mexerica_tool_linear_update_issue">Змінити проблему Linear</string>
+    <string name="mexerica_tool_linear_set_status">Змінити статус проблеми Linear</string>
+    <string name="mexerica_tool_linear_set_labels">Змінити мітки проблеми Linear</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Перемістити проблему Linear</string>
+    <string name="mexerica_tool_linear_link_pr">Прив’язати pull request до Linear</string>
+    <string name="mexerica_tool_linear_relate_issues">Пов’язати проблеми Linear</string>
+    <string name="mexerica_tool_linear_link_conversation">Прив’язати проблему Linear до бесіди</string>
 </resources>
