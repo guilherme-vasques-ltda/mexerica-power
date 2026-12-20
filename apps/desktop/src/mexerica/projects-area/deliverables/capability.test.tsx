@@ -104,6 +104,11 @@ mock.module('../../projects/queries', () => ({
 mock.module('../../projects/RepoList', () => ({ RepoList: () => null }))
 mock.module('../../projects/WhoSees', () => ({ WhoSees: () => null }))
 mock.module('../../projects/ProjectNotes', () => ({ ProjectNotes: () => null }))
+mock.module('../../projects/ProjectSections', () => ({
+  ProjectSections: () => null,
+  SectionNav: () => null,
+}))
+mock.module('../../projects/useProjectSections', () => ({ useFolderSection: () => false }))
 mock.module('../../plugins/queries', () => ({
   usePlugins: () => ({ data: { destinations: [], features: [] } }),
 }))

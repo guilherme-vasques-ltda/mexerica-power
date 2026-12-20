@@ -1,34 +1,35 @@
-import os from 'node:os'
-import path from 'node:path'
-
 import { areaRequest, isAreaOperation } from '../../src/mexerica/projects/area-contract.ts'
 import {
   deliverablesRequest,
   isDeliverablesOperation,
 } from '../../src/mexerica/projects-area/deliverables/contract.ts'
-import { PROJECT_FOLDER, projectRequest } from '../../src/mexerica/projects/contract.ts'
+import { projectRequest } from '../../src/mexerica/projects/contract.ts'
+import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
+import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
 
+import { defaultProjectFolder } from './project-folders-core.ts'
 import { privateOperation } from './project-notes/private-notes.ts'
 
-import type { ProjectOperation, ProjectResponse } from '../../src/mexerica/projects/contract.ts'
+import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
+import type { AnyProjectOperation } from '../../shared/mexerica/project-folders.ts'
 
-/** Where a project's folder is on this computer: under its home, never anywhere else. */
-export function localProjectFolder(folder: unknown, home = os.homedir()): string {
-  if (typeof folder !== 'string' || !PROJECT_FOLDER.test(folder)) throw new Error('Invalid folder')
-
-  return path.join(home, ...folder.split('/'))
-}
+/** Where a project's default folder is on this computer: under its home, never anywhere else. */
+export const localProjectFolder = defaultProjectFolder
 
 /**
  * One project operation as the signed-in account. The status comes back as data: Electron drops it
  * from a thrown IPC error, and the renderer needs 404 (old server), 403 and 409.
  */
-export async function runProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse> {
+export async function runProjects(
+  teamId: string,
+  op: AnyProjectOperation,
+): Promise<ProjectResponse> {
   try {
-    if ((op as ProjectOperation | null)?.kind === 'localFolder')
-      return { ok: true, value: localProjectFolder((op as { folder: unknown }).folder) }
+    // Loaded on use: it reaches Electron's dialog and this computer's identity.
+    if (isFolderOperation(op))
+      return await (await import('./project-folders.ts')).runFolders(teamId, op)
     const own = await privateOperation(teamId, op)
 
     if (own) return own
@@ -52,7 +53,11 @@ export async function runProjects(teamId: string, op: ProjectOperation): Promise
   }
 }
 
+answerProjectFolders(async (teamId, projectId, folder) =>
+  (await import('./project-folders.ts')).projectFolderHere(teamId, projectId, folder),
+)
+
 export const projectChannels = {
-  'mexerica:projects': (_e: unknown, teamId: string, op: ProjectOperation) =>
+  'mexerica:projects': (_e: unknown, teamId: string, op: AnyProjectOperation) =>
     runProjects(teamId, op),
 }

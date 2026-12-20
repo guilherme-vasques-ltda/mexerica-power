@@ -6,7 +6,6 @@ import { FolderGit2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
-import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -16,13 +15,16 @@ import { DeliverablesEntry } from '../projects-area/deliverables/DeliverablesEnt
 
 import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
+import { FormActions } from './FormActions'
 import { ProjectPageFrame } from './PageFrame'
 import { useProjectPageHome } from './page-home'
 import { openProjectPage } from './project-page'
 import { ProjectNotes } from './ProjectNotes'
+import { ProjectSections, SectionNav } from './ProjectSections'
 import { refreshProjects, useProjectNotesEnabled, useServerProject } from './queries'
 import { RepoList } from './RepoList'
 import { projectSaveFailed } from './save-error'
+import { useFolderSection } from './useProjectSections'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
@@ -93,6 +95,7 @@ function ProjectForm({
   onCreated?: (id: string) => void
 }) {
   const userId = useCurrentUser()?.id ?? ''
+  const perComputer = useFolderSection(teamId)
   const editable = !project || project.canEdit
   const notesEnabled = useProjectNotesEnabled(teamId)
   const [draft, setDraft] = useState<ProjectDraft>(
@@ -144,7 +147,11 @@ function ProjectForm({
       trail={[{ label: project ? project.name : t('New project') }]}
       onClose={onClose}
     >
-      <header className="mb-5 space-y-2">
+      <header
+        id="project-section-general"
+        tabIndex={-1}
+        className="mb-5 space-y-2 focus:outline-none"
+      >
         <h1 className="flex items-center gap-2 text-[22px] font-semibold text-main">
           <FolderGit2 className="size-5 text-secondary" aria-hidden />
           {project ? project.name : t('New project')}
@@ -156,6 +163,7 @@ function ProjectForm({
         </p>
       </header>
       {project && <DeliverablesEntry teamId={teamId} projectId={project.id} />}
+      {project && <SectionNav teamId={teamId} />}
       <fieldset disabled={!editable || busy} className="space-y-4 text-[13px] text-main">
         <label className="block space-y-1">
           {t('Project name')}
@@ -168,7 +176,9 @@ function ProjectForm({
         </label>
         {project && (
           <p className="text-[12px] text-secondary">
-            {t('Folder on each computer: {folder}', { folder: `~/${project.folder}` })}
+            {perComputer
+              ? t('Default folder: {folder}', { folder: `~/${project.folder}` })
+              : t('Folder on each computer: {folder}', { folder: `~/${project.folder}` })}
           </p>
         )}
         <RepoList
@@ -212,6 +222,7 @@ function ProjectForm({
           <ProjectNotes teamId={teamId} projectId={project.id} />
         </div>
       )}
+      {project && <ProjectSections teamId={teamId} project={project} />}
       {removing && project && (
         <AppAlertDialog
           open
@@ -226,43 +237,5 @@ function ProjectForm({
         />
       )}
     </ProjectPageFrame>
-  )
-}
-
-/** Delete on the left; Cancel and Create or Save on the right, at the end of the form. */
-function FormActions({
-  saved,
-  editable,
-  busy,
-  canSave,
-  onDelete,
-  onCancel,
-  onSave,
-}: {
-  saved: boolean
-  editable: boolean
-  busy: boolean
-  canSave: boolean
-  onDelete: () => void
-  onCancel: () => void
-  onSave: () => void
-}) {
-  return (
-    <div className="mt-6 flex items-center gap-2 border-t border-line-control/60 pt-4">
-      {saved && editable && (
-        <Button size="sm" variant="ghost" disabled={busy} onClick={onDelete}>
-          {t('Delete project')}
-        </Button>
-      )}
-      <div className="flex-1" />
-      <Button size="sm" variant="secondary" disabled={busy} onClick={onCancel}>
-        {editable ? t('Cancel') : t('Close')}
-      </Button>
-      {editable && (
-        <Button size="sm" disabled={busy || !canSave} onClick={onSave}>
-          {saved ? t('Save') : t('Create project')}
-        </Button>
-      )}
-    </div>
   )
 }
