@@ -6,7 +6,7 @@ import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { providerMarkFor } from '../../connect-ai/logos/marks'
-import { ProviderLogo } from '../../connect-ai/logos/ProviderLogo'
+import { ProviderLogo, ProviderMark } from '../../connect-ai/logos/ProviderLogo'
 import { voiceKeyPageLabel } from '../key-test'
 import { VOICE_PROVIDER_INFO, voiceKeyStatusText } from '../providers'
 import { retentionText, TRANSCRIPTION_KEY_PAGES, TRANSCRIPTION_NAMES } from '../transcription-names'
@@ -144,10 +144,12 @@ export function ConnectedAccounts({
   userId,
   voice,
   removable,
+  showMarks = false,
 }: {
   userId: string
   voice: VoiceCapabilities
   removable: ReactNode
+  showMarks?: boolean
 }) {
   const query = useVoiceKeysQuery(userId, voice.keys.length > 0)
   const transcription = useTranscriptionCapabilities(userId)
@@ -169,6 +171,18 @@ export function ConnectedAccounts({
     transcriptionKeys.data?.filter((key) => !transcriptionProviders.includes(key.provider)) ?? []
   const toggle = (provider: string) =>
     setSelected((current) => (current === provider ? undefined : provider))
+  const connected = [
+    ...voice.keys
+      .filter((provider) =>
+        query.data?.some((key) => key.provider === provider && key.status === 'ok'),
+      )
+      .map((provider) => ({ provider, name: VOICE_PROVIDER_INFO[provider].name })),
+    ...transcriptionProviders
+      .filter((provider) =>
+        transcriptionKeys.data?.some((key) => key.provider === provider && key.status === 'ok'),
+      )
+      .map((provider) => ({ provider, name: TRANSCRIPTION_NAMES[provider] })),
+  ]
 
   if (
     !voice.keys.length &&
@@ -180,16 +194,43 @@ export function ConnectedAccounts({
 
   return (
     <>
-      <Button
-        onClick={() => {
-          setSelected(undefined)
-          setOpen(true)
-        }}
-        aria-haspopup="dialog"
-      >
-        <Plus aria-hidden className="size-3.5" />
-        {t('Add connection')}
-      </Button>
+      <div className="flex items-center gap-3">
+        {showMarks && connected.length > 0 && (
+          <ul
+            aria-label={t('Connected services')}
+            className="hidden items-center -space-x-1 md:flex rtl:space-x-reverse"
+          >
+            {connected.map(({ provider, name }) => {
+              const mark = providerMarkFor(provider)
+
+              return (
+                <li
+                  key={provider}
+                  title={name}
+                  aria-label={name}
+                  className="grid size-[26px] place-items-center rounded-full border border-line-control bg-surface-muted text-[12px] font-semibold text-primary"
+                >
+                  {mark ? (
+                    <ProviderMark id={mark} className="size-4" />
+                  ) : (
+                    <span aria-hidden>{name.charAt(0)}</span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <Button
+          onClick={() => {
+            setSelected(undefined)
+            setOpen(true)
+          }}
+          aria-haspopup="dialog"
+        >
+          <Plus aria-hidden className="size-3.5" />
+          {t('Add connection')}
+        </Button>
+      </div>
       <Modal
         open={open}
         onClose={() => setOpen(false)}

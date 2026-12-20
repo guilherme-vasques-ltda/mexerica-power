@@ -6,12 +6,18 @@ import { queryClient } from '../../../lib/query/client'
 import { controlsFor } from '../bot-voice-area-offer'
 import { BOT_READ_PROVIDERS } from '../bot-voice-areas'
 import { readAloudVoice, savedReadAloudVoice } from '../read-aloud-voice'
-import { voiceLabel } from '../speech-voices'
+import { speechModelLabel, voiceLabel } from '../speech-voices'
 import { voiceKey } from '../use-voice'
 
-import { BotAreaPreview } from './BotAreaPreview'
+import { useBotAreaPreview } from './BotAreaPreview'
 import { accountOption, advertisedRead, service } from './bot-voice-options'
-import { ChoiceUnavailable, VoiceField, VoiceTuning } from './BotVoiceFields'
+import {
+  ChoiceUnavailable,
+  VoiceField,
+  voiceFields,
+  VoiceModelPanel,
+  VoiceTuning,
+} from './BotVoiceFields'
 
 import type { ReadAloud } from '../bot-voice-areas'
 import type { ChoiceProps } from './bot-voice-options'
@@ -40,6 +46,7 @@ export function BotReadChoices({
   offer,
   keys,
   busy,
+  portrait,
   value,
   update,
 }: ChoiceProps & {
@@ -99,11 +106,12 @@ export function BotReadChoices({
       : playable
         ? advertisedRead(offer, choice)
         : null
+  const sample = useBotAreaPreview({ kind: 'readAloud', choice: preview }, portrait)
 
   return (
     <div className="space-y-4">
-      {preview && <BotAreaPreview kind="readAloud" choice={preview} />}
-      <div className="grid gap-3 sm:grid-cols-2">
+      {sample.card}
+      <div className={voiceFields}>
         <VoiceField
           label={t('Service')}
           value={choice?.provider ?? ''}
@@ -142,7 +150,10 @@ export function BotReadChoices({
                   })
                 }
                 disabled={busy}
-                options={catalog.models.map((model) => ({ value: model, label: model }))}
+                options={catalog.models.map((model) => ({
+                  value: model,
+                  label: speechModelLabel(model),
+                }))}
               />
             )}
             <VoiceField
@@ -160,12 +171,17 @@ export function BotReadChoices({
       </div>
       {cloud && !playable && !catalogs.isFetching && <ChoiceUnavailable />}
       {playable && cloud && controls && Object.keys(controls).length > 0 && (
-        <VoiceTuning
-          controls={controls}
-          tuning={cloud.tuning ?? {}}
-          update={(tuning) => update({ ...value, choice: { ...cloud, tuning } })}
-          busy={busy}
-        />
+        <VoiceModelPanel
+          name={cloud.model ? speechModelLabel(cloud.model) : service(cloud.provider).label}
+          preview={sample.button}
+        >
+          <VoiceTuning
+            controls={controls}
+            tuning={cloud.tuning ?? {}}
+            update={(tuning) => update({ ...value, choice: { ...cloud, tuning } })}
+            busy={busy}
+          />
+        </VoiceModelPanel>
       )}
     </div>
   )

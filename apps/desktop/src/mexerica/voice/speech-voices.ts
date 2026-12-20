@@ -5,6 +5,17 @@ import type { VoiceProvider } from './contract.ts'
 /** The model and voice that read aloud for one provider; a provider without models has none. */
 export type SpeechChoice = { model: string | null; voice: string }
 
+export function speechModelLabel(model: string): string {
+  switch (model) {
+    case 'eleven_v4_turbo':
+      return 'Eleven v4 Turbo'
+    case 'eleven_v4':
+      return 'Eleven v4'
+    default:
+      return model
+  }
+}
+
 /**
  * What a provider offers to read aloud, with the person's current choice. Voices from the person's
  * own account come with their names, absent from servers before them.

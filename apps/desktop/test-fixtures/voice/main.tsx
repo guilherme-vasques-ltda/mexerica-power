@@ -29,11 +29,21 @@ const audioChoice = {
   bots: audio === 'some' ? { mode: 'some', ids: ['b1', 'b3'] } : { mode: 'all', except: [] },
 }
 const capUsd = params.get('cap') ? Number(params.get('cap')) : null
-const fixtureBots = [
-  ['b1', 'Bot de Suporte'],
-  ['b2', 'Bot de Notas'],
-  ['b3', 'Bot de Relatórios'],
-].map(([sessionId, title]) => ({ sessionId, title, avatar: '05-rembrandt', isOwner: true }))
+const fixtureBots = (
+  areas
+    ? [
+        ['b1', 'Berga', 'berga'],
+        ['b2', 'Lia', 'suporte'],
+        ['b3', 'Nico', 'developer'],
+        ['b4', 'Bia', 'financeiro'],
+        ['b5', 'Tom', 'designer'],
+      ]
+    : [
+        ['b1', 'Bot de Suporte', '05-rembrandt'],
+        ['b2', 'Bot de Notas', '05-rembrandt'],
+        ['b3', 'Bot de Relatórios', '05-rembrandt'],
+      ]
+).map(([sessionId, title, avatar]) => ({ sessionId, title, avatar, isOwner: true }))
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
@@ -73,7 +83,7 @@ const voice = {
     ? {
         relay: {
           protocol: 1,
-          providers: ['openai'],
+          providers: areas ? ['openai', 'google'] : ['openai'],
           audio: ['pcm16'],
           maxCallSeconds: 1800,
           silenceChoices: [30, 60, 120],
@@ -86,6 +96,10 @@ const dictationState = {
   shortcut: 'CommandOrControl+Alt+Shift+D',
 }
 const noop = () => null
+const transcription = {
+  provider: params.get('deepgram') ? 'deepgram' : 'mamute',
+  sources: { whatsapp: !areas, files: true, meetings: !areas && params.get('meetings') !== 'off' },
+}
 const known: Record<string, (...args: unknown[]) => unknown> = {
   ...botAreaHandlers(
     fixtureBots.map((bot) => bot.sessionId),
@@ -96,6 +110,9 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
   mexericaVoiceCapabilities: () => voice,
   mexericaVoiceKeys: () => [
     { provider: 'openai', last4: 'f1x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' },
+    ...(areas
+      ? [{ provider: 'google', last4: 'f2x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
+      : []),
     ...(elevenKey
       ? [{ provider: 'elevenlabs', last4: 'k9q2', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
       : []),
@@ -103,12 +120,18 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
   mexericaMuseTerms: () => ({ version: 1, accepted: params.get('muse') === 'accepted' }),
   mexericaAcceptMuseTerms: () => ({ version: 1, accepted: true }),
   mexericaSpeechVoices: () => ({
-    google: { models: [], voices: ['Kore', 'Puck'], chosen: { model: null, voice: 'Kore' } },
+    google: {
+      models: ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'],
+      voices: ['Kore', 'Puck', 'Charon'],
+      chosen: { model: 'gemini-3.8-flash-tts', voice: 'Kore' },
+    },
     xai: { models: [], voices: ['eve', 'ara'], chosen: { model: null, voice: 'eve' } },
     elevenlabs: {
       models: ['eleven_v4_turbo', 'eleven_v4'],
-      voices: ['FixtureVoice0001', 'FixtureVoice0002'],
-      labels: { FixtureVoice0001: 'Narradora calma', FixtureVoice0002: 'Voz do suporte' },
+      voices: ['FixtureVoice0001', 'FixtureVoice0002', 'FixtureVoice0003'],
+      labels: areas
+        ? { FixtureVoice0001: 'Clara', FixtureVoice0002: 'Rafael', FixtureVoice0003: 'Caio' }
+        : { FixtureVoice0001: 'Narradora calma', FixtureVoice0002: 'Voz do suporte' },
       chosen: { model: 'eleven_v4_turbo', voice: 'FixtureVoice0001' },
     },
   }),
@@ -119,24 +142,29 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     overage: false,
     choice: { providers: ['mamute', 'deepgram'], sources: ['whatsapp', 'files', 'meetings'] },
   }),
-  mexericaTranscriptionKeys: () =>
-    params.get('deepgram') === 'saved'
+  mexericaTranscriptionKeys: () => [
+    ...(params.get('deepgram') === 'saved'
       ? [{ provider: 'deepgram', last4: 'k9Q2', status: 'ok', checkedAt: '2026-12-18T12:00:00Z' }]
-      : [],
+      : []),
+    ...(areas
+      ? [{ provider: 'mamute', last4: 'f3x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
+      : []),
+  ],
   mexericaTranscriptionPreference: () => ({
-    preference: {
-      provider: params.get('deepgram') ? 'deepgram' : 'mamute',
-      sources: { whatsapp: true, files: true, meetings: params.get('meetings') !== 'off' },
-    },
+    preference: transcription,
     providers: ['mamute', 'deepgram'],
   }),
-  mexericaSaveTranscriptionPreference: (change: unknown) => ({
-    preference: {
-      provider: (change as { provider?: string }).provider ?? 'mamute',
-      sources: { whatsapp: true, files: true, meetings: true },
-    },
-    providers: ['mamute', 'deepgram'],
-  }),
+  mexericaSaveTranscriptionPreference: (change: unknown) => {
+    const next = change as { provider?: string; sources?: Partial<typeof transcription.sources> }
+
+    if (next.provider) transcription.provider = next.provider
+    Object.assign(transcription.sources, next.sources)
+
+    return {
+      preference: { ...transcription, sources: { ...transcription.sources } },
+      providers: ['mamute', 'deepgram'],
+    }
+  },
   mexericaAudioTools: (_team: unknown, target: unknown) =>
     (target as { botId?: string }).botId
       ? { services: { elevenlabs: { enabled: audioChoice.enabled, allowed: audio !== 'some' } } }
@@ -191,7 +219,10 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     models:
       provider === 'google' ? ['gemini-live-1', 'gemini-4-live'] : ['gpt-live-1.2', 'gpt-live-1.1'],
     defaultModel: provider === 'google' ? 'gemini-live-1' : 'gpt-live-1.2',
-    voices: provider === 'google' ? ['Kore', 'Puck'] : ['marin', 'cedar'],
+    voices:
+      provider === 'google'
+        ? ['Kore', 'Puck', 'Zephyr']
+        : ['marin', 'cedar', 'alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse'],
     defaultVoice: provider === 'google' ? 'Kore' : 'marin',
   }),
 }
@@ -262,7 +293,13 @@ createRoot(root).render(
       ) : (
         <div className="flex min-h-screen bg-appBg text-main">
           <main className="m-2 min-w-0 flex-1 rounded-2xl border border-main bg-main">
-            <div className="mx-auto max-w-[640px] px-8 py-10">
+            <div
+              className={
+                areas
+                  ? 'mx-auto max-w-[1080px] px-4 py-6 md:px-8'
+                  : 'mx-auto max-w-[640px] px-8 py-10'
+              }
+            >
               {params.get('bot') ? (
                 <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
                   <ul className="mb-6 space-y-2 text-[13px]">

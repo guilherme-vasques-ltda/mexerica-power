@@ -13,9 +13,16 @@ import {
 import { voiceLabel } from '../speech-voices'
 import { voiceKey } from '../use-voice'
 
-import { BotAreaPreview } from './BotAreaPreview'
+import { useBotAreaPreview } from './BotAreaPreview'
 import { accountOption, advertisedLive, service } from './bot-voice-options'
-import { ChoiceUnavailable, VoiceField, VoiceTuning } from './BotVoiceFields'
+import {
+  ChoiceUnavailable,
+  VoiceField,
+  voiceFields,
+  VoiceModelPanel,
+  VoiceTone,
+  VoiceTuning,
+} from './BotVoiceFields'
 
 import type { Live } from '../bot-voice-areas'
 import type { ChoiceProps } from './bot-voice-options'
@@ -28,6 +35,7 @@ export function BotLiveChoices({
   offer,
   keys,
   busy,
+  portrait,
   value,
   update,
 }: ChoiceProps & {
@@ -91,11 +99,32 @@ export function BotLiveChoices({
   const silence = BOT_VOICE_SILENCES.filter((seconds) =>
     voice.relay?.silenceChoices.includes(seconds),
   )
+  const sample = useBotAreaPreview({ kind: 'live', choice: preview }, portrait)
+  const silenceField = silence.length > 0 && (
+    <VoiceField
+      label={t('End the call after silence')}
+      value={silenceSeconds ? String(silenceSeconds) : ''}
+      pick={(next) =>
+        update({ ...value, silenceSeconds: silence.find((seconds) => String(seconds) === next) })
+      }
+      options={[
+        { value: '', label: t('Default') },
+        ...silence.map((seconds) => ({
+          value: String(seconds),
+          label:
+            seconds === 120
+              ? t('{count} minutes', { count: 2 })
+              : t('{count} seconds', { count: seconds }),
+        })),
+      ]}
+      disabled={busy}
+    />
+  )
 
   return (
     <div className="space-y-4">
-      {preview && <BotAreaPreview kind="live" choice={preview} />}
-      <div className="grid gap-3 sm:grid-cols-2">
+      {sample.card}
+      <div className={voiceFields}>
         <VoiceField
           label={t('Service')}
           value={choice?.provider ?? ''}
@@ -128,39 +157,38 @@ export function BotLiveChoices({
               options={catalog.voices.map(labelled)}
               disabled={busy}
             />
+            <VoiceTone
+              control={controls?.tone}
+              tone={choice.tone}
+              pick={(tone) => update({ ...value, choice: { ...choice, tone } })}
+              busy={busy}
+              live
+            />
           </>
-        )}
-        {silence.length > 0 && (
-          <VoiceField
-            label={t('End the call after silence')}
-            value={silenceSeconds ? String(silenceSeconds) : ''}
-            pick={(next) =>
-              update({
-                ...value,
-                silenceSeconds: silence.find((seconds) => String(seconds) === next),
-              })
-            }
-            options={[
-              { value: '', label: t('Default') },
-              ...silence.map((seconds) => ({
-                value: String(seconds),
-                label: t('{count} seconds', { count: seconds }),
-              })),
-            ]}
-            disabled={busy}
-          />
         )}
       </div>
       {choice && !playable && !queries.some(({ isFetching }) => isFetching) && (
         <ChoiceUnavailable />
       )}
-      {playable && choice && controls && Object.keys(controls).length > 0 && (
-        <VoiceTuning
-          controls={controls}
-          tuning={choice}
-          update={({ tone, pace }) => update({ ...value, choice: { ...choice, tone, pace } })}
-          busy={busy}
-        />
+      {preview ? (
+        <VoiceModelPanel name={preview.model} preview={sample.button}>
+          {playable && choice && controls?.pace && (
+            <VoiceTuning
+              controls={{ pace: controls.pace }}
+              tuning={choice}
+              update={({ pace }) => update({ ...value, choice: { ...choice, pace } })}
+              busy={busy}
+            />
+          )}
+          {silenceField}
+        </VoiceModelPanel>
+      ) : (
+        <div className={voiceFields}>{silenceField}</div>
+      )}
+      {silence.length > 0 && (
+        <p className="text-[12px] text-secondary">
+          {t('The call ends if no one speaks during this time.')}
+        </p>
       )}
       <p className="text-[12px] text-secondary">
         {t(

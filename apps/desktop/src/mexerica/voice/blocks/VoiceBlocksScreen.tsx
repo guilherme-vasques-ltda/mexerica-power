@@ -24,7 +24,7 @@ import type { VoiceTab } from './BotVoiceWorkspace'
 import type { ReactNode } from 'react'
 
 const tabClass =
-  'flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-1 py-3 ' +
+  'flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent py-3 ' +
   'text-[14px] font-medium text-secondary hover:text-primary aria-selected:border-action-primary ' +
   'aria-selected:text-link focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus'
 const panelClass = 'outline-none focus-visible:ring-2 focus-visible:ring-line-focus'
@@ -86,13 +86,24 @@ export function VoiceBlocksScreen({
   const scoped = Boolean(teamId && voice.botVoiceAreas)
   const reading = (
     <>
+      {scoped && <DictationBlock scoped userId={userId} voice={voice} keys={keys} />}
+      {scoped && <CostLine block="dictation" cost={cost} />}
       <AccountDefault scoped={scoped}>
         <ReadAloudBlock userId={userId} voice={voice} keys={keys} deviceVoices={deviceVoices} />
       </AccountDefault>
       <CostLine block="readAloud" cost={cost} />
-      <DictationBlock userId={userId} voice={voice} keys={keys} />
-      <CostLine block="dictation" cost={cost} />
-      <GlobalDictationCard />
+      {!scoped && <DictationBlock userId={userId} voice={voice} keys={keys} />}
+      {!scoped && <CostLine block="dictation" cost={cost} />}
+      {scoped ? (
+        <details className="border-t border-line-control pt-3">
+          <summary className="cursor-pointer text-[13px] font-semibold text-primary">
+            {t('Dictation in other apps')}
+          </summary>
+          <GlobalDictationCard />
+        </details>
+      ) : (
+        <GlobalDictationCard />
+      )}
     </>
   )
   const live = (
@@ -108,35 +119,48 @@ export function VoiceBlocksScreen({
       <CostLine block="live" cost={cost} />
     </>
   )
-  const transcription = (
+  const transcription = (permissions: ReactNode = null) => (
     <>
-      <TranscriptionSettings userId={userId} block />
+      <TranscriptionSettings userId={userId} block scoped={scoped} permissions={permissions} />
       {cost?.blocks.transcription.uses ? <CostLine block="transcription" cost={cost} /> : null}
+    </>
+  )
+  const spendStatus = cost && (cost.cap.state === 'near' || cost.cap.state === 'reached') && (
+    <p className="mt-3 text-[12px]">
+      <CapStatus cost={cost} />
+    </p>
+  )
+  const audioTools = (
+    <>
+      <AudioToolsBlock userId={userId} teamId={teamId} offer={voice.audioTools} keys={keys} />
+      {voice.audioTools && <CostLine block="audioTools" cost={cost} />}
     </>
   )
 
   return (
     <div className="min-w-0">
-      <header className="mb-3 flex flex-wrap items-start justify-between gap-4">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-primary">{t('Bot voice')}</h1>
-          <p className="mt-1 max-w-prose text-[13px] text-secondary">
-            {t('Choose how your Bots speak and what they can do with audio.')}
+          <h1 className="text-[25px] font-bold leading-tight tracking-tight text-primary">
+            {t('Bot voice')}
+          </h1>
+          <p className="mt-1.5 max-w-prose text-[14px] text-secondary">
+            {t('Choose how each Bot speaks and what it can do with audio.')}
           </p>
         </div>
-        <ConnectedAccounts userId={userId} voice={voice} removable={removable} />
+        <ConnectedAccounts userId={userId} voice={voice} removable={removable} showMarks={scoped} />
       </header>
       <Tabs.Root
         value={tab}
         onValueChange={(next: unknown) => {
           if (next !== 'reading' && next !== 'live' && next !== 'transcription') return
-          if (next !== 'reading') stopVoiceSample()
+          stopVoiceSample()
           setTab(next)
         }}
       >
         <Tabs.List
           aria-label={t('Voice settings')}
-          className="scrollbar-thin flex gap-4 overflow-x-auto pb-1"
+          className="scrollbar-thin flex gap-4 overflow-x-auto border-b border-line-control sm:gap-6"
         >
           <Tabs.Tab value="reading" className={tabClass}>
             <AudioLines aria-hidden className="size-4" />
@@ -145,7 +169,7 @@ export function VoiceBlocksScreen({
           <Tabs.Tab value="live" className={tabClass} aria-describedby={liveCostId}>
             <Phone aria-hidden className="size-4" />
             {t('Live voice')}
-            <span id={liveCostId} aria-hidden className="text-[12px] text-warning">
+            <span id={liveCostId} aria-hidden className="text-[12px] font-bold text-link">
               {t('costs more')}
             </span>
           </Tabs.Tab>
@@ -154,14 +178,8 @@ export function VoiceBlocksScreen({
             {t('Transcription and translation')}
           </Tabs.Tab>
         </Tabs.List>
-        <div className="mt-4">
-          {intro}
-          {cost && (cost.cap.state === 'near' || cost.cap.state === 'reached') && (
-            <p className="text-[12px]">
-              <CapStatus cost={cost} />
-            </p>
-          )}
-        </div>
+        {!scoped && <div className="mt-4">{intro}</div>}
+        {spendStatus}
         {teamId && voice.botVoiceAreas ? (
           <BotVoiceWorkspace
             key={teamId}
@@ -185,15 +203,29 @@ export function VoiceBlocksScreen({
               {live}
             </Tabs.Panel>
             <Tabs.Panel value="transcription" className={panelClass} keepMounted>
-              {transcription}
+              {transcription()}
             </Tabs.Panel>
           </>
         )}
       </Tabs.Root>
       {voice.botVoice && !scoped && <BotVoicesRow />}
-      <AudioToolsBlock userId={userId} teamId={teamId} offer={voice.audioTools} keys={keys} />
-      {voice.audioTools && <CostLine block="audioTools" cost={cost} />}
-      {cost && <VoiceCostCard userId={userId} cost={cost} />}
+      {scoped ? (
+        <details className="mt-6 border-t border-line-control pt-3">
+          <summary className="cursor-pointer text-[13px] font-semibold text-primary">
+            {t('Voice use and privacy')}
+          </summary>
+          <div className="mt-3">
+            {intro}
+            {cost && <VoiceCostCard userId={userId} cost={cost} />}
+            {audioTools}
+          </div>
+        </details>
+      ) : (
+        <>
+          {audioTools}
+          {cost && <VoiceCostCard userId={userId} cost={cost} />}
+        </>
+      )}
     </div>
   )
 }

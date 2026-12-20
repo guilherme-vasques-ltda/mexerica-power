@@ -5,6 +5,7 @@ import { VOICE_PROVIDER_INFO } from '../providers'
 import type { BotVoiceAreasOffer, ModelControls } from '../bot-voice-area-offer'
 import type { CloudRead, Live, ReadAloud, ReadTuning } from '../bot-voice-areas'
 import type { VoiceCapabilities, VoiceKey } from '../contract'
+import type { ReactNode } from 'react'
 
 export type ChoiceProps = {
   userId: string
@@ -12,6 +13,7 @@ export type ChoiceProps = {
   offer: BotVoiceAreasOffer
   keys: VoiceKey[] | undefined
   busy: boolean
+  portrait: ReactNode
 }
 
 const knownDirection = (controls: ModelControls['controls'], choice: ReadTuning) => ({

@@ -9,8 +9,15 @@ export const areaOffer = {
       {
         provider: 'elevenlabs',
         controls: {
-          speed: { min: 0.7, max: 1.2, step: 0.05 },
-          tone: { values: ['natural', 'calm', 'formal'] },
+          stability: { min: 0, max: 1, step: 0.01 },
+          similarity: { min: 0, max: 1, step: 0.01 },
+        },
+      },
+      {
+        provider: 'google',
+        controls: {
+          tone: { values: ['natural', 'calm', 'animated', 'formal'] },
+          pace: { values: ['slow', 'normal', 'fast'] },
         },
       },
     ],
@@ -18,7 +25,7 @@ export const areaOffer = {
       {
         provider: 'openai',
         controls: {
-          tone: { values: ['natural', 'calm'] },
+          tone: { values: ['natural', 'calm', 'animated', 'formal'] },
           pace: { values: ['slow', 'normal', 'fast'] },
         },
       },
@@ -34,16 +41,77 @@ export function botAreaHandlers(ids: string[], fail: boolean) {
         provider: 'elevenlabs',
         model: 'eleven_v4_turbo',
         voice: 'FixtureVoice0001',
-        tuning: { speed: 1.05 },
+        tuning: { stability: 0.5, similarity: 0.75 },
       },
     },
     live: {
       enabled: true,
-      choice: { provider: 'openai', model: 'gpt-live-1.2', voice: 'marin', tone: 'calm' },
+      choice: {
+        provider: 'openai',
+        model: 'gpt-live-1.2',
+        voice: 'marin',
+        tone: 'natural',
+        pace: 'normal',
+      },
       silenceSeconds: 60,
     },
-    tools: { transcription: true, translation: false },
+    tools: { transcription: true, translation: true },
   }
+  const picks = new Map<string, Partial<Values>>([
+    [
+      'b2',
+      {
+        readAloud: {
+          enabled: true,
+          choice: { provider: 'google', model: 'gemini-3.8-flash-tts', voice: 'Puck' },
+        },
+        live: {
+          enabled: true,
+          choice: { provider: 'google', model: 'gemini-live-1', voice: 'Zephyr' },
+          silenceSeconds: 60,
+        },
+      },
+    ],
+    [
+      'b3',
+      {
+        readAloud: {
+          enabled: true,
+          choice: { provider: 'google', model: 'gemini-3.8-flash-tts', voice: 'Charon' },
+        },
+        live: {
+          enabled: true,
+          choice: { provider: 'openai', model: 'gpt-live-1.2', voice: 'alloy' },
+          silenceSeconds: 60,
+        },
+      },
+    ],
+    [
+      'b4',
+      {
+        readAloud: {
+          enabled: true,
+          choice: { provider: 'elevenlabs', model: 'eleven_v4_turbo', voice: 'FixtureVoice0002' },
+        },
+        live: { enabled: false, choice: null },
+      },
+    ],
+    [
+      'b5',
+      {
+        readAloud: {
+          enabled: true,
+          choice: { provider: 'google', model: 'gemini-3.8-flash-tts', voice: 'Kore' },
+        },
+        live: {
+          enabled: true,
+          choice: { provider: 'openai', model: 'gpt-live-1.2', voice: 'cedar' },
+          silenceSeconds: 60,
+        },
+        tools: { transcription: false, translation: false },
+      },
+    ],
+  ])
   const clearedValues: Values = {
     readAloud: { enabled: true, choice: null },
     live: { enabled: true, choice: null },
@@ -54,7 +122,7 @@ export function botAreaHandlers(ids: string[], fail: boolean) {
 
   function view(botId: string, area: Area) {
     const current = stored.get(`${botId}:${area}`)
-    const actual = current ? current.actual : startingValues[area]
+    const actual = current ? current.actual : (picks.get(botId)?.[area] ?? startingValues[area])
 
     return {
       value: actual ?? clearedValues[area],

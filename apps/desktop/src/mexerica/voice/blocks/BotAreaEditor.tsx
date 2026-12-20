@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 
 import { parseAtlasError } from '../../../api/errors'
 import { Button } from '../../../components/ui/button'
+import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
 import { applyBotArea, changeBotArea, undoBotArea } from '../use-bot-voice-areas'
 
@@ -30,9 +31,23 @@ const title = (area: Area, name?: string) => {
 const description = (area: Area) => {
   switch (area) {
     case 'readAloud':
-      return t('Hear an already-written reply with the speaker under the message.')
+      return (
+        <>
+          <strong className="font-semibold text-primary">{t('Text to speech (TTS).')}</strong>{' '}
+          {t(
+            'The Bot reads a reply it has already written. This is the least expensive way to hear messages. Use the speaker below a reply to hear the Bot.',
+          )}
+        </>
+      )
     case 'live':
-      return t('Use the phone beside the microphone to talk and hear replies right away.')
+      return (
+        <>
+          <strong className="font-semibold text-primary">{t('Speech to speech.')}</strong>{' '}
+          {t(
+            'Speak and the Bot replies right away, like a phone call. It feels more natural but usually costs more than reading replies. Use the phone beside the microphone to call the Bot.',
+          )}
+        </>
+      )
     case 'tools':
       return t('Send a recording in the conversation and ask the Bot to turn it into text.')
   }
@@ -59,10 +74,13 @@ type EditorProps<A extends Area> = {
   slots: { botId: string; ifRevision: string }[]
   bot?: AgentConversation
   view?: View<A>
+  initialView?: View<A>
   fallback: boolean
   listed: number
   active: boolean
   normalize: (value: Values[A]) => Values[A]
+  enabled: (value: Values[A]) => boolean
+  setEnabled: (value: Values[A], enabled: boolean) => Values[A]
   fields: (value: Values[A], update: (value: Values[A]) => void, busy: boolean) => ReactNode
 }
 
@@ -73,13 +91,16 @@ function AreaEditor<A extends Area>({
   slots,
   bot,
   view,
+  initialView,
   fallback,
   listed,
   active,
   normalize,
+  enabled,
+  setEnabled,
   fields,
 }: EditorProps<A>) {
-  const initial = view?.value ?? defaults[area]
+  const initial = view?.value ?? initialView?.value ?? defaults[area]
   const [draft, setDraft] = useState<{ revision: string | undefined; value: Values[A] }>()
   const [working, setWorking] = useState(false)
   const [receipts, setReceipts] = useState<Receipt<A>[]>([])
@@ -157,39 +178,42 @@ function AreaEditor<A extends Area>({
   const appliedToAll = !bot && applied && !applied.undo && applied.failed === 0
 
   return (
-    <section className="space-y-4 rounded-xl border border-line-control bg-surface-raised p-4">
-      <header>
-        <h2 className="text-[16px] font-semibold text-primary">
-          {title(area, bot && botName(bot))}
-        </h2>
-        <p className="mt-1 text-[13px] text-secondary">{description(area)}</p>
-        {view?.inherited && (
-          <p className="mt-1 text-[12px] text-secondary">{t('Using inherited settings')}</p>
+    <section className="min-w-0 space-y-4">
+      <header className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-[19px] font-semibold leading-tight tracking-tight text-primary">
+            {title(area, bot && botName(bot))}
+          </h2>
+          <p className="mt-1.5 text-[13px] leading-[1.45] text-secondary">{description(area)}</p>
+          {view?.inherited && (
+            <p className="mt-1 text-[12px] text-secondary">{t('Using inherited settings')}</p>
+          )}
+        </div>
+        {active && canWrite && (
+          <LabeledVoiceSwitch
+            label={title(area, bot && botName(bot))}
+            checked={enabled(value)}
+            disabled={working}
+            onChange={(next) => edit(setEnabled(value, next))}
+          />
         )}
       </header>
-      {!bot && (
-        <p className="text-[12px] text-secondary">
-          {t('Apply changes to the {count} Bots shown here. This does not change the other tabs.', {
-            count: listed,
-          })}
-        </p>
-      )}
-      {fallback && (
-        <p role="status" className="text-[12px] text-warning">
-          {t('Some Bots’ settings could not be loaded.')}
-        </p>
-      )}
-      {active && canWrite && fields(value, edit, working)}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {!view?.inherited && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={working || !canWrite}
-            onClick={() => void apply(null)}
-          >
-            {bot ? t('Restore inherited settings') : t('Restore inherited settings for all')}
-          </Button>
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-y border-line-control py-3">
+        {!bot && (
+          <p className="me-auto max-w-[30em] text-[13px] leading-[1.45] text-secondary">
+            {t(
+              'Apply these settings to the {count} Bots shown here, only in “{area}”. Other areas do not change.',
+              {
+                count: listed,
+                area:
+                  area === 'readAloud'
+                    ? t('Reading and dictation')
+                    : area === 'live'
+                      ? t('Live voice')
+                      : t('Transcription and translation'),
+              },
+            )}
+          </p>
         )}
         {receipts.length > 0 && (
           <Button size="sm" variant="secondary" disabled={working} onClick={() => void undo()}>
@@ -197,19 +221,35 @@ function AreaEditor<A extends Area>({
           </Button>
         )}
         <Button
-          size="sm"
+          className="shrink-0"
           disabled={working || !canWrite || (bot ? !edited : Boolean(appliedToAll))}
           onClick={() => void apply(normalize(value))}
         >
           {bot ? t('Save') : appliedToAll ? t('Applied to all') : t('Apply to all')}
         </Button>
       </div>
+      {fallback && (
+        <p role="status" className="text-[12px] text-warning">
+          {t('Some Bots’ settings could not be loaded.')}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-[12px] text-error">
           {error}
         </p>
       )}
       {applied && <BatchStatus {...applied} />}
+      {active && canWrite && fields(value, edit, working)}
+      {!view?.inherited && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={working || !canWrite}
+          onClick={() => void apply(null)}
+        >
+          {bot ? t('Restore inherited settings') : t('Restore inherited settings for all')}
+        </Button>
+      )}
     </section>
   )
 }
@@ -222,5 +262,26 @@ export function AreaEditors<A extends Area>({ bot, view, active, ...props }: Edi
       </div>
       {bot && <AreaEditor {...props} key={bot.sessionId} bot={bot} view={view} active={active} />}
     </>
+  )
+}
+
+export function LabeledVoiceSwitch({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  disabled?: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <Switch label={label} checked={checked} onChange={onChange} disabled={disabled} />
+      <span aria-hidden className="text-[13px] font-semibold text-primary">
+        {checked ? t('On') : t('Off|audioTools')}
+      </span>
+    </div>
   )
 }

@@ -1,8 +1,7 @@
-import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
 import { useBotArea, useBotAreaList } from '../use-bot-voice-areas'
 
-import { AreaEditors } from './BotAreaEditor'
+import { AreaEditors, LabeledVoiceSwitch } from './BotAreaEditor'
 import { BotLiveChoices } from './BotLiveChoices'
 import { BotReadChoices } from './BotReadChoices'
 import { advertisedLiveValue, advertisedReadValue } from './bot-voice-options'
@@ -11,27 +10,7 @@ import type { AgentConversation } from '../../../api/agent-types'
 import type { BotVoiceAreasOffer } from '../bot-voice-area-offer'
 import type { Area } from '../bot-voice-areas'
 import type { VoiceCapabilities, VoiceKey } from '../contract'
-
-function ReadSwitch({
-  area,
-  enabled,
-  set,
-  busy,
-}: {
-  area: 'readAloud' | 'live'
-  enabled: boolean
-  set: (next: boolean) => void
-  busy: boolean
-}) {
-  const label = area === 'readAloud' ? t('Read aloud') : t('Live conversation')
-
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-[13px] font-semibold text-primary">{label}</span>
-      <Switch label={label} checked={enabled} onChange={set} disabled={busy} />
-    </div>
-  )
-}
+import type { ReactNode } from 'react'
 
 export type ScopeProps = {
   userId: string
@@ -41,6 +20,7 @@ export type ScopeProps = {
   keys: VoiceKey[] | undefined
   selected?: AgentConversation
   botIds: string[]
+  portrait: ReactNode
 }
 
 function useScopedEditor<A extends Area>(
@@ -69,6 +49,7 @@ function useScopedEditor<A extends Area>(
     slots,
     bot: selected,
     view: one.data,
+    initialView: botIds[0] ? list.data?.get(botIds[0]) : undefined,
     fallback: selected
       ? one.isError
       : list.isError || Boolean(list.data && slots.length < botIds.length),
@@ -84,21 +65,15 @@ export function ReadScope(props: ScopeProps & { active: boolean }) {
     <AreaEditors
       {...context}
       normalize={(value) => advertisedReadValue(props.offer, value)}
-      fields={(value, update, busy) => (
-        <div className="space-y-4">
-          <ReadSwitch
-            area="readAloud"
-            enabled={value.enabled}
-            set={(enabled) => update({ ...value, enabled })}
-            busy={busy}
-          />
-          {value.enabled ? (
-            <BotReadChoices {...props} busy={busy} value={value} update={update} />
-          ) : (
-            <p className="text-[12px] text-secondary">{t('Replies will not be read aloud.')}</p>
-          )}
-        </div>
-      )}
+      enabled={(value) => value.enabled}
+      setEnabled={(value, enabled) => ({ ...value, enabled })}
+      fields={(value, update, busy) =>
+        value.enabled ? (
+          <BotReadChoices {...props} busy={busy} value={value} update={update} />
+        ) : (
+          <p className="text-[12px] text-secondary">{t('Replies will not be read aloud.')}</p>
+        )
+      }
     />
   )
 }
@@ -112,68 +87,64 @@ export function LiveScope(props: ScopeProps & { active: boolean }) {
     <AreaEditors
       {...context}
       normalize={(value) => advertisedLiveValue(props.offer, props.voice, value)}
-      fields={(value, update, busy) => (
-        <div className="space-y-4">
-          <ReadSwitch
-            area="live"
-            enabled={value.enabled}
-            set={(enabled) => update({ ...value, enabled })}
-            busy={busy}
-          />
-          {value.enabled ? (
-            <BotLiveChoices {...props} busy={busy} value={value} update={update} />
-          ) : (
-            <p className="text-[12px] text-secondary">{t('Calls with these Bots are off.')}</p>
-          )}
-        </div>
-      )}
+      enabled={(value) => value.enabled}
+      setEnabled={(value, enabled) => ({ ...value, enabled })}
+      fields={(value, update, busy) =>
+        value.enabled ? (
+          <BotLiveChoices {...props} busy={busy} value={value} update={update} />
+        ) : (
+          <p className="text-[12px] text-secondary">{t('Calls with these Bots are off.')}</p>
+        )
+      }
     />
   )
 }
 
-export function ToolScope(props: ScopeProps & { active: boolean }) {
+export function ToolScope(
+  props: ScopeProps & { active: boolean; settings: (permissions: ReactNode) => ReactNode },
+) {
   const context = useScopedEditor(props, 'tools', props.active && Boolean(props.offer.tools))
 
-  if (!props.offer.tools) return null
+  if (!props.offer.tools) return props.settings(null)
   const canTranslate = props.offer.tools.translation
 
   return (
     <AreaEditors
       {...context}
       normalize={(value) => (canTranslate ? value : { ...value, translation: false })}
-      fields={(value, update, busy) => (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-primary">
-              {t('Transcribe audio and video')}
-            </span>
-            <Switch
-              label={t('Transcribe audio and video')}
-              checked={value.transcription}
-              disabled={busy}
-              onChange={(transcription) => update({ ...value, transcription })}
-            />
-          </div>
-          {canTranslate && (
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <span className="text-[13px] font-semibold text-primary">
-                  {t('Translate the transcript')}
-                </span>
-                <p className="mt-1 text-[12px] text-secondary">
-                  {t('After transcription, ask the Bot to translate the text in the conversation.')}
-                </p>
+      enabled={(value) => value.transcription}
+      setEnabled={(value, transcription) => ({ ...value, transcription })}
+      fields={(value, update, busy) =>
+        props.settings(
+          canTranslate && (
+            <section className="border-t border-line-control py-4">
+              <h3 className="text-[15px] font-semibold text-primary">
+                {props.selected?.title
+                  ? t('What {bot} can do', { bot: props.selected.title })
+                  : t('What Bots can do')}
+              </h3>
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[14px] font-semibold text-primary">
+                    {t('Translate the transcript')}
+                  </span>
+                  <p className="max-w-[55ch] text-[13px] leading-[1.45] text-secondary">
+                    {t(
+                      'After transcription, ask in the conversation: “Translate to Spanish.” Translation uses Mamute.',
+                    )}
+                  </p>
+                </div>
+                <LabeledVoiceSwitch
+                  label={t('Translate the transcript')}
+                  checked={value.translation}
+                  disabled={busy}
+                  onChange={(translation) => update({ ...value, translation })}
+                />
               </div>
-              <Switch
-                label={t('Translate the transcript')}
-                checked={value.translation}
-                disabled={busy}
-                onChange={(translation) => update({ ...value, translation })}
-              />
-            </div>
-          )}
-        </div>
-      )}
+            </section>
+          ),
+        )
+      }
     />
   )
 }

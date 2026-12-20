@@ -27,6 +27,7 @@ import type {
   TranscriptionProvider,
   TranscriptionUsage,
 } from './transcription'
+import type { ReactNode } from 'react'
 
 /**
  * Shown only where the server offers transcription, with the person's own key or managed minutes.
@@ -35,9 +36,13 @@ import type {
 export function TranscriptionSettings({
   userId,
   block = false,
+  scoped = false,
+  permissions,
 }: {
   userId: string
   block?: boolean
+  scoped?: boolean
+  permissions?: ReactNode
 }) {
   const offer = useTranscriptionCapabilities(userId)
   const keys = useTranscriptionKeysQuery(userId, true)
@@ -48,6 +53,41 @@ export function TranscriptionSettings({
   const mamute = keys.data?.find((key) => key.provider === 'mamute')
   const saved = removable.length > 0 && <SavedTranscriptionKeys userId={userId} saved={removable} />
   const usageLines = usage && offer && <UsageLines usage={usage} offer={offer} />
+
+  if (scoped)
+    return (
+      <div className="space-y-4">
+        {offer?.choice ? (
+          <TranscriptionChoice
+            userId={userId}
+            choice={offer.choice}
+            keys={keys.data}
+            scoped
+            permissions={permissions}
+          />
+        ) : (
+          <>
+            <p role="status" className="text-[13px] text-secondary">
+              {offer
+                ? retentionText('mamute')
+                : t('Transcribing audio and video is not available on this server.')}
+            </p>
+            {permissions}
+          </>
+        )}
+        {offer && (
+          <aside className="rounded-xl bg-surface-muted px-4 py-3 text-[13px]">
+            <h3 className="font-semibold text-primary">{t('How to use')}</h3>
+            <p className="mt-1 text-secondary">
+              {t(
+                'Open a conversation with a Bot and ask: “Transcribe the recordings I sent.” Nothing is processed here.',
+              )}
+            </p>
+          </aside>
+        )}
+        {usageLines && <div className="text-[12px]">{usageLines}</div>}
+      </div>
+    )
 
   if (block)
     return (

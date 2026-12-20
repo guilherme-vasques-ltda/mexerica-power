@@ -25,12 +25,14 @@ export function VoiceToTextSetting({
   keys,
   label = t('Voice to text'),
   providerNote,
+  inline = false,
 }: {
   userId: string
   voice: VoiceCapabilities | null
   keys: DictationKey[] | undefined
   label?: string
   providerNote?: (provider: SpeechToText) => string
+  inline?: boolean
 }) {
   const [chosen, setChosen] = useState<VoiceToText | null>(() =>
     savedVoiceToText(currentVoiceToTextAccount(userId)),
@@ -45,24 +47,21 @@ export function VoiceToTextSetting({
     ...listed.map((provider) => ({ value: provider, label: speechToTextName(provider) })),
   ]
 
-  return (
-    <SettingsRow
-      label={label}
-      description={t('The microphone in the message box.')}
-      control={
-        <AppSelect
-          size="sm"
-          className="w-52"
-          value={shown}
-          options={options}
-          onValueChange={(value) => {
-            saveVoiceToText(currentVoiceToTextAccount(userId), value as VoiceToText)
-            setChosen(value as VoiceToText)
-          }}
-          ariaLabel={label}
-        />
-      }
-    >
+  const field = (
+    <AppSelect
+      size={inline ? undefined : 'sm'}
+      className={inline ? 'w-full' : 'w-52'}
+      value={shown}
+      options={options}
+      onValueChange={(value) => {
+        saveVoiceToText(currentVoiceToTextAccount(userId), value as VoiceToText)
+        setChosen(value as VoiceToText)
+      }}
+      ariaLabel={label}
+    />
+  )
+  const notes = (
+    <>
       {lost && (
         <p role="status" className="text-[12px] text-error">
           {t('The voice key you chose is not working. Change it in Settings > Voice.')}
@@ -71,6 +70,24 @@ export function VoiceToTextSetting({
       {!lost && shown !== 'server' && providerNote && (
         <p className="text-[12px] text-secondary">{providerNote(shown)}</p>
       )}
+    </>
+  )
+
+  return inline ? (
+    <div className="space-y-1">
+      <div className="flex min-w-0 flex-col gap-1.5 @[420px]:w-[calc((100%-0.75rem)/2)]">
+        <span className="text-[13px] font-semibold text-primary">{label}</span>
+        {field}
+      </div>
+      {notes}
+    </div>
+  ) : (
+    <SettingsRow
+      label={label}
+      description={t('The microphone in the message box.')}
+      control={field}
+    >
+      {notes}
     </SettingsRow>
   )
 }
