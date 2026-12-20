@@ -12,7 +12,7 @@ import { zv } from '@/lib/validate'
 import { skillPacksEnabled } from './flag'
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
 import { defaultSkillPackDeps, installSkillPack, listSkillPacks, previewSkillPack } from './packs'
-import { appSessionGate, isPersonal, requireRole, scopeOf } from './scope-gates'
+import { appSessionGate, isAppSession, isPersonal, requireRole, scopeOf } from './scope-gates'
 
 import type { SkillPackDeps } from './packs'
 import type { ScopeContext as PackContext, ScopeVariables as Variables } from './scope-gates'
@@ -48,7 +48,12 @@ function mutationContext(c: PackContext, operation: string, input: unknown) {
     mutationId:
       requestId &&
       `mexerica-skill-pack:${operation}:${scopeOf(c)}:${c.get('userId')}:${c.req.param('id')}:${body}:${requestId}`,
-    actor: { userId: c.get('userId'), source: 'import' as const, requestId },
+    actor: {
+      userId: c.get('userId'),
+      source: 'import' as const,
+      requestId,
+      appSession: isAppSession(c),
+    },
   }
 }
 

@@ -49,6 +49,7 @@ import { SKYBERGA_TEAM_DATA } from './skyberga-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
+import { WORKFLOWS_TEAM_DATA } from './workflows-data'
 import { X_BOT_TEAM_DATA } from './x-bot-data'
 
 import type { Exclusion } from '@/lib/team-migration/report'
@@ -273,6 +274,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...VOICE_TEAM_DATA,
   ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
+  ...WORKFLOWS_TEAM_DATA,
   ...COMPUTER_ACCESS_TEAM_DATA,
   ...MEMORY_DATA,
   ...FEATURE_TEAM_DATA,

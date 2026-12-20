@@ -17,5 +17,6 @@ export function readCapabilities(value: unknown): BridgeCapabilities {
     privateAddress: [
       ...new Set(list<unknown>(offer.privateAddress).filter(isBridgeProvider)),
     ].filter((id) => providers.some((item) => item.id === id)),
+    schedule: offer.schedule === true,
   }
 }

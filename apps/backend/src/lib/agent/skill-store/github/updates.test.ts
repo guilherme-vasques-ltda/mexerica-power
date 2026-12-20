@@ -60,6 +60,8 @@ let createdAt: Date | null = null
 /** Applied mutation results by ID, with the ETags each write left. */
 let applied = new Map<string, Record<string, string>>()
 let beforePut = () => {}
+/** Mexerica: the team holds a member's change for an administrator instead of writing it. */
+let heldForApproval = false
 let beforeDelete = () => {}
 let duringDownload = () => {}
 const download = async () => {
@@ -78,6 +80,13 @@ useSkillStoreService({
       if (options?.expectedEtags && stored[write.key] !== options.expectedEtags[write.key])
         throw new AppError(409, 'skill_edited', `${write.key} changed`)
     puts.push(writes.map((w) => w.key))
+    if (heldForApproval)
+      return writes.map((w) => ({
+        key: w.key,
+        size: w.body.length,
+        etag: `kept-${w.key}`,
+        pendingApproval: true,
+      }))
     for (const write of writes) stored[write.key] = `new-${write.key}`
     afterPut()
 
@@ -126,6 +135,7 @@ beforeEach(() => {
   applied = new Map()
   beforePut = () => {}
   beforeDelete = () => {}
+  heldForApproval = false
 })
 const context = { mutationId: 'req', actor: { userId: 'u2', source: 'import' as const } }
 const apply = (input: { overwriteEdited?: string[]; commits?: Record<string, string> } = {}) =>
@@ -205,6 +215,16 @@ describe('GitHub skill updates', () => {
         'skills/pdf/new.py': 'new-skills/pdf/new.py',
       },
     })
+  })
+
+  test('an update held for approval removes no installed file and records no new commit', async () => {
+    heldForApproval = true
+    await apply()
+
+    expect(puts).toEqual([['skills/pdf/SKILL.md', 'skills/pdf/new.py']])
+    expect(deletes).toEqual([])
+    expect(recorded).toEqual([])
+    expect(stored).toEqual(installedEtags)
   })
 
   test('an edit saved right after the update still reads as an edit', async () => {

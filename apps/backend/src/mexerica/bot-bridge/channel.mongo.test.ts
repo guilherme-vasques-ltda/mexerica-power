@@ -213,6 +213,25 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       ).credential
 
       expect((await byAddress(dotsKey)).status).toBe(200)
+      const hours = {
+        kind: 'schedule',
+        id: dots.id,
+        from: 9,
+        to: 17,
+        timeZone: 'America/Sao_Paulo',
+      }
+
+      expect((await mutate({ ...hours, from: 18 })).status).toBe(400)
+      expect((await mutate({ ...hours, to: 24 })).status).toBe(400)
+      expect((await mutate({ ...hours, timeZone: 'Mars/Base' })).status).toBe(400)
+      expect((await mutate(hours, foreign)).status).toBe(404)
+      expect((await mutate({ ...hours, id: offer.id })).status).toBe(404)
+      expect((await mutate(hours)).status).toBe(200)
+      expect(
+        ((await (await mutate({ kind: 'list' })).json()) as { id: string }[]).find(
+          (link) => link.id === dots.id,
+        ),
+      ).toMatchObject({ schedule: { from: 9, to: 17, timeZone: 'America/Sao_Paulo' } })
       await mutate({ kind: 'revoke', id: dots.id })
       expect((await byAddress(museKey)).status).toBe(200)
       // A Grok link keeps its header: its secret in the address opens nothing.

@@ -4,9 +4,11 @@ import { useState } from 'react'
 
 import { Modal } from '../../components/Modal.tsx'
 import { Button } from '../../components/ui/button.tsx'
+import { Switch } from '../../components/ui/Switch.tsx'
 import { t } from '../../i18n/index.ts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout.tsx'
 import { useTurnChangesEnabled } from '../turn-changes/preference.ts'
+import { setPublishEnabled, usePublishEnabled } from './publish/publishPref.ts'
 
 import type { WorktreeAction, WorktreeRecord, WorktreeStatus } from './contract.ts'
 
@@ -32,6 +34,8 @@ export function WorktreeActions({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const turnChangesEnabled = useTurnChangesEnabled()
+  const publishEnabled = usePublishEnabled()
+  const publishLabel = t('Show a button to save, send and open a review when there are changes.')
   const ready = record.state === 'ready' && status && !status.missing
   const missing = record.state !== 'closed' && status?.missing === true
   const canMutate = ready && !status.locked && !status.operation && status.branch === record.branch
@@ -113,6 +117,13 @@ export function WorktreeActions({
               {t('Worktree action failed. Check the branch, local changes and active processes.')}
             </p>
           )}
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-line-control pt-4">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[13px] text-main">{t('Save and send button')}</span>
+            <span className="text-[12px] text-tertiary">{publishLabel}</span>
+          </div>
+          <Switch label={publishLabel} checked={publishEnabled} onChange={setPublishEnabled} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Button

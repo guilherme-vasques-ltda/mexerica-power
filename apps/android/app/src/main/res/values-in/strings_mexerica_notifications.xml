@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">Beri tahu saat balasan siap</string>
+    <string name="mexerica_notify_on_completion_help">Matikan agar hanya menerima notifikasi saat percakapan membutuhkan Anda: persetujuan, pertanyaan, rencana, dan kesalahan.</string>
+</resources>
