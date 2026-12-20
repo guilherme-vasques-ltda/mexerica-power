@@ -863,3 +863,35 @@ test('without its own sight surface, Live sees exactly what acting may see', asy
     f.runtime.dispose()
   }
 })
+
+test('Live sight is blocked by a lost connection, a held grant or an input cleanup, never by the apps switch', async () => {
+  let online = true
+  let allowed = true
+  const inputCleanup = new CuaInputCleanup()
+  const f = runtimeFixture({
+    surface: () => null,
+    sightSurface: () => surface,
+    connected: () => online,
+    grantAllowed: () => allowed,
+    inputCleanup,
+  })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    assert.equal(f.runtime.sightBlocked(grant), false)
+    online = false
+    assert.equal(f.runtime.sightBlocked(grant), true)
+    online = true
+    allowed = false
+    assert.equal(f.runtime.sightBlocked(grant), true)
+    allowed = true
+    inputCleanup.begin()
+    assert.equal(inputCleanup.blocked, true)
+    assert.equal(f.runtime.sightBlocked(grant), true)
+  } finally {
+    f.runtime.dispose()
+  }
+})

@@ -5,6 +5,7 @@
 
 const FAILED_FRAMES = 3
 const WAIT_MS = 2_000
+const GAP_MS = 10_000
 
 export function createScreenPermission(options: {
   probe: () => Promise<boolean>
@@ -12,23 +13,29 @@ export function createScreenPermission(options: {
   granted: () => void
   failedFrames?: number
   waitMs?: number
+  /** Least time between two questions that failed frames ask. */
+  gapMs?: number
+  now?: () => number
 }) {
   const failedFrames = options.failedFrames ?? FAILED_FRAMES
+  const now = options.now ?? Date.now
   let missing = false
   let failures = 0
-  let sent = 0
+  let askedAt = -Infinity
+  // Moves when a frame goes out or a wait ends: an answer asked before that is old.
+  let version = 0
   let asking: Promise<void> | undefined
   let timer: ReturnType<typeof setInterval> | undefined
 
   function ask() {
-    const since = sent
+    const since = version
 
+    askedAt = now()
     asking ??= options
       .probe()
       .catch(() => false)
       .then((allowed) => {
-        // A frame that went out while macOS was asked shows the grant is there.
-        if (!allowed && sent !== since) return
+        if (version !== since) return
         missing = !allowed
         if (allowed && timer) options.granted()
       })
@@ -47,10 +54,10 @@ export function createScreenPermission(options: {
       failures++
       if (failures < failedFrames) return
       failures = 0
-      void ask()
+      if (now() - askedAt >= (options.gapMs ?? GAP_MS)) void ask()
     },
     frameSent() {
-      sent++
+      version++
       failures = 0
       missing = false
     },
@@ -58,7 +65,10 @@ export function createScreenPermission(options: {
     wait(on: boolean) {
       if (!on) {
         // Once the pause is over (resumed, ended or replaced), a new Live finds out again.
-        if (timer) missing = false
+        if (timer) {
+          missing = false
+          version++
+        }
         clearInterval(timer)
         timer = undefined
 

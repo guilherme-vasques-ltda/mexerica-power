@@ -14,3 +14,21 @@ export function surfacePause(access: CaptureAdmission, focused: boolean): LivePa
 
   return access.kind === 'policy_denied' && focused ? 'protected_app' : null
 }
+
+/**
+ * Why Live has to pause for what it sees. It only waits for the next window when the window is
+ * the one thing missing: a lost connection, a held capture or an unfinished input cleanup pause.
+ */
+export function sightPause(options: {
+  access: CaptureAdmission
+  focused: boolean
+  /** Something other than the window in front keeps Live from seeing. */
+  blocked: boolean
+  /** macOS said no Screen Recording, and Live sends the screen. */
+  screenMissing: boolean
+}): LivePauseReason | null {
+  if (options.blocked) return surfacePause(options.access, options.focused) ?? 'window_lost'
+  if (options.screenMissing) return 'screen_permission'
+
+  return surfacePause(options.access, options.focused)
+}

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 335] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -31,7 +31,7 @@ import { liveStepText } from './live-step-copy.ts'
 import { LiveFault } from './live-transport.ts'
 import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { permitsLive } from './live-preferences.ts'
-import { surfacePause } from './live-surface.ts'
+import { sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
 import { screenHost } from '../../local-runtime/mac-screen.ts'
 import { screenPermission } from '../../local-runtime/screen-permission-probe.ts'
@@ -159,9 +159,13 @@ export function registerDesktopLive(
 
       if (health?.secureInput) return 'secure_input'
       if (!health?.tapActive) return 'window_lost'
-      if (config.videoEnabled && screen.missing()) return 'screen_permission'
 
-      return surfacePause(runtime.checkSight(grant), !!driver.surface()?.focused)
+      return sightPause({
+        access: runtime.checkSight(grant),
+        focused: !!driver.surface()?.focused,
+        blocked: runtime.sightBlocked(grant),
+        screenMissing: config.videoEnabled && screen.missing(),
+      })
     },
     connect: provider,
     openAudio: async (signal, events) => {
@@ -180,7 +184,12 @@ export function registerDesktopLive(
       const metadata = target && driver.metadata(target)
 
       // Between windows, or with no window Live may see in front, the picture just waits.
-      if (!target || !metadata) return null
+      if (!target || !metadata) {
+        // macOS hides every window from an app without Screen Recording: that counts as a failure.
+        if (!target && !signal.aborted && !driver.surface()) screen.frameFailed()
+
+        return null
+      }
       const data = await capture(target, metadata.windowFrame, signal, () => !!allowed(grant))
 
       if (!data) {
@@ -274,7 +283,12 @@ export function registerDesktopLive(
     },
     (sender) => (core.values().enabled ? settingsFrame(sender) : undefined),
     // Loaded on use: it brings the macOS permission prompts this file does not need otherwise.
-    () => import('../../mac-permissions.ts').then((m) => m.askMacPermission('screen', hostBinary)),
+    async () => {
+      if (live.snapshot()?.broadcast.pausedReason !== 'screen_permission') return
+      const { askMacPermission } = await import('../../mac-permissions.ts')
+
+      await askMacPermission('screen', hostBinary)
+    },
   )
 
   return {

@@ -271,3 +271,46 @@ test('a frame that cannot be taken, or no window to see, never pauses Live', asy
   assert.equal(rig.live.snapshot()?.broadcast.pausedReason, null)
   rig.live.dispose()
 })
+
+test('failed frames ask macOS at most once per gap', async () => {
+  let asked = 0
+  let clock = 0
+  const screen = createScreenPermission({
+    probe: async () => {
+      asked++
+
+      return true
+    },
+    granted() {},
+    gapMs: 1_000,
+    now: () => clock,
+  })
+
+  for (let i = 0; i < 9; i++) screen.frameFailed()
+  await sleep(0)
+  assert.equal(asked, 1)
+  clock = 1_000
+  for (let i = 0; i < 3; i++) screen.frameFailed()
+  await sleep(0)
+  assert.equal(asked, 2)
+})
+
+test('a "no" asked while waiting and answered after the wait ended is old', async () => {
+  let answer!: (allowed: boolean) => void
+  const screen = createScreenPermission({
+    probe: () =>
+      new Promise<boolean>((resolve) => {
+        answer = resolve
+      }),
+    granted: () => assert.fail('the wait is over'),
+    waitMs: 5,
+  })
+
+  screen.wait(true)
+  const asking = screen.ask()
+
+  screen.wait(false)
+  answer(false)
+  await asking
+  assert.equal(screen.missing(), false)
+})

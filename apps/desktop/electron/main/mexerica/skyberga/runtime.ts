@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 560] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 570] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isPointPasteFacts,
@@ -192,6 +192,10 @@ export function createSkybergaRuntime(options: Options) {
 
     return options.grantAllowed(grant) ? sightGate.capture(grant) : denied
   }
+
+  /** Something other than the window in front keeps Live from seeing, so it never just waits. */
+  const sightBlocked = (grant: SkybergaGrant) =>
+    !connected() || inputCleanup.blocked || !options.enabled() || !options.grantAllowed(grant)
 
   const controller: SkybergaSessionController = new SkybergaSessionController({
     enabled: options.enabled,
@@ -483,6 +487,7 @@ export function createSkybergaRuntime(options: Options) {
     controller,
     checkCapture,
     checkSight,
+    sightBlocked,
     quickInput,
     checkAction(intent: unknown) {
       if (
