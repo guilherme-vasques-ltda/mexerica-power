@@ -124,3 +124,11 @@ test('linkMentions prefers a person mention over an earlier agent mention sharin
 
   assert.equal(linked, '[@測試助手](#mention:u2) hi and [@測試助手](#mention:u2) again')
 })
+
+test('a model @Name is plain text, never linked or sent as a teammate mention', () => {
+  assert.equal(
+    linkMentions('Use @Claude Sonnet 5 for this and @Mei Chen', [mei]),
+    'Use @Claude Sonnet 5 for this and [@Mei Chen](#mention:u-mei)',
+  )
+  assert.deepEqual(parseMentions([{ model: 'sonnet', label: 'Claude Sonnet 5' }]), undefined)
+})

@@ -221,3 +221,30 @@ test('resolveMentions preserves occurrence order, duplicates, and valid offsets 
     { id: 'outsider', displayName: 'Outsider', offset: 37 },
   ])
 })
+
+test('a valid model hint reaches trusted metadata and an invalid one is dropped', async () => {
+  const valid = [
+    {
+      id: 'm-hint',
+      role: 'user',
+      parts: [{ type: 'text', text: 'Use @Claude Sonnet 5' }],
+      metadata: { modelHint: { model: 'anthropic/claude-sonnet-5', label: 'Claude Sonnet 5' } },
+    },
+  ] as unknown as UIMessage[]
+  const invalid = [
+    {
+      id: 'm-bad-hint',
+      role: 'user',
+      parts: [{ type: 'text', text: 'Use @Other' }],
+      metadata: { modelHint: { model: '' } },
+    },
+  ] as unknown as UIMessage[]
+
+  await send(valid, 'owner')
+  await send(invalid, 'owner')
+
+  expect(valid[0]?.metadata).toMatchObject({
+    modelHint: { model: 'anthropic/claude-sonnet-5', label: 'Claude Sonnet 5' },
+  })
+  expect(invalid[0]?.metadata).not.toHaveProperty('modelHint')
+})

@@ -1,5 +1,6 @@
 // Which machine and model one delegated step runs on (MEP-422). Owner limits come
 // first, then the step's explicit choice, then the Bot's rule, then the Bot itself.
+import { assertModelAllowed } from './delegation-model'
 import { refuse, routeText } from './routing-text'
 
 import type { BergaRoutePolicy } from './routing-policy'
@@ -57,11 +58,7 @@ function pickModel(input: RouteDecisionInput, runtime: RouteCandidate) {
   const stays = runtime.id === bot.runtimeId
 
   if (step.model) {
-    if (allowed.length && !allowed.includes(step.model))
-      throw refuse(
-        'model_not_allowed',
-        t.model_not_allowed(bot.name, step.model, allowed.join(', ')),
-      )
+    assertModelAllowed(input.locale, bot.name, allowed, step.model)
 
     return { model: step.model, part: t.model(step.model, t.byStep) }
   }
