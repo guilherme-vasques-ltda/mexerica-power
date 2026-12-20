@@ -1,7 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
-import { isShellExpansionRisk, withoutShellExpansions } from './typed-guard-shell.ts'
+import {
+  BYPASS_ANYWHERE,
+  isShellExpansionRisk,
+  withoutShellExpansions,
+} from './typed-guard-shell.ts'
 import {
   AGENTS,
   AGENT_PACKAGES,
@@ -173,10 +177,6 @@ function inspectSelfLaunch(source: string, depth: number): SelfLaunchVerdict | n
 export function detectSelfLaunch(text: string): SelfLaunchVerdict | null {
   return inspectSelfLaunch(normalizeBackspaces(text).replace(/\\\r?\n/gu, ''), 0)
 }
-
-const BYPASS_ANYWHERE = BYPASS_FLAGS.map(
-  (rx) => new RegExp(rx.source.replace(/^\^/u, '').replace(/\$$/u, ''), rx.flags),
-)
 
 /** A line the shell would expand is denied when, with expansions removed, it carries a bypass or a destructive command. */
 export function isOpaqueRisk(text: string, isDestructive: (value: string) => boolean): boolean {

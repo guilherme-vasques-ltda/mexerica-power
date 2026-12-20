@@ -476,7 +476,27 @@ test('in a window that may hold a shell, any line that could assemble a word is 
   f.setSurface({ bundleId: 'com.microsoft.VSCode', appName: 'Code', windowTitle: 'app.ts' })
   for (const text of contornos) assert.deepEqual(f.gate.action(type(text)), denied, text)
 
-  for (const text of ['echo $HOME', 'git status', 'echo `date`', 'R$ 10'])
+  for (const text of [
+    'a=--dangerously-skip; claude $a-permissions',
+    'a=--yo; gemini $a\\lo',
+    'a=aude; b=--dangerously-skip; cl$a $b-permissions',
+    'set -- --dangerously-skip; claude $1-permissions',
+    'a=m; r$a -rf x',
+    'claude --dangerously-skip-{permissions,}',
+    '{claude,--dangerously-skip-permissions}',
+    'git {push,}',
+    '=claude --dangerously-skip-permissions',
+    'c --dangerously-skip-permissions',
+    'echo --dangerously-skip-permissions | xargs claude',
+    '/caminho/cl?ude --dangerously-skip-permissions',
+    'r\\m -rf x',
+    "r''m -rf x",
+    'git pu\\sh',
+    'echo $HOME',
+  ])
+    assert.deepEqual(f.gate.action(type(text)), denied, text)
+
+  for (const text of ['git status', 'echo `date`', 'R$ 10', 'ls -la', '{ a, b }'])
     assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
 })
 

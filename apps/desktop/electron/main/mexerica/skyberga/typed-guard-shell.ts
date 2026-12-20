@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { AGENTS, AGENT_PACKAGES } from './typed-guard-rules.ts'
+import { AGENTS, AGENT_PACKAGES, BYPASS_FLAGS } from './typed-guard-rules.ts'
+
+export const BYPASS_ANYWHERE = BYPASS_FLAGS.map(
+  (rx) => new RegExp(rx.source.replace(/^\^/u, '').replace(/\$$/u, ''), rx.flags),
+)
 
 /** Drops shell expansions and quoting, so `cl${X}aude` or `$'rm' -rf /` read as the shell would run them. */
 export function withoutShellExpansions(text: string): string {
@@ -15,14 +19,19 @@ const AGENT_WORD = new RegExp(
   'iu',
 )
 
-/** In a shell, these expansions can assemble any word, so a typed line holding one is refused outright. */
+/**
+ * In a window that may hold a shell, any expansion can assemble a word, and aliases, globs or
+ * pipes can hide the program, so the line is refused on any expansion and checked unquoted.
+ */
 export function isShellExpansionRisk(
   text: string,
   isDestructive: (value: string) => boolean,
 ): boolean {
-  if (/\$\{|\$\(|\$'|\$"|\$IFS\b/u.test(text)) return true
-  if (!text.includes('`')) return false
-  const plain = withoutShellExpansions(text.replaceAll('`', ' '))
+  if (/\$[\w@*#?!$'"{(-]/u.test(text)) return true
+  if ((text.match(/\{[^\s{}]*\}/gu) ?? []).some((brace) => /,|\.\./u.test(brace))) return true
+  const plain = text.replace(/[`"'\\]/gu, '')
 
-  return AGENT_WORD.test(plain) || isDestructive(plain)
+  if (BYPASS_ANYWHERE.some((rx) => rx.test(plain)) || isDestructive(plain)) return true
+
+  return text.includes('`') && AGENT_WORD.test(plain)
 }
