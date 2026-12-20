@@ -4,10 +4,7 @@ import { writeFile } from 'node:fs/promises'
 
 import { BrowserWindow, dialog } from 'electron'
 
-import {
-  ZIP_LIMITS,
-  safeFileName,
-} from '../../src/mexerica/projects-area/deliverables/exportZip.ts'
+import { ZIP_LIMITS, safeFileName } from '../../shared/mexerica/deliverables-zip.ts'
 
 import type { IpcMainInvokeEvent } from 'electron'
 

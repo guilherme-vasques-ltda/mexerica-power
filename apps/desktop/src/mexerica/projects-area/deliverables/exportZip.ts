@@ -6,22 +6,20 @@
 // Markdown link, so the file opens in any reader on all three systems.
 import { strToU8, zipSync } from 'fflate'
 
+import {
+  UNTITLED_FALLBACK,
+  ZIP_LIMITS,
+  cleanNamePart,
+  clipName,
+  safeFileName,
+  stripTrailing,
+} from '../../../../shared/mexerica/deliverables-zip.ts'
+
 import type { DeliverableKind } from './contract.ts'
 
-export const ZIP_LIMITS = {
-  maxItems: 200,
-  maxBytes: 50 * 1024 * 1024,
-  maxNameLength: 120,
-  maxNameBytes: 255,
-  folderDepth: 3,
-} as const
+export { ZIP_LIMITS, safeFileName }
 
-const FALLBACK = 'sem-titulo'
 const EXTENSION = '.md'
-const FORBIDDEN = /[<>:"/\\|?*\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/u
-const SLASH_LOOKALIKES = /[\u2044\u2215\u2216\u29F8\u29F9]/u
-const RESERVED = /^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³]) *(?=\.|$)/iu
-const encoder = new TextEncoder()
 
 export type ZipDeliverable = {
   folder: string
@@ -36,84 +34,19 @@ export type ZipResult =
   | { ok: false; reason: 'too_many_items'; count: number; limit: number }
   | { ok: false; reason: 'too_large'; bytes: number; limit: number }
 
-const unsafe = (char: string) =>
-  FORBIDDEN.test(char) || SLASH_LOOKALIKES.test(char) || FORBIDDEN.test(char.normalize('NFKC'))
-
-/** Whole code points only, within both the character and the UTF-8 byte limit. */
-function clip(value: string, maxChars: number, maxBytes: number): string {
-  let out = ''
-  let chars = 0
-  let bytes = 0
-
-  for (const char of value) {
-    const size = encoder.encode(char).length
-
-    if (chars + 1 > maxChars || bytes + size > maxBytes) break
-    out += char
-    chars += 1
-    bytes += size
-  }
-
-  return out
-}
-
-function stripEnd(value: string, chars: string): string {
-  let end = value.length
-
-  while (end > 0 && chars.includes(value[end - 1] ?? '')) end -= 1
-
-  return value.slice(0, end)
-}
-
-const dotLike = (char: string) => /^\.+$/u.test(char.normalize('NFKC'))
-
-function stripLeadingDots(value: string): string {
-  let start = 0
-
-  while (start < value.length && dotLike(value[start] ?? '')) start += 1
-
-  return value.slice(start)
-}
-
-function cleanPart(raw: string, maxChars: number, maxBytes: number, fallback: string): string {
-  const filtered = Array.from(raw.normalize('NFC'))
-    .filter((char) => !unsafe(char))
-    .join('')
-    .trim()
-  let name = stripEnd(stripLeadingDots(filtered), '. ').trim()
-
-  if (RESERVED.test(name)) name = `_${name}`
-  name = stripEnd(clip(name, maxChars, maxBytes), '. ').trim()
-
-  return name || fallback
-}
-
-/** A safe single-segment filename on macOS, Windows and Linux that always ends in `extension`. */
-export function safeFileName(name: string, extension: string, fallback = FALLBACK): string {
-  const stem =
-    extension && name.toLowerCase().endsWith(extension) ? name.slice(0, -extension.length) : name
-
-  return `${cleanPart(
-    stem,
-    ZIP_LIMITS.maxNameLength - extension.length,
-    ZIP_LIMITS.maxNameBytes - encoder.encode(extension).length,
-    fallback,
-  )}${extension}`
-}
-
 /** The safe filename of one deliverable, always ending in `.md`, at most 120 characters. */
-export function safeDeliverableName(title: string, fallback = FALLBACK): string {
+export function safeDeliverableName(title: string, fallback = UNTITLED_FALLBACK): string {
   return safeFileName(title, EXTENSION, fallback)
 }
 
 /** The safe folder path (up to three levels) a deliverable lands in; empty means the ZIP root. */
-export function safeFolderPath(folder: string, fallback = FALLBACK): string {
+export function safeFolderPath(folder: string, fallback = UNTITLED_FALLBACK): string {
   const parts = folder
     .split(/[\\/]+/u)
     .map((part) => part.trim())
     .filter((part) => part !== '' && part !== '.' && part !== '..')
     .slice(0, ZIP_LIMITS.folderDepth)
-    .map((part) => cleanPart(part, ZIP_LIMITS.maxNameLength, ZIP_LIMITS.maxNameBytes, fallback))
+    .map((part) => cleanNamePart(part, ZIP_LIMITS.maxNameLength, ZIP_LIMITS.maxNameBytes, fallback))
 
   return parts.join('/')
 }
@@ -144,8 +77,8 @@ function uniquePath(folder: string, title: string, used: Set<string>, fallback: 
   for (;;) {
     const suffix = attempt === 1 ? '' : `-${String(attempt)}`
     const clipped =
-      stripEnd(
-        clip(
+      stripTrailing(
+        clipName(
           stem,
           ZIP_LIMITS.maxNameLength - EXTENSION.length - suffix.length,
           ZIP_LIMITS.maxNameBytes - EXTENSION.length - suffix.length,
@@ -176,7 +109,7 @@ function markdownFor(item: ZipDeliverable): string {
 /** Builds the ZIP bytes, or explains which limit stopped it; `untitled` names a name left empty. */
 export function buildDeliverablesZip(
   items: ZipDeliverable[],
-  { untitled = FALLBACK }: { untitled?: string } = {},
+  { untitled = UNTITLED_FALLBACK }: { untitled?: string } = {},
 ): ZipResult {
   if (items.length > ZIP_LIMITS.maxItems)
     return {
@@ -185,7 +118,7 @@ export function buildDeliverablesZip(
       count: items.length,
       limit: ZIP_LIMITS.maxItems,
     }
-  const fallback = safeFileName(untitled, '', FALLBACK)
+  const fallback = safeFileName(untitled, '', UNTITLED_FALLBACK)
   const seen = new Map<string, string>()
   const folders = items.map((item) => canonicalFolder(safeFolderPath(item.folder, fallback), seen))
   const used = new Set(seen.keys())

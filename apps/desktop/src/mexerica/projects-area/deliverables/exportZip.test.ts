@@ -426,5 +426,5 @@ test('read back, every entry stays inside the ZIP and declares its names as UTF-
   const accented = buildDeliverablesZip([item({ title: 'Revisão' })])
 
   assert.equal(accented.ok, true)
-  if (accented.ok) assert.equal(accented.bytes[7]! & 0x08, 0x08)
+  if (accented.ok) assert.equal((accented.bytes[7] ?? 0) & 0x08, 0x08)
 })
