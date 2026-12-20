@@ -7,6 +7,7 @@ import {
   validModel,
 } from '../../../../src/mexerica/connect-ai/catalog.ts'
 import { compatibleModels } from '../../local-runtime/custom-provider-probe.ts'
+import { isClaudeCodeSignIn } from '../claude-credential.ts'
 import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { compatibleBaseUrl, compatibleHeaders } from '../compatible-provider-bridge.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
@@ -91,7 +92,12 @@ export async function providerChecks(
 ): Promise<Result> {
   const { protocol, apiKey } = input
 
-  if (typeof apiKey !== 'string' || !PROVIDER_KEY_PATTERN.test(apiKey)) return { status: 'key' }
+  if (
+    typeof apiKey !== 'string' ||
+    !PROVIDER_KEY_PATTERN.test(apiKey) ||
+    isClaudeCodeSignIn(apiKey)
+  )
+    return { status: 'key' }
   let baseUrl: string
 
   try {
@@ -146,6 +152,7 @@ export async function verifiedCard(
     (!provider && card !== 'other') ||
     !value ||
     typeof key !== 'string' ||
+    isClaudeCodeSignIn(key) ||
     typeof label !== 'string' ||
     typeof value.baseUrl !== 'string' ||
     (value.type !== 'openai-chat' && value.type !== 'anthropic-messages') ||

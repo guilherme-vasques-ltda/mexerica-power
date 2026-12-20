@@ -4,6 +4,7 @@ import { keyConflictAt, validModel } from '../../src/mexerica/connect-ai/checks.
 import { showAppDialog } from '../app-dialog.ts'
 import { authSession } from '../auth-session.ts'
 import { t } from '../main/i18n.ts'
+import { isClaudeCodeSignIn } from '../main/mexerica/claude-credential.ts'
 import { PROVIDER_KEY_PATTERN } from '../main/mexerica/compatible-connection.ts'
 import { compatibleBaseUrl } from '../main/mexerica/compatible-provider-bridge.ts'
 import { containsProviderKey } from '../main/mexerica/compatible-provider-response.ts'
@@ -63,7 +64,8 @@ export async function modelCheck(event: IpcMainInvokeEvent, value: unknown): Pro
     const input = parse(value)
 
     if (!input) return { status: 'api' }
-    if (keyConflictAt(input.baseUrl, input.apiKey)) return { status: 'key' }
+    if (isClaudeCodeSignIn(input.apiKey) || keyConflictAt(input.baseUrl, input.apiKey))
+      return { status: 'key' }
     const lifetime = AbortSignal.any([signal, closed.signal])
 
     if (input.action !== 'tools') {
