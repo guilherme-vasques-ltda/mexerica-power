@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { t } from '../i18n'
+import { t } from '../i18n/index.ts'
 
-import { promptLinkPayload } from './prompt-link/preference'
+import { promptLinkPayload } from './prompt-link/preference.ts'
 
 import type { AgentChatDeepLinkPayload } from '../api'
 import type { AgentPromptSeed } from '../components/agent/panel/model'
