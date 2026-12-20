@@ -2,7 +2,7 @@
 import { worktreeAction } from './worktree-actions.ts'
 import { sessionLocks } from './worktree-locks.ts'
 import { requireWorkspaceSet } from './worktree-sets.ts'
-import { emptyStatus } from './worktree-status.ts'
+import { emptyStatus, removalFingerprint } from './worktree-status.ts'
 
 import type { Registry, WorktreeRecord, WorkspaceSetRecord, WorktreeStatus } from './registry.ts'
 import type { Worktrees } from './worktrees.ts'
@@ -108,6 +108,7 @@ async function runSetAction(
   guard: () => void,
   maintain: SetActionMaintain,
 ): Promise<boolean> {
+  if (action !== 'complete' && action !== 'discard') throw new Error('Invalid workspace set action')
   const registry = store.registry.read()
   const set = requireWorkspaceSet(registry, setId)
   const statuses = await openMembers(store, registry, set)
@@ -119,18 +120,28 @@ async function runSetAction(
     return true
   }
   if (action === 'complete') assertCompleteable(statuses)
+  // Pin each member's files before the one confirmation, as single actions do.
+  const fingerprints = await Promise.all(
+    statuses.map(({ record, status }) =>
+      status.missing ? null : removalFingerprint(record.worktreeRoot),
+    ),
+  )
+
   if (!(await authorize(statuses))) return false
   const finished: string[] = []
 
-  for (const { record, status } of statuses) {
+  for (const [index, { record, status }] of statuses.entries()) {
     const confirmed = confirmable(status)
+    const pinned = fingerprints[index]
 
     try {
       const done = await worktreeAction(
         store,
         record.id,
         action,
-        (current) => Promise.resolve(confirmable(current) === confirmed),
+        async (current) =>
+          confirmable(current) === confirmed &&
+          (pinned === null || (await removalFingerprint(record.worktreeRoot)) === pinned),
         guard,
         maintain,
       )

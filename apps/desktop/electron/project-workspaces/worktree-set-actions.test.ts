@@ -288,3 +288,34 @@ test('discard closes a set whose member folder was deleted outside the app', asy
   )
   assert.notEqual(status.set.closedAt, undefined)
 })
+
+test('discard keeps a member whose file content changed after confirmation with the same counts', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const second = set.members[1]
+  const file = path.join(second.workspacePath, 'notes.txt')
+
+  writeFileSync(file, 'first draft')
+  const editing: SetActionAuthorize = () => {
+    writeFileSync(file, 'second draft')
+
+    return Promise.resolve(true)
+  }
+
+  await assert.rejects(
+    store.setAction(set.id, 'discard', editing, guard, maintain),
+    (error: unknown) => error instanceof Error && error.message.includes(projects[1].id),
+  )
+  assert.equal(store.get(second.id).state, 'ready')
+  assert.equal(existsSync(file), true)
+})
+
+test('only finish and discard run as set actions', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+
+  await assert.rejects(
+    store.setAction(set.id, 'merge' as never, confirm, guard, maintain),
+    /Invalid workspace set action/,
+  )
+})
