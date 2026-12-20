@@ -26,7 +26,10 @@ mock.module('../api', () => ({
   },
 }))
 mock.module('./ui/toast', () => ({ toast: { apiError: () => null, error: () => null } }))
-mock.module('../lib/frontendErrorReporter', () => ({ reportFrontendError: () => null }))
+mock.module('../lib/frontendErrorReporter', () => ({
+  reportFrontendError: () => null,
+  setFrontendErrorReporter: () => null,
+}))
 
 // Base UI picks its layout-effect hook when it loads, by whether there is a
 // document: install the DOM before importing it.
