@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_next_prompt_use">Use</string>
+    <string name="mexerica_next_prompt_dismiss">Dismiss</string>
+    <string name="mexerica_next_prompt_options">Suggestion options</string>
+    <string name="mexerica_next_prompt_show_here">Show on this device</string>
+    <string name="mexerica_next_prompt_generate_here">Generate in this Task</string>
+    <string name="mexerica_next_prompt_hide_hint">Hiding only affects you on this device. It does not change what others see or reduce AI use.</string>
+    <string name="mexerica_next_prompt_off_hint">Turning off generation stops new suggestions for everyone in this Task.</string>
+    <string name="mexerica_next_prompt_off">Next-message suggestions are off in this Task.</string>
+    <string name="mexerica_next_prompt_turn_on">Turn on</string>
+    <string name="mexerica_next_prompt_saving">Saving…</string>
+    <string name="mexerica_next_prompt_dismissed">Suggestion dismissed.</string>
+    <string name="mexerica_next_prompt_hidden">Suggestions hidden on this device. You can show them again in Settings.</string>
+    <string name="mexerica_next_prompt_turned_on">Suggestions turned on for this Task.</string>
+    <string name="mexerica_next_prompt_turned_off">Suggestions turned off for this Task.</string>
+    <string name="mexerica_next_prompt_failed">Could not change suggestions for this Task. Try again.</string>
+    <string name="mexerica_next_prompt_setting">Show the suggested next message in Tasks on this device.</string>
+</resources>

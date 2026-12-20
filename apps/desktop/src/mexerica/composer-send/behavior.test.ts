@@ -66,6 +66,7 @@ function composer({
   slash = false,
   mention = false,
   composing = false,
+  suggestion = false,
   files = [] as string[],
 } = {}) {
   const calls: (string | undefined)[] = []
@@ -73,7 +74,9 @@ function composer({
     composingRef: { current: composing },
     isEmpty: empty,
     canCompleteSuggestion: empty && files.length === 0,
+    nextPrompt: suggestion ? { scope: 'task', id: 'offer', text: 'A draft suggestion' } : null,
     suggestedPrompt: 'A draft suggestion',
+    readText: () => (empty ? '' : 'A draft'),
     filePaths: files,
     onCompositionStart: noop,
     onCompositionEnd: noop,
@@ -101,6 +104,11 @@ function composer({
         sendBlocked: blocked,
         recallsOnKeyDown: () => false,
         insertText: (value) => calls.push(value),
+        onNextPrompt: (insert) => {
+          calls.push(insert ? 'insert-suggestion' : 'dismiss-suggestion')
+
+          return true
+        },
         submit: (mode) => {
           if (!empty || files.length) calls.push(mode)
         },
@@ -186,6 +194,20 @@ test('multiline sends through the queue and never dispatches legacy steering, ev
   assert.deepEqual(draft.calls, ['queue', 'queue-and-next'])
   assert.deepEqual(empty.calls, [])
   assert.deepEqual(attachment.calls, ['queue'])
+})
+
+test('Tab and Escape handle only the suggestion while the Send shortcut still queues a draft', () => {
+  setComposerSendKeyMode(multiline)
+  const empty = composer({ empty: true, suggestion: true })
+  const draft = composer({ suggestion: true })
+  const stopPropagation = () => empty.calls.push('stop-escape')
+
+  assert.equal(empty.key({ key: 'Tab' }), true)
+  assert.equal(empty.key({ key: 'Escape', stopPropagation }), true)
+  assert.deepEqual(empty.calls, ['insert-suggestion', 'dismiss-suggestion', 'stop-escape'])
+  assert.equal(draft.key(), false)
+  assert.equal(draft.key(modifier), true)
+  assert.deepEqual(draft.calls, ['queue'])
 })
 
 test('the explicit queue path uses existing send on both old and new servers, even when the run can steer', () => {

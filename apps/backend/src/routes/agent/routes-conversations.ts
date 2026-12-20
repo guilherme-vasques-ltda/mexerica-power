@@ -29,6 +29,7 @@ import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
+import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 import { taskCompletionListing } from '@/mexerica/task-completion/list'
 
@@ -36,6 +37,7 @@ import { serializeTimelineEvents, timelineEventUserIds } from './conversation-ti
 import {
   buildConversationOwnerMap,
   buildSlackThreadLink,
+  serializeConversationActiveRun,
   serializeConversationForViewer,
 } from './conversation-view'
 import { parseArchivedParam, parseSortParam } from './conversations-list-params'
@@ -196,7 +198,6 @@ agent.get('/conversations/:sessionId', async (c) => {
       : [],
   })
   const activeRun = runtimeState.state === 'active' ? transportRun : null
-  const startedAtMs = activeRun?.startedAt ? Number(activeRun.startedAt) : NaN
   const viewer = c.get('user')
   const ownerById = await buildConversationOwnerMap(teamId, [
     result.conversation.userId,
@@ -283,18 +284,16 @@ agent.get('/conversations/:sessionId', async (c) => {
         : []),
     ].sort((a, b) => a.at.localeCompare(b.at)),
     runtimeState,
-    promptSuggestion: result.conversation.claudeCodePreviewContext?.promptSuggestion || null,
+    ...nextPromptDetail(
+      result.conversation,
+      viewer.id,
+      !slackThreadLookupFailed && !conversationForViewer.readOnly,
+      Boolean(activeRun),
+    ),
     // Absolute index of messages[0] in the stored transcript. 0 unless a
     // `tail` cut off earlier messages; then it doubles as the "there are
     // earlier messages" signal and the `before` cursor for the messages route.
     messagesFirstIndex: result.messages[0]?.index ?? 0,
-    activeRun: activeRun
-      ? {
-          streamId: activeRun.streamId,
-          startedAt: Number.isFinite(startedAtMs)
-            ? new Date(startedAtMs).toISOString()
-            : activeRun.startedAt,
-        }
-      : null,
+    activeRun: serializeConversationActiveRun(activeRun),
   })
 })

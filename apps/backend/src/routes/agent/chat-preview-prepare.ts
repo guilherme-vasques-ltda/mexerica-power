@@ -445,7 +445,7 @@ export async function preparePreviewTurn(
       parentSessionId: conversation?.parentSessionId,
       sessionHomeEpoch: conversation?.sessionHomeEpoch,
       bot: isBot(conversation),
-      agentRuntime: args.endpoint.provider, // holds Antigravity to the tool budget
+      agentRuntime: args.endpoint.provider ?? 'claude-code', // holds Antigravity to the tool budget
     },
     message: forModel(lead()),
     text: forModel(text),

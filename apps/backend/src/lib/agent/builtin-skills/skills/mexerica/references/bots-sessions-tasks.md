@@ -53,6 +53,14 @@
 - **Limits:** the chat renews by itself while used and ends after 30 days without use; external chats (Grok, Muse, Dots, Capy, Devin) count together, up to 12 per person.
 - **Disconnect:** on the chat's page, **Disconnect** stops that chat (the conversation stays in Capy or Devin). **Disconnect Capy** (or Devin) in the + dialog deletes the key and stops all those chats; delete the key in Capy or Devin too if you no longer use it.
 
+## Next-message suggestions
+- In compatible Tasks, a **Suggested next message** may appear above the message box after the reply ends, while the box is empty. It is labeled as a suggestion, so it is different from the examples shown before starting a conversation.
+- **Use** (or **Tab** on a keyboard; on a phone, tap the suggestion) puts it in the box. You can edit it; only sending the message yourself passes it to the AI. Nothing is sent, run or replaced: a suggestion never appears over a draft, attachments or text you are still composing. **Dismiss** (or **Esc**; on a phone, the **X**) removes only the suggestion, and the rest of the screen stays as it was. A new message makes the previous suggestion obsolete.
+- The options button next to the suggestion explains the two controls:
+  - **Show on this device** hides suggestions for your account on this device only. It does not change what others see in a shared Task and does not reduce AI use. Turn them back on in **Settings → Appearance → Suggested next message** (Desktop) or in the Appearance part of Settings on iPhone and Android.
+  - **Generate in this Task** appears only for the Task owner. Turning it off stops new suggestions for everyone in that Task, from future replies on (not an answer already in progress). The switch changes only after the server confirms; if it fails, a short message asks you to try again and nothing changes. While generation is off, the owner sees **Next-message suggestions are off in this Task.** with **Turn on** above the empty box.
+- Older servers do not offer the **Generate in this Task** control; suggestions they send still appear and can be hidden. Bots, channels, group chats, archived Tasks and AIs that do not support next-message suggestions do not show them.
+
 ## Mentions and choosing a model in a request
 - **Models in `@`:** in a Task or Project composer, type `@` and part of a model name to see **Models** from the team's active, connected providers. Picking one inserts a clean `@Model name` chip; the conversation's own model stays the same.
 - **Only for that request:** when you send, the Bot or Berga reads that choice for the subtasks it delegates for this request. It takes precedence over the normal delegation guide, and still obeys the team's permissions: a model that is unavailable or not allowed is refused, and the Bot falls back to the normal guide and tells you.
