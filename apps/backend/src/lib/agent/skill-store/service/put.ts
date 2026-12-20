@@ -8,7 +8,7 @@ import {
   sameSkillEtags,
   skillSnapshotChanged,
 } from '@/mexerica/skill-validation/store-snapshot'
-import { gateSkillMutation } from '@/mexerica/skill-approval/gate'
+import { gateSkillMutation, gateSkillReplay } from '@/mexerica/skill-approval/gate'
 
 import { skillMetadataRepository } from '../metadata'
 import { normalizeSkillScope, skillObjectKey } from '../scope'
@@ -119,6 +119,7 @@ export async function putSkillObjects(
     throw new AppError(400, 'invalid_input', 'Invalid skill replacement')
 
   if (previousResult) {
+    await gateSkillReplay(previousResult, normalized, skillName, context.actor)
     if (previousResult.status !== 'applied') {
       throw new AppError(
         409,

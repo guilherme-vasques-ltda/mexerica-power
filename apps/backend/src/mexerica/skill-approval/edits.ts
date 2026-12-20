@@ -2,7 +2,7 @@
 // files are kept outside `skills/`, so delivery, the Bot's skill list and the sync keep reading
 // only the approved version until an administrator approves the change.
 import { byCodeUnit } from '@/lib/agent/sort-order'
-import { requireSkillsStore } from '@/lib/agent/skill-store/service/shared'
+import { getSkillsStore } from '@/lib/agent/skill-store/skills-s3'
 import { sameSkillEtags } from '@/mexerica/skill-validation/store-snapshot'
 
 import { skillRevision } from './policy'
@@ -22,10 +22,18 @@ export const heldForApproval = (saved: readonly SkillObject[]) =>
 const etagsOf = (files: { key: string; etag: string }[]) =>
   Object.fromEntries(files.map((file) => [file.key, file.etag]))
 
-export async function dropKept(scope: string, keys: Iterable<string>): Promise<void> {
-  const s3 = requireSkillsStore(scope)
+/** Deletes kept files, trying each one; returns how many could not be deleted, and says so. */
+export async function dropKept(scope: string, keys: Iterable<string>): Promise<number> {
+  const s3 = getSkillsStore({ scope })
+  let failed = 0
 
-  for (const key of keys) await s3.deleteObject(keptKey(scope, key)).catch(() => undefined)
+  for (const key of keys)
+    await s3.deleteObject(keptKey(scope, key)).catch(() => {
+      failed += 1
+    })
+  if (failed > 0) console.warn('[skill-approval] kept files not deleted', failed)
+
+  return failed
 }
 
 /**
@@ -39,7 +47,7 @@ export async function keepEdit(
   removeKeys: ReadonlySet<string>,
   waiting: HeldEdit | undefined,
 ): Promise<{ edit: HeldEdit; saved: HeldObject[] }> {
-  const s3 = requireSkillsStore(scope)
+  const s3 = getSkillsStore({ scope })
   const current = waiting && sameSkillEtags(etagsOf(waiting.base), before) ? waiting : undefined
   const changed = new Map(current?.changed.map((file) => [file.key, file]))
   const removed = new Set(current?.removed)

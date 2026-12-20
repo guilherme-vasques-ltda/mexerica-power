@@ -63,6 +63,9 @@ export type SkillApprovalRouteDeps = {
   dropEdit: (scope: string, edit: HeldEdit) => Promise<void>
 }
 
+/** Who decides: an administrator signed in to the app, as the decision routes require. */
+const appAdmin = (userId: string) => ({ userId, source: 'desktop' as const, appSession: true })
+
 export const skillApprovalRouteDeps: SkillApprovalRouteDeps = {
   enabled: skillApprovalEnabled,
   store: skillApprovalStore,
@@ -78,7 +81,7 @@ export const skillApprovalRouteDeps: SkillApprovalRouteDeps = {
       deleting ? { name } : { key: skillObjectKeyForName(name, 'SKILL.md') },
     ),
   remove: (scope, name, userId, expectedEtags) =>
-    deleteSkillByName(scope, name, { actor: { userId, source: 'desktop' } }, { expectedEtags }),
+    deleteSkillByName(scope, name, { actor: appAdmin(userId) }, { expectedEtags }),
   applyEdit: async (scope, edit, userId, expectedEtags) => {
     const s3 = requireSkillsStore(scope)
     const writes = []
@@ -89,15 +92,16 @@ export const skillApprovalRouteDeps: SkillApprovalRouteDeps = {
     return putSkillObjects(
       scope,
       writes,
-      { actor: { userId, source: 'desktop' } },
+      { actor: appAdmin(userId) },
       { expectedEtags, removeKeys: edit.removed.filter((key) => key in expectedEtags) },
     )
   },
-  dropEdit: (scope, edit) =>
-    dropKept(
+  dropEdit: async (scope, edit) => {
+    await dropKept(
       scope,
       edit.changed.map((file) => file.key),
-    ),
+    )
+  },
 }
 
 const policySchema = z.object({ policy: z.enum(SKILL_POLICIES) })
@@ -187,7 +191,7 @@ export function createSkillApprovalRoutes(deps: SkillApprovalRouteDeps = skillAp
         const store = deps.store()
 
         await using _hold = await deps.hold(scope, name, deleting)
-        const waiting = (await store.held(scope)).find((skill) => skill.name === name)
+        const waiting = await store.waiting(scope, name)
         const edit = waiting?.edit
         const files = waiting ? await deps.files(scope, name) : []
 

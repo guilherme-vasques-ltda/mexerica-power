@@ -5,7 +5,14 @@ import { byCodeUnit } from '@/lib/agent/sort-order'
 import { errorHandler } from '@/lib/errors'
 
 import { editView } from './edits'
-import { gateNewTeamSkill, gateTeamSkillWrite, heldSkillNames, useSkillApproval } from './gate'
+import {
+  gateNewTeamSkill,
+  gateSkillDelete,
+  gateSkillReplay,
+  gateTeamSkillWrite,
+  heldSkillNames,
+  useSkillApproval,
+} from './gate'
 import { skillRevision, teamOfSkillScope } from './policy'
 import { createSkillApprovalRoutes, skillApprovalCapabilities } from './routes'
 import { memorySkillApprovalStore } from './store'
@@ -17,7 +24,8 @@ const TEAM = '64f1a2b3c4d5e6f7a8b9c0d1'
 const SCOPE = `teams/${TEAM}`
 const ADMIN = '64f1a2b3c4d5e6f7a8b9c0aa'
 const MEMBER = '64f1a2b3c4d5e6f7a8b9c0bb'
-const desktop = (userId: string) => ({ userId, source: 'desktop' })
+/** A person signed in to the app, as the skill routes mark one. */
+const desktop = (userId: string) => ({ userId, source: 'desktop', appSession: true })
 
 const store = memorySkillApprovalStore()
 let enabled = true
@@ -111,7 +119,7 @@ describe('a change to a team skill that exists', () => {
     writes: [{ key: 'skills/notes/SKILL.md', body: Buffer.from('# Two') }],
     removeKeys: new Set<string>(),
   }
-  const edit = (actor: { userId: string | null; source: string }) =>
+  const edit = (actor: { userId: string | null; source: string; appSession?: boolean }) =>
     gateTeamSkillWrite(SCOPE, 'notes', approved, change, actor)
 
   test('allow lets anyone change it, as before', async () => {
@@ -137,6 +145,19 @@ describe('a change to a team skill that exists', () => {
       { userId: MEMBER, source: 'import' },
     ])
       await expect(edit(actor)).rejects.toMatchObject({ status: 403, code: 'skill_edit_blocked' })
+    expect(store.skills.size).toBe(0)
+  })
+
+  test("an administrator's task, Bot run, CLI token or import outside the app is a member", async () => {
+    store.policies.set(TEAM, 'block')
+    for (const actor of [
+      { userId: ADMIN, source: 'desktop' },
+      { userId: ADMIN, source: 'desktop', appSession: false },
+      { userId: ADMIN, source: 'import' },
+      { userId: ADMIN, source: 'agent', appSession: true },
+    ])
+      await expect(edit(actor)).rejects.toMatchObject({ status: 403, code: 'skill_edit_blocked' })
+    expect(await edit({ userId: ADMIN, source: 'import', appSession: true })).toBeNull()
     expect(store.skills.size).toBe(0)
   })
 
@@ -503,5 +524,110 @@ describe('the approval routes', () => {
     ).toBe(409)
     expect(applied).toEqual([])
     expect(store.skills.size).toBe(1)
+  })
+})
+
+describe('a delete, or a retry of a change already made', () => {
+  const remove = (actor: { userId: string | null; source: string; appSession?: boolean }) =>
+    gateSkillDelete({ scope: SCOPE, skillName: 'notes', actor })
+
+  test('allow lets anyone delete, as before; personal skills have no policy', async () => {
+    await remove({ userId: MEMBER, source: 'agent' })
+    store.policies.set(TEAM, 'block')
+    await gateSkillDelete({
+      scope: `${SCOPE}/users/${MEMBER}`,
+      skillName: 'notes',
+      actor: { userId: MEMBER, source: 'agent' },
+    })
+  })
+
+  test('hold and block refuse it for anyone but an administrator in the app', async () => {
+    for (const policy of ['require_approval', 'block'] as const) {
+      store.policies.set(TEAM, policy)
+      for (const actor of [
+        desktop(MEMBER),
+        { userId: ADMIN, source: 'agent' },
+        { userId: ADMIN, source: 'desktop' },
+        { userId: ADMIN, source: 'import' },
+      ])
+        await expect(remove(actor)).rejects.toMatchObject({
+          status: 403,
+          code: 'skill_edit_blocked',
+        })
+      await remove(desktop(ADMIN))
+      await remove({ userId: null, source: 'admin' })
+    }
+  })
+
+  test('a skill still waiting as new can be deleted; one with a waiting change cannot', async () => {
+    store.policies.set(TEAM, 'block')
+    waitingAsNew('notes')
+    await remove({ userId: MEMBER, source: 'agent' })
+    store.skills.set(`${SCOPE}|notes`, {
+      ...store.skills.get(`${SCOPE}|notes`)!,
+      edit: { base: [], changed: [], removed: [] },
+    })
+    await expect(remove({ userId: MEMBER, source: 'agent' })).rejects.toMatchObject({
+      code: 'skill_edit_blocked',
+    })
+  })
+
+  test('a retry goes through the policy of now, and only for who made the change', async () => {
+    const made = { actorUserId: MEMBER, source: 'desktop' }
+
+    await gateSkillReplay(made, SCOPE, 'notes', desktop(MEMBER))
+    store.policies.set(TEAM, 'require_approval')
+    await expect(gateSkillReplay(made, SCOPE, 'notes', desktop(MEMBER))).rejects.toMatchObject({
+      code: 'skill_edit_blocked',
+    })
+    store.policies.set(TEAM, 'allow')
+    await expect(gateSkillReplay(made, SCOPE, 'notes', desktop(ADMIN))).rejects.toMatchObject({
+      status: 409,
+    })
+    await expect(
+      gateSkillReplay(made, SCOPE, 'notes', { userId: MEMBER, source: 'import' }),
+    ).rejects.toMatchObject({ status: 409 })
+  })
+})
+
+describe('more skills waiting than the queue shows at once', () => {
+  /** Like the Mongo store: the queue is one page of 200. */
+  const paged = { ...store, held: async (scope: string) => (await store.held(scope)).slice(0, 200) }
+
+  test('the 201st new skill is still held from Bots and still changes in place as new', async () => {
+    useSkillApproval({ enabled: () => true, store: paged, isAdmin: async () => false })
+    store.policies.set(TEAM, 'require_approval')
+    for (let i = 0; i <= 200; i++) {
+      store.skills.set(`${SCOPE}|s${i}`, {
+        scope: SCOPE,
+        teamId: TEAM,
+        name: `s${i}`,
+        requestedBy: MEMBER,
+        source: 'desktop',
+        requestedAt: new Date(i),
+      })
+    }
+
+    try {
+      expect(await paged.held(SCOPE)).toHaveLength(200)
+      expect((await heldSkillNames(SCOPE)).has('s200')).toBe(true)
+      expect(
+        await gateTeamSkillWrite(
+          SCOPE,
+          's200',
+          { 'skills/s200/SKILL.md': 'e1' },
+          { writes: [], removeKeys: new Set() },
+          desktop(MEMBER),
+        ),
+      ).toBeNull()
+      expect(store.skills.get(`${SCOPE}|s200`)?.edit).toBeUndefined()
+      await gateSkillDelete({ scope: SCOPE, skillName: 's200', actor: desktop(MEMBER) })
+    } finally {
+      useSkillApproval({
+        enabled: () => enabled,
+        store,
+        isAdmin: async (_teamId, userId) => userId === ADMIN,
+      })
+    }
   })
 })

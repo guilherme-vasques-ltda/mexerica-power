@@ -18,7 +18,14 @@ export type SkillApprovalStore = {
   setPolicy(teamId: string, policy: SkillPolicy, userId: string): Promise<void>
   hold(skill: HeldSkill): Promise<void>
   release(scope: string, name: string): Promise<void>
+  /** The queue, oldest first and one page long; it never decides what is held. */
   held(scope: string): Promise<HeldSkill[]>
+  /** The skill named `name` waiting in `scope`, read by name so no page leaves it out. */
+  waiting(scope: string, name: string): Promise<HeldSkill | null>
+  /** Every name in `scope` waiting as a new skill, with no page limit. */
+  newNames(scope: string): Promise<string[]>
+  /** Every skill waiting in a team, or saved by one person, with no page limit. */
+  heldBy(filter: { teamId: string } | { requestedBy: string }): Promise<HeldSkill[]>
 }
 
 const heldId = (scope: string, name: string) => `${scope}|${name}`
@@ -59,6 +66,33 @@ export const mongoSkillApprovalStore: SkillApprovalStore = {
         .toArray()
     ).map(({ _id, ...skill }) => skill)
   },
+  async waiting(scope, name) {
+    const [doc] = await heldSkills()
+      .aggregate<HeldDoc>([{ $match: { _id: heldId(scope, name) } }, { $limit: 1 }])
+      .toArray()
+
+    if (!doc) return null
+    const { _id, ...skill } = doc
+
+    return skill
+  },
+  async newNames(scope) {
+    return (
+      await heldSkills()
+        .aggregate<{ name: string }>([
+          { $match: { scope, edit: null } },
+          { $project: { _id: 0, name: 1 } },
+        ])
+        .toArray()
+    ).map(({ name }) => name)
+  },
+  async heldBy(filter) {
+    return (
+      await heldSkills()
+        .aggregate<HeldDoc>([{ $match: filter }])
+        .toArray()
+    ).map(({ _id, ...skill }) => skill)
+  },
 }
 
 /** For tests and the routes' own tests: the same contract in memory. */
@@ -86,5 +120,16 @@ export function memorySkillApprovalStore(): SkillApprovalStore & {
       [...skills.values()]
         .filter((skill) => skill.scope === scope)
         .sort((a, b) => a.requestedAt.getTime() - b.requestedAt.getTime()),
+    waiting: async (scope, name) => skills.get(heldId(scope, name)) ?? null,
+    newNames: async (scope) =>
+      [...skills.values()]
+        .filter((skill) => skill.scope === scope && !skill.edit)
+        .map((skill) => skill.name),
+    heldBy: async (filter) =>
+      [...skills.values()].filter((skill) =>
+        'teamId' in filter
+          ? skill.teamId === filter.teamId
+          : skill.requestedBy === filter.requestedBy,
+      ),
   }
 }

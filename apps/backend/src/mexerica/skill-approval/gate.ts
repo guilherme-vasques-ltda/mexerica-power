@@ -7,7 +7,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
-import { keepEdit } from './edits'
+import { dropKept, keepEdit } from './edits'
 import { teamOfSkillScope } from './policy'
 import { mongoSkillApprovalStore } from './store'
 
@@ -15,7 +15,8 @@ import type { HeldObject } from './edits'
 import type { SkillApprovalStore } from './store'
 import type { SkillObjectWrite } from '@/lib/agent/skill-store/service/types'
 
-type Actor = { userId: string | null; source: string }
+/** `appSession` is set only for a person signed in to the app, never for a CLI token or a task. */
+type Actor = { userId: string | null; source: string; appSession?: boolean }
 
 export type SkillApprovalDeps = {
   enabled: () => boolean
@@ -45,6 +46,9 @@ export function useSkillApproval(deps: Partial<SkillApprovalDeps>): () => void {
 
 export const skillPolicyBlocked = () =>
   new AppError(403, 'skill_policy_blocked', 'This team does not accept new skills')
+
+const replayRefused = () =>
+  new AppError(409, 'skill_mutation_already_finished', 'The skill change already finished')
 
 export const skillEditBlocked = () =>
   new AppError(403, 'skill_edit_blocked', 'Only an administrator can change this team skill')
@@ -76,10 +80,16 @@ export async function gateNewTeamSkill(
   })
 }
 
-/** An administrator in the app, or the server's own admin routes; a Bot never counts as one. */
+/**
+ * An administrator signed in to the app, or the server's own admin routes. A Bot, a task and a
+ * CLI token never count as one, whoever owns them.
+ */
 const decidesAlone = async (teamId: string, actor: Actor) =>
   actor.source === 'admin' ||
-  (actor.source !== 'agent' && !!actor.userId && (await active.isAdmin(teamId, actor.userId)))
+  (actor.appSession === true &&
+    actor.source !== 'agent' &&
+    !!actor.userId &&
+    (await active.isAdmin(teamId, actor.userId)))
 
 /**
  * Called by the store before it writes a skill, with the files it has now (`before`). A new
@@ -104,7 +114,7 @@ export async function gateTeamSkillWrite(
   const policy = await active.store.policy(teamId)
 
   if (policy === 'allow' || (await decidesAlone(teamId, actor))) return null
-  const waiting = (await active.store.held(scope)).find((skill) => skill.name === name)
+  const waiting = await active.store.waiting(scope, name)
 
   if (waiting && !waiting.edit) return null
   if (policy === 'block') throw skillEditBlocked()
@@ -144,13 +154,59 @@ export const gateSkillMutation = (
   )
 
 /**
- * Names in `scope` waiting for approval as new skills; delivery and the Bot's skill list leave
- * them out. A held change is not here: its approved version keeps running.
+ * A change the store cannot keep aside: a delete, or a retry of a change already made. Under
+ * hold or block only an administrator in the app makes it; a skill still waiting as new stays
+ * its requester's to change.
+ */
+async function gateDirectChange(scope: string, name: string, actor: Actor): Promise<void> {
+  const teamId = teamOfSkillScope(scope)
+
+  if (!teamId || !active.enabled()) return
+  if ((await active.store.policy(teamId)) === 'allow' || (await decidesAlone(teamId, actor))) return
+  const waiting = await active.store.waiting(scope, name)
+
+  if (!waiting || waiting.edit) throw skillEditBlocked()
+}
+
+/** Called by the store before it deletes a skill or one of its files. */
+export const gateSkillDelete = (mutation: { scope: string; skillName: string; actor: Actor }) =>
+  gateDirectChange(mutation.scope, mutation.skillName, mutation.actor)
+
+/**
+ * Called by the store before it answers a retry with the result it kept: only who made the
+ * change may retry it, and only while the policy still lets them make it.
+ */
+export async function gateSkillReplay(
+  previous: { actorUserId: string | null; source: string },
+  scope: string,
+  name: string,
+  actor: Actor,
+): Promise<void> {
+  if (previous.actorUserId !== actor.userId || previous.source !== actor.source)
+    throw replayRefused()
+  await gateDirectChange(scope, name, actor)
+}
+
+/** Called once a skill is deleted: nothing of it waits any more, kept files included. */
+export async function forgetHeldSkill(scope: string, name: string): Promise<void> {
+  if (!teamOfSkillScope(scope)) return
+  const waiting = await active.store.waiting(scope, name)
+
+  if (!waiting) return
+  if (waiting.edit)
+    await dropKept(
+      scope,
+      waiting.edit.changed.map((file) => file.key),
+    )
+  await active.store.release(scope, name)
+}
+
+/**
+ * Names in `scope` waiting for approval as new skills; delivery, the Bot's skill list and the
+ * team export leave them out. A held change is not here: its approved version keeps running.
  */
 export async function heldSkillNames(scope: string): Promise<Set<string>> {
   if (!teamOfSkillScope(scope) || !active.enabled()) return new Set()
 
-  return new Set(
-    (await active.store.held(scope)).filter((skill) => !skill.edit).map((skill) => skill.name),
-  )
+  return new Set(await active.store.newNames(scope))
 }

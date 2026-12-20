@@ -35,7 +35,18 @@ type StoredS3Object = {
 }
 
 const s3Store = new Map<string, StoredS3Object>()
-const mutationResults = new Map<string, { status: 'applied'; changedKeys: string[] }>()
+const mutationResults = new Map<
+  string,
+  {
+    status: 'applied'
+    scope: string
+    skillName: string
+    changedKeys: string[]
+    actorUserId: string | null
+    source: string
+    afterEtags: Record<string, string>
+  }
+>()
 const completedScans = new Map<string, { digest: string; policy: number } | null | undefined>()
 
 function etagFor(body: Buffer): string {
@@ -157,12 +168,21 @@ useSkillStoreMetadata({
     begin: async () => undefined,
     complete: async (input: {
       mutationId: string
+      scope: string
+      skillName: string
       changedKeys: string[]
+      actor: { userId: string | null; source: string }
+      afterEtags?: Record<string, string>
       scan?: { digest: string; policy: number } | null
     }) => {
       mutationResults.set(input.mutationId, {
         status: 'applied',
+        scope: input.scope,
+        skillName: input.skillName,
         changedKeys: input.changedKeys,
+        actorUserId: input.actor.userId,
+        source: input.actor.source,
+        afterEtags: input.afterEtags ?? {},
       })
       completedScans.set(input.mutationId, input.scan)
 
@@ -1025,7 +1045,7 @@ describe('a team policy for new skills (Mexerica)', () => {
   const team = `teams/${TEAM_ID}`
   const ctx = (mutationId: string, source: 'desktop' | 'agent' = 'desktop') => ({
     mutationId,
-    actor: { userId: OWNER_USER, source },
+    actor: { userId: OWNER_USER, source, appSession: source === 'desktop' },
   })
   const teamKeys = () => [...s3Store.keys()].filter((key) => key.startsWith(`${team}/skills/`))
   let approvals: Awaited<ReturnType<typeof loadApprovals>>
@@ -1116,7 +1136,8 @@ describe('a change to an approved team skill (Mexerica)', () => {
     mutationId: string,
     userId: string,
     source: 'desktop' | 'agent' | 'import' = 'desktop',
-  ) => ({ mutationId, actor: { userId, source } })
+    appSession = source !== 'agent',
+  ) => ({ mutationId, actor: { userId, source, appSession } })
   const live = (rel: string) => s3Store.get(`${team}/skills/notes/${rel}`)?.body.toString('utf8')
   const keptKeys = () =>
     [...s3Store.keys()].filter((key) => key.startsWith(`${team}/mexerica-pending/`))
@@ -1357,6 +1378,141 @@ describe('a change to an approved team skill (Mexerica)', () => {
     expect(live('SKILL.md')).toContain('GitHub')
     expect(live('bot.md')).toBe('Bot')
     expect(live('old.md')).toBeUndefined()
+  })
+
+  /** The skill routes as an administrator reaches them: from the app, a task or a CLI token. */
+  async function skillRoutes(as: { agentRun?: boolean; cliToken?: boolean }) {
+    const { teamSkillsRoutes } = await import('@/routes/team-skills')
+    const { errorHandler } = await import('@/lib/errors')
+    const { Hono } = await import('hono')
+    const app = new Hono()
+
+    app.use('*', async (c, next) => {
+      c.set('teamId' as never, TEAM_ID)
+      c.set('userId' as never, OWNER_USER)
+      c.set('teamRole' as never, 'ADMINISTRATOR')
+      c.set('sessionId' as never, 'session-1')
+      if (as.agentRun) c.set('agentRun' as never, true)
+      if (as.cliToken) c.set('cliToken' as never, { id: 'token-1' })
+      await next()
+    })
+    app.route('/s', teamSkillsRoutes)
+    app.onError(errorHandler)
+    const upload = (body: string) => {
+      const form = new FormData()
+
+      form.set('key', 'skills/notes/SKILL.md')
+      form.set('file', new File([md(body)], 'SKILL.md', { type: 'text/markdown' }))
+
+      return app.request('/s/object', { method: 'POST', body: form })
+    }
+
+    return {
+      upload,
+      deleteSkill: () => app.request('/s/skill?name=notes', { method: 'DELETE' }),
+      deleteFile: () => app.request('/s/object?key=skills/notes/old.md', { method: 'DELETE' }),
+    }
+  }
+
+  test("an administrator's task or CLI token is a member: held under approval, refused under block", async () => {
+    for (const as of [{ agentRun: true }, { cliToken: true }]) {
+      const routes = await skillRoutes(as)
+
+      approvals.store.policies.set(TEAM_ID, 'block')
+      const refused = await routes.upload('Task')
+
+      expect(refused.status).toBe(403)
+      expect(await refused.json()).toMatchObject({ error: { code: 'skill_edit_blocked' } })
+      expect((await routes.deleteSkill()).status).toBe(403)
+      expect((await routes.deleteFile()).status).toBe(403)
+      approvals.store.policies.set(TEAM_ID, 'require_approval')
+      const held = await routes.upload('Task')
+
+      expect(held.status).toBe(201)
+      expect(await held.json()).toMatchObject({ pendingApproval: true })
+      expect((await routes.deleteSkill()).status).toBe(403)
+      expect(live('SKILL.md')).toContain('One')
+      expect(live('old.md')).toBe('Old')
+    }
+    const app = await skillRoutes({})
+
+    approvals.store.policies.set(TEAM_ID, 'block')
+    expect((await app.upload('Admin')).status).toBe(201)
+    expect(live('SKILL.md')).toContain('Admin')
+  })
+
+  test('under hold or block a Bot cannot delete a team skill, even on an administrator turn', async () => {
+    membershipRole = 'ADMINISTRATOR'
+    const { skill_delete } = requireTeamSkillTools(createTeamSkillTools(OWNER_USER, TEAM_ID))
+
+    for (const policy of ['require_approval', 'block'] as const) {
+      approvals.store.policies.set(TEAM_ID, policy)
+      const deleted = await execTool(skill_delete, { label: 'Delete', name: 'notes' })
+
+      expect(deleted).toMatchObject({ ok: false })
+      expect(String(deleted.error)).toContain('skill_edit_blocked')
+      await expect(
+        deleteSkillByName(team, 'notes', ctx(`d-${policy}`, EDITOR_USER)),
+      ).rejects.toMatchObject({ code: 'skill_edit_blocked' })
+      await expect(
+        deleteSkillObject(team, 'skills/notes/old.md', ctx(`o-${policy}`, EDITOR_USER, 'import')),
+      ).rejects.toMatchObject({ code: 'skill_edit_blocked' })
+    }
+    expect(live('SKILL.md')).toContain('One')
+    expect(live('old.md')).toBe('Old')
+  })
+
+  test('deleting a skill with a waiting change also drops the change and its kept files', async () => {
+    approvals.store.policies.set(TEAM_ID, 'require_approval')
+    await memberEdit('Two')
+    expect(keptKeys()).toHaveLength(1)
+    await deleteSkillByName(team, 'notes', ctx('admin-delete', OWNER_USER))
+    expect(keptKeys()).toEqual([])
+    expect(approvals.store.skills.size).toBe(0)
+  })
+
+  test('the kept files of a waiting change go with the account that made it and with the team', async () => {
+    const { eraseAccountHeldEdits, eraseTeamHeldFiles } =
+      await import('@/mexerica/skill-approval/erase')
+
+    approvals.store.policies.set(TEAM_ID, 'require_approval')
+    await memberEdit('Two')
+    await eraseAccountHeldEdits(OWNER_USER)
+    expect(keptKeys()).toHaveLength(1)
+    await eraseAccountHeldEdits(EDITOR_USER)
+    expect(keptKeys()).toEqual([])
+    expect(approvals.store.skills.size).toBe(0)
+    expect(live('SKILL.md')).toContain('One')
+
+    await memberEdit('Three', 'm2')
+    s3Store.set(`${team}/mexerica-pending/skills/gone/SKILL.md`, s3Store.get(keptKeys()[0]!)!)
+    await eraseTeamHeldFiles(TEAM_ID)
+    expect(keptKeys()).toEqual([])
+    expect(live('SKILL.md')).toContain('One')
+  })
+
+  test('a retry of a change made under allow goes through the policy of now, before any cleanup', async () => {
+    const update = (id: string, userId = EDITOR_USER) =>
+      putSkillObjects(
+        team,
+        [{ key: 'skills/notes/SKILL.md', body: Buffer.from(md('Upstream')) }],
+        ctx(id, userId, 'import'),
+      )
+
+    await update('u1')
+    expect(live('SKILL.md')).toContain('Upstream')
+    for (const policy of ['require_approval', 'block'] as const) {
+      approvals.store.policies.set(TEAM_ID, policy)
+      await expect(update('u1')).rejects.toMatchObject({ code: 'skill_edit_blocked' })
+      await expect(
+        deleteSkillObject(team, 'skills/notes/old.md', ctx('u1:stale', EDITOR_USER, 'import')),
+      ).rejects.toMatchObject({ code: 'skill_edit_blocked' })
+    }
+    approvals.store.policies.set(TEAM_ID, 'allow')
+    await expect(update('u1', OWNER_USER)).rejects.toMatchObject({ status: 409 })
+    expect(await update('u1')).toHaveLength(1)
+    expect(live('old.md')).toBe('Old')
+    expect(approvals.store.skills.size).toBe(0)
   })
 })
 
