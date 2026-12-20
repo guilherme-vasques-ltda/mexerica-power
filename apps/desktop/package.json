@@ -229,7 +229,8 @@
     ],
     "asarUnpack": [
       "**/node-pty/**",
-      "**/@napi-rs/keyring*/**"
+      "**/@napi-rs/keyring*/**",
+      "dist-electron/checkpoints-worker.cjs"
     ]
   },
   "pnpm": {
