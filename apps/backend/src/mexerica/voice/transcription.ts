@@ -10,6 +10,16 @@ export const TRANSCRIPTION_TIMEOUT_MS = 85_000
 /** The answer is a small JSON object; anything larger is not one. */
 export const TRANSCRIPTION_MAX_ANSWER_BYTES = 1024 * 1024
 
+function openAITranscriptionForm(file: File, prompt?: string): FormData {
+  const form = new FormData()
+
+  form.append('model', TRANSCRIPTION.openai.model)
+  if (prompt) form.append('prompt', prompt)
+  form.append('file', file)
+
+  return form
+}
+
 /**
  * Each provider's speech-to-text call for a finished recording. Models are the providers' current
  * defaults and are checked again in the listening test.
@@ -23,22 +33,17 @@ export const TRANSCRIPTION: Record<
 > = {
   openai: {
     model: 'gpt-transcribe',
-    request: (key, audio, prompt) => {
-      const form = new FormData()
-
-      form.append('model', TRANSCRIPTION.openai.model)
-      if (prompt) form.append('prompt', prompt)
-      form.append(
-        'file',
-        new Blob([audio.bytes], { type: audio.type }),
-        `dictation.${audio.extension}`,
-      )
-
-      return {
-        url: 'https://api.openai.com/v1/audio/transcriptions',
-        init: { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: form },
-      }
-    },
+    request: (key, audio, prompt) => ({
+      url: 'https://api.openai.com/v1/audio/transcriptions',
+      init: {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}` },
+        body: openAITranscriptionForm(
+          new File([audio.bytes], `dictation.${audio.extension}`, { type: audio.type }),
+          prompt,
+        ),
+      },
+    }),
   },
   google: {
     model: 'gemini-3.5-transcribe',
@@ -85,27 +90,45 @@ export const TRANSCRIPTION: Record<
 export const unreachable = () =>
   new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
 
+function transcriptionLanguage(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null
+
+  return /^(zh|cmn|yue|chinese|mandarin)(?:[-_].*)?$/iu.test(value) ? 'chinese' : value
+}
+
+function openAITranscriptOf(answer: unknown): { text: string; language: string | null } | null {
+  if (!answer || typeof answer !== 'object') return null
+  const { text, languages, language } = answer as {
+    text?: unknown
+    languages?: { code?: unknown }[]
+    language?: unknown
+  }
+
+  return typeof text === 'string'
+    ? {
+        text,
+        language: transcriptionLanguage(Array.isArray(languages) ? languages[0]?.code : language),
+      }
+    : null
+}
+
 /** The answer's text and language, whatever shape each provider gives them. */
 export function transcriptOf(
   provider: VoiceProvider,
   answer: unknown,
 ): { text: string; language: string | null } | null {
+  if (provider === 'openai') {
+    const transcript = openAITranscriptOf(answer)
+
+    return transcript && { text: transcript.text.trim(), language: transcript.language }
+  }
   if (!answer || typeof answer !== 'object') return null
   const reply = answer as {
     text?: unknown
     language?: unknown
-    languages?: { code?: unknown }[]
     output_text?: unknown
     steps?: { content?: { type?: unknown; text?: unknown }[] }[]
   }
-  // Chinese is named as the Nuphos dictation route names it, so the apps turn it into Traditional
-  // characters on this path too; every other language keeps the provider's code.
-  const language = (value: unknown) =>
-    typeof value !== 'string' || !value
-      ? null
-      : /^(zh|cmn|yue|chinese|mandarin)(?:[-_].*)?$/iu.test(value)
-        ? 'chinese'
-        : value
 
   if (provider === 'google') {
     const text =
@@ -123,13 +146,7 @@ export function transcriptOf(
   }
   if (typeof reply.text !== 'string') return null
 
-  return {
-    text: reply.text.trim(),
-    language:
-      provider === 'openai'
-        ? language(Array.isArray(reply.languages) ? reply.languages[0]?.code : undefined)
-        : language(reply.language),
-  }
+  return { text: reply.text.trim(), language: transcriptionLanguage(reply.language) }
 }
 
 /** Reads a small JSON answer, stopping once it passes the limit. */
@@ -164,6 +181,44 @@ export async function readAnswer(response: Response): Promise<unknown> {
     return JSON.parse(Buffer.concat(parts).toString('utf8')) as unknown
   } catch {
     return null
+  }
+}
+
+const teamLanguageNames = new Intl.DisplayNames('en', { type: 'language', fallback: 'none' })
+
+export async function transcribeTeamRecording(
+  baseUrl: string,
+  key: string,
+  file: File,
+  prompt: string | undefined,
+  signal: AbortSignal,
+): Promise<{ text: string; language: string | null }> {
+  const form = openAITranscriptionForm(file, prompt)
+
+  form.set('response_format', 'json')
+  form.set('chunking_strategy', 'auto')
+  const response = await fetch(`${baseUrl}/audio/transcriptions`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}` },
+    body: form,
+    redirect: 'error',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+  }).catch(() => null)
+
+  if (response && !response.ok) await response.body?.cancel().catch(() => null)
+  const transcript = response?.ok
+    ? openAITranscriptOf(await readAnswer(response).catch(() => null))
+    : null
+
+  if (!transcript) {
+    throw new AppError(503, 'transcription_failed', "The recording couldn't be transcribed.")
+  }
+  const { text, language } = transcript
+  const code = language?.match(/^([a-z]{2,3})(?:[-_][a-z0-9-]+)?$/iu)?.[1]
+
+  return {
+    text,
+    language: code ? (teamLanguageNames.of(code)?.toLowerCase() ?? language) : language,
   }
 }
 

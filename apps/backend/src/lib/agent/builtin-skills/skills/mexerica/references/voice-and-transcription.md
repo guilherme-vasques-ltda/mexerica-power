@@ -3,7 +3,7 @@
 Open **Settings → Voice**. Which voice features appear (dictation with your own key, live calls, read aloud, transcription) depends on what the server administrator turned on; check the live server flags before promising one.
 
 ## Dictation (Speech-to-Text in the Composer)
-- **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `whisper-1` when configured. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
+- **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `gpt-transcribe` when configured, not your personal key. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
 - **Dictation with your own key:** in **Settings → Voice → Dictation**, **Who turns your speech into text** lists each provider with its state (Included / Paid to the provider, with your key / Needs connecting) and one sentence on what the provider does with the audio:
   - **OpenAI:** `gpt-transcribe` (max 25 MiB)
   - **Google:** `gemini-3.5-transcribe` (max **14 MiB** base64)
