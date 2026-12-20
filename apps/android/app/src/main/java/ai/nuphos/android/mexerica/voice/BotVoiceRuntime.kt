@@ -63,32 +63,45 @@ object BotVoiceViews {
     private var session: String? = null
     val read = mutableStateMapOf<BotVoiceTarget, State<ReadAloudValue>>()
     val live = mutableStateMapOf<BotVoiceTarget, State<LiveValue>>()
+    /** The reading reserve that stands for each Bot's own voice, read only where the server offers it. */
+    val readReserve = mutableStateMapOf<BotVoiceTarget, ReserveMark>()
 
-    suspend fun loadRead(token: String, offer: BotVoiceAreasOffer, target: BotVoiceTarget, force: Boolean = false) =
-        load(token, offer, target, read, BotVoiceAreasApi.READ, force)
+    suspend fun loadRead(token: String, offer: BotVoiceAreasOffer, target: BotVoiceTarget, force: Boolean = false, reserve: Boolean = false) =
+        load(token, offer, target, read, BotVoiceAreasApi.READ, force, reserve) { view -> mark(target, view) }
 
     suspend fun loadLive(token: String, offer: BotVoiceAreasOffer, target: BotVoiceTarget, force: Boolean = false) =
         load(token, offer, target, live, BotVoiceAreasApi.LIVE, force)
 
     /** A change saved in Settings shows in the chat at once. */
-    fun remember(token: String?, target: BotVoiceTarget, value: Any?) {
+    fun remember(token: String?, target: BotVoiceTarget, view: BotVoiceView<*>) {
         if (token != session) return
-        when (value) {
-            is ReadAloudValue -> read[target] = State.Known(value)
+        when (val value = view.value) {
+            is ReadAloudValue -> { read[target] = State.Known(value); @Suppress("UNCHECKED_CAST") mark(target, view as BotVoiceView<ReadAloudValue>) }
             is LiveValue -> live[target] = State.Known(value)
         }
+    }
+
+    /** Only a reserve authorized for the Bot's own provider voice, with the revision it was read at; nothing else. */
+    fun reserveOf(view: BotVoiceView<ReadAloudValue>): ReserveMark? {
+        val primary = (view.value.choice as? ReadChoice.Cloud)?.provider?.takeIf { view.value.enabled } ?: return null
+        return view.reserve?.takeIf { it.appliesTo(primary) }?.let { ReserveMark(view.revision, it.value.destination) }
+    }
+
+    private fun mark(target: BotVoiceTarget, view: BotVoiceView<ReadAloudValue>) {
+        reserveOf(view)?.let { readReserve[target] = it } ?: readReserve.remove(target)
     }
 
     private suspend fun <T> load(
         token: String, offer: BotVoiceAreasOffer, target: BotVoiceTarget,
         states: MutableMap<BotVoiceTarget, State<T>>, area: BotVoiceAreasApi.Area<T>, force: Boolean,
+        reserve: Boolean = false, onView: (BotVoiceView<T>) -> Unit = {},
     ) {
-        if (token != session) { read.clear(); live.clear(); session = token }
+        if (token != session) { read.clear(); live.clear(); readReserve.clear(); session = token }
         val known = states[target]
         if (known is State.Loading || (!force && known is State.Known)) return
         states[target] = State.Loading
         val view = try {
-            BotVoiceAreasApi(VoiceApi(token), offer.maxBots).view(area, target.botId, target.teamId)
+            BotVoiceAreasApi(VoiceApi(token), offer.maxBots, reserve).view(area, target.botId, target.teamId)
         } catch (e: kotlinx.coroutines.CancellationException) {
             if (session == token) states.remove(target)
             throw e
@@ -98,6 +111,7 @@ object BotVoiceViews {
         }
         if (session != token) return
         // A 404 is a Bot this person no longer owns here: unknown, never another person's voice.
+        if (view == null) readReserve.remove(target) else onView(view)
         states[target] = view?.let { State.Known(it.value) } ?: State.Failed
     }
 }

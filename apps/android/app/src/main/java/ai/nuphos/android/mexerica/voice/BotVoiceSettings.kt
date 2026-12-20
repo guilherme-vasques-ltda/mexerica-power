@@ -105,6 +105,7 @@ internal fun BotVoiceRow(bots: List<AgentConversation>, selected: String?, onPic
 
 /** The models in each area for the person's Bots in one team, read once the screen opens. */
 internal class BotVoiceModels(api: BotVoiceAreasApi, teamId: String) {
+    /** The reading area, with its reserve where the server offers it. */
     val read = BotVoiceAreaModel(api, BotVoiceAreasApi.READ, teamId)
     val live = BotVoiceAreaModel(api, BotVoiceAreasApi.LIVE, teamId)
     val tools = BotVoiceAreaModel(api, BotVoiceAreasApi.TOOLS, teamId)
@@ -138,12 +139,14 @@ internal fun BotVoicePart(tab: VoiceTab, offer: VoiceCapabilities, api: VoiceApi
             }
             return@Column
         }
-        val models = remember(token, teamId) { BotVoiceModels(BotVoiceAreasApi(api, areas.maxBots), teamId) }
+        val reserve = offer.reserve?.readAloud
+        val models = remember(token, teamId, reserve != null) { BotVoiceModels(BotVoiceAreasApi(api, areas.maxBots, reserve != null), teamId) }
         val ids = bots.map { it.sessionId }
         when (tab) {
             VoiceTab.Speech -> {
                 LaunchedEffect(models, ids) { models.read.load(ids) }
-                AreaEditor(models.read, ids, selected, tab, ReadAloudValue(true, null), token) { draft, set -> ReadEditor(draft, set, offer, areas, api) }
+                AreaEditor(models.read, ids, selected, tab, ReadAloudValue(true, null), token,
+                    after = if (reserve == null) null else { draft -> BotReadReserve(models.read, bots, selected, draft, reserve, areas, api, token) }) { draft, set -> ReadEditor(draft, set, offer, areas, api) }
             }
             VoiceTab.Live -> {
                 LaunchedEffect(models, ids) { models.live.load(ids) }
@@ -173,6 +176,7 @@ private fun <T> AreaEditor(
     tab: VoiceTab,
     start: T,
     token: String,
+    after: (@Composable (T) -> Unit)? = null,
     editor: @Composable (T, (T) -> Unit) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -189,7 +193,7 @@ private fun <T> AreaEditor(
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.testTag("mexerica-bot-voice-state"))
     editor(draft) { draft = it }
-    fun remembered() = model.views.forEach { (id, view) -> BotVoiceViews.remember(token, BotVoiceTarget(id, model.teamId), view.value) }
+    fun remembered() = model.views.forEach { (id, view) -> BotVoiceViews.remember(token, BotVoiceTarget(id, model.teamId), view) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (selected == null) {
             Button(enabled = !model.busy && model.views.isNotEmpty(), onClick = { scope.launch { model.saveAll(bots, draft); remembered() } },
@@ -215,8 +219,63 @@ private fun <T> AreaEditor(
             BotVoiceAreaModel.Problem.Invalid -> R.string.mexerica_bot_voice_problem_invalid
             BotVoiceAreaModel.Problem.Gone -> R.string.mexerica_bot_voice_problem_gone
             BotVoiceAreaModel.Problem.Failed -> R.string.mexerica_bot_voice_problem_failed
+            else -> reserveProblem(problem)
         }), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.testTag("mexerica-bot-voice-problem"))
+    }
+    if (model.reserveNotRestored) Text(stringResource(R.string.mexerica_voice_reserve_undo_note), style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.testTag("mexerica-voice-reserve-undo-note"))
+    after?.invoke(draft)
+}
+
+/**
+ * The reading reserve of one Bot or of All, saved apart from its voice and only after it: one Bot from the revision
+ * shown, All in one batch where a Bot with another main voice fails alone. Turning it off never asks for an acceptance.
+ */
+@Composable
+private fun BotReadReserve(
+    model: BotVoiceAreaModel<ReadAloudValue>, bots: List<AgentConversation>, selected: String?, draft: ReadAloudValue,
+    reserve: ReserveOffer, areas: BotVoiceAreasOffer, api: VoiceApi, token: String,
+) {
+    val scope = rememberCoroutineScope()
+    val unnamed = stringResource(R.string.mexerica_bot_voice_unnamed)
+    fun name(bot: AgentConversation) = bot.title.ifBlank { unnamed }
+    fun remembered() = model.views.forEach { (id, view) -> BotVoiceViews.remember(token, BotVoiceTarget(id, model.teamId), view) }
+    fun primary(value: ReadAloudValue) = (value.choice as? ReadChoice.Cloud)?.provider?.takeIf { value.enabled }
+    if (selected != null) {
+        val shown = model.views[selected] ?: return
+        val main = primary(shown.value)?.takeIf(reserve.primary::contains)
+        if (main == null && shown.reserve == null) return
+        ReserveBox("bot") {
+            val off = shown.reserve?.let { { scope.launch { model.saveReserve(selected, null); remembered() }; Unit } }
+            if (main == null || draft != shown.value) {
+                ReserveStatus(main, shown.reserve)
+                if (main != null) Text(stringResource(R.string.mexerica_voice_reserve_save_first), style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("mexerica-voice-reserve-save-first"))
+                if (off != null) TextButton(enabled = !model.busy, onClick = off, modifier = Modifier.testTag("mexerica-voice-reserve-off")) {
+                    Text(stringResource(R.string.mexerica_voice_reserve_turn_off))
+                }
+                return@ReserveBox
+            }
+            ReadReserveEditor(main, reserve, shown.reserve, model.busy, api, areas, bots.filter { it.sessionId == selected }.map(::name),
+                onActivate = { scope.launch { model.saveReserve(selected, it); remembered() } }, onTurnOff = off)
+        }
+        return
+    }
+    val ids = bots.map { it.sessionId }
+    val main = primary(draft)?.takeIf(reserve.primary::contains)
+    val any = model.views.values.any { it.reserve != null }
+    if (main == null && !any) return
+    ReserveBox("bots") {
+        val off = if (any) { { scope.launch { model.saveAllReserve(ids, null); remembered() }; Unit } } else null
+        if (main == null) {
+            TextButton(enabled = !model.busy, onClick = off!!, modifier = Modifier.testTag("mexerica-voice-reserve-off")) { Text(stringResource(R.string.mexerica_voice_reserve_turn_off)) }
+            return@ReserveBox
+        }
+        Text(stringResource(R.string.mexerica_voice_reserve_all_help, VoiceKey.NAMES[main] ?: main), style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.testTag("mexerica-voice-reserve-all-help"))
+        ReadReserveEditor(main, reserve, null, model.busy, api, areas, bots.map(::name), status = false,
+            onActivate = { scope.launch { model.saveAllReserve(ids, it); remembered() } }, onTurnOff = off)
     }
 }
 
@@ -271,7 +330,7 @@ private fun ReadEditor(draft: ReadAloudValue, set: (ReadAloudValue) -> Unit, off
 
 /** The announced controls only, each as a slider or a few named values. */
 @Composable
-private fun Tuning(controls: Map<String, VoiceControl>, tuning: ReadTuning, set: (ReadTuning) -> Unit) {
+internal fun Tuning(controls: Map<String, VoiceControl>, tuning: ReadTuning, set: (ReadTuning) -> Unit) {
     controls.forEach { (key, control) ->
         when (control) {
             is VoiceControl.Range -> {
@@ -319,7 +378,7 @@ private const val PREVIEW = "bot-voice-preview"
  * the person's own key, with a fixed sentence in the app's language.
  */
 @Composable
-private fun ReadPreview(api: VoiceApi?, choice: ReadChoice) {
+internal fun ReadPreview(api: VoiceApi?, choice: ReadChoice, tag: String = "mexerica-bot-voice-preview") {
     val context = LocalContext.current
     val session = LocalAuthSession.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
@@ -329,7 +388,7 @@ private fun ReadPreview(api: VoiceApi?, choice: ReadChoice) {
     var failed by remember(choice) { mutableStateOf(false) }
     DisposableEffect(choice) { onDispose { playing?.cancel(); if (ReadAloud.readingId == PREVIEW) ReadAloud.stop() } }
     val busy = playing?.isActive == true || ReadAloud.readingId == PREVIEW
-    OutlinedButton(modifier = Modifier.testTag("mexerica-bot-voice-preview"), onClick = {
+    OutlinedButton(modifier = Modifier.testTag(tag), onClick = {
         failed = false
         if (busy) { playing?.cancel(); playing = null; ReadAloud.stop(); return@OutlinedButton }
         when (choice) {

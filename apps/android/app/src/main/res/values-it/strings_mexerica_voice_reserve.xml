@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">Riserva (facoltativa)</string>
+    <string name="mexerica_voice_reserve_help">Se il fornitore principale non riesce prima di inviare qualcosa, un altro fornitore scelto da te può gestire la richiesta. Disattivata finché non la attivi.</string>
+    <string name="mexerica_voice_reserve_off">Riserva disattivata</string>
+    <string name="mexerica_voice_reserve_on">Riserva attiva: %1$s subentra se %2$s non riesce prima dell\'invio.</string>
+    <string name="mexerica_voice_reserve_inactive">Riserva con %1$s in pausa: la voce principale o l\'avviso è cambiato. Autorizzala di nuovo per usarla.</string>
+    <string name="mexerica_voice_reserve_none">Collega l\'account di un altro fornitore per usare una riserva.</string>
+    <string name="mexerica_voice_reserve_setup">Configura riserva</string>
+    <string name="mexerica_voice_reserve_change">Cambia riserva</string>
+    <string name="mexerica_voice_reserve_again">Autorizza di nuovo</string>
+    <string name="mexerica_voice_reserve_turn_off">Disattiva riserva</string>
+    <string name="mexerica_voice_reserve_destination">Fornitore di riserva</string>
+    <string name="mexerica_voice_reserve_activate">Attiva riserva</string>
+    <string name="mexerica_voice_reserve_save_first">Salva la voce principale prima di configurare la riserva.</string>
+    <string name="mexerica_voice_reserve_all_help">Vale solo per i Bot la cui voce principale salvata è %1$s; gli altri non riescono singolarmente e restano come sono.</string>
+    <string name="mexerica_voice_reserve_undo_note">La riserva precedente non torna da sola: configurala e autorizzala di nuovo se la vuoi.</string>
+    <string name="mexerica_voice_reserve_notice_title">Attivare la riserva?</string>
+    <string name="mexerica_voice_reserve_notice_primary">Fornitore principale: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">Chi riceve i dati in caso di errore: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">Cosa viene inviato: il testo della risposta in lettura.</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">Cosa viene inviato: la registrazione del microfono e, se usati, i suggerimenti di termini della dettatura.</string>
+    <string name="mexerica_voice_reserve_notice_cost">L\'uso può essere addebitato sulla tua chiave %1$s.</string>
+    <string name="mexerica_voice_reserve_notice_when">Il passaggio avviene solo quando si può confermare che il primo tentativo non ha inviato dati. Ogni fornitore conserva i dati secondo le proprie regole.</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bot: %1$s</string>
+    <string name="mexerica_voice_reserve_accept">Autorizza e attiva</string>
+    <string name="mexerica_voice_reserve_problem_invalid">Questa riserva non corrisponde alla voce principale. Scegli di nuovo.</string>
+    <string name="mexerica_voice_reserve_problem_notice">L\'avviso va autorizzato di nuovo.</string>
+    <string name="mexerica_voice_reserve_used_read">Letto dalla riserva (%1$s).</string>
+    <string name="mexerica_voice_reserve_used_dictation">Dettatura fatta dalla riserva (%1$s).</string>
+</resources>

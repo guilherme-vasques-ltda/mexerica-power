@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -459,7 +461,146 @@ class VoiceSettingsScreenTest {
         assertEquals(listOf("mine"), OwnBots.mine("team-1", bots).map { it.sessionId })
     }
 
+
+    /** A server that offers the reserve after OpenAI, with made-up keys for OpenAI and Google. */
+    private fun offerReserve() {
+        answers["/mexerica-voice/capabilities"] = RESERVE
+        answers["/mexerica-voice/keys"] = """{"keys":[{"provider":"openai","last4":"7Q2K","status":"ok","checkedAt":"2026-12-19T12:00:00Z"},
+            {"provider":"google","last4":"3F8M","status":"ok","checkedAt":"2026-12-19T12:00:00Z"}]}"""
+        answers["/mexerica-voice/speech/voices"] = """{"voices":{"openai":{"models":["gpt-4o-mini-tts"],"voices":["alloy","coral"],"chosen":{"model":"gpt-4o-mini-tts","voice":"coral"}},
+            "google":{"models":["gemini-tts"],"voices":["Kore","Puck"],"chosen":{"model":"gemini-tts","voice":"Kore"}}}}"""
+        answers["/mexerica-voice/reserve/dictation"] = """{"value":null,"revision":"rv-d1"}"""
+        answers["/mexerica-voice/reserve/readAloud"] = """{"value":null,"revision":"rv-r1"}"""
+    }
+
+    private fun has(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    /** The node with [tag] inside the reserve box [box], since the account and the Bots each have their own. */
+    private fun inside(box: String, tag: String) = compose.onNode(androidx.compose.ui.test.hasTestTag(tag) and
+        androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("mexerica-voice-reserve-$box")))
+
+    private fun hasInside(box: String, tag: String) = compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag) and
+        androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("mexerica-voice-reserve-$box"))).fetchSemanticsNodes().isNotEmpty()
+
+    private fun saveDialog(name: String) {
+        val dir = System.getenv("VOICE_SHOTS_DIR") ?: return
+        val image = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        File(dir).mkdirs()
+        File(dir, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun dictationReserve(dark: Boolean) {
+        offerReserve()
+        show(dark, until = { loaded() && has("mexerica-voice-reserve-dictation") && has("mexerica-voice-reserve-status") })
+        compose.onNodeWithTag("mexerica-voice-reserve-dictation").assertIsDisplayed()
+        compose.onNodeWithTag("mexerica-voice-reserve-status").assertTextContains(text(R.string.mexerica_voice_reserve_off))
+        compose.onNodeWithTag("mexerica-voice-reserve-setup").performClick()
+        compose.waitUntil(10_000) { has("mexerica-voice-reserve-destination") }
+        compose.onNodeWithTag("mexerica-voice-reserve-activate").performClick()
+        compose.waitUntil(10_000) { has("mexerica-voice-reserve-notice") }
+        compose.waitForIdle()
+        saveDialog(if (dark) "android-reserva-aviso-escuro" else "android-reserva-aviso-claro")
+    }
+
+    @Test fun theDictationReserveAsksItsOwnNoticeBeforeAnythingIsSaved() {
+        dictationReserve(dark = false)
+        compose.onNodeWithText(text(R.string.mexerica_voice_reserve_notice_destination, "Google")).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.mexerica_voice_reserve_notice_dictation_data)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.mexerica_voice_reserve_notice_cost, "Google")).assertIsDisplayed()
+        // Opening the notice writes nothing; only the authorization does, once.
+        assertTrue(hits.none { it.path.contains("/reserve/") && it.method != "GET" })
+        answers["/mexerica-voice/reserve/dictation"] = """{"value":{"primaryProvider":"openai","choice":{"provider":"google"},"noticeVersion":1,"active":true},"revision":"rv-d2"}"""
+        compose.onNodeWithTag("mexerica-voice-reserve-accept").performClick()
+        compose.waitUntil(10_000) { hits.any { it.method == "PATCH" } }
+        val patch = hits.single { it.method == "PATCH" }
+        assertTrue(patch.path.endsWith("/mexerica-voice/reserve/dictation"))
+        assertEquals(json("""{"value":{"primaryProvider":"openai","choice":{"provider":"google"},"acceptedNoticeVersion":1},"ifRevision":"rv-d1"}"""), json(patch.body))
+        shown(text(R.string.mexerica_voice_reserve_on, "Google", "OpenAI"))
+        save("android-reserva-ditado-claro")
+        assertTrue(hits.none { it.method == "PUT" || it.method == "POST" })
+    }
+
+    @Test fun inTheDarkTheReserveNotice() {
+        dictationReserve(dark = true)
+        compose.onNodeWithTag("mexerica-voice-reserve-accept").assertIsDisplayed()
+        compose.onAllNodesWithText(text(R.string.cancel)).onLast().performClick()
+        compose.waitForIdle()
+        absent("mexerica-voice-reserve-notice")
+        save("android-reserva-ditado-escuro")
+        assertTrue(hits.none { it.method != "GET" })
+    }
+
+    @Test fun theAccountsReadingReserveShowsOnlyAfterOpenAiAndPreviewsOnlyOnATap() {
+        offerReserve()
+        show(dark = false, until = { loaded() && has("mexerica-voice-reserve-dictation") })
+        absent("mexerica-voice-reserve-read")
+        compose.onNodeWithTag("mexerica-read-aloud-openai").performClick()
+        compose.waitUntil(10_000) { hasInside("read", "mexerica-voice-reserve-setup") }
+        assertTrue(hits.any { it.method == "GET" && it.path.endsWith("/mexerica-voice/reserve/readAloud") })
+        inside("read", "mexerica-voice-reserve-setup").performScrollTo().performClick()
+        compose.waitUntil(10_000) { has("mexerica-voice-reserve-preview") }
+        compose.waitForIdle()
+        save("android-reserva-leitura-claro")
+        assertEquals(0, previews())
+        compose.onNodeWithTag("mexerica-voice-reserve-preview").performScrollTo().performClick()
+        compose.waitUntil(10_000) { previews() == 1 }
+        val preview = hits.single { it.path.endsWith("/preview") }
+        assertTrue(!preview.body.contains("reserve"))
+        assertTrue(hits.none { it.path.contains("/reserve/") && it.method != "GET" })
+    }
+
+    @Test fun allBotsTakeTheReserveInOneBatchAfterItsNotice() {
+        offerReserve()
+        answers["/mexerica-voice/bots/settings/readAloud/batch"] = """{"results":[
+            {"botId":"bot-a","ok":true,"view":{"value":{"enabled":false,"choice":null},"revision":"r-a2","inherited":true,"reserve":null},"before":{"enabled":false,"choice":null},"beforeReserve":null},
+            {"botId":"bot-b","ok":false,"code":"voice_reserve_invalid"}]}"""
+        showBots(areas = false)
+        assertTrue(hits.last { it.path.endsWith("/mexerica-voice/bots/settings/readAloud") }.query.orEmpty().contains("reserveVersion=1"))
+        picked("mexerica-bot-voice-read-source", "OpenAI")
+        compose.waitUntil(10_000) { hasInside("bots", "mexerica-voice-reserve-setup") }
+        compose.onNodeWithTag("mexerica-voice-reserve-all-help").assertIsDisplayed()
+        inside("bots", "mexerica-voice-reserve-setup").performScrollTo().performClick()
+        compose.waitUntil(10_000) { hasInside("bots", "mexerica-voice-reserve-destination") }
+        compose.waitForIdle()
+        save("android-reserva-bots-claro")
+        inside("bots", "mexerica-voice-reserve-activate").performScrollTo().performClick()
+        compose.waitUntil(10_000) { has("mexerica-voice-reserve-notice-bots") }
+        compose.onNodeWithTag("mexerica-voice-reserve-notice-bots").assertTextContains(text(R.string.mexerica_voice_reserve_notice_bots, "Atendimento, Vendas"))
+        assertTrue(hits.none { it.method != "GET" && !it.path.endsWith("/preview") })
+        compose.onNodeWithTag("mexerica-voice-reserve-accept").performClick()
+        compose.waitUntil(10_000) { hits.any { it.method == "POST" } }
+        val batch = hits.single { it.method == "POST" }
+        assertTrue(batch.query.orEmpty().contains("reserveVersion=1"))
+        // Only the reserve goes: each Bot's own voice stays as it is, each from the revision shown.
+        assertEquals(json("""{"reserve":{"primaryProvider":"openai","choice":{"provider":"google","model":"gemini-tts","voice":"Kore"},"acceptedNoticeVersion":1},
+            "bots":[{"botId":"bot-a","ifRevision":"r-a1"},{"botId":"bot-b","ifRevision":"r-b1"}]}"""), json(batch.body))
+        compose.waitUntil(10_000) { has("mexerica-bot-voice-missed") }
+        assertTrue(hits.none { it.method == "PUT" || it.method == "PATCH" })
+    }
+
+    @Test fun aServerWithoutTheReserveShowsNoneAndAsksNoReserveRoute() {
+        answers["/mexerica-voice/capabilities"] = RESERVE.replace("\"noticeVersion\":1", "\"noticeVersion\":2")
+        showBots(areas = false)
+        compose.onNodeWithTag("mexerica-read-aloud-openai").performClick()
+        picked("mexerica-bot-voice-read-source", "OpenAI")
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasTestTag("mexerica-voice-reserve-dictation") or
+            androidx.compose.ui.test.hasTestTag("mexerica-voice-reserve-read") or androidx.compose.ui.test.hasTestTag("mexerica-voice-reserve-bots"))
+            .fetchSemanticsNodes().isEmpty())
+        assertTrue(hits.none { it.path.contains("/reserve/") || it.query.orEmpty().contains("reserveVersion") })
+        // The Bots' screen is still there, as before.
+        compose.onNodeWithTag("mexerica-bot-voice-all").assertIsDisplayed()
+    }
+
     private companion object {
+        val RESERVE = """{"voice":{"version":1,"settingsV2":true,"call":["speech","realtime"],
+                "keys":["openai","google"],"realtime":["openai"],"tts":["openai","google"],"stt":["openai","google"],"speechVoices":["openai","google"],
+                "limits":{"maxCallSeconds":1800,"silenceSeconds":60},
+                "relay":{"protocol":1,"audio":["pcm16-24k"],"providers":["openai","google"],"maxCallSeconds":1800,"silenceChoices":[60,120]},
+                "reserve":{"version":1,"noticeVersion":1,"readAloud":{"primary":["openai"],"secondary":["google"]},"dictation":{"primary":["openai"],"secondary":["google"]}},
+                "botVoiceAreas":{"version":1,"maxBots":50,"tools":{"translation":true},
+                  "tuning":{"readAloud":[{"provider":"openai","controls":{"speed":{"min":0.5,"max":2,"step":0.05}}}],
+                    "live":[{"provider":"openai","controls":{"tone":{"values":["natural","calm"]}}}]}}}}"""
         val AREAS = """{"voice":{"version":1,"settingsV2":true,"call":["speech","realtime"],
                 "keys":["openai","google"],"realtime":["openai"],"tts":["openai"],"stt":["openai","google"],"speechVoices":["openai"],
                 "limits":{"maxCallSeconds":1800,"silenceSeconds":60},

@@ -59,11 +59,14 @@ data class LiveVoiceChoice(val provider: String, val model: String, val voice: S
 
 data class LiveValue(val enabled: Boolean, val choice: LiveVoiceChoice?, val silenceSeconds: Int? = null)
 
-/** One area of one Bot as the server shows it: [revision] is opaque and only sent back to change it. */
-data class BotVoiceView<T>(val value: T, val revision: String, val inherited: Boolean)
+/**
+ * One area of one Bot as the server shows it: [revision] is opaque and only sent back to change it. [reserve] is
+ * read only for reading on a server that offers it, with the same revision as the value.
+ */
+data class BotVoiceView<T>(val value: T, val revision: String, val inherited: Boolean, val reserve: ReserveView<ReadReserve>? = null)
 
-/** A change the server kept, with the value it replaced, which is what undo sends back. */
-data class BotVoiceSaved<T>(val view: BotVoiceView<T>, val before: T?)
+/** A change the server kept, with the value and reserve it replaced, which is what undo sends back. */
+data class BotVoiceSaved<T>(val view: BotVoiceView<T>, val before: T?, val beforeReserve: ReserveView<ReadReserve>? = null)
 
 /** One Bot's outcome in a change to several: each stands alone, a failure undoes no success. */
 sealed interface BotVoiceResult<T> {
@@ -153,7 +156,7 @@ object BotVoiceCodec {
         return ReadAloudValue(enabled, choice)
     }
 
-    private fun readChoice(raw: JsonObject): ReadChoice? {
+    internal fun readChoice(raw: JsonObject): ReadChoice? {
         val provider = raw.text("provider") ?: return null
         if (provider == ReadAloudText.DEVICE) {
             val voice = when (val name = raw["voice"]) {
@@ -237,30 +240,43 @@ object BotVoiceCodec {
 
     fun json(value: BotTools): JsonObject = buildJsonObject { put("transcription", value.transcription); put("translation", value.translation) }
 
-    /** The view of one area, or null when any part of it is not what this app knows. */
-    fun <T> view(element: JsonElement?, parse: (JsonElement?) -> T?): BotVoiceView<T>? {
+    /** The view of one area, or null when any part of it is not what this app knows; [reserve] reads its reserve too. */
+    fun <T> view(element: JsonElement?, parse: (JsonElement?) -> T?, reserve: Boolean = false): BotVoiceView<T>? {
         val view = element as? JsonObject ?: return null
         val revision = view.text("revision")?.takeIf(String::isNotEmpty) ?: return null
-        return BotVoiceView(parse(view["value"]) ?: return null, revision, view.bool("inherited") ?: return null)
+        val saved = if (reserve) reserve(view["reserve"]) ?: return null else Keep
+        @Suppress("UNCHECKED_CAST")
+        return BotVoiceView(parse(view["value"]) ?: return null, revision, view.bool("inherited") ?: return null, saved as? ReserveView<ReadReserve>)
     }
 
-    fun <T> saved(element: JsonElement?, parse: (JsonElement?) -> T?): BotVoiceSaved<T>? {
+    private object Keep
+
+    /** A Bot's reserve field: the reserve, [Keep] for none, or null for a shape this app does not know. */
+    private fun reserve(raw: JsonElement?): Any? = when (val field = ReserveCodec.field(raw, ReserveCodec::read)) {
+        null -> Keep
+        ReserveCodec.Unknown -> null
+        else -> field
+    }
+
+    fun <T> saved(element: JsonElement?, parse: (JsonElement?) -> T?, reserve: Boolean = false): BotVoiceSaved<T>? {
         val saved = element as? JsonObject ?: return null
         val before = when (val raw = saved["before"]) {
             null, is JsonNull -> null
             else -> parse(raw) ?: return null
         }
-        return BotVoiceSaved(view(saved["view"], parse) ?: return null, before)
+        val beforeReserve = if (reserve) reserve(saved["beforeReserve"]) ?: return null else Keep
+        @Suppress("UNCHECKED_CAST")
+        return BotVoiceSaved(view(saved["view"], parse, reserve) ?: return null, before, beforeReserve as? ReserveView<ReadReserve>)
     }
 
     /** The results in the order asked; a success this app cannot read counts as a plain failure for that Bot. */
-    fun <T> results(body: String, parse: (JsonElement?) -> T?): List<BotVoiceResult<T>>? {
+    fun <T> results(body: String, parse: (JsonElement?) -> T?, reserve: Boolean = false): List<BotVoiceResult<T>>? {
         val list = root(body)?.get("results") as? JsonArray ?: return null
         return list.map { entry ->
             val item = entry as? JsonObject ?: return null
             val botId = item.text("botId") ?: return null
             if (item.bool("ok") == true) {
-                saved(item, parse)?.let { BotVoiceResult.Saved(botId, it) } ?: BotVoiceResult.Failed(botId, "failed")
+                saved(item, parse, reserve)?.let { BotVoiceResult.Saved(botId, it) } ?: BotVoiceResult.Failed(botId, "failed")
             } else BotVoiceResult.Failed(botId, item.text("code") ?: "failed")
         }
     }

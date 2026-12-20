@@ -108,6 +108,8 @@ private fun VoiceSection(offer: VoiceCapabilities?) {
 @Composable
 private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: VoiceApi?, titled: Boolean = true) {
     val context = LocalContext.current
+    val token = LocalAuthSession.current.token
+    val scope = rememberCoroutineScope()
     var chosen by remember(userId) { mutableStateOf(ReadAloud.chosen(context, userId)) }
     val usable = offer.tts.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
     val options = listOf(ReadAloudText.DEVICE) + usable
@@ -118,7 +120,13 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: Voic
                 Modifier.fillMaxWidth().selectable(
                     selected = (chosen.takeIf { it in options } ?: ReadAloudText.DEVICE) == option,
                     role = Role.RadioButton,
-                    onClick = { chosen = option; ReadAloud.choose(context, userId, option) },
+                    onClick = {
+                        chosen = option; ReadAloud.choose(context, userId, option)
+                        // Another main provider ends the reserve authorized for the previous one.
+                        if (token != null && offer.reserve?.readAloud != null) scope.launch {
+                            VoiceReserves.primaryChanged(VoiceReserves.read(token), option.takeUnless { it == ReadAloudText.DEVICE })
+                        }
+                    },
                 ).testTag("mexerica-read-aloud-$option"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -134,6 +142,7 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: Voic
     // One picker per provider, so a save still on its way for the previous one never shows under the next.
     if (api != null && shown != ReadAloudText.DEVICE && shown in offer.speechVoices) key(shown) { SpeechVoicePicker(api, shown) }
     Text(stringResource(R.string.mexerica_voice_read_help), style = MaterialTheme.typography.bodySmall)
+    if (api != null && shown != ReadAloudText.DEVICE) key(shown) { AccountReadReserve(offer, shown, api) }
 }
 
 /**
@@ -143,6 +152,8 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: Voic
 @Composable
 private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?, titled: Boolean = true) {
     val context = LocalContext.current
+    val token = LocalAuthSession.current.token
+    val scope = rememberCoroutineScope()
     var chosen by remember(account) { mutableStateOf(VoiceToText.chosen(context, account)) }
     val usable = offer?.stt.orEmpty().filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
     val lost = VoiceToText.lost(chosen, offer, VoiceOffer.keys)
@@ -158,7 +169,12 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?, title
                 Modifier.fillMaxWidth().selectable(
                     selected = selected == option,
                     role = Role.RadioButton,
-                    onClick = { chosen = option; VoiceToText.choose(context, account, option) },
+                    onClick = {
+                        chosen = option; VoiceToText.choose(context, account, option)
+                        if (token != null && offer?.reserve?.dictation != null) scope.launch {
+                            VoiceReserves.primaryChanged(VoiceReserves.dictation(token), option.takeUnless { it == VoiceToText.SERVER || it == VoiceToText.DEVICE })
+                        }
+                    },
                 ).testTag("mexerica-voice-to-text-$option"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -190,6 +206,7 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?, title
         )
     }
     Text(stringResource(R.string.mexerica_voice_stt_help), style = MaterialTheme.typography.bodySmall)
+    if (offer != null && !lost && selected != VoiceToText.SERVER && selected != VoiceToText.DEVICE) key(selected) { AccountDictationReserve(offer, selected) }
 }
 
 /**
