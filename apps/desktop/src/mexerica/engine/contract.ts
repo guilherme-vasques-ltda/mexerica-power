@@ -1,3 +1,4 @@
+import type { GoogleAccessApi } from '../../../shared/mexerica/google-access'
 import type { CompatibleProtocol, CustomProviderSaved } from '../compatible-provider-types'
 import type { CardId } from '../connect-ai/connectAiDraft'
 
@@ -54,7 +55,7 @@ export type EngineSwitch = {
   runtimeId: string
 }
 
-export type EngineApi = {
+export type EngineApi = GoogleAccessApi & {
   engineEnabled(): Promise<boolean>
   engineDefault(
     team: string,

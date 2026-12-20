@@ -9,6 +9,7 @@ import { AtlasHttpError, callJson, teamQuery } from './http.ts'
 import { importInChunks } from './transcript-import.ts'
 import { storedMessageCountFromDetails } from './transcript-window.ts'
 
+import type { SignedIn } from '../account-request.ts'
 import type {
   AgentConversationCredentialsResponse,
   AgentCredentialOptions,
@@ -202,10 +203,17 @@ export async function syncConversationTranscript(args: {
   }
 }
 
-export async function deleteConversation(sessionId: string, teamId?: string): Promise<void> {
+export async function deleteConversation(
+  sessionId: string,
+  teamId?: string,
+  account?: SignedIn,
+): Promise<void> {
   await callJson<{ ok: boolean }>(
     'DELETE',
     `/agent/conversations/${encodeURIComponent(sessionId)}${teamQuery(teamId)}`,
+    undefined,
+    undefined,
+    account,
   )
 }
 
