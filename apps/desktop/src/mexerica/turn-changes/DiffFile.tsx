@@ -76,28 +76,27 @@ export function DiffRow({
     )
   }
 
+  const gutter = 'w-10 shrink-0 select-none pr-2 text-right text-tertiary tabular-nums'
+
   return (
     <div
       {...attributes}
       onClick={onSelectLine ? () => onSelectLine(row, side) : undefined}
       className={clsx(
-        'flex min-w-max whitespace-pre font-mono text-[11.5px] leading-5 [tab-size:4]',
+        'flex font-mono text-[11.5px] leading-5 [tab-size:4]',
+        side === 'unified' ? 'min-w-max whitespace-pre' : 'min-w-0 whitespace-pre-wrap break-all',
         tone,
         selected && 'ring-1 ring-inset ring-line-focus',
         onSelectLine && 'cursor-pointer',
         className,
       )}
     >
-      <span className="w-10 shrink-0 select-none pr-2 text-right text-tertiary tabular-nums">
-        {row.oldLine ?? ''}
-      </span>
-      <span className="w-10 shrink-0 select-none pr-2 text-right text-tertiary tabular-nums">
-        {row.newLine ?? ''}
-      </span>
+      {side !== 'right' && <span className={gutter}>{row.oldLine ?? ''}</span>}
+      {side !== 'left' && <span className={gutter}>{row.newLine ?? ''}</span>}
       <span className="w-5 shrink-0 select-none text-center" aria-hidden>
         {rowMarker(row.kind)}
       </span>
-      <span className="pr-3">{row.text || ' '}</span>
+      <span className="min-w-0 flex-1 pr-3">{row.text || ' '}</span>
     </div>
   )
 }
@@ -183,10 +182,8 @@ function FileBody({
   }
 
   return (
-    <div className="overflow-x-auto py-1 scrollbar-thin">
-      <div className="grid min-w-max grid-cols-2">
-        {paired.map((entry, index) => pairedRow(entry, index, colorBlind))}
-      </div>
+    <div className="grid grid-cols-2 py-1">
+      {paired.map((entry, index) => pairedRow(entry, index, colorBlind))}
     </div>
   )
 }
@@ -206,7 +203,7 @@ export function DiffFile({
     <Collapsible.Root
       defaultOpen
       id={changedFileAnchor(file.path)}
-      className="scroll-mt-3 overflow-hidden rounded-lg border border-line-control/80 bg-surface-sheet"
+      className="shrink-0 scroll-mt-3 overflow-hidden rounded-lg border border-line-control/80 bg-surface-sheet"
     >
       <Collapsible.Trigger className="group flex min-h-10 w-full items-center gap-2 px-3 py-2 text-left outline-none transition-colors hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus">
         <ChevronRight
@@ -219,8 +216,22 @@ export function DiffFile({
           {file.path}
         </span>
         <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
-          <span className="text-[11px] font-medium text-success">+{file.additions}</span>
-          <span className="text-[11px] font-medium text-error">−{file.deletions}</span>
+          <span
+            className={clsx(
+              'text-[11px] font-medium',
+              colorBlind ? 'text-diff-added' : 'text-success',
+            )}
+          >
+            +{file.additions}
+          </span>
+          <span
+            className={clsx(
+              'text-[11px] font-medium',
+              colorBlind ? 'text-diff-removed' : 'text-error',
+            )}
+          >
+            −{file.deletions}
+          </span>
         </span>
       </Collapsible.Trigger>
       <Collapsible.Panel className="t-acc-collapsible border-t border-line-control/70">
