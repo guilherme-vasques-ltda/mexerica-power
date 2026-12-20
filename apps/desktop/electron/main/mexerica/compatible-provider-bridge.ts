@@ -7,7 +7,11 @@ import { pipeline } from 'node:stream/promises'
 
 import { isRetiredAnthropicChat } from './compatible-model-retirement.ts'
 import { checkedProviderResponse } from './compatible-provider-response.ts'
-import { statelessResponses, statelessResponsesCount } from './engine/responses-request.ts'
+import {
+  containsResponsesMedia,
+  statelessResponses,
+  statelessResponsesCount,
+} from './engine/responses-request.ts'
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -21,6 +25,7 @@ type Connection = {
   baseUrl: string
   models: readonly string[]
   key: () => Promise<string | null>
+  responsesInput?: (body: Record<string, unknown>) => void
 }
 
 const LOOPBACK = '127.0.0.1'
@@ -190,7 +195,9 @@ export async function startCompatibleProviderBridge(connection: Connection) {
       !body ||
       typeof body.model !== 'string' ||
       !models.has(body.model) ||
-      (responses && !(count ? statelessResponsesCount(body) : statelessResponses(body)))
+      (responses &&
+        (containsResponsesMedia(body.input) ||
+          !(count ? statelessResponsesCount(body) : statelessResponses(body))))
     ) {
       return fail(response, 400)
     }
@@ -200,6 +207,7 @@ export async function startCompatibleProviderBridge(connection: Connection) {
       return fail(response, 403)
     if (directAnthropicChat && isRetiredAnthropicChat(body.model, new Date().toISOString()))
       return fail(response, 410, 'model_retired')
+    if (responses && !count) connection.responsesInput?.(body)
     const abort = new AbortController()
     const payload = JSON.stringify(body)
 

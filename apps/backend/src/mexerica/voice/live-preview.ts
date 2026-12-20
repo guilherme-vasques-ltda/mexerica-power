@@ -7,9 +7,11 @@ import {
   providerSocketError,
   socketText,
 } from './provider-socket'
+import { withDelivery } from './voice-tuning'
 
 import type { LiveEvent } from './live-sample'
 import type { OpenProviderSocket, ProviderSocket } from './provider-socket'
+import type { Delivery } from './voice-tuning'
 
 /** GPT-Live has no end-of-speech event: its sample ends once the audio has paused this long. */
 const OPENAI_QUIET_MS = 1_200
@@ -23,7 +25,14 @@ const SAY_IT =
   'Read the given text aloud exactly as written, in its language, warmly and naturally. Say nothing else.'
 
 /** What a sample says and how: the model, the voice, the sentence and the call's language tag. */
-export type LiveSampleChoice = { model: string; voice: string; sentence: string; language: string }
+export type LiveSampleChoice = {
+  model: string
+  voice: string
+  sentence: string
+  language: string
+} & Delivery
+
+type SampleUsage = { started: () => void; billed: (seconds: number) => void }
 
 export type SpeakLive = (
   open: OpenProviderSocket,
@@ -31,10 +40,17 @@ export type SpeakLive = (
   choice: LiveSampleChoice,
   maxBytes: number,
   signal?: AbortSignal,
+  usage?: SampleUsage,
 ) => Promise<Uint8Array>
 
+function readBilled(event: LiveEvent, usage?: SampleUsage) {
+  const seconds = record(event.usage)?.seconds
+
+  if (typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0) usage?.billed(seconds)
+}
+
 /** Ends a GPT-Live session the documented way, waits briefly for `session.closed`, then closes. */
-function closeOpenAISession(socket: ProviderSocket): Promise<void> {
+function closeOpenAISession(socket: ProviderSocket, usage?: SampleUsage): Promise<void> {
   return new Promise((resolve) => {
     let closed = false
     const close = () => {
@@ -52,8 +68,12 @@ function closeOpenAISession(socket: ProviderSocket): Promise<void> {
 
     socket.addEventListener('message', ({ data }) => {
       const text = socketText(data)
+      const event = text === undefined ? null : parseEvent(text)
 
-      if (text !== undefined && parseEvent(text)?.type === 'session.closed') close()
+      if (event?.type === 'session.closed') {
+        readBilled(event, usage)
+        close()
+      }
     })
     socket.addEventListener('close', close)
     try {
@@ -70,13 +90,23 @@ function closeOpenAISession(socket: ProviderSocket): Promise<void> {
  * the microphone, and the sample ends when the audio pauses (GPT-Live has no end event) or at the
  * ceiling. A failure while the socket opens leaves the key in doubt (see `connectProviderSocket`).
  */
-export const speakWithOpenAILive: SpeakLive = async (open, key, choice, maxBytes, signal) => {
+export const speakWithOpenAILive: SpeakLive = async (
+  open,
+  key,
+  choice,
+  maxBytes,
+  signal,
+  usage,
+) => {
   const socket = await connectProviderSocket(open, openaiLiveTarget(key), undefined, signal)
   let quiet: (() => void) | undefined
   const { sample, done } = gatherSample(socket, maxBytes, signal, (event, sample) => {
     if (event.type === 'error') sample.fail(providerSocketError(event))
-    else if (event.type === 'session.closed') sample.fail(providerFailed())
-    else if (event.type === 'session.started') {
+    else if (event.type === 'session.closed') {
+      readBilled(event, usage)
+      sample.fail(providerFailed())
+    } else if (event.type === 'session.started') {
+      usage?.started()
       const listen = () => {
         sample.send({ type: 'session.input_audio.append', audio: SILENCE })
         sample.after(SILENCE_MS, listen)
@@ -94,7 +124,7 @@ export const speakWithOpenAILive: SpeakLive = async (open, key, choice, maxBytes
     type: 'session.start',
     session: {
       model: choice.model,
-      instructions: SAY_IT,
+      instructions: withDelivery(SAY_IT, choice),
       audio: {
         format: { type: 'audio/pcm', rate: LIVE_PREVIEW_RATE },
         output: { voice: choice.voice },
@@ -106,7 +136,7 @@ export const speakWithOpenAILive: SpeakLive = async (open, key, choice, maxBytes
   })
   const wav = await done
 
-  await closeOpenAISession(socket)
+  await closeOpenAISession(socket, usage)
 
   return wav
 }
@@ -131,10 +161,18 @@ const geminiAudio = (content: LiveEvent): string[] => {
  * then the sentence as one complete turn once `setupComplete` arrives, and the audio until
  * `turnComplete`. A failure while the socket opens leaves the key in doubt.
  */
-export const speakWithGeminiLive: SpeakLive = async (open, key, choice, maxBytes, signal) => {
+export const speakWithGeminiLive: SpeakLive = async (
+  open,
+  key,
+  choice,
+  maxBytes,
+  signal,
+  usage,
+) => {
   const socket = await connectProviderSocket(open, googleLiveTarget(key), undefined, signal)
   const { sample, done } = gatherSample(socket, maxBytes, signal, (event, sample) => {
     if (event.setupComplete !== undefined) {
+      usage?.started()
       sample.send({
         clientContent: {
           turns: [{ role: 'user', parts: [{ text: choice.sentence }] }],

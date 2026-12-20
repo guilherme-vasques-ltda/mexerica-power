@@ -3,6 +3,7 @@ import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { unavailable } from './bindings.ts'
 import { chatTools, fields } from './chat-tools.ts'
 import { managedPermission, managedTurn } from './grant.ts'
+import { readAttachmentIntent, responsesAttachmentMeta } from './responses-attachment-host.ts'
 
 import type { EngineHost } from './host.ts'
 
@@ -81,7 +82,9 @@ export function chatTurn(
   session: { id: string; scope: string; epoch?: string; model?: string },
   params: Fields,
 ) {
-  const meta = fields(fields(params._meta)['dev.openab/sessionMeta'])
+  const frameMeta = fields(params._meta)
+  const meta = fields(frameMeta['dev.openab/sessionMeta'])
+  const attachments = readAttachmentIntent(frameMeta[responsesAttachmentMeta])
   const { scope, team, chat, env, systemPrompt, model } = chatContext(
     meta,
     session.model ?? runtime.model,
@@ -89,6 +92,8 @@ export function chatTurn(
   )
 
   if (scope !== session.scope) throw unavailable()
+  if (attachments && (!Array.isArray(params.prompt) || params.prompt.length !== 1))
+    throw unavailable()
   runtime.checkChatModel(model)
 
   const prompt = promptText(params.prompt)
@@ -137,6 +142,7 @@ export function chatTurn(
       systemPrompt: instructions(systemPrompt),
       tools,
       grant,
+      attachments,
     },
     cancel,
     refresh(expected: unknown, next: unknown) {

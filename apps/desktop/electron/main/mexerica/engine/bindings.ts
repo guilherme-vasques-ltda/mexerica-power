@@ -5,14 +5,14 @@ import { bindingChatVeto, ChatModelIncompatible } from './chat-model.ts'
 import { initialModels, readModelVisibility, visibleModels } from './model-visibility.ts'
 import { ToolExchange } from './tool-exchange.ts'
 
+import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
+import type { KeyStore } from '../compatible-connection.ts'
 import type { CardBinding, EngineCards } from './card.ts'
 import type { EngineManaged } from './managed.ts'
 import type { NativeTranscript } from './native-transcript.ts'
+import type { Identity } from './profile.ts'
 import type { ResponsesHistory } from './responses-history.ts'
 import type { Turn } from './turn.ts'
-import type { Identity } from './profile.ts'
-import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
-import type { KeyStore } from '../compatible-connection.ts'
 
 export type Connection = {
   protocol: CompatibleProtocol

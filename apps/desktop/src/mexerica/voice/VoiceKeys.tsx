@@ -13,8 +13,8 @@ import { VOICE_PROVIDER_INFO, voiceKeyStatusText } from './providers'
 import { useVoiceKeyChange, useVoiceKeysQuery, VOICE_KEY_VAULT } from './use-voice'
 
 import type { VoiceKey, VoiceProvider } from './contract'
-import type { SavedKey } from './saved-keys'
 import type { VoiceKeyTestResult } from './key-test'
+import type { SavedKey } from './saved-keys'
 import type { KeyVault } from './use-voice'
 
 /** The engine's key: saved after the provider accepts it, then only its last four show. */
@@ -60,11 +60,13 @@ export function SavedVoiceKeys({
   keys,
   offline = false,
   onRetry,
+  hideKeySuffix = false,
 }: {
   userId: string
   keys: VoiceKey[]
   offline?: boolean
   onRetry?: () => void
+  hideKeySuffix?: boolean
 }) {
   const change = useVoiceKeyChange(userId, VOICE_KEY_VAULT)
 
@@ -94,14 +96,16 @@ export function SavedVoiceKeys({
               {VOICE_PROVIDER_INFO[saved.provider].name}
             </div>
             <div className="text-[12px] text-tertiary">
-              {voiceKeyStatusText(saved.status, saved.last4)}
+              {voiceKeyStatusText(saved.status, saved.last4, hideKeySuffix)}
             </div>
           </div>
           <Button
             size="xs"
             variant="ghost"
-            disabled={change.isPending}
-            onClick={() => change.mutate({ kind: 'remove', provider: saved.provider })}
+            disabled={Boolean(change.pending)}
+            onClick={() => {
+              if (!change.isBusy()) change.mutate({ kind: 'remove', provider: saved.provider })
+            }}
           >
             {t('Remove')}
           </Button>
@@ -120,6 +124,8 @@ export function VoiceKeyRow<P extends string>({
   link,
   saved,
   bare = false,
+  hideKeySuffix = false,
+  testFeedback,
 }: {
   userId: string
   provider: P
@@ -129,27 +135,33 @@ export function VoiceKeyRow<P extends string>({
   saved: SavedKey<P> | undefined
   /** Inside a card that already names the provider: no frame and no name. */
   bare?: boolean
+  hideKeySuffix?: boolean
+  testFeedback?: {
+    result: VoiceKeyTestResult | null
+    setResult: (result: VoiceKeyTestResult | null) => void
+  }
 }) {
   const [draft, setDraft] = useState('')
-  const [tested, setTested] = useState<VoiceKeyTestResult | null>(null)
+  const [localTested, setLocalTested] = useState<VoiceKeyTestResult | null>(null)
+  const tested = testFeedback ? testFeedback.result : localTested
+  const setTested = testFeedback?.setResult ?? setLocalTested
   const change = useVoiceKeyChange(userId, vault)
   const value = draft.trim()
-  const testing = change.isPending && change.variables.kind === 'test'
+  const busy = Boolean(change.pending)
+  const testing = change.pending?.kind === 'test' && change.pending.provider === provider
 
   const test = () => {
+    if (change.isBusy()) return
     setTested(null)
-    change.mutate(
-      { kind: 'test', provider },
-      {
-        onSuccess: (key) => setTested(voiceKeyTested(key)),
-        onError: (err) => setTested(voiceKeyTestFailed(parseAtlasError(err).code)),
-      },
+    void change.mutateAsync({ kind: 'test', provider }).then(
+      (key) => setTested(voiceKeyTested(key)),
+      (err: unknown) => setTested(voiceKeyTestFailed(parseAtlasError(err).code)),
     )
   }
 
   const save = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!value || change.isPending) return
+    if (!value || change.isBusy()) return
     setDraft('')
     setTested(null)
     change.mutate({
@@ -173,26 +185,21 @@ export function VoiceKeyRow<P extends string>({
               saved?.status === 'invalid' ? 'text-warning' : 'text-tertiary',
             )}
           >
-            {voiceKeyStatusText(saved?.status, saved?.last4)}
+            {voiceKeyStatusText(saved?.status, saved?.last4, hideKeySuffix)}
           </div>
         </div>
         {saved && (
           <div className="flex gap-2">
-            <Button
-              size="xs"
-              variant="secondary"
-              type="button"
-              disabled={change.isPending}
-              onClick={test}
-            >
+            <Button size="xs" variant="secondary" type="button" disabled={busy} onClick={test}>
               {testing ? t('Testing…') : t('Test')}
             </Button>
             <Button
               size="xs"
               variant="ghost"
               type="button"
-              disabled={change.isPending}
+              disabled={busy}
               onClick={() => {
+                if (change.isBusy()) return
                 setTested(null)
                 change.mutate({ kind: 'remove', provider })
               }}
@@ -218,7 +225,7 @@ export function VoiceKeyRow<P extends string>({
           onChange={(event) => setDraft(event.target.value)}
           className={clsx(inputClasses, 'font-mono')}
         />
-        <Button size="sm" type="submit" disabled={!value || change.isPending}>
+        <Button size="sm" type="submit" disabled={!value || busy}>
           {t('Save')}
         </Button>
       </div>

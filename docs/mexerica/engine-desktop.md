@@ -73,9 +73,9 @@ single-model behavior and do not expose these preferences.
 
 Connect your AI separates API keys, the managed Mexerica connection and
 subscription accounts. The pinned Pi AI package has a larger provider
-catalogue than the embedded worker: the worker executes OpenAI Chat
-Completions and Anthropic Messages, not every transport or OAuth flow in the
-package. Cards without a compatible, verifiable route are listed separately,
+catalogue than the embedded worker: the worker executes official OpenAI Responses,
+compatible OpenAI Chat Completions and Anthropic Messages, not every transport
+or OAuth flow in the package. Cards without a compatible, verifiable route are listed separately,
 not offered as ready connections. Verboo Code API and Experiential Labs
 discover callable models with the person's own key; no fixed model list is
 assumed. The grouping and search do not change credential storage, multiple
@@ -99,6 +99,78 @@ a key is refused. `MEXERICA_ENGINE_CONCENTRATE=false` takes the card out in the 
 
 Run `bash scripts/mexerica/receita-flags.sh` at the repository root to check the
 recipe. The compatibility tests use local fixtures and do not require a deployment.
+
+## Selected PDF and audio
+
+The host can prepare selected attachments and inject them into the first request
+of an official OpenAI key turn when the server supports the feature.
+Keep `openai-chat` on disk and use
+`openai-responses` internally. The initial model allowlist contains only
+`gpt-6.3-astra`; do not activate this path for compatible addresses, managed
+connections or ChatGPT login.
+
+- Desktop asks the server for `mexericaResponsesAttachments: 1` and verifies
+  the active connection and model locally. Its capability IPC returns
+  `{version: 1, limits: {count, bytes, audioMs}}`; null or a missing advertisement
+  preserves the old behavior. A native file selection in the current window
+  and account is required to inspect a local file. After the person confirms
+  sending it to the provider, preparation takes `{instanceId, teamId,
+conversationId, turnId, model, selections}` with `{id, version, range}` for
+  each selection and returns a one-use receipt with a five-minute expiry.
+  Sending may incur usage charges.
+- The first immediate chat request carries only `{version: 1, receipt, turnId}`
+  in the `x-mexerica-responses-attachments` header. There is no queued or fresh
+  replay for an attachment turn. The server forwards this header value once as
+  ACP prompt `_meta["mexerica/responsesAttachments"]` for the selected runtime
+  and does not persist it. The local receipt is bound to the account, team,
+  conversation, connection revision, model, turn and inspected file version.
+- The local resolver reads bounded bytes from a regular file with unchanged
+  identity at inspection and read time, and rechecks access before dispatch.
+  It sends complete PDFs only, and slices canonical WAV samples locally for
+  the confirmed time window. It rejects PDF subsets and unsupported recording
+  formats; it never substitutes the whole source for an unsupported range.
+- Limits are four attachments, 25 MB total before encoding and 20 minutes
+  per WAV clip. WAV must be mono 16-bit PCM (8–48 kHz); the host checks the
+  actual clip duration. Provide original PDF page coordinates (inclusive,
+  one-based) or recording millisecond coordinates (end exclusive).
+- The existing Responses bridge injects media and attaches instructions only to
+  the current authorized `store:false` request, after checking its original prompt
+  and rechecking source access. The bytes never enter the worker or its local
+  history, snapshots or logs. Token counts and tool continuations use text.
+  The bridge removes compaction requests on attachment turns, ignores new
+  checkpoints they return and never replays raw media on retries. No remote conversation or
+  `previous_response_id` is used. Inline `input_file` and `input_audio` avoid
+  remote Files API resources and temporary disk copies. Deletion stops reuse;
+  it cannot undo a sent request or remove a separate chat answer. `store: false`
+  is not a guarantee of zero provider retention. The media request selects
+  explicit-only caching without adding a breakpoint.
+- For completed turns, extract the model's final text citations (e.g.,
+  `“excerpt” [1, p. 2]` for PDF or `“excerpt” [1, 100-400 ms]` for audio). The
+  attachment ordinal starts at 1; page/time values are relative to the uploaded excerpt.
+  Only in-bounds references are rebased to the original and returned as
+  `evidence` with the actual `submitted` range. The list is empty when the model
+  does not supply usable citations in its final text.
+  The ACP result carries `{version: 1, coverage}` in the same `_meta` namespace,
+  not in snapshots. The server validates the shape and relays it as a
+  `data-responses-attachment-coverage` stream frame. Render any excerpts as
+  unverified citations in plain text.
+  `partial` means part of the source was not sent;
+  `unknown` means the service did not verify reading the entire source, even
+  when it was sent whole. Do not show missing evidence as a successful read.
+
+Official references: [PDF input](https://developers.openai.com/api/docs/guides/file-inputs),
+[audio understanding](https://developers.openai.com/api/docs/guides/audio-understanding),
+and [data retention](https://developers.openai.com/api/docs/guides/your-data).
+
+**Recorded video (evaluation only):** The official
+[video understanding guide](https://developers.openai.com/api/docs/guides/tools-video-understanding)
+limits `video_read` to GPT-6.3 Astra. If this is pursued, prefer scoped local
+sampling with `execution: client` to avoid remote video storage; return only
+approved frames/audio and record the timestamps actually delivered for each
+call. Requested windows, missing results and frame gaps are not proof of
+coverage. Verify read budgets, costs, replay, deletion and format support
+with synthetic video before offering it. This does not implement video or
+live camera capture.
 
 ## Package
 
