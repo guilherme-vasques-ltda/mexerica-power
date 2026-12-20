@@ -13,6 +13,7 @@ import type { ImageConnections } from '../image-connections.ts'
 import type { VisionCard, VisionSession } from '../vision/cards.ts'
 import type { DirectImageOffer } from './direct-offers.ts'
 import type { GoogleImageAuthority } from './gemini-image-offers.ts'
+import type { createMetaImageConnection } from './meta-image-connection.ts'
 
 type KeyInfo = {
   team_id?: unknown
@@ -126,20 +127,21 @@ function supportedOperations(inputs: readonly string[] | undefined) {
 }
 
 type Sources = {
-  connections: ImageConnections
+  connections?: ImageConnections
   send: typeof fetch
   googleAuthority?: GoogleImageAuthority
+  metaImageConnection?: ReturnType<typeof createMetaImageConnection>
 }
 
 export async function savedImageOffers(
-  { connections, send, googleAuthority }: Sources,
+  { connections, send, googleAuthority, metaImageConnection }: Sources,
   owner: VisionSession,
   scope: ChatImageScope,
   signal: AbortSignal,
 ): Promise<DirectImageOffer[]> {
   const options: DirectImageOffer[] = []
 
-  for (const card of savedDirectVisionCards(owner, connections)) {
+  for (const card of connections ? savedDirectVisionCards(owner, connections) : []) {
     if (signal.aborted) break
     const load =
       card.baseUrl === GROK_IMAGE_BASE
@@ -149,6 +151,16 @@ export async function savedImageOffers(
 
     options.push(...offers)
   }
+  if (metaImageConnection && !signal.aborted)
+    options.push(
+      ...(await metaImageConnection.offers({
+        owner: owner.userId,
+        server: owner.api,
+        teamId: scope.teamId,
+        signal,
+        guard: () => signal.throwIfAborted(),
+      })),
+    )
 
   return options
 }

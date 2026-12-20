@@ -24,6 +24,7 @@ import type { VisionCard } from '../vision/cards.ts'
 import type { ChatImageAccess } from './access.ts'
 import type { DirectImageOffer } from './direct-offers.ts'
 import type { GoogleImageAuthority } from './gemini-image-offers.ts'
+import type { createMetaImageConnection } from './meta-image-connection.ts'
 import type { ChatImageDiscovery } from './models.ts'
 import type { createChatImageStore } from './store.ts'
 
@@ -43,6 +44,7 @@ export type ChatImageServiceOptions = {
   discover: ChatImageDiscovery
   connections?: ImageConnections
   googleAuthority?: GoogleImageAuthority
+  metaImageConnection?: ReturnType<typeof createMetaImageConnection>
   directOffers?: (
     owner: Owner,
     scope: ChatImageScope,
@@ -78,13 +80,19 @@ export function createChatImageService({
   discover,
   connections,
   googleAuthority,
+  metaImageConnection,
   store,
   send = fetch,
   now = () => performance.now(),
   timeoutMs = 120_000,
-  directOffers = connections &&
+  directOffers = (connections ?? metaImageConnection) &&
     ((owner, scope, signal) =>
-      savedImageOffers({ connections, send, googleAuthority }, owner, scope, signal)),
+      savedImageOffers(
+        { connections, send, googleAuthority, metaImageConnection },
+        owner,
+        scope,
+        signal,
+      )),
 }: ChatImageServiceOptions) {
   const pending = new Map<number, Job>()
   const active = new Map<number, Job>()
@@ -233,6 +241,10 @@ export function createChatImageService({
       for (const job of active.values())
         if (job.binding !== undefined ? !current(job.owner) : !find(job.owner, job.draft))
           job.cancel.abort()
+    },
+    invalidateProvider(providerId: string) {
+      for (const [id, job] of pending) if (job.draft.providerId === providerId) pending.delete(id)
+      for (const job of active.values()) if (job.draft.providerId === providerId) job.cancel.abort()
     },
     clear(owner: Owner, scope: ChatImageScope) {
       const conversation = imageConversation(owner, scope)

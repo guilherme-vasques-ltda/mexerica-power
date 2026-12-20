@@ -6,6 +6,7 @@ import type {
   ChatImageDraft,
   ChatImageScope,
 } from '../../shared/mexerica/chat-images.ts'
+import type { MetaImageConnect, MetaImageRevoke } from '../../shared/mexerica/meta-image-access.ts'
 import type {
   AgentDeviceListOptions,
   BoxAccess,
@@ -14,6 +15,18 @@ import type {
 import type { VisionRequest } from '../../src/mexerica/vision/types.ts'
 
 export const deviceApi = {
+  imageStudioMetaRead: (teamId: string) =>
+    ipcRenderer
+      .invoke('mexerica:imageStudioMetaRead', teamId)
+      .catch(() => ({ status: 'unavailable' })),
+  imageStudioMetaConnect: (teamId: string, input: MetaImageConnect) =>
+    ipcRenderer
+      .invoke('mexerica:imageStudioMetaConnect', teamId, input)
+      .catch(() => ({ status: 'unavailable' })),
+  imageStudioMetaRevoke: (teamId: string, input: MetaImageRevoke) =>
+    ipcRenderer
+      .invoke('mexerica:imageStudioMetaRevoke', teamId, input)
+      .catch(() => ({ status: 'unavailable' })),
   imageStudioList: (scope: ChatImageScope) => ipcRenderer.invoke('mexerica:imageStudioList', scope),
   imageStudioDirectList: (scope: ChatImageScope) =>
     ipcRenderer.invoke('mexerica:imageStudioDirectList', scope).catch(() => []),

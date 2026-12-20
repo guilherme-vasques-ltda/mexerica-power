@@ -3,7 +3,7 @@ import { publishedProfile } from '../../../../shared/mexerica/model-profile/inde
 import type { ImageOperation } from './provider-contract.ts'
 
 export function publishedImageOperation(
-  provider: 'xai' | 'google',
+  provider: 'xai' | 'google' | 'meta',
   channel: 'images' | 'generate-content',
   model: string,
   operation: ImageOperation,
