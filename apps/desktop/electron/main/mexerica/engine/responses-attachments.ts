@@ -34,6 +34,7 @@ type Grant = {
   scope: AttachmentScope
   route: AttachmentRoute
   selections: readonly Selection[]
+  prompt: string
   until: number
 }
 const grants = new WeakMap<Consent, Grant>()
@@ -43,24 +44,26 @@ export function approveResponsesAttachments(
   scope: AttachmentScope,
   route: AttachmentRoute,
   selections: readonly Selection[],
+  prompt: string,
 ): Consent {
   const consent = {}
 
   grants.set(consent, {
-    ...structuredClone({ scope, route, selections }),
+    ...structuredClone({ scope, route, selections, prompt }),
     until: Date.now() + consentMs,
   })
 
   return consent
 }
 
-function claim({ consent, scope, route, selections }: Options) {
+function claim({ consent, scope, route, selections, prompt }: AttachmentAdmission) {
   if (!consent) throw attachmentError('consent_required')
   const grant = grants.get(consent)
 
   if (
     !grant ||
     Date.now() >= grant.until ||
+    grant.prompt !== prompt ||
     !isDeepStrictEqual(grant.scope, scope) ||
     !isDeepStrictEqual(grant.route, route) ||
     !isDeepStrictEqual(grant.selections, selections)
@@ -83,7 +86,7 @@ export function supportsResponsesAttachments(route: AttachmentRoute) {
   )
 }
 
-type Options = {
+export type AttachmentAdmission = {
   scope: AttachmentScope
   route: AttachmentRoute
   selections: readonly Selection[]
@@ -119,7 +122,7 @@ function checkCurrent(check: () => void, signal: AbortSignal) {
   }
 }
 
-async function lookup(options: Options, grant: Grant) {
+async function lookup(options: AttachmentAdmission, grant: Grant, byteLimit: number) {
   const { signal, check, resolve } = options
   const sources: AttachmentSource[] = []
   let bytes = 0
@@ -130,7 +133,7 @@ async function lookup(options: Options, grant: Grant) {
 
       sources.push(source)
       bytes += source.size
-      if (bytes > responsesAttachmentLimits.bytes) throw attachmentError('limit')
+      if (bytes > byteLimit) throw attachmentError('limit')
     }
 
     return sources
@@ -141,7 +144,7 @@ async function lookup(options: Options, grant: Grant) {
 }
 
 async function lookupSource(
-  resolve: Options['resolve'],
+  resolve: AttachmentAdmission['resolve'],
   grant: Grant,
   selection: Selection,
   check: () => void,
@@ -169,63 +172,86 @@ async function lookupSource(
   return { ...source }
 }
 
+export async function withAttachmentAdmission<T>(
+  options: AttachmentAdmission,
+  byteLimit: number,
+  consume: (
+    sources: readonly AttachmentSource[],
+    selections: readonly Selection[],
+    authorize: () => void,
+  ) => Promise<T>,
+) {
+  const { signal, selections, check } = options
+  const grant = claim(options)
+
+  validateAttachmentSelections(selections)
+  const sources = await lookup(options, grant, byteLimit)
+
+  const authorize = () => {
+    if (Date.now() >= grant.until) throw attachmentError('consent_required')
+    checkCurrent(check, signal)
+    for (const source of sources) checkCurrent(source.check, signal)
+  }
+
+  try {
+    authorize()
+    const value = await consume(sources, grant.selections, authorize)
+
+    authorize()
+
+    return value
+  } finally {
+    for (const source of sources) source.release?.()
+  }
+}
+
 export async function withResponsesAttachments<T>(
-  options: Options,
+  options: AttachmentAdmission,
   submit: (
     media: MediaInput,
     signal: AbortSignal,
     authorizeDispatch: () => void,
   ) => Promise<{ value: T; evidence?: unknown }>,
 ) {
-  const { route, signal, selections, check, prompt } = options
+  const { route, signal, prompt } = options
 
   if (!supportsResponsesAttachments(route)) throw attachmentError('unsupported')
-  const grant = claim(options)
-
-  validateAttachmentSelections(selections)
-  const sources = await lookup(options, grant)
   const content: Content[] = []
   const media: MediaInput = {
-    model: grant.route.model,
+    model: route.model,
     store: false,
     instructions,
     input: [{ role: 'user', content }],
   }
 
   try {
-    for (const [index, source] of sources.entries()) {
-      const selection = grant.selections[index]
-      const number = index + 1
+    return await withAttachmentAdmission(
+      options,
+      responsesAttachmentLimits.bytes,
+      async (sources, selections, authorizeDispatch) => {
+        for (const [index, source] of sources.entries()) {
+          const { range } = selections[index]
+          const number = index + 1
 
-      checkCurrent(check, signal)
-      checkCurrent(source.check, signal)
-      const { range } = selection
-      const location =
-        range.kind === 'pdf'
-          ? `original PDF pages ${range.firstPage}–${range.lastPage}`
-          : `original recording from ${range.startMs} to ${range.endMs} milliseconds`
+          authorizeDispatch()
+          const location =
+            range.kind === 'pdf'
+              ? `original PDF pages ${range.firstPage}–${range.lastPage}`
+              : `original recording from ${range.startMs} to ${range.endMs} milliseconds`
 
-      content.push({ type: 'input_text', text: `Attachment ${number} (${location}):` })
-      content.push(await attachmentPart(source, selection.range, number, signal))
-    }
+          content.push({ type: 'input_text', text: `Attachment ${number} (${location}):` })
+          content.push(await attachmentPart(source, range, number, signal))
+        }
 
-    const authorizeDispatch = () => {
-      if (Date.now() >= grant.until) throw attachmentError('consent_required')
-      checkCurrent(check, signal)
-      for (const source of sources) checkCurrent(source.check, signal)
-    }
+        authorizeDispatch()
+        content.push({ type: 'input_text', text: prompt })
+        const { value, evidence } = await submit(media, signal, authorizeDispatch)
 
-    authorizeDispatch()
-    content.push({ type: 'input_text', text: prompt })
-    const { value, evidence } = await submit(media, signal, authorizeDispatch)
-
-    checkCurrent(check, signal)
-    for (const source of sources) checkCurrent(source.check, signal)
-
-    return { value, coverage: attachmentCoverage(grant.selections, evidence) }
+        return { value, coverage: attachmentCoverage(selections, evidence) }
+      },
+    )
   } finally {
     content.length = 0
-    for (const source of sources) source.release?.()
   }
 }
 

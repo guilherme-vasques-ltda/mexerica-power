@@ -16,9 +16,10 @@ import { executeTurn } from './execute-turn.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
 import { runNativeConversation } from './native-conversation.ts'
 import { nativeTrial } from './native-trial.ts'
+import { OriginalPdfEngine } from './original-pdf-engine.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
-import { attachmentIngress } from './responses-attachment-host.ts'
+import { attachmentIngress } from './responses-attachment-ingress.ts'
 import { inspectWorker } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
@@ -46,13 +47,17 @@ export class EngineHost {
   private readonly options: Options
   private readonly sessions = new Map<string, ReturnType<typeof bindingSession>>()
   private readonly changing = new Set<string>()
+  private readonly originalPdf: OriginalPdfEngine
   private epoch = 0
   readonly attachmentIngress = attachmentIngress(
     () => this.options.responsesAttachments,
-    (id, model) => this.ready(id, { model, conversation: '', prompt: '', text: () => {} }),
+    (id, model, conversation = '', revision) =>
+      this.ready(id, { model, conversation, revision, prompt: '', text: () => undefined }),
+    () => this.originalPdf,
   )
   constructor(options: Options) {
     this.options = options
+    this.originalPdf = new OriginalPdfEngine(options.nativeProviders)
   }
   installResponsesAttachments(value: ResponsesAttachmentHost) {
     this.options.responsesAttachments ??= value
@@ -266,12 +271,14 @@ export class EngineHost {
     const run = (request: Turn, selected?: NativeToolAdapter) =>
       executeTurn(ready, request, {
         adapter: selected,
+        originalPdf: this.originalPdf,
         responsesAttachments: this.options.responsesAttachments,
         currentBinding: () => readBinding(this.options.keys, ready.account),
         monitorAccount: () => this.options.monitorAccount?.(),
       })
 
-    return adapter
+    return adapter ||
+      (turn.attachments && this.options.responsesAttachments?.isOriginal(turn.attachments))
       ? run(turn, adapter)
       : runNativeConversation(id, turn, ready, this.options.nativeProviders, run)
   }
@@ -279,6 +286,7 @@ export class EngineHost {
   close() {
     this.epoch++
     this.options.responsesAttachments?.clear()
+    this.originalPdf.clear()
     for (const { active } of this.sessions.values())
       for (const controller of active.values()) controller.abort()
     this.sessions.clear()
