@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 
+import { readLocalStorage } from '../../app/localStorage'
 import { openInApp } from '../../app/workspace/openInApp'
 import { customProviderHost } from '../../components/agent/panel/customProviderHost'
 import { splitProvider } from '../../components/agent/panel/modelSelectorParts'
@@ -20,9 +21,10 @@ import { modelChoiceLabel } from '../../lib/configLabels'
 import { concreteModelChoices } from '../../lib/modelChoices'
 import { claudeModelGroups, isClaudeCatalog } from '../../lib/modelGroups'
 
-import { chatModelOrigin, chatModelProvider } from './chatModelOrigin'
+import { chatModelProvider } from './chatModelOrigin'
 import { ChatProviderRail } from './ChatProviderRail'
 import { FavoriteStar } from './FavoriteStar'
+import { groupModelChoices, TOKEN_PASS_PREF_KEY } from './modelChoiceGroups'
 import { isFavorite, toggleFavorite, useModelFavorites } from './modelFavorites'
 import { useNumberShortcuts } from './useNumberShortcuts'
 
@@ -71,7 +73,6 @@ export function ChatModelChoices({
     !host && isClaudeCatalog(model.options)
       ? claudeModelGroups(choices, modelChoiceLabel)
       : { latest: choices, older: [] }
-  const groups = new Map<string, { id: string; label: string; items: string[] }>()
   const providers = [
     ...new Set(choices.map((choice) => chatModelProvider(choice.name, choice.value, host))),
   ]
@@ -82,40 +83,21 @@ export function ChatModelChoices({
       : null
   const query = search.trim().toLowerCase()
   const legacy = new Set(older)
-
-  for (const choice of [...latest, ...older]) {
-    const provider = chatModelProvider(choice.name, choice.value, host)
-
-    if (activeProvider !== null && provider !== activeProvider) continue
-    const origin = chatModelOrigin(provider, choice.value, host)
-    const originLabel = origin === null ? t('Other models') : origin
-
-    if (
-      query &&
-      ![provider, originLabel ?? '', choice.name, modelChoiceLabel(choice), choice.value].some(
-        (text) => text.toLowerCase().includes(query),
-      )
-    )
-      continue
-    const isOlder = origin === undefined && legacy.has(choice)
-    const id = isOlder ? 'older' : JSON.stringify([provider, origin])
-    const group = groups.get(id)
-
-    if (group) {
-      group.items.push(choice.value)
-      continue
-    }
-    let label = provider || t('Model')
-
-    if (isOlder) label = t('More models')
-    if (originLabel)
-      label =
-        activeProvider === null && providers.length > 1
-          ? `${provider} · ${originLabel}`
-          : originLabel
-    groups.set(id, { id, label, items: [choice.value] })
-  }
-  const items = [...groups.values()]
+  const items = groupModelChoices({
+    choices: [...latest, ...older],
+    legacy,
+    host,
+    activeProvider,
+    multipleProviders: activeProvider === null && providers.length > 1,
+    query,
+    tokenPassOn: readLocalStorage(TOKEN_PASS_PREF_KEY) !== 'off',
+    labels: {
+      model: t('Model'),
+      older: t('More models'),
+      other: t('Other models'),
+      tokenPass: t('Vercel Token Pass'),
+    },
+  })
   const byValue = new Map(choices.map((choice) => [choice.value, choice]))
   const visible = items.flatMap((group) => group.items)
   const numbers = new Map(visible.slice(0, 9).map((value, index) => [value, index + 1]))

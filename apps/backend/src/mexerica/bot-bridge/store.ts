@@ -11,6 +11,8 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { externalLinks, internal } from '../internal-audience'
 
+import type { BridgeProvider } from './providers'
+
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { ClientSession, Filter } from 'mongodb'
 
@@ -30,6 +32,8 @@ export type Link = Scope & {
   _id: string
   name: string
   account: string
+  /** Absent on links stored before providers existed: those are Grok links. */
+  provider?: BridgeProvider
   expiresAt: Date
   invite?: string
   bearer?: string

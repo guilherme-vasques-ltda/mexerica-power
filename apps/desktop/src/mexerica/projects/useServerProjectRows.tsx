@@ -3,15 +3,14 @@ import { useCallback } from 'react'
 
 import { openInApp } from '../../app/workspace/openInApp'
 import { RowButton } from '../../components/sidebar/project-actions'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { startNextTaskIn } from '../../lib/taskProjects'
 
-import { localProjectFolder } from './client'
 import { openProjectPage } from './project-page'
 import { useProjectsAreaEnabled, useServerProjects } from './queries'
 import { PROJECTS_AREA_ROW, withServerProjects } from './sidebar'
+import { projectFolderForTask } from './task-folder'
 
 import type { Item } from '../../components/sidebar/types'
 import type { ServerProject } from './contract'
@@ -31,13 +30,11 @@ export function useServerProjectRows(
 
   const start = useCallback(
     (project: ServerProject) => {
-      localProjectFolder(teamId, project.folder).then(
-        (path) => {
-          startNextTaskIn(teamId, path, project.name, project.id)
-          onSelect('team.agent')
-        },
-        (error: unknown) => toast.apiError(t('Could not open the project'), error),
-      )
+      void projectFolderForTask(teamId, project).then((path) => {
+        if (!path) return
+        startNextTaskIn(teamId, path, project.name, project.id)
+        onSelect('team.agent')
+      })
     },
     [teamId, onSelect],
   )

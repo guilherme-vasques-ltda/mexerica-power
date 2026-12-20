@@ -2,12 +2,34 @@
 export const isBridgeId = (id: unknown): id is string =>
   typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(id)
 
+/**
+ * External Bots and how each one learns there is something waiting; mirrors the server's
+ * catalog (`apps/backend/src/mexerica/bot-bridge/providers.ts`). Only `bell` and `poll`
+ * providers go through this bridge.
+ */
+export const bridgeProviders = {
+  grok: { label: 'Grok Bot', wake: 'bell' },
+  muse: { label: 'Muse', wake: 'poll' },
+} as const
+export type BridgeProviderId = keyof typeof bridgeProviders
+export const isBridgeProvider = (value: unknown): value is BridgeProviderId =>
+  value === 'grok' || value === 'muse'
+
+/** What the server says it accepts; an older server answers nothing and offers only Grok. */
+export type BridgeCapabilities = {
+  providers: { id: BridgeProviderId; wake: 'bell' | 'poll' }[]
+}
+
 export type BridgeLink = {
   id: string
   name: string
   account: string
-  provider: 'Grok Bot'
+  /** The provider's name; older servers send only "Grok Bot". */
+  provider: string
   activation: 'manual'
+  /** Absent on older servers: the link is a Grok link. */
+  providerId?: BridgeProviderId
+  wake?: 'bell' | 'poll'
   /** When the Grok connector last reached the server; null before it ever did, absent on older servers. */
   seenAt?: string | null
   expiresAt?: string
@@ -21,7 +43,8 @@ export type BridgeLink = {
 }
 export type BridgeOp =
   | { kind: 'list' }
-  | { kind: 'invite'; name: string; account: string }
+  | { kind: 'capabilities' }
+  | { kind: 'invite'; name: string; account: string; provider?: BridgeProviderId }
   | { kind: 'enroll'; id: string; code: string }
   | { kind: 'attach'; id: string; channel: string; mode: 'direct' | 'room' }
   | { kind: 'ask'; id: string; channel: string; request: string; text: string }
@@ -59,8 +82,18 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
     case 'list':
       body = { kind: 'list' }
       break
+    case 'capabilities':
+      body = { kind: 'capabilities' }
+      break
     case 'invite':
-      body = { kind: 'invite', name: text(op.name, 80), account: text(op.account, 80) }
+      if (op.provider !== undefined && !isBridgeProvider(op.provider))
+        throw new Error('Invalid Bot provider')
+      body = {
+        kind: 'invite',
+        name: text(op.name, 80),
+        account: text(op.account, 80),
+        ...(op.provider === undefined ? {} : { provider: op.provider }),
+      }
       break
     case 'enroll':
       if (typeof op.code !== 'string' || !/^[\w-]{43}$/u.test(op.code))
@@ -129,4 +162,21 @@ export function chooseExternalDestination(
   if (grant?.paused) return { refused: true }
 
   return { link: linked && grant ? linked : undefined, refused: false }
+}
+
+/** The link's provider: links from older servers are Grok links. */
+export const linkProviderId = (link: Pick<BridgeLink, 'providerId'>): BridgeProviderId =>
+  link.providerId ?? 'grok'
+
+/** Reads the server's answer to `capabilities`; anything else means an older server. */
+export function readCapabilities(value: unknown): BridgeCapabilities {
+  const providers =
+    value && typeof value === 'object' && Array.isArray((value as BridgeCapabilities).providers)
+      ? (value as BridgeCapabilities).providers.filter(
+          (item) =>
+            item && isBridgeProvider(item.id) && item.wake === bridgeProviders[item.id].wake,
+        )
+      : []
+
+  return { providers: providers.length ? providers : [{ id: 'grok', wake: 'bell' }] }
 }

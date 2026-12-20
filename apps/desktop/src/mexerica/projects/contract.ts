@@ -41,7 +41,7 @@ export type ProjectOperation =
   | { kind: 'editNote'; projectId: string; noteId: string; version: number; note: NoteDraft }
   | { kind: 'dropNote'; projectId: string; noteId: string; version: number; purge: boolean }
   /** Answered by main itself: where the project's folder is on this computer. */
-  | { kind: 'localFolder'; folder: string }
+  | { kind: 'localFolder'; folder: string; projectId?: string }
   | RoutedElsewhere
 
 export type NoteKind = 'note' | 'decision'
