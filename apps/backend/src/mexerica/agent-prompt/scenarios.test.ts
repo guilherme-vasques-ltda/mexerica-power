@@ -156,3 +156,21 @@ describe('the core prompt switch', () => {
 test('the everyday conversation prompt stays within its size budget', async () => {
   expect((await prompt('conversa', true)).length).toBeLessThanOrEqual(47_600)
 })
+
+test('the everyday conversation prompt is byte-identical with and without native Linear', async () => {
+  const previous = process.env.MEXERICA_LINEAR
+
+  try {
+    delete process.env.MEXERICA_LINEAR
+    const without = await prompt('conversa', true)
+
+    process.env.MEXERICA_LINEAR = 'on'
+    const withLinear = await prompt('conversa', true)
+
+    expect(withLinear).toBe(without)
+    expect(withLinear.length).toBeLessThanOrEqual(47_600)
+  } finally {
+    if (previous === undefined) delete process.env.MEXERICA_LINEAR
+    else process.env.MEXERICA_LINEAR = previous
+  }
+})

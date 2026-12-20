@@ -185,7 +185,7 @@ private fun ParticipantRow(state: SharingState, person: SessionAccess.Participan
     val menu = !person.isOwner && state.canManage
     Line(Modifier.testTag("share-participant"), gap = Grouped.inviteGap,
         minHeight = if (menu) Grouped.controlRowHeight else Grouped.rowHeight) {
-        NuphosAvatar(NuphosUser(person.id, person.email, person.name, avatarURL = person.avatarURL.orEmpty()), Grouped.avatar,
+        NuphosAvatar(NuphosUser(person.id, person.email, person.name, avatarURL = person.avatarURL.orEmpty(), removed = person.removed), Grouped.avatar,
             Modifier.alpha(if (person.deactivated) 0.5f else 1f))
         Column(Modifier.weight(1f)) {
             Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = IosText.body, color = MaterialTheme.colorScheme.onSurface)

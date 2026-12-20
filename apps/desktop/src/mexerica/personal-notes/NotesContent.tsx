@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Archive, LayoutGrid, List, NotebookPen, Plus, Search } from 'lucide-react'
+import { Archive, BarChart3, LayoutGrid, List, Mic, NotebookPen, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -10,6 +10,8 @@ import { IconButton } from '../../components/ui/icon-button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { canRecordLocalMeeting, useLocalMeetingPhase } from '../meetings/localMeetingHooks'
+import { LocalMeetingSetup } from '../meetings/LocalMeetingRecorder'
 import { categoriesFor, inCategory } from '../personal-areas/categories'
 import { CategoryBar } from '../personal-areas/CategoryBar'
 
@@ -17,6 +19,7 @@ import { notesSearchQuery } from './client'
 import { NewNoteModal } from './NewNoteModal'
 import { NoteBoard } from './NoteBoard'
 import { NoteLoader } from './NoteLoader'
+import { NotesInsightsPanel } from './NotesInsightsPanel'
 
 import type { NotesScope, NoteSummary } from './contract'
 import type { OpenNote } from './NoteEditor'
@@ -38,6 +41,9 @@ export function NotesContent({
   const [selected, setSelected] = useState<string>()
   const [writing, setWriting] = useState(false)
   const [archived, setArchived] = useState(false)
+  const [showInsights, setShowInsights] = useState(false)
+  const [recordSetup, setRecordSetup] = useState(false)
+  const meetingPhase = useLocalMeetingPhase()
   const [leaving, setLeaving] = useState<string | null>()
   const open = useRef<OpenNote | null>(null)
   const register = useCallback((note: OpenNote | null) => {
@@ -119,8 +125,39 @@ export function NotesContent({
             icon={layout === 'list' ? <LayoutGrid aria-hidden /> : <List aria-hidden />}
             onClick={() => setLayout(layout === 'list' ? 'grid' : 'list')}
           />
+          <IconButton
+            label={t('Summary')}
+            icon={<BarChart3 aria-hidden />}
+            aria-pressed={showInsights}
+            onClick={() => setShowInsights((open) => !open)}
+          />
+          {canRecordLocalMeeting() && (
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-expanded={recordSetup}
+              disabled={offline || meetingPhase !== 'idle'}
+              onClick={() => setRecordSetup((value) => !value)}
+            >
+              <Mic className="size-3.5" aria-hidden />
+              {t('Record meeting')}
+            </Button>
+          )}
           {newNote}
         </header>
+        {recordSetup && (
+          <LocalMeetingSetup
+            scope={scope}
+            disabled={offline}
+            onClose={() => setRecordSetup(false)}
+            onSaved={(noteId) => {
+              setCategory('meetings')
+              setArchived(false)
+              setSelected(noteId)
+            }}
+          />
+        )}
+        {showInsights && <NotesInsightsPanel notes={notes} />}
         {notes.length === 0 && !query ? (
           <EmptyState
             icon={NotebookPen}
@@ -138,7 +175,7 @@ export function NotesContent({
             <InputGroup className="flex h-9 w-full max-w-[560px] items-center gap-2 self-center rounded-lg border border-main bg-surface px-3">
               <Search className="size-3.5 text-tertiary" aria-hidden />
               <InputGroupInput
-                className="text-[13px]"
+                className="text-[13px] placeholder:text-tertiary"
                 type="search"
                 aria-label={t('Search notes')}
                 placeholder={t('Search title and text')}

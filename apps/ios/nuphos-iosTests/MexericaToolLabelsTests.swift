@@ -28,4 +28,22 @@ import Testing
     @Test func anUnknownToolIsShownWithoutTheProductWord() {
         #expect(MexericaToolLabels.plain("nuphos_do_thing") == "Do thing")
     }
+
+    @Test func nativeLinearToolsAreShownByTheirLabels() {
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_accounts") == "See Linear accounts")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_search_issues") == "Search Linear issues")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_get_issue") == "Read a Linear issue")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_list_projects") == "List Linear projects")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_create_issue") == "Create a Linear issue")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_create_label") == "Create a Linear label")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_project_update") == "Post a Linear project update")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_comment") == "Comment on a Linear issue")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_update_issue") == "Change a Linear issue")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_set_status") == "Change Linear issue status")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_set_labels") == "Change Linear issue labels")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_set_cycle_project") == "Move Linear issue")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_link_pr") == "Link a pull request to Linear")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_relate_issues") == "Relate Linear issues")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_link_conversation") == "Link Linear issue to conversation")
+    }
 }

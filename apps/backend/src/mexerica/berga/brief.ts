@@ -59,11 +59,16 @@ async function signalDraft(
   } else {
     const check = await deps.trigger(signal, scope)
 
-    draft =
-      check &&
-      (signal.source === 'calendar'
-        ? meetingDraft(signal, check, preferences, now)
-        : mailDraft(signal, check))
+    if (check && signal.source === 'calendar') {
+      const prep =
+        signal.kind === 'meeting' && signal.startsAt && deps.meetingPrep
+          ? await deps.meetingPrep(scope).catch(() => undefined)
+          : undefined
+
+      draft = meetingDraft(signal, check, preferences, now, prep)
+    } else {
+      draft = check && mailDraft(signal, check)
+    }
   }
   if (!draft) return null
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_turn_failed">Поворот не вдався.</string>
+    <string name="failed_turn_timed_out">Час очікування минув.</string>
+    <string name="failed_turn_stopped">Зупинено.</string>
+    <string name="failed_turn_retry">Повторіть спробу</string>
+    <string name="failed_turn_copy">Копіювати</string>
+    <string name="failed_turn_copied">Скопійовано</string>
+    <string name="failed_message_not_sent">Не надіслано</string>
+    <string name="failed_message_edit">Редагувати</string>
+</resources>

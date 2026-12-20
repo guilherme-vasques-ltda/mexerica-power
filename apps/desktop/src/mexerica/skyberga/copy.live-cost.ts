@@ -136,4 +136,159 @@ export const LIVE_COST_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveCostKey
     'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
       'Live berakhir saat perkiraan biaya sesi mencapai nilai ini. Perkiraan memakai harga daftar penyedia; tagihannya dari penyedia.',
   },
+  'es-AR': {
+    '{time} · about {spent} of {cap}': '{time} · unos {spent} de {cap}',
+    'Close to the cap': 'Cerca del límite',
+    'Estimate. The provider bills your account.': 'Estimación. El proveedor cobra en tu cuenta.',
+    'Live paused: cost cap reached': 'Live en pausa: se alcanzó el límite de costo',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'Esta sesión llegó al límite de {cap} (estimación). Subí el límite en Ajustes › Skyberga para seguir.',
+    'This session reached its cost cap': 'Esta sesión llegó al límite de costo',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'Subí el límite en Ajustes › Skyberga o empezá una nueva sesión.',
+    'Cost cap per session': 'Límite de costo por sesión',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'Live termina cuando el costo estimado de la sesión llega a este valor. La estimación usa el precio de lista del proveedor; el cobro lo hace el proveedor.',
+  },
+  'pt-PT': {
+    '{time} · about {spent} of {cap}': '{time} · cerca de {spent} de {cap}',
+    'Close to the cap': 'Perto do limite',
+    'Estimate. The provider bills your account.': 'Estimativa. O fornecedor cobra à sua conta.',
+    'Live paused: cost cap reached': 'Live em pausa: limite de custo atingido',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'Esta sessão atingiu o limite de {cap} (estimativa). Aumente o limite em Definições › Skyberga para continuar.',
+    'This session reached its cost cap': 'Esta sessão atingiu o limite de custo',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'Aumente o limite em Definições › Skyberga ou inicie uma nova sessão.',
+    'Cost cap per session': 'Limite de custo por sessão',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'O Live termina quando o custo estimado da sessão atinge este valor. A estimativa usa o preço de tabela do fornecedor; a fatura vem do fornecedor.',
+  },
+  hi: {
+    '{time} · about {spent} of {cap}': '{time} · {cap} में से लगभग {spent}',
+    'Close to the cap': 'सीमा के क़रीब',
+    'Estimate. The provider bills your account.': 'अनुमान। प्रदाता आपके खाते से बिल लेता है।',
+    'Live paused: cost cap reached': 'Live रुका: लागत सीमा पूरी हुई',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'यह सत्र अपनी {cap} सीमा (अनुमान) तक पहुँच गया। जारी रखने के लिए सेटिंग्स › Skyberga में सीमा बढ़ाएँ।',
+    'This session reached its cost cap': 'यह सत्र अपनी लागत सीमा तक पहुँच गया',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'सेटिंग्स › Skyberga में सीमा बढ़ाएँ, या नया सत्र शुरू करें।',
+    'Cost cap per session': 'प्रति सत्र लागत सीमा',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'जब सत्र की अनुमानित लागत इस मान तक पहुँचती है, तो Live समाप्त हो जाता है। अनुमान प्रदाता के सूची मूल्य का उपयोग करता है; बिल प्रदाता से आता है।',
+  },
+  it: {
+    '{time} · about {spent} of {cap}': '{time} · circa {spent} su {cap}',
+    'Close to the cap': 'Vicino al limite',
+    'Estimate. The provider bills your account.': 'Stima. Il provider addebita il tuo account.',
+    'Live paused: cost cap reached': 'Live in pausa: limite di costo raggiunto',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'Questa sessione ha raggiunto il limite di {cap} (stima). Alza il limite in Impostazioni › Skyberga per continuare.',
+    'This session reached its cost cap': 'Questa sessione ha raggiunto il limite di costo',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'Alza il limite in Impostazioni › Skyberga o avvia una nuova sessione.',
+    'Cost cap per session': 'Limite di costo per sessione',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'Live termina quando il costo stimato della sessione raggiunge questo valore. La stima usa il prezzo di listino del provider; la fattura arriva dal provider.',
+  },
+  bn: {
+    '{time} · about {spent} of {cap}': '{time} · {cap}-এর মধ্যে প্রায় {spent}',
+    'Close to the cap': 'সীমার কাছাকাছি',
+    'Estimate. The provider bills your account.': 'আনুমানিক। প্রদানকারী আপনার অ্যাকাউন্টে বিল করে।',
+    'Live paused: cost cap reached': 'Live স্থগিত: খরচের সীমা পূর্ণ',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'এই সেশন {cap} সীমায় (আনুমানিক) পৌঁছেছে। চালিয়ে যেতে সেটিংস › Skyberga-তে সীমা বাড়ান।',
+    'This session reached its cost cap': 'এই সেশন খরচের সীমায় পৌঁছেছে',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'সেটিংস › Skyberga-তে সীমা বাড়ান, অথবা নতুন সেশন শুরু করুন।',
+    'Cost cap per session': 'প্রতি সেশনে খরচের সীমা',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'সেশনের আনুমানিক খরচ এই মানে পৌঁছালে Live শেষ হয়। অনুমানটি প্রদানকারীর তালিকাভুক্ত মূল্য ব্যবহার করে; বিল প্রদানকারীর কাছ থেকে আসে।',
+  },
+  ru: {
+    '{time} · about {spent} of {cap}': '{time} · около {spent} из {cap}',
+    'Close to the cap': 'Близко к лимиту',
+    'Estimate. The provider bills your account.': 'Оценка. Счёт выставляет провайдер.',
+    'Live paused: cost cap reached': 'Live на паузе: достигнут лимит расходов',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'Эта сессия достигла лимита {cap} (оценка). Повысьте лимит в Настройках › Skyberga, чтобы продолжить.',
+    'This session reached its cost cap': 'Эта сессия достигла лимита расходов',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'Повысьте лимит в Настройках › Skyberga или начните новую сессию.',
+    'Cost cap per session': 'Лимит расходов за сессию',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'Live завершается, когда примерная стоимость сессии достигает этого значения. Оценка считается по прайсу провайдера; счёт выставляет провайдер.',
+  },
+  ur: {
+    '{time} · about {spent} of {cap}': '{time} · {cap} میں سے تقریباً {spent}',
+    'Close to the cap': 'حد کے قریب',
+    'Estimate. The provider bills your account.': 'تخمینہ۔ فراہم کنندہ آپ کے اکاؤنٹ کو بل کرتا ہے۔',
+    'Live paused: cost cap reached': 'Live روک دیا گیا: لاگت کی حد پوری ہو گئی',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'یہ سیشن اپنی {cap} کی حد (تخمینہ) تک پہنچ گیا۔ جاری رکھنے کے لیے ترتیبات › Skyberga میں حد بڑھائیں۔',
+    'This session reached its cost cap': 'یہ سیشن اپنی لاگت کی حد تک پہنچ گیا',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'ترتیبات › Skyberga میں حد بڑھائیں، یا نیا سیشن شروع کریں۔',
+    'Cost cap per session': 'فی سیشن لاگت کی حد',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'جب سیشن کی متوقع لاگت اس قدر تک پہنچ جاتی ہے تو Live ختم ہو جاتا ہے۔ تخمینہ فراہم کنندہ کی فہرست قیمت پر مبنی ہے؛ بل فراہم کنندہ بھیجتا ہے۔',
+  },
+  gn: {
+    '{time} · about {spent} of {cap}': '{time} · {spent} rupi {cap}-gui',
+    'Close to the cap': 'Hi’aguĩ límites gui',
+    'Estimate. The provider bills your account.': 'Ñeha’ãmbyre. Ome’ẽva okovra ne mba’etépe.',
+    'Live paused: cost cap reached': 'Live opyta: oñeguahẽ hepy límites-pe',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'Ko ñemongeta oguahẽ {cap} límites-pe (ñeha’ãmbyre). Emyasãi límite Ñemohenda › Skyberga-pe eguata haguã.',
+    'This session reached its cost cap': 'Ko ñemongeta oguahẽ hepy límites-pe',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'Emyasãi límite Ñemohenda › Skyberga-pe, térã eñepyrũ ambue ñemongeta.',
+    'Cost cap per session': 'Hepy límite ñemongetáre',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'Live opa oguahẽ vove ko hepy ñeha’ãmbyre. Ñeha’ãmbyre oipuru ome’ẽva repy; factura ou ome’ẽvagui.',
+  },
+  de: {
+    '{time} · about {spent} of {cap}': '{time} · etwa {spent} von {cap}',
+    'Close to the cap': 'Nahe am Limit',
+    'Estimate. The provider bills your account.':
+      'Schätzung. Der Anbieter rechnet mit deinem Konto ab.',
+    'Live paused: cost cap reached': 'Live pausiert: Kostenlimit erreicht',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'Diese Sitzung hat ihr Limit von {cap} (Schätzung) erreicht. Erhöhe das Limit in Einstellungen › Skyberga, um fortzufahren.',
+    'This session reached its cost cap': 'Diese Sitzung hat ihr Kostenlimit erreicht',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'Erhöhe das Limit in Einstellungen › Skyberga oder starte eine neue Sitzung.',
+    'Cost cap per session': 'Kostenlimit pro Sitzung',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'Live endet, wenn die geschätzten Kosten der Sitzung diesen Wert erreichen. Die Schätzung nutzt den Listenpreis des Anbieters; die Rechnung kommt vom Anbieter.',
+  },
+  pl: {
+    '{time} · about {spent} of {cap}': '{time} · około {spent} z {cap}',
+    'Close to the cap': 'Blisko limitu',
+    'Estimate. The provider bills your account.': 'Szacunek. Dostawca obciąża twoje konto.',
+    'Live paused: cost cap reached': 'Live wstrzymany: osiągnięto limit kosztów',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'Ta sesja osiągnęła limit {cap} (szacunek). Podnieś limit w Ustawieniach › Skyberga, aby kontynuować.',
+    'This session reached its cost cap': 'Ta sesja osiągnęła limit kosztów',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'Podnieś limit w Ustawieniach › Skyberga lub rozpocznij nową sesję.',
+    'Cost cap per session': 'Limit kosztów na sesję',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'Live kończy się, gdy szacowany koszt sesji osiągnie tę wartość. Szacunek opiera się na cenniku dostawcy; rachunek wystawia dostawca.',
+  },
+  uk: {
+    '{time} · about {spent} of {cap}': '{time} · близько {spent} із {cap}',
+    'Close to the cap': 'Близько до ліміту',
+    'Estimate. The provider bills your account.': 'Оцінка. Рахунок виставляє постачальник.',
+    'Live paused: cost cap reached': 'Live на паузі: досягнуто ліміт витрат',
+    'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
+      'Ця сесія досягла ліміту {cap} (оцінка). Збільште ліміт у Налаштуваннях › Skyberga, щоб продовжити.',
+    'This session reached its cost cap': 'Ця сесія досягла ліміту витрат',
+    'Raise the cap in Settings › Skyberga, or start a new session.':
+      'Збільште ліміт у Налаштуваннях › Skyberga або почніть нову сесію.',
+    'Cost cap per session': 'Ліміт витрат на сесію',
+    'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
+      'Live завершується, коли приблизна вартість сесії досягає цього значення. Оцінка базується на прайсі постачальника; рахунок виставляє постачальник.',
+  },
 }

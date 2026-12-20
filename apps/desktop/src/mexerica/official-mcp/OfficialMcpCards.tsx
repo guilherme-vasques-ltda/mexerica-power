@@ -31,7 +31,7 @@ export function OfficialMcpCard({
         name: provider.name,
         description: provider.available
           ? officialMcpDescription(provider.id)
-          : t('Not available on this server yet'),
+          : t('An administrator needs to turn it on'),
         haystack: '',
       }}
       installed={[]}
@@ -110,75 +110,18 @@ export function BroadConsentDialog({
   )
 }
 
-/** A card's detail: its state, signing in again, disconnecting, or why it cannot connect here. */
-function OfficialMcpDetail({
-  state,
-  provider,
-}: {
-  state: OfficialMcpCardsState
-  provider: OfficialMcpProvider
-}) {
-  const summary = officialMcpSummary(provider)
-
-  return (
-    <Modal open title={provider.name} onClose={state.closeDetail}>
-      <div className="space-y-3 px-4 py-3">
-        <div className="flex items-start gap-2.5">
-          <OfficialMcpLogo id={provider.id} size={24} />
-          <p className="text-[13px] text-secondary">{officialMcpDescription(provider.id)}</p>
-        </div>
-        {!provider.available && (
-          <p className="text-[12px] text-tertiary">{t('Not available on this server yet')}</p>
-        )}
-        {summary && <p className="text-[12.5px] text-main">{summary.text}</p>}
-        {provider.connection && (
-          <p className="text-[12px] text-tertiary">
-            {t('It works in your own conversations. Bots cannot use it yet.')}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          {provider.available && provider.connection?.status !== 'active' && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={state.busy}
-              onClick={() => {
-                state.closeDetail()
-                state.signIn(provider)
-              }}
-            >
-              {provider.connection ? t('Sign in again') : t('Connect')}
-            </Button>
-          )}
-          {provider.connection && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={state.busy}
-              onClick={() => state.disconnect(provider)}
-            >
-              {t('Disconnect')}
-            </Button>
-          )}
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
+/** The acceptance a broad-only provider asks for before its sign-in. */
 export function OfficialMcpDialogs({ state }: { state: OfficialMcpCardsState }) {
+  const provider = state.consent
+
+  if (!provider) return null
+
   return (
-    <>
-      {state.detail && <OfficialMcpDetail state={state} provider={state.detail} />}
-      {state.consent && (
-        <BroadConsentDialog
-          key={state.consent.id}
-          provider={state.consent}
-          onAccept={() => state.consent && state.accept(state.consent.id)}
-          onClose={state.closeConsent}
-        />
-      )}
-    </>
+    <BroadConsentDialog
+      key={provider.id}
+      provider={provider}
+      onAccept={state.accept}
+      onClose={state.closeConsent}
+    />
   )
 }

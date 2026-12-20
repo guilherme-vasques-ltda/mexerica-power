@@ -20,6 +20,6 @@
     <string name="team_capability_rename_team">เปลี่ยนชื่อและรูปภาพของทีม</string>
     <string name="team_capability_connect_integrations">เชื่อมต่อหรือนำบัญชีคลาวด์ คลัสเตอร์ ฐานข้อมูล และการเชื่อมต่ออื่นๆ ออก</string>
     <string name="team_capability_manage_members">เชิญผู้คน เปลี่ยนบทบาท และนำสมาชิกออก</string>
-    <string name="team_capability_manage_team_settings">จัดการ Webhook เซิร์ฟเวอร์ MCP รันไทม์ และโดเมนอีเมลที่อนุญาต</string>
+    <string name="team_capability_manage_team_settings">จัดการ Webhook เซิร์ฟเวอร์ MCP เอนจิน และโดเมนอีเมลที่อนุญาต</string>
     <string name="team_role_change_confirm">เปลี่ยน %1$s เป็น%2$sใช่ไหม %3$s</string>
 </resources>

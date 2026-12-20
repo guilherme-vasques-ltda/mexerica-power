@@ -12,6 +12,7 @@ import { logEvent } from '@/lib/observability'
 
 import { MAX_REPORT_IMAGES, reportImage } from './image'
 import { linearIssueCreator } from './issue'
+import { maskReport } from './mask'
 import { requireSignedInPerson } from './session'
 import { mongoSupportReportStore } from './store'
 import { REPORT_MAX_BYTES } from './tools'
@@ -23,9 +24,10 @@ import type { AuthVariables } from '@/lib/identity/request-variables'
 
 /**
  * The card version this server draws; an app draws the card only from version 1 up. Version 2
- * takes screenshots with a send and returns where a sent report stands.
+ * takes screenshots with a send and returns where a sent report stands. Version 3 cleans the
+ * report with the rules every error report shares (packages/redaction).
  */
-export const SUPPORT_TICKETS_VERSION = 2
+export const SUPPORT_TICKETS_VERSION = 3
 
 export type SupportRouteDeps = {
   store: SupportReportStore
@@ -154,10 +156,23 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
       )
     }
     const id = report._id.toHexString()
+    const { title, description, steps } = maskReport(report)
 
     await deps.store.saveImages(report, kept, now)
     const sent = await deps.store
-      .decide(id, userId, 'new', { ...facts, ...(kept.length ? { images: kept.length } : {}) }, now)
+      .decide(
+        id,
+        userId,
+        'new',
+        {
+          ...facts,
+          title,
+          description,
+          ...(steps ? { steps } : {}),
+          ...(kept.length ? { images: kept.length } : {}),
+        },
+        now,
+      )
       .catch(async (error: unknown) => {
         await deps.store.dropImages(id).catch(() => {})
         throw error

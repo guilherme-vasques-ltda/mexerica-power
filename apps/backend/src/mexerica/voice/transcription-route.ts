@@ -1,11 +1,15 @@
+import { randomUUID } from 'node:crypto'
+
 import { AppError } from '@/lib/errors'
 import { mongoTranscriptionKeyStore } from '@/mexerica/transcription/key-store'
 
+import type { meterVoiceUse } from '@/mexerica/metering/sources'
+
 import { STT_PROVIDERS } from './capabilities'
-import { dictate, dictationProvider } from './dictation'
+import { DICTATION_MODEL, dictate, dictationProvider, museWavSeconds } from './dictation'
 import { mongoTermsStore } from './relay/gemini-terms'
 import { mountMuseTerms, requireMuseTerms } from './muse-terms'
-import { transcribe } from './transcription'
+import { TRANSCRIPTION, transcribe } from './transcription'
 import {
   recordingChecked,
   recordingOf,
@@ -27,6 +31,20 @@ export type DictationDeps = {
   /** The transcription vault, where the person's Deepgram key is saved once for both uses. */
   dictationKeys?: Pick<VoiceKeyStore, 'get' | 'mark'>
   museTerms?: MuseTermsStore
+  /** Keeps how long each dictation was in the usage record, counts only. */
+  meterVoice?: typeof meterVoiceUse
+}
+
+/** The longest take the record believes the app about: half an hour, past any provider's limit. */
+const MAX_TAKE_SECONDS = 1800
+
+/** The take's length the app sent, within reason; a wrong number only moves the person's own estimate. */
+export function sentSeconds(value: unknown): number {
+  const seconds = typeof value === 'string' ? Number(value) : NaN
+
+  return Number.isFinite(seconds) && seconds > 0
+    ? Math.min(Math.round(seconds), MAX_TAKE_SECONDS)
+    : 0
 }
 
 type RouteDeps = DictationDeps & {
@@ -99,18 +117,38 @@ export function mountTranscriptionRoute(
       const audio = await recordingOf(checked.file, provider)
       const key = deps.sealer.open(stored.secret)
       const signal = c.req.raw.signal
+      // Muse's length is read from its WAV; the others take the length the app measured.
+      const meter = () =>
+        void deps.meterVoice?.({
+          requestId: randomUUID(),
+          service: 'voice-dictation',
+          provider,
+          model: dictationProvider(provider)
+            ? DICTATION_MODEL[provider]
+            : TRANSCRIPTION[provider].model,
+          payerUserId: userId,
+          units: {
+            seconds:
+              provider === 'meta'
+                ? Math.round(museWavSeconds(audio.bytes) ?? 0)
+                : sentSeconds(body.seconds),
+          },
+          at: deps.now(),
+        })
 
       if (!dictationProvider(provider)) {
-        return c.json(
-          await transcribe(
-            provider,
-            key,
-            audio,
-            deps.upstream,
-            transcriptionPrompt(body.prompt),
-            signal,
-          ).catch(options.markIfRefused(stored)),
-        )
+        const said = await transcribe(
+          provider,
+          key,
+          audio,
+          deps.upstream,
+          transcriptionPrompt(body.prompt),
+          signal,
+        ).catch(options.markIfRefused(stored))
+
+        meter()
+
+        return c.json(said)
       }
       const transcript = await dictate(provider, key, audio, deps.upstream, signal).catch(
         async (error: unknown) => {
@@ -120,6 +158,8 @@ export function mountTranscriptionRoute(
           throw error
         },
       )
+
+      meter()
 
       return c.json(transcript)
     },

@@ -75,6 +75,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/Mex
 "$test_dir/mexerica-berga-tests"
 # Projects' pure rules: capabilities, names the server accepts, the bodies sent, a project's rows (MEP-500).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Projects/MexericaProjects.swift tests/MexericaProjectsTests.swift -o "$test_dir/mexerica-projects-tests"
+# A removed person: the app's label, never the server's English name, only for an exact true (MEP-1272).
+swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedPerson.swift tests/support/LinuxLocalized.swift \
+  tests/MexericaRemovedPersonTests.swift -o "$test_dir/mexerica-removed-person-tests"
+"$test_dir/mexerica-removed-person-tests" Shared/Localizable.xcstrings
 # Two-factor setup against servers with and without secret storage (MEP-563).
 swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift tests/MexericaTwoFactorAvailabilityTests.swift -o "$test_dir/mexerica-two-factor-availability-tests"
 "$test_dir/mexerica-two-factor-availability-tests"
@@ -170,6 +174,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/RuntimeObservation.swift \
   nuphos-ios/Services/Chat/ConversationUnread.swift \
   nuphos-ios/Services/Chat/ChatModels.swift \
+  nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedPerson.swift nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedAvatar.swift \
   nuphos-ios/Mexerica/MexericaChatSettings.swift \
   nuphos-ios/Mexerica/MexericaToolLabels.swift \
   nuphos-ios/Services/Chat/MessageReactions.swift \
@@ -226,7 +231,7 @@ chat_sources=(
   nuphos-ios/Services/BotShareSuggestions.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
-for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests StaleLinksTests TeamInvitationTests UploadProgressTests; do
+for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RemovedSenderTests StaleLinksTests TeamInvitationTests UploadProgressTests; do
   swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
     -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
     "${chat_sources[@]}" "tests/$chat_test.swift" -o "$test_dir/$chat_test"

@@ -252,7 +252,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:77afb240e81e8de5e647b1e4b3062d8e08de1f5ce71cce050a1a6bcb7d6246a7"
+          "version": "repo-file-v1:sha256:4fc74e9a1b4cebcf3d0e953df518a2b67d2c3a310484cb7bd6b245e6eaf0546c"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
@@ -502,7 +502,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
-          "version": "repo-file-v1:sha256:5b278d53c5d01341c984c1a1ba4a4566ab82a2bc1ed8e6a4e7039c0f8abb6582"
+          "version": "repo-file-v1:sha256:dd016eb5dc1738d40059f1012a078791f2911205e2180cfc44bc467cfe524ac7"
         }
       ]
     },
@@ -526,7 +526,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
+          "version": "repo-file-v1:sha256:f76fd6507e661b33e144b52dbc60ebf77eb08dc01b38a9d82ea3eda9bb5477b2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/meetings-data.ts",
@@ -562,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
+          "version": "repo-file-v1:sha256:f76fd6507e661b33e144b52dbc60ebf77eb08dc01b38a9d82ea3eda9bb5477b2"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",

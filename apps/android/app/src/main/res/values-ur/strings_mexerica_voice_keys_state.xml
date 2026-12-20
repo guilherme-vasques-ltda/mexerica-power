@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">آپ کی محفوظ کردہ چابیاں لوڈ ہو رہی ہیں…</string>
+    <string name="mexerica_voice_provider_limited">فراہم کنندہ درخواستوں کو محدود کر رہا ہے۔ چند منٹ انتظار کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_voice_keys_failed">آپ کی محفوظ کردہ چابیاں لوڈ نہیں ہو سکیں۔</string>
+</resources>

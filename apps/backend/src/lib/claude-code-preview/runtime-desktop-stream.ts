@@ -18,7 +18,7 @@ import { markDesktopTakenOver } from '@/lib/agent/db/desktop-takeover'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
-import { RTC_READY_FRAME, asksForRtc, webrtcTally } from '@/mexerica/desktop-webrtc'
+import { RTC_READY_FRAME, asksForRtc, webrtcInvitees, webrtcTally } from '@/mexerica/desktop-webrtc'
 
 /** A client-to-server RFB message in base64 (a few bytes; a clipboard paste at most), or a control frame. */
 const MAX_FRAME_CHARS = 64 * 1024
@@ -77,11 +77,14 @@ export function runtimeDesktopEvents(
     const servers = iceServers(viewer, deps.webrtc ?? config.webrtc)
     const status = (await deps.presence.get(device.userId, device.deviceId))?.status
 
-    // Input over a peer connection skips this stream's checks, so an invitee stays on the stream.
-    signaling = !tab && !invited && servers.length > 0 && status?.webrtc === true
+    // An invitee too: the computer takes input over the peer connection only while it holds the
+    // control this stream hands it, which a view-only invitee never gets and the card's end takes back.
+    const keptOff = !!invited && !webrtcInvitees()
+
+    signaling = !tab && !keptOff && servers.length > 0 && status?.webrtc === true
     tally.hello({
       tab: !!tab,
-      invited: !!invited,
+      invited: keptOff,
       servers: servers.length,
       webrtc: status?.webrtc === true,
     })

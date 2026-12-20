@@ -201,7 +201,7 @@ final class BotPinsUITests: XCTestCase {
         shot("bot-task-returned-to-chat")
         if app.windows.firstMatch.horizontalSizeClass == .regular {
             XCTAssertTrue(app.buttons["Account"].isHittable)
-            XCTAssertTrue(app.buttons["Computers & runtimes"].isHittable)
+            XCTAssertTrue(app.buttons["Computers & AI"].isHittable)
             XCTAssertTrue(app.buttons["Create"].isHittable)
             app.buttons["Account"].tap()
             XCTAssertTrue(app.buttons["Close account"].waitForExistence(timeout: 5))

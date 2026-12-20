@@ -5,31 +5,59 @@
 import plainEnglish from '../mexerica/plain-text/en.json' with { type: 'json' }
 
 export const LOCALES = [
-  { code: 'en', name: 'English' },
-  { code: 'zh-TW', name: '繁體中文' },
-  { code: 'zh-CN', name: '简体中文' },
-  { code: 'ja', name: '日本語' },
-  { code: 'ko', name: '한국어' },
-  { code: 'th', name: 'ไทย' },
-  { code: 'id', name: 'Bahasa Indonesia' },
-  { code: 'es', name: 'Español' },
+  { code: 'en', name: 'English (United States)' },
+  { code: 'zh-TW', name: '繁體中文 (台灣)' },
+  { code: 'zh-CN', name: '简体中文 (中国)' },
+  { code: 'ja', name: '日本語 (日本)' },
+  { code: 'ko', name: '한국어 (대한민국)' },
+  { code: 'th', name: 'ไทย (ประเทศไทย)' },
+  { code: 'id', name: 'Bahasa Indonesia (Indonesia)' },
+  { code: 'es', name: 'Español (España)' },
+  { code: 'es-AR', name: 'Español (Argentina)' },
   { code: 'pt-BR', name: 'Português (Brasil)' },
-  { code: 'fr', name: 'Français' },
+  { code: 'pt-PT', name: 'Português (Portugal)' },
+  { code: 'fr', name: 'Français (France)' },
+  { code: 'hi', name: 'हिन्दी (भारत)' },
+  { code: 'it', name: 'Italiano (Italia)' },
+  { code: 'bn', name: 'বাংলা (বাংলাদেশ)' },
+  { code: 'ru', name: 'Русский (Россия)' },
+  { code: 'ur', name: 'اردو (پاکستان)' },
+  { code: 'gn', name: "Avañe'ẽ (Paraguái)" },
+  { code: 'de', name: 'Deutsch (Deutschland)' },
+  { code: 'pl', name: 'Polski (Polska)' },
+  { code: 'uk', name: 'Українська (Україна)' },
 ] as const
 
 export type Locale = (typeof LOCALES)[number]['code']
 
+const RTL_LOCALES: ReadonlySet<Locale> = new Set(['ur'])
+
+/** Returns true for right-to-left locales (currently Urdu). */
+export function isRtlLocale(code: Locale): boolean {
+  return RTL_LOCALES.has(code)
+}
+
 /** Maps a BCP 47 tag (e.g. from navigator.languages) to a supported locale. */
 export function matchLocale(tag: string): Locale | undefined {
-  const lower = tag.toLowerCase()
+  const lower = tag.trim().toLowerCase().split(/[.@]/, 1).join('').replaceAll('_', '-')
+  const parts = lower.split('-')
+  const base = parts[0]
 
-  if (lower.startsWith('zh')) {
+  if (base === 'zh') {
     return /-(tw|hk|mo|hant)\b/.test(lower) ? 'zh-TW' : 'zh-CN'
   }
 
-  if (lower.startsWith('pt')) return 'pt-BR'
+  if (base === 'pt') {
+    return parts.slice(1).includes('pt') ? 'pt-PT' : 'pt-BR'
+  }
 
-  return LOCALES.find((l) => l.code === lower.split('-')[0])?.code
+  if (base === 'es') {
+    return parts.slice(1).includes('ar') ? 'es-AR' : 'es'
+  }
+
+  if (base === 'in') return 'id'
+
+  return LOCALES.find((l) => l.code === base)?.code
 }
 
 const plain: Record<string, string> = plainEnglish

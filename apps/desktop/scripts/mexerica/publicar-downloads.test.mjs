@@ -5,10 +5,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { spawnSync } from 'node:child_process'
+import { gzipSync } from 'node:zlib'
 
 import {
   AGENT_PLATFORMS,
   announcementState,
+  blockmapSize,
   CLI_TARGETS,
   cliPlan,
   desktopPlan,
@@ -18,6 +20,7 @@ import {
   whatsappBridgePin,
   whatsappBridgePlan,
   withSignatures,
+  writeBlockmap,
 } from './publicar-downloads.mjs'
 import { publicKeyOf, RELEASE_PUBLIC_KEY, signedMessage } from './release-signature.mjs'
 
@@ -33,7 +36,17 @@ function release(feed, files) {
   return dir
 }
 
+/** A block map as electron-builder writes it, for a file of `size` bytes. */
+const blockmapOf = (size) =>
+  gzipSync(
+    JSON.stringify({
+      version: '2',
+      files: [{ name: 'file', offset: 0, checksums: ['a', 'b'], sizes: [size - 1, 1] }],
+    }),
+  )
+
 const zip = Buffer.from('zip bytes')
+const zipMap = blockmapOf(zip.length)
 const goodFeed = `version: 1.2.3
 files:
   - url: Mexerica-1.2.3-arm64.zip
@@ -46,7 +59,7 @@ sha512: ${sha512(zip)}
 test('a Desktop release uploads its files first and its feed last', () => {
   const dir = release(goodFeed, {
     'Mexerica-1.2.3-arm64.zip': zip,
-    'Mexerica-1.2.3-arm64.zip.blockmap': 'map',
+    'Mexerica-1.2.3-arm64.zip.blockmap': zipMap,
     'Mexerica-1.2.3-arm64.dmg': 'dmg',
   })
   const plan = desktopPlan(dir)
@@ -71,6 +84,7 @@ test('a DMG goes up only with the Mac feed, where its app is checked', () => {
   const exe = Buffer.from('exe')
 
   writeFileSync(join(dir, 'Mexerica-1.2.3-x64.exe'), exe)
+  writeFileSync(join(dir, 'Mexerica-1.2.3-x64.exe.blockmap'), blockmapOf(exe.length))
   writeFileSync(join(dir, 'Mexerica-1.2.3-arm64.dmg'), 'dmg')
   writeFileSync(
     join(dir, 'latest.yml'),
@@ -79,7 +93,72 @@ test('a DMG goes up only with the Mac feed, where its app is checked', () => {
 
   assert.deepEqual(
     desktopPlan(dir).files.map((f) => f.key),
-    ['desktop/stable/Mexerica-1.2.3-x64.exe'],
+    ['desktop/stable/Mexerica-1.2.3-x64.exe', 'desktop/stable/Mexerica-1.2.3-x64.exe.blockmap'],
+  )
+})
+
+test('a ZIP or EXE without its .blockmap, or with one built from other bytes, stops the publish', () => {
+  assert.throws(
+    () => desktopPlan(release(goodFeed, { 'Mexerica-1.2.3-arm64.zip': zip })),
+    /Mexerica-1\.2\.3-arm64\.zip has no \.blockmap beside it.*publicar-downloads\.mjs blockmap/u,
+  )
+  assert.throws(
+    () =>
+      desktopPlan(
+        release(goodFeed, {
+          'Mexerica-1.2.3-arm64.zip': zip,
+          'Mexerica-1.2.3-arm64.zip.blockmap': blockmapOf(zip.length + 7),
+        }),
+      ),
+    /built from other bytes/u,
+  )
+  assert.throws(
+    () =>
+      desktopPlan(
+        release(goodFeed, {
+          'Mexerica-1.2.3-arm64.zip': zip,
+          'Mexerica-1.2.3-arm64.zip.blockmap': 'map',
+        }),
+      ),
+    /is not a block map/u,
+  )
+})
+
+test('an AppImage goes up with its embedded block map and a .deb whole', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'publicar-linux-'))
+  const image = Buffer.from('appimage')
+  const deb = Buffer.from('deb')
+  const feed = (blockMapSize) =>
+    `version: 1.2.3\nfiles:\n  - url: Mexerica-1.2.3-x86_64.AppImage\n    sha512: ${sha512(image)}\n    size: ${image.length}\n${blockMapSize}  - url: Mexerica-1.2.3-amd64.deb\n    sha512: ${sha512(deb)}\n    size: ${deb.length}\n`
+
+  writeFileSync(join(dir, 'Mexerica-1.2.3-x86_64.AppImage'), image)
+  writeFileSync(join(dir, 'Mexerica-1.2.3-amd64.deb'), deb)
+  writeFileSync(join(dir, 'latest-linux.yml'), feed('    blockMapSize: 1234\n'))
+  assert.deepEqual(
+    desktopPlan(dir).files.map((f) => f.key),
+    ['desktop/stable/Mexerica-1.2.3-x86_64.AppImage', 'desktop/stable/Mexerica-1.2.3-amd64.deb'],
+  )
+  writeFileSync(join(dir, 'latest-linux.yml'), feed(''))
+  assert.throws(() => desktopPlan(dir), /no embedded block map/u)
+})
+
+test('the blockmap command writes a block map that covers the whole installer', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'publicar-blockmap-'))
+  const file = join(dir, 'Mexerica-1.2.3-arm64.zip')
+  const bytes = Buffer.alloc(300_000, 7)
+
+  writeFileSync(file, bytes)
+  await writeBlockmap(file)
+  assert.equal(blockmapSize(readFileSync(`${file}.blockmap`)), bytes.length)
+  writeFileSync(
+    join(dir, 'latest-mac.yml'),
+    goodFeed
+      .replaceAll(sha512(zip), sha512(bytes))
+      .replaceAll(`size: ${zip.length}`, `size: ${bytes.length}`),
+  )
+  assert.deepEqual(
+    desktopPlan(dir).files.map((f) => f.key),
+    ['desktop/stable/Mexerica-1.2.3-arm64.zip', 'desktop/stable/Mexerica-1.2.3-arm64.zip.blockmap'],
   )
 })
 
@@ -273,7 +352,12 @@ test('every file that announces a release goes up with its signatures', () => {
     ],
   )
   const desktop = withSignatures(
-    desktopPlan(release(goodFeed, { 'Mexerica-1.2.3-arm64.zip': zip })),
+    desktopPlan(
+      release(goodFeed, {
+        'Mexerica-1.2.3-arm64.zip': zip,
+        'Mexerica-1.2.3-arm64.zip.blockmap': zipMap,
+      }),
+    ),
     privateKey,
     raw,
   )

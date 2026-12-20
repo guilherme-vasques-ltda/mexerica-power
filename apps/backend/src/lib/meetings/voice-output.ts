@@ -54,7 +54,9 @@ export const SILENT_MP3_B64 = buildSilentMp3Base64()
 const GOOGLE_TTS_LANG: Record<MeetingLocale, string> = {
   en: 'en-US',
   'pt-BR': 'pt-BR',
+  'pt-PT': 'pt-PT',
   es: 'es-ES',
+  'es-AR': 'es-US',
   fr: 'fr-FR',
   id: 'id-ID',
   'zh-CN': 'cmn-CN',
@@ -62,6 +64,16 @@ const GOOGLE_TTS_LANG: Record<MeetingLocale, string> = {
   ja: 'ja-JP',
   ko: 'ko-KR',
   th: 'th-TH',
+  hi: 'hi-IN',
+  it: 'it-IT',
+  bn: 'bn-IN',
+  ru: 'ru-RU',
+  ur: 'ur-PK',
+  // Google Cloud TTS does not publish a Guarani voice; fall back to regional Spanish (Paraguay/LatAm).
+  gn: 'es-US',
+  de: 'de-DE',
+  pl: 'pl-PL',
+  uk: 'uk-UA',
 }
 
 export function googleTtsLanguageCode(locale?: string): string {

@@ -11,6 +11,10 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { externalLinks, internal } from '../internal-audience'
 
+import type { AgentState } from './agents'
+import type { Bell } from './bell-rules'
+import type { ExternalBotProvider } from './providers'
+
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { ClientSession, Filter } from 'mongodb'
 
@@ -30,11 +34,17 @@ export type Link = Scope & {
   _id: string
   name: string
   account: string
+  /** Absent on links stored before providers existed: those are Grok links. */
+  provider?: ExternalBotProvider
   expiresAt: Date
   invite?: string
   bearer?: string
   revoked?: true
   seenAt?: Date
+  /** Grok links only: the routine webhook that wakes Grok. */
+  bell?: Bell
+  /** Capy and Devin chats only: where Mexerica sends and reads through their API. */
+  agent?: AgentState
   grants: Grant[]
   turns: Turn[]
 }
@@ -55,6 +65,9 @@ export const live = (scope: Scope) => ({
   $expr: activeClock,
 })
 export const turnLimit = 40
+/** A connection lasts this long and renews every time the connector uses it. */
+export const LINK_DAYS = 30
+export const linkLife = () => after(LINK_DAYS * 24 * 60)
 export const dueDeletion = (userId: string, session?: ClientSession) =>
   db()
     .collection<{ _id: string; dueAt: Date }>('account_deletion_requests')

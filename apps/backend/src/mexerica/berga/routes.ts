@@ -6,6 +6,8 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import * as delegationGuide from '../delegation-guide/routes'
+
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import {
@@ -96,6 +98,7 @@ export function registerBerga() {
     recoverBergaDispatch,
     deliverBergaReport,
     proposeBerga,
+    delegationGuide: delegationGuide.delegationGuideForBerga,
   })
   registerBergaOpenWork(listBergaOpenWork)
 }
@@ -141,9 +144,11 @@ export function createBergaRoutes(options?: {
       autopilotRules: 1,
       ...(bergaFullAccess() ? { botSections: 1 } : {}),
       ...directorCapabilities(),
+      ...delegationGuide.delegationGuideCapabilities(),
     }),
   )
   app.route('/', createDirectorRoutes())
+  app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
   )

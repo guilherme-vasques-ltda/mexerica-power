@@ -91,8 +91,8 @@ export function registerRuntimeDesktopRoutes(teamScoped: Hono<{ Variables: TeamA
           screen: z.boolean().optional(),
           apps: z.boolean().optional(),
           terminal: z.boolean().optional(),
-          // A phone may pause every bot on the computer (MEP-1077); only the computer resumes.
-          paused: z.literal(true).optional(),
+          // A phone may pause every bot on the computer (MEP-1077); the owner may resume (MEP-1241).
+          paused: z.boolean().optional(),
         })
         .strict(),
     ),

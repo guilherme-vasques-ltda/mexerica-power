@@ -230,3 +230,31 @@ test('an added provider the server stopped offering is refused, never swapped', 
   await assert.rejects(sendTake(h.deps, 'team', file, undefined, () => false))
   assert.deepEqual(h.sent, [])
 })
+
+test('a take cancelled while it turns into WAV for Muse is never sent', async () => {
+  const storage = memory()
+  const h = harness('https://a.example', storage)
+  let cancelled = false
+  const deps: TakeDeps = {
+    ...h.deps,
+    offer: async () => ({
+      voice: { ...voice, keys: ['meta'], dictation: { providers: ['meta'], museTerms: 1 } },
+      keys: [
+        { provider: 'meta', last4: 'WXYZ', status: 'ok', checkedAt: '2026-12-05T12:00:00.000Z' },
+      ],
+      unknown: false,
+    }),
+    toWav: async (take) => {
+      cancelled = true
+
+      return h.deps.toWav(take)
+    },
+  }
+
+  saveVoiceToText(voiceToTextAccount('u1', 'https://a.example'), 'meta', storage)
+  await assert.rejects(
+    sendTake(deps, 'team', file, undefined, () => cancelled),
+    TakeDiscarded,
+  )
+  assert.deepEqual(h.sent, ['wav take.webm'])
+})

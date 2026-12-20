@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
+          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",
-          "version": "repo-file-v1:sha256:421c016efa160c27f54413f3363555707ba68a4df995290bd932badb930a4d36"
+          "version": "repo-file-v1:sha256:42f2d43baff1c220126ec26a0e206a13d10746e493031ff35a526816649efdf4"
         }
       ]
     },
@@ -172,7 +172,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
+          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",
@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
-          "version": "repo-file-v1:sha256:9cfde4c6f83c569c3b02d1460abda7a9ac738dd79eb37b602c19ece51d656e56"
+          "version": "repo-file-v1:sha256:9c41b9f1170ddd7c2a531084b6a5b3036366acd59fa507f1238ffe81e14bda60"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
@@ -286,19 +286,19 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotPage.tsx",
-          "version": "repo-file-v1:sha256:f6d5b681e6d01b8768f5faaf51376897517557194f8ca3bb65e2333390381edf"
+          "version": "repo-file-v1:sha256:677f91e82552ae5daaa60fd5d14c1a9f6b4b8a9e53d5b90d2977c5b87f3b4805"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx",
-          "version": "repo-file-v1:sha256:4d2983e5debcd8f0bb3d6f971b44db7c670a980c9d414b9dcf9c3c70d025999c"
+          "version": "repo-file-v1:sha256:d787e4f69d04bf4c04de2e005464d00cf57e7710383bf08eafe3f898eeecec22"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts",
-          "version": "repo-file-v1:sha256:e03debdae6f30b17898af26395b6725191adf3a24e61898cbb080357d28cc055"
+          "version": "repo-file-v1:sha256:1563161f5c8510663a4560bfd86309fc0bdbd7b9e6c5ee8bd79508333b09f3d4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
-          "version": "repo-file-v1:sha256:966e45b379fa7689c4b4258879787e9139fb18fad84c0362ff67b55a8823ea02"
+          "version": "repo-file-v1:sha256:1c2435996a8afd56e23a473f146c085e0b6b2b0853cf6d325badee9c633cb6e0"
         }
       ]
     },
@@ -330,7 +330,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx",
-          "version": "repo-file-v1:sha256:af87edc1e5995f98a4e30c5fdda454e858ca782df15d09d8728c1547bcd2ae3e"
+          "version": "repo-file-v1:sha256:c2d92c06eb3572f9ed921655167bc0a53d43f8905bd6d50c51f6560990482d93"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.ts",
@@ -398,7 +398,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
+          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">آپ کا اپنا کنیکٹر (MCP)</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">ٹیم ایڈمن سیٹنگز میں MCP سرور شامل کرتے ہیں۔</string>
+    <string name="mexerica_chat_connect_mcp_add">اپنا کنیکٹر شامل کریں</string>
+    <string name="mexerica_chat_connect_mcp_blocked">اس سرور کو چیٹ سے Bots کے لیے فعال نہیں کیا جا سکتا۔</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">اس سرور کے تمام اعمال، بشمول نئے</string>
+    <string name="mexerica_chat_connect_mcp_new">نیا MCP سرور</string>
+    <string name="mexerica_chat_connect_mcp_name">نام</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">ہیڈرز</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">ہر درخواست کے ساتھ بھیجا گیا، جیسے اجازت: بیئرر &lt;key&gt;۔ اقدار کو خفیہ کردہ ذخیرہ کیا جاتا ہے اور دوبارہ کبھی نہیں دکھایا جاتا ہے۔</string>
+    <string name="mexerica_chat_connect_mcp_header_name">ہیڈر کا نام</string>
+    <string name="mexerica_chat_connect_mcp_header_value">ہیڈر کی قدر</string>
+    <string name="mexerica_chat_connect_mcp_add_header">ہیڈر شامل کریں</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">ہیڈر کو ہٹا دیں</string>
+    <string name="mexerica_chat_connect_mcp_save">محفوظ کریں</string>
+    <string name="mexerica_chat_connect_mcp_missing">MCP سرور کو نام اور درست URL دیں۔</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">MCP سرور کو محفوظ نہیں کیا جا سکا</string>
+</resources>

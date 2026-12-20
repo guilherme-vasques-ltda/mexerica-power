@@ -24,8 +24,18 @@
     <string name="chats_bots">Bots</string>
     <string name="chats_bot">Bot</string>
     <string name="chats_new_bot">Novo Bot</string>
+    <string name="chats_loading">Carregando conversas…</string>
+    <string name="chats_empty_title">Nenhum Bot ainda</string>
+    <string name="chats_empty_body">Um Bot é um colega com quem você conversa e para quem passa tarefas. Toque em + para criar o primeiro.</string>
     <string name="chats_more_actions">Mais ações</string>
     <string name="chats_is_typing">%1$s está digitando</string>
+    <string name="chats_is_thinking">%1$s está pensando</string>
+    <string name="chats_working_two">%1$s e %2$s estão trabalhando…</string>
+    <plurals name="chats_working_others">
+        <item quantity="one">%1$s, %2$s e mais %3$d estão trabalhando…</item>
+        <item quantity="many">%1$s, %2$s e mais %3$d estão trabalhando…</item>
+        <item quantity="other">%1$s, %2$s e mais %3$d estão trabalhando…</item>
+    </plurals>
     <string name="chats_unread_posts">posts não lidos</string>
     <string name="chats_opening">abrindo</string>
     <string name="chats_untitled_chat">Chat sem título</string>
@@ -34,6 +44,7 @@
     <string name="chats_new_bot_name_too_long">Use no máximo 120 caracteres.</string>
     <string name="chats_new_bot_full_access">Um novo Bot começa com acesso total, então ele pode agir sem pedir antes.</string>
     <string name="chats_back">Voltar</string>
+    <string name="chats_bot_inbox_entry">Caixa de entrada, %1$d pendentes</string>
     <string name="chats_desktop">Área de trabalho</string>
     <string name="chats_empty_chat_body">Todos aqui veem cada mensagem e decidem por conta própria se vão responder, como em qualquer chat em grupo.</string>
     <string name="chats_scroll_to_latest">Ir para a mais recente</string>
@@ -61,7 +72,23 @@
     <string name="chats_presence_sign_in">Precisa entrar</string>
     <string name="chats_presence_usage">Sem uso disponível</string>
     <string name="chats_presence_unavailable">Indisponível</string>
-    <!-- A group chat's Members (#5313). -->
+    <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_computer">O computador em que este Bot roda está suspenso ou desconectado.</string>
+    <string name="chats_presence_why_sign_in">A sessão deste Bot foi encerrada no computador em que ele roda.</string>
+    <string name="chats_presence_why_usage">Este Bot atingiu o limite de uso.</string>
+    <string name="chats_presence_why_deleted">O ambiente de execução deste Bot foi excluído.</string>
+    <string name="chats_presence_why_disabled">O ambiente de execução deste Bot foi desligado.</string>
+    <string name="chats_presence_why_owner_left">Quem era responsável por este Bot saiu da equipe.</string>
+    <string name="chats_presence_next_new_owner">Precisa de um novo responsável para voltar a responder.</string>
+    <string name="chats_presence_next_usage_in">Volta a responder em %1$s.</string>
+    <string name="chats_presence_next_usage">Volta a responder quando o limite de uso for renovado.</string>
+    <string name="chats_presence_next_wake">Reative ou reconecte o computador, ou abra o Mexerica novamente após uma atualização. Também dá para mudar este Bot para um Box ou outro ambiente de execução.</string>
+    <string name="chats_presence_next_sign_in">Entre novamente no computador ou mude o ambiente de execução deste Bot.</string>
+    <string name="chats_presence_next_switch">Mude o ambiente de execução deste Bot.</string>
+    <string name="chats_presence_next_ask_owner">Peça a quem é responsável pelo Bot para resolver isso.</string>
+    <string name="chats_presence_next_ask_reconnect">Peça a %1$s para reconectar este Bot.</string>
+    <string name="chats_presence_next_ask_sign_in">Peça a %1$s para entrar novamente com este Bot.</string>
+    <string name="chats_presence_next_ask_switch">Peça a %1$s para mudar o ambiente de execução deste Bot.</string>
     <string name="chats_members">Membros</string>
     <string name="chats_members_people">Pessoas</string>
     <string name="chats_members_add_bot">Adicionar Bot</string>
@@ -91,25 +118,14 @@
     <string name="chats_new_group_failed_title">Não foi possível criar a conversa em grupo</string>
     <string name="chats_new_group_failed_body">%1$s Nada foi criado; o nome e as escolhas foram mantidos, então você pode tentar de novo.</string>
     <string name="chats_new_group_partial">Não foi possível adicionar algumas pessoas ou Bots. Adicione-os em Membros.</string>
-    <string name="chats_is_thinking">%1$s está pensando</string>
-    <string name="chats_working_two">%1$s e %2$s estão trabalhando…</string>
-    <plurals name="chats_working_others">
-        <item quantity="one">%1$s, %2$s e mais %3$d estão trabalhando…</item>
-        <item quantity="many">%1$s, %2$s e mais %3$d estão trabalhando…</item>
-        <item quantity="other">%1$s, %2$s e mais %3$d estão trabalhando…</item>
-    </plurals>
-    <string name="chats_empty_title">Nenhum Bot ainda</string>
-    <string name="chats_empty_body">Um Bot é um colega com quem você conversa e para quem passa tarefas. Toque em + para criar o primeiro.</string>
+    <string name="chats_load_failed_title">Não foi possível carregar esta conversa</string>
+    <string name="chats_empty_history">Ver mensagens anteriores com %1$s</string>
+    <string name="chats_wake_starting">Iniciando o computador…</string>
+    <string name="chats_wake_paused">Pausado</string>
+    <string name="chats_wake_failed">Não foi possível acordar o computador.</string>
     <string name="chat_integration_pick_hint">Escolha uma conta conectada para esta tarefa usar.</string>
     <string name="chat_integration_owner_hint">Quem é dono da tarefa pode escolher as contas dela.</string>
     <string name="chat_integration_connect_hint_admin">A conta ainda não está conectada? Adicione em Conectores, volte aqui e escolha.</string>
     <string name="chat_integration_connect_hint_member">A conta ainda não está conectada? Peça a um administrador da equipe para adicionar em Conectores, depois volte aqui e escolha.</string>
-    <string name="chats_wake_starting">Iniciando o computador…</string>
-    <string name="chats_wake_paused">Pausado</string>
-    <string name="chats_wake_failed">Não foi possível acordar o computador.</string>
-    <string name="chats_loading">Carregando conversas…</string>
-    <string name="chats_load_failed_title">Não foi possível carregar esta conversa</string>
-    <string name="chats_empty_history">Ver mensagens anteriores com %1$s</string>
-    <string name="chats_bot_inbox_entry">Caixa de entrada, %1$d pendentes</string>
     <string name="chats_working_open">Abrir tarefa</string>
 </resources>

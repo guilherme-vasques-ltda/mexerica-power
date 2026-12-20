@@ -4,6 +4,7 @@ package ai.nuphos.android.model
 import ai.nuphos.android.R
 import ai.nuphos.android.data.Instants
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.removed.RemovedPerson
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -165,9 +166,11 @@ data class AgentConversation(
         val email: String? = null,
         val avatarURL: String? = null,
         val deactivated: Boolean? = null,
+        /** A removed person (MEP-1272). */
+        val removed: Boolean? = null,
     ) {
         val displayName: String
-            get() = name?.takeIf { it.isNotEmpty() } ?: email?.takeIf { it.isNotEmpty() } ?: Words(R.string.convtext_user)
+            get() = if (removed == true) RemovedPerson.label else name?.takeIf { it.isNotEmpty() } ?: email?.takeIf { it.isNotEmpty() } ?: Words(R.string.convtext_user)
     }
 
     @Serializable

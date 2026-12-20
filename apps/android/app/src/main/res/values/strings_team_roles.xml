@@ -20,6 +20,6 @@
     <string name="team_capability_rename_team">Rename the team and change its picture</string>
     <string name="team_capability_connect_integrations">Connect or remove cloud accounts, clusters, databases and other integrations</string>
     <string name="team_capability_manage_members">Invite people, change roles and remove members</string>
-    <string name="team_capability_manage_team_settings">Manage webhooks, MCP servers, runtimes and allowed email domains</string>
+    <string name="team_capability_manage_team_settings">Manage webhooks, MCP servers, AIs and allowed email domains</string>
     <string name="team_role_change_confirm">Change %1$s to %2$s? %3$s</string>
 </resources>

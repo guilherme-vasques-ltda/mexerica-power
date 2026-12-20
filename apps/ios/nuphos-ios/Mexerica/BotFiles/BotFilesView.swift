@@ -474,13 +474,7 @@ private struct PickedMedia: Transferable {
         FileRepresentation(importedContentType: .image) { try copy($0.file) }
     }
 
-    private static func copy(_ file: URL) throws -> PickedMedia {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let target = folder.appendingPathComponent(botSavedName(file.lastPathComponent))
-        try FileManager.default.copyItem(at: file, to: target)
-        return PickedMedia(url: target)
-    }
+    private static func copy(_ file: URL) throws -> PickedMedia { PickedMedia(url: try botUploadCopy(file)) }
 }
 
 /// The system share sheet for a downloaded file: the person saves it to Files or sends it on.

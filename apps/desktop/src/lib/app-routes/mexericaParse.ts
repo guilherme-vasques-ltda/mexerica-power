@@ -35,7 +35,11 @@ export function mexericaNavigation(teamScope: Scope, rest: string[]): Navigation
     return emptyNavigation(
       teamScope,
       'team.projects',
-      rest[1] ? { filter: rest.slice(1, 3).join('/') } : {},
+      rest[1]
+        ? {
+            filter: (rest[2] === 'deliverables' ? rest.slice(1, 4) : rest.slice(1, 3)).join('/'),
+          }
+        : {},
     )
 
   return emptyNavigation(teamScope, 'team.plugins')

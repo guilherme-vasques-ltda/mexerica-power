@@ -133,7 +133,14 @@ const panelKey = 'mexerica.automationCalendar.filtersHidden'
 const layersKey = (teamId: string) => `mexerica.automationCalendar.hiddenLayers.${teamId}`
 
 /** The kinds of event the grid can show, each a box in the filters, all on by default. */
-export const CALENDAR_LAYERS = ['automations', 'loops', 'reminders', 'tasks', 'google'] as const
+export const CALENDAR_LAYERS = [
+  'automations',
+  'loops',
+  'reminders',
+  'tasks',
+  'google',
+  'posts',
+] as const
 export type CalendarLayer = (typeof CALENDAR_LAYERS)[number]
 
 /** The kinds unticked in this team's filters, kept on this device; an unknown one is dropped. */

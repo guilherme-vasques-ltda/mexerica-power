@@ -25,6 +25,13 @@ export const MUSE_MAX_SECONDS = 600
 const ELEVENLABS_MODEL = 'scribe_v3'
 const MUSE_MODEL = 'muse-voice-transcribe-1.0'
 
+/** The model each provider dictates with, as the usage record names it. */
+export const DICTATION_MODEL: Record<DictationProvider, string> = {
+  deepgram: 'nova-3',
+  elevenlabs: ELEVENLABS_MODEL,
+  meta: MUSE_MODEL,
+}
+
 /**
  * The length of a WAV recording in seconds, read from its header, or null when it is not a mono
  * 16-bit PCM WAV at 16 or 24 kHz, the only audio Muse reads.

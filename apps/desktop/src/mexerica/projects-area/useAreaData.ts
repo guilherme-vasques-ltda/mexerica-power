@@ -43,6 +43,7 @@ export function nativeTask(
   const state = live ?? conversation.runtimeState
   const provider = conversation.agentRuntime
   const runtime = provider ? (AGENT_PROVIDER[provider]?.label ?? provider) : undefined
+  const projectId = conversationProjectId(conversation)
   const asks = {
     question: waitingInputRequests(conversation).length > 0,
     'sign-in': Boolean(conversation.signInRequest),
@@ -71,6 +72,8 @@ export function nativeTask(
       },
     }),
     ...(runtime && { runtime }),
+    ...(provider && { agentRuntime: provider }),
+    ...(projectId && { projectId }),
     lastActivityAt: conversation.lastActiveAt ?? null,
     source: 'native',
     ...(conversation.isOwner && { own: true }),

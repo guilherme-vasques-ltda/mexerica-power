@@ -17,6 +17,7 @@ struct MexericaMyStorageView: View {
     @State private var busy = false
     @State private var notice: Notice?
     @State private var confirming = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         List {
@@ -77,17 +78,21 @@ struct MexericaMyStorageView: View {
 
     @ViewBuilder private func connected(_ connection: MyStorageConnection, in storage: MyStorage) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Connected: “\(connection.bucket)” (\(storage.label(connection.service)))")
-                    .font(Theme.Text.body).foregroundStyle(Theme.heading)
-                Text("Key ending in \(connection.keyTail)").font(Theme.Text.secondary).foregroundStyle(Theme.muted)
-                if connection.state == .reconnect {
-                    Label { Text("Your bucket needs to be connected again.") } icon: { LucideIcon("triangle-alert", size: 14) }
-                        .font(Theme.Text.secondary).foregroundStyle(Theme.attention)
+            HStack(alignment: .top, spacing: Theme.Space.medium) {
+                if let service = StorageService(rawValue: connection.service) { LogoTile(asset: service.asset, size: 40) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Connected: “\(connection.bucket)” (\(storage.label(connection.service)))")
+                        .font(Theme.Text.body).foregroundStyle(Theme.heading)
+                    Text("Key ending in \(connection.keyTail)").font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+                    if connection.state == .reconnect {
+                        Label { Text("Your bucket needs to be connected again.") } icon: { LucideIcon("triangle-alert", size: 14) }
+                            .font(Theme.Text.secondary).foregroundStyle(Theme.attention)
+                    }
                 }
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("mexerica-my-storage-connected")
             Button("Change my storage") {
                 notice = nil
                 form = MyStorageForm(changing: connection) ?? storage.services.first.map { MyStorageForm(service: $0.service) }
@@ -102,8 +107,17 @@ struct MexericaMyStorageView: View {
 
     @ViewBuilder private func formSections(_ storage: MyStorage) -> some View {
         Section {
-            Text("Keep your Bots' new files in a bucket that is yours. Mexerica tests the bucket before saving, and your secret key never comes back to the app.")
-                .font(Theme.Text.body).foregroundStyle(Theme.body)
+            VStack(alignment: .leading, spacing: Theme.Space.small) {
+                Text("Your Bots' new files go to a storage space of yours. Mexerica tests it before saving.")
+                    .font(Theme.Text.body).foregroundStyle(Theme.body)
+                Text("You pay the service directly.")
+                    .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: Theme.Space.small, bottom: 0, trailing: Theme.Space.small))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("mexerica-my-storage-intro")
         }
         if let current = form, let binding = Binding($form) {
             let label = storage.label(current.service.rawValue)
@@ -114,41 +128,54 @@ struct MexericaMyStorageView: View {
             } footer: {
                 if let warning = current.service.warning { Text(warning) }
             }
-            field("Bucket name", text: binding.bucket, help: current.service.bucketHelp, problem: current.problem(.bucket, label: label))
+            steps(current.service, label: label)
+            field("Bucket name", text: binding.bucket, example: StorageService.bucketExample, help: current.service.bucketHelp,
+                  id: "bucket", problem: current.problem(.bucket, label: label))
             if current.service.needsAddress {
-                field("Address", text: binding.address, help: current.service.placeHelp, problem: current.problem(.address, label: label),
-                      keyboard: .URL)
+                field("Address", text: binding.address, example: current.service.placeExample, help: current.service.placeHelp,
+                      id: "address", problem: current.problem(.address, label: label), keyboard: .URL)
             } else {
-                field("Region", text: binding.region, help: current.service.placeHelp, problem: nil)
+                field("Region", text: binding.region, example: current.service.placeExample, help: current.service.placeHelp,
+                      id: "region", problem: nil)
             }
             Section {
-                TextField("Access key ID", text: binding.accessKeyId)
+                TextField("Access key", text: binding.accessKeyId, prompt: Text(verbatim: StorageService.example(current.service.keyIdExample)))
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .accessibilityIdentifier("mexerica-my-storage-key-id")
-                SecureField("Secret access key", text: binding.secret)
+                whereToFind(current.service.keysHelp, id: "keys")
+            } header: {
+                Text("Access key").textCase(nil)
+            }
+            Section {
+                SecureField("Secret key", text: binding.secret)
                     .textContentType(.password)
                     .accessibilityIdentifier("mexerica-my-storage-secret")
                 if let problem = current.problem(.secret, label: label) {
                     Text(problem).font(Theme.Text.secondary).foregroundStyle(Theme.attention)
                 }
-            } footer: {
-                Text(current.service.keysHelp)
+            } header: {
+                Text("Secret key").textCase(nil)
             }
             Section {
-                Button(action: save) {
-                    HStack(spacing: Theme.Space.small) {
-                        if busy { ProgressView() }
-                        Text(busy ? LocalizedStringKey("Testing your bucket…") : LocalizedStringKey("Test and save"))
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .disabled(!current.ready || busy)
-                .accessibilityIdentifier("mexerica-my-storage-save")
-                if current.changing, storage.active != nil {
-                    Button("Cancel", role: .cancel) { form = nil }
+                VStack(spacing: Theme.Space.small) {
+                    Button(action: save) {
+                        HStack(spacing: Theme.Space.small) {
+                            if busy { ProgressView() }
+                            Text(busy ? LocalizedStringKey("Testing your bucket…") : LocalizedStringKey("Test and save"))
+                        }
                         .frame(maxWidth: .infinity)
-                        .disabled(busy)
+                    }
+                    .prominentButton()
+                    .disabled(!current.ready || busy)
+                    .accessibilityIdentifier("mexerica-my-storage-save")
+                    if current.changing, storage.active != nil {
+                        Button("Cancel", role: .cancel) { form = nil }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .disabled(busy)
+                    }
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
         }
     }
@@ -160,37 +187,85 @@ struct MexericaMyStorageView: View {
             form?.address = ""
             form?.region = ""
         } label: {
-            HStack(spacing: Theme.Space.small) {
-                Text(verbatim: option.label).foregroundStyle(Theme.heading)
-                if option.testing {
-                    Text("Being tested")
-                        .font(Theme.Text.caption).foregroundStyle(Theme.body)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(Theme.sunken, in: Capsule())
+            HStack(spacing: Theme.Space.medium) {
+                LogoTile(asset: option.service.asset, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: Theme.Space.small) {
+                        Text(verbatim: option.label).font(Theme.Text.body.weight(.semibold)).foregroundStyle(Theme.heading)
+                        if option.testing {
+                            Text("Being tested")
+                                .font(Theme.Text.caption).foregroundStyle(Theme.body)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(Theme.sunken, in: Capsule())
+                        }
+                    }
+                    Text(option.service.summary).font(Theme.Text.secondary).foregroundStyle(Theme.body)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
-                if selected { LucideIcon("check", size: 16).foregroundStyle(Theme.heading) }
+                Spacer(minLength: 0)
+                LucideIcon(selected ? "circle-check" : "circle", size: 20)
+                    .foregroundStyle(selected ? Theme.heading : Theme.muted)
             }
+            .padding(.vertical, 4)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .disabled(busy)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("mexerica-my-storage-service-\(option.id)")
     }
 
-    private func field(_ name: LocalizedStringKey, text: Binding<String>, help: String, problem: String?,
+    /// "How to connect": the service's three steps and the link to its guide, opened in the browser.
+    private func steps(_ service: StorageService, label: String) -> some View {
+        Section {
+            ForEach(Array(service.steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.medium) {
+                    Text(verbatim: "\(index + 1)")
+                        .font(Theme.Text.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.heading)
+                        .frame(width: 22, height: 22).background(Theme.sunken, in: Circle())
+                    Text(step).font(Theme.Text.body).foregroundStyle(Theme.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("mexerica-my-storage-step-\(index + 1)")
+            }
+            Button {
+                openURL(service.guide(language: Bundle.main.preferredLocalizations.first ?? "en"))
+            } label: {
+                Label { Text("How to get the keys") } icon: { LucideIcon("external-link", size: 16) }
+                    .foregroundStyle(Theme.link)
+                    .frame(minHeight: 44)
+            }
+            .accessibilityAddTraits(.isLink)
+            .accessibilityIdentifier("mexerica-my-storage-guide")
+        } header: {
+            Text("How to connect \(label)").textCase(nil)
+        }
+    }
+
+    private func field(_ name: LocalizedStringKey, text: Binding<String>, example: String, help: String, id: String, problem: String?,
                        keyboard: UIKeyboardType = .asciiCapable) -> some View {
         Section {
-            TextField(name, text: text)
+            TextField(name, text: text, prompt: Text(verbatim: StorageService.example(example)))
                 .keyboardType(keyboard)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
             if let problem { Text(problem).font(Theme.Text.secondary).foregroundStyle(Theme.attention) }
+            whereToFind(help, id: id)
         } header: {
             Text(name).textCase(nil)
-        } footer: {
-            Text(help)
         }
+    }
+
+    /// Where the value is in the service's panel, with the names of its buttons: closed until the person asks.
+    private func whereToFind(_ help: String, id: String) -> some View {
+        DisclosureGroup {
+            Text(help).font(Theme.Text.secondary).foregroundStyle(Theme.body)
+                .fixedSize(horizontal: false, vertical: true)
+        } label: {
+            Text("Where do I find this?").font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+        }
+        .accessibilityIdentifier("mexerica-my-storage-where-\(id)")
     }
 
     private func load() async {

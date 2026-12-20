@@ -19,8 +19,8 @@ export { normalizeWakeText } from './wake-phrases'
 export const DEFAULT_WAKE_COOLDOWN_MS = 15_000
 
 /**
- * All product locales supported by the wake detector (mirrors Mexerica's 10 shipped UI locales).
- * Detector coverage is distinct from STT provider coverage: Deepgram Nova-3 `multi` covers 9 of 10
+ * All product locales supported by the wake detector (mirrors Mexerica's 21 shipped UI locales).
+ * Detector coverage is distinct from STT provider coverage: Deepgram Nova-3 `multi` covers 9 of 21
  * (`en`, `pt-BR`, `es`, `fr`, `id`, `zh-CN`, `ja`, `ko`, `th`); `zh-TW` requires explicit
  * monolingual `language: 'zh-TW'` on `meeting_join`.
  */

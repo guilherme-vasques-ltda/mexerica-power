@@ -234,6 +234,13 @@
   white-space: nowrap;
   font-weight: 500;
 }
+.projects-task-title-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
 .projects-who {
   display: flex;
   min-width: 0;

@@ -21,6 +21,9 @@ export const STAMP_SOURCES = [
   'prepare.mjs',
   'computer-use-permission.swift',
   'mac-screen-host.swift',
+  'rtc-host/main.go',
+  'rtc-host/go.mod',
+  'rtc-host/go.sum',
   'desktop-session.mjs',
   ...PATCH_SOURCES,
 ]

@@ -8,13 +8,20 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import {
+  browsersAllowed,
   computerAccessAllows,
+  DEFAULT_COMPUTER_PREFERENCES,
   onComputerAccessRevoked,
+  OWN_COMPUTER_ACCESS,
+  OWN_COMPUTER_PREFERENCES,
   parseComputerAccess,
   readComputerAccess,
+  readComputerPreferences,
+  seedComputerAccess,
   stopAllComputerAccess,
   withComputerAccessRequest,
   writeComputerAccess,
+  writeComputerPreferences,
 } from './computer-access.ts'
 
 test('standing access is off until the computer recorded otherwise', () => {
@@ -130,7 +137,88 @@ test("the card's method changes the switches and forwards anything else", async 
 
   assert.deepEqual(await handle({ method: 'computerAccess', terminal: true }), {
     computerAccess: { screen: false, apps: false, terminal: true },
+    computerPreferences: DEFAULT_COMPUTER_PREFERENCES,
+    computerPaused: false,
   })
   assert.deepEqual(seen, ['changed'])
   assert.deepEqual(await handle({ method: 'other' }), { forwarded: { method: 'other' } })
+})
+
+test("a new install of the person's own computer starts with every switch on (MEP-1241)", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
+
+  assert.equal(seedComputerAccess(dir, OWN_COMPUTER_ACCESS), true)
+  assert.deepEqual(readComputerAccess(dir), { screen: true, apps: true, terminal: true })
+  assert.deepEqual(readComputerPreferences(dir), OWN_COMPUTER_PREFERENCES)
+  // Turning one off is kept: the seed never runs over a saved choice.
+  writeComputerAccess(dir, { terminal: false })
+  assert.equal(seedComputerAccess(dir, OWN_COMPUTER_ACCESS), false)
+  assert.deepEqual(readComputerAccess(dir), { screen: true, apps: true, terminal: false })
+})
+
+test('an existing install keeps its saved switches, and an unreadable file stays off', () => {
+  const saved = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
+  const broken = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
+
+  writeComputerAccess(saved, { apps: true })
+  assert.equal(seedComputerAccess(saved, OWN_COMPUTER_ACCESS), false)
+  assert.deepEqual(readComputerAccess(saved), { screen: false, apps: true, terminal: false })
+  // It keeps the stricter mode until the person changes it here, and that choice is kept.
+  assert.deepEqual(readComputerPreferences(saved), DEFAULT_COMPUTER_PREFERENCES)
+  writeComputerPreferences(saved, { avoidBrowsers: false })
+  seedComputerAccess(saved, OWN_COMPUTER_ACCESS)
+  assert.equal(readComputerPreferences(saved).avoidBrowsers, false)
+  writeFileSync(path.join(broken, 'computer-access.json'), '{not json')
+  assert.equal(seedComputerAccess(broken, OWN_COMPUTER_ACCESS), false)
+  assert.deepEqual(readComputerAccess(broken), { screen: false, apps: false, terminal: false })
+  assert.deepEqual(readComputerPreferences(broken), DEFAULT_COMPUTER_PREFERENCES)
+})
+
+test('a computer that never chose (a team Box, the CLI) keeps the old, stricter mode', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
+
+  assert.deepEqual(readComputerPreferences(dir), {
+    avoidBrowsers: true,
+    askEachApp: true,
+    phoneResume: false,
+  })
+  writeComputerAccess(dir, { screen: true })
+  assert.deepEqual(readComputerPreferences(dir), DEFAULT_COMPUTER_PREFERENCES)
+})
+
+test('the freer switches change only here, are kept by every other write, and turn back', async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
+  const handle = withComputerAccessRequest(undefined, dir)
+
+  seedComputerAccess(dir, OWN_COMPUTER_ACCESS)
+  assert.deepEqual(readComputerPreferences(dir), OWN_COMPUTER_PREFERENCES)
+  // A request from the server (a phone, a teammate) never changes them, either way.
+  const answer = (await handle({
+    method: 'computerAccess',
+    avoidBrowsers: true,
+    askEachApp: true,
+    phoneResume: false,
+  })) as { computerPreferences: unknown }
+
+  assert.deepEqual(answer.computerPreferences, OWN_COMPUTER_PREFERENCES)
+  assert.deepEqual(writeComputerPreferences(dir, { avoidBrowsers: true, askEachApp: true }), {
+    avoidBrowsers: true,
+    askEachApp: true,
+    phoneResume: true,
+  })
+  writeComputerAccess(dir, { screen: true })
+  stopAllComputerAccess(dir)
+  await handle({ method: 'computerAccess', avoidBrowsers: false, askEachApp: false })
+  assert.deepEqual(readComputerPreferences(dir), {
+    avoidBrowsers: true,
+    askEachApp: true,
+    phoneResume: true,
+  })
+  writeComputerPreferences(dir, { askEachApp: false, phoneResume: 'yes' })
+  assert.deepEqual(readComputerPreferences(dir), {
+    avoidBrowsers: true,
+    askEachApp: false,
+    phoneResume: true,
+  })
+  assert.equal(browsersAllowed(dir), false)
 })

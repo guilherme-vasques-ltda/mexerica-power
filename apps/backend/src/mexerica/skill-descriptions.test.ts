@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-import { clearSkillDescriptionCache, readSkillDescriptions } from './skill-descriptions'
+import {
+  clearSkillDescriptionCache,
+  readSkillDescriptions,
+  skillDescriptionText,
+} from './skill-descriptions'
 
 const parse = (md: string) => /description: (.*)/.exec(md)?.[1] ?? null
 const md = (description: string) => Buffer.from(`---\nname: x\ndescription: ${description}\n---\n`)
@@ -90,4 +94,18 @@ describe('readSkillDescriptions', () => {
     expect(out.size).toBe(20)
     expect(peak).toBe(8)
   })
+})
+
+test('descriptions show the brand name, not the upstream product word', () => {
+  expect(
+    skillDescriptionText('Hetzner Cloud resources with hcloud, using a Nuphos-bound account.'),
+  ).toBe('Hetzner Cloud resources with hcloud, using a Mexerica-bound account.')
+  expect(skillDescriptionText('Search, report or contribute to the Nuphos knowledge base.')).toBe(
+    'Search, report or contribute to the Mexerica knowledge base.',
+  )
+  expect(skillDescriptionText('Connect apps through Composio.')).toBe(
+    'Connect apps through Mexerica Plugins.',
+  )
+  expect(skillDescriptionText('Run nuphos-api routes')).toBe('Run nuphos-api routes')
+  expect(skillDescriptionText(null)).toBeNull()
 })

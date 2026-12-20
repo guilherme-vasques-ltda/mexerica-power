@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was near the limit; the browser switch (MEP-1241) adds its lines */
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 
@@ -7,9 +8,15 @@ import {
   validMacArgs,
 } from '../../../src/mexerica/chrome-agent/arguments.ts'
 import { availableRuntimeProgram } from '../../mexerica/cli-host-paths.ts'
-import { sentAllowedApps, evaluateCuaCall, cuaModeOf } from '../../mexerica/cua-policy.ts'
+import {
+  blockedBrowser,
+  browsersAllowedHere,
+  sentAllowedApps,
+  evaluateCuaCall,
+  cuaModeOf,
+} from '../../mexerica/cua-policy.ts'
 import { appNameFromPath } from '../../mexerica/cua-sensitive-apps.ts'
-import { BROWSER_APPS, isOwnDesktop } from '../../mexerica/own-desktop.ts'
+import { isOwnDesktop } from '../../mexerica/own-desktop.ts'
 import { failed } from './cua-host.ts'
 import type { CuaCall, CuaToolResult } from './cua-host.ts'
 import type { MacInputArgs } from '../../../src/mexerica/chrome-agent/arguments.ts'
@@ -209,6 +216,8 @@ export class MacPidInput {
       expectedLaunchTime: target.launchTime,
       windowId: args.window_id,
       restoreFocus: args.restoreFocus !== false,
+      // Mexerica (MEP-1241): the helper refuses browsers unless the owner's switch lets them.
+      allowBrowsers: browsersAllowedHere(),
       action:
         call.tool === 'mac_type_text'
           ? { kind: 'text', text: args.text }
@@ -260,8 +269,8 @@ export class MacPidInput {
 
   private authorize(call: CuaCall, target: Identity) {
     if (
-      [target.bundleId, target.name, appNameFromPath(target.path ?? '')].some((value) =>
-        BROWSER_APPS.some((pattern) => pattern.test(value ?? '')),
+      [target.bundleId, target.name, appNameFromPath(target.path ?? '')].some(
+        (value) => value && blockedBrowser({ bundleId: value, name: value }),
       )
     )
       return {

@@ -1,5 +1,7 @@
 import { locale, t } from '../../i18n'
 
+import { categoryLabel } from '../personal-areas/categories'
+
 import { PeopleError } from './client'
 import { nextDate, nextRoutine, validDate } from './dates'
 
@@ -54,6 +56,17 @@ export function upcoming(person: Person, today: string) {
   ].filter((day): day is string => Boolean(day))
 
   return dates.toSorted((a, b) => a.localeCompare(b))[0]
+}
+
+/** A row's second line: the category, then the newest history line or the next date. */
+export function rowSummary(person: Person, today: string) {
+  const next = upcoming(person, today)
+  const recent = person.log?.at(-1)?.text ?? (next && t('Next: {date}', { date: formatDay(next) }))
+
+  return (
+    [categoryLabel('people', person.relation), recent].filter(Boolean).join(' · ') ||
+    t('No dates yet')
+  )
 }
 
 export const UNITS = () => [
