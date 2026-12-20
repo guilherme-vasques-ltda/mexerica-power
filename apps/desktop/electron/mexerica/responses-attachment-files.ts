@@ -212,6 +212,7 @@ export class ResponsesAttachmentFiles {
       prompt: string,
       files: readonly ReviewFile[],
       signal: AbortSignal,
+      destination?: Parameters<AuthorizeResponsesAttachment>[0]['destination'],
     ) => Promise<boolean>,
   ): AuthorizeResponsesAttachment {
     guard.check()
@@ -267,7 +268,7 @@ export class ResponsesAttachmentFiles {
       }
 
       check()
-      if (!(await confirm(current.prompt, reviewed, signal))) return null
+      if (!(await confirm(current.prompt, reviewed, signal, current.destination))) return null
       check()
 
       return async (scope, selection) => {

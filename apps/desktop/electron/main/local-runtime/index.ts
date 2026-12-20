@@ -341,6 +341,17 @@ export const googleAccess = createGoogleAccess({
 })
 const transport = embeddedEngine && engineCatalog ? engineTransport(embeddedEngine) : undefined
 
+export async function originalPdfTarget(
+  instanceId: string,
+  team: string,
+  chat: string,
+  model: string,
+) {
+  const target = await transport?.nativeTestTarget(instanceId, team, chat, model)
+
+  return target && { instanceId, team, chat, ...target }
+}
+
 export const testNativeTool: NativeTest = async (input) => {
   const { instanceId, teamId, chatId, model, check } = input
   const target = await transport?.nativeTestTarget(instanceId, teamId, chatId, model)

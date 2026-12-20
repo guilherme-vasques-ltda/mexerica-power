@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
+import { acceptsOriginalPdf } from './original-pdf-profile.ts'
 import { attachmentError } from './responses-attachment-bytes.ts'
 import { attachmentReferences } from './responses-attachment-coverage.ts'
 import { responsesAttachmentInput } from './responses-attachment-input.ts'
+import { attachmentScope, validAttachmentId } from './responses-attachment-intent.ts'
 import {
   approveResponsesAttachments,
   responsesAttachmentLimits,
@@ -14,20 +16,22 @@ import {
 import { containsResponsesMedia } from './responses-request.ts'
 import { runTurn } from './turn.ts'
 
-import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
-import type { Binding, Connection } from './bindings.ts'
-import type { AttachmentScope, Selection } from './responses-attachments.ts'
+import type {
+  OriginalPdfContext,
+  OriginalPdfDestination,
+  OriginalPdfEngine,
+} from './original-pdf-engine.ts'
+import type { Ready } from './original-pdf-profile.ts'
+import type { AttachmentIntent } from './responses-attachment-intent.ts'
+import type { AttachmentRoute, AttachmentScope, Selection } from './responses-attachments.ts'
 import type { Turn } from './turn.ts'
 
-export const responsesAttachmentMeta = 'mexerica/responsesAttachments'
-const version = 1 as const
+export { readAttachmentIntent, responsesAttachmentMeta } from './responses-attachment-intent.ts'
+export type { AttachmentIntent } from './responses-attachment-intent.ts'
+
 const ttlMs = 5 * 60_000
 const maxReceipts = 32
-const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u
-const validId = (value: unknown): value is string =>
-  typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/u.test(value)
 
-export type AttachmentIntent = { version: 1; receipt: string; turnId: string }
 export type StageAttachmentRequest = {
   teamId: string
   conversationId: string
@@ -35,16 +39,16 @@ export type StageAttachmentRequest = {
   model: string
   prompt: string
   selections: readonly Selection[]
+  capabilityVersion?: 2
 }
-type Profile = {
-  account: string
-  binding: Binding & { revision: string }
-  connection: Omit<Connection, 'protocol'> & { protocol: ProviderProtocol }
-}
+type Original = { engine: OriginalPdfEngine; context: OriginalPdfContext }
 type Pending = {
   scope: AttachmentScope
   selections: readonly Selection[]
-  route: NonNullable<ReturnType<ResponsesAttachmentHost['route']>>
+  route: AttachmentRoute
+  original?: OriginalPdfContext
+  proof?: string
+  destination?: OriginalPdfDestination
   prompt: string
   authorize: AuthorizeResponsesAttachment
   expires: number
@@ -55,39 +59,14 @@ export type AuthorizeResponsesAttachment = (request: {
   selections: readonly Selection[]
   signal: AbortSignal
   check: () => void
+  destination?: OriginalPdfDestination
 }) => Promise<Resolver | null>
 type Context = Parameters<typeof runTurn>[0]
-
-export function readAttachmentIntent(raw: unknown): AttachmentIntent | undefined {
-  if (raw === undefined) return
-  if (!raw || typeof raw !== 'object') throw attachmentError('consent_required')
-  const { version: revision, receipt, turnId } = raw as Partial<AttachmentIntent>
-
-  if (
-    revision !== version ||
-    typeof receipt !== 'string' ||
-    !uuid.test(receipt) ||
-    !validId(turnId)
-  )
-    throw attachmentError('consent_required')
-
-  return { version, receipt, turnId }
-}
-
-function turnScope(profile: Profile, team: string, conversation: string, turn: string) {
-  return {
-    account: profile.account,
-    team,
-    conversation,
-    connectionRevision: profile.binding.revision,
-    turn,
-  }
-}
 
 export class ResponsesAttachmentHost {
   private readonly pending = new Map<string, Pending>()
 
-  private route(profile: Profile) {
+  private route(profile: Ready) {
     const { connection, binding } = profile
     const route = {
       protocol: connection.protocol,
@@ -105,30 +84,45 @@ export class ResponsesAttachmentHost {
       : null
   }
 
-  capability(profile: Profile) {
-    return this.route(profile)
-      ? {
-          version,
-          ...responsesAttachmentLimits,
-          mimeTypes: ['application/pdf', 'audio/wav'] as const,
-        }
+  async capability(profile: Ready, original?: Original) {
+    if (this.route(profile)) {
+      return {
+        version: 1 as const,
+        ...responsesAttachmentLimits,
+        mimeTypes: ['application/pdf', 'audio/wav'] as const,
+      }
+    }
+
+    return original
+      ? ((await original.engine.eligible(profile, original.context))?.offer ?? null)
       : null
   }
 
-  stage(
-    profile: Profile,
+  async stage(
+    profile: Ready,
     request: StageAttachmentRequest,
     authorize: AuthorizeResponsesAttachment,
+    original?: Original,
   ) {
-    const route = this.route(profile)
     const { teamId, conversationId, turnId, prompt, selections } = request
+    const openAi = this.route(profile)
+    const selectedRoute =
+      !openAi &&
+      original &&
+      original.context.team === teamId &&
+      original.context.chat === conversationId
+        ? await original.engine.eligible(profile, original.context)
+        : undefined
+    const route = openAi ?? selectedRoute?.route
 
-    if (request.model !== route?.model) throw attachmentError('unsupported')
+    if (!route || request.model !== route.model) throw attachmentError('unsupported')
+    if ((request.capabilityVersion === 2) !== Boolean(selectedRoute))
+      throw attachmentError('unsupported')
     if (typeof authorize !== 'function') throw attachmentError('consent_required')
     if (
-      !validId(teamId) ||
-      !validId(conversationId) ||
-      !validId(turnId) ||
+      !validAttachmentId(teamId) ||
+      !validAttachmentId(conversationId) ||
+      !validAttachmentId(turnId) ||
       typeof prompt !== 'string' ||
       !prompt.trim() ||
       prompt.includes('\0') ||
@@ -137,13 +131,22 @@ export class ResponsesAttachmentHost {
     )
       throw attachmentError('invalid_media')
     const selected = validateAttachmentSelections(selections)
+
+    if (selectedRoute && !acceptsOriginalPdf(selected, selectedRoute.offer.limits.pages))
+      throw attachmentError('unsupported')
     const now = Date.now()
 
     for (const [receipt, entry] of this.pending)
       if (entry.expires <= now) this.pending.delete(receipt)
     if (this.pending.size >= maxReceipts) throw attachmentError('limit')
     const receipt = randomUUID()
-    const scope = turnScope(profile, teamId, conversationId, turnId)
+    const scope = attachmentScope(
+      profile.account,
+      profile.binding.revision,
+      teamId,
+      conversationId,
+      turnId,
+    )
 
     this.pending.set(receipt, {
       scope,
@@ -151,6 +154,12 @@ export class ResponsesAttachmentHost {
       route,
       prompt,
       authorize,
+      ...(selectedRoute &&
+        original && {
+          original: original.context,
+          destination: selectedRoute.offer.destination,
+          proof: selectedRoute.proof,
+        }),
       expires: now + ttlMs,
     })
     setTimeout(() => this.pending.delete(receipt), ttlMs).unref()
@@ -158,20 +167,34 @@ export class ResponsesAttachmentHost {
     return { receipt, expiresAt: now + ttlMs }
   }
 
-  async run(profile: Profile, turn: Turn, context: Context) {
-    const route = this.route(profile)
+  private async claim(
+    profile: Ready,
+    turn: Turn,
+    context: Pick<Context, 'signal' | 'check'>,
+    route: AttachmentRoute,
+    original?: OriginalPdfContext,
+  ) {
     const { signal } = context
     const { attachments, access, prompt } = turn
 
-    if (!route) throw attachmentError('unsupported')
     if (!attachments || !access) throw attachmentError('consent_required')
     const entry = this.pending.get(attachments.receipt)
-    const scope = turnScope(profile, access.team, access.chat, attachments.turnId)
+    const scope = attachmentScope(
+      profile.account,
+      profile.binding.revision,
+      access.team,
+      access.chat,
+      attachments.turnId,
+    )
 
     if (!entry || entry.expires <= Date.now() || !isDeepStrictEqual(entry.scope, scope))
       throw attachmentError('consent_required')
     this.pending.delete(attachments.receipt)
-    if (prompt !== entry.prompt || !isDeepStrictEqual(entry.route, route))
+    if (
+      prompt !== entry.prompt ||
+      !isDeepStrictEqual(entry.route, route) ||
+      !isDeepStrictEqual(entry.original, original)
+    )
       throw attachmentError('consent_required')
     const check = () => {
       signal.throwIfAborted()
@@ -187,25 +210,72 @@ export class ResponsesAttachmentHost {
     const resolve = await entry.authorize({
       prompt,
       selections: entry.selections,
+      destination: entry.destination,
       signal: consentSignal,
       check,
     })
 
     check()
     if (!resolve) throw attachmentError('consent_required')
+
+    return {
+      scope,
+      resolve,
+      check,
+      selections: entry.selections,
+      signal,
+      prompt,
+      route,
+      consent: approveResponsesAttachments(scope, route, entry.selections, prompt),
+    }
+  }
+
+  isOriginal(attachments: AttachmentIntent) {
+    return Boolean(this.pending.get(attachments.receipt)?.original)
+  }
+
+  async runOriginal(
+    engine: OriginalPdfEngine,
+    profile: Ready,
+    turn: Turn,
+    context: Pick<Context, 'signal' | 'check' | 'key'>,
+  ) {
+    const { attachments, access, conversation } = turn
+    const entry = attachments && this.pending.get(attachments.receipt)
+    const original = entry?.original
+
+    if (!original || !entry.proof || !access?.sessionEpoch)
+      throw attachmentError('consent_required')
+    const current = {
+      instanceId: access.instanceId,
+      team: access.team,
+      chat: access.chat,
+      conversation,
+      sessionEpoch: access.sessionEpoch,
+    }
+
+    if (!isDeepStrictEqual(original, current)) throw attachmentError('consent_required')
+    const selected = await engine.eligible(profile, current)
+
+    if (!selected || selected.proof !== entry.proof) throw attachmentError('unsupported')
+    const options = await this.claim(profile, turn, context, selected.route, current)
+    const result = await engine.run(profile, current, options, context.key, entry.proof)
+
+    options.check()
+    turn.text(result.text)
+
+    return result.coverage
+  }
+
+  async run(profile: Ready, turn: Turn, context: Context) {
+    const route = this.route(profile)
+
+    if (!route) throw attachmentError('unsupported')
+    const options = await this.claim(profile, turn, context, route)
     const { value, coverage } = await withResponsesAttachments(
-      {
-        scope,
-        selections: entry.selections,
-        consent: approveResponsesAttachments(scope, route, entry.selections, prompt),
-        route,
-        prompt,
-        signal,
-        check,
-        resolve,
-      },
+      options,
       async (media, _signal, authorizeDispatch) => {
-        const outbound = responsesAttachmentInput(media, prompt, authorizeDispatch)
+        const outbound = responsesAttachmentInput(media, options.prompt, authorizeDispatch)
         const reply = await runTurn(
           { ...context, responsesInput: outbound.apply },
           profile.connection.baseUrl,
@@ -224,49 +294,5 @@ export class ResponsesAttachmentHost {
 
   clear() {
     this.pending.clear()
-  }
-}
-
-export async function runSelectedTurn(
-  host: ResponsesAttachmentHost | undefined,
-  profile: Profile,
-  context: Context,
-  turn: Turn,
-) {
-  if (turn.attachments) {
-    if (!host) throw attachmentError('unsupported')
-
-    return host.run(profile, turn, context)
-  }
-
-  return { ...(await runTurn(context, profile.connection.baseUrl, turn)), coverage: undefined }
-}
-
-export function attachmentIngress(
-  configured: () => ResponsesAttachmentHost | undefined,
-  profile: (id: string, model: string) => Promise<Profile>,
-) {
-  return {
-    async capability(id: string, model: string) {
-      const host = configured()
-
-      return host
-        ? profile(id, model).then(
-            (found) => host.capability(found),
-            () => null,
-          )
-        : null
-    },
-    async stage(
-      id: string,
-      request: StageAttachmentRequest,
-      authorize: AuthorizeResponsesAttachment,
-    ) {
-      const host = configured()
-
-      if (!host) throw attachmentError('unsupported')
-
-      return host.stage(await profile(id, request.model), request, authorize)
-    },
   }
 }
