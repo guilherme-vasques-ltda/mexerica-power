@@ -19,6 +19,8 @@ export type CheckoutInput = {
   branch: string
   bind: boolean
   fromId?: string
+  setId?: string
+  root?: string
 }
 
 export async function checkoutWorktree(
@@ -48,7 +50,8 @@ export async function checkoutWorktree(
       throw new Error('Source worktree cannot be forked')
     start = source.git.head
   }
-  const worktreeRoot = managedWorktreePath(store.directory, git.repositoryId, input.id)
+  const worktreeRoot =
+    input.root ?? managedWorktreePath(store.directory, git.repositoryId, input.id)
 
   await inspectGit(git.root, 'check-ref-format', '--branch', input.branch)
   if (git.relative) {
@@ -84,6 +87,7 @@ export async function checkoutWorktree(
     createdAt: Date.now(),
     state: 'creating',
     identity: null,
+    ...(input.setId ? { setId: input.setId } : {}),
   }
 
   store.registry.update((data) => {

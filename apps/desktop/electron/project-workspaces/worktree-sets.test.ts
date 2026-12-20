@@ -2,13 +2,15 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { expectedRoot, setMemberName, setMemberPath, setRootPath } from './paths.ts'
 import { validRegistry } from './registry.ts'
+import { assertUnboundRequest, validateSetTurn } from './set-turn.ts'
 import { JsonStore, object } from './store.ts'
-import { fixture, git, guard } from './worktree-set-fixture.ts'
+import { fixture, git, guard, makeRepo } from './worktree-set-fixture.ts'
 import { Worktrees } from './worktrees.ts'
 
 test('loads an old v1 registry without sets and still creates single worktrees', async (t) => {
@@ -36,7 +38,7 @@ test('loads an old v1 registry without sets and still creates single worktrees',
 })
 
 test('creates two-member and three-member sets on one shared branch and persists them', async (t) => {
-  const { directory, store, projects, createSet } = await fixture(t)
+  const { directory, store, roots, projects, createSet } = await fixture(t)
   const sessionId = randomUUID()
   const threeSessionId = randomUUID()
   const two = await createSet([projects[0].id, projects[1].id], sessionId)
@@ -57,11 +59,17 @@ test('creates two-member and three-member sets on one shared branch and persists
       assert.equal(member.state, 'ready')
       assert.equal(member.branch, set.branch)
       assert.equal(git(member.worktreeRoot, 'branch', '--show-current'), set.branch)
+      assert.equal(member.setId, set.id)
       assert.equal(
         member.worktreeRoot,
-        path.join(directory, 'worktrees', member.repositoryId, member.id),
+        path.join(directory, 'sets', set.id, path.basename(roots[index])),
       )
     }
+    assert.equal(set.root, path.join(directory, 'sets', set.id))
+    assert.deepEqual(
+      (await readdir(set.root)).sort(),
+      projectList.map((_, index) => path.basename(roots[index])).sort(),
+    )
   }
   assert.equal(new Set(two.members.map((member) => member.worktreeRoot)).size, 2)
   assert.equal(store.binding(sessionId), undefined)
@@ -136,10 +144,7 @@ test('a failure on a later repository rolls back earlier checkouts and branches'
       .filter((line) => line.startsWith('worktree ')).length,
     1,
   )
-  const storage = path.join(store.directory, 'worktrees')
-
-  for (const repository of await readdir(storage))
-    assert.deepEqual(await readdir(path.join(storage, repository)), [])
+  assert.deepEqual(await readdir(path.join(store.directory, 'sets')), [])
   assert.equal(store.listSets().length, 0)
   assert.deepEqual(store.listForUi(), [])
   const registry = JSON.parse(
@@ -260,4 +265,183 @@ test('a conversation that owns a set cannot also create a single worktree', asyn
     ),
     /already has a worktree/,
   )
+})
+
+test('sanitizes and de-duplicates member folder names inside the set root', async (t) => {
+  const { temp, directory, store, createSet } = await fixture(t)
+
+  await mkdir(path.join(temp, 'a'), { recursive: true })
+  await mkdir(path.join(temp, 'b'), { recursive: true })
+  const sharedA = await makeRepo(path.join(temp, 'a'), 'Same Repo!')
+  const sharedB = await makeRepo(path.join(temp, 'b'), 'Same Repo!')
+  const projectA = await store.authorize(sharedA, guard)
+  const projectB = await store.authorize(sharedB, guard)
+  const set = await createSet([projectA.id, projectB.id])
+
+  assert.deepEqual(
+    set.members.map((member) => path.basename(member.worktreeRoot)),
+    ['same-repo', 'same-repo-2'],
+  )
+  assert.equal(set.root, path.join(directory, 'sets', set.id))
+  assert.deepEqual((await readdir(set.root)).sort(), ['same-repo', 'same-repo-2'])
+  assert.equal(expectedRoot(directory, set.members[0]), set.members[0].worktreeRoot)
+})
+
+test('checks set members and refuses tampered member folders or set roots', async (t) => {
+  const { temp, store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const member = set.members[0]
+
+  assert.equal((await store.checked(store.get(member.id))).git.branch, set.branch)
+  assert.equal((await store.status(member.id)).missing, false)
+
+  store.patch(member.id, { worktreeRoot: `${set.root}${path.sep}..` })
+  await assert.rejects(store.checked(store.get(member.id)), /Invalid workspace set/)
+  store.patch(member.id, { worktreeRoot: path.join(member.worktreeRoot, 'nested', 'repo') })
+  await assert.rejects(store.checked(store.get(member.id)), /Worktree is closed/)
+  store.patch(member.id, { worktreeRoot: member.worktreeRoot })
+  assert.equal((await store.checked(store.get(member.id))).git.branch, set.branch)
+
+  const outside = path.join(temp, 'outside')
+
+  await mkdir(outside)
+  await rm(member.worktreeRoot, { recursive: true, force: true })
+
+  if (process.platform !== 'win32') {
+    await symlink(outside, member.worktreeRoot)
+    await assert.rejects(store.checked(store.get(member.id)))
+    assert.equal((await store.status(member.id)).missing, true)
+    await rm(member.worktreeRoot)
+    await rename(set.root, path.join(temp, 'moved-set'))
+
+    await symlink(path.join(temp, 'moved-set'), set.root)
+    const other = set.members[1]
+
+    await assert.rejects(store.checked(store.get(other.id)))
+    assert.throws(
+      () => expectedRoot(store.directory, { ...member, worktreeRoot: `${set.root}${path.sep}..` }),
+      /Invalid workspace set/,
+    )
+    assert.throws(() => setMemberPath(store.directory, set.id, 'a/b'), /Invalid workspace set/)
+    assert.throws(() => setMemberPath(store.directory, set.id, '..'), /Invalid workspace set/)
+    assert.throws(() => setRootPath(store.directory, 'not-a-uuid'), /Invalid record ID/)
+  }
+})
+
+test('validateSetTurn accepts only the open set root with intact members', async (t) => {
+  const { directory, store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const other = await createSet([projects[0].id, projects[2].id])
+  const check = (
+    candidate: typeof set,
+    requested?: string,
+    runtimeId?: string,
+    guarded?: Set<string>,
+  ) => validateSetTurn(store, candidate, requested, runtimeId, guarded ?? new Set())
+
+  await check(set, set.root, 'local-runtime')
+  await check(set, undefined, undefined)
+  for (const requested of [
+    set.members[0].workspacePath,
+    set.members[0].worktreeRoot,
+    path.join(directory, 'sets'),
+    other.root,
+  ])
+    await assert.rejects(check(set, requested), /Conversation worktree is unavailable/)
+  await assert.rejects(
+    check(set, set.root, 'other-runtime'),
+    /Conversation worktree is unavailable/,
+  )
+  await assert.rejects(
+    check(set, set.root, 'local-runtime', new Set([set.members[1].worktreeRoot])),
+    /Conversation worktree is unavailable/,
+  )
+
+  store.patch(set.members[0].id, { state: 'missing' })
+  const broken = store.setBinding(set.sessionId!)!
+
+  await assert.rejects(
+    check(broken, set.root, 'local-runtime'),
+    /Conversation worktree is unavailable/,
+  )
+  store.patch(set.members[0].id, { state: 'ready' })
+  store.registry.update((data) => {
+    const stored = data.sets!.find((entry) => entry.id === set.id)
+
+    stored!.closedAt = Date.now()
+  })
+  await assert.rejects(
+    check(set, set.root, 'local-runtime'),
+    /Conversation worktree is unavailable/,
+  )
+})
+
+test('an unbound session cannot request any path inside the sets folder', async (t) => {
+  const { directory, store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+
+  for (const requested of [
+    path.join(directory, 'sets'),
+    set.root,
+    set.members[0].worktreeRoot,
+    set.members[0].workspacePath,
+  ])
+    await assert.rejects(assertUnboundRequest(store.directory, requested), /Unbound worktree/)
+  await assertUnboundRequest(store.directory, undefined)
+  await assertUnboundRequest(store.directory, path.join(directory, '..', '..', 'elsewhere'))
+})
+
+test('attach refuses a member of an open set', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const member = set.members[0]
+
+  store.patch(member.id, { sessionId: null })
+  await assert.rejects(
+    store.attach(
+      {
+        id: member.id,
+        projectId: member.projectId,
+        sessionId: randomUUID(),
+        runtimeId: 'local-runtime',
+      },
+      guard,
+    ),
+    /unavailable for attachment/,
+  )
+})
+
+test('set names are sanitized, fall back safely and fit the pattern', () => {
+  const used = new Set<string>()
+
+  assert.equal(setMemberName('My Repo!', used), 'my-repo')
+  assert.equal(setMemberName('.', used), 'repo')
+  assert.equal(setMemberName('..', used), 'repo-2')
+  assert.equal(setMemberName('Repo', used), 'repo-3')
+  assert.equal(setMemberName('é', new Set()), 'repo')
+  const long = setMemberName('a'.repeat(80), new Set())
+
+  assert.equal(long.length, 64)
+  assert.throws(
+    () => setMemberPath(path.join(path.sep, 'capy-nonexistent', 'scope'), randomUUID(), '.'),
+    /Invalid workspace set/,
+  )
+})
+
+test('registry validation requires an absolute set root and a uuid member setId', async (t) => {
+  const { directory, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const registry = JSON.parse(await readFile(path.join(directory, 'registry.json'), 'utf8')) as {
+    sets: { root: string }[]
+    worktrees: { setId?: string }[]
+  }
+
+  assert.equal(validRegistry(registry), true)
+  registry.sets[0].root = 'relative/path'
+  assert.equal(validRegistry(registry), false)
+  registry.sets[0].root = set.root
+  registry.worktrees[0].setId = 'not-a-uuid'
+  assert.equal(validRegistry(registry), false)
+  registry.worktrees[0].setId = set.id
+  assert.equal(validRegistry(registry), true)
 })
