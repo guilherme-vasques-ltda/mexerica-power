@@ -330,7 +330,7 @@ test('consent is never one click: turning it on asks again, with the example in 
 test('the consent given under one source carries to the other, unchanged', async () => {
   const { radio, toggle, click, bridge } = await mount(ON)
 
-  await click(radio('Your TypeSafe key'))
+  await click(radio('TypeSafe'))
   assert.deepEqual(bridge.current().decision, {
     source: 'byok',
     consent: true,
@@ -356,8 +356,8 @@ test('choosing the own key without one says so; Mexerica Cloud does not step in'
   })
 
   assert.equal(radio('Mexerica Cloud').getAttribute('aria-checked'), 'true')
-  await click(radio('Your TypeSafe key'))
-  assert.equal(radio('Your TypeSafe key').getAttribute('aria-checked'), 'true')
+  await click(radio('TypeSafe'))
+  assert.equal(radio('TypeSafe').getAttribute('aria-checked'), 'true')
   assert.equal(radio('Mexerica Cloud').getAttribute('aria-checked'), 'false')
   assert.match(
     container.textContent,
@@ -424,7 +424,7 @@ test('the key is typed in a window of main: this page has no field for it and ne
 
     return open()
   }
-  await click(radio('Your TypeSafe key'))
+  await click(radio('TypeSafe'))
   // Nowhere to type or paste a key: no password field, no text field, nothing editable.
   assert.deepEqual(fields(), [])
   assert.equal('saveKey' in bridge, false, 'the bridge has no method that carries a key')
@@ -511,7 +511,7 @@ test('a test result speaks only for the source it was asked of', async () => {
 
   await click(button('Test connection'))
   assert.equal(button('Testing…')?.disabled, true)
-  await click(radio('Your TypeSafe key'))
+  await click(radio('TypeSafe'))
   assert.ok(button('Test connection'), 'the other source is not shown as being tested')
   // The answer for Mexerica Cloud arrives with TypeSafe key chosen: it is not shown as TypeSafe key's.
   await act(async () => {
@@ -542,7 +542,7 @@ test('a failed test says why, with the code, and leaves the chosen source alone'
   assert.equal(container.querySelector('[role="alert"]')?.textContent, 'Key refused · 401')
   assert.deepEqual(tested, ['byok'], 'only the chosen source was called')
   assert.equal(bridge.current().decision.source, 'byok')
-  assert.equal(radio('Your TypeSafe key').getAttribute('aria-checked'), 'true')
+  assert.equal(radio('TypeSafe').getAttribute('aria-checked'), 'true')
   assert.equal(radio('Mexerica Cloud').getAttribute('aria-checked'), 'false')
 })
 
@@ -604,7 +604,7 @@ const GEMINI_ON = direct('gemini')
 const OPENAI_ON = direct('openai')
 const SOURCE_TITLES = {
   cloud: 'Mexerica Cloud',
-  byok: 'Your TypeSafe key',
+  byok: 'TypeSafe',
   openrouter: 'OpenRouter',
   gemini: 'Gemini Decisions',
   openai: 'OpenAI Decisions',
@@ -628,7 +628,7 @@ test('the five sources are one radio group, in the contract’s order, each name
       (o) => o.closest('[role="radiogroup"]')?.getAttribute('aria-label') === 'Jev source',
     ),
   )
-  assert.equal(SKY_PT_BR['Your TypeSafe key'], 'Sua chave da TypeSafe')
+  assert.equal(SKY_PT_BR.TypeSafe, 'TypeSafe')
   assert.equal(SKY_PT_BR['In use now'], 'Em uso agora')
 })
 
@@ -666,7 +666,7 @@ test('choosing OpenRouter asks main for that source and shows its key and its mo
   )
   assert.deepEqual(tested, [], 'nothing was called, least of all another source')
   // The TypeSafe key keeps its own model and its own name.
-  await click(radio('Your TypeSafe key'))
+  await click(radio('TypeSafe'))
   assert.match(
     container.querySelector('[data-jev-key="byok"]')?.textContent ?? '',
     /^TypeSafe key[^]*Model jev-1\.16\.0TYPESAFE_API_KEY/,
@@ -699,7 +699,7 @@ test('the key of one source is never the key of the other', async () => {
     container.querySelector('[data-key-status]')?.getAttribute('data-key-status'),
     'saved',
   )
-  await click(radio('Your TypeSafe key'))
+  await click(radio('TypeSafe'))
   assert.equal(
     container.querySelector('[data-key-status]')?.getAttribute('data-key-status'),
     'missing',
@@ -772,7 +772,7 @@ test('the OpenRouter key is typed in main’s window, asked for by name; this pa
   assert.deepEqual(args, [['openrouter'], ['openrouter']])
   assert.equal(bridge.current().openrouterKeySaved, true)
   // The TypeSafe window is still asked for with nothing, as it always was.
-  await click(radio('Your TypeSafe key'))
+  await click(radio('TypeSafe'))
   await click(button('Replace the TypeSafe key'))
   assert.deepEqual(args.at(-1), [])
   assert.deepEqual(windows, ['openrouter', 'openrouter', 'byok'])
@@ -893,7 +893,7 @@ test('a result of one source is never shown under another of the three', async (
   )
 
   await click(button('Test connection'))
-  await click(radio('Your TypeSafe key'))
+  await click(radio('TypeSafe'))
   await act(async () => {
     answers.openrouter?.({ ok: true, latencyMs: 7 })
     await settle()

@@ -202,7 +202,7 @@ export function JevSource({
             onCloud={() => onSource('cloud')}
           />
         )}
-        {missingKey && (
+        {missingKey && consent && (
           <p role="status" className="text-[12px] font-semibold text-status-warning">
             {sky(
               'The key is missing. Until then Skyberga decides only with what this Mac resolves.',

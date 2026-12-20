@@ -25,7 +25,7 @@ const OPTIONS: Record<Source, { icon: typeof Cloud; title: SkyKey; text: SkyKey 
   },
   byok: {
     icon: KeyRound,
-    title: 'Your TypeSafe key',
+    title: 'TypeSafe',
     text: 'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.',
   },
   openrouter: {
