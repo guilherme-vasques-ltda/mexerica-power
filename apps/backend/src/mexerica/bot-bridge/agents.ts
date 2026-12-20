@@ -172,11 +172,6 @@ export async function openAgent(
   const remote = remotes.find((item) => item.id === remoteId)
 
   if (!remote) throw unavailable()
-  const cursor = await agentClients[provider]
-    .start(saved, provider === 'capy' ? remote.id : undefined)
-    .catch((error: unknown) => {
-      throw apiFailure(error)
-    })
   const id = randomUUID()
 
   if ((await bridgeLinks().countDocuments(live(scope), { limit: 12 })) >= 12) throw conflict()
@@ -197,7 +192,6 @@ export async function openAgent(
           agent: {
             $literal: {
               ...(provider === 'capy' ? { remoteId: remote.id } : {}),
-              ...(cursor ? { cursor } : {}),
             },
           },
         },

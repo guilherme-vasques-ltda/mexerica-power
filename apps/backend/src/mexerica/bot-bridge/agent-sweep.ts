@@ -60,15 +60,14 @@ export async function serveAgent(link: Due) {
     }
     const client = agentClients[link.provider]
     let remoteId = link.agent.remoteId
+    let start = link.agent.cursor
 
     for (const turn of link.turns) {
       if (turn.state !== 'pending' || turn.epoch !== grant.epoch || turn.expiresAt <= now) continue
-      remoteId = await client.send(
-        saved,
-        { remoteId, cursor: link.agent.cursor },
-        turn.text,
-        turn.id,
-      )
+      const sent = await client.send(saved, { remoteId, cursor: start }, turn.text, turn.id)
+
+      remoteId = sent.remoteId
+      start ??= sent.cursor
       await bridgeLinks().updateOne(
         { ...mine, turns: { $elemMatch: { id: turn.id, state: 'pending' } } },
         {
@@ -76,11 +75,12 @@ export async function serveAgent(link: Due) {
             'turns.$.state': 'answered',
             'turns.$.answerHash': 'sent',
             'agent.remoteId': remoteId,
+            ...(start ? { 'agent.cursor': start } : {}),
           },
         },
       )
     }
-    const { items, cursor } = await client.read(saved, { remoteId, cursor: link.agent.cursor })
+    const { items, cursor } = await client.read(saved, { remoteId, cursor: start })
 
     if (items.length) {
       const guard = await channelGuard(scope, grant.channel)
