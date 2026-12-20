@@ -115,6 +115,10 @@ export type WorkspaceRequests = {
     result: boolean
   }
   'project-workspaces:status': { input: { id: string; recover?: boolean }; result: WorktreeStatus }
+  'project-workspaces:changes': {
+    input: { id: string; ignoreWhitespace?: boolean }
+    result: TaskChanges
+  }
   'project-workspaces:action': { input: { id: string; action: WorktreeAction }; result: boolean }
   'project-commands:subscribe': { input: Record<string, never>; result: boolean }
   'project-commands:list': {
@@ -137,6 +141,26 @@ export type WorkspaceRequests = {
   }
 }
 export type WorkspaceChannel = keyof WorkspaceRequests
+
+export type ChangedFileStatus = 'added' | 'modified' | 'deleted' | 'renamed'
+export type ChangedFileView = {
+  path: string
+  previousPath?: string
+  status: ChangedFileStatus
+  additions: number
+  deletions: number
+  patch?: string
+  omitted?: 'binary' | 'tooLarge' | 'generated' | 'special'
+}
+export type TaskChanges =
+  | {
+      state: 'ready'
+      base: string
+      files: ChangedFileView[]
+      omittedFiles: number
+      truncated: boolean
+    }
+  | { state: 'unavailable'; reason: 'missing' | 'no-base' | 'busy' }
 
 export type WindowProjectWorkspacesApi = {
   onProjectCommandsChanged(listener: (teamId: string) => void): () => void
