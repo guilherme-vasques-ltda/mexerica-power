@@ -1,10 +1,13 @@
 # AI for Bots, Team Default Model, Computers, Mobile & VPS
 
 ## How Bots Think and Where They Run
+
 Every Bot needs two things: a **computer** (where it sits and runs) and an **AI** (the model that thinks).
 
 ## AI for Bots (`Settings → AI for Bots`)
+
 Connect and manage all AI sources in one screen:
+
 1. **Your existing AI plan (subscriptions):** connect programs such as **Claude Code** (Claude Pro/Max), **Codex** (ChatGPT Plus/Pro/Business), **OpenCode**, **Antigravity**, **Grok**, **DSH**, **Cursor**, or **Hermes** (Windows does not support Cursor/CodeBuddy/MiniMax/Custom). Sign in through your browser; nothing changes in your external account. CLI auto-updates are **on by default** on packaged builds (checks every 6 h, never interrupts active tasks).
 2. **Pay-per-use API account:** **38 pre-configured providers** (including Maritaca AI, Fireworks, Kimi, GLM, OpenRouter, Anthropic, OpenAI, Google Gemini, Azure, Amazon Bedrock, DeepSeek, Groq, HuggingFace, Mistral, Together, xAI, MiniMax, Qwen, etc.) plus **Your own address** (`openai-chat` or `anthropic-messages`). Keys are tested (Fetch models / Test key / optional Test tools) and stored **only in your OS keychain**.
    - **Vercel AI Gateway and Vercel Token Pass (Desktop):** one Vercel key serves both. In the model picker, the models included in the Token Pass appear first in a **Vercel Token Pass** group (search "token pass" to find it); the full catalog stays below under **Vercel AI Gateway**. The group only filters what is shown, not what is billed: to never spend paid credits, create the key on Vercel with **Restrict to Token Pass only**. A restricted key is accepted by Test key and only works with the Token Pass models. On by default.
@@ -22,6 +25,7 @@ Connect and manage all AI sources in one screen:
 8. **Automatic conversation summaries (Desktop):** a team administrator can turn this on or off in **Settings → AI for Bots**. It starts on at **300K** of conversation space. Set a limit from **80K to 1M**, then **Save**, or choose **Restore default (300K)** to turn it on and put the limit back. After a reply, Mexerica can ask a compatible AI that reports its usage to summarize what it needs for the next message. The original messages and attachments stay visible. Messages already waiting when the summary is about to start take priority. A model with a smaller limit, or an AI that already summarizes earlier, follows its own rules. Turning the switch off stops this extra step, not the AI's own summaries or the existing behavior for scheduled routines. Older servers do not show this setting; settings on a newer server also apply to compatible conversations started on other apps.
 
 **What this connection can do (Desktop):** below the checks, the key page shows three lines kept apart: **Connected** (the key was accepted, accepted with limited permissions, refused, or not verified), **Model available** (on the provider's list, not on it, retired, or not verified) and **Tools** (confirmed only after **Test tools** passes for that exact model; otherwise not verified or not available). Listing models or getting a text answer never counts as tools. Fetch models, Test key and saving only read the provider's lists and never generate paid content; **Test tools** is optional, asks first and may be charged by the provider.
+   - **Test tools in a conversation (Desktop, Google Gemini and Grok direct connections, when available):** in a saved conversation that uses a direct Google or Grok connection created on this computer and has a model chosen, a flask button next to the conversation space meter opens **Test tools**. **Test** sends one made-up example to the provider to see whether that model calls a tool through that connection. No message or file from the conversation goes with it, the example tool does not run on your computer, and the test does not repeat. The provider may charge for the example, and Mexerica asks you to confirm before sending. The answer says whether the model called the example tool, or that the test was cancelled, is not available for this conversation, could not reach the provider, or that the provider could not run it. When the test passes, the conversation can use tools through that confirmed route; this does not approve any action, and each action still follows the usual permissions. With Google, the test is offered only when the connection has a valid professional-use declaration that allows private use. Otherwise Desktop shows why (the declaration could not be checked, is not available, is missing, was withdrawn, its terms changed, Google reports billing inactive, or it does not allow the test yet) and offers **Check the connection**; the conversation keeps working as before. The result applies only to that conversation, model, and connection on this computer, and expires after 30 minutes. The app asks again before running an action during the conversation. A failed request isn't sent again through another connection.
    - **OpenAI keys with limited permissions:** a restricted OpenAI key that cannot list models is shown as accepted with limits, not as a wrong key. Type the model name your key allows; it stays "not verified" until a test proves it. If **Test tools** is refused because the key's permissions do not allow that model, the key stays accepted and Tools says **Limited**: allow the model in the key's settings on OpenAI and test again.
    - **Known OpenAI limits on this connection:** models OpenAI retired (`gpt-5` and `gpt-5-mini`, since December 11, 2026) are not offered, saved or tested. GPT Astra 6.3, Astra 6.2, Sol 6.2, Sol 6.1 and Terra 6.1 answer text on this connection but call tools only through another OpenAI API, so Tools says **Not available** and Test tools stays off. GPT Sol 6 and Luna use tools here only with reasoning turned off. Other providers keep "not verified" until tested.
    - A subscription sign-in (Codex, Claude Code) is an account, not an API key: key checks say nothing about its models or tools.
@@ -37,38 +41,43 @@ Signing in to Claude Code is not the same as connecting to the Anthropic API. Wh
 
 With a direct OpenAI API key in Desktop, the server records the usage OpenAI reports for each request separately, including when a later request in the same reply fails. It does not count the same request again, count a check of how much space the request would use, or guess usage the provider did not report. This changes neither who pays nor the cost of earlier replies. Older apps and servers still use the total for the reply.
 
-When direct Google Gemini or Grok requests are available, usage is recorded separately for each request, including requests that continue a reply after using a tool. Grok can report what the request cost, including tools that ran on its side. If the provider does not report a cost, Mexerica only estimates it when the request has enough usage details and a known rate, using the rate at the time of the request. A missing cost does not mean the request was free. These records do not change who pays or recalculate earlier requests.
+When direct Google Gemini or Grok requests are available, usage is recorded separately for each request, including requests that continue a reply after using a tool. Grok can report what the request cost, including tools that ran on its side. If the provider does not report a cost, Mexerica only estimates it when the request has enough usage details and a known rate, using the rate at the time of the request. A missing cost does not mean the request was free. These records do not change who pays or recalculate earlier requests. If Mexerica recognizes the connection key or a distinctive part of it in a provider reply, it stops the reply instead of showing that text in the conversation.
 
 ## Computers (`Settings → Computers & AI`)
 
 ### Moving a Conversation With Its Files (Desktop)
+
 - A conversation without a project can move to another computer together with its own files (the files the Bot created or received in that conversation, up to **500 files** and **200 MB**, with each file up to **25 MB**). A conversation in a project keeps moving its project folder as before.
 - Before moving, Desktop asks for confirmation and says how many files and how much space go along ("2 files (3.4 MB) from this conversation go along."); the button reads **Move with files**. If the files do not go along because the setting is off, a file is over the limit (500 files or 200 MB, or 25 MB per file), the destination computer needs an updated Mexerica app, or the files cannot be read there, the button reads **Move without files** and a message says the files do not go along.
 - **Setting:** in **Settings → Computers & AI → This computer**, **Bring the conversation's files when moving** is on by default. Turn it off to always move only the conversation; a message before moving says the files do not go along when the conversation has files.
 - After the conversation moves, its files finish moving in the background. When it ends, one message says the files reached the other computer, or that some did not (with **Try again**), or that they did not go along (with **Try again** when it can be retried). The conversation never moves back automatically: it already moved, but its files did not go along.
 
 ### This Computer (`Settings → This computer`)
+
 - Rename your machine and inspect live Bot activity.
 - Under `⋯ → Settings…`:
   - **Open at login** and **Install updates automatically** (CLI host checks every 15 min).
   - **Low-memory protection (on by default):** >**80%** stops idle AIs (they resume on the next message), >**90%** stops the processes they started (optional toggle to stop Docker containers too), >**95%** restarts all AIs on this computer (interrupts active turns).
   - **Hold new sessions threshold (on, default 90%):** adjustable 70%–95% (warns at 75%).
-  - **Standing computer permissions:** *See the screen*, *Open and use apps*, *Use the terminal*. A new install of Mexerica Desktop on your own computer starts with all three **on**; a team computer (Box), the CLI host, and a computer that already had these switches saved keep what they had (off unless someone turned them on). Turn any of them off at any time.
+  - **Standing computer permissions:** _See the screen_, _Open and use apps_, _Use the terminal_. A new install of Mexerica Desktop on your own computer starts with all three **on**; a team computer (Box), the CLI host, and a computer that already had these switches saved keep what they had (off unless someone turned them on). Turn any of them off at any time.
   - **How free your bots are here** (only on the computer itself, only for your own computer, not a Box):
-    - *Keep bots out of browsers* (off by default): when off, bots can read and type in web browsers on your computer. Password, verification-code and card fields stay locked either way, and bots never control Mexerica's own windows.
-    - *Ask before each app* (off by default): when off, **your own** bots, in a chat you are in, use apps without an approval card per app. Guests, other people's bots, and automatic tasks (triggers, automations, delegations) still get the card every time.
-    - *Resume from your phone* (on by default): after you pause the bots on this computer, you, as its owner, can resume them from your phone as well as from the computer. A teammate who manages the computer can pause, never resume. Needs a phone app that offers Resume; until then, resume on the computer.
+    - _Keep bots out of browsers_ (off by default): when off, bots can read and type in web browsers on your computer. Password, verification-code and card fields stay locked either way, and bots never control Mexerica's own windows.
+    - _Ask before each app_ (off by default): when off, **your own** bots, in a chat you are in, use apps without an approval card per app. Guests, other people's bots, and automatic tasks (triggers, automations, delegations) still get the card every time.
+    - _Resume from your phone_ (on by default): after you pause the bots on this computer, you, as its owner, can resume them from your phone as well as from the computer. A teammate who manages the computer can pause, never resume. Needs a phone app that offers Resume; until then, resume on the computer.
     - These defaults are for a new install. A computer that already had Mexerica Desktop, and an older Desktop that does not send these switches, keep the previous, stricter behavior (browsers refused, a card per app, resume only on the computer) until you change them here.
   - **Sleep prevention (macOS only):** Off, While local tasks are running, or While signed in (+ only on power / keep screen on).
   - **Open terminal links in the conversation (Linux and macOS, on by default):** when a command in a local terminal opens a web page, like a sign-in page, it opens as a tab in that conversation's browser instead of your computer's default browser. Turn it off in Computer settings; terminals you open after changing it use the new setting. A `BROWSER` you set yourself is left alone.
   - **Workspace folder** and **Local ports** (refreshes every 10 s, shows PID and allows stopping allowed processes).
 
 ### Watching a Computer's Screen Live
+
 - In Mexerica Desktop, a Mac or Linux computer's screen (including Boxes) can arrive over a faster direct connection when the server is set up for it; if that connection can't be made, the app quietly keeps the usual one. Nothing to turn on, and taking or handing back control works the same way.
 - Watching from iPhone or Android, and the screen of a Windows computer, keep the usual connection for now. A Mac may ask once to allow incoming network connections.
 
 ### Device Apps (`Settings → Device apps`, macOS 14+ & iOS)
+
 When the server administrator turns it on, grants private Bots controlled per-Bot access to native OS apps:
+
 - **Calendar** (macOS, iOS): None / Read / Read & write (updating or deleting events **always** shows an approval card).
 - **Reminders** (macOS, iOS): None / Read / Read & write (updating or deleting **always** shows an approval card).
 - **Contacts** (macOS, iOS): None / Read only.
@@ -77,16 +86,20 @@ When the server administrator turns it on, grants private Bots controlled per-Bo
 - Messages, Mail, Home, Alarms, Finder, and Shortcuts are **not** available. Approval cards expire in **2 min** and can only be answered by the authenticated human owner.
 
 ### Connecting Another Computer or Phone (Mac, Windows, Linux, iOS, Android)
+
 - **Another computer (Mac, Windows, Linux):** simply **download Mexerica Desktop** on that computer and **sign in with the same account** (Google, Apple, or e-mail). It connects automatically to your teams and appears under **Settings → Computers & AI** so Bots can run on it too.
 - **Phone (iPhone, iPad, Android):** simply **download the mobile app and sign in with the same account**. Your Berga, Bots, Inbox, and computers appear immediately. Phones manage and approve work — Bots do not run on phones.
 
 ### Connecting a Private Linux Server / VPS (24/7)
+
 - **Coming soon:** in current Desktop builds, the **"Your own computer"** option (SSH / one-time join command) and running the built-in AI on a VPS are marked **Coming soon** until the official CLI installer is published. Check the live server flags before promising it.
 - **When it is turned on:** go to **Settings → Computers & AI → Add computer → Your own computer** and connect via your local SSH (if the `mexerica` CLI is installed) or run the one-time join command (`mexerica agent --join -`, valid once for 1 h in UI) on a Linux x64/ARM64 server with glibc ≥ 2.36, Node 22+, and an unlocked Secret Service session. Then approve the server's fingerprint in **Settings → Vault** and share with it the Vault item the setup asks for.
 - **Immediate alternative while VPS pairing is disabled:** install **Mexerica Desktop** on a second always-on Mac/Windows/Linux computer and sign in with the same account, or use a **Rented Box** if available on your server.
 
 ### Rented Computers (Boxes / instabox)
+
 Available when connected to `https://api.mexerica.app` and enabled on the server (or using the team's own instabox account).
+
 - Pre-installed with Claude Code, Codex, OpenCode, Pi, Grok, and `agent-browser` (Xvnc/XFCE/Chromium). Starts with `vault: false`.
 - **Plans:** **Starter** 4 vCPU, **Pro** 12 vCPU, **Scale** 24 vCPU. Mexerica is not selling plans yet, so never quote a price for them. Only **running** Boxes consume vCPU; paused Boxes do not. Access can be Private, Everyone, or Shared with specific members. Everyone a Box is shared with in its team can open its screen, not only those who manage it.
 - **What a bot can do with a Box:** besides stop, start, and delete, a bot can save a **snapshot** of a Box's disks, list its snapshots, delete one, **restore** the Box to one of its own snapshots (what changed since is lost), and **resize** a Box to another size the account offers. Deleting a Box, deleting a snapshot and restoring cannot be undone: only the Box's owner can do them, and a card in the conversation asks you first, even with Full Access. Resizing shuts the Box down first (what runs on it stops). Until a spending limit is set for the account, creating, resizing or extending a computer also asks you on the card. A bot only does these in a conversation you started and are in: from an automation, a schedule or another conversation it never creates a Box, deletes one or uses these actions.
