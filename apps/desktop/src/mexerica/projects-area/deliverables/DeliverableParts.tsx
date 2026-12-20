@@ -169,15 +169,17 @@ export function DeliverableBody({ teamId, item }: { teamId: string; item: Delive
   const body = withoutRepeatedTitle(item.content, item.title).trim()
 
   return (
-    <article className="max-w-[72ch] [&_h1]:!text-[20px]">
+    <div className="relative -me-6">
       <ContentMinimap content={body} />
-      {body ? (
-        <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId} disableRawHtml>
-          {body}
-        </MessageResponse>
-      ) : (
-        <p className="text-[13px] text-secondary">{t('This deliverable has no text yet.')}</p>
-      )}
-    </article>
+      <article className="max-w-[calc(72ch_+_3rem)] pe-12 [&_h1]:!text-[20px]">
+        {body ? (
+          <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId} disableRawHtml>
+            {body}
+          </MessageResponse>
+        ) : (
+          <p className="text-[13px] text-secondary">{t('This deliverable has no text yet.')}</p>
+        )}
+      </article>
+    </div>
   )
 }

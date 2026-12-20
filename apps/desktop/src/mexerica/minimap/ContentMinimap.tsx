@@ -68,7 +68,7 @@ function MinimapList({
             aria-current={active ? 'location' : undefined}
             onClick={() => onJump(index)}
             className={clsx(
-              'flex w-full items-start gap-2 rounded-md py-1.5 pe-2 text-start text-[13px] leading-5 outline-none transition-colors duration-150 ease-out motion-reduce:transition-none focus-visible:ring-1 focus-visible:ring-line-focus',
+              'flex w-full items-start gap-2 rounded-md py-1.5 pe-2 text-start text-[13px] leading-5 outline-none transition-colors duration-150 ease-out motion-reduce:transition-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus',
               indentClass(item.level),
               active
                 ? 'bg-state-selected font-medium text-main'
