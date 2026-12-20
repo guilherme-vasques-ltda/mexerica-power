@@ -10,7 +10,7 @@ import { resourceInstructions } from '@/lib/agent/resource-instructions'
 
 import { ERROR_COPY } from '../error-copy'
 
-import { Ambiguous, Mismatch, Rejected } from './adapter'
+import { Ambiguous, Blocked, Mismatch, Rejected } from './adapter'
 import { operation, providers } from './contract'
 import { requirePerson } from './routes'
 import { attestedDirect } from './runtime'
@@ -128,6 +128,7 @@ test('a refused verification keeps a stable code and a translated text, never th
     [new Rejected('HTTP 404', 404), 'plugin_target_not_found', 422],
     [new Mismatch('Captain não pertence ao projeto.'), 'plugin_target_mismatch', 422],
     [new Ambiguous('Mais de um projeto corresponde.', 404), 'plugin_target_ambiguous', 422],
+    [new Blocked('Endereço do serviço bloqueado.'), 'plugin_endpoint_blocked', 422],
     [new Rejected('Configuração ou entrada inválida do plugin.'), 'plugin_target_invalid', 422],
     [new Rejected('HTTP 429', 429), 'plugin_verification', 422],
     [new Error('Serviço indisponível; resultado da operação incerto.'), 'plugin_verification', 422],

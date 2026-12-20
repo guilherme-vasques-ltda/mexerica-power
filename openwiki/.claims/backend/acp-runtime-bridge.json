@@ -52,11 +52,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:f18fb7d3c1acae2e1d2b6c9fa705ae26ffca948ee3ab511239405fb880cf928b"
+          "version": "repo-file-v1:sha256:d05544a17c8ac1eb4d127bdd74249683f161bf931b61ebc60f65c66fe6d3576d"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L198",
-          "version": "repo-lines-v1:sha256:b03c45dd02385b70b32881e9c23b31ed8614e04df15180a7c521c9ed02ae8259:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYTMxOWJiODMxMWM1ZmMyMzM4ZDRkODdjZDg3OWVhNTcyN2E0MDJmYWIwOGZkOWJlNjYwOTcxYmJkMTMxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNTAyNGRhOWQ4NjUwNjU2ZTE1ZGVkYzhiOTJhMWM3N2JhNzE4MmIyOTg1NDJjMjhjNzU5NDMxYzNhNzJiNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYzdhNzRhNTQzMzA2OGYxMGYwMDNjMTg0MzI3NjkwNmYwZjkwMTVjZGYxMDA5Zjc0NmZmMTUwNDEyNmVhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MGRlMDQzNzMyM2FkNzZkZDc3OTk0OTY3ODYwYzFjYmQ3NjM4NGQ2ODdmYjVkMTY5MzgyN2VlMTVhNmY0MTQifQ"
+          "version": "repo-lines-v1:sha256:8cdd167da8f5f65a9c8741ac6da2d9f180c89240e7d23be8c9b3cfae43c4216b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3ZGNjZmNmMGIxNzhjMzliYmY3MzhkOTZlYTQ0OTI1YWQyZTc3ODFhNjY4ZGRjODgxNmM2NjY0OGJhMDNkYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZTE4NGE1ZTQxMDRmNTFmNDUzZTFiMDE4Y2M2YzMxMzcyZTgyMzA0NWFhZjU4MWFhYjVkMjBhYWNiMjQ4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4YzNiMWYwMzllY2E2ZDAwYmQxYzcxOGJmMmIyYjkyOGU3NzJlZTMwNjU0MGNhNmQ4MzBlOWFhZDc5YjEwZTYifQ"
         }
       ]
     },
@@ -420,11 +420,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:f18fb7d3c1acae2e1d2b6c9fa705ae26ffca948ee3ab511239405fb880cf928b"
+          "version": "repo-file-v1:sha256:d05544a17c8ac1eb4d127bdd74249683f161bf931b61ebc60f65c66fe6d3576d"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L198",
-          "version": "repo-lines-v1:sha256:b03c45dd02385b70b32881e9c23b31ed8614e04df15180a7c521c9ed02ae8259:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYTMxOWJiODMxMWM1ZmMyMzM4ZDRkODdjZDg3OWVhNTcyN2E0MDJmYWIwOGZkOWJlNjYwOTcxYmJkMTMxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNTAyNGRhOWQ4NjUwNjU2ZTE1ZGVkYzhiOTJhMWM3N2JhNzE4MmIyOTg1NDJjMjhjNzU5NDMxYzNhNzJiNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYzdhNzRhNTQzMzA2OGYxMGYwMDNjMTg0MzI3NjkwNmYwZjkwMTVjZGYxMDA5Zjc0NmZmMTUwNDEyNmVhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MGRlMDQzNzMyM2FkNzZkZDc3OTk0OTY3ODYwYzFjYmQ3NjM4NGQ2ODdmYjVkMTY5MzgyN2VlMTVhNmY0MTQifQ"
+          "version": "repo-lines-v1:sha256:8cdd167da8f5f65a9c8741ac6da2d9f180c89240e7d23be8c9b3cfae43c4216b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3ZGNjZmNmMGIxNzhjMzliYmY3MzhkOTZlYTQ0OTI1YWQyZTc3ODFhNjY4ZGRjODgxNmM2NjY0OGJhMDNkYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZTE4NGE1ZTQxMDRmNTFmNDUzZTFiMDE4Y2M2YzMxMzcyZTgyMzA0NWFhZjU4MWFhYjVkMjBhYWNiMjQ4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4YzNiMWYwMzllY2E2ZDAwYmQxYzcxOGJmMmIyYjkyOGU3NzJlZTMwNjU0MGNhNmQ4MzBlOWFhZDc5YjEwZTYifQ"
         }
       ]
     },
@@ -490,7 +490,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
+          "version": "repo-file-v1:sha256:8e35a28ebedf630d9cb507a6cc4da1c2d74df7a6705606bf2b7135ea132844d5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",

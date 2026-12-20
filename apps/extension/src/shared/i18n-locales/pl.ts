@@ -127,6 +127,9 @@ export const PL: Record<MessageKey, string> = {
   bgModeLabel: 'Karty w tle',
   notifyLabel: 'Powiadamiaj, gdy potrzebne jest zatwierdzenie',
   notifyDesc: 'Pokazuje powiadomienie systemowe, gdy panel jest w tle.',
+  composerNewlineLabel: 'Enter zaczyna nowy wiersz',
+  composerNewlineDesc:
+    'Wysyłaj za pomocą {keys}. Ten skrót nigdy nie zatrzymuje trwającej odpowiedzi.',
   openSettings: 'Ustawienia',
   emptyChatTitle: 'Jak mogę pomóc na tej karcie?',
   emptyChatBody:

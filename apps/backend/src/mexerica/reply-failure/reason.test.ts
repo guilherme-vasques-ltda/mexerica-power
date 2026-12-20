@@ -22,6 +22,7 @@ describe('the reason code of a failed reply', () => {
     ['no model output for 180s', 'timeout'],
     ['no turn progress for 600s', 'timeout'],
     ['Could not validate the effective OpenCode configuration', 'opencode_config'],
+    ['This model does not support chat. Choose another model.', 'chat_model_incompatible'],
     [
       'Internal error: No model chosen: connect an AI or choose a model for this Bot before the first message.',
       'no_model',
@@ -78,7 +79,7 @@ const desktop = join(import.meta.dir, '../../../../desktop/src/mexerica/turn-fai
 // A backend checked out alone has no Desktop to compare with.
 test.skipIf(!existsSync(desktop))("the rules are the Desktop's, word for word", () => {
   const theirs = readFileSync(desktop, 'utf8')
-  const codes = /type FailureReason =([^\n]*\n[^\n]*)\n/.exec(theirs)?.[1] ?? ''
+  const codes = /type FailureReason =([\s\S]*?)\n\n/.exec(theirs)?.[1] ?? ''
 
   expect(new Set([...codes.matchAll(/'([a-z_]+)'/g)].map((found) => found[1]))).toEqual(
     new Set<string | undefined>(REPLY_FAILURE_REASONS),

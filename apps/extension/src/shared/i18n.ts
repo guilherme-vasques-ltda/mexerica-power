@@ -149,6 +149,8 @@ const PT_BR = {
   bgModeLabel: 'Abas em segundo plano',
   notifyLabel: 'Notificar quando precisar de aprovação',
   notifyDesc: 'Mostra um aviso do sistema se o painel estiver em segundo plano.',
+  composerNewlineLabel: 'Enter começa uma nova linha',
+  composerNewlineDesc: 'Envie com {keys}. O atalho nunca interrompe uma resposta em andamento.',
   openSettings: 'Configurações',
   emptyChatTitle: 'Como posso ajudar nesta aba?',
   emptyChatBody:
@@ -328,6 +330,8 @@ const EN: Record<keyof typeof PT_BR, string> = {
   bgModeLabel: 'Background tabs',
   notifyLabel: 'Notify when approval is needed',
   notifyDesc: 'Shows a desktop notification if the panel is in the background.',
+  composerNewlineLabel: 'Enter starts a new line',
+  composerNewlineDesc: 'Send with {keys}. The shortcut never stops a reply in progress.',
   openSettings: 'Settings',
   emptyChatTitle: 'How can I help on this tab?',
   emptyChatBody:

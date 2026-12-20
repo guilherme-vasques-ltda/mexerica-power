@@ -127,6 +127,8 @@ export const UK: Record<MessageKey, string> = {
   bgModeLabel: 'Фонові вкладки',
   notifyLabel: 'Сповіщати, коли потрібне схвалення',
   notifyDesc: 'Показує системне сповіщення, якщо панель у фоні.',
+  composerNewlineLabel: 'Enter починає новий рядок',
+  composerNewlineDesc: 'Надсилання — {keys}. Ця комбінація ніколи не зупиняє поточну відповідь.',
   openSettings: 'Налаштування',
   emptyChatTitle: 'Чим допомогти на цій вкладці?',
   emptyChatBody:

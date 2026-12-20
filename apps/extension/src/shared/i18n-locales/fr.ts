@@ -128,6 +128,9 @@ export const FR: Record<MessageKey, string> = {
   bgModeLabel: 'Onglets en arrière-plan',
   notifyLabel: 'Notifier lorsqu’une approbation est nécessaire',
   notifyDesc: 'Affiche une notification si le panneau est en arrière-plan.',
+  composerNewlineLabel: 'Entrée commence une nouvelle ligne',
+  composerNewlineDesc:
+    'Envoyez avec {keys}. Le raccourci n’interrompt jamais une réponse en cours.',
   openSettings: 'Réglages',
   emptyChatTitle: 'Comment puis-je aider sur cet onglet ?',
   emptyChatBody:

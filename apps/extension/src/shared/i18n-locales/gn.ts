@@ -127,6 +127,8 @@ export const GN: Record<MessageKey, string> = {
   bgModeLabel: 'Pestaña tapykuépe',
   notifyLabel: 'Emomarandu oñekotevẽ vove ñemoneĩ',
   notifyDesc: 'Ohechauka marandu panel oĩramo tapykuépe.',
+  composerNewlineLabel: 'Enter oñepyrũ línea pyahu',
+  composerNewlineDesc: "Emondo {keys} reheve. Ko atajo ndojokói araka'eve mbohovái oikóva.",
   openSettings: 'Configuración',
   emptyChatTitle: 'Mba’épa ikatu roipytyvõ ko pestaña-pe?',
   emptyChatBody:

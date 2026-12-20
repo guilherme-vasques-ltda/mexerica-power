@@ -127,6 +127,8 @@ export const ZH_CN: Record<MessageKey, string> = {
   bgModeLabel: '后台标签页',
   notifyLabel: '需要批准时通知我',
   notifyDesc: '侧边栏在后台时显示系统通知。',
+  composerNewlineLabel: 'Enter 换行',
+  composerNewlineDesc: '用 {keys} 发送。此快捷键不会中断正在进行的回复。',
   openSettings: '设置',
   emptyChatTitle: '这个标签页需要什么帮忙？',
   emptyChatBody: '附加当前页面内容、在屏幕上标记位置，或直接让我在浏览器里完成任务。',

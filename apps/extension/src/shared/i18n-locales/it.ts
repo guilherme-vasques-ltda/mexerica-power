@@ -127,6 +127,8 @@ export const IT: Record<MessageKey, string> = {
   bgModeLabel: 'Schede in background',
   notifyLabel: 'Avvisa quando serve approvazione',
   notifyDesc: 'Mostra una notifica di sistema se il pannello è in background.',
+  composerNewlineLabel: 'Invio va a capo',
+  composerNewlineDesc: 'Invia con {keys}. La scorciatoia non interrompe mai una risposta in corso.',
   openSettings: 'Impostazioni',
   emptyChatTitle: 'Come posso aiutarti in questa scheda?',
   emptyChatBody:

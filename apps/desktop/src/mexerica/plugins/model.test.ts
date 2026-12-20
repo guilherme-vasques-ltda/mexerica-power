@@ -89,7 +89,7 @@ test('result links reject executable schemes and credentials', () => {
 test('IPC creates only scoped POST paths and strips unrecognized fields', () => {
   assert.deepEqual(pluginRequest('team', { kind: 'list', sessionId: 'private' }), {
     method: 'POST',
-    path: '/mexerica-plugins/team',
+    path: '/mexerica-plugins/team?services=capy,devin,cursor,paradev,t3,cloudroom',
     body: { kind: 'list', sessionId: 'private' },
   })
   assert.throws(() => pluginRequest('../team', { kind: 'list' }))

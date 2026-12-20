@@ -128,6 +128,8 @@ export const ES: Record<MessageKey, string> = {
   bgModeLabel: 'Pestañas en segundo plano',
   notifyLabel: 'Notificar cuando se necesite aprobación',
   notifyDesc: 'Muestra una notificación del sistema si el panel está en segundo plano.',
+  composerNewlineLabel: 'Enter inicia una nueva línea',
+  composerNewlineDesc: 'Envía con {keys}. El atajo nunca detiene una respuesta en curso.',
   openSettings: 'Ajustes',
   emptyChatTitle: '¿Cómo puedo ayudar en esta pestaña?',
   emptyChatBody:

@@ -127,6 +127,8 @@ export const UR: Record<MessageKey, string> = {
   bgModeLabel: 'پس منظر ٹیبز',
   notifyLabel: 'اجازت درکار ہونے پر مطلع کریں',
   notifyDesc: 'اگر پینل پس منظر میں ہو تو سسٹم اطلاع دکھاتا ہے۔',
+  composerNewlineLabel: 'Enter سے نئی لائن',
+  composerNewlineDesc: '{keys} سے بھیجیں۔ یہ شارٹ کٹ جاری جواب کو کبھی نہیں روکتا۔',
   openSettings: 'ترتیبات',
   emptyChatTitle: 'اس ٹیب میں کیا مدد کروں؟',
   emptyChatBody:

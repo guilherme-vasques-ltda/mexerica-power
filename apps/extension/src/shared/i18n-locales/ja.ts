@@ -127,6 +127,9 @@ export const JA: Record<MessageKey, string> = {
   bgModeLabel: 'バックグラウンドタブ',
   notifyLabel: '許可が必要なときに通知する',
   notifyDesc: 'サイドパネルが背面にあるときにシステム通知を表示します。',
+  composerNewlineLabel: 'Enter で改行',
+  composerNewlineDesc:
+    '{keys} で送信します。このショートカットで進行中の返信が止まることはありません。',
   openSettings: '設定',
   emptyChatTitle: 'このタブで何をお手伝いできますか？',
   emptyChatBody:
