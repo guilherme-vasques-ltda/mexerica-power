@@ -88,6 +88,7 @@ export type ConversationPreviewContext = {
 }
 
 export type AgentConversation = ConversationTaskState & {
+  publicSearchPreview?: import('@/mexerica/engine/public-search-policy').SearchPreview
   _id?: ObjectId
   sessionId: string // Frontend-generated UUID
   mexericaNextPromptDisabled?: true

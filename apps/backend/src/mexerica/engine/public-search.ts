@@ -13,7 +13,13 @@ import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { requireEmbedded } from './choice'
-import { consentedSearch, publicSearchUnavailable, quotedSearch } from './public-search-policy'
+import {
+  publicSearchCostUnavailable,
+  publicSearchUnavailable,
+  quotedSearch,
+  searchDigest,
+  searchQuery,
+} from './public-search-policy'
 import { ENGINE } from './report'
 
 import type { ChatGrant } from './actions'
@@ -36,17 +42,22 @@ const validDomains = z
   .max(100)
 const denied = () => toolError('The AI could not complete this request.')
 
-async function offer(
+export async function resolvePublicSearchOffer(
   bot: AgentConversation,
   teamId: string,
-  limit: number,
-): Promise<SearchConsent | undefined> {
+  requestedMaxCostMicros: number,
+  queryDigest: string,
+  expiresAt: number,
+): Promise<{ consent: SearchConsent; connectionLabel: string }> {
   const policy = config.mexericaWebsearch
   const blocked = validDomains.safeParse(policy.blockedDomains)
   const runtime = bot.runtimeId
 
-  if (!policy.enabled || !blocked.success || policy.allowedDomains.length || !runtime) return
-  const target = await requireRuntimeInstance(teamId, runtime, bot.userId)
+  if (!policy.enabled || !blocked.success || policy.allowedDomains.length || !runtime)
+    throw publicSearchUnavailable()
+  const target = await requireRuntimeInstance(teamId, runtime, bot.userId).catch(() => {
+    throw publicSearchUnavailable()
+  })
   const profile = requireEmbedded(target, bot.userId)
   const model = storedPick(bot.claudeCodePreview).model ?? profile.model
   const revision = profile.publicSearchRevision
@@ -56,68 +67,49 @@ async function offer(
     profile.sourceInstanceId ||
     !model ||
     !revision ||
+    !target.local?.online ||
     !target.local?.instanceId ||
     !(profile.models ?? [profile.model]).includes(model)
   )
-    return
+    throw publicSearchUnavailable()
 
-  const maxCostMicros = Math.min(limit, Math.floor(policy.turnCapUsd * 1_000_000))
-  const quote = quotedSearch(model, maxCostMicros, Date.now())
+  const { installationCapMicros, teamCaps } = config.mexericaDirectSearch
+  const maxCostMicros = Math.min(
+    requestedMaxCostMicros,
+    installationCapMicros,
+    teamCaps.get(teamId) ?? 0,
+  )
+  const now = Date.now()
+  const quote = quotedSearch(model, maxCostMicros, now)
 
-  if (!quote) return
+  if (!quote) throw publicSearchCostUnavailable()
+  if (expiresAt <= now) throw publicSearchUnavailable()
 
   return {
-    runtime,
-    connection: target.local.instanceId,
-    model,
-    revision,
-    priceRevision: quote.revision,
-    anthropicVersion: quote.anthropicVersion,
-    reservedCostMicros: quote.maxRequestCostMicros,
-    maxOutputTokensPerSample: quote.maxOutputTokensPerSample,
-    maxCostMicros,
-    blockedDomains: Array.from(new Set(blocked.data)).sort((a, b) => a.localeCompare(b, 'en')),
-    expiresAt: quote.expiresAt,
+    connectionLabel: target.local.agentLabel ?? target.label,
+    consent: {
+      runtime,
+      connection: target.local.instanceId,
+      model,
+      revision,
+      priceRevision: quote.revision,
+      anthropicVersion: quote.anthropicVersion,
+      reservedCostMicros: quote.maxRequestCostMicros,
+      maxOutputTokensPerSample: quote.maxOutputTokensPerSample,
+      requestedMaxCostMicros,
+      queryDigest,
+      maxCostMicros,
+      blockedDomains: Array.from(new Set(blocked.data)).sort((a, b) => a.localeCompare(b, 'en')),
+      expiresAt: Math.min(expiresAt, quote.expiresAt),
+    },
   }
 }
 
-export async function admitPublicSearch(
-  channel: AgentConversation,
-  request: {
-    userId: string
-    teamId: string
-    text: string
-    signedIn: boolean
-    plain: boolean
-  },
-) {
-  const { userId, teamId, text, signedIn, plain } = request
-  const sessionId = channel.agentSessionIds?.length === 1 ? channel.agentSessionIds[0] : undefined
-
-  if (!/^\/web(?:\s|$)/u.test(text) || !sessionId) return
-  const bot = await agentConversations().findOne({ sessionId, teamId })
-
-  if (bot?.agentRuntime !== ENGINE) return
-  const search = consentedSearch([{ type: 'text', text }])
-
-  if (
-    !signedIn ||
-    !plain ||
-    !search ||
-    !isLiveBotOf(bot, userId, teamId) ||
-    bot.workspace ||
-    channel.userId !== userId ||
-    (await ownerBotChat(sessionId, userId)) !== channel.sessionId
-  )
-    throw publicSearchUnavailable()
-  const approved = await offer(bot, teamId, search.maxCostMicros).catch(() => undefined)
-
-  if (!approved) throw publicSearchUnavailable()
-
-  return approved
-}
-
-function liveBot(bot: AgentConversation | null, userId: string, teamId: string, turn: string) {
+export function eligiblePublicSearchBot(
+  bot: AgentConversation | null,
+  userId: string,
+  teamId: string,
+): bot is AgentConversation {
   return (
     isLiveBotOf(bot, userId, teamId) &&
     bot.agentRuntime === ENGINE &&
@@ -125,7 +117,13 @@ function liveBot(bot: AgentConversation | null, userId: string, teamId: string, 
     !bot.external &&
     !bot.webhookId &&
     !bot.delegation &&
-    !bot.parentSessionId &&
+    !bot.parentSessionId
+  )
+}
+
+function liveBot(bot: AgentConversation | null, userId: string, teamId: string, turn: string) {
+  return (
+    eligiblePublicSearchBot(bot, userId, teamId) &&
     bot.claudeCodePreviewContext?.activeTurnKey === turn &&
     bot.claudeCodePreviewContext.activeTurnOrigin === 'trigger' &&
     !bot.claudeCodePreviewContext.activeScheduledTriggerId
@@ -146,11 +144,21 @@ async function requestPost(channel: string, userId: string, messageId: string) {
     'metadata.unattested': { $exists: false },
     'metadata.replyTo': { $exists: false },
   })
-  const consent = post && consentedSearch(post.parts)
+  const part = post?.parts.length === 1 ? post.parts[0] : undefined
+  const query =
+    part && typeof part === 'object' && 'type' in part && part.type === 'text' && 'text' in part
+      ? part.text
+      : undefined
+  const approved = post?.publicSearchConsent
 
-  return post?._id && consent && post.publicSearchConsent
-    ? { id: post._id, ...consent, approved: post.publicSearchConsent }
-    : undefined
+  if (
+    post?._id &&
+    approved &&
+    approved.expiresAt > Date.now() &&
+    searchQuery(query) &&
+    searchDigest(query) === approved.queryDigest
+  )
+    return { id: post._id, query, approved }
 }
 
 export async function requestedPublicSearch(
@@ -200,7 +208,17 @@ export function authorizePublicSearch(ctx: PreviewToolContext, grant: ChatGrant)
 
       const { model, connection, revision } = parsed.data
       const request = await requestPost(channel, userId, source.messageId)
-      const current = request && (await offer(bot, teamId, request.maxCostMicros))
+      const current =
+        request &&
+        (
+          await resolvePublicSearchOffer(
+            bot,
+            teamId,
+            request.approved.requestedMaxCostMicros,
+            searchDigest(request.query),
+            request.approved.expiresAt,
+          )
+        ).consent
 
       if (
         !request ||

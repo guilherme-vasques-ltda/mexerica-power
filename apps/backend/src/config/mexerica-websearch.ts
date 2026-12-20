@@ -81,6 +81,27 @@ export function mexericaWebsearchConfig(): MexericaWebsearchSettings {
   }
 }
 
+export function mexericaDirectSearchConfig() {
+  const teamCaps = new Map<string, number>()
+
+  for (const entry of optionalList('MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS')) {
+    const match = /^([a-f0-9]{24})=(\d{1,2})(?:\.(\d{1,6}))?$/u.exec(entry)
+    const teamId = match?.[1]
+    const usd = match ? Number(`${match[2]}.${match[3] ?? '0'}`) : Number.NaN
+
+    if (!teamId || usd > 5 || teamCaps.has(teamId))
+      throw new TypeError('Invalid MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS')
+    teamCaps.set(teamId, Math.floor(usd * 1_000_000))
+  }
+
+  return {
+    installationCapMicros: Math.floor(
+      boundedFloat('MEXERICA_WEBSEARCH_DIRECT_REQUEST_CAP_USD', 0, { min: 0, max: 5 }) * 1_000_000,
+    ),
+    teamCaps,
+  }
+}
+
 // Source: https://platform.claude.com/docs/en/about-claude/pricing
 // Limits: https://platform.claude.com/docs/en/models/haiku-4-5/overview
 // https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons

@@ -168,6 +168,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     access.notices,
   )
   const restricted = prepared.voice !== undefined
+  const isolated = restricted || Boolean(prepared.publicSearchRevision)
   const send = (turn: Parameters<typeof runClaudeCodePreviewPrompt>[0]) =>
     restricted
       ? promptRestrictedVoice({
@@ -189,7 +190,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       text: prepared.text,
       executionId,
       personalMemory: prepared.personalMemory,
-      projectMemory: projectGrantForTurn(args, executionId, prepared.carried.length),
+      projectMemory: prepared.publicSearchRevision
+        ? undefined
+        : projectGrantForTurn(args, executionId, prepared.carried.length),
       attachments: prepared.attachments,
       freshSessionMessage: prepared.freshSessionMessage,
       endpoint: args.endpoint,
@@ -351,7 +354,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         new Date(),
         receipt.deliveryId,
       )
-    if (!restricted && lostToReattach(err, state.signal)) {
+    if (!isolated && lostToReattach(err, state.signal)) {
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
@@ -364,7 +367,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
     await noteOutdated(err, args.endpoint.local)
     const resent =
-      !restricted &&
+      !isolated &&
       !receipt.deliveryId &&
       (Boolean(
         wait &&
@@ -378,7 +381,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
     state.unbind()
     await clearActiveTurn()
-    if (!restricted && !wait && !state.handedOff())
+    if (!isolated && !wait && !state.handedOff())
       await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (!state.handedOff()) throw queuedRefusal(err, requeued)
@@ -394,6 +397,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         await receipt.accepted
         if (receipt.accepted) await persistInterrupted(state.signal.reason)
       } else if (
+        prepared.publicSearchRevision ||
         !(await prompt).unsent ||
         !(await handOff.requeue(prepared.carried, steered, true))
       )

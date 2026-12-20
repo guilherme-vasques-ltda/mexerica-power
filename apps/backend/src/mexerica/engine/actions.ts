@@ -41,13 +41,29 @@ export function engineActions(grant: ChatGrant, actions: Actions): Record<string
     )
       return denied()
     try {
-      if (!(await actions.authorize(channelId, !target))) return denied()
+      if (!(await actions.authorize(channelId, !target || grant.publicSearch === true)))
+        return denied()
 
       return await perform(channelId)
     } catch {
       return denied()
     }
   }
+
+  const channelPost: ToolHandler = async (raw) => {
+    const parsed = post.safeParse(raw)
+
+    if (!parsed.success) return denied()
+
+    return within(parsed.data.channelId, async (channel) => {
+      await actions.post(channel, parsed.data.text)
+
+      return toolResult({ posted: true })
+    })
+  }
+
+  if (grant.publicSearch === 'blocked') return {}
+  if (grant.publicSearch) return { channel_post: channelPost }
 
   return {
     channel_read: async (raw) => {
@@ -61,17 +77,7 @@ export function engineActions(grant: ChatGrant, actions: Actions): Record<string
         return toolResult({ messages: messages.map(({ index, text }) => ({ index, text })) })
       })
     },
-    channel_post: async (raw) => {
-      const parsed = post.safeParse(raw)
-
-      if (!parsed.success) return denied()
-
-      return within(parsed.data.channelId, async (channel) => {
-        await actions.post(channel, parsed.data.text)
-
-        return toolResult({ posted: true })
-      })
-    },
+    channel_post: channelPost,
     request_user_decision: async (raw) => {
       const parsed = question.safeParse(raw)
 

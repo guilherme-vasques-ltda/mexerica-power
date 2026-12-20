@@ -106,7 +106,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
       )
         throw unavailable()
 
-      return
+      return { coverage: undefined, usage: undefined }
     }
     if (adapter) {
       if (turn.attachments || isManaged(binding)) throw unavailable()

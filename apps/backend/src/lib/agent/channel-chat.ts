@@ -76,7 +76,7 @@ export async function postChannelMessage(
       { sessionId: authorSessionId },
       { $addToSet: { channelWakes: channel.sessionId } },
     )
-  } else if (!(await reactedInChannel({ ...channel, teamId }, post)))
+  } else if (!post.publicSearch && !(await reactedInChannel({ ...channel, teamId }, post)))
     await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true

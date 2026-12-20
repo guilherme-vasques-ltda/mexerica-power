@@ -5,6 +5,7 @@ import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
 import { isAutomationInput } from '@/lib/agent/automation-input'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
@@ -13,6 +14,8 @@ import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
+import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
+import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
 import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
@@ -62,13 +65,18 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const locale = params.locale ?? 'en-US'
   const requestId = randomUUID()
   const streamId = randomUUID()
-  const isPotentialNewConversation = messages.length === 1 && messages[0]?.role === 'user'
   // Callers hold the session's run claim before an existing conversation runs.
-  const existingConversation = await fallBackBeforeTurn(
-    await getConversationBySessionId(sessionId),
-    userId,
-    true,
+  const publicSearch = turnInputMessages(messages).some(({ metadata }) =>
+    isPublicSearchNotice(parseMessageMetadata(metadata)),
   )
+  const stored = await getConversationBySessionId(sessionId)
+  if (publicSearch && (!stored || stored.archivedAt || stored.agentRuntime !== 'mexerica-engine'))
+    throw publicSearchUnavailable()
+  const isPotentialNewConversation =
+    !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
+  const existingConversation = publicSearch
+    ? stored
+    : await fallBackBeforeTurn(stored, userId, true)
   const chatRuntime = await resolveConversationChatRuntime(teamId, existingConversation, {
     userId,
     ownerUserId: conversationOwnerUserId,
@@ -76,6 +84,8 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     source,
     ...(params.runtimeId ? { runtimeId: params.runtimeId } : {}),
   })
+  if (publicSearch && chatRuntime.endpoint.provider !== 'mexerica-engine')
+    throw publicSearchUnavailable()
   const runtimeProvider = chatRuntime.runtime
   const runtimeModelId = chatRuntime.runtime
 

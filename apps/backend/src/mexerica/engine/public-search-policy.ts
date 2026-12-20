@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import { anthropicPublicSearchPricing } from '@/config/mexerica-websearch'
 import { AppError } from '@/lib/errors'
 
@@ -6,6 +8,13 @@ export const publicSearchUnavailable = () =>
     409,
     'public_search_unavailable',
     'Public web search is unavailable for this request.',
+  )
+
+export const publicSearchCostUnavailable = () =>
+  new AppError(
+    409,
+    'public_search_cost_unverified',
+    'We could not verify that this search fits the spending limit. Nothing was sent.',
   )
 
 export type SearchConsent = {
@@ -17,27 +26,31 @@ export type SearchConsent = {
   anthropicVersion: string
   reservedCostMicros: number
   maxOutputTokensPerSample: number
+  queryDigest: string
+  requestedMaxCostMicros: number
   maxCostMicros: number
   blockedDomains: string[]
   expiresAt: number
 }
 
-export function consentedSearch(parts: readonly unknown[]) {
-  if (parts.length !== 1) return
-  const part = parts[0] as { type?: unknown; text?: unknown } | null
-
-  if (part?.type !== 'text' || typeof part.text !== 'string' || part.text.length > 520) return
-  const match = /^\/web +(0|[1-9]\d{0,2})(?:\.(\d{1,6}))? +(.{1,500})$/u.exec(part.text)
-
-  if (!match?.[3] || /\p{Cc}/u.test(part.text)) return
-
-  const maxCostMicros = Number(match[1]) * 1_000_000 + Number((match[2] ?? '').padEnd(6, '0'))
-  const query = match[3].trim()
-
-  if (!query || maxCostMicros <= 0 || match[0] !== part.text) return
-
-  return { query, maxCostMicros }
+export type SearchPreview = {
+  id: string
+  botId: string
+  signInDigest: string
+  consent: SearchConsent
 }
+
+export function searchQuery(text: unknown): text is string {
+  return (
+    typeof text === 'string' &&
+    text === text.trim() &&
+    text.length > 0 &&
+    text.length <= 500 &&
+    !/[\p{Cc}\p{Cs}\u2028-\u202e\u2066-\u2069]/u.test(text)
+  )
+}
+
+export const searchDigest = (text: string) => createHash('sha256').update(text).digest('hex')
 
 export function quotedSearch(model: string, limit: number, now: number) {
   const {
@@ -67,12 +80,14 @@ export function quotedSearch(model: string, limit: number, now: number) {
   const cost =
     BigInt(searchCostMicros) + (BigInt(maxSamples) * tokensPerSample + 999_999n) / 1_000_000n
 
-  if (cost <= BigInt(limit))
+  const roundedCost = ((cost + 9_999n) / 10_000n) * 10_000n
+
+  if (roundedCost <= BigInt(limit))
     return {
       revision,
       anthropicVersion,
       expiresAt,
-      maxRequestCostMicros: Number(cost),
+      maxRequestCostMicros: Number(roundedCost),
       maxOutputTokensPerSample: anthropicPublicSearchPricing.maxOutputTokensPerSample,
     }
 }
