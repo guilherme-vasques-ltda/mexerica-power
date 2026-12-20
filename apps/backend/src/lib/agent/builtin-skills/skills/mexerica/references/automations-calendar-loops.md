@@ -48,3 +48,12 @@ Loops let a Bot schedule a future check on itself when waiting for something ext
 - **Controls & cost:** pause, resume, or remove any loop from the Loops panel, and view **This week** token usage and top spenders.
 - **Change summaries (optional):** a Loop progress report or final note can end with a `## Verdict` (or `## Veredito`) section listing `- ITEM: STATE - short reason` lines; the server stores the previous snapshot (one level deep) and exposes what was added, removed, or changed to Bots and the API. Malformed sections are flagged as a contract violation instead of guessing.
 - **Safety:** waking a loop never approves new actions; normal permission cards still apply. Proposals to pause, resume, or cancel a Loop require explicit confirmation and are refused if the Loop changed after the proposal card was created.
+
+## Workflows
+A workflow is a short sequence of steps that runs inside one project, with a Bot doing the work and a person approving when needed. The project page will show and manage workflows; that screen arrives with an app update.
+- **Stages:** an **agent step** wakes the project conversation and asks the Bot to do a piece of work; a **human approval** waits for a person to approve or reject; a **gate check** watches an outside condition before moving on; and a **notice** posts a message in the conversation without waking the Bot.
+- **Approval:** when a workflow reaches a human approval stage it waits until a person who can see the project and is not a Viewer approves, rejects or cancels the run. If nobody answers before the stage time limit, the run retries until it reaches the retry limit.
+- **Controls:** pause, resume or cancel a run at any time. Deleting a workflow is refused while it still has runs in progress.
+- **Limits:** by default a workflow runs up to **2 runs at once**; a team runs up to **10** at once. Ended runs stay listed for **7 days** from the project list, and stored runs are cleaned up after **30 days**.
+- **Who can do what:** people who see the project can read its workflows and runs; people who can edit the project create, enable or remove workflows; anyone who sees the project and is not a Viewer can start runs and pause, resume, approve or cancel them.
+- **Server switch:** the server owner can turn Workflows off for the whole server; when off, apps do not show them and their routes answer not found. Bots report finished agent stages and can start an enabled workflow only from the workflow's own conversation.

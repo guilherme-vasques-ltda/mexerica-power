@@ -12,10 +12,12 @@ export const projectCapabilities = (
   area = false,
   management = false,
   deliverables = false,
+  workflows = false,
 ) => ({
   ...MEXERICA_PROJECTS_CAPABILITIES,
   ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
   ...(area ? { projectsArea: 1 } : {}),
   ...(management ? { projectManagement: 1, projectFolders: 1 } : {}),
   ...(deliverables ? { deliverables: 1 } : {}),
+  ...(workflows ? { projectWorkflows: 1 } : {}),
 })

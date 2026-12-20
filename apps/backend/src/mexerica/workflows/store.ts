@@ -3,11 +3,12 @@
 import { db } from '@/lib/db'
 
 import type { RunHistoryEntry, RunStatus, WorkflowDefinition } from './policy'
+import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { ObjectId } from 'mongodb'
 
 export type WorkflowSnapshot = Pick<
   WorkflowDefinition,
-  'stages' | 'maxAttemptsPerStage' | 'maxTokensPerRun'
+  'stages' | 'maxAttemptsPerStage' | 'maxTokensPerRun' | 'sessionId' | 'createdBy'
 >
 
 export type WorkflowTrigger = {
@@ -33,6 +34,7 @@ export type WorkflowRun = {
   completedEffects: string[]
   input?: string
   lastOutput?: string
+  lastVerdict?: LoopVerdictRecord
   tokens: number
   startedBy: string
   trigger: WorkflowTrigger

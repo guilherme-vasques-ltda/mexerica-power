@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { GATE_POLL_MS } from './policy'
@@ -25,6 +26,7 @@ import type { StageDef } from './policy'
 const teamA = new ObjectId().toHexString()
 const teamB = new ObjectId().toHexString()
 const projectA = 'project-a'
+const sessionA = `wf-${teamA}`
 const userA = new ObjectId().toHexString()
 const userB = new ObjectId().toHexString()
 const T0 = new Date('2026-12-20T12:00:00.000Z')
@@ -47,7 +49,13 @@ const approval = (key: string): StageDef => ({
 })
 
 const create = (stages: StageDef[], extra: Record<string, unknown> = {}) =>
-  createWorkflow(teamA, projectA, userA, { name: 'Test workflow', stages, ...extra }, T0)
+  createWorkflow(
+    teamA,
+    projectA,
+    userA,
+    { name: 'Test workflow', sessionId: sessionA, stages, ...extra },
+    T0,
+  )
 
 const start = (workflowId: string, queuedAt = T0) =>
   startRun({ teamId: teamA, projectId: projectA, workflowId, startedBy: userA }, queuedAt)
@@ -66,6 +74,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
   beforeAll(async () => {
     await connectDb()
     await setupWorkflowIndexes()
+    await agentConversations().deleteMany({ sessionId: sessionA })
+    await agentConversations().insertOne({
+      sessionId: sessionA,
+      teamId: teamA,
+      userId: userA,
+      mexericaProjectId: projectA,
+      title: 'workflow',
+      firstMessage: 'hi',
+      messageCount: 0,
+      createdAt: T0,
+      lastActiveAt: T0,
+    } as never)
   })
   beforeEach(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
@@ -75,8 +95,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
   afterAll(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await agentConversations().deleteMany({ sessionId: sessionA })
     resetStageRunners()
     await closeDb()
+  })
+
+  test('creating a workflow requires a conversation of this project owned by its creator', async () => {
+    const base = { name: 'Bad session', stages: [agent('step')] }
+
+    expect(
+      (await errorOf(createWorkflow(teamA, projectA, userA, { ...base, sessionId: 'missing' }, T0)))
+        ?.code,
+    ).toBe('invalid_session')
+    expect(
+      (await errorOf(createWorkflow(teamA, projectA, userB, { ...base, sessionId: sessionA }, T0)))
+        ?.code,
+    ).toBe('invalid_session')
   })
 
   test('restart: a reloaded run resumes at stage 2 without re-executing stage 1', async () => {

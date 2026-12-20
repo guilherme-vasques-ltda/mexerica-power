@@ -1,0 +1,151 @@
+// Workflows (MEP-1389): the Bot tools to report an agent step and to start a workflow run in its
+// own project. Both act only from the conversation bound to the workflow.
+import { ObjectId } from 'mongodb'
+import { z } from 'zod'
+
+import { getWorkflowRun } from './management'
+import { MAX_INPUT, MAX_OUTPUT } from './policy'
+import { reportAgentResult, startRun } from './service'
+import { workflows } from './store'
+
+import type { WorkflowRun } from './store'
+import type {
+  PreviewToolContext,
+  PreviewToolModule,
+} from '@/lib/claude-code-preview/preview-tool-context'
+import type { ToolHandler } from '@/lib/mcp/protocol'
+
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db'
+import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
+import { AppError } from '@/lib/errors'
+import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { parseVerdictRecord } from '@/mexerica/loops/verdict'
+
+export const STAGE_REPORT_TOOL = 'workflow_stage_report'
+export const START_TOOL = 'workflow_start'
+
+const reportSchema = z.object({
+  runId: z.string().min(1).max(40),
+  effectKey: z.string().min(1).max(200),
+  outcome: z.enum(['advance', 'retry', 'block', 'fail']),
+  summary: z.string().max(MAX_OUTPUT).optional(),
+})
+
+const startSchema = z.object({
+  workflowId: z.string().min(1).max(40),
+  input: z.string().max(MAX_INPUT).optional(),
+})
+
+const definitions = [
+  {
+    name: STAGE_REPORT_TOOL,
+    description:
+      'Report the result of the workflow stage this conversation was woken for. ' +
+      'Pass the exact runId and effectKey from the message, an outcome and a short summary. ' +
+      'Include a "## Verdict" or "## Veredito" section with "- ITEM: STATE - reason" lines when there is a structured progress state to keep.',
+    inputSchema: toolInputJsonSchema(reportSchema),
+  },
+  {
+    name: START_TOOL,
+    description:
+      'Start a run of an enabled workflow in this conversation’s project, optionally with input text.',
+    inputSchema: toolInputJsonSchema(startSchema),
+  },
+] as const
+
+export function workflowRunView(run: WorkflowRun) {
+  return {
+    runId: run._id.toHexString(),
+    workflowId: run.workflowId.toHexString(),
+    status: run.status,
+    stageIndex: run.stageIndex,
+    attempt: run.attempt,
+    ...(run.lastVerdict ? { verdict: run.lastVerdict } : {}),
+  }
+}
+
+const owner = (ctx: PreviewToolContext) => ctx.conversationOwnerUserId ?? ctx.userId
+
+const guarded =
+  (run: ToolHandler): ToolHandler =>
+  async (args) => {
+    try {
+      return await run(args)
+    } catch (error) {
+      if (error instanceof AppError) return toolError(error.message)
+      throw error
+    }
+  }
+
+/** The workflow tools; none while Workflows are switched off on this server. */
+export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewToolModule {
+  if (!enabled) return { definitions: [], handlers: () => ({}) }
+
+  return {
+    definitions,
+    handlers: (ctx) => ({
+      [STAGE_REPORT_TOOL]: guarded(async (args) => {
+        const data = reportSchema.safeParse(args)
+
+        if (!data.success) return toolError('Invalid arguments. Check the tool definition.')
+        const run = await getWorkflowRun(ctx.teamId, data.data.runId)
+
+        if (run.definitionSnapshot.sessionId !== ctx.sessionId)
+          return toolError('This conversation cannot report this workflow run.')
+        const summary = data.data.summary ?? ''
+        const now = new Date()
+        const verdict = parseVerdictRecord(summary, run.lastVerdict, now) ?? undefined
+        const updated = await reportAgentResult(
+          ctx.teamId,
+          data.data.runId,
+          data.data.effectKey,
+          data.data.outcome,
+          summary,
+          undefined,
+          undefined,
+          now,
+          verdict,
+        )
+
+        if (!updated) return toolError('Workflow run not found.')
+
+        return toolResult(workflowRunView(updated))
+      }),
+      [START_TOOL]: guarded(async (args) => {
+        const data = startSchema.safeParse(args)
+
+        if (!data.success) return toolError('Invalid arguments. Check the tool definition.')
+        const conversation = await agentConversations().findOne(
+          { sessionId: ctx.sessionId, teamId: ctx.teamId },
+          { projection: { mexericaProjectId: 1 } },
+        )
+        const projectId =
+          typeof conversation?.mexericaProjectId === 'string'
+            ? conversation.mexericaProjectId
+            : undefined
+
+        if (!projectId) return toolError('This conversation is not in a project.')
+        if (!ObjectId.isValid(data.data.workflowId)) return toolError('Workflow not found.')
+        const workflow = await workflows().findOne({
+          _id: new ObjectId(data.data.workflowId),
+          teamId: ctx.teamId,
+          projectId,
+        })
+
+        if (!workflow) return toolError('Workflow not found.')
+        if (workflow.sessionId !== ctx.sessionId)
+          return toolError('This conversation cannot start this workflow.')
+        const run = await startRun({
+          teamId: ctx.teamId,
+          projectId,
+          workflowId: data.data.workflowId,
+          startedBy: owner(ctx),
+          ...(data.data.input === undefined ? {} : { input: data.data.input }),
+        })
+
+        return toolResult(workflowRunView(run))
+      }),
+    }),
+  }
+}
