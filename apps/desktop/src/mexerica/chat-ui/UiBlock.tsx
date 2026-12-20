@@ -2,16 +2,24 @@ import { Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
 
+import { CalloutBlock } from './CalloutBlock'
 import { DataTable } from './DataTable'
 import { InfoCard } from './InfoCard'
 import { LinkPreview } from './LinkPreview'
 import { MapBlock } from './MapBlock'
 
 import type { ChatUiBlock } from '@mexerica/chat-ui'
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
 /** The component for each block this app draws; DESKTOP_UI_CATALOG lists the same ones. */
-export function UiBlockView({ block }: { block: ChatUiBlock }): ReactNode {
+export function UiBlockView({
+  block,
+  Markdown,
+}: {
+  block: ChatUiBlock
+  Markdown: ComponentType<{ children: string }>
+}): ReactNode {
+  if (block.type === 'callout') return <CalloutBlock block={block} Markdown={Markdown} />
   if (block.type === 'info-card') return <InfoCard block={block} />
   if (block.type === 'data-table') return <DataTable block={block} />
   if (block.type === 'link-preview') return <LinkPreview block={block} />
