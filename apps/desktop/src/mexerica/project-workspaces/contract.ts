@@ -47,6 +47,11 @@ export type WorkspaceSetRecord = {
   closedAt?: number
 }
 
+export type WorkspaceSetStatus = {
+  set: WorkspaceSetRecord
+  members: { id: string; status: WorktreeStatus; closed: boolean }[]
+}
+
 export type WorktreeStatus = {
   id: string
   branch: string | null
@@ -120,6 +125,26 @@ export type WorkspaceRequests = {
   'project-workspaces:authorize': { input: { path: string }; result: ProjectWorkspace | null }
   'project-workspaces:project': { input: { path: string }; result: ProjectWorkspace | null }
   'project-workspaces:list': { input: null; result: WorktreeRecord[] }
+  'project-workspaces:repositories': {
+    input: { path: string }
+    result: { name: string; branch: string }[]
+  }
+  'project-workspaces:create-set': {
+    input: {
+      projectId: string
+      repos: string[]
+      sessionId: string
+      runtimeId: string
+      branchSlug: string
+    }
+    result: WorkspaceSetRecord
+  }
+  'project-workspaces:sets': { input: Record<string, never>; result: WorkspaceSetRecord[] }
+  'project-workspaces:set-status': { input: { id: string }; result: WorkspaceSetStatus }
+  'project-workspaces:set-action': {
+    input: { id: string; action: 'complete' | 'discard' }
+    result: boolean
+  }
   'project-workspaces:create': {
     input: { projectId: string; sessionId: string; runtimeId: string; branchSlug: string }
     result: WorktreeRecord
