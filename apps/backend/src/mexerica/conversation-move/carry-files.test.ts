@@ -12,6 +12,7 @@ import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import {
   carryDestinationPath,
+  retryConversationFileMove,
   runConversationFileImport,
   stageConversationMoveFiles,
   sweepConversationFileImports,
@@ -288,6 +289,41 @@ test('all files failing ends the record as failed without marking the conversati
 
   expect(saved?.status).toBe('failed')
   expect(savedConversation()?.mexericaMovedFiles).toBeUndefined()
+})
+
+test('retrying a failed record imports its failed staged files again', async () => {
+  seedConversation()
+  seedRecord({
+    files: [
+      {
+        area: 'home',
+        path: 'a.txt',
+        size: 1,
+        sha256: sha256('a'),
+        groupId: 'g',
+        state: 'staged',
+      },
+    ],
+  })
+  importImpl = async () => {
+    throw new AppError(409, 'file_import_unsupported', 'Update the destination Desktop.')
+  }
+  await runConversationFileImport('move-1')
+  expect((await savedRecord())?.status).toBe('failed')
+
+  importImpl = async (input) => {
+    importCalls.push(input)
+  }
+  const retried = await retryConversationFileMove(TEAM, 'owner', 'session-1')
+
+  expect(retried?.status).toBe('importing')
+  expect(retried?.files.map((file) => file.state)).toEqual(['staged'])
+  await runConversationFileImport('move-1')
+
+  expect((await savedRecord())?.status).toBe('done')
+  expect(importCalls).toHaveLength(1)
+  expect(manifestCalls).toBe(0)
+  expect(stageCalls).toBe(0)
 })
 
 test('an unsafe destination path fails the file instead of importing it', async () => {

@@ -225,7 +225,17 @@ export async function retryConversationFileMove(
   const record = await latestConversationFileMove(teamId, userId, sessionId)
 
   if (!record) return null
-  await conversationFileMoves().updateOne({ _id: record._id }, { $unset: { retryAfter: '' } })
+  if (record.status === 'failed' || record.status === 'partial') {
+    const files = record.files.map((file) =>
+      file.state === 'failed' && file.groupId ? { ...file, state: 'staged' as const } : file,
+    )
+
+    await conversationFileMoves().updateOne(
+      { _id: record._id, status: record.status, expiresAt: { $gt: new Date() } },
+      { $set: { files, status: 'importing' }, $unset: { retryAfter: '' } },
+    )
+  } else
+    await conversationFileMoves().updateOne({ _id: record._id }, { $unset: { retryAfter: '' } })
 
   return conversationFileMoves().findOne({ _id: record._id })
 }
