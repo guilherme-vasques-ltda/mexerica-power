@@ -134,7 +134,7 @@ export function runStatusLabel(status: WorkflowRunStatus): string {
 
 export const RUN_STATUS_TONE: Record<WorkflowRunStatus, string> = {
   queued: 'text-tertiary',
-  running: 'text-status-warning',
+  running: 'text-secondary',
   waiting_approval: 'text-status-attention',
   paused: 'text-tertiary',
   completed: 'text-status-success',
