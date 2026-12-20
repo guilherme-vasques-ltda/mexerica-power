@@ -122,7 +122,7 @@ enum BotStorageTests {
         check(card.lost == "What will be lost: 2 files, 3 B. This cannot be undone." && card.note == note, "the Bot's deletion card shows the bucket note")
         let catalog = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "Shared/Localizable.xcstrings")))) as? [String: Any]
         let noted = ((catalog?["strings"] as? [String: Any])?[note] as? [String: Any])?["localizations"] as? [String: [String: [String: String]]]
-        check(Set(noted?.keys.map { $0 } ?? []) == ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-Hans", "zh-Hant"], "the bucket note in every language")
+        check(Set(noted?.keys.map { $0 } ?? []) == ["bn", "de", "es", "es-AR", "fr", "gn", "hi", "id", "it", "ja", "ko", "pl", "pt-BR", "pt-PT", "ru", "th", "uk", "ur", "zh-Hans", "zh-Hant"], "the bucket note in every language")
         check(noted?["pt-BR"]?["stringUnit"]?["value"] == "Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.",
               "the bucket note in Portuguese")
 
