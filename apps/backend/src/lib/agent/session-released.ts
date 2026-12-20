@@ -8,6 +8,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun, pingRedis } from '@/lib/redis'
 import { computerWaitRecheckAt } from '@/mexerica/computer-wait/rules'
+import { withoutResponsesAttachments } from '@/mexerica/engine/responses-attachments'
 import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { getConversationBySessionId } from './db'
@@ -46,7 +47,8 @@ function start(userId: string, sessionId: string, released = false): void {
   // A draining replica cannot start a run; the queue waits for the next turn.
   if (!run || isShuttingDown()) return
   void (async () => {
-    if (await hasQueuedTranscriptMessage(userId, sessionId)) await run(userId, sessionId, released)
+    if (await hasQueuedTranscriptMessage(userId, sessionId))
+      await withoutResponsesAttachments(() => run(userId, sessionId, released))
   })().catch(async (error: unknown) => {
     const fields = { user_id: userId, session_id: sessionId }
 

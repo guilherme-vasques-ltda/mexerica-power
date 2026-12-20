@@ -39,13 +39,23 @@ class FakeWindow extends EventEmitter {
 let showAppDialog: typeof import('./app-dialog.ts').showAppDialog
 
 before(async () => {
-  mock.module('electron', { namedExports: { BrowserWindow: FakeWindow } })
+  mock.module('electron', {
+    namedExports: {
+      BrowserWindow: FakeWindow,
+      screen: { getPrimaryDisplay: () => ({ workAreaSize: { height: 650 } }) },
+    },
+  })
   ;({ showAppDialog } = await import('./app-dialog.ts'))
 })
 beforeEach(() => {
   FakeWindow.windows.length = 0
 })
 const opts = { title: 'Approve', message: 'Proceed?', confirmLabel: 'Confirm' }
+const review = {
+  filesLabel: 'Files',
+  files: [{ name: '<b>a.pdf</b>', detail: 'All 3 pages' }],
+  prompt: { label: 'Message', text: '\nCheck <img>\r\nLine 2  ' },
+}
 
 function navigate(win: FakeWindow, url: string, initiator = win.webContents.mainFrame) {
   let prevented = false
@@ -73,6 +83,16 @@ test('untrusted text cannot inject markup or a confirmation action', () => {
   assert.ok(html.includes('&amp;secret'))
   assert.ok(html.includes('<button autofocus>Cancel</button>'))
   assert.ok(html.includes("default-src 'none'"))
+})
+
+test('review separates the escaped names and exact multiline text from the trusted actions', () => {
+  const html = appDialogHtml({ ...opts, review })
+
+  assert.ok(html.includes('<p class="message" dir="auto">\nCheck &lt;img&gt;&#13;\nLine 2  </p>'))
+  assert.ok(
+    html.includes('<ul><li><p dir="auto">&lt;b&gt;a.pdf&lt;/b&gt;</p><p>All 3 pages</p></li></ul>'),
+  )
+  assert.ok(!html.includes('<img>'))
 })
 
 test('only the isolated document can confirm; no renderer preload or scripts', async () => {
@@ -105,6 +125,18 @@ test('closing or Escape cancels and never authorizes', async () => {
     { key: 'Escape' },
   )
   assert.equal(await escaped, false)
+})
+
+test('a review uses the taller window and aborting the owner cancels it', async () => {
+  const owner = new AbortController()
+  const result = showAppDialog(null, { ...opts, review }, owner.signal)
+
+  assert.equal(FakeWindow.windows[0].options.height, 500)
+  owner.abort()
+  assert.equal(await result, false)
+  assert.equal(FakeWindow.windows[0].destroyed, true)
+  assert.equal(await showAppDialog(null, { ...opts, review }, owner.signal), false)
+  assert.equal(FakeWindow.windows.length, 1)
 })
 
 test('parent destruction cancels; separate requests never share approval', async () => {
@@ -175,7 +207,12 @@ test('the Cancel and OK buttons are translated in every language', () => {
         appDialogHtml({ title: 'Update', message: 'Ready' }).includes(`>${texts.OK}</button>`),
         code,
       )
-      assert.ok(appDialogHtml(opts).includes(`<html lang="${code}">`), code)
+      assert.ok(
+        appDialogHtml(opts).includes(
+          `<html lang="${code}" dir="${code === 'ur' ? 'rtl' : 'ltr'}">`,
+        ),
+        code,
+      )
     }
     assert.equal(messages['pt-BR'].Cancel, 'Cancelar')
   } finally {

@@ -1,4 +1,5 @@
 import { updateConversationSettings } from '@/lib/agent/db/settings-history'
+import { emitResponsesAttachmentCoverage } from '@/mexerica/engine/responses-attachments'
 
 import { settledCodexStopReason } from './codex-turn-settle'
 import { parseSessionConfigOptions } from './session-config-options'
@@ -75,6 +76,7 @@ export async function settledTurn(
   lastTextChunk: string,
 ): Promise<string> {
   await recordSessionConfig(client, session.conversationId, session.teamId, session.openabSessionId)
+  emitResponsesAttachmentCoverage(result)
 
   return settledCodexStopReason(session, result, lastTextChunk)
 }

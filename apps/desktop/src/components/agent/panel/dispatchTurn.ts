@@ -3,6 +3,7 @@ import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
 import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
+import { receiptTurn } from '../../../mexerica/responses-attachments/handoff.ts'
 import { answeringInbox } from '../../../views/inbox/useInbox.ts'
 import { toast } from '../../ui/toast.ts'
 
@@ -108,8 +109,8 @@ export async function runDispatchTurn(
     return
   }
   ctx.stoppedRunIdsRef.current.delete(tab.sessionId)
-
-  const draft = makeAttachmentTurn(text, filePaths, ctx.teamId!, {
+  const { fields, receipt, sentPaths } = receiptTurn(tab.sessionId, filePaths)
+  const draft = makeAttachmentTurn(text, sentPaths, ctx.teamId!, {
     turnKind,
     currentUser: ctx.currentUser,
     mentions,
@@ -122,11 +123,11 @@ export async function runDispatchTurn(
     tab.claudeCodeRuntimeAttached || tab.runtimeState?.schemaVersion === 2
       ? tab.messages
       : supersedePendingApprovals(finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE))
-  const prepared = filePaths.length
-    ? await prepareAttachmentTurn(ctx, tab, baseMessages, draft, filePaths, trimmed)
+  const prepared = sentPaths.length
+    ? await prepareAttachmentTurn(ctx, tab, baseMessages, draft, sentPaths, trimmed)
     : null
 
-  if (filePaths.length && !prepared) {
+  if (sentPaths.length && !prepared) {
     ctx.completeWait?.(false)
     ctx.onSendFailed?.()
 
@@ -145,9 +146,9 @@ export async function runDispatchTurn(
   const streamStartedAt = Date.now()
 
   const wait = ctx.completeWait && { pendingComputerWait: true, completeWait: ctx.completeWait }
-  const sendDraft = { id: messageId, text, filePaths, turnKind, ...wait }
+  const sendDraft = { id: messageId, text, filePaths: sentPaths, turnKind, ...wait }
 
-  if (!crop && !ctx.outbox) rememberDispatchedDraft(streamId, sendDraft)
+  if (!crop && !ctx.outbox && !receipt) rememberDispatchedDraft(streamId, sendDraft)
   // Patch the optimistic message (already rendered for uploads), or append it.
   const current = ctx.tabsRef.current.find((t) => t.id === tabId) ?? tab
   const nextMessages = current.messages.some((m) => m.id === messageId)
@@ -179,9 +180,8 @@ export async function runDispatchTurn(
         kubeContext: ctx.kubeContextRef.current ?? undefined,
         canvasContext,
         credentialAccess,
-        ...((attachmentScope ?? ctx.outbox?.scope)
-          ? { attachmentScope: attachmentScope ?? ctx.outbox?.scope }
-          : {}),
+        ...fields,
+        ...(attachmentScope ? { attachmentScope } : {}),
         ...(ctx.outbox ? { noFreshReplay: true } : {}),
         ...computerWaitFields(messageId, tab, held ? 'held' : sideSend ? 'side' : 'turn'),
       }),
