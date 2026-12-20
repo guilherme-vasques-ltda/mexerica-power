@@ -11,7 +11,7 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { activeRunForSession, runChannels } from '@/lib/agent/run-admission'
 import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
-import { guardToolCall } from '@/mexerica/command-guard/guard'
+import { guardToolCall, terminalOpened } from '@/mexerica/command-guard/guard'
 
 import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 
@@ -152,7 +152,7 @@ function askedUnanswered(key: string): boolean {
 export const UNATTENDED_REFUSAL =
   'Not run: commands on a computer need approval in the conversation, and nobody is here to give it in this automatic turn.'
 export const TOO_LONG = (length: number) =>
-  `Not run: the command is too long to show for approval (${String(length)} characters, at most ${String(SHOWN_COMMAND_CHARS)}). Write it to a script file first, then run that file.`
+  `Not run: the command is too long to show for approval (${String(length)} characters, at most ${String(SHOWN_COMMAND_CHARS)}). Split it into shorter commands, each shown whole; do not wrap it in another command.`
 
 /**
  * The tools' own approval, or undefined when the agent already asks for every tool call.
@@ -236,19 +236,23 @@ const ACTIONS: Record<string, (input: Input) => string | null> = {
   vault_get: (input) => `open the Vault item ${text(input.owner)}/${text(input.item)}`,
 }
 
-/** The tools with the approval in front of each call that acts on a computer. */
+const failed = (result: unknown) =>
+  typeof result === 'object' && result !== null && 'error' in result
+
+/**
+ * The tools with the approval in front of each call that acts on a computer. The terminal is
+ * followed even without it, so the permission bridge reads each write with the ones before.
+ */
 export function gateComputerTools(
   tools: Record<string, unknown>,
   devicesOf: (name: string) => LocalExecDevice[],
   approve: CommandApproval | undefined,
 ): Record<string, unknown> {
-  if (!approve) return tools
-
   return Object.fromEntries(
     Object.entries(tools).map(([name, tool]) => {
       const describe = ACTIONS[name]
 
-      if (!describe || !tool) return [name, tool]
+      if (!describe || !tool || (!approve && name !== 'local_terminal')) return [name, tool]
       const inner = tool as Tool
       const devices = devicesOf(name)
 
@@ -258,14 +262,14 @@ export function gateComputerTools(
           ...inner,
           execute: async (input: Input, options: unknown) => {
             const guard = guardToolCall(name, input)
-            const action = guard.catastrophic && guard.line ? guard.line : describe(input)
+            const action = describe(guard.input as Input)
             const device = devices.find(
               (candidate) =>
                 candidate.deviceId === pickDevice(devices, text(input.device) || undefined),
             )
             const justification = name === 'local_exec' ? text(input.justification) : undefined
             const refusal =
-              action !== null && device
+              approve && action !== null && device
                 ? await approve(
                     device,
                     action,
@@ -275,7 +279,15 @@ export function gateComputerTools(
                   )
                 : null
 
-            return refusal ? { error: refusal } : inner.execute(input, options)
+            if (refusal) return { error: refusal }
+            const result = await inner.execute(input, options)
+
+            if (!failed(result)) {
+              guard.commit?.()
+              terminalOpened(input, result)
+            }
+
+            return result
           },
         },
       ]

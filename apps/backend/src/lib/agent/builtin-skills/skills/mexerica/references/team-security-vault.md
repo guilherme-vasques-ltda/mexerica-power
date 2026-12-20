@@ -42,6 +42,14 @@ Where this applies:
 - **Bots that ask before each action (Claude Code, Antigravity):** every command and action, including the Bot's own terminal.
 - **Other Bots (for example Codex):** commands and actions that go through Mexerica's tools (running a command or typing in the shared terminal on a computer, and deleting a Box). Commands those Bots run in their own built-in terminal are not checked yet; keep Full Access off for them when the computer holds work you cannot lose.
 
+How the check reads a command:
+- **It reads the whole line.** A command split over several lines in the shared terminal, or after a change of folder in the same line, is read as one piece, so a relative path is checked against the folder it really points to.
+- **When it cannot tell, it asks.** If a risky command (such as a recursive delete or erasing a drive) points to a target it cannot read before running, or a command hands text to another program to run, the card appears instead of guessing.
+- **Reading and searching never ask.** Printing text, searching, commit messages, help pages, dry runs and read-only queries do not show a card, even when they mention a risky word.
+- **A command too long to show in full is not run.** Split it into shorter commands; each one is shown whole on its card.
+- **The contents of a script file are not checked.** Running a script you already have does not show a card for what is inside it; keep Full Access off when a Bot runs scripts you have not read on a computer that holds work you cannot lose.
+- **Refusals stay private.** When a command is refused, the message and the logs say why in general words and do not repeat the command.
+
 ## Vault (`Settings → Vault`)
 End-to-end encrypted store for API keys, tokens, and passwords — the server stores only ciphertext and cannot open items.
 - **Crypto:** per-device **X25519** keys (private key stays in OS keychain), **HPKE (RFC 9180)** key wrapping, **AES-256-GCM** payloads (max **64 KiB**/item). Item **names are not encrypted** (`[A-Za-z0-9][A-Za-z0-9._-]{0,127}`). Bots see `[vault:NAME]` in outputs instead of raw values.

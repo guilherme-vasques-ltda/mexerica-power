@@ -1,12 +1,24 @@
-// The terminal tool presses Enter after each write, so a line the shell has not run yet (a
-// trailing backslash, an open quote) goes on in the next write. A rule reads the whole line.
+// The shared terminal keeps one shell per tab, so what a write runs depends on the writes
+// before it: a line left open (a trailing backslash, an open quote) and the folder a `cd`
+// moved to. Each terminal's state changes only once a write has reached it.
 
-const open = new Map<string, string>()
-const KEPT = 500
+export type TerminalState = {
+  /** The start of a line the shell has not run yet. */
+  open?: string
+  cwd?: string | null
+}
+
+/** At most this many terminals are followed; the oldest goes first. */
+export const TERMINALS_KEPT = 500
+const DROPPED_KEPT = 20 * TERMINALS_KEPT
 const LINE_CHARS = 8192
 const LINE_ENDING = /(?:[\r\n]|\\[rn])$/u
 
-function unfinished(line: string): boolean {
+const terminals = new Map<string, TerminalState>()
+/** Terminals whose state was dropped to keep the bound: their next write cannot be read. */
+const dropped = new Set<string>()
+
+export function unfinished(line: string): boolean {
   let text = line
 
   while (LINE_ENDING.test(text)) text = text.replace(LINE_ENDING, '')
@@ -17,24 +29,37 @@ function unfinished(line: string): boolean {
   return unquoted.includes("'") || unquoted.includes('"')
 }
 
-/** The line this write ends, from the writes before it to one terminal that left it open. */
-export function terminalLine(terminal: string, data: string): string {
-  const before = open.get(terminal)
-  const line = before === undefined ? data : `${before}\n${data}`
-
-  open.delete(terminal)
-  if (unfinished(line)) {
-    open.set(terminal, line.slice(-LINE_CHARS))
-    for (const oldest of open.keys()) {
-      if (open.size <= KEPT) break
-      open.delete(oldest)
-    }
-  }
-
-  return line
+/** What a terminal's next write starts from; `lost` when it was dropped. */
+export function terminalState(terminal: string): TerminalState & { lost?: true } {
+  return dropped.has(terminal) ? { lost: true } : (terminals.get(terminal) ?? {})
 }
 
-/** How many open lines this replica keeps, for tests. */
+/** The line a write ends, from the open line before it. */
+export function lineOf(state: TerminalState, data: string): string {
+  return state.open === undefined ? data : `${state.open}\n${data}`
+}
+
+/** Called once a write reached the terminal. */
+export function saveTerminal(terminal: string, state: TerminalState): void {
+  dropped.delete(terminal)
+  terminals.delete(terminal)
+  if (state.open === undefined && state.cwd === undefined) return
+  terminals.set(terminal, {
+    ...(state.open === undefined ? {} : { open: state.open.slice(-LINE_CHARS) }),
+    ...(state.cwd === undefined ? {} : { cwd: state.cwd }),
+  })
+  for (const oldest of terminals.keys()) {
+    if (terminals.size <= TERMINALS_KEPT) break
+    terminals.delete(oldest)
+    dropped.add(oldest)
+  }
+  for (const oldest of dropped) {
+    if (dropped.size <= DROPPED_KEPT) break
+    dropped.delete(oldest)
+  }
+}
+
+/** How many terminals this replica follows, for tests. */
 export function terminalLinesKept(): number {
-  return open.size
+  return terminals.size
 }

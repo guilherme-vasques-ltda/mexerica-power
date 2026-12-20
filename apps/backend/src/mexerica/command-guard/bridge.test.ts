@@ -2,8 +2,17 @@ import { expect, test } from 'bun:test'
 
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 
+import { GUARD_REFUSAL, guardToolCall } from './guard'
+
 type BridgeDeps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
-type ToolCall = { toolCallId: string; title: string; name?: string; rawInput?: unknown }
+type ToolCall = {
+  toolCallId: string
+  title: string
+  name?: string
+  kind?: string
+  rawInput?: unknown
+}
+type Option = { optionId: string; name: string; kind: string }
 
 const options = [
   { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' },
@@ -11,12 +20,13 @@ const options = [
   { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
 ]
 
-function fullAccess(waits: string[]): BridgeDeps {
+function fullAccess(waits: string[], shown: unknown[] = []): BridgeDeps {
   return {
     getSessionBypass: async () => true,
     hasPendingMessages: async () => false,
     registerWait: async (wait) => {
       waits.push(wait.ref)
+      shown.push(wait.toolCall.input)
 
       return { ...wait, createdAt: 1, waitId: `wait-${wait.ref}` }
     },
@@ -31,6 +41,7 @@ async function ask(
   toolCall: ToolCall,
   deps: BridgeDeps,
   run?: { deadlineAt: number; trace: { route: string } },
+  offered: Option[] = options,
 ) {
   const frames: Record<string, unknown>[] = []
   const tools: Record<string, unknown>[] = []
@@ -38,7 +49,7 @@ async function ask(
     {
       userId: 'owner-1',
       conversationId: 'conversation-guard',
-      request: { sessionId: 'openab-session', toolCall, options },
+      request: { sessionId: 'openab-session', toolCall, options: offered },
       emit: (frame) => frames.push(frame),
       handleTool: (update) => tools.push(update),
       ...(run ? { run } : {}),
@@ -76,6 +87,43 @@ test.each([
   [
     'a native shell with no readable command',
     { toolCallId: 'native-2', title: 'Terminal', name: 'Bash', rawInput: {} },
+  ],
+  [
+    'a shell call the protocol marks as execute, with no name or readable command',
+    { toolCallId: 'native-5', title: 'Run', kind: 'execute', rawInput: {} },
+  ],
+  [
+    'the run_command terminal',
+    {
+      toolCallId: 'agy-1',
+      title: 'run_command',
+      name: 'run_command',
+      rawInput: { CommandLine: 'rm -rf /', Cwd: '/' },
+    },
+  ],
+  [
+    'update_box delete wrapped as an MCP call',
+    {
+      toolCallId: 'agy-2',
+      title: 'MCP Tool update_box',
+      rawInput: {
+        ServerName: 'nuphos-tools',
+        ToolName: 'update_box',
+        Arguments: { deviceId: 'b1', action: 'delete' },
+      },
+    },
+  ],
+  [
+    'local_exec wrapped as an MCP call',
+    {
+      toolCallId: 'agy-3',
+      title: 'MCP Tool local_exec',
+      rawInput: {
+        ServerName: 'nuphos-tools',
+        ToolName: 'local_exec',
+        Arguments: { command: 'rm -rf /' },
+      },
+    },
   ],
 ])('Full Access still shows a card for %s, without allow always', async (_label, toolCall) => {
   const waits: string[] = []
@@ -115,4 +163,65 @@ test('an automatic turn with nobody to ask refuses a destructive command', async
 
   expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
   expect(tools.at(-1)).toMatchObject({ status: 'failed' })
+})
+
+test('a refusal with nobody to ask names no part of the command', async () => {
+  const { tools } = await ask(
+    {
+      toolCallId: 'native-6',
+      title: "mysql -p fictional-pass -e 'drop schema app'",
+      rawInput: { command: "mysql -p fictional-pass -e 'drop schema app'" },
+    },
+    {
+      getSessionBypass: async () => true,
+      inOwnerBotChat: async () => false,
+      registerWait: () => Promise.reject(new Error('nobody to ask')),
+      awaitDecision: () => Promise.reject(new Error('nobody to wait for')),
+    },
+    { deadlineAt: Date.now() + 60_000, trace: { route: 'agent.resource' } },
+  )
+
+  expect(tools.at(-1)).toMatchObject({ status: 'failed', contentText: GUARD_REFUSAL })
+  expect(String(tools.at(-1)?.contentText)).not.toContain('fictional-pass')
+})
+
+test.each([
+  ['only allow always', [options[0]!]],
+  ['allow always and reject', [options[0]!, options[2]!]],
+])('a destructive command offered %s is refused without a card', async (_label, offered) => {
+  const waits: string[] = []
+  const { outcome, tools } = await ask(
+    { toolCallId: 'native-7', title: 'rm -rf /', rawInput: { command: 'rm -rf /' } },
+    fullAccess(waits),
+    undefined,
+    offered,
+  )
+
+  expect(waits).toEqual([])
+  expect(outcome).not.toMatchObject({ outcome: { optionId: 'allow-always' } })
+  expect(tools.at(-1)).toMatchObject({ status: 'failed', contentText: GUARD_REFUSAL })
+})
+
+test('the card for a terminal write shows the whole line it ends', async () => {
+  const waits: string[] = []
+  const shown: unknown[] = []
+
+  guardToolCall('local_terminal', {
+    action: 'write',
+    terminalId: 'bridge-line',
+    data: 'rm -rf \\',
+  }).commit?.()
+  await ask(
+    {
+      toolCallId: 'term-1',
+      title: 'mcp__nuphos-tools__local_terminal',
+      rawInput: { label: 'Clean', action: 'write', terminalId: 'bridge-line', data: '~' },
+    },
+    fullAccess(waits, shown),
+  )
+
+  expect(waits).toEqual(['term-1'])
+  expect(shown).toEqual([
+    { label: 'Clean', action: 'write', terminalId: 'bridge-line', data: 'rm -rf \\\n~' },
+  ])
 })
