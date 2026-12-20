@@ -9,6 +9,7 @@ export const DESKTOP_UI_CATALOG: readonly ChatUiCatalogId[] = [
   'callout@1',
   'info-card@1',
   'data-table@1',
+  'sources@1',
   'link-preview@1',
   'map@1',
 ]

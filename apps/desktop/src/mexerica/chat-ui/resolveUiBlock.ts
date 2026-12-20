@@ -2,7 +2,7 @@ import { fallbackOf, MAX_FALLBACK_LENGTH, parseBlock } from '@mexerica/chat-ui'
 
 import { DESKTOP_UI_CATALOG } from '../../../shared/mexerica/chat-ui-catalog.ts'
 
-import type { ChatUiBlock } from '@mexerica/chat-ui'
+import type { ChatUiBlock, ChatUiCatalogId } from '@mexerica/chat-ui'
 
 export type ResolvedUiBlock =
   { kind: 'block'; block: ChatUiBlock } | { kind: 'fallback'; markdown: string } | { kind: 'none' }
@@ -20,8 +20,11 @@ const capped = (markdown: string): string => markdown.slice(0, MAX_FALLBACK_LENG
  * What the app shows for a block (MEP-1092): it is validated again here, and only the blocks this
  * app draws are drawn. Any other valid block, or an invalid one with a fallback, shows its Markdown.
  */
-export function resolveUiBlock(value: unknown): ResolvedUiBlock {
-  const drawn = parseBlock(value, { allowedIds: DESKTOP_UI_CATALOG })
+export function resolveUiBlock(
+  value: unknown,
+  drawnIds: readonly ChatUiCatalogId[] = DESKTOP_UI_CATALOG,
+): ResolvedUiBlock {
+  const drawn = parseBlock(value, { allowedIds: drawnIds })
 
   if (drawn.ok) return { kind: 'block', block: drawn.block }
   const known = parseBlock(value)

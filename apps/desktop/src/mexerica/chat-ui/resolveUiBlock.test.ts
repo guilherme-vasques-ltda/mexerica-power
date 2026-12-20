@@ -27,17 +27,26 @@ test('a block this app draws is drawn', () => {
 
   assert.equal(resolvedCallout.kind, 'block')
   assert.equal(resolvedCallout.kind === 'block' && resolvedCallout.block.type, 'callout')
+
+  const resolvedSources = resolveUiBlock(SOURCES)
+
+  assert.equal(resolvedSources.kind === 'block' && resolvedSources.block.type, 'sources')
 })
 
 test('a valid block this app does not draw shows its fallback', () => {
-  assert.deepEqual(resolveUiBlock(SOURCES), {
+  const withoutSources = ['info-card@1', 'callout@1'] as const
+
+  assert.deepEqual(resolveUiBlock(SOURCES, withoutSources), {
     kind: 'fallback',
     markdown: toMarkdown(SOURCES as never),
   })
-  assert.deepEqual(resolveUiBlock({ ...SOURCES, fallback: 'Fontes: Relatório Q4' }), {
-    kind: 'fallback',
-    markdown: 'Fontes: Relatório Q4',
-  })
+  assert.deepEqual(
+    resolveUiBlock({ ...SOURCES, fallback: 'Fontes: Relatório Q4' }, withoutSources),
+    {
+      kind: 'fallback',
+      markdown: 'Fontes: Relatório Q4',
+    },
+  )
 })
 
 test("an invalid block shows the Bot's fallback, or nothing to draw", () => {
