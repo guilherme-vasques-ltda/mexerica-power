@@ -6,7 +6,7 @@ import { listPendingPreviewWaits } from '@/lib/claude-code-preview/decision-wait
 import { logEvent } from '@/lib/observability'
 import { localAdmissionBlocked, readSessionAdmission } from '@/mexerica/session-admission-snapshot'
 
-import type { AgentRun } from '@/routes/agent/types'
+type AgentRun = NonNullable<ReturnType<typeof agentRuns.get>>
 
 const SWEEP_MS = 60_000
 const SCAN_LIMIT = 512
