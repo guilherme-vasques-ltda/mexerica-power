@@ -345,7 +345,7 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
     expect(indexes.some((index) => index.key['replies.author.userId'] === 1)).toBe(true)
   })
 
-  test('deleting a deliverable or its project deletes its comments', async () => {
+  test('a deleted deliverable keeps its comments in the trash; deleting it for good, or its project, deletes them', async () => {
     const h = harness()
     const loja = await made()
     const gone = await deliverable(h, loja._id)
@@ -356,6 +356,9 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
     expect((await h.call('DELETE', `/${loja._id}/${gone.id}?expectedRevision=9`)).status).toBe(409)
     expect(await deliverableComments().countDocuments({ deliverableId: gone.id })).toBe(1)
     expect((await h.call('DELETE', `/${loja._id}/${gone.id}?expectedRevision=1`)).status).toBe(204)
+    expect(await deliverableComments().countDocuments({ deliverableId: gone.id })).toBe(1)
+    expect((await h.call('GET', `/${loja._id}/${gone.id}/comments`)).status).toBe(404)
+    expect((await h.call('DELETE', `/${loja._id}/trash/${gone.id}`)).status).toBe(204)
     expect(await deliverableComments().countDocuments({ deliverableId: gone.id })).toBe(0)
     expect(await deliverableComments().countDocuments({ deliverableId: kept.id })).toBe(1)
 
@@ -372,7 +375,7 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
     expect(await deliverableComments().countDocuments({ projectId: other._id })).toBe(1)
   })
 
-  test('a deletion that loses the race to an edit keeps the comments; one that wins takes them', async () => {
+  test('a deletion that loses the race to an edit keeps the comments; one that wins, once purged, takes them', async () => {
     const h = harness()
     const loja = await made()
 
@@ -381,9 +384,14 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
 
       await comment(h, `/${loja._id}/${doc.id}`)
       const [, removed] = await Promise.all([
-        mongoDeliverableStore.update(team, loja._id, doc.id, 1, { title: `Novo ${round}` }, at),
-        mongoDeliverableStore.remove(team, loja._id, doc.id, 1),
+        mongoDeliverableStore.update(team, loja._id, doc.id, 1, { title: `Novo ${round}` }, at, {
+          by: 'person',
+          userId: ana,
+        }),
+        mongoDeliverableStore.trash(team, loja._id, doc.id, 1, ana, at),
       ])
+
+      if (removed) expect(await mongoDeliverableStore.purge(team, loja._id, doc.id)).toBe(true)
       const left = await deliverableComments().countDocuments({ deliverableId: doc.id })
 
       expect(await deliverables().countDocuments({ _id: doc.id })).toBe(removed ? 0 : 1)

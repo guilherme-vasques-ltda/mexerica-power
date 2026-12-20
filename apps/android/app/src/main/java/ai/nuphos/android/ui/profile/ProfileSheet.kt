@@ -120,6 +120,9 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
                 },
                 swipeSettings = { ai.nuphos.android.mexerica.ConversationSwipeSettingsSection() },
+                legalSettings = if (auth.legalConsentStatus != null) ({
+                    ai.nuphos.android.mexerica.legal.LegalConsentAccountSection()
+                }) else null,
                 workspaceSettings = if (onWorkspace != null || workspacePicker != null || membersPage != null) ({
                     if (onWorkspace != null || workspacePicker != null) {
                         ProfileAction(stringResource(R.string.profile_workspace), subtitle = workspaceName, disclosure = true,
@@ -201,6 +204,7 @@ internal fun ProfileContent(
     accounts: (@Composable () -> Unit)? = null,
     appearanceSettings: (@Composable () -> Unit)? = null,
     swipeSettings: (@Composable () -> Unit)? = null,
+    legalSettings: (@Composable () -> Unit)? = null,
     integrations: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -269,6 +273,7 @@ internal fun ProfileContent(
                 stringResource(R.string.mexerica_swipe_actions),
                 footer = stringResource(R.string.mexerica_swipe_full_help),
             ) { swipeSettings() }
+            if (legalSettings != null) ProfileGroup(stringResource(R.string.mexerica_legal_section_title)) { legalSettings() }
             ProfileGroup(
                 stringResource(R.string.profile_group_privacy),
                 footer = if (privacySettings != null) stringResource(R.string.profile_usage_data_help) else null,

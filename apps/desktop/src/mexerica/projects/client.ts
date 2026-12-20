@@ -8,18 +8,23 @@ import type { PrivateDevice, PrivateNote, PrivateNotes } from './private-contrac
 /** A refused request, with the HTTP status the server answered (0 when none). */
 export class ProjectError extends Error {
   readonly status: number
+  readonly code?: string
+  readonly files?: string[]
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string, files?: string[]) {
     super(message)
     this.name = 'ProjectError'
     this.status = status
+    this.code = code
+    this.files = files
   }
 }
 
 export async function request(teamId: string, op: AnyProjectOperation): Promise<unknown> {
   const response = await window.api.mexericaProjects(teamId, op)
 
-  if (!response.ok) throw new ProjectError(response.message, response.status)
+  if (!response.ok)
+    throw new ProjectError(response.message, response.status, response.code, response.files)
 
   return response.value
 }

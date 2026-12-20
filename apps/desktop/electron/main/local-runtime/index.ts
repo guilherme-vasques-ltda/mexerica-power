@@ -291,6 +291,7 @@ export const embeddedEngine =
         cards: legacyCards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
+        monitorAccount: () => authSession.context().signal,
         modelList,
       })
 export const engineCatalog =

@@ -1,3 +1,4 @@
+import { isClaudeCodeSignIn } from '../claude-credential.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { visionCards } from './cards.ts'
@@ -103,7 +104,7 @@ export function createVisionService({
       if (!image) return { ok: false, reason: 'invalid' }
       const key = await interruptible(signal, card.readKey())
 
-      if (!key || !current()) return unavailable
+      if (!key || isClaudeCodeSignIn(key) || !current()) return unavailable
       const text = await interruptible(
         signal,
         requestDescription(card, { ...input, image }, key, signal, send),

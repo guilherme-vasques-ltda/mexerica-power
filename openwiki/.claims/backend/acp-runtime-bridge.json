@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:55fba1d30ba0fcdcee4e1f76c2574b74fe921b919d5760a0cdbf8e53ed9f691c"
+          "version": "repo-file-v1:sha256:c7d58627c42af393ab14b7663be22d94dc781453037f4edf17f982d12cac22ae"
         }
       ]
     },
@@ -522,7 +522,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:55fba1d30ba0fcdcee4e1f76c2574b74fe921b919d5760a0cdbf8e53ed9f691c"
+          "version": "repo-file-v1:sha256:c7d58627c42af393ab14b7663be22d94dc781453037f4edf17f982d12cac22ae"
         }
       ]
     },

@@ -19,12 +19,13 @@ struct AIConsentView: View {
         // Fits one screen: compact legal text above, the choice pinned below it.
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Image("AppIconPreview-\(AppIconPicker.current)").resizable().scaledToFit()
-                    .frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .accessibilityHidden(true)
-                Text("Before you use AI agents", comment: "Legal text").font(.title3.weight(.semibold)).foregroundStyle(Theme.heading)
-                    .padding(.bottom, 2)
+                HStack(spacing: 12) {
+                    Image("figurinha-berga-combinado").resizable().scaledToFit()
+                        .frame(width: 56, height: 56)
+                        .accessibilityHidden(true)
+                    Text("Before you use AI agents", comment: "Legal text").font(.title3.weight(.semibold)).foregroundStyle(Theme.heading)
+                }
+                .padding(.bottom, 2)
                 Text("Using an agent sends your prompts, conversation history, uploaded images and files, and relevant results from connected tools to the providers needed to carry out your request.", comment: "Legal text")
                 Text("Who receives this data", comment: "Legal text").font(.footnote.weight(.semibold)).foregroundStyle(Theme.heading)
                     .padding(.top, 4)
