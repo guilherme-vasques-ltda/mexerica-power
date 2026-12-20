@@ -1,31 +1,13 @@
-import {
-  githubAccountRulesPath,
-  githubAccountRulesUnavailable,
-  parseGithubAccountRules,
-} from '../../src/mexerica/github-account-rules/contract'
 import { call } from '../atlas/client'
 
-import type {
-  GithubAccountRules,
-  GithubAccountRulesView,
-} from '../../src/mexerica/github-account-rules/contract'
+const rulesPath = (teamId: string) =>
+  `/teams/${encodeURIComponent(teamId)}/mexerica/github-account-rules`
 
-export async function readGithubAccountRules(
-  teamId: string,
-): Promise<GithubAccountRulesView | null> {
-  try {
-    return parseGithubAccountRules(await call('GET', githubAccountRulesPath(teamId)))
-  } catch (err) {
-    if (githubAccountRulesUnavailable(err)) return null
-    throw err
-  }
+/** The raw answer; the renderer parses it and hides the section on an old or switched-off server. */
+export function readGithubAccountRules(teamId: string): Promise<unknown> {
+  return call('GET', rulesPath(teamId))
 }
 
-export async function writeGithubAccountRules(
-  teamId: string,
-  input: GithubAccountRules,
-): Promise<GithubAccountRulesView | null> {
-  return parseGithubAccountRules(
-    await call('PUT', githubAccountRulesPath(teamId), input, { retry: false }),
-  )
+export function writeGithubAccountRules(teamId: string, input: unknown): Promise<unknown> {
+  return call('PUT', rulesPath(teamId), input, { retry: false })
 }

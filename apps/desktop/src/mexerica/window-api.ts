@@ -39,7 +39,6 @@ import type {
 import type { EngineApi } from './engine/contract'
 import type { DraftWindowApi } from './files/attachment-upload'
 import type { StorageWindowApi } from './files/window-api'
-import type { GithubAccountRules, GithubAccountRulesView } from './github-account-rules/contract'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
 import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
@@ -161,11 +160,9 @@ type MexericaBridge = AiBridge & {
   atlasUnshareConnection(teamId: string, connectionId: string): Promise<void>
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
-  atlasGithubAccountRules(teamId: string): Promise<GithubAccountRulesView | null>
-  atlasWriteGithubAccountRules(
-    teamId: string,
-    input: GithubAccountRules,
-  ): Promise<GithubAccountRulesView | null>
+  /** The raw answer of the GitHub account rules route; parsed in github-account-rules/contract. */
+  atlasGithubAccountRules(teamId: string): Promise<unknown>
+  atlasWriteGithubAccountRules(teamId: string, input: unknown): Promise<unknown>
   /** The raw answer of the team's default model route; null when the server has none. */
   mexericaTeamDefaultModel(teamId: string): Promise<unknown>
   mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>

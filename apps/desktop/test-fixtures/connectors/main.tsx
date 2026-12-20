@@ -179,12 +179,8 @@ export function Demo() {
     back?: () => void
     manage?: () => void
     parent?: { title: string; back: () => void }
-  } | null>(null)
+  } | null>(() => (params.get('github') ? { title: 'GitHub', back: () => {} } : null))
   const [filter, setFilter] = React.useState(params.get('q') ?? '')
-
-  React.useEffect(() => {
-    if (params.get('github')) setHeader({ title: 'GitHub', back: () => {} })
-  }, [])
 
   return (
     <div className="flex bg-appBg text-main" style={{ height: '100vh' }}>

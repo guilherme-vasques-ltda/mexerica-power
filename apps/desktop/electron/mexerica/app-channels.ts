@@ -54,7 +54,6 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
-import type { GithubAccountRules } from '../../src/mexerica/github-account-rules/contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
@@ -130,7 +129,7 @@ export const mexericaAppChannels = {
     change: ConnectionRenameChange,
   ) => renameConnection(target, change),
   'atlas:githubAccountRules': (_e: unknown, teamId: string) => readGithubAccountRules(teamId),
-  'atlas:writeGithubAccountRules': (_e: unknown, teamId: string, input: GithubAccountRules) =>
+  'atlas:writeGithubAccountRules': (_e: unknown, teamId: string, input: unknown) =>
     writeGithubAccountRules(teamId, input),
   'mexerica:teamDefaultModel': (_e: unknown, teamId: string) => readTeamDefaultModel(teamId),
   'mexerica:saveTeamDefaultModel': (_e: unknown, teamId: string, value: unknown) =>

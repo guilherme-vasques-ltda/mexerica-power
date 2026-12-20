@@ -145,3 +145,22 @@ export function githubAccountRulesWriteError(error: unknown): GithubAccountRules
     ? WRITE_ERRORS[code as keyof typeof WRITE_ERRORS]
     : undefined
 }
+
+/** The member's rules; null on an old or switched-off server, or an answer this app cannot read. */
+export async function readGithubAccountRules(
+  teamId: string,
+): Promise<GithubAccountRulesView | null> {
+  try {
+    return parseGithubAccountRules(await window.api.atlasGithubAccountRules(teamId))
+  } catch (err) {
+    if (githubAccountRulesUnavailable(err)) return null
+    throw err
+  }
+}
+
+export async function writeGithubAccountRules(
+  teamId: string,
+  input: GithubAccountRules,
+): Promise<GithubAccountRulesView | null> {
+  return parseGithubAccountRules(await window.api.atlasWriteGithubAccountRules(teamId, input))
+}
