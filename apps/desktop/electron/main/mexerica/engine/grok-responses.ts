@@ -232,6 +232,7 @@ export function createGrokResponses({
         check(model, signal)
         const parsed = grokOutput(output)
 
+        if (containsProviderKey(parsed.text.join(''), key)) throw failed()
         if (!parsed.calls.length) {
           exchange.close()
           local = undefined

@@ -507,3 +507,54 @@ test('records terminal counters without forwarding failed output or inventing ab
     reasoningTokens: null,
   })
 })
+
+test('Grok never emits reflections assembled across visible content items', async (t) => {
+  const f = fixture(t)
+  const first = credential.slice(0, -6)
+  const last = credential.slice(-6)
+
+  await f.connect()
+  f.outcomes.push(() => terminal([message(first), message(last)]))
+  await assert.rejects(f.host.turnWithToolExchange(f.id, f.turn, f.adapter.start))
+  assert.equal(f.requests.length, 1)
+  assert.equal(f.text.length, 0)
+  assert.equal(f.calls.length, 0)
+})
+
+test('Grok rejects a reflected fixture credential in a function argument before approval', async (t) => {
+  const f = fixture(t)
+  const original = f.options.tools[0]
+  let approved = 0
+  const adapter = createGrokResponses({
+    ...f.options,
+    tools: [
+      {
+        ...original,
+        definition: {
+          ...original.definition,
+          inputSchema: {
+            type: 'object',
+            properties: { value: { type: 'string' } },
+            required: ['value'],
+            additionalProperties: false,
+          },
+        },
+      },
+    ],
+    approval: (dispatch) => {
+      approved++
+
+      return f.options.approval?.(dispatch)
+    },
+  })
+
+  await f.connect()
+  f.outcomes.push(() =>
+    terminal([{ ...call('first', 1), arguments: JSON.stringify({ value: credential }) }]),
+  )
+  await assert.rejects(f.host.turnWithToolExchange(f.id, f.turn, adapter.start))
+  assert.equal(f.requests.length, 1)
+  assert.equal(f.text.length, 0)
+  assert.equal(approved, 0)
+  assert.equal(f.calls.length, 0)
+})

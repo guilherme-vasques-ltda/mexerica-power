@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
 import { validateToolSchema } from '../../../../shared/mexerica/model-profile/tool-schema.ts'
+import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { GEMINI_NATIVE_REVISION, geminiAccess } from './gemini-native-access.ts'
-import { functionName, geminiFailure, readGeminiStream } from './gemini-native-stream.ts'
-import { geminiUsage } from './gemini-native-usage.ts'
+import { functionName, geminiFailure, postGemini } from './gemini-native-stream.ts'
 import { TOOL_EXCHANGE_VERSION } from './tool-exchange-contract.ts'
 import { validOutput } from './tool-exchange-record.ts'
 
@@ -100,12 +100,16 @@ function functionResponse(result: ToolOutcome) {
   throw geminiFailure()
 }
 
-async function runCalls(run: NativeRun, calls: GeminiCall[], seen: Set<string>, check: () => void) {
+async function runCalls(
+  run: NativeRun,
+  calls: GeminiCall[],
+  seen: Set<string>,
+  check: () => Promise<void>,
+) {
   const parts: GeminiPart[] = []
 
   for (const { id, dispatch } of prepareCalls(run.exchange, calls, seen)) {
-    if (!(await run.connection.key())) throw geminiFailure()
-    check()
+    await check()
     const response = functionResponse(await run.exchange.dispatch(dispatch))
 
     parts.push({
@@ -114,89 +118,6 @@ async function runCalls(run: NativeRun, calls: GeminiCall[], seen: Set<string>, 
   }
 
   return parts
-}
-
-function reportUsage(onUsage: GeminiNativeOptions['onUsage'], result: GeminiPostUsage) {
-  try {
-    void Promise.resolve(onUsage?.(result)).catch(() => null)
-  } catch {
-    return
-  }
-}
-
-async function postGemini(
-  input: Readonly<{
-    options: GeminiNativeOptions
-    run: NativeRun
-    url: string
-    body: string
-    check: (returned?: string) => void
-    dispatched: () => void
-  }>,
-) {
-  const {
-    options,
-    run: { connection, request, signal },
-    url,
-    body,
-    check,
-    dispatched,
-  } = input
-  const key = await connection.key()
-
-  check()
-  if (!key) throw geminiFailure()
-  const id = randomUUID()
-  const dispatchedAt = Date.now()
-  let modelId: string | undefined
-  let outcome: GeminiPostUsage['outcome'] = 'failed'
-  let usage: ReturnType<typeof geminiUsage> = {}
-
-  try {
-    dispatched()
-    const response = await options.transport(url, {
-      method: 'POST',
-      signal,
-      redirect: 'error',
-      credentials: 'omit',
-      cache: 'no-store',
-      headers: {
-        accept: 'text/event-stream',
-        'content-type': 'application/json',
-        'x-goog-api-key': key,
-      },
-      body,
-    })
-
-    if (!response.ok) {
-      void response.body?.cancel().catch(() => null)
-      throw geminiFailure()
-    }
-    const result = await readGeminiStream(response, signal, {
-      current: () => check(modelId),
-      model: (returned) => {
-        modelId = returned
-        check(returned)
-      },
-      text: request.text,
-    })
-
-    check(modelId)
-    usage = geminiUsage(result.usage)
-    outcome = result.complete ? 'completed' : 'incomplete'
-    if (!result.complete) throw geminiFailure()
-
-    return { parts: result.parts, calls: result.calls, modelId }
-  } finally {
-    reportUsage(options.onUsage, {
-      id,
-      route: 'google-generate-content',
-      dispatchedAt,
-      ...(modelId !== undefined && { modelId }),
-      outcome: signal.aborted ? 'cancelled' : outcome,
-      ...usage,
-    })
-  }
 }
 
 function dispose(exchange: NativeRun['exchange']) {
@@ -258,14 +179,25 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
         systemInstruction = Boolean(request.systemPrompt)
         check()
         const url = target(model, connection.baseUrl)
+        const key = await connection.key()
+
+        if (!key) throw geminiFailure()
         const contents: Contents = [{ role: 'user', parts: [{ text: request.prompt }] }]
         const seen = new Set<string>()
+        const visible: string[] = []
+        const checkKey = async () => {
+          if ((await connection.key()) !== key) throw geminiFailure()
+          check(returnedModel)
+        }
 
         for (let index = 0; index < maxPosts; index++) {
+          await checkKey()
           const result = await postGemini({
-            options,
-            run,
+            transport: options.transport,
+            onUsage: options.onUsage,
+            signal,
             url,
+            key,
             body: requestBody(contents, declared, request.systemPrompt),
             check,
             dispatched: () => {
@@ -274,10 +206,17 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
           })
 
           returnedModel = result.modelId
-          if (!result.calls.length) return
+          for (const text of result.text) visible.push(text)
+          if (containsProviderKey(visible.join(''), key)) throw geminiFailure()
+          if (!result.calls.length) {
+            await checkKey()
+            for (const text of visible) request.text(text)
+
+            return
+          }
           if (index === maxPosts - 1) throw geminiFailure()
           validateSignatures(returnedModel ?? model, result.parts)
-          const parts = await runCalls(run, result.calls, seen, () => check(returnedModel))
+          const parts = await runCalls(run, result.calls, seen, checkKey)
 
           contents.push({ role: 'model', parts: result.parts }, { role: 'user', parts })
         }
