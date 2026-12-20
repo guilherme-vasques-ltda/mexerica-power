@@ -317653,6 +317653,502 @@
         }
       }
     },
+    "Bots lose access right away. To remove access there too, disconnect Mexerica in Dinzo settings." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot-এর প্রবেশাধিকার সঙ্গে সঙ্গে বন্ধ হবে। Dinzo-তেও প্রবেশাধিকার সরাতে Dinzo-র সেটিংস থেকে Mexerica-র সংযোগ বিচ্ছিন্ন করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots verlieren sofort den Zugriff. Um ihn auch in Dinzo zu entziehen, trenne Mexerica in den Einstellungen von Dinzo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Bots pierden el acceso de inmediato. Para retirarlo también en Dinzo, desconecta Mexerica en los ajustes de Dinzo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Bots pierden el acceso enseguida. Para quitarlo también en Dinzo, desconectá Mexerica en la configuración de Dinzo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les Bots perdent immédiatement leur accès. Pour retirer aussi l’accès dans Dinzo, déconnectez Mexerica dans les paramètres de Dinzo."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi Bot ndaikatumoʼãvéima oike upepete. Emopotĩ hag̃ua jeike Dinzo-pe avei, eipeʼa Mexerica joaju Dinzo ñembohekópe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot की पहुँच तुरंत हट जाती है। Dinzo में भी पहुँच हटाने के लिए, Dinzo की सेटिंग में Mexerica का कनेक्शन हटाएँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akses Bot langsung dicabut. Untuk mencabut akses di Dinzo juga, putuskan sambungan Mexerica di pengaturan Dinzo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I Bot perdono subito l’accesso. Per revocarlo anche su Dinzo, scollega Mexerica nelle impostazioni di Dinzo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botはすぐにアクセスできなくなります。Dinzo側でもアクセスを取り消すには、Dinzoの設定でMexericaの連携を解除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot의 접근 권한이 즉시 해제됩니다. Dinzo에서도 권한을 없애려면 Dinzo 설정에서 Mexerica 연결을 해제하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boty natychmiast tracą dostęp. Aby usunąć dostęp także po stronie Dinzo, odłącz Mexerica w ustawieniach Dinzo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os Bots perdem acesso na hora. Para remover o acesso lá também, desconecte o Mexerica nas configurações do Dinzo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os Bots perdem o acesso de imediato. Para retirar também o acesso no Dinzo, desligue o Mexerica nas definições do Dinzo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot сразу потеряют доступ. Чтобы отозвать доступ и в Dinzo, отключите Mexerica в настройках Dinzo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot จะเข้าใช้ไม่ได้ทันที หากต้องการถอนสิทธิ์ใน Dinzo ด้วย ให้ยกเลิกการเชื่อมต่อ Mexerica ในการตั้งค่าของ Dinzo"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot одразу втратять доступ. Щоб також відкликати доступ у Dinzo, відʼєднайте Mexerica в налаштуваннях Dinzo."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot کی رسائی فوراً ختم ہو جاتی ہے۔ Dinzo سے بھی رسائی ہٹانے کے لیے Dinzo کی ترتیبات میں Mexerica کا رابطہ منقطع کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 会立即失去访问权限。如需一并撤销在 Dinzo 的授权，请在 Dinzo 设置中断开与 Mexerica 的连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 會立即失去存取權。若也要撤銷 Dinzo 端的授權，請在 Dinzo 的設定中解除與 Mexerica 的連結。"
+          }
+        }
+      }
+    },
+    "Creator campaigns and results in Conty. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conty-তে নির্মাতাদের ক্যাম্পেইন ও ফলাফল। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampagnen mit Creatorn und ihre Ergebnisse in Conty. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campañas con creadores y sus resultados en Conty. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campañas con creadores y sus resultados en Conty. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campagnes avec des créateurs et résultats dans Conty. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apohára campaña ha hembiapo rapykuere Conty-pe. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conty में क्रिएटर कैंपेन और उनके नतीजे। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampanye kreator dan hasilnya di Conty. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campagne con i creator e risultati in Conty. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contyのクリエイターキャンペーンと成果。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conty의 크리에이터 캠페인과 결과. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampanie z twórcami i ich wyniki w Conty. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campanhas com criadores e resultados na Conty. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campanhas com criadores e resultados na Conty. Só de leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кампании с авторами и их результаты в Conty. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แคมเปญครีเอเตอร์และผลลัพธ์ใน Conty อ่านได้อย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кампанії з креаторами та їхні результати в Conty. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conty میں تخلیق کاروں کی مہمات اور ان کے نتائج۔ صرف دیکھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conty 中的创作者推广活动及成效。仅供读取。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conty 中的創作者推廣活動及成效。唯讀。"
+          }
+        }
+      }
+    },
+    "Personal spending and balances in Dinzo. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinzo-তে ব্যক্তিগত খরচ ও অ্যাকাউন্টের স্থিতি। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persönliche Ausgaben und Kontostände in Dinzo. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos personales y saldos en Dinzo. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos personales y saldos en Dinzo. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépenses personnelles et soldes dans Dinzo. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nde jehepymeʼẽ ha mboy pirapirépa opyta Dinzo-pe. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinzo में निजी खर्च और खाते की शेष राशि। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengeluaran pribadi dan saldo di Dinzo. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spese personali e saldi in Dinzo. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinzoの個人支出と残高。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinzo의 개인 지출과 잔액. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wydatki osobiste i salda w Dinzo. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos pessoais e saldos no Dinzo. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Despesas pessoais e saldos no Dinzo. Só de leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Личные расходы и остатки на счетах в Dinzo. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายจ่ายส่วนตัวและยอดคงเหลือใน Dinzo อ่านได้อย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Особисті витрати й залишки на рахунках у Dinzo. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinzo میں ذاتی اخراجات اور بیلنس۔ صرف دیکھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinzo 中的个人支出和余额。仅供读取。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinzo 中的個人支出和餘額。唯讀。"
+          }
+        }
+      }
+    },
+    "Website traffic and results in Himetrica. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himetrica-তে ওয়েবসাইটের ভিজিট ও ফলাফল। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Besuche und Ergebnisse deiner Website in Himetrica. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráfico y resultados de tu sitio web en Himetrica. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráfico y resultados de tu sitio web en Himetrica. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trafic et résultats de votre site dans Himetrica. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mboy tapichápa oike nde sítiope ha mbaʼéichapa oho Himetrica-pe. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himetrica में वेबसाइट का ट्रैफ़िक और नतीजे। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trafik dan hasil situs web di Himetrica. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traffico e risultati del tuo sito web in Himetrica. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himetricaのサイト訪問状況と成果。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himetrica의 웹사이트 트래픽과 성과. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruch i wyniki witryny w Himetrica. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráfego e resultados do seu site na Himetrica. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráfego e resultados do seu site na Himetrica. Só de leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Трафик сайта и его показатели в Himetrica. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยอดเข้าชมเว็บไซต์และผลลัพธ์ใน Himetrica อ่านได้อย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відвідуваність і показники сайту в Himetrica. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himetrica میں ویب سائٹ پر آمد و رفت اور نتائج۔ صرف دیکھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himetrica 中的网站流量和成效。仅供读取。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himetrica 中的網站流量和成效。唯讀。"
+          }
+        }
+      }
+    },
     "Amazon categories, brands, sales and keywords in Jungle Scout. Read only." : {
       "localizations" : {
         "bn" : {

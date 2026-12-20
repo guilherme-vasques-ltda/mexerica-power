@@ -34,6 +34,7 @@ import type { AgentRef } from '@/lib/agents/identity'
 
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
+const { conty, himetrica, dinzo } = OFFICIAL_MCP_PROVIDERS
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
@@ -65,12 +66,14 @@ const publicUrl = config.agent.publicBackendUrl
 
 let fake: ReturnType<typeof fakeProvider>
 let titanosFake: ReturnType<typeof fakeProvider>
+let newProviders: Map<string, ReturnType<typeof fakeProvider>>
 
-const fetchAll = (async (url: string, init: never) =>
-  (new URL(url).origin === 'https://www.titanos.com.br' ? titanosFake : fake).fetch(
-    url,
-    init,
-  )) as never
+const fetchAll = (async (url: string, init: never) => {
+  const origin = new URL(url).origin
+  const service = newProviders.get(origin) ?? (origin === titanos.issuer ? titanosFake : fake)
+
+  return service.fetch(url, init)
+}) as never
 const deps = () => ({ fetch: fetchAll })
 
 type Target = OfficialMcpPending['target']
@@ -87,7 +90,9 @@ async function signIn(provider = helium, user = userId, team = teamId, target?: 
     },
     deps(),
   )
-  const back = (provider.id === 'titanos' ? titanosFake : fake).approve(started.authorizeUrl)
+  const service =
+    newProviders.get(provider.issuer) ?? (provider.id === 'titanos' ? titanosFake : fake)
+  const back = service.approve(started.authorizeUrl)
   const callback = await finishCallback(provider.id, back, deps())
 
   if (!('code' in callback)) throw new Error(callback.error)
@@ -141,6 +146,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     config.agent.publicBackendUrl = 'https://api.example.test'
     fake = fakeProvider(helium)
     titanosFake = fakeProvider(titanos)
+    newProviders = new Map(
+      [conty, himetrica, dinzo].map((provider) => [provider.issuer, fakeProvider(provider)]),
+    )
   })
 
   afterEach(async () => {
@@ -154,6 +162,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
   })
 
   describe('availability', () => {
+    test('the new cards are listed without a grant even when sign-in is unavailable', async () => {
+      const catalog = await listForPerson({ teamId, userId })
+
+      expect(catalog.slice(-3)).toEqual(
+        [conty, himetrica, dinzo].map(({ id, name, broadOnly }) => ({
+          id,
+          name,
+          broadOnly,
+          available: false,
+          connections: [],
+        })),
+      )
+    })
+
     test('only listed, classified providers are offered, and only with the flag on', () => {
       expect(officialMcpProviders()).toEqual(['titanos', 'helium10'])
       config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, enabled: false }
@@ -483,6 +505,59 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       method: 'tools/call',
       params: { name, arguments: {} },
     })
+
+    for (const [provider, scope, read, write] of [
+      [conty, 'campaigns:read', 'listar_campanhas', 'criar_campanha'],
+      [himetrica, 'mcp', 'get_analytics', 'create_funnel'],
+      [dinzo, 'dinzo:read', 'saldo_previsto', 'criar_meta'],
+    ] as const) {
+      test(`${provider.name}: browser consent, isolated Bot reads, and disconnect`, async () => {
+        await seed()
+        config.mexericaOfficialMcp.providers = [provider.id]
+        const upstream = newProviders.get(provider.issuer)!
+        const person = { teamId, userId, provider: provider.id }
+        const asBot = app({ userId, sessionId: bot })
+
+        if (provider.broadOnly) {
+          await expect(startSignIn({ ...person, initiator }, deps())).rejects.toMatchObject({
+            code: 'official_mcp_broad_consent',
+          })
+        }
+        const first = await connect(provider)
+        const second = await connect(provider, userId, teamId, { kind: 'add' })
+
+        expect(first).toMatchObject({ provider: provider.id, scopes: [scope], botIds: [] })
+        expect(second.id).not.toBe(first.id)
+        expect(
+          (await listForPerson({ teamId, userId: otherId })).find(({ id }) => id === provider.id)
+            ?.connections,
+        ).toEqual([])
+        expect((await asBot(call(read), `${provider.id}/${first.id}`)).status).toBe(403)
+        await setAccountBot({ ...person, connection: first.id, botId: bot, allowed: true })
+        expect((await asBot(call(read), `${provider.id}/${first.id}`)).status).toBe(200)
+        expect((await asBot(call(read), `${provider.id}/${second.id}`)).status).toBe(403)
+        const refused = await asBot(call(write), `${provider.id}/${first.id}`)
+
+        expect(await refused.json()).toMatchObject({ error: { code: -32001 } })
+        expect(upstream.state.mcpBodies).toHaveLength(1)
+        expect(upstream.state.mcpBodies[0]).toContain(read)
+        await expect(
+          disconnectAccount({ ...person, connection: first.id }, deps()),
+        ).resolves.toEqual({
+          revoked: provider.revoke !== null,
+        })
+        expect(upstream.state.revoked).toHaveLength(provider.revoke ? 2 : 0)
+        expect((await asBot(call(read), `${provider.id}/${first.id}`)).status).toBe(403)
+        expect(
+          (
+            await app({ userId, sessionId: conversation })(
+              call(read),
+              `${provider.id}/${second.id}`,
+            )
+          ).status,
+        ).toBe(200)
+      })
+    }
 
     test('the owner reads in their own conversation; the bearer is added on the server only', async () => {
       await seed()
