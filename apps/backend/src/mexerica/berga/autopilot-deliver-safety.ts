@@ -220,6 +220,15 @@ export async function inspectDeliverySafety(
       gate.hasFullAccess(proposal.sessionId, scope.userId),
       gate.queueState(scope.userId, proposal.sessionId),
     ])
+    if (
+      mode === 'auto' &&
+      (await gate.hasTodoLoginWait(scope.teamId, proposal.sessionId, scope.userId))
+    )
+      return policyError(
+        409,
+        'berga_autopilot_todo_login_required',
+        'The task is waiting on a request that needs the person.',
+      )
   } catch {
     return unavailableRefusal()
   }

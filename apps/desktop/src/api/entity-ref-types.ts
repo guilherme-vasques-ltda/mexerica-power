@@ -14,6 +14,7 @@ export type ResolvedEntityRef = EntityRef &
         accessible: true
         title: string
         status: string
+        todoStatus?: 'pending' | 'in_progress' | 'requires_user_auth' | 'done'
         /** A to-do's alarm while it is open, and when it was done. */
         dueAt?: string
         doneAt?: string

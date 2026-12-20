@@ -41,6 +41,7 @@ import {
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
+import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
@@ -128,6 +129,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
 
   const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
+  const restricted = prepared.voice !== undefined
+  const todoAdoption = restricted
+    ? undefined
+    : observeTodoAdoption({ teamId, sessionId, userId }, state.emit)
 
   if (args.endpoint.local)
     void recordLocalRuntimeTurn({
@@ -158,6 +163,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
+    todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
@@ -167,7 +173,6 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     brandSystemPrompt(prepared.systemPrompt),
     access.notices,
   )
-  const restricted = prepared.voice !== undefined
   const send = (turn: Parameters<typeof runClaudeCodePreviewPrompt>[0]) =>
     restricted
       ? promptRestrictedVoice({
@@ -407,6 +412,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   pauses.abort()
   if (wait && !receipt.accepted) throw new Error('The runtime did not acknowledge the held message')
   await receipt.accepted
+  await todoAdoption?.flush()
   if (!restricted && (await prompt).stopReason === 'end_turn' && !isEmptyTurnText(acc.text))
     await prepared.openPromptSuggestion()
   try {
