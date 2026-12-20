@@ -12,15 +12,10 @@ import { ProjectPageFrame } from '../../projects/PageFrame'
 import { openProjectPage } from '../../projects/project-page'
 import { useServerProject } from '../../projects/queries'
 
-import {
-  isDeliverableConflict,
-  isDeliverableForbidden,
-  isDeliverableMissing,
-  removeDeliverable,
-  updateDeliverable,
-} from './client'
+import { isDeliverableMissing, removeDeliverable, updateDeliverable } from './client'
 import { DeliverableText } from './DeliverableComments'
 import { DeliverableHeader } from './DeliverableHeader'
+import { DeliverableActions } from './DeliverableHistory'
 import {
   DeliverableConflict,
   DeliverableEditor,
@@ -28,15 +23,16 @@ import {
   DeliverableSkeleton,
   UnsavedConfirm,
 } from './DeliverableParts'
-import { DeliverableSummaryAction } from './DeliverySummary'
 import { changesFromDraft, draftFrom, draftProblem, isDraftDirty } from './draft'
 import { authorName, updatedLabel } from './labels'
 import { openDeliverablesPage } from './navigation'
+import { reportDeliverableError } from './report'
 import {
   deliverableKeys,
   deliverableQuery,
   refreshDeliverables,
   useDeliverableCommentsEnabled,
+  useDeliverableHistoryEnabled,
   useDeliverablesEnabled,
 } from './queries'
 
@@ -57,6 +53,7 @@ export function DeliverablePage({
 }) {
   const enabled = useDeliverablesEnabled(teamId)
   const commentsEnabled = useDeliverableCommentsEnabled(teamId)
+  const trash = useDeliverableHistoryEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
   const { area, onClose } = useProjectPageHome(teamId)
   const { project } = useServerProject(teamId, projectId)
@@ -75,24 +72,8 @@ export function DeliverablePage({
   const [confirm, setConfirm] = useState<'leave' | 'cancel' | null>(null)
   const [pendingGo, setPendingGo] = useState<(() => void) | null>(null)
 
-  const handleError = (error: unknown, title: string) => {
-    if (isDeliverableConflict(error)) {
-      setConflict(true)
-
-      return
-    }
-    if (isDeliverableForbidden(error)) {
-      toast.error(t('You cannot change this deliverable.'))
-
-      return
-    }
-    if (isDeliverableMissing(error)) {
-      toast.error(t('This deliverable is no longer available.'))
-
-      return
-    }
-    toast.apiError(title, error)
-  }
+  const handleError = (error: unknown, title: string) =>
+    reportDeliverableError(error, title, () => setConflict(true))
 
   const keep = (saved: Deliverable) => {
     queryClient.setQueryData(deliverableKeys.one(teamId, userId, projectId, deliverableId), saved)
@@ -285,11 +266,18 @@ export function DeliverablePage({
             author={author}
             when={when}
             busy={busy}
+            trash={trash}
             onChangeStatus={(status) => changeStatus.mutate({ current: item, status })}
             onEdit={startEdit}
             onRemove={() => remove.mutate(item)}
             onOpenConversation={onOpenConversation}
-            summaryAction={<DeliverableSummaryAction teamId={teamId} item={item} size="sm" />}
+            summaryAction={
+              <DeliverableActions
+                teamId={teamId}
+                item={item}
+                onOpenConversation={onOpenConversation}
+              />
+            }
           />
           <DeliverableText teamId={teamId} item={item} comments={commentsEnabled} />
         </>

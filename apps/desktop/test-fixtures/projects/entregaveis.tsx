@@ -24,6 +24,7 @@ import {
   items,
 } from './entregaveis-data'
 import { commentAnswer } from './entregaveis-comments'
+import { historyAnswer } from './entregaveis-history'
 
 const now = '2026-12-19T18:30:00.000Z'
 const params = new URLSearchParams(location.search)
@@ -67,6 +68,7 @@ const api = {
           sealedProjectNotes: 0,
           deliverables: screen === 'noserver' ? 0 : 1,
           deliverableComments: params.has('nocomments') ? 0 : 1,
+          deliverableHistory: params.has('nohistory') ? 0 : 1,
         },
       }
     if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
@@ -150,6 +152,9 @@ const api = {
     const commented = commentAnswer(op, screen)
 
     if (commented) return commented
+    const history = historyAnswer(op, screen)
+
+    if (history) return history
     if (op.kind === 'createDeliverable') {
       const created: Deliverable = {
         id: '29999999-9999-4999-8999-999999999999',
@@ -219,6 +224,8 @@ const LIST = [
   'saved',
   'readfail',
   'big',
+  'trash',
+  'trashempty',
 ]
 
 if (screen === 'group' || screen === 'groupempty')

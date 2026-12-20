@@ -71,7 +71,13 @@ function memoryDeliverables(rows: DeliverableDoc[] = []): DeliverableStore {
 
       return Promise.resolve({ ...row })
     },
-    remove: () => Promise.resolve(false),
+    trash: () => Promise.reject(new Error('unused')),
+    listTrash: () => Promise.reject(new Error('unused')),
+    getTrashed: () => Promise.reject(new Error('unused')),
+    restore: () => Promise.reject(new Error('unused')),
+    purge: () => Promise.reject(new Error('unused')),
+    versions: () => Promise.reject(new Error('unused')),
+    version: () => Promise.reject(new Error('unused')),
   }
 }
 

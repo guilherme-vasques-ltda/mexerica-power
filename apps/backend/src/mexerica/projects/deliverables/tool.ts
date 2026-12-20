@@ -198,7 +198,10 @@ async function run(
     return { note: NOTE, item: asData(item), ...guideOf(item) }
   }
   const changes = updateDeliverableSchema.parse(clean({ ...fields, expectedRevision }))
-  const item = await updateDeliverable(deps, actor, projectId, id, changes)
+  const item = await updateDeliverable(deps, actor, projectId, id, changes, {
+    botId: sessionId,
+    sessionId,
+  })
 
   return { note: NOTE, item: asData(item), ...guideOf(item) }
 }
