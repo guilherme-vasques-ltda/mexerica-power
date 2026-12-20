@@ -11,6 +11,7 @@ import { skyLanguage } from './copy.ts'
 import {
   LIVE_CAP_MARGIN_COPY,
   LIVE_CREDENTIAL_COPY,
+  LIVE_DUPLEX_DROP_COPY,
   LIVE_PAUSE_COPY,
   LIVE_PROVIDER_COPY,
 } from './live-copy.ts'
@@ -117,9 +118,16 @@ export function liveMediaWords(config: Pick<LiveConfig, 'voiceEnabled' | 'videoE
  * The view of Live mode. With `unknown`, main said something about Live this page could not
  * read: nothing is shown as live and nothing as safely off, only that it is not known.
  */
-/** A cost pause short of the cap is the safety margin, not the cap itself. */
-function pauseCopy({ pausedReason, spentMicroUsd, capMicroUsd }: LiveSnapshot['broadcast']) {
+/** A cost pause short of the cap is the safety margin, not the cap itself; Duplex drops agree with its name. */
+function pauseCopy({
+  pausedReason,
+  provider,
+  spentMicroUsd,
+  capMicroUsd,
+}: LiveSnapshot['broadcast']) {
   if (!pausedReason) return null
+  if (pausedReason === 'provider_disconnected' && provider === 'gemini_duplex')
+    return LIVE_DUPLEX_DROP_COPY
   if (pausedReason === 'cost_cap' && spentMicroUsd !== undefined && capMicroUsd !== undefined)
     if (spentMicroUsd < capMicroUsd) return LIVE_CAP_MARGIN_COPY
 

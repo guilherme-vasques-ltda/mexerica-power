@@ -102,6 +102,13 @@ export const LIVE_PAUSE_COPY: Record<
   },
 }
 
+/** Natural conversation (beta) dropping, in words that agree with its name. */
+export const LIVE_DUPLEX_DROP_COPY: (typeof LIVE_PAUSE_COPY)['provider_disconnected'] = {
+  title: 'Live paused: Natural conversation (beta) disconnected',
+  line: 'The connection to Natural conversation (beta) dropped. I did not switch providers.',
+  actions: LIVE_PAUSE_COPY.provider_disconnected.actions,
+}
+
 /** A cost pause taken before the cap, so the next stretch does not pass it. */
 export const LIVE_CAP_MARGIN_COPY: (typeof LIVE_PAUSE_COPY)['cost_cap'] = {
   title: 'Live paused: close to the cost cap',
@@ -226,6 +233,13 @@ export const LIVE_ERROR_COPY: Record<LiveError, ErrorCopy> = {
     title: 'This session reached its cost cap',
     lines: ['Raise the cap in Settings › Skyberga, or start a new session.'],
     settings: true,
+  },
+  live_usage_unavailable: {
+    title: 'Usage numbers stopped arriving',
+    lines: [
+      'Without fresh usage numbers I cannot keep the cost under the cap, so Live stays paused. You can try again or end Live.',
+    ],
+    settings: false,
   },
   live_comm_error: {
     title: 'I lost the connection to the Mac|live',

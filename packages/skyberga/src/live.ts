@@ -226,6 +226,7 @@ export const LIVE_ERRORS = Object.freeze([
   'live_policy_denied',
   'live_comm_error',
   'live_cost_cap',
+  'live_usage_unavailable',
 ] as const)
 export const isLiveError = literal(...LIVE_ERRORS)
 export type LiveError = Infer<typeof isLiveError>

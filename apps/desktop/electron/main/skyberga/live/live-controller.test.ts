@@ -16,6 +16,7 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { createLiveController } from './live-controller.ts'
+import { pauseError, startError } from './live-snapshot.ts'
 import type { AudioEvents } from './live-audio.ts'
 import { LiveFault } from './live-transport.ts'
 import type { Events } from './live-transport.ts'
@@ -434,7 +435,23 @@ test('Duplex pauses for missing usage, not as a drop or a cap, and Live can go o
   assert.equal(paused.micLive || paused.screenLive, false)
   assert.equal(r.calls.closed, 2)
   assert.ok((paused.spentMicroUsd ?? 0) < (paused.capMicroUsd ?? 0))
+  assert.deepEqual(await r.live.command({ ...scope, type: 'unmuteMic' }), {
+    ok: false,
+    error: 'live_usage_unavailable',
+  })
   assert.ok((await r.live.command(duplex)).ok, 'continuing opens a new metered stream')
+})
+
+test('a start that fails on missing usage says so, never a safety rule or a drop', () => {
+  const duplex = { ...config, provider: 'gemini_duplex' as const }
+
+  assert.equal(startError(true, 'usage_unavailable', duplex), 'live_usage_unavailable')
+  assert.equal(pauseError('usage_unavailable'), 'live_usage_unavailable')
+  // The other answers stay as they were.
+  assert.equal(startError(true, 'provider_disconnected', duplex), 'gemini_duplex_disconnected')
+  assert.equal(startError(true, 'cost_cap', duplex), 'live_cost_cap')
+  assert.equal(startError(false, 'usage_unavailable', duplex), 'live_stale_generation')
+  assert.equal(startError(true, null, duplex), 'live_policy_denied')
 })
 
 test('Duplex settles at the final provider duration without changing the local clock', async (t) => {

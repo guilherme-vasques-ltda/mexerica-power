@@ -199,6 +199,31 @@ test('missing usage is its own pause, never a dropped connection, and Live can g
 
   assert.match(dropped?.title ?? '', /desconectou/)
   assert.notEqual(dropped?.title, view?.title)
+  // A start or unmute refused for missing usage says the same, never a safety rule.
+  const error = LIVE_ERROR_COPY.live_usage_unavailable
+  const said = [error.title, ...error.lines].map((key) => pt(key)).join(' ')
+
+  assert.equal(liveErrorFor(duplex, 'live_usage_unavailable'), 'live_usage_unavailable')
+  assert.match(said, /^Os números de uso pararam de chegar .*o Live continua pausado/)
+  assert.doesNotMatch(said, /regra de segurança|Nada foi enviado|caiu|desconect/i)
+  assert.equal(error.settings, false)
+})
+
+test('a dropped Natural conversation agrees with its name, and Gemini Live keeps its words', () => {
+  const drop = liveView(costPaused('provider_disconnected', 0), false, pt).pause
+
+  assert.equal(drop?.title, 'Live pausado: a Conversa natural (beta) desconectou')
+  assert.equal(drop?.line, 'A conexão com a Conversa natural (beta) caiu. Não troquei de provedor.')
+  assert.deepEqual(drop?.actions, ['continue', 'end'])
+  assert.doesNotMatch(`${drop?.title} ${drop?.line}`, /\bo Conversa|com o Conversa/)
+  assert.equal(
+    liveView(paused('provider_disconnected'), false, pt).pause?.line,
+    'A conexão com o Gemini Live caiu. Não troquei de provedor.',
+  )
+  assert.equal(
+    liveView(costPaused('provider_disconnected', 0), false, en).pause?.title,
+    'Live paused: Natural conversation (beta) disconnected',
+  )
 })
 
 test('a cost pause short of the cap is the margin, and only a spent cap says it was reached', () => {
@@ -233,8 +258,8 @@ test('a state this page cannot read shows nothing as live and nothing as safely 
   }
 })
 
-test('each of the twenty-one closed errors has honest words in both languages', () => {
-  assert.equal(LIVE_ERRORS.length, 21)
+test('each of the twenty-two closed errors has honest words in both languages', () => {
+  assert.equal(LIVE_ERRORS.length, 22)
   assert.deepEqual(Object.keys(LIVE_ERROR_COPY).sort(), [...LIVE_ERRORS].sort())
   const titles = new Set<string>()
 
@@ -255,7 +280,7 @@ test('each of the twenty-one closed errors has honest words in both languages', 
     )
     assert.doesNotMatch(english, /falling back|fallback|switched to|trying another|instead/i, error)
   }
-  assert.equal(titles.size, 21)
+  assert.equal(titles.size, 22)
   for (const provider of LIVE_PROVIDERS)
     for (const kind of ['missing_key', 'invalid_key', 'disconnected'] as const) {
       const copy = LIVE_ERROR_COPY[`${provider}_${kind}`]

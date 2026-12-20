@@ -1466,7 +1466,8 @@ pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
   escolha ou a permissão mudou, o botão vira **Abrir Configurações** com a frase “A escolha do
   Live ou a permissão mudou nas Configurações. Confira lá primeiro.”
 - Pausa por privacidade nunca oferece **Reativar microfone**.
-- `provider_disconnected` diz “Não troquei de provedor.”
+- `provider_disconnected` diz “Não troquei de provedor.” Na Conversa natural (beta), o texto
+  concorda com o nome: “a Conversa natural (beta) desconectou”.
 - `cost_cap`: o Main fecha a conexão, o microfone e a tela quando o custo estimado da sessão
   chega ao teto. Continuar e Reativar microfone recusam com `live_cost_cap` enquanto o teto não
   subir; uma sessão nova do Skyberga começa do zero.
@@ -1478,7 +1479,7 @@ pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
   sem números novos o Main não consegue manter o custo abaixo do teto e fecha a transmissão.
   Continuar abre uma transmissão nova, medida de novo.
 
-### 22.5 Os 21 erros
+### 22.5 Os 22 erros
 
 Aviso vermelho com `role="alert"`, o código em `data-live-error` e **Entendi**. Nenhum botão e
 nenhuma frase leva a outro provedor ou a outra credencial.
@@ -1491,6 +1492,9 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 - `live_protected_app`, `live_secure_input`: “Nada foi enviado.”
 - `live_consent_revoked`: “A permissão do Jev não vale aqui.”
 - `live_cost_cap`: “Esta sessão chegou ao teto de custo” e leva às Configurações.
+- `live_usage_unavailable`: Continuar ou Reativar microfone recusados porque a leitura de uso
+  parou. Diz “Os números de uso pararam de chegar” e que o Live continua pausado; nunca fala em
+  regra de segurança, em “nada foi enviado” nem em desconexão.
 - `live_stale_generation`, `live_policy_denied`, `live_comm_error`: dizem que nada foi feito,
   ou que não se sabe se o pedido chegou.
 - Um erro que não cabe na transmissão pedida (`isLiveErrorFor`: outro provedor, ou chave numa
