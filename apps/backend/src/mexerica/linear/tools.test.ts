@@ -236,18 +236,18 @@ function fakeFetch() {
                           ],
                         },
                         lead: { id: 'user-1', name: 'Ana' },
-                        updates: {
-                          nodes: [
-                            {
-                              id: 'up-1',
-                              body: 'Avançou',
-                              health: 'onTrack',
-                              createdAt: '2026-12-02',
-                              url: 'https://linear.app/u/1',
-                              user: { id: 'user-1', name: 'Ana' },
-                            },
-                          ],
-                        },
+                      },
+                      projectUpdates: {
+                        nodes: [
+                          {
+                            id: 'up-1',
+                            body: 'Avançou',
+                            health: 'onTrack',
+                            createdAt: '2026-12-02',
+                            url: 'https://linear.app/u/1',
+                            user: { id: 'user-1', name: 'Ana' },
+                          },
+                        ],
                       },
                     }
                   : query.includes('LinearListProjects')

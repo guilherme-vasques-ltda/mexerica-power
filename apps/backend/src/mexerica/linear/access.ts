@@ -98,13 +98,20 @@ const conversationProjection = {
   meeting: 1,
 }
 
-async function defaultConversation(ctx: PreviewToolContext): Promise<LinearConversation | null> {
+export async function loadLinearConversation(
+  teamId: string,
+  sessionId: string,
+): Promise<LinearConversation | null> {
   const chat = await agentConversations().findOne(
-    { sessionId: ctx.sessionId, teamId: ctx.teamId },
+    { sessionId, teamId },
     { projection: conversationProjection },
   )
 
-  return chat ?? null
+  return (chat as LinearConversation | null) ?? null
+}
+
+async function defaultConversation(ctx: PreviewToolContext): Promise<LinearConversation | null> {
+  return loadLinearConversation(ctx.teamId, ctx.sessionId)
 }
 
 async function activeTeamRoles(teamId: string): Promise<Map<string, NuphosTeamRole> | null> {
@@ -212,7 +219,10 @@ const failureOf = (error: unknown): { status: number; retryAfter: number | null 
 const planLimit = () =>
   new AppError(409, 'linear_plan_limit', 'This action reached the Linear plan limit')
 
-const conflict = () => new AppError(409, 'linear_conflict', 'Linear already has this item')
+const conflict = () => new AppError(409, 'linear_conflict', 'Linear already has an item like this')
+
+const uncertainFailed = () =>
+  new AppError(502, 'linear_failed', 'Linear did not answer', { uncertain: true })
 
 const isPlanLimit = (error: unknown): boolean =>
   (error instanceof LinearApiError && error.planLimit) ||
@@ -231,6 +241,7 @@ const translate = (error: unknown): AppError => {
   if (failure.status === 401) return reconnect()
   if (failure.status === 429) return rateLimited(failure.retryAfter)
   if (failure.status === 404) return notFound()
+  if (failure.status >= 500) return uncertainFailed()
 
   return failed()
 }
@@ -255,6 +266,7 @@ async function runWithToken<T>(
     }
     if (failure?.status === 429) throw rateLimited(failure.retryAfter)
     if (failure?.status === 404) throw notFound()
+    if (failure && failure.status >= 500) throw uncertainFailed()
     throw failed()
   }
 }

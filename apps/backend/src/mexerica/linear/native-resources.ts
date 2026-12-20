@@ -3,7 +3,7 @@
 // workspace path when this returns null.
 import { AppError } from '@/lib/errors'
 
-import { usableLinearAccounts, withLinearAccount } from './access'
+import { loadLinearConversation, usableLinearAccounts, withLinearAccount } from './access'
 import { linearQuery } from './api'
 import { linearEnabled } from './availability'
 import { RESOLVE_ISSUE_QUERY } from './queries'
@@ -37,28 +37,12 @@ async function accountsForConversation(
   verb: 'read',
 ): Promise<LinearAccessAccount[]> {
   if (!linearEnabled() || !conversation.teamId) return []
-  const chat = {
-    sessionId: conversation.sessionId,
-    userId: conversation.userId,
-    teamId: conversation.teamId,
-    kind: conversation.kind,
-    avatar: conversation.avatar,
-    archivedAt: conversation.archivedAt,
-    group: conversation.group,
-    external: conversation.external,
-    externalBotPrivateRoom: conversation.externalBotPrivateRoom,
-    externalBotDirectLink: conversation.externalBotDirectLink,
-    participantIds: conversation.participantIds,
-    agentSessionIds: conversation.agentSessionIds,
-  }
+  const chat = await loadLinearConversation(conversation.teamId, conversation.sessionId)
+
+  if (!chat) return []
 
   return usableLinearAccounts(conversationContext(conversation, actorId), verb, {
-    conversation: async () => chat as never,
-    directChat: {
-      conversation: async () => chat as never,
-      humanTurn: async () => true,
-      member: async () => true,
-    },
+    conversation: async () => chat,
   })
 }
 
@@ -73,6 +57,7 @@ export async function resolveNativeLinearResource(
   if (!linearEnabled() || input.provider !== 'linear' || !conversation.teamId) return null
   const link = await linearItemLinks().findOne({
     teamId: conversation.teamId,
+    sessionId: conversation.sessionId,
     kind: 'conversation',
     orgId: input.workspaceId,
     ...(known.resourceId ? { issueId: known.resourceId } : {}),

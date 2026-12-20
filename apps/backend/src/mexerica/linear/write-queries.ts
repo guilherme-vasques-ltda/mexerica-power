@@ -33,10 +33,8 @@ export const TEAM_STATES_QUERY = `
 `
 
 export const TEAM_LABELS_QUERY = `
-  query LinearTeamLabels($team: ID) {
-    labels(first: 50, filter: { team: { id: { eq: $team } } }) {
-      nodes { id name }
-    }
+  query LinearTeamLabels($team: String!) {
+    team(id: $team) { labels(first: 50) { nodes { id name } } }
   }
 `
 
@@ -121,8 +119,20 @@ export const ATTACHMENT_GITHUB_PR_MUTATION = `
 `
 
 export const ATTACHMENT_GITLAB_MR_MUTATION = `
-  mutation LinearLinkGitLabMR($issueId: String!, $url: String!, $title: String) {
-    attachmentLinkGitLabMR(issueId: $issueId, url: $url, title: $title) { ${ATTACHMENT_FIELDS} }
+  mutation LinearLinkGitLabMR(
+    $issueId: String!
+    $url: String!
+    $title: String
+    $number: Float!
+    $projectPathWithNamespace: String!
+  ) {
+    attachmentLinkGitLabMR(
+      issueId: $issueId
+      url: $url
+      title: $title
+      number: $number
+      projectPathWithNamespace: $projectPathWithNamespace
+    ) { ${ATTACHMENT_FIELDS} }
   }
 `
 

@@ -92,7 +92,7 @@ type WriteRelation = {
   relatedIssue?: { id: string; identifier: string; title: string } | null
 }
 
-type OperationRun = { clientId: string; resumed: boolean }
+type OperationRun = { clientId: string; priorClientIds: string[]; resumed: boolean }
 
 function issueOut(issue: WriteIssue) {
   return {
@@ -149,6 +149,31 @@ async function findCreatedEntity<T>(
   }
 }
 
+async function findCreatedAny<T>(
+  account: LinearAccessAccount,
+  document: string,
+  field: string,
+  ids: string[],
+  deps: LinearToolDeps,
+): Promise<T | null> {
+  for (const id of ids) {
+    const found = await findCreatedEntity<T>(account, document, field, id, deps)
+
+    if (found) return found
+  }
+
+  return null
+}
+
+const operationRunIds = (run: OperationRun) => [...run.priorClientIds, run.clientId]
+const shouldFindExisting = (run: OperationRun) => run.resumed || run.priorClientIds.length > 0
+const uncertainOperation = () =>
+  new AppError(409, 'linear_uncertain', 'Linear may have created it; check before trying again.')
+const isUncertainError = (error: unknown) =>
+  (error instanceof AppError &&
+    (error.details as { uncertain?: boolean } | undefined)?.uncertain === true) ||
+  (error instanceof LinearApiError && error.status >= 500)
+
 async function createOrFindCreated<T>(
   create: () => Promise<T>,
   find: () => Promise<T | null>,
@@ -160,11 +185,21 @@ async function createOrFindCreated<T>(
       (error instanceof AppError && error.code === 'linear_conflict') ||
       (error instanceof LinearApiError && error.alreadyExists)
 
-    if (!conflict) throw error
-    const existing = await find()
+    if (conflict) {
+      const existing = await find()
 
-    if (existing) return existing
-    throw error
+      if (existing) return existing
+      throw error
+    }
+    if (!isUncertainError(error)) throw error
+    try {
+      const existing = await find()
+
+      if (existing) return existing
+    } catch {
+      throw uncertainOperation()
+    }
+    throw uncertainOperation()
   }
 }
 
@@ -262,7 +297,11 @@ async function withOperation<T>(
       async (patch) => {
         await saveLinearOperationPartial(opened.record, patch)
       },
-      { clientId: opened.record.clientId ?? '', resumed: opened.resumed },
+      {
+        clientId: opened.record.clientId ?? '',
+        priorClientIds: opened.priorClientIds,
+        resumed: opened.resumed,
+      },
     )
   } catch (error) {
     failure = { error }
@@ -303,9 +342,9 @@ export async function createIssueTool(
     async (partial, savePartial, run) => {
       let issue = partial.issue as WriteIssue | null | undefined
       const findExisting = () =>
-        findCreatedEntity<WriteIssue>(account, ISSUE_BY_ID_QUERY, 'issue', run.clientId, deps)
+        findCreatedAny<WriteIssue>(account, ISSUE_BY_ID_QUERY, 'issue', operationRunIds(run), deps)
 
-      if (!issue && run.resumed) issue = await findExisting()
+      if (!issue && shouldFindExisting(run)) issue = await findExisting()
       if (issue) await savePartial({ issue })
       if (!issue) {
         const teamId = await resolveTeamId(account, args.team, deps)
@@ -377,9 +416,15 @@ export async function createLabelTool(
     async (partial, savePartial, run) => {
       let label = partial.label as WriteLabel | null | undefined
       const findExisting = () =>
-        findCreatedEntity<WriteLabel>(account, LABEL_BY_ID_QUERY, 'issueLabel', run.clientId, deps)
+        findCreatedAny<WriteLabel>(
+          account,
+          LABEL_BY_ID_QUERY,
+          'issueLabel',
+          operationRunIds(run),
+          deps,
+        )
 
-      if (!label && run.resumed) label = await findExisting()
+      if (!label && shouldFindExisting(run)) label = await findExisting()
       if (!label) {
         const teamId = await resolveTeamId(account, args.team, deps)
         const input: Record<string, unknown> = {
@@ -440,15 +485,15 @@ export async function projectUpdateTool(
     async (partial, savePartial, run) => {
       let update = partial.update as WriteProjectUpdate | null | undefined
       const findExisting = () =>
-        findCreatedEntity<WriteProjectUpdate>(
+        findCreatedAny<WriteProjectUpdate>(
           account,
           PROJECT_UPDATE_BY_ID_QUERY,
           'projectUpdate',
-          run.clientId,
+          operationRunIds(run),
           deps,
         )
 
-      if (!update && run.resumed) update = await findExisting()
+      if (!update && shouldFindExisting(run)) update = await findExisting()
       if (!update) {
         const input: Record<string, unknown> = {
           id: run.clientId,
@@ -498,9 +543,15 @@ export async function commentTool(
     async (partial, savePartial, run) => {
       let comment = partial.comment as WriteComment | null | undefined
       const findExisting = () =>
-        findCreatedEntity<WriteComment>(account, COMMENT_BY_ID_QUERY, 'comment', run.clientId, deps)
+        findCreatedAny<WriteComment>(
+          account,
+          COMMENT_BY_ID_QUERY,
+          'comment',
+          operationRunIds(run),
+          deps,
+        )
 
-      if (!comment && run.resumed) comment = await findExisting()
+      if (!comment && shouldFindExisting(run)) comment = await findExisting()
       if (!comment) {
         const issue = await resolveIssue(account, args.issue, deps)
         const input: Record<string, unknown> = {
@@ -648,11 +699,14 @@ export async function setLabelsTool(
 
       if (!issue.team) throw fail('Linear issue has no team.')
       const teamLabels = await queryLinear<{
-        labels?: { nodes?: { id: string; name: string }[] }
+        team?: { labels?: { nodes?: { id: string; name: string }[] } | null } | null
       }>(account, TEAM_LABELS_QUERY, { team: issue.team.id }, deps)
       const known = new Map<string, { id: string; name: string }>()
 
-      for (const label of [...(teamLabels.labels?.nodes ?? []), ...(issue.labels?.nodes ?? [])])
+      for (const label of [
+        ...(teamLabels.team?.labels?.nodes ?? []),
+        ...(issue.labels?.nodes ?? []),
+      ])
         known.set(label.id, label)
       const resolveLabel = (value: string): { id: string; name: string } => {
         const direct = known.get(value)
@@ -768,18 +822,25 @@ export async function linkPrTool(
         { id: string; title?: string | null; url?: string | null } | undefined
 
       if (!attachment) {
+        const gitlab = parseGitlabMergeRequest(args.url)
         const mutation =
           kind === 'github'
             ? ATTACHMENT_GITHUB_PR_MUTATION
-            : kind === 'gitlab'
+            : kind === 'gitlab' && gitlab
               ? ATTACHMENT_GITLAB_MR_MUTATION
               : ATTACHMENT_URL_MUTATION
         const title = args.title ?? args.url
+        const variables: Record<string, unknown> = { issueId: issue.id, url: args.url, title }
+
+        if (kind === 'gitlab' && gitlab) {
+          variables.number = gitlab.number
+          variables.projectPathWithNamespace = gitlab.projectPathWithNamespace
+        }
         const data = await queryLinear<{
           attachmentLinkGitHubPR?: AttachmentPayload
           attachmentLinkGitLabMR?: AttachmentPayload
           attachmentLinkURL?: AttachmentPayload
-        }>(account, mutation, { issueId: issue.id, url: args.url, title }, deps)
+        }>(account, mutation, variables, deps)
         const payload = assertSuccess(
           data.attachmentLinkGitHubPR ?? data.attachmentLinkGitLabMR ?? data.attachmentLinkURL,
           'Linear did not link the pull request.',
@@ -817,9 +878,32 @@ type AttachmentPayload = {
   attachment?: { id: string; title?: string | null; url?: string | null } | null
 }
 
+type GitlabMergeRequest = { number: number; projectPathWithNamespace: string }
+
+function parseGitlabMergeRequest(url: string): GitlabMergeRequest | null {
+  if (!url.startsWith('https://')) return null
+  try {
+    const parts = new URL(url).pathname.split('/').filter(Boolean)
+    const marker = parts.lastIndexOf('merge_requests')
+
+    if (marker < 2 || parts[marker - 1] !== '-') return null
+    const projectPathWithNamespace = parts.slice(0, marker - 1).join('/')
+    const numberText = parts[marker + 1]
+
+    if (!projectPathWithNamespace || !numberText || !/^\d+$/u.test(numberText)) return null
+    const number = Number(numberText)
+
+    if (!Number.isSafeInteger(number) || number <= 0) return null
+
+    return { number, projectPathWithNamespace }
+  } catch {
+    return null
+  }
+}
+
 function prKind(url: string): 'github' | 'gitlab' | 'url' {
   if (/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/iu.test(url)) return 'github'
-  if (/^https:\/\/[^/]+\/.+\/-\/merge_requests\/\d+/iu.test(url)) return 'gitlab'
+  if (parseGitlabMergeRequest(url)) return 'gitlab'
 
   return 'url'
 }
@@ -858,15 +942,15 @@ export async function relateIssuesTool(
     async (partial, savePartial, run) => {
       let relation = partial.relation as WriteRelation | null | undefined
       const findExisting = () =>
-        findCreatedEntity<WriteRelation>(
+        findCreatedAny<WriteRelation>(
           account,
           ISSUE_RELATION_BY_ID_QUERY,
           'issueRelation',
-          run.clientId,
+          operationRunIds(run),
           deps,
         )
 
-      if (!relation && run.resumed) relation = await findExisting()
+      if (!relation && shouldFindExisting(run)) relation = await findExisting()
       if (!relation) {
         const issue = await resolveIssue(account, args.issue, deps)
         const related = await resolveIssue(account, args.relatedIssue, deps)

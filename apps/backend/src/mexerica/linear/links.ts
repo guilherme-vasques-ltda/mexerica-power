@@ -38,19 +38,19 @@ const OPERATION_POLL_MS = 20
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function waitForOperationDone(
-  id: ObjectId,
-  deadline: number,
-): Promise<LinearItemLink | null> {
+type OperationWait =
+  { kind: 'done'; record: LinearItemLink } | { kind: 'retry' } | { kind: 'timeout' }
+
+async function waitForOperationDone(id: ObjectId, deadline: number): Promise<OperationWait> {
   while (Date.now() < deadline) {
     await sleep(OPERATION_POLL_MS)
     const doc = await linearItemLinks().findOne({ _id: id, kind: 'operation' })
 
-    if (doc?.state === 'done') return doc
-    if (!doc) return null
+    if (doc?.state === 'done') return { kind: 'done', record: doc }
+    if (!doc || !doc.owner) return { kind: 'retry' }
   }
 
-  return null
+  return { kind: 'timeout' }
 }
 
 export function stableArgsHash(value: unknown): string {
@@ -78,6 +78,7 @@ export type OpenOperation = {
   record: LinearItemLink
   cached: boolean
   resumed: boolean
+  priorClientIds: string[]
   result?: unknown
   partial?: Record<string, unknown>
 }
@@ -133,15 +134,28 @@ export async function openLinearOperation(input: {
 
     if (existing) {
       if (existing.state === 'done')
-        return { record: existing, cached: true, resumed: false, result: existing.result }
+        return {
+          record: existing,
+          cached: true,
+          resumed: false,
+          priorClientIds: [],
+          result: existing.result,
+        }
       const activeLease =
         existing.owner && existing.leaseUntil && existing.leaseUntil.getTime() > now
 
       if (activeLease) {
         const finished = await waitForOperationDone(existing._id, deadline)
 
-        if (finished)
-          return { record: finished, cached: true, resumed: false, result: finished.result }
+        if (finished.kind === 'done')
+          return {
+            record: finished.record,
+            cached: true,
+            resumed: false,
+            priorClientIds: [],
+            result: finished.record.result,
+          }
+        if (finished.kind === 'retry') continue
         throw new AppError(
           409,
           'linear_busy',
@@ -172,6 +186,7 @@ export async function openLinearOperation(input: {
             owner,
             leaseUntil: new Date(now + leaseMs),
             clientId,
+            sessionId: existing.sessionId ?? ctx.sessionId,
             updatedAt: new Date(now),
           },
         },
@@ -179,7 +194,13 @@ export async function openLinearOperation(input: {
       )
 
       if (claimed)
-        return { record: claimed, cached: false, resumed: true, partial: claimed.partial ?? {} }
+        return {
+          record: claimed,
+          cached: false,
+          resumed: true,
+          priorClientIds: [],
+          partial: claimed.partial ?? {},
+        }
       continue
     }
     const last = await linearItemLinks()
@@ -189,6 +210,22 @@ export async function openLinearOperation(input: {
       .next()
 
     if (last?.argsHash === argsHash) continue
+    const prior = await linearItemLinks()
+      .find({
+        teamId: ctx.teamId,
+        kind: 'operation',
+        account: account.id,
+        opKey,
+        state: { $ne: 'done' },
+        clientId: { $exists: true },
+        $or: [{ sessionId: ctx.sessionId }, { turnKey }],
+      })
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .toArray()
+    const priorClientIds = [
+      ...new Set(prior.map((doc) => doc.clientId).filter((id): id is string => Boolean(id))),
+    ]
     const callNo = (last?.callNo ?? 0) + 1
     const doc: LinearItemLink = {
       _id: new ObjectId(),
@@ -200,6 +237,7 @@ export async function openLinearOperation(input: {
       kind: 'operation',
       opKey,
       turnKey,
+      sessionId: ctx.sessionId,
       callNo,
       argsHash,
       clientId: operationClientId({ opKey, turnKey, callNo, argsHash }),
@@ -215,7 +253,13 @@ export async function openLinearOperation(input: {
     try {
       await linearItemLinks().insertOne(doc)
 
-      return { record: doc, cached: false, resumed: false, partial: {} }
+      return {
+        record: doc,
+        cached: false,
+        resumed: false,
+        priorClientIds,
+        partial: {},
+      }
     } catch (error) {
       if ((error as { code?: unknown }).code !== 11000) throw error
     }

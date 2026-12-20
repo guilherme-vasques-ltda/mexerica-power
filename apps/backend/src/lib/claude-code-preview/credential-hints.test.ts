@@ -21,9 +21,14 @@ describe('personalCredentialDetails', () => {
 
   test('the linear hint points to native tools while native Linear is on and to the old proxy when off', () => {
     delete process.env.MEXERICA_LINEAR
-    expect(
-      personalCredentialDetails({ id: 'conn-1', provider: 'linear', login: 'me' }).hint,
-    ).toContain('linear_accounts')
+    const nativeHint = personalCredentialDetails({
+      id: 'conn-1',
+      provider: 'linear',
+      login: 'me',
+    }).hint
+
+    expect(nativeHint).toContain('native Linear tools')
+    expect(nativeHint).not.toContain('linear_accounts')
     process.env.MEXERICA_LINEAR = 'off'
     expect(
       personalCredentialDetails({ id: 'conn-1', provider: 'linear', login: 'me' }).hint,

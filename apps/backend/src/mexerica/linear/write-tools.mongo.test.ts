@@ -5,6 +5,7 @@ import { agentConversations } from '@/lib/agent/db'
 import { resolveResource, resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { teamByosBindings } from '@/models'
 import { config } from '@/config'
 import { encryptLinearSecret } from '@/lib/byos/secrets'
 
@@ -107,7 +108,9 @@ async function seedConversation(extra: Record<string, unknown> = {}) {
   } as never)
 }
 
-function fakeFetch(options: { duplicateIssueCreate?: boolean } = {}) {
+function fakeFetch(
+  options: { duplicateIssueCreate?: boolean; failIssueCreateResponse?: 'store' | 'drop' } = {},
+) {
   const calls: { query: string; variables: Record<string, unknown> }[] = []
   const existing = {
     issues: new Map<string, Record<string, unknown>>(),
@@ -198,11 +201,13 @@ function fakeFetch(options: { duplicateIssueCreate?: boolean } = {}) {
       }
     else if (query.includes('LinearTeamLabels'))
       data = {
-        labels: {
-          nodes: [
-            { id: 'label-1', name: 'bug' },
-            { id: 'label-2', name: 'urgente' },
-          ],
+        team: {
+          labels: {
+            nodes: [
+              { id: 'label-1', name: 'bug' },
+              { id: 'label-2', name: 'urgente' },
+            ],
+          },
         },
       }
     else if (query.includes('LinearResolveIssue'))
@@ -238,7 +243,13 @@ function fakeFetch(options: { duplicateIssueCreate?: boolean } = {}) {
         url: 'https://linear.app/exemplo/issue/MEX-200/nova',
       }
 
-      if (typeof input.id === 'string') existing.issues.set(input.id, created)
+      if (typeof input.id === 'string' && options.failIssueCreateResponse !== 'drop')
+        existing.issues.set(input.id, created)
+      if (options.failIssueCreateResponse)
+        return new Response(JSON.stringify({ errors: [{ message: 'boom' }] }), {
+          status: 502,
+          headers: { 'content-type': 'application/json' },
+        })
       data = { issueCreate: { success: true, issue: created } }
     } else if (query.includes('issueUpdate'))
       data = {
@@ -307,34 +318,22 @@ function fakeFetch(options: { duplicateIssueCreate?: boolean } = {}) {
 
       if (typeof input.id === 'string') existing.relations.set(input.id, relation)
       data = { issueRelationCreate: { success: true, issueRelation: relation } }
-    } else if (query.includes('attachmentLink'))
-      data = {
-        attachmentLinkGitHubPR: {
-          success: true,
-          attachment: {
-            id: `att-${++attachmentCounter}`,
-            title: variables.title,
-            url: variables.url,
-          },
-        },
-        attachmentLinkGitLabMR: {
-          success: true,
-          attachment: {
-            id: `att-${++attachmentCounter}`,
-            title: variables.title,
-            url: variables.url,
-          },
-        },
-        attachmentLinkURL: {
-          success: true,
-          attachment: {
-            id: `att-${++attachmentCounter}`,
-            title: variables.title,
-            url: variables.url,
-          },
+    } else if (query.includes('attachmentLink')) {
+      const payload = {
+        success: true,
+        attachment: {
+          id: `att-${++attachmentCounter}`,
+          title: variables.title,
+          url: variables.url,
         },
       }
-    else data = {}
+
+      data = query.includes('attachmentLinkGitHubPR')
+        ? { attachmentLinkGitHubPR: payload }
+        : query.includes('attachmentLinkGitLabMR')
+          ? { attachmentLinkGitLabMR: payload }
+          : { attachmentLinkURL: payload }
+    } else data = {}
 
     return new Response(JSON.stringify({ data }), {
       status: 200,
@@ -411,6 +410,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
       linearToolUsage().deleteMany({}),
       linearKeys().deleteMany({}),
       linearGrants().deleteMany({}),
+      teamByosBindings().deleteMany({ _id: new ObjectId(teamId) }),
       teams().deleteMany({ _id: new ObjectId(teamId) }),
     ])
     await seedConversation()
@@ -873,6 +873,169 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
       expect(fake.calls.filter((call) => call.query.includes(mutation))).toHaveLength(0)
   })
 
+  test('recovers an uncertain create by client id on a rewritten retry and on the next turn', async () => {
+    const fake = fakeFetch({ failIssueCreateResponse: 'store' })
+    const account = ownerAccount()
+    const realFetch = fake.fetchImpl
+    let failLookup = true
+    const fetchImpl = async (url: string, init: RequestInit) => {
+      const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
+        query?: string
+      }
+      const query = body.query ?? ''
+
+      if (failLookup && query.includes('LinearIssueById'))
+        return new Response(JSON.stringify({ errors: [{ message: 'boom' }] }), {
+          status: 503,
+          headers: { 'content-type': 'application/json' },
+        })
+
+      return realFetch(url, init)
+    }
+    const firstHandlers = (
+      await linearToolModuleFor(ctx(), deps(fake, account, { fetch: fetchImpl }))
+    ).handlers(ctx())
+    const args = {
+      team: 'MEX',
+      title: 'Criada com resposta incerta',
+      description: 'Texto original',
+    }
+    const first = await firstHandlers[LINEAR_TOOLS.createIssue]!(args)
+
+    expect(first.isError).toBe(true)
+    expect((first.content[0] as { text: string }).text).toContain(
+      'linear_uncertain: Linear may have created it; check before trying again.',
+    )
+    const creates = fake.calls.filter((call) => call.query.includes('issueCreate'))
+
+    expect(creates).toHaveLength(1)
+    const clientId = (creates[0]!.variables.input as { id: string }).id
+
+    expect(fake.existing.issues.has(clientId)).toBe(true)
+    failLookup = false
+    const retryHandlers = (
+      await linearToolModuleFor(ctx(), deps(fake, account, { fetch: fetchImpl }))
+    ).handlers(ctx())
+    const retry = await retryHandlers[LINEAR_TOOLS.createIssue]!({
+      ...args,
+      description: 'Texto reescrito no mesmo turno',
+    })
+
+    expect(retry.isError).toBeUndefined()
+    expect((retry.structuredContent as { issue: { id: string } }).issue.id).toBe('uuid-new')
+    const nextCtx = ctx({ turnKey: 'turn-2' })
+    const nextHandlers = (
+      await linearToolModuleFor(nextCtx, deps(fake, account, { fetch: fetchImpl }))
+    ).handlers(nextCtx)
+    const next = await nextHandlers[LINEAR_TOOLS.createIssue]!({
+      ...args,
+      description: 'Texto reescrito no turno seguinte',
+    })
+
+    expect(next.isError).toBeUndefined()
+    expect((next.structuredContent as { issue: { id: string } }).issue.id).toBe('uuid-new')
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(1)
+  })
+
+  test('returns linear_uncertain when an uncertain create cannot be found by client id', async () => {
+    const fake = fakeFetch({ failIssueCreateResponse: 'drop' })
+    const account = ownerAccount()
+    const handlers = (await linearToolModuleFor(ctx(), deps(fake, account))).handlers(ctx())
+    const result = await handlers[LINEAR_TOOLS.createIssue]!({
+      team: 'MEX',
+      title: 'Criada sem confirmacao',
+    })
+
+    expect(result.isError).toBe(true)
+    expect((result.content[0] as { text: string }).text).toContain(
+      'linear_uncertain: Linear may have created it; check before trying again.',
+    )
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(1)
+  })
+
+  test('resumes waiting when the active operation owner disappears', async () => {
+    const fake = fakeFetch()
+    const account = ownerAccount()
+    const args = { team: 'MEX', title: 'Dono sumiu no meio' }
+    const opKey = `${account.id}:create_issue:team:MEX:Dono sumiu no meio`
+    const clientId = '66666666-6666-4666-8666-666666666666'
+    const now = Date.now()
+    const inserted = await linearItemLinks().insertOne({
+      _id: new ObjectId(),
+      teamId,
+      userId: ownerId,
+      account: account.id,
+      orgId: 'org-1',
+      issueId: '',
+      kind: 'operation',
+      opKey,
+      turnKey: 'turn-1',
+      callNo: 1,
+      argsHash: stableArgsHash(args),
+      clientId,
+      state: 'pending',
+      partial: {},
+      owner: 'outro-processo',
+      leaseUntil: new Date(now + 10_000),
+      createdAt: new Date(now),
+      updatedAt: new Date(now),
+      expiresAt: new Date(now + 86_400_000),
+    })
+
+    fake.existing.issues.set(clientId, {
+      id: clientId,
+      identifier: 'MEX-206',
+      title: args.title,
+      url: 'https://linear.app/exemplo/issue/MEX-206/dono-sumiu',
+    })
+    const handlers = (await linearToolModuleFor(ctx(), deps(fake, account))).handlers(ctx())
+    const started = Date.now()
+    const pending = handlers[LINEAR_TOOLS.createIssue]!(args)
+
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    await linearItemLinks().updateOne(
+      { _id: inserted.insertedId },
+      { $unset: { owner: '', leaseUntil: '' } },
+    )
+    const result = await pending
+
+    expect(Date.now() - started).toBeLessThan(1500)
+    expect(result.isError).toBeUndefined()
+    expect((result.structuredContent as { issue: { id: string } }).issue.id).toBe(clientId)
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(0)
+  })
+
+  test('links a GitLab merge request with its number and project path', async () => {
+    const fake = fakeFetch()
+    const account = ownerAccount()
+    const handlers = (await linearToolModuleFor(ctx(), deps(fake, account))).handlers(ctx())
+    const linked = await handlers[LINEAR_TOOLS.linkPr]!({
+      issue: 'MEX-123',
+      url: 'https://gitlab.com/group/sub/projeto/-/merge_requests/42',
+      title: 'MR 42',
+    })
+
+    expect(linked.isError).toBeUndefined()
+    const call = fake.calls.find((entry) => entry.query.includes('LinearLinkGitLabMR'))
+
+    expect(call?.variables).toMatchObject({
+      issueId: 'uuid-1',
+      url: 'https://gitlab.com/group/sub/projeto/-/merge_requests/42',
+      title: 'MR 42',
+      number: 42,
+      projectPathWithNamespace: 'group/sub/projeto',
+    })
+    const link = await linearItemLinks().findOne({
+      teamId,
+      kind: 'pr',
+      account: account.id,
+      issueId: 'uuid-1',
+      url: 'https://gitlab.com/group/sub/projeto/-/merge_requests/42',
+    })
+
+    expect(link?.provider).toBe('gitlab')
+  })
+
   test('runs the edit tools and stores PR associations with explicit fields only', async () => {
     const fake = fakeFetch()
     const account = ownerAccount()
@@ -1036,9 +1199,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
       createdAt: new Date(),
       updatedAt: new Date(),
     } as never)
-    const connectionId = (account.handle as { source: 'key'; connectionId: ObjectId }).connectionId
-    const envelope = (account.handle as { source: 'key'; envelope: ReturnType<typeof sealKey> })
-      .envelope
+    const bindingId = new ObjectId()
+
+    await teamByosBindings().insertOne({
+      _id: new ObjectId(teamId),
+      linearWorkspaces: [
+        {
+          id: bindingId,
+          label: 'Time',
+          workspaceId: 'org-1',
+          workspaceName: 'Org Exemplo',
+          organizationUrlKey: 'exemplo',
+          accountId: 'ana',
+          accountName: 'Ana',
+          scope: 'read,write',
+          encryptedAccessToken: encryptLinearSecret(TOKEN),
+          encryptedRefreshToken: null,
+          accessTokenExpiresAt: new Date(Date.now() + 3600_000),
+          createdAt: new Date(),
+          access: {
+            memberAllowList: ['*'],
+            ownerUserId: ownerId,
+            updatedAt: new Date(),
+            updatedBy: ownerId,
+          },
+        },
+      ],
+    } as never)
+    const connectionId = new ObjectId()
+    const envelope = sealKey(TOKEN, tokenContext({ _id: connectionId }))
 
     await linearKeys().insertOne({
       _id: connectionId,
@@ -1057,7 +1246,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
       createdAt: new Date(),
       updatedAt: new Date(),
     })
+    await agentConversations().updateOne(
+      { sessionId, teamId },
+      {
+        $set: {
+          credentialAccess: {
+            personalCredentialIds: [],
+            linearWorkspaceIds: [],
+          } as never,
+        },
+      },
+    )
     const conversation = (await agentConversations().findOne({ sessionId, teamId }))!
+
+    await expect(
+      resolveNativeLinearResource(
+        conversation,
+        ownerId,
+        { provider: 'linear', workspaceId: 'org-1', issueId: 'MEX-123' },
+        {},
+        { fetch: fake.fetchImpl },
+      ),
+    ).rejects.toMatchObject({ code: 'credential_not_selected' })
+    await agentConversations().updateOne(
+      { sessionId, teamId },
+      {
+        $set: {
+          credentialAccess: {
+            personalCredentialIds: [],
+            linearWorkspaceIds: [bindingId.toHexString()],
+          } as never,
+        },
+      },
+    )
     const resolved = await resolveNativeLinearResource(
       conversation,
       ownerId,

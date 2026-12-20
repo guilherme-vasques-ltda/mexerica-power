@@ -65,8 +65,7 @@ function personalSetupHint(provider: PersonalCredentialProvider): string {
     return 'Use the github skill: raw personal tokens stay server-side; call POST /teams/$TEAM/personal-credentials/github/read (reads) or POST /teams/$TEAM/personal-credentials/github/write (issues/PRs/reviews); see skills/github/SKILL.md.'
   }
   if (provider === 'linear') {
-    if (linearEnabled())
-      return 'Use the native Linear tools: raw personal tokens stay server-side; call linear_accounts first.'
+    if (linearEnabled()) return 'Use the native Linear tools: raw personal tokens stay server-side.'
 
     return 'Use the linear skill: raw personal tokens stay server-side; call POST /teams/$TEAM/personal-credentials/linear/graphql; see skills/linear/SKILL.md.'
   }
