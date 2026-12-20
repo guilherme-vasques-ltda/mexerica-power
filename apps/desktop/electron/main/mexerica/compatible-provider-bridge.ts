@@ -6,7 +6,9 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
 import { isRetiredAnthropicChat } from './compatible-model-retirement.ts'
-import { checkedProviderResponse } from './compatible-provider-response.ts'
+import { checkedProviderResponse, providerReason } from './compatible-provider-response.ts'
+import { anthropicCallUsage } from './engine/anthropic-call-usage.ts'
+import { exceedsAnthropicContext } from './engine/anthropic-context.ts'
 import { rejectedResponsesImage } from './engine/responses-image-rejection.ts'
 import {
   containsResponsesMedia,
@@ -15,6 +17,7 @@ import {
 } from './engine/responses-request.ts'
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
+import type { ModelCallUsage } from './engine/responses-turn-usage.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { ReadableStream } from 'node:stream/web'
 
@@ -27,6 +30,7 @@ type Connection = {
   models: readonly string[]
   key: () => Promise<string | null>
   responsesInput?: (body: Record<string, unknown>) => void
+  onModelCall?: (call: ModelCallUsage) => void
 }
 
 const LOOPBACK = '127.0.0.1'
@@ -72,35 +76,6 @@ export function providerRoute(protocol: ProviderProtocol) {
   if (protocol === 'anthropic-messages') return '/messages'
 
   return '/chat/completions'
-}
-
-function leaksKey(text: string, key: string): boolean {
-  const forms = [
-    key,
-    JSON.stringify(key).slice(1, -1),
-    Array.from(key, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`).join(''),
-    Buffer.from(key).toString('base64'),
-    encodeURIComponent(key),
-    Array.from(key, (char) => `%${char.charCodeAt(0).toString(16)}`).join(''),
-  ]
-
-  return forms.some((form) => text.includes(form))
-}
-
-/** The provider's own reason for a refusal, short and free of the key, for the log only. */
-async function providerReason(upstream: Response, key: string): Promise<string> {
-  try {
-    const text = (await upstream.text()).slice(0, 4096)
-    const parsed: unknown = JSON.parse(text)
-    const error = (parsed as { error?: unknown })?.error
-    const message = typeof error === 'string' ? error : (error as { message?: unknown })?.message
-
-    if (typeof message !== 'string' || leaksKey(text, key) || leaksKey(message, key)) return ''
-
-    return message.replace(/\s+/gu, ' ').slice(0, 200)
-  } catch {
-    return ''
-  }
 }
 
 function fail(response: ServerResponse, status: number, code?: 'model_retired' | 'image_rejected') {
@@ -216,9 +191,11 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     const abort = new AbortController()
     const payload = JSON.stringify(body)
 
+    if (directAnthropicChat && exceedsAnthropicContext(body, payload)) return fail(response, 413)
+
     response.once('close', () => abort.abort())
     const modelCall = responses && !count ? randomUUID() : undefined
-    const dispatchedAt = modelCall ? Date.now() : undefined
+    const dispatchedAt = Date.now()
     const upstream = await fetch(upstreamBase + (count ? RESPONSES_COUNT : route), {
       method: 'POST',
       headers: { ...headersForKey(key), 'content-type': 'application/json' },
@@ -261,8 +238,14 @@ export async function startCompatibleProviderBridge(connection: Connection) {
       }),
     })
     const stream = Readable.fromWeb(upstream.body as ReadableStream<Uint8Array>)
+    const onModelCall = directAnthropicChat ? connection.onModelCall : undefined
+    const usage = onModelCall && anthropicCallUsage(body, onModelCall, dispatchedAt, session.signal)
 
-    await pipeline(checkedProviderResponse(stream, type, key), response)
+    try {
+      await pipeline(checkedProviderResponse(stream, type, key, usage?.observe), response)
+    } finally {
+      usage?.finish(abort.signal.aborted && !response.writableFinished)
+    }
   }
 
   const server = createServer({ requestTimeout: 30_000 }, (request, response) => {

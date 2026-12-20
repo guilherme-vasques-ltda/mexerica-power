@@ -146,6 +146,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () =>
       amount: 0,
       cost: { source: 'provider-reported' as const, costInUsdTicks: 0 },
     },
+    {
+      modelId: 'claude-haiku-5-5',
+      provider: 'anthropic',
+      route: 'anthropic-messages' as const,
+      amount: 0.03762505,
+      cost: { source: 'tariff-estimate' as const, revision: 'anthropic-standard-2026-12-20' },
+    },
+    {
+      modelId: 'muse-ember-1.0',
+      provider: 'meta',
+      route: 'meta-responses' as const,
+      amount: 0.049980012,
+      cost: { source: 'tariff-estimate' as const, revision: 'meta-standard-2026-12-20' },
+    },
   ])(
     'a spend ceiling refuses informational $route costs in both storage formats',
     async (native) => {
