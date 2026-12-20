@@ -63,6 +63,13 @@ export async function confirmAutomaticApproval(
   return savedMode(storage) ?? (guarded ? 'bypass' : 'auto')
 }
 
+const confirming = new Map<string, boolean>()
+
+/** Stop asked for a first turn whose mode is still being confirmed; no server answer undoes it. */
+export function stopConfirmingTurn(streamId: string | null): void {
+  if (streamId !== null && confirming.has(streamId)) confirming.set(streamId, true)
+}
+
 /**
  * `agentStart` with the mode confirmed; `askFirst` runs when the conversation starts asking. A
  * turn stopped while the mode was being confirmed is not sent and ends here.
@@ -77,9 +84,14 @@ export function confirmedModeApi(
       if (request.permissionMode !== 'bypass') return api.agentStart(request)
       const ours = (tab: Tab) => tab.streamId === request.streamId
 
+      confirming.set(request.streamId, false)
+
       return confirmAutomaticApproval(localStorage, revalidateCatastropheGuard).then(
         (permissionMode) => {
-          if (tabsRef.current.some((tab) => ours(tab) && tab.phase === 'stopping')) {
+          const stopAsked = confirming.get(request.streamId) === true
+
+          confirming.delete(request.streamId)
+          if (stopAsked || tabsRef.current.some((tab) => ours(tab) && tab.phase === 'stopping')) {
             setTabs((prev) =>
               prev.map((tab) =>
                 ours(tab)
