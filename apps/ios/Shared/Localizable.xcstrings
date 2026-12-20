@@ -20863,7 +20863,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conto"
+            "value" : "Account"
           }
         },
         "ja" : {
@@ -130545,7 +130545,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kelola komputer dan AI"
+            "value" : "Kelola Komputer & AI"
           }
         },
         "it" : {
@@ -152232,13 +152232,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুধুমাত্র আপনি শেয়ার করার জন্য অনুমোদিত তথ্য শেয়ার করুন. আপনি প্রত্যাখ্যান করতে পারেন এবং এখনও আপনার অ্যাকাউন্ট পরিচালনা করতে পারেন বা এটি মুছে ফেলার অনুরোধ করতে পারেন৷ আপনি যেকোনো সময় হিসাব → গোপনীয়তা থেকে অনুমতি প্রত্যাহার করতে পারেন। প্রত্যাহার এই অ্যাপ থেকে নতুন এআই ব্যবহার বন্ধ করে দেয়; এটি অন্য ডিভাইসে বা নির্ধারিত এজেন্টদের দ্বারা শুরু করা কাজ সহ সম্পূর্ণ স্থানান্তর পূর্বাবস্থায় ফিরিয়ে আনে না বা ইতিমধ্যে চলমান কাজ বন্ধ করে না।"
+            "value" : "শুধু সেই তথ্য শেয়ার করুন যা শেয়ার করার অনুমতি আপনার আছে। আপনি অস্বীকার করেও আপনার অ্যাকাউন্ট পরিচালনা করতে বা সেটি মুছে ফেলার অনুরোধ করতে পারেন। আপনি যেকোনো সময় হিসাব → গোপনীয়তা থেকে অনুমতি প্রত্যাহার করতে পারেন। অনুমতি প্রত্যাহার করলে এই অ্যাপ থেকে AI-এর নতুন ব্যবহার বন্ধ হয়; এতে আগে সম্পন্ন হওয়া স্থানান্তর ফিরিয়ে আনা হয় না এবং ইতিমধ্যে চলমান কাজ থামে না, অন্য ডিভাইসে বা নির্ধারিত এজেন্টের মাধ্যমে শুরু হওয়া কাজসহ।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt bist. Du kannst ablehnen und dein Konto weiterhin verwalten oder dessen Löschung beantragen. Du kannst die Erlaubnis jederzeit unter Konto → Privatsphäre widerrufen. Durch den Widerruf wird die Nutzung neuer KI aus dieser App gestoppt; abgeschlossene Übertragungen werden dadurch nicht rückgängig gemacht und bereits laufende Arbeiten werden nicht angehalten, einschließlich Arbeiten, die auf anderen Geräten oder von geplanten Agenten begonnen wurden."
+            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt bist. Du kannst ablehnen und dein Konto trotzdem verwalten oder seine Löschung beantragen. Du kannst die Erlaubnis jederzeit unter Konto → Privatsphäre widerrufen. Der Widerruf stoppt neue KI-Nutzung aus dieser App; er macht abgeschlossene Übertragungen nicht rückgängig und hält bereits laufende Arbeit nicht an, auch nicht solche, die auf anderen Geräten oder von geplanten Agenten gestartet wurde."
           }
         },
         "en" : {
@@ -152268,13 +152268,13 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ekomparti marandu añoite reñeautorisáva rekomparti haĝua. Ikatu rembotove ha remboguata gueteri ne kundaha térã rejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso araka’eve Cuenta rehegua → Privacidad rehegua-pe. Pe retiro ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi ñembohasa oñembotýmava térã ndojokói tembiapo oñemboguatáva, umíva apytépe tembiapo oñepyrũva ambue tembipuru’ípe térã umi agente programado rupive."
+            "value" : "Emoherakuã umi marandu ikatúva añoite emoherakuã. Ikatu nde ndereipotái ha upéicharamo jepe esambyhy nde cuenta térã ejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso oimeraẽ árape Cuenta rehegua → Privacidad rehegua-pe. Permiso jeguenohẽ ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi marandu oñemondo vaekue ha ndojokói tembiapo oikóma, avei umi oñepyrũva ambue dispositivo-pe térã agente oñembohorário vaekue rupive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने के लिए आप अधिकृत हैं। आप अस्वीकार कर सकते हैं और फिर भी अपना खाता प्रबंधित कर सकते हैं या इसे हटाने का अनुरोध कर सकते हैं। आप कभी भी खाता → गोपनीयता में अनुमति वापस ले सकते हैं। निकासी से इस ऐप से नए AI का उपयोग बंद हो जाता है; यह पूर्ण किए गए स्थानांतरण को पूर्ववत नहीं करता है या पहले से चल रहे कार्य को नहीं रोकता है, जिसमें अन्य उपकरणों पर या निर्धारित एजेंटों द्वारा शुरू किया गया कार्य भी शामिल है।"
+            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने की आपको अनुमति है। आप मना कर सकते हैं और फिर भी अपना खाता संभाल सकते हैं या उसे हटाने का अनुरोध कर सकते हैं। आप कभी भी खाता → गोपनीयता में अनुमति वापस ले सकते हैं। अनुमति वापस लेने से इस ऐप से AI का नया उपयोग बंद हो जाता है; इससे पूरे हो चुके ट्रांसफ़र वापस नहीं होते और पहले से चल रहा काम नहीं रुकता, जिसमें दूसरे डिवाइस पर या शेड्यूल किए गए एजेंटों द्वारा शुरू किया गया काम भी शामिल है।"
           }
         },
         "id" : {
@@ -152286,7 +152286,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o richiederne l'eliminazione. Puoi revocare l'autorizzazione in qualsiasi momento in Conto → Privacy. Il ritiro interrompe il nuovo utilizzo dell'IA da questa app; non annulla i trasferimenti completati né interrompe il lavoro già in esecuzione, incluso il lavoro avviato su altri dispositivi o da agenti pianificati."
+            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o chiederne l’eliminazione. Puoi revocare l'autorizzazione in qualsiasi momento in Account → Privacy. La revoca blocca i nuovi usi dell’IA da questa app; non annulla i trasferimenti già completati né ferma il lavoro già in corso, compreso quello avviato su altri dispositivi o da agenti programmati."
           }
         },
         "ja" : {
@@ -152316,13 +152316,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partilhe apenas informações que tem autorização para partilhar. Pode recusar e continuar a gerir sua conta ou pedir a eliminação dela. Pode retirar a permissão a qualquer momento em Conta → Privacidade. Retirar a permissão interrompe novos usos de IA a partir deste app; não desfaz transferências já concluídas nem interrompe trabalho em andamento, incluindo o iniciado em outros dispositivos ou por agentes agendados."
+            "value" : "Partilhe apenas informação que esteja autorizado a partilhar. Pode recusar e continuar a gerir a sua conta ou pedir a eliminação da mesma. Pode retirar a permissão a qualquer momento em Conta → Privacidade. Retirar a permissão impede novas utilizações de IA a partir desta app; não anula transferências já concluídas nem interrompe trabalho em curso, incluindo o iniciado noutros dispositivos ou por agentes agendados."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Делитесь только той информацией, на которую вы имеете право делиться. Вы можете отклонить и по-прежнему управлять своей учетной записью или запросить ее удаление. Вы можете в любой момент отозвать разрешение в разделе «Аккаунт» → «Конфиденциальность». При выходе из приложения прекращается новое использование ИИ; он не отменяет завершенные передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
+            "value" : "Делитесь только той информацией, которой вы вправе делиться. Вы можете отказаться и при этом управлять своим аккаунтом или запросить его удаление. Вы можете в любой момент отозвать разрешение в разделе «Аккаунт» → «Конфиденциальность». Отзыв разрешения прекращает новое использование ИИ из этого приложения; он не отменяет завершённые передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
           }
         },
         "th" : {
@@ -152334,25 +152334,25 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Діліться лише інформацією, на яку ви маєте право ділитися. Ви можете відмовитися і продовжувати керувати своїм обліковим записом або подати запит на його видалення. Ви можете будь-коли скасувати дозвіл у розділі «Обліковий запис» → «Конфіденційність». Вилучення зупиняє нове використання ШІ з цієї програми; він не скасовує завершені передачі та не зупиняє роботу, яка вже виконується, включаючи роботу, розпочату на інших пристроях або запланованими агентами."
+            "value" : "Діліться лише тією інформацією, якою ви маєте право ділитися. Ви можете відмовитися й надалі керувати своїм обліковим записом або попросити його видалити. Ви можете будь-коли скасувати дозвіл у розділі «Обліковий запис» → «Конфіденційність». Скасування дозволу зупиняє нове використання ШІ з цього застосунку; воно не скасовує завершені передачі й не зупиняє роботу, що вже виконується, зокрема розпочату на інших пристроях або запланованими агентами."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صرف ان معلومات کا اشتراک کریں جن کے آپ اشتراک کرنے کے مجاز ہیں۔ آپ انکار کر سکتے ہیں اور پھر بھی اپنے اکاؤنٹ کا نظم کر سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ کسی بھی وقت اکاؤنٹ → رازداری میں اجازت واپس لے سکتے ہیں۔ واپسی اس ایپ سے نئے AI استعمال کو روکتی ہے۔ یہ مکمل شدہ منتقلی کو کالعدم نہیں کرتا ہے یا پہلے سے چل رہے کام کو نہیں روکتا ہے، بشمول دیگر آلات پر یا طے شدہ ایجنٹوں کے ذریعے شروع کیا گیا کام۔"
+            "value" : "صرف وہی معلومات شیئر کریں جنہیں شیئر کرنے کی آپ کو اجازت ہے۔ آپ انکار کر کے بھی اپنا اکاؤنٹ سنبھال سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ کسی بھی وقت اکاؤنٹ → رازداری میں اجازت واپس لے سکتے ہیں۔ اجازت واپس لینے سے اس ایپ سے AI کا نیا استعمال رک جاتا ہے؛ اس سے مکمل ہو چکی منتقلیاں واپس نہیں ہوتیں اور پہلے سے جاری کام نہیں رکتا، بشمول دوسرے آلات پر یا شیڈول کیے گئے ایجنٹس کے ذریعے شروع کیا گیا کام۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“账号 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Agent 启动的工作。"
+            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“账号 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「帳號 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Agent 啟動的工作。"
+            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「帳號 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Bot 啟動的工作。"
           }
         }
       }
@@ -235514,7 +235514,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du einen Agenten verwendest, werden deine prompts, dein Gesprächsverlauf, hochgeladene Bilder und Dateien sowie relevante Ergebnisse von verbundenen Tools an die Anbieter gesendet, die zur Bearbeitung deiner Anfrage erforderlich sind."
+            "value" : "Wenn du einen Agenten verwendest, werden deine Prompts, dein Gesprächsverlauf, hochgeladene Bilder und Dateien sowie relevante Ergebnisse verbundener Tools an die Anbieter gesendet, die für deine Anfrage nötig sind."
           }
         },
         "es" : {
@@ -235544,7 +235544,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "एक एजेंट का उपयोग करने से आपका prompts, वार्तालाप इतिहास, अपलोड की गई छवियां और फ़ाइलें, और आपके अनुरोध को पूरा करने के लिए आवश्यक प्रदाताओं को कनेक्टेड टूल से प्रासंगिक परिणाम भेजता है।"
+            "value" : "एजेंट का उपयोग करने पर आपके prompt, बातचीत का इतिहास, अपलोड की गई इमेज और फ़ाइलें, और जुड़े हुए टूल के ज़रूरी नतीजे उन प्रदाताओं को भेजे जाते हैं जो आपका अनुरोध पूरा करने के लिए ज़रूरी हैं।"
           }
         },
         "id" : {
@@ -235556,7 +235556,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'utilizzo di un agente invia il tuo prompts, la cronologia delle conversazioni, le immagini e i file caricati e i risultati pertinenti dagli strumenti collegati ai fornitori necessari per soddisfare la tua richiesta."
+            "value" : "Usare un agente invia i tuoi prompt, la cronologia delle conversazioni, le immagini e i file caricati e i risultati utili degli strumenti collegati ai fornitori necessari per eseguire la tua richiesta."
           }
         },
         "ja" : {
@@ -235574,7 +235574,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Korzystanie z agenta powoduje wysłanie Twojego prompts, historii rozmów, przesłanych obrazów i plików oraz odpowiednich wyników z połączonych narzędzi do dostawców niezbędnych do realizacji Twojego żądania."
+            "value" : "Korzystanie z agenta wysyła Twoje prompty, historię rozmów, przesłane obrazy i pliki oraz istotne wyniki z połączonych narzędzi do dostawców potrzebnych do wykonania Twojej prośby."
           }
         },
         "pt-BR" : {
@@ -235586,13 +235586,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar um agente envia seus prompts, o histórico de conversas, imagens e ficheiros enviados e os resultados relevantes de ferramentas ligadas aos provedores necessários para atender ao seu pedido."
+            "value" : "Usar um agente envia os seus prompts, o histórico de conversas, as imagens e ficheiros carregados e os resultados relevantes das ferramentas ligadas aos fornecedores necessários para responder ao seu pedido."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С помощью агента ваш prompts, история разговоров, загруженные изображения и файлы, а также соответствующие результаты подключенных инструментов отправляются поставщикам, необходимым для выполнения вашего запроса."
+            "value" : "При использовании агента ваши промпты, история разговоров, загруженные изображения и файлы, а также нужные результаты подключённых инструментов отправляются поставщикам, которые нужны для выполнения вашего запроса."
           }
         },
         "th" : {
@@ -235604,7 +235604,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Використання агента надсилає ваш prompts, історію розмов, завантажені зображення та файли, а також відповідні результати з підключених інструментів до постачальників, необхідних для виконання вашого запиту."
+            "value" : "Використання агента надсилає ваші промпти, історію розмов, завантажені зображення й файли та потрібні результати з під’єднаних інструментів постачальникам, які потрібні для виконання вашого запиту."
           }
         },
         "ur" : {

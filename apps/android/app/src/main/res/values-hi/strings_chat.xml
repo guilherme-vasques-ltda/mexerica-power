@@ -137,7 +137,7 @@
     <string name="chat_upload_cancel">अपलोड रद्द करें</string>
     <string name="chat_upload_retry">अनुलग्नक संदेश फिर से भेजें</string>
     <string name="chat_upload_remove">अनुलग्नक संदेश हटाएँ</string>
-    <string name="chat_computers_and_runtimes">कंप्यूटर और AI इंजन</string>
+    <string name="chat_computers_and_runtimes">कंप्यूटर और AI</string>
     <string name="chat_agent_fallback_title">कार्य</string>
     <string name="chat_memory_updated">मेमोरी अपडेट की गई</string>
     <string name="chat_reasoning_thinking">सोच रहा हूँ...</string>

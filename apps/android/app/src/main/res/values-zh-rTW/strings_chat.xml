@@ -135,7 +135,7 @@
     <string name="chat_upload_cancel">取消上傳</string>
     <string name="chat_upload_retry">重試附件訊息</string>
     <string name="chat_upload_remove">移除附件訊息</string>
-    <string name="chat_computers_and_runtimes">電腦與執行環境</string>
+    <string name="chat_computers_and_runtimes">電腦與 AI</string>
     <string name="chat_agent_fallback_title">任務</string>
     <string name="chat_memory_updated">已更新記憶</string>
     <string name="chat_reasoning_thinking">正在思考…</string>

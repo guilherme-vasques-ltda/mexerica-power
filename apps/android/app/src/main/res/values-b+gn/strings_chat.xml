@@ -137,7 +137,7 @@
     <string name="chat_upload_cancel">Ejoko hupi</string>
     <string name="chat_upload_retry">Eha’ã jey marandu archivo ndive</string>
     <string name="chat_upload_remove">Eipe’a marandu archivo ndive</string>
-    <string name="chat_computers_and_runtimes">Computadoras ha motores IA</string>
+    <string name="chat_computers_and_runtimes">Computadoras ha AI</string>
     <string name="chat_agent_fallback_title">Tembiaporã</string>
     <string name="chat_memory_updated">Mandu’a oñembopyahúva</string>
     <string name="chat_reasoning_thinking">Opensávo...</string>

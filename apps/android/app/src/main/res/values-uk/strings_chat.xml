@@ -137,7 +137,7 @@
     <string name="chat_upload_cancel">Скасувати завантаження</string>
     <string name="chat_upload_retry">Повторити повідомлення з вкладенням</string>
     <string name="chat_upload_remove">Видалити повідомлення з вкладенням</string>
-    <string name="chat_computers_and_runtimes">Комп’ютери й рушії ШІ</string>
+    <string name="chat_computers_and_runtimes">Комп’ютери та ШІ</string>
     <string name="chat_agent_fallback_title">завдання</string>
     <string name="chat_memory_updated">Пам\'ять оновлено</string>
     <string name="chat_reasoning_thinking">Думаючи…</string>

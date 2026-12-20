@@ -124,7 +124,7 @@
     <string name="profile_consent_intro">使用 Agent 時，你的提示詞、對話紀錄、上傳的圖片與檔案，以及已連接工具的相關結果，會傳送給執行你的請求所需的供應商。</string>
     <string name="profile_consent_recipients_body">依你使用的 AI 和模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、內建 AI 使用的模型供應商（未連接任何供應商時為 OpenCode Zen）或 Amazon Web Services。開啟追蹤時，Mexerica 會保存 AI 工作紀錄（可能包含對話和工具內容），用於診斷問題和改善服務。</string>
     <string name="profile_consent_recipients_body_opencode">依你使用的 AI 和模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、內建 AI 使用的模型供應商（未連接任何供應商時為 OpenCode Zen）或 Amazon Web Services。開啟追蹤時，Mexerica 會保存 AI 工作紀錄（可能包含對話和工具內容），用於診斷問題和改善服務。</string>
-    <string name="profile_consent_choice_body">請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「帳號 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Agent 啟動的工作。</string>
+    <string name="profile_consent_choice_body">請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「帳號 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Bot 啟動的工作。</string>
     <string name="profile_deletion_body">在你提出請求後的 30 天內，你的帳號會被停用並匿名化：我們會永久刪除你的電子郵件、姓名、照片、電話號碼和登入方式（密碼、Apple、Google 和企業登入），並自動刪除你的登入和工作階段、密碼保險庫、個人記憶和指示、用於通知的已註冊裝置、與其他服務未完成的連線、Mexerica 保存的關於你的資料，以及與你相關的 AI 執行技術記錄。你的個人 GitHub 和 Linear 連線以及你的照片會立即刪除。你在仍然存在的團隊中留下的訊息會留給團隊，並顯示為“已刪除的使用者”，不再顯示姓名、電子郵件或照片。你是唯一擁有者的團隊也會被刪除，其資料會在 30 天後清除；如果你擁有一個還有其他成員的團隊，請先轉讓。你的其餘對話和部分整合記錄會在之後的步驟中刪除，屆時已不含你的姓名、電子郵件或照片；如果你希望更早刪除，請聯絡支援團隊。</string>
     <string name="profile_deletion_request_note">這會送出申請，不會立即清除你的帳號。處理期間，你仍可繼續使用帳號。重新登入不會取消申請。</string>
     <string name="profile_deletion_saved">你的申請已儲存。不需要另外聯絡客服，刪除流程就會開始。</string>

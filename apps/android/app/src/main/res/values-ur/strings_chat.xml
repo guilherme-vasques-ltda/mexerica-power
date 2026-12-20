@@ -137,7 +137,7 @@
     <string name="chat_upload_cancel">اپ لوڈ منسوخ کریں</string>
     <string name="chat_upload_retry">منسلکہ پیغام دوبارہ بھیجیں</string>
     <string name="chat_upload_remove">منسلکہ پیغام ہٹائیں</string>
-    <string name="chat_computers_and_runtimes">کمپیوٹر اور AI انجن</string>
+    <string name="chat_computers_and_runtimes">کمپیوٹر اور AI</string>
     <string name="chat_agent_fallback_title">کام</string>
     <string name="chat_memory_updated">میموری کو اپ ڈیٹ کر دیا گیا</string>
     <string name="chat_reasoning_thinking">سوچ رہا ہے…</string>
