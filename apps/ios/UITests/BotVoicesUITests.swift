@@ -159,7 +159,7 @@ final class BotVoicesUITests: XCTestCase {
 
         confirm.tap()
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
-        notice.buttons["botVoices.backup.allow"].tap()
+        notice.buttons["Allow backup"].tap()
         let sent = try XCTUnwrap(patches(requests, count: 1, bot: "bot-mine-b").first?["body"] as? [String: Any], "Allowed, the backup is saved")
         XCTAssertNil(sent["value"], "Only the backup changes, never the Bot's main voice")
         XCTAssertEqual(sent["ifRevision"] as? String, "rev-b1")
@@ -176,7 +176,7 @@ final class BotVoicesUITests: XCTestCase {
         XCTAssertTrue(alertSays(ask, "OpenAI"), "The notice names the destination")
         XCTAssertTrue(alertSays(ask, "Ana"), "The notice names the Bots")
         shot("bot-voices-backup-restore")
-        ask.buttons["botVoices.backup.keepOff"].tap()
+        ask.buttons["Keep it off"].tap()
         XCTAssertTrue(text(app, "The earlier backup stays off. You can turn it on again under Backup voice.").waitForExistence(timeout: 5),
                       "Kept off, the screen says how to turn it on later")
         XCTAssertEqual(patches(requests, count: 3).count, 2, "Keeping it off sends nothing more")
@@ -186,7 +186,7 @@ final class BotVoicesUITests: XCTestCase {
         let (app, requests) = try turnOffAndUndo()
         let ask = app.alerts["Turn the earlier backup on again?"]
         XCTAssertTrue(ask.waitForExistence(timeout: 5))
-        ask.buttons["botVoices.backup.restore"].tap()
+        ask.buttons["Allow backup"].tap()
         let sent = patches(requests, count: 3)
         let restored = try XCTUnwrap(sent.count == 3 ? sent.last?["body"] as? [String: Any] : nil, "Allowed, the earlier backup is saved again")
         XCTAssertNil(restored["value"], "Only the backup changes")

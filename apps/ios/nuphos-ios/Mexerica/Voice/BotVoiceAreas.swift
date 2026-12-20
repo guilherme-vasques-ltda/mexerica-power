@@ -48,7 +48,11 @@ struct BotReadTuning: Equatable, Sendable {
 
     var json: [String: Any] {
         var fields: [String: Any] = [:]
-        for key in Self.numbers { if let value = number(key) { fields[key] = value } }
+        for key in Self.numbers {
+            if let value = number(key) {
+                fields[key] = NSDecimalNumber(string: String(value), locale: Locale(identifier: "en_US_POSIX"))
+            }
+        }
         if let tone { fields["tone"] = tone.rawValue }
         if let pace { fields["pace"] = pace.rawValue }
         return fields
