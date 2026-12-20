@@ -10,6 +10,7 @@
 export const externalBotProviders = {
   grok: { label: 'Grok Bot', wake: 'bell', bridge: true, privateAddress: false },
   muse: { label: 'Muse', wake: 'poll', bridge: true, privateAddress: true },
+  dots: { label: 'Dots', wake: 'poll', bridge: true, privateAddress: true },
   capy: { label: 'Capy', wake: 'api', bridge: false, privateAddress: false },
   devin: { label: 'Devin', wake: 'api', bridge: false, privateAddress: false },
 } as const
@@ -33,12 +34,14 @@ export const linkProvider = (link: { provider?: ExternalBotProvider }): External
   link.provider ?? 'grok'
 
 /** What this server announces, so a newer app knows which providers it may offer. */
-export function bridgeCapabilities() {
+export function bridgeCapabilities(off: readonly BridgeProvider[] = []) {
+  const on = bridgeProviderIds.filter((id) => !off.includes(id))
+
   return {
-    providers: bridgeProviderIds.map((id) => ({ id, wake: externalBotProviders[id].wake })),
+    providers: on.map((id) => ({ id, wake: externalBotProviders[id].wake })),
     quota: 'connection' as const,
     /** Providers whose connector may carry its secret in the address; `rotate` swaps it. */
-    privateAddress: privateAddressProviderIds,
+    privateAddress: privateAddressProviderIds.filter((id) => on.includes(id)),
     agents: Object.entries(externalBotProviders)
       .filter(([, provider]) => !provider.bridge)
       .map(([id]) => id),

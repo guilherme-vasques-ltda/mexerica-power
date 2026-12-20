@@ -24,6 +24,7 @@ import { takeMcpSlot } from './rate-limit'
 import { bridgeLinks } from './store'
 import { ask } from './turns'
 
+import type { BridgeProvider } from './providers'
 import type { Scope } from './store'
 import type { Context } from 'hono'
 
@@ -108,10 +109,13 @@ export function createBotBridge({
   disabledTeams = [],
   prefix = GROK_BRIDGE_PATH,
   takeSlot = takeMcpSlot,
+  offProviders = [],
 }: {
   allowed: readonly Scope[]
   global?: boolean
   disabledTeams?: readonly string[]
+  /** Providers switched off on this server: not announced and no new connection. */
+  offProviders?: readonly BridgeProvider[]
   prefix?: string
   takeSlot?: typeof takeMcpSlot
 }) {
@@ -262,9 +266,15 @@ export function createBotBridge({
       const op = parsed.data
 
       if (op.kind === 'list') return c.json(await list(scope))
-      if (op.kind === 'capabilities') return c.json(bridgeCapabilities())
-      if (op.kind === 'invite')
-        return c.json(await invite(scope, op.name, op.account, op.provider ?? 'grok'))
+      if (op.kind === 'capabilities') return c.json(bridgeCapabilities(offProviders))
+      if (op.kind === 'invite') {
+        const provider = op.provider ?? 'grok'
+
+        if (offProviders.includes(provider))
+          throw new AppError(404, 'bridge_unavailable', 'Vínculo ou conversa indisponível.')
+
+        return c.json(await invite(scope, op.name, op.account, provider))
+      }
       if (op.kind === 'enroll') return c.json(await enroll(scope, op.id, op.code))
       if (op.kind === 'attach') await attach(scope, op.id, op.channel, op.mode)
       if (op.kind === 'ask') return c.json(await ask(scope, op.id, op.channel, op.request, op.text))

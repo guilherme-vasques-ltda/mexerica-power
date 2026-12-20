@@ -15,10 +15,11 @@ import { connectionTitle } from './agentState'
 import { bridgeState } from './connectionState'
 import { GrokBell } from './GrokBell'
 import { ConnectSteps } from './GrokSteps'
+import { DotsSection } from './DotsSection'
 import { MuseSection } from './MuseSection'
 import { forgetFreshCredential, freshCredential } from './freshCredential'
 import { stateText, stateTone, useNow } from './stateText'
-import { bridgeCall } from './useExternalBots'
+import { bridgeCall, useExternalCapabilities } from './useExternalBots'
 
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
 
@@ -45,11 +46,12 @@ export function ExternalBotPage({
   onOpenChat?: (channel: string) => void
 }) {
   const now = useNow()
+  const offer = useExternalCapabilities(teamId)
   const [credential] = useState(() => freshCredential(channel))
   const [confirm, setConfirm] = useState<{
     id: string
     kind: 'revoke' | 'disconnect'
-    muse?: boolean
+    provider?: BridgeLink['providerId']
   }>()
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
@@ -96,8 +98,16 @@ export function ExternalBotPage({
 
           return (
             <section key={bot.id} className="space-y-6">
-              {bot.providerId === 'muse' ? (
-                <MuseSection channel={channel} bot={bot} credential={credential} />
+              {bot.providerId === 'dots' ? (
+                <DotsSection teamId={teamId} channel={channel} bot={bot} credential={credential} />
+              ) : bot.providerId === 'muse' ? (
+                <MuseSection
+                  teamId={teamId}
+                  channel={channel}
+                  bot={bot}
+                  credential={credential}
+                  byLink={offer.privateAddress.includes('muse')}
+                />
               ) : (
                 <>
                   <header className="space-y-2">
@@ -142,7 +152,12 @@ export function ExternalBotPage({
                 {bot.expiresAt && (
                   <p className="text-[12px] text-tertiary">
                     {bot.renews
-                      ? bot.providerId === 'muse'
+                      ? bot.providerId === 'dots'
+                        ? t(
+                            'The connection renews by itself while Dots uses it. Unused, it ends on {time}.',
+                            { time: shortDate(bot.expiresAt) },
+                          )
+                        : bot.providerId === 'muse'
                         ? t(
                             'The connection renews by itself while Muse uses it. Unused, it ends on {time}.',
                             { time: shortDate(bot.expiresAt) },
@@ -176,7 +191,7 @@ export function ExternalBotPage({
                     onClick={() =>
                       setConfirm({
                         id: bot.id,
-                        muse: bot.providerId === 'muse',
+                        provider: bot.providerId,
                         kind: grant?.kind === 'direct' ? 'disconnect' : 'revoke',
                       })
                     }
@@ -197,9 +212,11 @@ export function ExternalBotPage({
             : t('Revoke this Bot’s access to this conversation?')
         }
         description={
-          confirm?.muse
-            ? t('Remove the connector in Muse too.')
-            : t('Remove the connector in Grok too.')
+          confirm?.provider === 'dots'
+            ? t('Remove the plugin in ChatGPT too.')
+            : confirm?.provider === 'muse'
+              ? t('Remove the connector in Muse too.')
+              : t('Remove the connector in Grok too.')
         }
         confirmLabel={confirm?.kind === 'disconnect' ? t('Disconnect') : t('Revoke access')}
         destructive

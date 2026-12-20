@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { grokBridgeScopes } from './bot-bridge'
+import { grokBridgeScopes, offBridgeProviders } from './bot-bridge'
 
 const scope = { teamId: 'a'.repeat(24), userId: 'b'.repeat(24) }
 const other = { teamId: 'c'.repeat(24), userId: 'd'.repeat(24) }
@@ -41,4 +41,10 @@ test('a populated allowlist keeps the restricted pilot behavior', () => {
     { ...prod, nodeEnv: 'test' },
   ])
     expect(() => grokBridgeScopes(core, 'true', entry(scope))).toThrow('environment')
+})
+
+test('Dots is on unless it is switched off', () => {
+  expect(offBridgeProviders()).toEqual([])
+  expect(offBridgeProviders('true')).toEqual([])
+  expect(offBridgeProviders('false')).toEqual(['dots'])
 })
