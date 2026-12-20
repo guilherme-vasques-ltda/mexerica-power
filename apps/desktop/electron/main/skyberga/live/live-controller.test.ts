@@ -140,6 +140,37 @@ test('Live publishes valid lifecycle snapshots, invalidates stale generations an
   assert.equal(r.live.snapshot()?.broadcast.state, 'live_off')
 })
 
+for (const provider of LIVE_PROVIDERS) {
+  test(`Live stops ${provider} in the order its transport requires`, async (t) => {
+    const stopped: string[] = []
+    const { live } = rig({
+      connect: async (_, signal) => {
+        signal.addEventListener('abort', () => stopped.push('abort'), { once: true })
+
+        return {
+          audio: () => true,
+          frame: () => true,
+          mute: () => undefined,
+          interrupt: () => undefined,
+          close() {
+            stopped.push('transport')
+          },
+        }
+      },
+    })
+
+    t.after(() => live.dispose())
+    assert.ok(
+      (await live.command({ ...start, config: { ...config, provider, videoEnabled: false } })).ok,
+    )
+    assert.ok((await live.command({ ...scope, type: 'stopLive' })).ok)
+    assert.deepEqual(
+      stopped,
+      provider === 'gemini_duplex' ? ['transport', 'abort'] : ['abort', 'transport'],
+    )
+  })
+}
+
 for (const cause of LIVE_BARGE_IN_CAUSES) {
   test('barge-in cuts playback and measures the acknowledgment for ' + cause, async (t) => {
     const r = rig()

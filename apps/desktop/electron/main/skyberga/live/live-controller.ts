@@ -31,7 +31,12 @@ import { createLiveMeter } from './live-meter.ts'
 import type { Media, LiveOptions } from './live-media.ts'
 import { LiveFault, refused } from './live-transport.ts'
 
-type Stream = Media & { grant: SkybergaGrant; abort: AbortController; tools: number }
+type Stream = Media & {
+  grant: SkybergaGrant
+  provider: LiveConfig['provider']
+  abort: AbortController
+  tools: number
+}
 const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
 
 export function createLiveController(options: LiveOptions) {
@@ -75,11 +80,14 @@ export function createLiveController(options: LiveOptions) {
     speaking = false
     connecting = false
     if (!old) return
+    const duplex = old.provider === 'gemini_duplex'
+
     clearInterval(old.timer)
     old.audio?.close()
+    if (!duplex) old.abort.abort()
     old.clearVideo?.()
     old.transport?.close()
-    old.abort.abort()
+    if (duplex) old.abort.abort()
     if (old.tools) options.cancelTools(old.grant)
   }
 
@@ -160,7 +168,12 @@ export function createLiveController(options: LiveOptions) {
     connecting = true
     framesSent = 0
     lastBargeInMs = 0
-    const active: Stream = { grant, abort: new AbortController(), tools: 0 }
+    const active: Stream = {
+      grant,
+      provider: selected.provider,
+      abort: new AbortController(),
+      tools: 0,
+    }
     const signal = active.abort.signal
 
     stream = active
