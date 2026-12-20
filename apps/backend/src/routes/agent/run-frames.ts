@@ -7,6 +7,10 @@ import { notifyAgentRunEnded, notifyApprovalRequested } from '@/lib/push/notify-
 import { drainRunsUntilForcePause } from '@/lib/shutdown-budget'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { withoutBotInstructionsFrame } from '@/mexerica/chat-settings/self-change-privacy'
+import {
+  wakeConversationForRun,
+  wakeConversationLifecycle,
+} from '@/mexerica/conversation-lifecycle/wake'
 
 import {
   AGENT_STREAM_DONE_EVENT,
@@ -57,6 +61,7 @@ export function appendAgentRunFrame(run: AgentRun, frame: string) {
   if (frameType === 'tool-approval-request') {
     notifyApprovalRequested(run)
     queueWebhookEvents(run.sessionId)
+    void wakeConversationLifecycle(run.sessionId, 'approval')
   }
   for (const subscriber of run.subscribers) subscriber.poke()
 }
@@ -172,6 +177,7 @@ export function finishAgentRun(run: AgentRun, terminalPauseReason = 'stream-ende
     subscriber_count: run.subscribers.size,
   })
   for (const subscriber of run.subscribers) subscriber.poke()
+  wakeConversationForRun(run)
   notifyAgentRunEnded(run)
   queueWebhookEvents(run.sessionId)
   scheduleAgentRunCleanup(run)

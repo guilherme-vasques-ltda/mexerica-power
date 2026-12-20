@@ -29,6 +29,7 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
+import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
@@ -102,6 +103,7 @@ export const mexericaAppChannels = {
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
   ...chatConnectChannels,
   ...gmailReviewChannels,
+  ...mcpExtrasChannels,
   ...attachmentUploadChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),

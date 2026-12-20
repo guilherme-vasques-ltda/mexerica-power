@@ -148,12 +148,14 @@ export type Destination = {
 export type Connection = Destination & { version: string; permits?: Record<string, string> }
 export const permit = (connection: Connection, botId: string) =>
   connection.permits?.[botId] ?? connection.version
+export type StepErrorCode = 'reauthorization_required' | 'insufficient_scope'
 export type Step = StepInput & {
   label: string
   status: 'draft' | 'queued' | 'sending' | 'cancelled' | Remote['status']
   localStartedAt?: number
   remote?: Remote
   error?: string
+  errorCode?: StepErrorCode
 }
 export type Plan = {
   id: string

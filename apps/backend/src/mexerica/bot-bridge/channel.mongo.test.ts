@@ -170,7 +170,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         { id: offer.id, seenAt: null },
       ])
       expect(await (await mutate({ kind: 'capabilities' })).json()).toMatchObject({
-        providers: [{ id: 'grok' }, { id: 'muse' }],
+        providers: [{ id: 'grok' }, { id: 'muse' }, { id: 'dots' }],
       })
       expect((await mutate({ ...accept, provider: 'capy' })).status).toBe(400)
       const muse = (await (
@@ -188,8 +188,32 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         })
 
       expect(await (await mutate({ kind: 'capabilities' })).json()).toMatchObject({
-        privateAddress: ['muse'],
+        privateAddress: ['muse', 'dots'],
       })
+      const dotsOff = createBotBridge({
+        allowed: [],
+        global: true,
+        prefix: '',
+        takeSlot,
+        offProviders: ['dots'],
+      })
+
+      expect(
+        (await mutate({ ...accept, name: 'Dots', provider: 'dots' }, token, teamId, dotsOff))
+          .status,
+      ).toBe(404)
+      expect(
+        await (await mutate({ kind: 'capabilities' }, token, teamId, dotsOff)).json(),
+      ).toMatchObject({ privateAddress: ['muse'] })
+      const dots = (await (
+        await mutate({ ...accept, name: 'Dots', provider: 'dots' })
+      ).json()) as typeof offer
+      const dotsKey = (
+        (await (await mutate({ ...dots, kind: 'enroll' })).json()) as { credential: string }
+      ).credential
+
+      expect((await byAddress(dotsKey)).status).toBe(200)
+      await mutate({ kind: 'revoke', id: dots.id })
       expect((await byAddress(museKey)).status).toBe(200)
       // A Grok link keeps its header: its secret in the address opens nothing.
       expect((await byAddress(credential)).status).toBe(401)

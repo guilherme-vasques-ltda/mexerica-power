@@ -6,6 +6,7 @@ import { ownBody, withQuestionsInBody } from '@/lib/agent/tools-skilled/decision
 import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
+import { wakeConversationLifecycle } from '@/mexerica/conversation-lifecycle/wake'
 import { slackDecisionCardHooks } from '@/mexerica/slack-decision-hooks'
 import {
   enqueueSlackDecisionReconcileRetry,
@@ -152,6 +153,7 @@ export async function addInputRequest(
   )
   // The turn usually keeps running, so its end may come long after the question.
   queueWebhookEvents(sessionId, 'session.input_required')
+  void wakeConversationLifecycle(sessionId, 'question')
 }
 
 /** The agent corrects a request while it is still open; an answered one stays as answered. */

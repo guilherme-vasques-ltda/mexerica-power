@@ -7,17 +7,24 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { WebhookScopeField } from '../../mexerica/webhooks/WebhookScopeField'
 
 import { Field } from './shared'
 import { inputClasses } from './styles'
 
-import type { TeamWebhook, WebhookEvent, WebhookInput } from '../../types/webhooks'
+import type { TeamWebhook, WebhookEvent, WebhookInput, WebhookScope } from '../../types/webhooks'
 
 /** `null` is closed, `'new'` adds one, a webhook edits it. */
 export type WebhookEditorTarget = TeamWebhook | 'new' | null
 
 type HeaderRow = { name: string; value: string; saved: boolean }
-type Draft = { name: string; url: string; events: WebhookEvent[]; headers: HeaderRow[] }
+type Draft = {
+  name: string
+  url: string
+  scope: WebhookScope
+  events: WebhookEvent[]
+  headers: HeaderRow[]
+}
 
 const EVENT_LABELS: Record<WebhookEvent, { label: string; description: string }> = {
   'session.turn.completed': {
@@ -39,12 +46,20 @@ const EVENT_LABELS: Record<WebhookEvent, { label: string; description: string }>
 }
 
 function draftOf(target: WebhookEditorTarget): Draft {
-  if (target === null || target === 'new')
-    return { name: '', url: 'https://', events: ['session.turn.completed'], headers: [] }
+  if (target === null || target === 'new') {
+    return {
+      name: '',
+      url: 'https://',
+      scope: 'session',
+      events: ['session.turn.completed'],
+      headers: [],
+    }
+  }
 
   return {
     name: target.name,
     url: target.url,
+    scope: target.scope ?? 'session',
     events: target.events,
     headers: target.headers.map((name) => ({ name, value: '', saved: true })),
   }
@@ -55,6 +70,7 @@ function inputOf(draft: Draft): WebhookInput {
   return {
     name: draft.name.trim(),
     url: draft.url.trim(),
+    scope: draft.scope,
     events: draft.events,
     headers: draft.headers
       .filter((h) => h.name.trim())
@@ -223,6 +239,10 @@ export function WebhookEditorDialog({
             className={inputClasses}
           />
         </Field>
+        <WebhookScopeField
+          scope={draft.scope}
+          onChange={(scope) => setDraft({ ...draft, scope })}
+        />
         <fieldset>
           <legend className="mb-1.5 text-[12.5px] font-medium text-secondary">{t('Events')}</legend>
           <div className="space-y-2">

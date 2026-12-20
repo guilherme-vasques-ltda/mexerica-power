@@ -50,6 +50,14 @@ describe('a bot or task never gives its person’s say-so', () => {
     }
   })
 
+  test('only the person switches a linked PR review watch', () => {
+    const watch = '/agent/conversations/c1/resources/r1/watch'
+
+    expect(cliTokenDenied(run, 'PATCH', watch)).not.toBeNull()
+    expect(cliTokenDenied(agent, 'PATCH', watch)).not.toBeNull()
+    expect(cliTokenDenied(personal, 'PATCH', watch)).toBeNull()
+  })
+
   test('a task does not react through the reactions route', () => {
     const reaction = '/agent/conversations/c1/messages/m1/reactions/x'
 

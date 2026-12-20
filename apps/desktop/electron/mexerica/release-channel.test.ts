@@ -10,7 +10,7 @@ import type * as UpdaterModule from '../main/updater.ts'
 // updater and changelog tests cannot reach, since they set the switches themselves.
 const updaterCalls: string[] = []
 const feeds: unknown[] = []
-let requests = 0
+const changelogRequests: string[] = []
 let updater: typeof UpdaterModule
 let changelog: typeof ChangelogModule
 
@@ -58,8 +58,8 @@ before(async () => {
   mock.module('../main/auto-update-electron.ts', {
     namedExports: { startAutoInstall: mock.fn() },
   })
-  mock.method(globalThis, 'fetch', () => {
-    requests++
+  mock.method(globalThis, 'fetch', (url: string) => {
+    changelogRequests.push(url)
 
     return Promise.resolve(Response.json({ version: 1, entries: [] }))
   })
@@ -85,8 +85,8 @@ test('this build checks the download site for an update on the default backend',
   assert.equal(updater.readyUpdate(), null)
 })
 
-test('this build never requests a changelog feed', async () => {
+test('this build reads What is new from the product site', async () => {
   await changelog.fetchChangelogOnce()
-  assert.equal(requests, 0)
+  assert.deepEqual(changelogRequests, ['https://www.mexerica.app/changelog/feed.json'])
   assert.deepEqual(changelog.getChangelogState(), { kind: 'unavailable' })
 })

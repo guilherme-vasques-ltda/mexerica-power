@@ -15,6 +15,7 @@ Organized into **7 tabs**:
 
 ### Memory governance
 On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its text (up to 2,000 chars — turns off automatic recall for corrected personal memories), set a future **Validity** date, view **Version history**, **Remove** reversibly (with optional reason up to 300 chars), or **Forget permanently** (erases memory + history and blocks automatic re-entry).
+- **Default freshness flags:** memories are never deleted automatically, but older records without a manual validity date are flagged as **stale** so you and Bots know to re-verify them first — **facts: 90 days**, **artifacts: 30 days**, **episodes: 14 days**. Pinned profile memories and preference/rule/policy memories never go stale by default.
 
 ## Skills (`Settings → Skills`)
 Reusable instruction packages that teach Bots how your team works. Skills guide behavior — they never grant extra tools or permissions beyond what a Bot already has.

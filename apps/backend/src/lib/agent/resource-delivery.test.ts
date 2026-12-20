@@ -64,6 +64,7 @@ useAgentDb({
   }),
 
   agentConversations: () => ({
+    updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     updateMany: (...args: unknown[]) => {
       stateUpdates.push(args)
 

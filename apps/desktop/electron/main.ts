@@ -84,6 +84,10 @@ import {
   globalDictationChannels,
   initGlobalDictation,
 } from './main/mexerica/global-dictation-bridge'
+import {
+  mobileSimulatorChannels,
+  stopMobileSimulator,
+} from './main/mexerica/mobile-simulator/channels.ts'
 import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
 import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
 import { installTray } from './main/mexerica/tray.ts'
@@ -296,6 +300,7 @@ teardownOnQuit(app, () => {
     ...(skyberga ? [skyberga.dispose()] : []),
     stopLocalRuntime(),
     stopProjectCommands(),
+    stopMobileSimulator(),
   ])
 })
 
@@ -362,6 +367,7 @@ const channels = {
   ...localDiagnosticsChannels,
   ...localTerminalChannels,
   ...projectWorkspaceChannels,
+  ...mobileSimulatorChannels,
   ...teamChannels,
   ...accountsChannels,
   ...cloudflareChannels,

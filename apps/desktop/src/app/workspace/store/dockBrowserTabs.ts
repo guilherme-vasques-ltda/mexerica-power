@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { emptyNavigation } from '../../../lib/app-routes/parseShared.ts'
 import { navigationFromAppPath } from '../../../lib/appRoutes.ts'
 import {
@@ -9,7 +10,7 @@ import { createWorkspaceTabFromNavigation } from '../../workspaceTabFactory.ts'
 import { browserViewId, isWatchedDockTab, setWatchedDockTab } from '../watchedDockTabs.ts'
 
 import { dockMirror } from './dockMirror.ts'
-import { sessionKeyOf } from './workspaceState.ts'
+import { currentSessionKey, selectBucket, sessionKeyOf } from './workspaceState.ts'
 
 import type { DockMirror } from './dockMirror'
 import type { OpenTabOptions } from './workspaceActions'
@@ -54,7 +55,11 @@ declare global {
   interface Window {
     /** Read by the main process (`dock-mirror.ts`) when the iPhone asks for a dock. */
     nuphosDockMirror?: (sessionId: string, teamId: string) => DockMirror | null
-    nuphosCloseDockTab?: (sessionId: string, tabId: string) => boolean
+    nuphosCloseDockTab?: (
+      sessionId: string,
+      tabId: string,
+      options?: { onlyIfHidden?: boolean; closeRequestId?: string },
+    ) => boolean
     nuphosOpenDockTab?: (sessionId: string, teamId: string, target: OpenTarget) => string | null
     /**
      * A phone starts watching a dock tab (`browser-view.ts`): its page is mounted and kept
@@ -75,6 +80,7 @@ declare global {
       sessionId: string,
       teamId: string,
       url: string,
+      agentToken?: string,
     ) => Promise<{ tab: string; id: number } | null>
   }
 }
@@ -92,12 +98,63 @@ function mirrorDock(sessionId: string, teamId: string): DockMirror | null {
   return dockMirror(store.getState(), sessionId, history)
 }
 
-function closeDockTab(sessionId: string, tabId: string): boolean {
-  const store = [...stores].find((candidate) =>
-    candidate.getState().buckets[sessionKeyOf(sessionId)]?.tabs.some((tab) => tab.id === tabId),
-  )
+function isDockTabVisible(state: WorkspaceState, sessionId: string, tabId: string): boolean {
+  const key = sessionKeyOf(sessionId)
+  const bucket = selectBucket(state, key)
+
+  return currentSessionKey(state) === key && bucket.dockOpen && bucket.activeTabId === tabId
+}
+
+function hasDockTab(store: PaneStore, sessionId: string, tabId: string): boolean {
+  const { buckets } = store.getState()
+  const key = sessionKeyOf(sessionId)
+
+  return Object.hasOwn(buckets, key) && buckets[key].tabs.some((tab) => tab.id === tabId)
+}
+
+function clearWatchedDockTab(tabId: string): void {
+  try {
+    setWatchedDockTab(tabId, null)
+  } catch {
+    // Best-effort cleanup so a throwing subscriber cannot mask confirmed store removal.
+  }
+}
+
+function closeDockTab(
+  sessionId: string,
+  tabId: string,
+  options?: { onlyIfHidden?: boolean; closeRequestId?: string },
+): boolean {
+  const store = [...stores].find((candidate) => hasDockTab(candidate, sessionId, tabId))
 
   if (!store) return false
+  if (options?.onlyIfHidden && isDockTabVisible(store.getState(), sessionId, tabId)) return false
+  if (options?.closeRequestId !== undefined) {
+    const bridge = (
+      window as unknown as {
+        api?: { confirmIdleTabClose?: (id: string, requestId: string) => boolean }
+      }
+    ).api
+
+    if (!bridge?.confirmIdleTabClose?.(tabId, options.closeRequestId)) return false
+    const stillPresent = () =>
+      [...stores].some((candidate) => hasDockTab(candidate, sessionId, tabId))
+
+    try {
+      store.actions.closeTab(tabId)
+    } catch {
+      const removed = !stillPresent()
+
+      if (removed) clearWatchedDockTab(tabId)
+
+      return removed
+    }
+    const removed = !stillPresent()
+
+    if (removed) clearWatchedDockTab(tabId)
+
+    return removed
+  }
   store.actions.closeTab(tabId)
 
   return true
@@ -132,6 +189,7 @@ async function watchDockTab(
   width: number,
   height: number,
   agent = false,
+  agentToken?: string,
 ) {
   const store = [...stores].find((candidate) =>
     dockBrowserTabs(candidate.getState(), sessionId).some((tab) => tab.id === tabId),
@@ -139,8 +197,9 @@ async function watchDockTab(
 
   // One phone per tab: a second would resize the first's page and end its watch on leaving.
   if (!store || isWatchedDockTab(tabId)) return null
+  // Mark before mountTab so BrowserView sees `agent: true` and its exact token when creating the <webview>.
+  setWatchedDockTab(tabId, { width, height, sessionId, agent, agentToken })
   store.actions.mountTab(sessionId, tabId)
-  setWatchedDockTab(tabId, { width, height, sessionId, agent })
   const id = await browserViewId(tabId, ATTACH_TIMEOUT_MS)
 
   // A page that never attached leaves no watch behind to keep the pane laid out.
@@ -152,7 +211,7 @@ async function watchDockTab(
 /** The page size of an agent's tab, whatever the user's screen: sites lay out for a desktop. */
 const AGENT_PAGE = { width: 1440, height: 900 }
 
-async function openAgentTab(sessionId: string, teamId: string, url: string) {
+async function openAgentTab(sessionId: string, teamId: string, url: string, agentToken?: string) {
   const query = new URLSearchParams({ url })
   const tab = openDockTab(
     sessionId,
@@ -162,7 +221,14 @@ async function openAgentTab(sessionId: string, teamId: string, url: string) {
   )
 
   if (!tab) return null
-  const id = await watchDockTab(sessionId, tab, AGENT_PAGE.width, AGENT_PAGE.height, true)
+  const id = await watchDockTab(
+    sessionId,
+    tab,
+    AGENT_PAGE.width,
+    AGENT_PAGE.height,
+    true,
+    agentToken ?? tab,
+  )
 
   // A page that never attached is no tab the agent can drive.
   if (id === null) closeDockTab(sessionId, tab)
