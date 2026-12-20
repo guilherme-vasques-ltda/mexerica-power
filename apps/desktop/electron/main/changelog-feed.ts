@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isChangelogPage } from '../../src/mexerica/product-urls.ts'
+import { changelogFeedUrl, isChangelogPage } from '../../src/mexerica/product-urls.ts'
+
+export { changelogFeedUrl, isChangelogPage }
 
 export type ChangelogEntry = {
   slug: string

@@ -4,9 +4,8 @@ import { fileURLToPath } from 'node:url'
 
 import { app, BrowserWindow, session } from 'electron'
 
-import { isChangelogPage } from '../../src/mexerica/product-urls.ts'
-
 import { guardBrowserDownloads } from './browser-downloads.ts'
+import { isChangelogPage } from './changelog-feed.ts'
 import { saveAgentDownload } from './local-runtime/agent-downloads.ts'
 import { opensHiddenPopups } from './local-runtime/browser-tabs.ts'
 import { openExternal } from './open-external.ts'

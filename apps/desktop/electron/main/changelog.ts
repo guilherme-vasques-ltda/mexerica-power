@@ -1,10 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
-import { changelogFeedUrl } from '../../src/mexerica/product-urls.ts'
 import { CHANGELOG_ENABLED } from '../mexerica/release-channel.ts'
 
-import { parseChangelogFeed } from './changelog-feed.ts'
+import { changelogFeedUrl, parseChangelogFeed } from './changelog-feed.ts'
 import { onMainLocaleChange } from './i18n-electron.ts'
 import { activeLocaleCode } from './i18n.ts'
 
