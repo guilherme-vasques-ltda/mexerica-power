@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 
 import { effortCommit } from '../../components/agent/panel/effortCommit'
 import { ownsShortcut } from '../../components/agent/panel/modelSelectorParts'
-import { toast } from '../../components/ui/toast'
+import { toast, toastManager } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { isMac } from '../../lib/platform'
 
@@ -29,6 +29,7 @@ export function useEffortStepShortcut({
 }) {
   const prefOn = useEffortShortcutsEnabled()
   const pendingRef = useRef<string | undefined>(undefined)
+  const toastRef = useRef<string | undefined>(undefined)
   const commit = useMemo(() => effortCommit(), [])
   const latest = useRef({ chipRef, effort, blocked, select })
 
@@ -42,6 +43,13 @@ export function useEffortStepShortcut({
     pendingRef.current = undefined
     commit.schedule(undefined)
   }, [effortId, commit])
+
+  const currentLevel = effort ? effortRows(effort).find((row) => row.current)?.value : undefined
+
+  useEffect(() => {
+    if (pendingRef.current !== undefined && pendingRef.current === currentLevel)
+      pendingRef.current = undefined
+  }, [currentLevel])
 
   useEffect(() => () => commit.flush(), [commit])
 
@@ -64,10 +72,16 @@ export function useEffortStepShortcut({
       const row = effortRows(current.effort).find((candidate) => candidate.value === next)
 
       commit.schedule(() => {
-        pendingRef.current = undefined
         latest.current.select(configId, next)
       })
-      toast.info(t('Effort: {level}', { level: row?.label ?? next }))
+      if (toastRef.current !== undefined) toastManager.close(toastRef.current)
+      toastRef.current = toast.info(
+        t('Effort: {level}', { level: row?.label ?? next }),
+        undefined,
+        {
+          timeoutMs: 1500,
+        },
+      )
     }
 
     window.addEventListener('keydown', onKeyDown)
