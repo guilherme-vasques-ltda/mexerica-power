@@ -10,20 +10,21 @@ import { requireAuth } from '@/middleware/auth/core'
 
 import { accountVoicesFor } from './account-voices'
 import { audioToolRoutes } from './audio-tools/routes'
-import { BOT_VOICE_IDS_MAX, botVoiceRoutes } from './bot-voice-routes'
+import { botVoiceRoutes } from './bot-voice-routes'
 import { voiceCapabilities } from './capabilities'
 import { requireVoiceConsent } from './consent'
 import { overCapGuard } from './cost/cap'
 import { voiceCostRoutes } from './cost/routes'
 import { defaultDeps } from './default-route-deps'
 import { requireKeyOwner } from './key-owner'
-import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
+import { checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { mountRealtimeRoutes } from './realtime-routes'
 import { mountBergaDrive } from './relay/berga-drive'
+import { mountReservePreferences } from './reserve-preferences'
+import { voiceRouteOffer } from './route-offer'
 import { mountSpeechRoute } from './speech-route'
 import { speechVoiceRoutes } from './speech-voices'
 import { mountTranscriptionRoute } from './transcription-route'
-import { offeredTuning } from './voice-tuning'
 
 import type { AudioToolsStore } from './audio-tools/store'
 import type { BotVoiceDeps } from './bot-voice-routes'
@@ -33,8 +34,10 @@ import type { VoiceCostDeps } from './cost/cap'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { openProviderSocket } from './provider-socket'
 import type { BergaDriveOptions } from './relay/berga-drive'
+import type { ReservePreferences } from './reserve-preferences'
 import type { SpeechChoiceStore } from './speech-voices'
 import type { DictationDeps } from './transcription-route'
+import type { ReserveCheck } from './voice-reserve'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { meterVoiceUse } from '@/mexerica/metering/sources'
 import type { AuthVariables } from '@/middleware/auth'
@@ -77,6 +80,9 @@ export type VoiceRouteDeps = {
   /** Keeps a read-aloud or a dictation in the usage record, counts only. */
   meterVoice?: typeof meterVoiceUse
   botToolOffer?: () => NonNullable<VoiceCapabilities['botVoiceAreas']>['tools']
+  reservePreferences?: ReservePreferences
+  reserveCheck?: ReserveCheck
+  reserveSession?: (userId: string, signInId: string) => Promise<boolean>
 } & Omit<BotVoiceDeps, 'store'> &
   BergaDriveOptions &
   DictationDeps
@@ -152,6 +158,7 @@ export function createMexericaVoiceRoutes(
     '/speech/*',
     '/transcription',
     '/dictation/*',
+    '/reserve/*',
     '/bots',
     '/bots/*',
     '/relay/berga-drive',
@@ -173,26 +180,7 @@ export function createMexericaVoiceRoutes(
     app.use(path, overCapGuard(costOn, deps.cost, deps.now))
 
   const offered = () => ({ ...settings, audioTools: settings.audioTools && deps.botStorage() })
-  const offer = (): VoiceCapabilities | undefined => {
-    const voice = voiceCapabilities(
-      offered(),
-      canSeal(deps.sealer) ? deps.implemented : { ...deps.implemented, keys: [] },
-      deps.now(),
-    )
-    const tools = voice?.botVoice ? deps.botToolOffer?.() : undefined
-
-    if (!voice?.botVoice) return voice
-
-    return {
-      ...voice,
-      botVoiceAreas: {
-        version: 1,
-        maxBots: BOT_VOICE_IDS_MAX,
-        ...(tools ? { tools } : {}),
-        tuning: offeredTuning(voice.tts, voice.relay?.providers ?? []),
-      },
-    }
-  }
+  const offer = () => voiceRouteOffer(offered(), deps)
 
   // Acting by voice is offered to the people it is on for, in the team they ask about, and nobody else.
   const actsHere = (c: {
@@ -212,6 +200,8 @@ export function createMexericaVoiceRoutes(
     return c.json(voice ? { voice } : {})
   })
   const account = accountVoicesFor(deps)
+
+  mountReservePreferences(app, deps, offer, account)
 
   if (deps.cost)
     app.route(

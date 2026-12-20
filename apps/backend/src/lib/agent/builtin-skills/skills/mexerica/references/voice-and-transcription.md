@@ -20,6 +20,14 @@ On Desktop, look in **Settings → Voice**. You need a server with per-Bot voice
 
 If some Bots could not be updated, check the results before trying again. **Undo** restores only successful changes that nobody has edited since. If you changed the voice on another device, reload it before saving. A missing connection or unavailable model can stop playback or a call; reconnect the service or choose a different voice.
 
+### Optional backup for reading and dictation
+
+If your server offers a backup, it starts off. In **Reading and dictation**, connect another service, select it as the backup and read the notice before confirming. For reading, you can choose its own model, voice and available controls, then listen to a preview. A preview can cost money and does not enable the backup. Dictation uses your account, regardless of which Bot you select.
+
+The backup service can receive the reply text for reading or your microphone recording and any vocabulary hints for dictation. It may charge your account. The switch is only attempted once, when the server temporarily cannot look up the main service’s address **before sending anything**. It is not a general retry: if a request might have reached the main service, the app stops instead of sending the same content elsewhere. A missing key, refused permission, spending limit or cancellation does not trigger the backup.
+
+Choose **No backup** to turn it off. Live calls, file transcription and translation do not use this backup. Older apps and servers continue using the main service alone.
+
 ## Dictation (Speech-to-Text in the Composer)
 - **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `gpt-transcribe` when configured, not your personal key. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
 - **Dictation with your own key:** in **Settings → Voice → Reading and dictation**, choose who turns your speech into text. The service list shows what is included, what uses your own paid key and what still needs a connection:

@@ -469,6 +469,8 @@
   "GET /mexerica-voice/relay/berga-drive": "user",
   "PUT /mexerica-voice/relay/berga-drive": "user",
   "DELETE /mexerica-voice/relay/berga-drive": "user",
+  "GET /mexerica-voice/reserve/:area": "user",
+  "PATCH /mexerica-voice/reserve/:area": "user",
   "POST /mexerica-plugins/:teamId": "member",
   "GET /mexerica-settings/capabilities": "user",
   "GET /mexerica-settings/proposals/:id": "user",

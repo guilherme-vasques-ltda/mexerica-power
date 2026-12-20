@@ -80,8 +80,9 @@ export const meterVoiceUse = (use: {
   teamId?: string
   botId?: string
   units: UsageUnits
+  ok?: boolean
   at: Date
-}) => recordUsage({ ...use, model: use.model ?? undefined, keySource: 'own', ok: true })
+}) => recordUsage({ ...use, model: use.model ?? undefined, keySource: 'own', ok: use.ok ?? true })
 
 /** One Jev classification that reached the model; the server's own key, input tokens only. */
 export const meterJevUse = (use: {

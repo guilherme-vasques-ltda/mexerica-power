@@ -206,6 +206,8 @@ const resultCodes = new Set([
   'voice_choice_invalid',
   'voice_key_missing',
   'account_deletion_pending',
+  'voice_reserve_invalid',
+  'voice_reserve_notice_required',
 ])
 
 export function areaErrorCode(error: unknown) {

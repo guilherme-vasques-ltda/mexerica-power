@@ -17,6 +17,7 @@ import {
 
 import type { AudioTool } from './audio-tools/limits'
 import type { DictationProvider } from './dictation'
+import type { ReserveOffer } from './voice-reserve'
 import type { offeredTuning } from './voice-tuning'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
@@ -143,6 +144,7 @@ export type VoiceCapabilities = {
    * Muse needs the notice under /dictation/muse-terms accepted, at \`museTerms\`.
    */
   dictation?: { providers: DictationProvider[]; museTerms?: number }
+  reserve?: ReserveOffer
   /** The month's use and approximate cost, under /voice/cost; absent on servers before it or off. */
   cost?: 1
 }
