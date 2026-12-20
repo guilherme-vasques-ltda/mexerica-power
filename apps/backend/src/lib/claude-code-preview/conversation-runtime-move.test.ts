@@ -489,3 +489,47 @@ test('an unreadable destination catalog keeps the pick as it was', async () => {
   await moveConversationRuntime({ ...conversation }, 'new', 'owner')
   expect(conversation.initialSessionConfig).toEqual({ model: 'chosen-model', effort: 'high' })
 })
+
+test('a throwing beforeCommit aborts the move and unlocks the conversation and its claim', async () => {
+  const error = new AppError(409, 'conversation_files_over_limit', 'Too large.')
+
+  await expect(
+    moveConversationRuntime({ ...conversation }, 'new', 'owner', {
+      beforeCommit: async () => {
+        throw error
+      },
+    }),
+  ).rejects.toBe(error)
+  expect(conversation.runtimeId).toBe('old')
+  expect(conversation.runtimeMigration).toBeUndefined()
+  expect(conversation.settingsHistory).toBeUndefined()
+  expect(conversation.runtimeOperation).toBeUndefined()
+  const release = await claimAgentRunForSession('owner', 'conversation', true)
+
+  expect(release).toBeFunction()
+  release?.()
+})
+
+test('beforeCommit runs after the lock and claim are held and before the commit', async () => {
+  busy = true
+  const seen: string[] = []
+
+  await moveConversationRuntime({ ...conversation }, 'new', 'owner', {
+    beforeCommit: async () => {
+      const row = memory.rows('agent_conversations')[0]
+
+      expect(stopped).toEqual(['conversation'])
+      expect(typeof (row?.runtimeOperation as { token?: unknown } | undefined)?.token).toBe(
+        'string',
+      )
+      expect(row?.runtimeId).toBe('old')
+      expect(row?.settingsHistory).toBeUndefined()
+      expect(await claimAgentRunForSession('owner', 'conversation', true)).toBeNull()
+      seen.push('hook')
+    },
+  })
+  expect(seen).toEqual(['hook'])
+  expect(conversation.runtimeId).toBe('new')
+  expect(conversation.runtimeOperation).toBeUndefined()
+  expect(conversation.settingsHistory).toMatchObject([{ via: 'runtime_move' }])
+})
