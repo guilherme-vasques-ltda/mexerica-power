@@ -1,9 +1,7 @@
 import { after } from '@/lib/agent/db/conversations-cursor'
 import { loadLinks } from '@/lib/agent/db/resource-links'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { logError } from '@/lib/observability'
 
-import { recoverProtectedAutoArchives } from './archive'
 import { verifiedAutomaticCompletion } from './verify'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -43,13 +41,6 @@ export async function findLifecyclePage(
   state: ConversationLifecycleState | undefined,
   userId: string,
 ): Promise<WithId<AgentConversation>[]> {
-  if (state === 'active' && typeof match.teamId === 'string')
-    await recoverProtectedAutoArchives({
-      teamId: match.teamId,
-      $or: [{ userId }, { participantIds: userId }],
-    }).catch((error: unknown) => {
-      logError('agent.task_completion.archive_recovery_failed', error)
-    })
   const page: WithId<AgentConversation>[] = []
   let filter = match
 

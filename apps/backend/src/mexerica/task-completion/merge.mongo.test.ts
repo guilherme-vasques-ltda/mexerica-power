@@ -7,6 +7,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
 import { verifiedMergedPull } from '@/lib/agent/github-pull-health'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
+import { wakeConversationLifecycle } from '@/mexerica/conversation-lifecycle/wake'
 import { teamByosBindings, userTeamSidebarFavorites } from '@/models'
 
 import { readTaskCompletionPreference, writeTaskCompletionPreference } from './account'
@@ -195,6 +196,21 @@ describe.skipIf(!enabled)('protected personal completion in Mongo', () => {
     await recoverProtectedAutoArchives({ teamId })
     expect(await list(userId, 'active')).toEqual([session])
     expect((await get(session))?.approvalCards?.[0]?.status).toBe('waiting')
+  })
+
+  test('listing Active never sweeps the archive; an approval event restores the Task', async () => {
+    const session = await task()
+    const archiveLog = [{ source: 'auto_archive' as const, archived: true, at: old }]
+
+    await agentConversations().updateOne(
+      { sessionId: session },
+      { $set: { archivedAt: old, archiveLog } },
+    )
+    expect(await list(userId, 'active')).toEqual([])
+    expect((await get(session))?.archivedAt).toEqual(old)
+    await wakeConversationLifecycle(session, 'approval')
+    expect((await get(session))?.archivedAt).toBeUndefined()
+    expect(await list(userId, 'active')).toEqual([session])
   })
 
   test('a delayed webhook cannot hide activity after the merge, and another PR blocks split storage', async () => {
