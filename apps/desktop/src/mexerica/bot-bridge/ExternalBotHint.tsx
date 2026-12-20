@@ -4,6 +4,7 @@ import { t } from '../../i18n'
 import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
 import { agentHint, agentStateText } from './agentState'
+import { checkInWords, linkHours } from './dotsState'
 import { MUSE_EVERY_MINUTES } from './museState'
 import { bridgeState } from './connectionState'
 import { useNow } from './stateText'
@@ -26,7 +27,9 @@ export function ExternalBotHint({
   if (bot?.providerId === 'dots')
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-        {t('Dots reads it at its next check-in and answers here.')}
+        {t('Dots reads it at its next check-in ({when}) and answers in this conversation.', {
+          when: checkInWords(linkHours(bot)).text,
+        })}
       </p>
     )
   if (bot?.providerId === 'muse')

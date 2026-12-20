@@ -15,7 +15,7 @@ import {
   openAgent,
 } from './agents'
 import { setBell, switchBell, testBell } from './bell'
-import { attach, enroll, invite, list, pause, revoke, rotate } from './channel'
+import { attach, enroll, invite, list, pause, revoke, rotate, schedule } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { withoutBridgeTelemetry } from './privacy'
@@ -71,6 +71,19 @@ const operation = z.discriminatedUnion('kind', [
     .strict(),
   z.object({ kind: z.literal('revoke'), id, channel: id.optional() }).strict(),
   z.object({ kind: z.literal('rotate'), id }).strict(),
+  z
+    .object({
+      kind: z.literal('schedule'),
+      id,
+      from: z.number().int().min(0).max(23),
+      to: z.number().int().min(0).max(23),
+      timeZone: z
+        .string()
+        .min(1)
+        .max(64)
+        .refine((zone) => Intl.supportedValuesOf('timeZone').includes(zone)),
+    })
+    .strict(),
   z.object({ kind: z.literal('pause'), id, channel: id, paused: z.boolean() }).strict(),
   z
     .object({
@@ -288,6 +301,10 @@ export function createBotBridge({
       if (op.kind === 'ask') return c.json(await ask(scope, op.id, op.channel, op.request, op.text))
       if (op.kind === 'revoke') await revoke(scope, op.id, op.channel)
       if (op.kind === 'rotate') return c.json(await rotate(scope, op.id))
+      if (op.kind === 'schedule' && op.from > op.to)
+        throw new AppError(400, 'bridge_invalid', 'Entrada inválida.')
+      if (op.kind === 'schedule')
+        await schedule(scope, op.id, { from: op.from, to: op.to, timeZone: op.timeZone })
       if (op.kind === 'pause') await pause(scope, op.id, op.channel, op.paused)
       if (op.kind === 'bell') await setBell(scope, op.id, op.url, op.key)
       if (op.kind === 'bell-switch') await switchBell(scope, op.id, op.on)

@@ -42,7 +42,11 @@ export type BridgeCapabilities = {
   agents: AgentProviderId[]
   /** Providers whose connector may carry its secret in the address; empty on older servers. */
   privateAddress: BridgeProviderId[]
+  /** The server stores when a Bot that comes by on its own checks in; false on older servers. */
+  schedule: boolean
 }
+/** Every hour on the hour from `from` to `to`, every day, in `timeZone`. */
+export type CheckInHours = { from: number; to: number; timeZone: string }
 
 export type BridgeLink = {
   id: string
@@ -63,6 +67,8 @@ export type BridgeLink = {
   bell?: BellView
   /** Capy and Devin only: where reading the answers stands. */
   agent?: AgentView
+  /** Bots that come by on their own: the hours the owner set; absent before any was set. */
+  schedule?: CheckInHours
   conversations: {
     channel: string
     kind: 'direct' | 'room'
@@ -93,6 +99,7 @@ export type BridgeOp =
   | { kind: 'pause'; id: string; channel: string; paused: boolean }
   | { kind: 'revoke'; id: string; channel?: string }
   | { kind: 'rotate'; id: string }
+  | ({ kind: 'schedule'; id: string } & CheckInHours)
   | { kind: 'bell'; id: string; url: string; key: string }
   | { kind: 'bell-switch'; id: string; on: boolean }
   | { kind: 'bell-test'; id: string }
@@ -194,6 +201,28 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
       if (typeof op.on !== 'boolean') throw new Error('Invalid bell state')
       body = { kind: op.kind, id: id(op.id), on: op.on }
       break
+    case 'schedule': {
+      const hour = (value: unknown) => {
+        if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 23)
+          throw new Error('Invalid hour')
+
+        return value
+      }
+
+      if (
+        typeof op.timeZone !== 'string' ||
+        !/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/u.test(op.timeZone)
+      )
+        throw new Error('Invalid time zone')
+      body = {
+        kind: op.kind,
+        id: id(op.id),
+        from: hour(op.from),
+        to: hour(op.to),
+        timeZone: op.timeZone,
+      }
+      break
+    }
     case 'bell-test':
     case 'rotate':
       body = { kind: op.kind, id: id(op.id) }
@@ -293,7 +322,9 @@ export function readCapabilities(value: unknown): BridgeCapabilities {
       : []
 
   const privateAddress =
-    value && typeof value === 'object' && Array.isArray((value as BridgeCapabilities).privateAddress)
+    value &&
+    typeof value === 'object' &&
+    Array.isArray((value as BridgeCapabilities).privateAddress)
       ? [...new Set((value as BridgeCapabilities).privateAddress.filter(isBridgeProvider))].filter(
           (id) => providers.some((item) => item.id === id),
         )
@@ -303,5 +334,8 @@ export function readCapabilities(value: unknown): BridgeCapabilities {
     providers: providers.length ? providers : [{ id: 'grok', wake: 'bell' }],
     agents,
     privateAddress,
+    schedule: Boolean(
+      value && typeof value === 'object' && (value as BridgeCapabilities).schedule === true,
+    ),
   }
 }

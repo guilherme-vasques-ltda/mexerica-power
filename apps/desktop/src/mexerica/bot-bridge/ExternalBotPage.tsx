@@ -99,7 +99,14 @@ export function ExternalBotPage({
           return (
             <section key={bot.id} className="space-y-6">
               {bot.providerId === 'dots' ? (
-                <DotsSection teamId={teamId} channel={channel} bot={bot} credential={credential} />
+                <DotsSection
+                  teamId={teamId}
+                  channel={channel}
+                  bot={bot}
+                  credential={credential}
+                  editHours={offer.schedule}
+                  refresh={refresh}
+                />
               ) : bot.providerId === 'muse' ? (
                 <MuseSection
                   teamId={teamId}
@@ -158,14 +165,14 @@ export function ExternalBotPage({
                             { time: shortDate(bot.expiresAt) },
                           )
                         : bot.providerId === 'muse'
-                        ? t(
-                            'The connection renews by itself while Muse uses it. Unused, it ends on {time}.',
-                            { time: shortDate(bot.expiresAt) },
-                          )
-                        : t(
-                            'The connection renews by itself while Grok uses it. Unused, it ends on {time}.',
-                            { time: shortDate(bot.expiresAt) },
-                          )
+                          ? t(
+                              'The connection renews by itself while Muse uses it. Unused, it ends on {time}.',
+                              { time: shortDate(bot.expiresAt) },
+                            )
+                          : t(
+                              'The connection renews by itself while Grok uses it. Unused, it ends on {time}.',
+                              { time: shortDate(bot.expiresAt) },
+                            )
                       : t('The connection lasts until {time}. After that, connect again.', {
                           time: shortDate(bot.expiresAt),
                         })}
