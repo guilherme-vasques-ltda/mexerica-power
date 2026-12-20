@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
@@ -107,6 +108,7 @@ export type MexericaWindowApi = SealedWindowApi &
     ): Promise<MemoryLimit>
   } & GmailReviewWindowApi &
   PersonalAreasWindowApi &
+  CheckpointsWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
