@@ -13,6 +13,7 @@ import {
 import { t } from '../../i18n/index.ts'
 import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { BERGA_NAME } from '../berga/name.ts'
+import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link.ts'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
@@ -20,8 +21,6 @@ import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/set
 
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
-/** Opens Files and storage straight on "Connect my storage". */
-export const STORAGE_CONNECT_ANCHOR = 'storage-connect'
 export const BOTS_SECTION = 'bots.list'
 export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
@@ -39,6 +38,7 @@ export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
 
 /** An old section key lands on Appearance, at the part it became. */
 export function resolveSection(key: string): { section: string; anchor?: string } {
+  if (key === STORAGE_CONNECT_ANCHOR) return { section: FILES_SECTION, anchor: key }
   const anchor = APPEARANCE_PARTS[key]
 
   return anchor ? { section: APPEARANCE_SECTION, anchor } : { section: key }

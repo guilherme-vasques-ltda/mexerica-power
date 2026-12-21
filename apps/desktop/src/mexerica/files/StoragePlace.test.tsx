@@ -66,8 +66,11 @@ Object.defineProperty(dom, 'api', {
     },
     mexericaStoragePlace: async (_team: string, op: StoragePlaceOp) => {
       places.push(op)
-      if (op.kind === 'connection')
-        return { label: 'Cloudflare R2', bucket: 'meu-balde', state: 'ok' }
+      if (op.kind === 'connectPage')
+        return {
+          connection: { service: 'r2', label: 'Cloudflare R2', bucket: 'meu-balde', state: 'ok' },
+          services: [{ id: 'r2', label: 'Cloudflare R2', testing: false }],
+        }
       if (op.kind === 'moves') return [MOVE]
       if (failSave) throw OFF
 
@@ -154,6 +157,8 @@ test('with move: where new files go, the progress, failures and the explicit yes
   const view = await render(<BotFilesView teamId="team" bot="bot" quota={false} />)
 
   try {
+    for (let attempt = 0; attempt < 20 && !button(view.container, 'Delete old copies'); attempt++)
+      await settle()
     const place = view.container.querySelector('[data-testid="storage-place"]')
     const text = place?.textContent ?? ''
 
