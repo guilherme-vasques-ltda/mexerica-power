@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { PluginDenied } from '@mexerica/plugin-sdk'
 
-import { FIELD, KEY, NAME, QUOTA, SETTINGS, VALUES_COLLECTION, nsOf } from './context-model'
+import { FIELD, KEY, NAME, QUOTA, SETTINGS, nsOf } from './context-model'
 
 import type { Namespace, ValueRow } from './context-model'
 import type {
@@ -15,20 +15,18 @@ import type {
   StorageFilter,
 } from '@mexerica/plugin-sdk'
 
+export const VALUES_COLLECTION = 'mexerica_plugin_values'
+
 const values = () => db().collection<ValueRow>(VALUES_COLLECTION)
 let ready: Promise<unknown> | undefined
 
 function indexes() {
-  // eslint-disable-next-line unicorn/no-single-promise-in-promise-methods
-  ready ??= Promise.all([
-    values().createIndex(
-      { teamId: 1, pluginId: 1, instanceId: 1, collection: 1, key: 1 },
-      { unique: true },
-    ),
-  ]).catch((err: unknown) => {
-    ready = undefined
-    throw err
-  })
+  ready ??= values()
+    .createIndex({ teamId: 1, pluginId: 1, instanceId: 1, collection: 1, key: 1 }, { unique: true })
+    .catch((err: unknown) => {
+      ready = undefined
+      throw err
+    })
 
   return ready
 }

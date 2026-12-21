@@ -18,7 +18,8 @@ import type {
 } from '@mexerica/plugin-sdk'
 import type { PluginManifest } from '@mexerica/plugin-sdk'
 
-export { QUOTA, VALUES_COLLECTION, defaultDeps } from './context-model'
+export { QUOTA, defaultDeps } from './context-model'
+export { VALUES_COLLECTION } from './context-storage'
 export type { ContextDeps, LogSink, Namespace, ValueRow } from './context-model'
 export { secretsStatus, writeSecret } from './context-secrets'
 export type { SecretsStatus } from './context-secrets'

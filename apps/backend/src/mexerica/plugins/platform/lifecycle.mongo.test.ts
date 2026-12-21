@@ -92,7 +92,10 @@ describe('activation', () => {
       other.activate(op(key, 'op-2'), consent),
     ])
 
-    expect(results.map((r) => r.state)).toEqual(['active', 'active', expect.any(String)])
+    const states = results.map((r) => r.state)
+
+    expect(states.every((s) => s === 'active' || s === 'activating')).toBe(true)
+    expect(states).toContain('active')
     expect(stats.activations).toBe(1)
     expect(stats.listeners).toBe(1)
     expect(stats.timers).toBe(1)

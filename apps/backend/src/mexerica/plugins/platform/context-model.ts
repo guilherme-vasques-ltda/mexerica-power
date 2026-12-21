@@ -7,8 +7,6 @@ import type { ActivitySink } from './activity'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { FetchRequest, FetchResult, LogFields } from '@mexerica/plugin-sdk'
 
-export const VALUES_COLLECTION = 'mexerica_plugin_values'
-
 export const QUOTA = {
   valueBytes: 16 * 1024,
   documents: 500,
