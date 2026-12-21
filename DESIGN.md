@@ -419,6 +419,18 @@ Abas pessoais começam com som liberado. Abas que um Bot abre começam sem som, 
 
 No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bot e nos detalhes da Agenda, apenas para quem pode gerenciar a automação. O formulário preserva a automação e seu histórico. Mostra nome, instruções, agendamento e fuso para rotinas agendadas (com até três próximas execuções no horário da pessoa), validade e, quando disponível, o tempo limite por execução. Os horários no painel, na prévia e no histórico seguem o formato da hora do app. Hora e minuto usam `AppSelect`; os dias da semana seguem as abreviações do idioma do app. A validade usa o campo de data localizado já usado em Tarefas, com hora e minuto quando há uma data. Formato de hora e idioma não mudam o fuso do agendamento nem a interpretação da validade. **Salvar alterações** é o único botão primário; falhas de gravação aparecem pelo toast sem fechar o diálogo. Não preenche a caixa de mensagem nem altera o estado ligado/desligado.
 
+### 5.22 Busca pública direta no chat privado do Bot
+
+`mexerica/public-search/*` (Desktop): o item "Search the web" (ícone `Globe`) entra no menu de anexos do composer só quando o servidor responde que a busca está disponível naquele chat (`GET .../public-search` com `available: true`). Servidor antigo, resposta negativa, rota ausente ou erro escondem o item e deixam o menu como antes; essa consulta não cobra nem autoriza nada.
+
+O `Modal` "Search the web" (500 px, sem fechar pelo fundo e sem fechar enquanto prepara ou confirma) tem três passos:
+
+- **Formulário:** "What to search" (até 500 caracteres) e "Cost limit (USD)" (de US$ 0,01 a US$ 5,00, ponto ou vírgula). A frase "Only this search text goes to the web search. The chat history is not sent." fica visível. Valor fora da faixa mostra o erro do campo em `status.danger` e deixa "Review cost" desabilitado. Botões: Cancel (`ghost`) e "Review cost" (primário); o rodapé mostra "Preparing…" com spinner ou o erro.
+- **Revisão:** o texto exato num bloco `surface.sunken` com o rótulo "What will be sent", "Search with" (provedor e modelo da conexão), "Who pays" ("The owner of this connection"), "Cost limit" (o teto permitido pelo servidor; quando é menor que o pedido, "You asked for up to {amount}."), "Expected reserve" (a reserva prevista, com a nota "Not a charge. Rounded up to the cent."; a revisão não reserva nem cobra nada) e "Actual cost: Not known yet". O rodapé conta "This offer expires in {seconds} s." com números tabulares; quando expira, o aviso vai para `status.danger` e "Confirm search" desliga. Botões: Back (`ghost`) e "Confirm search" (primário). Se qualquer valor mudou desde a revisão, nada é enviado e a pessoa revisa de novo.
+- **Depois do confirmar:** "Search accepted" diz que a busca começou e ainda não terminou, que o resultado aparece no chat e que o custo real ainda não é conhecido. Aceite nunca é mostrado como conclusão. Se a resposta do confirmar se perde, "Could not confirm the search" avisa que nada foi reenviado; o app nunca repete o confirmar sozinho.
+
+Todo erro vira uma frase simples e traduzida; nome de peça interna e código cru não aparecem.
+
 ## 6. Padrões de tela e estados
 
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.

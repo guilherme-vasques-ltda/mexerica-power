@@ -9,6 +9,11 @@
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
 
+## Public web search in a private Bot chat
+- Direct search is available by default for an eligible Bot using your direct Anthropic API connection on an up-to-date computer. Your server or team can restrict it. It is not part of a Claude subscription. The Bot owner pays through the connection already selected for that Bot.
+- Where the direct search action is available, enter a public query and set a maximum in USD in your private chat with the Bot. Review the exact query, the connection that pays, and the expected reserve (the total amount set aside if you confirm; it is not a charge) before confirming. Opening the preview or closing it without confirming does not start a search. Don't include private information, quoted messages, or attachments. Anthropic gets only the approved public query, not the rest of your conversation.
+- The reservation rounds up the upper estimate for the search and the text the provider may process. It is not the final bill. The search does not run if the connection, model, permission, or upper cost estimate cannot be verified, or if your limit, the team limit, or the server limit is below the reservation. Confirming allows one attempt, not a retry. Mexerica does not switch providers. Clickable sources appear next to the claims they support. Web pages do not give the Bot permission to do anything.
+
 ## Bots editing in the same folder
 - When two running Tasks under the same account share a project folder on the same computer, Mexerica can tell a Bot that another Bot edited a file it recently read or edited. The Bot gets a stronger notice if the lines overlap or the changed lines are unknown. With known, separate line ranges, the notice only says that the file is shared.
 - The notice goes to the Bot, not the chat. At most one batch is delivered mid-turn; other recent notices can be included the next time you send a message within two minutes. It never starts a turn or grants permission. Connected services can still ask for your approval, and the notice does not prevent an edit.

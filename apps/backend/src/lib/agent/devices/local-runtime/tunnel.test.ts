@@ -14,6 +14,7 @@ import {
 import { createMemoryPresenceStore } from './presence'
 import { processSingleton } from './singleton'
 import { DeviceRuntimeSocket, openLocalRuntimeSocket } from './socket'
+import { useEnabledEngine } from '@/mexerica/engine/test-enabled'
 
 import type { TunnelBus } from './bus'
 import type { RuntimeTunnel } from './holder'
@@ -977,6 +978,80 @@ describe('local runtime tunnel', () => {
     const first = processSingleton('test-registry', () => ({}))
 
     expect(processSingleton('test-registry', () => ({}))).toBe(first)
+  })
+})
+
+describe('public-search transport capability', () => {
+  useEnabledEngine()
+
+  test('only the live tunnel holding the expected revision can receive a search turn', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    const desktop = await connectDesktop(bus, presence, new Set(['t1']), {
+      echo: true,
+      silent: true,
+    })
+    const instanceId = 'engine-00000000-0000-4000-8000-000000000001'
+    const revision = '00000000-0000-4000-8000-000000000002'
+    const status = (publicSearchRevision?: string) => ({
+      t: 'status',
+      status: {
+        agents: {},
+        mexericaEngine: {
+          version: 1,
+          build: '1.0.0',
+          profiles: [
+            {
+              instanceId,
+              label: 'Bot',
+              model: 'model',
+              kind: 'card',
+              ready: true,
+              publicSearchRevision,
+            },
+          ],
+        },
+      },
+    })
+    const publish = async (target: Desktop, frame: ReturnType<typeof status>) => {
+      target.send(frame)
+      target.send({ t: 'pong' })
+      await tick()
+    }
+
+    await publish(desktop, status())
+    const open = () =>
+      openLocalRuntimeSocket(
+        localRuntimeUrl({ ...owner, provider: 'mexerica-engine', instanceId }, 't1'),
+        ['openab.bearer.transport', 'acp.v1'],
+        { bus, presence, closeRetryMs: 5 },
+      )
+    const socket = open()
+
+    try {
+      await eventually(() => socket.readyState === 1)
+      expect(await socket.supportsPublicSearch(revision)).toBe(false)
+      const replacement = await connectDesktop(bus, presence, new Set(['t1']), {
+        echo: true,
+        silent: true,
+      })
+
+      await publish(replacement, status(revision))
+      expect(await socket.supportsPublicSearch(revision)).toBe(false)
+      expect(desktop.frames.filter(({ t }) => t === 'data')).toEqual([])
+      expect(replacement.frames.filter(({ t }) => t === 'data')).toEqual([])
+      const next = open()
+
+      try {
+        await eventually(() => next.readyState === 1)
+        expect(await next.supportsPublicSearch(revision)).toBe(true)
+        expect(await next.supportsPublicSearch(crypto.randomUUID())).toBe(false)
+      } finally {
+        next.close()
+      }
+    } finally {
+      socket.close()
+    }
   })
 })
 
