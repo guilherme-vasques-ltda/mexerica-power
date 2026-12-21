@@ -183,14 +183,14 @@ Select some text inside one message (in a Task or Bot conversation, or in a team
 - **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic (there is no manual "Compact now" button in the composer).
 
 ## Maps in Chat
-Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → General → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears.
+Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → Team → General → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
 
 ## Visuals in Answers
 When a picture explains an idea better than words (a UI change, a new screen, a before-and-after comparison, a complex flow), Bots and Berga add one to the answer:
 - **Diagrams** (flows, steps, states) are drawn right in the chat; click one to enlarge it.
 - **Images** (a simple mockup with made-up data, a chart, a screenshot of your project, or an illustration when the conversation's AI model can create images) are saved in an `assets` folder inside the Bot's work folder and appear inline in the answer on Desktop, iOS and Android; click to enlarge. Up to 8 images per answer, 5 MB each, as PNG, JPEG, GIF or WebP. No extra image service is used.
 
-A team administrator can turn this off in **Settings → General → Visuals in answers** (on by default). On an older server the switch does not appear.
+A team administrator can change this in **Settings → Team → General → In chat → Visuals in answers** (on by default). Turning it off removes the suggestion to add visuals to future answers; it doesn't hide visuals already sent or prevent a Bot from answering a request for one. On an older server the switch does not appear.
 
 ## Archived, Concluded for now and Snoozed
 - **Archived:** in **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.
