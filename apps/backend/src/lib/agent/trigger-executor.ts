@@ -112,7 +112,7 @@ function withGateNote(text: string, outcome: { result?: { wakeNote?: string } })
 }
 
 /** A fire is the Trigger speaking, never the owner: shown and attributed as such. */
-function triggerMetadata(trigger: AgentTrigger): MessageMetadata {
+export function triggerMetadata(trigger: AgentTrigger): MessageMetadata {
   const triggerId = trigger._id!.toHexString()
 
   return systemSender(
