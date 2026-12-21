@@ -48,7 +48,7 @@ import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-regi
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
-import { admitTurnToPause } from '@/mexerica/turn-pause/admission'
+import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
@@ -104,11 +104,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const { run, sessionId, teamId, userId } = args
   const actorUserId = args.actorUserId ?? userId
 
-  // A person's message ends a pause; any other start waits for their decision (MEP-1574).
+  // A message typed in the signed-in app ends a pause; any other start waits for the person's
+  // decision, and a channel's post or a Bot's turn is never taken for it (MEP-1574).
   await admitTurnToPause({
     sessionId,
     actorUserId,
-    byPerson: args.humanTurn === true || args.channelTurn === true,
+    byPerson: startedByPerson(args),
   })
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).

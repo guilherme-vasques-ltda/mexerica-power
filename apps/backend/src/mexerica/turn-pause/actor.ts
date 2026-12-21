@@ -8,6 +8,10 @@ export const TURN_PAUSE_SENDER = 'mexerica:turn-pause'
 const senderOf = (message: PendingUserMessage) =>
   (message.metadata as { sender?: { id?: unknown } } | undefined)?.sender?.id
 
+/** A note a pause's button handed the Bot: it runs as its own turn, as the person who pressed. */
+export const isPauseNote = (message: PendingUserMessage) =>
+  senderOf(message) === TURN_PAUSE_SENDER && message.source === 'agent.resource'
+
 /** The person behind a batch made only of pause notes, or undefined for any other batch. */
 export function pauseActorOf(batch: readonly PendingUserMessage[]): string | undefined {
   const [head] = batch

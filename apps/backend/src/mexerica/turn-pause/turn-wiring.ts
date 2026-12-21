@@ -3,6 +3,7 @@
 // flag off, for a turn no one watches, or for an app that did not announce the card, every part
 // is a no-op and the turn only warns.
 import { config } from '@/config'
+import { conversationWaitsOnHuman } from '@/mexerica/mcp-extras/watchdog-registry'
 
 import { createTurnPauseGuard } from './guard'
 import { turnPauseWaiting } from './waiting'
@@ -63,6 +64,7 @@ export function turnPausing(args: Args): TurnPausing {
       args.state().current().abortController.abort(reason)
     },
     waiting: () => turnPauseWaiting(args.teamId, args.userId, args.sessionId),
+    waitingNow: () => conversationWaitsOnHuman(args.teamId, args.sessionId),
   })
   const waits = new Map<string, () => void>()
   const hold = (key: string) => {

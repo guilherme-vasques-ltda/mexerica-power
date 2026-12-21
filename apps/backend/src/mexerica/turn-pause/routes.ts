@@ -23,19 +23,21 @@ const reassignBody = z.object({ targetSessionId: z.string().min(1).max(128) })
 export type TurnPauseRouteDeps<E extends Env> = {
   enabled: () => boolean
   actions: PauseActionDeps
-  identify: (c: Context<E>) => Promise<{ userId: string; teamId: string | undefined }>
+  identify: (
+    c: Context<E>,
+  ) => Promise<{ userId: string; teamId: string | undefined; human: boolean }>
 }
 
 /** A person who may send in the conversation, as for its Stop. */
 async function actingScope<E extends Env>(c: Context<E>, deps: TurnPauseRouteDeps<E>) {
-  const { userId, teamId } = await deps.identify(c)
+  const { userId, teamId, human } = await deps.identify(c)
   const conversation = await getReadableConversation(c.req.param('sessionId') ?? '', userId, teamId)
 
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
 
-  return { userId, conversation }
+  return { userId, conversation, human }
 }
 
 function answer(c: Context, outcome: PauseOutcome | { kind: 'not_allowed' }) {
@@ -97,6 +99,13 @@ export function createTurnPauseRoutes<E extends Env>(deps: TurnPauseRouteDeps<E>
     const scope = await actingScope(c, deps)
     const pause = await findTurnPause(c.req.param('pauseId') ?? '')
 
+    // A decision is a person's: an agent's, a run's or a token's credential cannot make it.
+    if (!scope.human)
+      throw new AppError(
+        403,
+        'human_credential_required',
+        'Only a signed-in person can decide this',
+      )
     if (!pause || pause.sessionId !== scope.conversation.sessionId)
       throw new AppError(404, 'not_found', 'This pause no longer exists')
 

@@ -45,6 +45,7 @@ import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
+import { fromSignedInApp } from '@/mexerica/owner-typed'
 import { livePauseActions } from '@/mexerica/turn-pause/live'
 import { createTurnPauseRoutes } from '@/mexerica/turn-pause/routes'
 
@@ -80,6 +81,7 @@ agent.route(
     identify: async (c: Context<{ Variables: AuthVariables }>) => ({
       userId: c.get('userId'),
       teamId: await resolveVerifiedTeamId(c, readTeamIdCandidate(c)),
+      human: fromSignedInApp(c) && !c.get('previewTurnKey'),
     }),
   }),
 )

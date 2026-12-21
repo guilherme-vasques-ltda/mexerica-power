@@ -5,9 +5,15 @@
 import { logError, logEvent } from '@/lib/observability'
 
 import { continueNote, reassignNote } from './messages'
-import { findTurnPause, markPauseTurnStarted, reopenTurnPause, settleTurnPause } from './store'
+import {
+  DECIDED_AFTER,
+  findTurnPause,
+  finishTurnPause,
+  reopenTurnPause,
+  settleTurnPause,
+} from './store'
 
-import type { TurnPause, TurnPauseStatus } from './store'
+import type { TurnPause, TurnPauseUnderway } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 
 export type PauseOutcome =
@@ -31,8 +37,8 @@ type TurnData = {
 
 export type PauseActionDeps = {
   now: () => Date
-  /** The conversation's own Stop. */
-  stop: (conversation: AgentConversation) => Promise<unknown>
+  /** The conversation's own Stop, as the Cancel that holds the pause makes it: it owns the effect. */
+  stop: (conversation: AgentConversation, actorUserId: string) => Promise<unknown>
   /** Queues a system note as a turn of the target conversation, without waiting for the turn to end. */
   startTurn: (data: TurnData, target: AgentConversation, text: string) => Promise<unknown>
   /** The Bots of the pause's group the person may see and act on, besides the paused one. */
@@ -47,9 +53,10 @@ export type PauseActionDeps = {
   ) => Promise<AgentConversation | null>
 }
 
-async function settle(
+/** Takes the pause for an effect: the one caller that gets it back holds the effect until it ends. */
+async function claim(
   id: string,
-  to: Exclude<TurnPauseStatus, 'paused'>,
+  to: TurnPauseUnderway,
   by: { userId: string; targetSessionId?: string },
   deps: Pick<PauseActionDeps, 'now'>,
 ): Promise<PauseOutcome> {
@@ -59,7 +66,8 @@ async function settle(
   const current = await findTurnPause(id)
 
   if (!current) return { kind: 'missing' }
-  if (current.status === to) return { kind: 'already', pause: current }
+  if (current.status === to || current.status === DECIDED_AFTER[to])
+    return { kind: 'already', pause: current }
   if (current.status === 'paused') return { kind: 'expired' }
 
   return { kind: 'conflict', pause: current }
@@ -73,6 +81,23 @@ const record = (name: string, pause: TurnPause, actorId: string) =>
     user_id: actorId,
     code: pause.code,
   })
+
+/** The effect is done: the pause is decided for good, and the person who decided it is on record. */
+async function finished(
+  pause: TurnPause,
+  name: 'resumed' | 'reassigned' | 'cancelled',
+  actorId: string,
+): Promise<PauseOutcome> {
+  const decided = await finishTurnPause(pause._id).catch((error: unknown) => {
+    logError('agent.turn_pause.finish_failed', error, { pause_id: pause._id })
+
+    return null
+  })
+
+  record(name, pause, actorId)
+
+  return { kind: 'done', pause: decided ?? { ...pause, status: name } }
+}
 
 async function undoOnFailure(pause: TurnPause, error: unknown): Promise<never> {
   await reopenTurnPause(pause._id, pause.status).catch((reopenError: unknown) => {
@@ -89,13 +114,16 @@ export async function cancelPause(
   actorId: string,
   deps: PauseActionDeps,
 ): Promise<PauseOutcome> {
-  const outcome = await settle(pauseId, 'cancelled', { userId: actorId }, deps)
+  const outcome = await claim(pauseId, 'cancelling', { userId: actorId }, deps)
 
   if (outcome.kind !== 'done') return outcome
-  record('cancelled', outcome.pause, actorId)
-  await deps.stop(conversation)
+  try {
+    await deps.stop(conversation, actorId)
+  } catch (error) {
+    return undoOnFailure(outcome.pause, error)
+  }
 
-  return outcome
+  return finished(outcome.pause, 'cancelled', actorId)
 }
 
 export async function continuePause(
@@ -104,7 +132,7 @@ export async function continuePause(
   actorId: string,
   deps: PauseActionDeps,
 ): Promise<PauseOutcome> {
-  const outcome = await settle(pauseId, 'resumed', { userId: actorId }, deps)
+  const outcome = await claim(pauseId, 'resuming', { userId: actorId }, deps)
 
   if (outcome.kind !== 'done') return outcome
   try {
@@ -123,12 +151,8 @@ export async function continuePause(
   } catch (error) {
     return undoOnFailure(outcome.pause, error)
   }
-  await markPauseTurnStarted(outcome.pause._id).catch((error: unknown) => {
-    logError('agent.turn_pause.mark_failed', error, { pause_id: outcome.pause._id })
-  })
-  record('resumed', outcome.pause, actorId)
 
-  return outcome
+  return finished(outcome.pause, 'resumed', actorId)
 }
 
 export async function reassignPause(
@@ -142,7 +166,8 @@ export async function reassignPause(
 
   if (!pause) return { kind: 'missing' }
   if (pause.status !== 'paused') {
-    return pause.status === 'reassigned' && pause.targetSessionId === targetSessionId
+    return (pause.status === 'reassigned' || pause.status === 'reassigning') &&
+      pause.targetSessionId === targetSessionId
       ? { kind: 'already', pause }
       : { kind: 'conflict', pause }
   }
@@ -152,7 +177,7 @@ export async function reassignPause(
   const target = allowed ? await deps.readTarget(targetSessionId, actorId, pause.teamId) : null
 
   if (!allowed || !target || !pause.channelId) return { kind: 'not_allowed' }
-  const outcome = await settle(pauseId, 'reassigned', { userId: actorId, targetSessionId }, deps)
+  const outcome = await claim(pauseId, 'reassigning', { userId: actorId, targetSessionId }, deps)
 
   if (outcome.kind !== 'done') return outcome
   try {
@@ -172,8 +197,7 @@ export async function reassignPause(
   } catch (error) {
     return undoOnFailure(outcome.pause, error)
   }
-  record('reassigned', outcome.pause, actorId)
   deps.released(conversation)
 
-  return outcome
+  return finished(outcome.pause, 'reassigned', actorId)
 }

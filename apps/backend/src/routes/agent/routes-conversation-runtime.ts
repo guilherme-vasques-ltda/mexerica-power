@@ -14,7 +14,7 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
-import { insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
+import { fromSignedInApp, insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
 import { reserveForSteer } from '@/mexerica/steer-claim'
 
 import { agent } from './router'
@@ -30,7 +30,11 @@ agent.post('/conversations/:sessionId/cancel-runtime', async (c) => {
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
-  const status = await stopConversationTurn(conversation, { yieldToPause: true })
+  const status = await stopConversationTurn(conversation, {
+    yieldToPause: true,
+    actorUserId: userId,
+    human: fromSignedInApp(c),
+  })
 
   // A Continue, a Reassign or a Cancel took the paused turn first: this Stop has no effect.
   if (status === 'pause_settled')

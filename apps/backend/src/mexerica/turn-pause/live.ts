@@ -8,6 +8,7 @@ import { logError } from '@/lib/observability'
 import { TURN_PAUSE_SENDER } from './actor'
 
 import type { PauseActionDeps, ReassignCandidate } from './actions'
+import type { StopOfPause } from './stop'
 import type { TurnPause } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -36,7 +37,7 @@ async function candidates(pause: TurnPause, actorId: string): Promise<ReassignCa
 
 /** `stop` is the app's own Stop, handed in by the route that owns it. */
 export const livePauseActions = (
-  stop: (conversation: AgentConversation) => Promise<unknown>,
+  stop: (conversation: AgentConversation, who: StopOfPause) => Promise<unknown>,
 ): PauseActionDeps => ({
   now: () => new Date(),
   readTarget,
@@ -44,8 +45,8 @@ export const livePauseActions = (
   released: (conversation) => {
     sessionReleased(conversation.userId, conversation.sessionId)
   },
-  stop: async (conversation) => {
-    await stop(conversation)
+  stop: async (conversation, actorUserId) => {
+    await stop(conversation, { actorUserId, human: true, heldByPause: true })
   },
   startTurn: async (data, target, text) => {
     const [{ startConversationTurn }, { systemSender }] = await Promise.all([

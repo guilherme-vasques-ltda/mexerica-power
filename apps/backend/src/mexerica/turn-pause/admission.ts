@@ -13,6 +13,14 @@ export async function queueHeldByPause(sessionId: string): Promise<boolean> {
 }
 
 /**
+ * Whether a turn's own start is a person's decision: only a message typed in the signed-in app is.
+ * A channel's post, a Bot's turn and a bridge's turn claim a human sender, but that proves no one
+ * sat at the app, and a token's or an agent's credential is no person's.
+ */
+export const startedByPerson = (turn: { humanTurn?: boolean; signedIn?: boolean }) =>
+  turn.humanTurn === true && turn.signedIn === true
+
+/**
  * Called as a turn begins. A person's own message carries the work on and ends the pause; any
  * other start is refused while it lasts. A lookup that fails never blocks the turn.
  */

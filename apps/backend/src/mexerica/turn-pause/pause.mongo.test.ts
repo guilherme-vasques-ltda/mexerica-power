@@ -289,7 +289,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
   })
 
   describe('routes', () => {
-    const app = (as: string, enabled = true) => {
+    const app = (as: string, enabled = true, human = true) => {
       const hono = new Hono()
       const { deps } = fakes()
 
@@ -298,7 +298,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
         createTurnPauseRoutes({
           enabled: () => enabled,
           actions: deps,
-          identify: () => Promise.resolve({ userId: as, teamId }),
+          identify: () => Promise.resolve({ userId: as, teamId, human }),
         }),
       )
       hono.onError(errorHandler)
@@ -343,6 +343,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
       expect(read.status).toBe(404)
       expect(act.status).toBe(404)
       expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
+    })
+
+    test('an agent’s, a run’s or a token’s credential cannot decide, whoever it acts for', async () => {
+      const pause = await open()
+      const url = `/conversations/${botA}/mexerica-turn-pause/${pause._id}`
+
+      for (const action of ['continue', 'cancel', 'reassign']) {
+        const response = await app(owner, true, false).request(`${url}/${action}`, {
+          method: 'POST',
+          body: JSON.stringify({ targetSessionId: botB }),
+        })
+
+        expect(response.status).toBe(403)
+        expect(await response.json()).toMatchObject({
+          error: { code: 'human_credential_required' },
+        })
+      }
+      expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
+      expect(
+        (await app(owner, true, false).request(`/conversations/${botA}/mexerica-turn-pause`))
+          .status,
+      ).toBe(200)
     })
 
     test('a pause of another conversation is not reachable through this one', async () => {

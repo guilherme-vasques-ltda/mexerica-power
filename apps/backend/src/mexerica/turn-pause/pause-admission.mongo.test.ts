@@ -21,15 +21,17 @@ const bot = `admit-bot-${teamId}`
 const T0 = new Date('2026-12-21T12:00:00.000Z')
 
 await import('@/routes/agent')
-const { continuePause } = await import('./actions')
-const { admitTurnToPause, queueHeldByPause } = await import('./admission')
+const { cancelPause, continuePause } = await import('./actions')
+const { admitTurnToPause, queueHeldByPause, startedByPerson } = await import('./admission')
 const { TURN_PAUSE_SENDER } = await import('./actor')
 const store = await import('./store')
 const { runTurn } = await import('@/lib/agent/conversation-turn')
 const { stopConversationTurn } = await import('@/routes/agent/run-cancel')
-const { awaitQueuedTurn } = await import('@/routes/agent/run-registry')
+const { admitQueueableChat } = await import('@/routes/agent/session-queue-turn')
+const { admitChannelTurn, awaitQueuedTurn } = await import('@/routes/agent/run-registry')
 const { enqueuePendingUserMessage } = await import('@/lib/agent/pending-messages')
-const { clearPendingUserMessages } = await import('@/lib/agent/pending-messages')
+const { clearPendingUserMessages, hasPendingUserMessage } =
+  await import('@/lib/agent/pending-messages')
 
 const row = {
   sessionId: bot,
@@ -46,7 +48,7 @@ const row = {
 } as never
 
 let seq = 0
-const open = async () => {
+const open = async (over: Partial<import('./store').NewTurnPause> = {}) => {
   const pause = await store.openTurnPause({
     teamId,
     sessionId: bot,
@@ -59,6 +61,7 @@ const open = async () => {
     summary: { steps: 12, failed: 0, tools: [{ name: 'Read', count: 12 }] },
     pausedAt: new Date(),
     expiresAt: new Date(Date.now() + 60_000),
+    ...over,
   })
 
   if (!pause) throw new Error('pause not opened')
@@ -188,6 +191,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       })
     })
 
+    describe('the notes a pause hands the Bot, in the real queue', () => {
+      const pauseNote = (actor: string, text: string) => ({
+        ...note(actor, TURN_PAUSE_SENDER),
+        renderedText: text,
+      })
+
+      test('each note is its own turn, run as the person who pressed its button', async () => {
+        const delivered = capture()
+        const { startQueuedTurn } = await import('@/lib/agent/queued-turn')
+        const one = pauseNote(guest, 'continue-one')
+        const two = pauseNote(owner, 'continue-two')
+        const three = pauseNote(guest, 'continue-three')
+
+        for (const item of [one, two, three]) await enqueuePendingUserMessage(owner, bot, item)
+        const { queueHead } = await import('@/lib/agent/pending-queue')
+
+        expect(queueHead([one, two, three], owner).map((item) => item.id)).toEqual([one.id])
+        expect(queueHead([two, three], owner).map((item) => item.id)).toEqual([two.id])
+        for (let i = 0; i < 3; i++) await startQueuedTurn(owner, bot)
+        expect(delivered.map((turn) => turn.userId)).toEqual([guest, owner, guest])
+        expect(delivered.map((turn) => turn.conversationOwnerUserId)).toEqual([
+          owner,
+          undefined,
+          owner,
+        ])
+        const ids = ['continue-one', 'continue-two', 'continue-three']
+
+        expect(
+          delivered.map((turn) => {
+            const text = JSON.stringify(turn.messages.at(-1))
+
+            return ids.filter((id) => text.includes(id))
+          }),
+        ).toEqual([['continue-one'], ['continue-two'], ['continue-three']])
+      })
+    })
+
     describe('Stop against Continue, with the app’s own Stop', () => {
       const quiet = () => [
         spyOn(runStore, 'getActiveAgentRunForSession').mockResolvedValue(null as never),
@@ -214,14 +254,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
                 readTarget: async () => null,
                 candidates: async () => [],
               }),
-              stopConversationTurn(conv, { yieldToPause: true }),
+              stopConversationTurn(conv, { yieldToPause: true, actorUserId: owner, human: true }),
             ])
             const after = await store.findTurnPause(pause._id)
 
             if (continued.kind === 'done') {
               expect(started).toBe(1)
               expect(after?.status).toBe('resumed')
-              expect(after?.startedAt).toBeDefined()
               // Either the Stop yielded and did nothing, or it came after the turn was admitted.
               expect(cancel).toHaveBeenCalledTimes(stopped === 'pause_settled' ? 0 : 1)
               expect(['pause_settled', 'requested']).toContain(stopped)
@@ -231,6 +270,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
               expect(cancel).toHaveBeenCalledTimes(1)
               expect(started).toBe(0)
               expect(after?.status).toBe('cancelled')
+              expect(after?.settledBy).toBe(owner)
             }
           }
         } finally {
@@ -238,18 +278,140 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         }
       })
 
-      test('a Stop right after a Continue whose turn is not admitted yet yields to it; once it runs, Stop is Stop', async () => {
+      test('a Stop while a button’s effect is under way yields to it, however long; once it is done, Stop is Stop', async () => {
+        const [, cancel] = quiet()
+        const stop = () =>
+          stopConversationTurn(conv, { yieldToPause: true, actorUserId: guest, human: true })
+
+        try {
+          for (const underway of ['resuming', 'reassigning', 'cancelling'] as const) {
+            await store.turnPauses().deleteMany({ teamId })
+            cancel!.mockClear()
+            const pause = await open()
+
+            await store.settleTurnPause(pause._id, underway, { userId: guest, via: 'button' })
+            await store
+              .turnPauses()
+              .updateOne(
+                { _id: pause._id },
+                { $set: { settledAt: new Date(Date.now() - 3_600_000) } },
+              )
+            expect(await stop()).toBe('pause_settled')
+            expect(cancel).not.toHaveBeenCalled()
+            await store.finishTurnPause(pause._id)
+            expect(await stop()).toBe('requested')
+            expect(cancel).toHaveBeenCalledTimes(1)
+          }
+        } finally {
+          for (const spy of quiet()) spy.mockRestore()
+        }
+      })
+
+      test('the Stop that settles a pause records who pressed it, not the conversation’s owner', async () => {
         const [, cancel] = quiet()
         const pause = await open()
 
         try {
-          await store.settleTurnPause(pause._id, 'resumed', { userId: guest, via: 'button' })
-          expect(await stopConversationTurn(conv, { yieldToPause: true })).toBe('pause_settled')
-          expect(cancel).not.toHaveBeenCalled()
-          await store.markPauseTurnStarted(pause._id)
-          expect(await stopConversationTurn(conv, { yieldToPause: true })).toBe('requested')
+          expect(
+            await stopConversationTurn(conv, {
+              yieldToPause: true,
+              actorUserId: guest,
+              human: true,
+            }),
+          ).toBe('requested')
+          expect(await store.findTurnPause(pause._id)).toMatchObject({
+            status: 'cancelled',
+            via: 'stop',
+            settledBy: guest,
+          })
           expect(cancel).toHaveBeenCalledTimes(1)
         } finally {
+          for (const spy of quiet()) spy.mockRestore()
+        }
+      })
+
+      test('a Stop with an agent’s or a token’s credential stops the runtime and leaves the pause to a person', async () => {
+        const [, cancel] = quiet()
+        const pause = await open()
+
+        try {
+          expect(
+            await stopConversationTurn(conv, {
+              yieldToPause: true,
+              actorUserId: guest,
+              human: false,
+            }),
+          ).toBe('requested')
+          expect(cancel).toHaveBeenCalledTimes(1)
+          expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
+        } finally {
+          for (const spy of quiet()) spy.mockRestore()
+        }
+      })
+
+      test('the Cancel that holds the pause makes its own Stop, and the pause ends cancelled by the person who pressed it', async () => {
+        const [, cancel] = quiet()
+        const pause = await open()
+        const { livePauseActions } = await import('./live')
+        const { cancelPause } = await import('./actions')
+
+        try {
+          const outcome = await cancelPause(
+            conv,
+            pause._id,
+            guest,
+            livePauseActions(stopConversationTurn),
+          )
+
+          expect(outcome.kind).toBe('done')
+          expect(cancel).toHaveBeenCalledTimes(1)
+          expect(await store.findTurnPause(pause._id)).toMatchObject({
+            status: 'cancelled',
+            via: 'button',
+            settledBy: guest,
+          })
+        } finally {
+          for (const spy of quiet()) spy.mockRestore()
+        }
+      })
+
+      test('a Stop during a Reassign that is still starting its turn yields to it and has no effect', async () => {
+        const [, cancel] = quiet()
+        const pause = await open({ channelId: `chat-${teamId}` })
+        const { reassignPause } = await import('./actions')
+        const targetId = `${bot}-target`
+        const gate = Promise.withResolvers<void>()
+        const began = Promise.withResolvers<void>()
+        const reassign = reassignPause(conv, pause._id, targetId, guest, {
+          now: () => new Date(),
+          stop: async () => {},
+          startTurn: async () => {
+            began.resolve()
+            await gate.promise
+          },
+          released: () => {},
+          readTarget: async () => ({ ...(conv as object), sessionId: targetId }) as never,
+          candidates: async () => [{ sessionId: targetId, title: 'target' }],
+        })
+
+        try {
+          await began.promise
+          expect(
+            await stopConversationTurn(conv, {
+              yieldToPause: true,
+              actorUserId: owner,
+              human: true,
+            }),
+          ).toBe('pause_settled')
+          expect(cancel).not.toHaveBeenCalled()
+          gate.resolve()
+          expect((await reassign).kind).toBe('done')
+          expect(await store.findTurnPause(pause._id)).toMatchObject({
+            status: 'reassigned',
+            settledBy: guest,
+          })
+        } finally {
+          gate.resolve()
           for (const spy of quiet()) spy.mockRestore()
         }
       })
@@ -314,6 +476,57 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         await admitTurnToPause({ sessionId: bot, actorUserId: owner, byPerson: false })
       })
 
+      describe('a send from the app, through the real admission', () => {
+        const send = (id: string, context: { signedIn?: true } = {}) =>
+          admitQueueableChat({
+            body: { id: bot } as never,
+            conversation: conv,
+            runOwnerUserId: owner,
+            userId: guest,
+            streamId: `stream-${id}`,
+            readOnlyResume: false,
+            clientView: [{ id, role: 'user', parts: [{ type: 'text', text: 'hello' }] }],
+            snapshot: undefined,
+            context: { locale: 'en', localTools: false, ...context } as never,
+            credentialAccess: undefined,
+          })
+
+        test('what a token or an agent sends waits in the queue and does not end the pause', async () => {
+          const pause = await open()
+          const result = await send('token-send')
+
+          expect(result).toEqual({ mode: 'queued' })
+          expect(await hasPendingUserMessage(owner, bot, 'token-send')).toBe(true)
+          expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
+        })
+
+        test('what a person sends from the signed-in app is admitted, and its turn then ends the pause', async () => {
+          const pause = await open()
+          const result = await send('app-send', { signedIn: true })
+
+          expect(result).toMatchObject({ mode: 'run' })
+          if (result?.mode === 'run') result.release()
+          expect(await hasPendingUserMessage(owner, bot, 'app-send')).toBe(false)
+          expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
+          await admitTurnToPause({ sessionId: bot, actorUserId: guest, byPerson: true })
+          expect((await store.findTurnPause(pause._id))?.status).toBe('resumed')
+        })
+
+        test('with no pause open a send of any credential runs at once', async () => {
+          const result = await send('plain-send')
+
+          expect(result).toMatchObject({ mode: 'run' })
+          if (result?.mode === 'run') result.release()
+        })
+      })
+
+      test('only a message typed in the signed-in app is a person’s own start', () => {
+        expect(startedByPerson({ humanTurn: true, signedIn: true })).toBe(true)
+        expect(startedByPerson({ humanTurn: true })).toBe(false)
+        expect(startedByPerson({ signedIn: true })).toBe(false)
+        expect(startedByPerson({})).toBe(false)
+      })
+
       test('with the flag off every start is admitted and nothing is read', async () => {
         const pause = await open()
 
@@ -323,7 +536,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
       })
 
-      test('a post already waiting in the queue is not taken while the pause lasts', async () => {
+      test('a post waiting in the queue is not taken while the pause lasts, and its wait does not run out', async () => {
         const waiting = buildPendingUserMessage({
           renderedText: 'queued before the pause',
           source: 'slack',
@@ -332,24 +545,95 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
         await enqueuePendingUserMessage(owner, bot, waiting)
         const pause = await open()
-        const timing = { pollMs: 5, timeoutMs: 80 }
-        const held = await awaitQueuedTurn(
+        const timing = { pollMs: 5, timeoutMs: 60 }
+        const wait = awaitQueuedTurn(
           { userId: owner, sessionId: bot, messageId: waiting.id },
           timing,
         )
+        const state = { mode: 'waiting' as string }
 
-        expect(held.mode).toBe('expired')
-        await clearPendingUserMessages(owner, bot)
-        await enqueuePendingUserMessage(owner, bot, waiting)
+        void wait.then((result) => {
+          state.mode = result.mode
+        })
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        expect(state.mode).toBe('waiting')
+        expect(await hasPendingUserMessage(owner, bot, waiting.id)).toBe(true)
         await store.settleOpenPauses(bot, 'resumed', { userId: owner, via: 'button' })
         expect((await store.findTurnPause(pause._id))?.status).toBe('resumed')
-        const freed = await awaitQueuedTurn(
-          { userId: owner, sessionId: bot, messageId: waiting.id },
+        const freed = await wait
+
+        expect(freed.mode).toBe('run')
+        expect(await hasPendingUserMessage(owner, bot, waiting.id)).toBe(false)
+        if (freed.mode === 'run') freed.release()
+      })
+
+      test('a channel post that comes while the pause lasts is kept, does not decide it, and is delivered once after the decision', async () => {
+        const pause = await open()
+        const message = buildPendingUserMessage({
+          renderedText: 'a post in the channel',
+          source: 'slack',
+          actorUserId: guest,
+        })
+        const timing = { pollMs: 5, timeoutMs: 60 }
+        let queuedNotice = 0
+        const first = admitChannelTurn(
+          {
+            userId: owner,
+            sessionId: bot,
+            message,
+            actorUserId: guest,
+            onQueued: async () => {
+              queuedNotice++
+            },
+          },
+          timing,
+        )
+        const state = { mode: 'waiting' as string }
+
+        void first.then((result) => {
+          state.mode = result.mode
+        })
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        expect(state.mode).toBe('waiting')
+        expect(queuedNotice).toBe(1)
+        expect(await hasPendingUserMessage(owner, bot, message.id)).toBe(true)
+        expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
+        // The person's Cancel decides it; the post then runs once, as its own sender's turn.
+        await cancelPause(conv, pause._id, owner, {
+          now: () => new Date(),
+          stop: async () => {},
+          startTurn: async () => {},
+          released: () => {},
+          readTarget: async () => null,
+          candidates: async () => [],
+        })
+        const delivered = await first
+
+        expect(delivered.mode).toBe('run')
+        expect(await hasPendingUserMessage(owner, bot, message.id)).toBe(false)
+        if (delivered.mode === 'run') delivered.release()
+        const again = await awaitQueuedTurn(
+          { userId: owner, sessionId: bot, messageId: message.id },
           timing,
         )
 
-        expect(freed.mode).toBe('run')
-        if (freed.mode === 'run') freed.release()
+        expect(again.mode).toBe('taken')
+      })
+
+      test('a post left in the queue when the pause expires runs without anyone deciding', async () => {
+        await open({ expiresAt: new Date(Date.now() + 120) })
+        const message = buildPendingUserMessage({
+          renderedText: 'a post in the channel',
+          source: 'slack',
+          actorUserId: owner,
+        })
+        const result = await admitChannelTurn(
+          { userId: owner, sessionId: bot, message, actorUserId: owner },
+          { pollMs: 5, timeoutMs: 60 },
+        )
+
+        expect(result.mode).toBe('run')
+        if (result.mode === 'run') result.release()
       })
     })
   },

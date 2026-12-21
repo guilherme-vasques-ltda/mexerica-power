@@ -28,11 +28,14 @@ function setup(
   over: {
     waiting?: () => boolean | Promise<boolean>
     afterOpen?: () => void | Promise<void>
+    afterFind?: () => void | Promise<void>
+    waitingNow?: () => boolean
   } = {},
 ) {
   const frames: Record<string, unknown>[] = []
   const interrupted: Error[] = []
   const rows = new Map<string, TurnPause>()
+  const opened: string[] = []
   const stopped = new AbortController()
   const guard = createTurnPauseGuard({
     limits: TURN_PAUSE_LIMITS,
@@ -49,17 +52,25 @@ function setup(
     emit: (frame) => frames.push(frame),
     interrupt: (reason) => interrupted.push(reason),
     waiting: over.waiting ?? (() => false),
+    ...(over.waitingNow ? { waitingNow: over.waitingNow } : {}),
     store: {
       open: async (pause: NewTurnPause) => {
         if ([...rows.values()].some((row) => row.turnKey === pause.turnKey)) return null
         const row: TurnPause = { ...pause, _id: `p-${String(rows.size + 1)}`, status: 'paused' }
 
         rows.set(row._id, row)
+        opened.push(row._id)
         await over.afterOpen?.()
 
         return row
       },
-      find: async (id) => rows.get(id) ?? null,
+      find: async (id) => {
+        const row = rows.get(id) ?? null
+
+        await over.afterFind?.()
+
+        return row
+      },
       cancel: async (id) => {
         const row = rows.get(id)
 
@@ -75,7 +86,7 @@ function setup(
   }
   const settled = () => new Promise((resolve) => setTimeout(resolve, 5))
 
-  return { guard, frames, interrupted, rows, stopped, run, settled }
+  return { guard, frames, interrupted, rows, opened, stopped, run, settled }
 }
 
 test('the twelfth identical call pauses: one record, one frame, the run is interrupted', async () => {
@@ -234,4 +245,98 @@ test('a tool that starts while the pause is being written takes the pause back u
   await t.settled()
   expect(t.rows.size).toBe(1)
   expect(t.frames).toHaveLength(1)
+})
+
+test('a tool that starts during the last lookup takes the pause back before anything is announced', async () => {
+  const [begin, end] = step({ path: '/late' })
+  let started = false
+  const t = setup({
+    afterFind: () => {
+      if (started) return
+      started = true
+      t.guard.tool(begin!)
+    },
+  })
+
+  t.run(12)
+  await t.settled()
+  expect(t.rows.size).toBe(0)
+  expect(t.frames).toEqual([])
+  expect(t.interrupted).toEqual([])
+  t.guard.tool(end!)
+  await t.settled()
+  expect(t.rows.size).toBe(1)
+  expect(t.frames).toHaveLength(1)
+  expect(t.interrupted).toHaveLength(1)
+})
+
+test('a tool that started and ended during an await still overtakes the attempt, which is made again', async () => {
+  const [begin, end] = step({ path: '/blink' })
+  let blinked = false
+  const t = setup({
+    afterFind: () => {
+      if (blinked) return
+      blinked = true
+      t.guard.tool(begin!)
+      t.guard.tool(end!)
+    },
+  })
+
+  t.run(12)
+  await t.settled()
+  await t.settled()
+  expect(t.opened).toHaveLength(2)
+  expect(t.rows.size).toBe(1)
+  expect(t.frames).toHaveLength(1)
+  expect(t.interrupted).toHaveLength(1)
+})
+
+test('a permission that opens during the last lookup holds the announcement back', async () => {
+  let release: (() => void) | undefined
+  const t = setup({
+    afterFind: () => {
+      release ??= t.guard.hold()
+    },
+  })
+
+  t.run(12)
+  await t.settled()
+  expect(t.rows.size).toBe(0)
+  expect(t.frames).toEqual([])
+  expect(t.interrupted).toEqual([])
+  const done = release as unknown as () => void
+
+  done()
+  await t.settled()
+  expect(t.frames).toHaveLength(1)
+  expect(t.interrupted).toHaveLength(1)
+})
+
+test('a wait on a person that appears during the last lookup is seen without another read', async () => {
+  let waits = false
+  const t = setup({
+    waitingNow: () => waits,
+    afterFind: () => {
+      waits = true
+    },
+  })
+
+  t.run(12)
+  await t.settled()
+  expect(t.rows.size).toBe(0)
+  expect(t.frames).toEqual([])
+  expect(t.interrupted).toEqual([])
+})
+
+test('a Stop that lands during the last lookup announces nothing and interrupts nothing', async () => {
+  const t = setup({
+    afterFind: () => {
+      t.stopped.abort()
+    },
+  })
+
+  t.run(12)
+  await t.settled()
+  expect(t.frames).toEqual([])
+  expect(t.interrupted).toEqual([])
 })

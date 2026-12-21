@@ -32,6 +32,8 @@ export type TurnPauseGuardArgs = {
   interrupt: (reason: Error) => void
   /** True while a person is deciding something for this conversation: no pause then. */
   waiting: () => boolean | Promise<boolean>
+  /** The same question answered at once from what is already known, for the last look before the pause is announced. */
+  waitingNow?: () => boolean
   store?: {
     open: (pause: NewTurnPause) => Promise<TurnPause | null>
     find: (id: string) => Promise<TurnPause | null>
@@ -56,16 +58,29 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
   let holds = 0
   let busy = false
   let finished = false
+  // Counts everything that can change whether the turn may be paused: a tool starting or
+  // ending, a wait beginning or ending. An attempt that sees it move has been overtaken.
+  let epoch = 0
+  let again = false
 
-  const clear = async () =>
-    holds === 0 && !observer.running() && !args.signal().aborted && !(await args.waiting())
+  const quiet = () =>
+    holds === 0 && !observer.running() && !args.signal().aborted && !args.waitingNow?.()
+
+  const clear = async () => quiet() && !(await args.waiting())
 
   const attempt = async () => {
-    if (finished || busy) return
+    if (finished) return
+    if (busy) {
+      again = true
+
+      return
+    }
     const verdict = observer.current()
 
     if (!verdict || holds > 0 || args.signal().aborted) return
     busy = true
+    const seen = epoch
+
     try {
       if (!(await clear())) return
       const pausedAt = now()
@@ -104,8 +119,11 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
 
         return
       }
-      if (holds > 0) {
+      // The last look, with nothing awaited between it and what follows: if anything began or
+      // ended while the pause was being written, the pause is taken back and the turn looked at again.
+      if (epoch !== seen || !quiet()) {
         finished = false
+        again = true
         await store.withdraw(pause._id)
 
         return
@@ -124,12 +142,17 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
       logError('agent.turn_pause.failed', error, { session_id: args.scope.sessionId })
     } finally {
       busy = false
+      if (again && !finished) {
+        again = false
+        void attempt()
+      }
     }
   }
 
   return {
     tool: (update: PausedToolUpdate) => {
-      if (finished) return
+      // Seen even while an attempt is writing its pause: its last look needs to know.
+      epoch++
       if (observer.observe(update)) void attempt()
     },
     /** A person's wait begins; the turn is not paused until the returned release is called. */
@@ -137,11 +160,13 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
       let released = false
 
       holds++
+      epoch++
 
       return () => {
         if (released) return
         released = true
         holds--
+        epoch++
         if (holds === 0) void attempt()
       }
     },

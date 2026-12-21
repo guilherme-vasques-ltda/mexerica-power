@@ -199,13 +199,15 @@ export async function awaitQueuedTurn(
   args: { userId: string; sessionId: string; messageId: string; actorUserId?: string },
   timing: QueuedTurnTiming = { pollMs: QUEUED_TURN_POLL_MS, timeoutMs: QUEUED_TURN_TIMEOUT_MS },
 ): Promise<QueuedTurnResult> {
-  const deadline = Date.now() + timing.timeoutMs
+  let deadline = Date.now() + timing.timeoutMs
 
   while (await hasPendingUserMessage(args.userId, args.sessionId, args.messageId)) {
-    // A pause holds a queued post until the person decides (MEP-1574).
-    const release = (await queueHeldByPause(args.sessionId))
-      ? null
-      : await claimAgentRunForSession(args.userId, args.sessionId)
+    // A pause holds a queued post until the person decides or it expires, however long that is:
+    // the post stays in the queue and its wait does not run out meanwhile (MEP-1574).
+    const held = await queueHeldByPause(args.sessionId)
+
+    if (held) deadline = Date.now() + timing.timeoutMs
+    const release = held ? null : await claimAgentRunForSession(args.userId, args.sessionId)
 
     if (release) {
       try {

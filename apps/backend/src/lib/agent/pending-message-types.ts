@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isPauseNote } from '@/mexerica/turn-pause/actor'
+
 import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
@@ -131,6 +133,7 @@ export const requiresOwnTurn = (message: PendingUserMessage) =>
   Boolean(
     message.chat ||
     message.metadata?.botTopicRelay ||
+    isPauseNote(message) ||
     (message.source === 'agent.resource' &&
       (message.triggerTimeoutSeconds !== undefined ||
         message.metadata?.sender.id === 'mexerica:plugins')),

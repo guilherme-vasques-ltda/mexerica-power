@@ -8,12 +8,27 @@ import { settleOpenPauses, stopAgainstPause } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
-/** Off, nothing is read: the Stop is the one it always was. A lookup that fails never blocks a Stop. */
+export type StopOfPause = {
+  /** Who pressed Stop: the audit of the pause names them, not the conversation's owner. */
+  actorUserId?: string
+  /** False when Stop came with an agent's, a run's or a token's credential: it then decides nothing. */
+  human?: boolean
+  /** The Cancel that holds the pause makes this Stop itself: it owns the effect and is not arbitrated. */
+  heldByPause?: boolean
+}
+
+/**
+ * Off, nothing is read: the Stop is the one it always was. A lookup that fails never blocks a
+ * Stop. Only a person's Stop decides a pause; any other credential stops the runtime and leaves
+ * the pause for a person to decide.
+ */
 export async function arbitrateStopWithPause(
   conversation: Pick<AgentConversation, 'userId' | 'sessionId'>,
+  who: StopOfPause = {},
 ): Promise<'won' | 'lost' | 'none'> {
-  if (!config.mexericaTurnPause.enabled) return 'none'
-  const { userId, sessionId } = conversation
+  if (!config.mexericaTurnPause.enabled || who.heldByPause || who.human === false) return 'none'
+  const { sessionId } = conversation
+  const userId = who.actorUserId ?? conversation.userId
 
   try {
     const outcome = await stopAgainstPause(sessionId, userId)
