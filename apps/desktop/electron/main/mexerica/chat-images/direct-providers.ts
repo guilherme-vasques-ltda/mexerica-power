@@ -24,7 +24,11 @@ export const directImageSpecs = {
 export function matchesImageAccess(access: ImageAccess) {
   const spec = directImageSpecs[access.provider]
 
-  return spec.model === access.model && spec.credential === access.credential
+  return (
+    spec.model === access.model &&
+    spec.credential === access.credential &&
+    (access.quality === undefined || access.provider === 'grok')
+  )
 }
 
 export function knownImagePrice(quote: ImagePrice) {

@@ -26,7 +26,7 @@ const page = globalThis as unknown as {
   ResizeObserver: new (callback: () => void) => { observe: (target: Main) => void }
 }
 
-type Tone = 'testing' | 'working' | 'invalid' | 'failed' | 'reuseFailed'
+type Tone = 'testing' | 'working' | 'invalid' | 'failed' | 'reuseFailed' | 'storageUnavailable'
 
 page.addEventListener('DOMContentLoaded', () => {
   const { document } = page
@@ -87,20 +87,23 @@ page.addEventListener('DOMContentLoaded', () => {
   }
   let busy = false
   let removing = false
+  let storageUnavailable = false
   const refresh = () => {
-    save.disabled = busy || !key.value.trim()
+    const blocked = busy || storageUnavailable
+
+    save.disabled = blocked || !key.value.trim()
     test.disabled = save.disabled
-    show.disabled = busy
-    paste.disabled = busy
-    key.readOnly = busy
-    if (remove) remove.disabled = busy
-    if (reuse) reuse.disabled = busy
+    show.disabled = blocked
+    paste.disabled = blocked
+    key.readOnly = blocked
+    if (remove) remove.disabled = blocked
+    if (reuse) reuse.disabled = blocked
   }
   const invoke = (...args: unknown[]) =>
     ipcRenderer.invoke(CREDENTIAL_ACTION, ...args).catch(() => 'failed') as Promise<unknown>
 
   async function run(work: () => Promise<Tone | null>) {
-    if (busy) return
+    if (busy || storageUnavailable) return
     busy = true
     refresh()
     const tone = await work()
@@ -126,6 +129,13 @@ page.addEventListener('DOMContentLoaded', () => {
 
         return null
       }
+      if (saved === 'storageUnavailable') {
+        storageUnavailable = true
+        clear()
+        cancel.focus()
+
+        return 'storageUnavailable'
+      }
 
       return 'failed'
     })
@@ -137,6 +147,7 @@ page.addEventListener('DOMContentLoaded', () => {
   for (const event of ['copy', 'cut', 'dragstart', 'drop', 'contextmenu'])
     key.addEventListener(event, (e) => e.preventDefault())
   key.addEventListener('input', () => {
+    if (storageUnavailable) return
     removing = false
     if (remove) remove.textContent = remove.dataset.remove ?? ''
     say(null)

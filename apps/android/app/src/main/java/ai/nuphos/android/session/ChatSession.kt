@@ -226,6 +226,9 @@ class ChatSession(
         private set
     var permissionMode by mutableStateOf(PermissionMode.Auto)
         private set
+    /** Mexerica (MEP-1429): asks again, right before a first turn in Full Access nobody picked, which mode it starts in. */
+    var confirmFirstMode: (suspend () -> PermissionMode)? = null
+    private var confirmingFirstMode by mutableStateOf(false)
     var credentialAccess by mutableStateOf<CredentialSelection?>(null)
     /** A Task under a Bot: its credentials, computers and permission mode are the Bot's. */
     var followsBot by mutableStateOf(false)
@@ -369,7 +372,7 @@ class ChatSession(
     /** A message the server rejected waits for Retry or Edit first, as on iOS: sending something else would lose it. */
     val canSubmit get() = rejectedSubmission == null && canSubmitNow
     private val canSubmitNow get() = !fromDevice && serverQueue.busy.isEmpty() && !movingAgent && !runtimeRecoveryRequired && (!isNative || !steeringUnconfirmed) && permissions.writable && !uploadBusy && (!submissionPending || canEnqueueSteering || queuesBehindOwnTurn) && (!isNative || canReply || canEnqueueSteering || runtimeObservation?.allows("send", RuntimeObservation.now()) == true || (runtimeObservation?.mayAcceptLater ?: true))
-    val canCancel get() = permissions.cancel && !cancelRequested && (if (isNative) runtimeObservation?.allows("cancel", RuntimeObservation.now()) == true else isStreaming)
+    val canCancel get() = confirmingFirstMode || permissions.cancel && !cancelRequested && (if (isNative) runtimeObservation?.allows("cancel", RuntimeObservation.now()) == true else isStreaming)
     val runtimeLabel get() = if (isNative) {
         val observation = runtimeObservation
         if (observation == null) Words(R.string.convtext_runtime_status_unavailable) else observation.status(observationClock)
@@ -399,6 +402,7 @@ class ChatSession(
 
     fun updatePermissionMode(mode: PermissionMode) {
         if (!canManage) return
+        if (isNew) confirmFirstMode = null
         val previous = permissionMode
         permissionMode = mode
         if (isNew || previous == mode) return
@@ -776,9 +780,12 @@ class ChatSession(
         error = null
         stoppedByUser = false
         scrollToLatestRevision += 1
+        val firstMode = if (wasEmpty && hasAiAccess) confirmedFirstMode() ?: return else null
+        val held = confirmingFirstMode
         syncTranscriptNow()
+        if (!firstTurnGoesOut(held)) return
         if (!hasAiAccess) return
-        startTurn(TurnOptions(streamId = newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = if (wasEmpty) permissionMode.raw else null, initialSessionConfig = if (wasEmpty) initialModelPick else null,
+        startTurn(TurnOptions(streamId = newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
             mexericaProjectId = if (wasEmpty) initialProjectId else null))
     }
 
@@ -883,8 +890,42 @@ class ChatSession(
         messages = messages.map { if (it.id == messageId) it.copy(feedback = rating) else it }
     }
 
+    /**
+     * Mexerica (MEP-1429): the first turn's mode, asked again; null when Stop came meanwhile, and the turn does not go out.
+     * Stop stays live until the turn starts (firstTurnGoesOut).
+     */
+    private suspend fun confirmedFirstMode(): PermissionMode? {
+        val confirm = confirmFirstMode?.takeIf { permissionMode == PermissionMode.Bypass } ?: return permissionMode
+        confirmingFirstMode = true
+        isStreaming = true
+        val mode = confirm()
+        if (confirmingFirstMode) return mode.also { permissionMode = it }
+        dropStoppedFirstTurn(mayBeStored = false)
+        return null
+    }
+
+    /** After the transcript write: false when Stop came while it was on its way, and the turn does not go out. */
+    private fun firstTurnGoesOut(held: Boolean): Boolean {
+        if (!held || confirmingFirstMode) return true.also { confirmingFirstMode = false }
+        dropStoppedFirstTurn(mayBeStored = true)
+        return false
+    }
+
+    /** The stopped first turn comes back to edit or send again; one the transcript write may have stored goes again with the same id. */
+    private fun dropStoppedFirstTurn(mayBeStored: Boolean) {
+        pendingUserMessage?.let { pending ->
+            messages = messages.filterNot { it.id == pending.id }
+            if (mayBeStored) { retryUserMessage = pending; retrySubmission = pendingSubmission }
+        }
+        pendingUserMessage = null
+        rejectedSubmission = pendingSubmission
+        pendingSubmission = null
+        submissionPending = false
+    }
+
     fun stop() {
         observationClock = RuntimeObservation.now()
+        if (confirmingFirstMode) { confirmingFirstMode = false; isStreaming = false; stoppedByUser = true; return }
         if (!canCancel) return
         if (isNative) {
             cancelRequested = true

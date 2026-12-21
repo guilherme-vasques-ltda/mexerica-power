@@ -2,18 +2,20 @@ import { randomUUID } from 'node:crypto'
 
 import { engineProtocol } from '../engine/policy.ts'
 
+import { createAdvancedImageWork } from './advanced-image-work.ts'
 import { createDirectImageOptions } from './direct-image-options.ts'
 import { createImageDispatch } from './image-dispatch.ts'
 import { imageDraft, imageId, imageScope } from './input.ts'
 import { abortable, imageModelCatalog } from './models.ts'
+import { imageProgress, interruptedImage } from './provider-contract.ts'
 import { savedImageOffers } from './saved-offers.ts'
 import { imageConversation } from './store.ts'
 
+import type { ChatImageProgressEvent } from '../../../../shared/mexerica/chat-image-advanced.ts'
 import type {
   ChatImageCatalog,
   ChatImageDirectDraft,
   ChatImageDraft,
-  ChatImageFailure,
   ChatImagePrepared,
   ChatImageResult,
   ChatImageScope,
@@ -22,6 +24,7 @@ import type { SignedIn } from '../../../account-request.ts'
 import type { ImageConnections } from '../image-connections.ts'
 import type { VisionCard } from '../vision/cards.ts'
 import type { ChatImageAccess } from './access.ts'
+import type { AdvancedWork } from './advanced-image-work.ts'
 import type { DirectImageOffer } from './direct-offers.ts'
 import type { GoogleImageAuthority } from './gemini-image-offers.ts'
 import type { createMetaImageConnection } from './meta-image-connection.ts'
@@ -32,7 +35,7 @@ type Owner = SignedIn & { userId: string }
 export type ImageScope = { owner: Owner; scope: ChatImageScope; conversation: string }
 export type ImageWork = ImageScope &
   (
-    | { draft: ChatImageDraft; binding?: undefined }
+    | { draft: ChatImageDraft; binding?: undefined; advanced?: AdvancedWork }
     | { draft: ChatImageDirectDraft; binding: string }
   )
 export type QueueImage = (windowId: number, info: ImageWork) => ChatImagePrepared
@@ -60,14 +63,8 @@ const unavailable = { ok: false, reason: 'unavailable' } as const
 const invalid = { ok: false, reason: 'invalid' } as const
 const busy = { ok: false, reason: 'busy' } as const
 const expired = { ok: false, reason: 'expired' } as const
-
-function interrupted(job: Job, deadline: AbortSignal, current: boolean): ChatImageFailure {
-  if (deadline.aborted) return { ok: false, reason: 'timeout' }
-  if (job.cancel.signal.aborted) return { ok: false, reason: 'cancelled' }
-  if (!current) return unavailable
-
-  return { ok: false, reason: 'failed' }
-}
+const standardTimeoutMs = 120_000
+const advancedTimeoutMs = 300_000
 
 function sameAccount(a: Owner | null, b: Owner) {
   return a?.api === b.api && a.userId === b.userId && a.epoch === b.epoch && !b.signal.aborted
@@ -84,7 +81,7 @@ export function createChatImageService({
   store,
   send = fetch,
   now = () => performance.now(),
-  timeoutMs = 120_000,
+  timeoutMs,
   directOffers = (connections ?? metaImageConnection) &&
     ((owner, scope, signal) =>
       savedImageOffers(
@@ -121,7 +118,17 @@ export function createChatImageService({
   }
 
   const direct = createDirectImageOptions({ directOffers, store, current, scopeFor, queue })
-  const dispatch = createImageDispatch({ authorize, discover, store, send, current, find, direct })
+  const advanced = createAdvancedImageWork({ store, now, session, scopeFor, find, queue })
+  const dispatch = createImageDispatch({
+    authorize,
+    discover,
+    store,
+    send,
+    current,
+    find,
+    direct,
+    advanced,
+  })
 
   async function list(input: unknown, windowId = 0): Promise<ChatImageCatalog | null> {
     const controller = new AbortController()
@@ -181,21 +188,28 @@ export function createChatImageService({
     return { ok: true, approvalId: id }
   }
 
-  async function run(windowId: number, id: unknown): Promise<ChatImageResult> {
+  async function run(
+    windowId: number,
+    id: unknown,
+    notify?: (event: ChatImageProgressEvent) => void,
+  ): Promise<ChatImageResult> {
     const job = pending.get(windowId)
 
     if (!job || job.id !== id) return expired
     pending.delete(windowId)
     if (job.expiresAt <= now()) return expired
     if (active.size) return busy
-    const deadline = AbortSignal.timeout(timeoutMs)
+    const deadline = AbortSignal.timeout(
+      timeoutMs ?? ('advanced' in job && job.advanced ? advancedTimeoutMs : standardTimeoutMs),
+    )
     const signal = AbortSignal.any([job.owner.signal, job.cancel.signal, deadline])
+    const progress = imageProgress(job.id, now, () => !signal.aborted && current(job.owner), notify)
 
     active.set(windowId, job)
     try {
-      return await dispatch(job, signal)
+      return await dispatch(job, signal, progress)
     } catch {
-      return interrupted(job, deadline, current(job.owner))
+      return interruptedImage(deadline, job.cancel.signal, current(job.owner))
     } finally {
       active.delete(windowId)
     }
@@ -206,6 +220,23 @@ export function createChatImageService({
     listDirect: direct.list,
     prepare,
     prepareDirect: direct.prepare,
+    prepareAdvanced: advanced.prepare,
+    pickReferences: advanced.pick,
+    referencePreview: advanced.preview,
+    releaseReferences: advanced.release,
+    abandon(windowId: number, input: unknown) {
+      const owner = session()
+      const scope = imageScope(input)
+
+      if (!owner || !scope) return
+      const conversation = imageConversation(owner, scope)
+      const running = active.get(windowId)
+
+      if (pending.get(windowId)?.conversation === conversation) pending.delete(windowId)
+      if (running?.conversation === conversation) running.cancel.abort()
+      advanced.cancel(windowId, conversation)
+      direct.cancel(windowId)
+    },
     run,
     async read(input: unknown, id: unknown): Promise<Uint8Array<ArrayBuffer> | null> {
       try {
@@ -235,12 +266,15 @@ export function createChatImageService({
       if (id === undefined) {
         listings.get(windowId)?.abort()
         direct.cancel(windowId)
+        advanced.cancel(windowId)
       }
     },
     refresh() {
-      for (const job of active.values())
-        if (job.binding !== undefined ? !current(job.owner) : !find(job.owner, job.draft))
-          job.cancel.abort()
+      for (const job of active.values()) {
+        const valid = job.binding !== undefined ? current(job.owner) : find(job.owner, job.draft)
+
+        if (!valid) job.cancel.abort()
+      }
     },
     invalidateProvider(providerId: string) {
       for (const [id, job] of pending) if (job.draft.providerId === providerId) pending.delete(id)
@@ -251,6 +285,7 @@ export function createChatImageService({
 
       for (const [id, job] of pending) if (job.conversation === conversation) pending.delete(id)
       for (const job of active.values()) if (job.conversation === conversation) job.cancel.abort()
+      advanced.clearOwner({ owner, scope, conversation })
       store.clear(conversation)
     },
     close() {
@@ -258,6 +293,7 @@ export function createChatImageService({
       for (const job of active.values()) job.cancel.abort()
       for (const listing of listings.values()) listing.abort()
       direct.close()
+      advanced.close()
     },
   }
 }

@@ -16,7 +16,7 @@ import {
 import path from 'node:path'
 
 import { imageId } from './input.ts'
-import { MAX_CHAT_IMAGE_BYTES } from './provider.ts'
+import { MAX_STORED_CHAT_IMAGE_BYTES } from './provider-contract.ts'
 
 import type {
   ChatImageAttachment,
@@ -31,7 +31,7 @@ type Cipher = {
   open: (value: Buffer) => string
 }
 const MAX_IMAGES = 16
-const MAX_SEALED = Math.ceil(MAX_CHAT_IMAGE_BYTES / 3) * 4 + 4096
+const MAX_SEALED = Math.ceil(MAX_STORED_CHAT_IMAGE_BYTES / 3) * 4 + 4096
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const fileName = (id: string) => `${id}.sealed`
 const binding = (conversation: string, id: string) => `${conversation}:${id}:`
@@ -40,9 +40,11 @@ const originMarker = '=;image-origin-v1:'
 function decodeImage(value: string): { bytes: Buffer; origin?: ChatImageOrigin } | null {
   const boundary = value.indexOf(originMarker)
   const data = boundary < 0 ? value : value.slice(0, boundary)
+
+  if (data.length > Math.ceil(MAX_STORED_CHAT_IMAGE_BYTES / 3) * 4) return null
   const bytes = Buffer.from(data, 'base64')
 
-  if (!bytes.length || bytes.length > MAX_CHAT_IMAGE_BYTES) return null
+  if (!bytes.length || bytes.length > MAX_STORED_CHAT_IMAGE_BYTES) return null
   if (boundary < 0) return { bytes }
   const metadata = value.slice(boundary + originMarker.length)
 
@@ -104,6 +106,7 @@ export function createChatImageStore(root: string, cipher: Cipher) {
   function read(
     conversation: string,
     id: string,
+    limit = MAX_STORED_CHAT_IMAGE_BYTES,
   ): { bytes: Buffer; origin?: ChatImageOrigin } | null {
     const dir = directory(conversation)
 
@@ -118,14 +121,17 @@ export function createChatImageStore(root: string, cipher: Cipher) {
     try {
       const stat = fstatSync(fd)
 
-      if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_SEALED) return null
+      if (!stat.isFile() || stat.nlink !== 1 || stat.size > Math.ceil(limit / 3) * 4 + 4096)
+        return null
       const sealed = Buffer.alloc(stat.size)
 
       if (readSync(fd, sealed, 0, sealed.length, 0) !== sealed.length) return null
       const value = cipher.open(sealed)
       const prefix = binding(conversation, id)
 
-      return value.startsWith(prefix) ? decodeImage(value.slice(prefix.length)) : null
+      const image = value.startsWith(prefix) ? decodeImage(value.slice(prefix.length)) : null
+
+      return image && image.bytes.length <= limit ? image : null
     } finally {
       closeSync(fd)
     }
@@ -143,6 +149,8 @@ export function createChatImageStore(root: string, cipher: Cipher) {
       return list(conversation).length < MAX_IMAGES
     },
     save(conversation: string, bytes: Buffer, origin?: ChatImageOrigin): ChatImageAttachment {
+      if (!bytes.length || bytes.length > MAX_STORED_CHAT_IMAGE_BYTES)
+        throw new Error('Invalid image size')
       const dir = directory(conversation, true)
 
       if (!dir || !cipher.available()) throw new Error('Image storage is unavailable')
@@ -154,6 +162,7 @@ export function createChatImageStore(root: string, cipher: Cipher) {
         const metadata = origin ? originMarker + JSON.stringify(origin) : ''
         const sealed = cipher.seal(binding(conversation, id) + bytes.toString('base64') + metadata)
 
+        if (sealed.length > MAX_SEALED) throw new Error('Invalid image size')
         writeFileSync(temp, sealed, { mode: 0o600, flag: 'wx' })
         renameSync(temp, file)
       } finally {
@@ -162,8 +171,8 @@ export function createChatImageStore(root: string, cipher: Cipher) {
 
       return { id, createdAt: lstatSync(file).mtimeMs, ...(origin && { origin }) }
     },
-    read(conversation: string, id: string) {
-      return read(conversation, id)?.bytes ?? null
+    read(conversation: string, id: string, limit?: number) {
+      return read(conversation, id, limit)?.bytes ?? null
     },
     readOrigin(conversation: string, id: string) {
       return read(conversation, id)?.origin ?? null

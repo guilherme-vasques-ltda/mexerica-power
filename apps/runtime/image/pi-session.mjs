@@ -20,6 +20,36 @@ import { join } from 'node:path'
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']
 
+export const piModelOption = (option) => option?.id === 'model' || option?.category === 'model'
+
+export function piReportedConfiguration(result, confirmed) {
+  if (!result) return result
+  const model = result.configOptions?.find(piModelOption)
+  const models = result.models
+  const active = (value, first) =>
+    value === 'default' || (value === first && value !== confirmed) ? '' : value
+  return {
+    ...result,
+    ...(model
+      ? {
+          configOptions: result.configOptions.map((option) =>
+            option === model
+              ? { ...option, currentValue: active(option.currentValue, option.options?.[0]?.value) }
+              : option,
+          ),
+        }
+      : {}),
+    ...(models
+      ? {
+          models: {
+            ...models,
+            currentModelId: active(models.currentModelId, models.availableModels?.[0]?.modelId),
+          },
+        }
+      : {}),
+  }
+}
+
 export function readJson(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'))

@@ -37,6 +37,7 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
+  publicSearch?: import('@/mexerica/engine/public-search-policy').SearchConsent
 }
 
 /**
@@ -75,7 +76,7 @@ export async function postChannelMessage(
       { sessionId: authorSessionId },
       { $addToSet: { channelWakes: channel.sessionId } },
     )
-  } else if (!(await reactedInChannel({ ...channel, teamId }, post)))
+  } else if (!post.publicSearch && !(await reactedInChannel({ ...channel, teamId }, post)))
     await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true

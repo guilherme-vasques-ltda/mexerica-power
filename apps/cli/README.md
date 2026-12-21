@@ -227,8 +227,10 @@ so give the computer a dedicated key, scoped to what its agents need. The deskto
 shell; it has **Custom provider** under each local runtime instead.
 
 `exec` writes the reply to stdout and tool activity to stderr, ending with
-the agent id. New agents use the mode last picked in `/full-access`
-(Full Access by default). In Full Access nothing asks for approval. In Auto Mode,
+the agent id. New agents use the mode last picked in `/full-access`. If you never
+picked one, they start in Full Access on a server that checks dangerous commands
+(after a one-time notice), and in Auto Mode on an older server. In Full Access
+nothing asks for approval except dangerous commands. In Auto Mode,
 a command that needs approval is denied unless `--approve` is given; the exit status is 0, 1 on error, or 2 when an approval was denied.
 
 The CLI keeps its own sign-in in `~/.config/mexerica/cli.yaml`
@@ -250,22 +252,22 @@ and where the token is. `NUPHOS_API_URL` and `NUPHOS_TEAM` override the endpoint
 
 In the composer:
 
-| Key                    | Action                                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `enter`                | send                                                                                            |
-| `alt+enter` / `ctrl+j` | new line                                                                                        |
-| `esc`                  | stop the reply, or back to the latest                                                           |
-| `↑` / `↓`, mouse wheel | scroll the conversation                                                                         |
-| `pgup` / `pgdn`        | scroll a page                                                                                   |
-| `ctrl+\`               | agents: switch to another agent                                                                 |
-| `y` / `n`              | answer a command waiting for approval                                                           |
-| `/model`               | model and reasoning effort                                                                      |
-| `/full-access`         | switch Full Access: allow the agent's actions without asking; new agents start in the last pick |
-| `/agents`              | the runtimes this team runs on: choose one, `l` to sign one in                                  |
-| `/team`                | switch team                                                                                     |
-| `/new`, `/resume`      | start or continue an agent                                                                      |
-| `/archive`             | archive this agent, start a new one                                                             |
-| `/logout`, `/quit`     | sign out, exit                                                                                  |
+| Key                    | Action                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `enter`                | send                                                                          |
+| `alt+enter` / `ctrl+j` | new line                                                                      |
+| `esc`                  | stop the reply, or back to the latest                                         |
+| `↑` / `↓`, mouse wheel | scroll the conversation                                                       |
+| `pgup` / `pgdn`        | scroll a page                                                                 |
+| `ctrl+\`               | agents: switch to another agent                                               |
+| `y` / `n`              | answer a command waiting for approval                                         |
+| `/model`               | model and reasoning effort                                                    |
+| `/full-access`         | approve actions automatically or ask first; new agents start in the last pick |
+| `/agents`              | the runtimes this team runs on: choose one, `l` to sign one in                |
+| `/team`                | switch team                                                                   |
+| `/new`, `/resume`      | start or continue an agent                                                    |
+| `/archive`             | archive this agent, start a new one                                           |
+| `/logout`, `/quit`     | sign out, exit                                                                |
 
 The wheel scrolls through the terminal's alternate scroll mode, so the mouse is
 left alone and selecting text to copy works as usual. Scrolled up, the view

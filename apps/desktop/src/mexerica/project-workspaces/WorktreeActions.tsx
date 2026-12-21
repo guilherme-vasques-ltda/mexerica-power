@@ -10,8 +10,8 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout.tsx'
 import { useTurnChangesEnabled } from '../turn-changes/preference.ts'
 import { setPublishEnabled, usePublishEnabled } from './publish/publishPref.ts'
 
-import { useBotFixEnabled } from './bot-fix-preference.ts'
-import { conflictPrompt, disabledReason, plainActionError, statusSummary } from './plain-status.ts'
+import { CopySyncButtons } from './CopySyncButtons.tsx'
+import { disabledReason, plainActionError, statusSummary } from './plain-status.ts'
 
 import type { WorktreeAction, WorktreeRecord, WorktreeStatus } from './contract.ts'
 
@@ -38,7 +38,6 @@ export function WorktreeActions({
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const botFix = useBotFixEnabled()
   const turnChangesEnabled = useTurnChangesEnabled()
   const publishEnabled = usePublishEnabled()
   const publishLabel = t('Show a button to save, send and open a review when there are changes.')
@@ -157,81 +156,39 @@ export function WorktreeActions({
           >
             {t('Refresh')}
           </Button>
-          {status?.operation === 'rebase' ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busy || Boolean(status.conflicts.length)}
-                onClick={() => void run(() => onAction('continue'))}
-              >
-                {t('Continue update')}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busy}
-                onClick={() => void run(() => onAction('abort'))}
-              >
-                {t('Cancel update')}
-              </Button>
-              {status.conflicts.length > 0 && onAskBot && botFix && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => {
-                    onAskBot(conflictPrompt(record, status))
-                    onClose()
-                  }}
-                >
-                  {t('Ask the Bot to fix')}
-                </Button>
-              )}
-            </>
-          ) : (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busy || !canMutate || status.dirty}
-                onClick={() => void run(() => onAction('rebase'))}
-              >
-                {t('Update from main project')}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busy || !canMutate || status.dirty || status.behind !== 0}
-                onClick={() => void run(() => onAction('merge'))}
-              >
-                {t('Add to main project')}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busy || (!missing && (!canMutate || status.dirty || status.ahead !== 0))}
-                onClick={() => void run(() => onAction('complete'))}
-              >
-                {t('Finish isolated copy')}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busy || (!canMutate && !missing)}
-                onClick={() => void run(() => onAction('discard'))}
-              >
-                {t('Discard isolated copy')}
-              </Button>
-            </>
-          )}
+          <CopySyncButtons
+            record={record}
+            status={status}
+            busy={busy}
+            run={run}
+            onAction={onAction}
+            onAskBot={
+              onAskBot &&
+              ((prompt) => {
+                onAskBot(prompt)
+                onClose()
+              })
+            }
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={busy || (!missing && (!canMutate || status.dirty || status.ahead !== 0))}
+              onClick={() => void run(() => onAction('complete'))}
+            >
+              {t('Finish isolated copy')}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={busy || (!canMutate && !missing)}
+              onClick={() => void run(() => onAction('discard'))}
+            >
+              {t('Discard isolated copy')}
+            </Button>
+          </CopySyncButtons>
           <Button
             type="button"
             variant="secondary"

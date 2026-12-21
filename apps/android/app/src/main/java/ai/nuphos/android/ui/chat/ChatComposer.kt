@@ -778,7 +778,7 @@ fun ChatComposer(
                         if (modelSettings != null && modelSettings.config?.status != "unsupported") {
                             val fast = modelSettings.config?.isFast == true
                             ComposerChip(
-                                title = modelSettings.config?.modelTitle ?: stringResource(R.string.composer_model),
+                                title = modelSettings.config?.modelTitleFor(agentProvider) ?: stringResource(R.string.composer_model),
                                 onClick = { showModel = true },
                                 modifier = Modifier.testTag("composer-chip-model"),
                                 leadingIcon = if (!modelSettings.isPreview) ({

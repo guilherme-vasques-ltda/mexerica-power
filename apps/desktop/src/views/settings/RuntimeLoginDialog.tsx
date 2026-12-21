@@ -4,8 +4,8 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { agentProvider } from '../../types/runtime'
 
+import { signInAccount } from './runtimeLogin'
 import { RuntimeLoginBody } from './RuntimeLoginBody'
 import { useRuntimeLogin } from './useRuntimeLogin'
 
@@ -64,7 +64,7 @@ export function RuntimeLoginDialog({
   /** Shows it in place of the dialog, as on a page of its own. */
   frame?: ComponentType<ComponentProps<typeof Modal>>
 }) {
-  const account = agentProvider(instance.provider).account
+  const account = signInAccount(instance.provider)
   const [current, setCurrent] = useState<SignInMethod | undefined>(() => {
     if (apiKey) return 'key'
 

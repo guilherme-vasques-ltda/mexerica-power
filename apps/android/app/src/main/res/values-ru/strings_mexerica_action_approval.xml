@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">Подтверждение действий</string>
+    <string name="mexerica_action_approval_help">Как начинаются новые разговоры на этом устройстве. Каждый разговор может изменить это в поле сообщения.</string>
+    <string name="mexerica_approve_automatically">Одобрять автоматически</string>
+    <string name="mexerica_approve_automatically_help">Боты действуют без вопросов. Опасные команды по-прежнему требуют подтверждения.</string>
+    <string name="mexerica_ask_first">Сначала спрашивать</string>
+    <string name="mexerica_ask_first_help">Боты спрашивают перед действиями, которые что-то меняют.</string>
+    <string name="mexerica_approval_notice_title">Теперь действия одобряются автоматически</string>
+    <string name="mexerica_approval_notice_body">Опасные команды по-прежнему требуют подтверждения. Это можно изменить в разделе «%1$s».</string>
+    <string name="mexerica_open_account">Открыть %1$s</string>
+</resources>

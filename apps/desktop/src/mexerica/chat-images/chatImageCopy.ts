@@ -1,5 +1,6 @@
 import { locale, t } from '../../i18n'
 
+import type { ChatImageQuality } from '../../../shared/mexerica/chat-image-advanced'
 import type {
   ChatImageAttachment,
   ChatImageFailure,
@@ -14,6 +15,17 @@ export const ORIGIN_NAMES: Record<string, string> = {
 }
 
 export const CHAT_IMAGE_LIMIT = 16
+
+export function chatImageQualityLabel(quality: ChatImageQuality) {
+  return {
+    low: t('Low quality'),
+    medium: t('Medium quality'),
+    high: t('High quality'),
+    xhigh: t('Very high quality'),
+    max: t('Maximum quality'),
+    auto: t('Automatic'),
+  }[quality]
+}
 
 const MODEL_LABELS: Record<ChatImageModel, string> = {
   'gpt-image-2.6-flare': 'GPT Image 2.6 Flare',

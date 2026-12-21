@@ -20,6 +20,7 @@ import type {
   SessionConfigSelection,
   SessionConfigState,
 } from '../../../api/session-config-types'
+import type { AgentProvider } from '../../../types/runtime'
 import type { ReactNode } from 'react'
 
 // Base UI's menu does not render in happy-dom; these keep the props the selector passes,
@@ -211,7 +212,7 @@ const withEffort: SessionConfigState = {
   ],
 }
 
-function mount(where: { teamId?: string; runtimeId?: string } = {}) {
+function mount(where: { teamId?: string; runtimeId?: string } = {}, provider?: AgentProvider) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -241,6 +242,7 @@ function mount(where: { teamId?: string; runtimeId?: string } = {}) {
           },
           disabled: Boolean(hint),
           disabledHint: hint,
+          provider,
         }),
       ),
     )
@@ -615,4 +617,41 @@ test('an offline runtime still names the saved model and effort, marked unavaila
   await picker.render(withEffort)
   assert.equal(picker.chip().querySelector('[data-model-unavailable]'), null)
   await act(() => picker.root.unmount())
+})
+
+const piUnconfirmed: SessionConfigState = {
+  status: 'ready',
+  options: [
+    {
+      id: 'model',
+      name: 'Model',
+      kind: 'model',
+      currentValue: '',
+      options: [
+        { value: 'google/gemini-exemplo-pro', name: 'Google/Gemini Exemplo Pro' },
+        { value: 'google/gemini-exemplo-flash', name: 'Google/Gemini Exemplo Flash' },
+      ],
+    },
+  ],
+}
+
+// A Pi conversation whose runtime has not confirmed a model names none, saved or first.
+test('a Pi chip without a confirmed model says so and checks no row', async () => {
+  const picker = mount({}, 'pi')
+
+  await picker.render(piUnconfirmed)
+  assert.equal(picker.chip().getAttribute('aria-label'), 'Model settings: Model not confirmed')
+  assert.doesNotMatch(picker.chip().textContent ?? '', /Gemini/u)
+  await act(() => picker.chip().click())
+  assert.deepEqual(
+    picker.rows().map((row) => row.getAttribute('aria-checked')),
+    ['false', 'false'],
+  )
+  await act(() => picker.root.unmount())
+
+  const other = mount({}, 'opencode')
+
+  await other.render(piUnconfirmed)
+  assert.equal(other.chip().getAttribute('aria-label'), 'Model settings: Model settings')
+  await act(() => other.root.unmount())
 })

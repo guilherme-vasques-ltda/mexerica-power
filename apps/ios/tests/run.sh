@@ -114,6 +114,10 @@ swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocaliz
 "$test_dir/clock-format-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift nuphos-ios/Mexerica/NextPrompt/NextPromptPreference.swift tests/NextPromptTests.swift -o "$test_dir/next-prompt-tests"
 "$test_dir/next-prompt-tests"
+# Approve automatically by default only on a server that announces the destructive command check (MEP-1429).
+swiftc -parse-as-library nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
+  tests/ApprovalDefaultTests.swift -o "$test_dir/approval-default-tests"
+"$test_dir/approval-default-tests" ../..
 "$test_dir/conversation-swipe-preference-tests"
 "$test_dir/mexerica-projects-tests"
 "$test_dir/skill-packs-contract-tests"
@@ -302,6 +306,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   "${chat_sources[@]}" \
   BotAvatars/BotWidgetSnapshot.swift \
   nuphos-ios/Services/AgentStore.swift \
+  nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
   nuphos-ios/Services/Chat/ChatSession.swift \
   nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">Tembiapo moneĩ</string>
+    <string name="mexerica_action_approval_help">Mba’éichapa oñepyrũ umi ñomongeta pyahu ko dispositivo-pe. Peteĩteĩ ñomongeta ikatu omoambue kóva iñe’ẽmondo kokuépe.</string>
+    <string name="mexerica_approve_automatically">Moneĩ ijeheguiete</string>
+    <string name="mexerica_approve_automatically_help">Umi Bot ojapo oporandu’ỹre. Umi comando ipeligróva oporandu gueteri jeikuaa.</string>
+    <string name="mexerica_ask_first">Porandu raẽ</string>
+    <string name="mexerica_ask_first_help">Umi Bot oporandu raẽ ojapo mboyve mba’e omoambuéva.</string>
+    <string name="mexerica_approval_notice_title">Ko’ágã umi tembiapo oñemoneĩ ijeheguiete</string>
+    <string name="mexerica_approval_notice_body">Umi comando ipeligróva oporandu gueteri jeikuaa. Ikatu remoambue kóva %1$s pehẽme.</string>
+    <string name="mexerica_open_account">Eipe’a %1$s</string>
+</resources>
