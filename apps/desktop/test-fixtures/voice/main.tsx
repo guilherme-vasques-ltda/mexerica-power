@@ -10,7 +10,6 @@
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { areaOffer, botAreaHandlers } from './areas-data'
@@ -18,8 +17,6 @@ import { block, costMonth, costPrices } from './cost-data'
 import { modelCatalog, modelKeys } from './model-catalog-data'
 import { reserveHandlers, reserveOffer } from './reserve-data'
 import { transcriptionHandlers } from './transcription-data'
-
-import type { AtlasTeam, UserInfo } from '../../src/types'
 
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
@@ -144,6 +141,7 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     if (provider !== 'elevenlabs' || draft !== 'fixture-elevenlabs')
       throw new Error('Unexpected fixture')
     elevenKey = true
+
     return elevenKeySummary
   },
   mexericaMuseTerms: () => ({
@@ -241,49 +239,10 @@ const { BotVoiceBadge } = await import('../../src/mexerica/voice/BotVoiceBadge')
 const { BotVoiceCostSection } = await import('../../src/mexerica/voice/BotVoiceCostSection')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
-const { SummaryMenuNote, SummaryRow, SummarySection } =
-  await import('../../src/components/agent/summary/ChatSummaryRows')
-const { BotToolsSection } = await import('../../src/mexerica/bot-tools/BotToolsSection')
-const { t } = await import('../../src/i18n')
-const { Cpu, FolderOpen } = await import('lucide-react')
 const panel = params.get('panel')
 const settings = params.get('settings')
-const SettingsPage = settings ? (await import('../../src/views/SettingsPage')).SettingsPage : null
-const { useSettingsRequests } = await import('../../src/mexerica/settings-link/openSettings')
-
-function SettingsJourney() {
-  const [entry, setEntry] = useState({
-    section: settings === 'bots' ? 'bots.list' : 'account.voice',
-    n: 0,
-  })
-  const [active, setActive] = useState(true)
-  const [id, setId] = useState('u1')
-  useSettingsRequests((section) => setEntry(({ n }) => ({ section, n: n + 1 })), active)
-  Object.assign(window, {
-    switchFixtureVoiceUser: () => setId((old) => (old === 'u1' ? 'u2' : 'u1')),
-  })
-
-  if (!active || !SettingsPage) return <p>Aplicativo</p>
-  const user: UserInfo = { id, name: 'Pessoa de exemplo', email: '', username: 'exemplo' }
-  const team: AtlasTeam = { id: 't1', name: 'Equipe de exemplo', role: 'EDITOR' }
-  const noop = () => {}
-
-  return (
-    <CurrentUserContext.Provider value={user}>
-      <SettingsPage
-        key={entry.n}
-        initialSection={entry.section}
-        user={user}
-        team={team}
-        onClose={() => setActive(false)}
-        onUserUpdated={noop}
-        onTeamUpdated={noop}
-        onTeamRemoved={noop}
-        onSignOut={noop}
-      />
-    </CurrentUserContext.Provider>
-  )
-}
+const SettingsJourney = settings ? (await import('./SettingsJourney')).SettingsJourney : null
+const BotPanel = panel ? (await import('./BotPanel')).BotPanel : null
 
 const root = document.getElementById('root')
 
@@ -291,34 +250,10 @@ if (!root) throw new Error('Missing preview mount point')
 createRoot(root).render(
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
-      {settings ? (
-        <SettingsJourney />
-      ) : panel ? (
-        <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
-          <div className="flex min-h-screen justify-end bg-main text-main">
-            <aside
-              className={`flex flex-col gap-3 border-l border-main px-3.5 py-3 ${panel === 'wide' ? 'w-[440px]' : 'w-[304px]'}`}
-            >
-              <SummarySection title={t('Where it runs')}>
-                <SummaryRow
-                  icon={<Cpu className="size-3.5" strokeWidth={1.8} />}
-                  label={t('AI used')}
-                  note={<SummaryMenuNote>Gemini Neon · Alto</SummaryMenuNote>}
-                />
-              </SummarySection>
-              <SummarySection title={t('Files')}>
-                <SummaryRow
-                  icon={<FolderOpen className="size-3.5" strokeWidth={1.8} />}
-                  label={t('Files')}
-                  note="0 B"
-                />
-              </SummarySection>
-              <BotVoiceSection teamId="t1" bot="b1" owned />
-              <BotAudioToolsSection teamId="t1" bot="b2" owned />
-              <BotToolsSection teamId="t1" bot="b3" owned />
-            </aside>
-          </div>
-        </CurrentUserContext.Provider>
+      {settings && SettingsJourney ? (
+        <SettingsJourney entryPoint={settings} />
+      ) : BotPanel ? (
+        <BotPanel wide={panel === 'wide'} />
       ) : (
         <div className="flex min-h-screen bg-appBg text-main">
           <main className="m-2 min-w-0 flex-1 rounded-2xl border border-main bg-main">
