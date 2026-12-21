@@ -209,4 +209,28 @@ describe('parsePlanUpdate', () => {
       }),
     ).toBeNull()
   })
+
+  test('hides a step that carries a credential before it is stored, the way the desktop hides it', () => {
+    const parsed = parsePlanUpdate({
+      entries: [
+        entry('pending', 'Guardar a senha: hunter2 no cofre'),
+        entry('pending', 'Pedir a senha ao Rui'),
+        entry('pending', `Chamar a API com sk-${'a1B2c3D4e5'.repeat(8)}`),
+      ],
+    })
+    const entries = (parsed?.update as { entries: { content: string }[] }).entries
+
+    expect(entries.map((item) => item.content)).toEqual([
+      '[•••]',
+      'Pedir a senha ao Rui',
+      'Chamar a API com [REDACTED:api-key]',
+    ])
+  })
+
+  test('a step a runtime ended without finishing keeps its word', () => {
+    expect(
+      (parsePlanUpdate({ entries: [entry('cancelled', 'A')] })!.update as { entries: unknown[] })
+        .entries,
+    ).toEqual([{ content: 'A', status: 'cancelled' }])
+  })
 })

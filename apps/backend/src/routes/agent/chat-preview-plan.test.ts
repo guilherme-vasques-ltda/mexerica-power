@@ -334,3 +334,108 @@ test('a secret in a step is hidden before it is cut to size, and a sub-agent fla
   expect(JSON.stringify(finished)).not.toContain(key.slice(0, 20))
   expect(plans(frames)).toHaveLength(1)
 })
+
+const JOURNEY_FIXTURE = new URL(
+  '../../../../desktop/test-fixtures/bot-plan/server-turns.json',
+  import.meta.url,
+)
+const SECRETS = ['hunter2', 'abc123token', `sk-${'a1B2c3D4e5'.repeat(8)}`]
+
+const timeless = (value: unknown, ids: Map<string, string>): unknown => {
+  if (Array.isArray(value)) return value.map((item) => timeless(item, ids))
+  if (typeof value === 'string')
+    return value.replace(/acp-plan-[0-9a-f-]{36}/g, (id) => {
+      if (!ids.has(id)) ids.set(id, `acp-plan-${String(ids.size + 1)}`)
+
+      return ids.get(id)!
+    })
+  if (!value || typeof value !== 'object') return value
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !['emittedAt', 'startedAt', 'completedAt'].includes(key))
+      .map(([key, inner]) => [key, timeless(inner, ids)]),
+  )
+}
+
+const text = (value: string) => ({
+  sessionUpdate: 'agent_message_chunk',
+  content: { type: 'text', text: value },
+})
+
+test('a conversation turn by turn: what the server streams and stores is what the desktop reads, with no secret in either', async () => {
+  const ids = new Map<string, string>()
+  const recorded = []
+
+  for (const updates of [
+    (send: Parameters<Script>[0]) => {
+      send(text('Vou ler o contrato.'))
+      send({
+        sessionUpdate: 'plan',
+        entries: [
+          { content: 'Ler o contrato', status: 'in_progress', priority: 'high' },
+          { content: 'Escrever o resumo', status: 'pending', priority: 'medium' },
+        ],
+      })
+      send({
+        sessionUpdate: 'plan',
+        entries: [
+          { content: 'Ler o contrato', status: 'completed', priority: 'high' },
+          { content: 'Escrever o resumo', status: 'completed', priority: 'medium' },
+        ],
+      })
+      send(text('Resumo pronto.'))
+    },
+    (send: Parameters<Script>[0]) => {
+      send(text('Vou conferir os valores.'))
+      send({
+        sessionUpdate: 'plan',
+        entries: [
+          { content: 'Conferir os valores', status: 'in_progress', priority: 'high' },
+          { content: 'Guardar a senha: hunter2 no cofre', status: 'pending', priority: 'medium' },
+          { content: `Chamar a API com ${SECRETS[2]}`, status: 'pending', priority: 'medium' },
+          { content: 'Pedir a senha ao Rui', status: 'pending', priority: 'low' },
+        ],
+      })
+      send({
+        sessionUpdate: 'tool_call',
+        toolCallId: 'call-1',
+        title: 'mcp__records__search',
+        status: 'pending',
+        rawInput: { query: 'valores' },
+      })
+      send({
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'call-1',
+        status: 'completed',
+        rawOutput: 'ok',
+      })
+      send({
+        sessionUpdate: 'plan',
+        entries: [
+          { content: 'Conferir os valores', status: 'completed', priority: 'high' },
+          {
+            content: 'Guardar a senha: hunter2 no cofre',
+            status: 'in_progress',
+            priority: 'medium',
+          },
+          { content: `Chamar a API com ${SECRETS[2]}`, status: 'pending', priority: 'medium' },
+          { content: 'Pedir a senha ao Rui', status: 'cancelled', priority: 'low' },
+        ],
+      })
+      send(text('Terminei a conferência.'))
+    },
+  ]) {
+    const frames = await turn(updates)
+
+    recorded.push({ frames: timeless(frames, ids), parts: timeless(finished, ids) })
+  }
+  const journey = { turns: recorded }
+  const json = `${JSON.stringify(journey, null, 2)}\n`
+
+  for (const secret of SECRETS) expect(json).not.toContain(secret)
+  expect(json).toContain('[•••]')
+  expect(json).toContain('Pedir a senha ao Rui')
+  if (process.env.UPDATE_JOURNEY_FIXTURE) await Bun.write(JOURNEY_FIXTURE, json)
+  expect(JSON.parse(await Bun.file(JOURNEY_FIXTURE).text())).toEqual(journey)
+})

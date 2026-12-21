@@ -1,4 +1,8 @@
 import { stripInvisibleChars } from '../../../../../packages/redaction/src/invisible-chars.ts'
+import {
+  CREDENTIAL_HIDDEN,
+  carriesCredential,
+} from '../../../../../packages/redaction/src/credential-cues.ts'
 import { redactText } from '../../../../../packages/redaction/src/redact.ts'
 
 export type PlanStatus = 'pending' | 'in_progress' | 'completed' | 'dropped'
@@ -18,50 +22,6 @@ const STATUSES = new Map<string, PlanStatus>([
   ['deleted', 'dropped'],
 ])
 
-const HIDDEN = '[•••]'
-const CREDENTIAL_CUES = [
-  'senha',
-  'password',
-  'passwd',
-  'pwd',
-  'passcode',
-  'token',
-  'secret',
-  'segredo',
-  'api key',
-  'api_key',
-  'api-key',
-  'apikey',
-  'chave',
-  'credencia',
-  'credential',
-  'contraseña',
-  'contrasena',
-  'mot de passe',
-  'passwort',
-  'kennwort',
-]
-const IS_WORDS = new Set(['é', 'is', 'es', 'est', 'ist'])
-
-/** A step that names a credential and seems to carry it, in prose the redaction patterns do not know. */
-function carriesCredential(text: string): boolean {
-  const lower = text.toLowerCase()
-  const found = CREDENTIAL_CUES.map((cue) => ({ cue, at: lower.indexOf(cue) })).filter(
-    ({ at }) => at >= 0,
-  )
-
-  if (found.length === 0) return false
-  const [{ cue, at }] = found.toSorted((a, b) => a.at - b.at)
-  const after = lower.slice(at + cue.length)
-  const words = after.split(' ').filter(Boolean)
-
-  return (
-    /[:=]\s*\S/.test(after) ||
-    (IS_WORDS.has(words[0] ?? '') && words.length > 1) ||
-    words.some((word) => /[\d_@#$%^&*+/\\]/.test(word))
-  )
-}
-
 function planText(value: unknown): string {
   if (typeof value !== 'string') return ''
   const text = redactText(stripInvisibleChars(value))
@@ -69,7 +29,7 @@ function planText(value: unknown): string {
     .replace(/\s+/g, ' ')
     .trim()
 
-  if (carriesCredential(text)) return HIDDEN
+  if (carriesCredential(text)) return CREDENTIAL_HIDDEN
   const letters = Array.from(text)
 
   return letters.length > PLAN_TEXT_LIMIT

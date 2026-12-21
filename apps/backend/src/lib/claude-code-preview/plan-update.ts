@@ -1,7 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { redactReportText } from '@/mexerica/redaction'
+import { CREDENTIAL_HIDDEN, carriesCredential, redactReportText } from '@/mexerica/redaction'
 
-export type PlanEntryStatus = 'pending' | 'in_progress' | 'completed'
+export type PlanEntryStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled'
+  | 'canceled'
+  | 'skipped'
+  | 'dropped'
+  | 'deleted'
 
 export type PlanEntry = { content: string; status: PlanEntryStatus }
 
@@ -21,10 +29,26 @@ function fromSubAgent(payload: Record<string, unknown>): boolean {
 function stepText(content: string): string {
   const line = content.slice(0, PLAN_READ_LIMIT).replace(/\s+/g, ' ').trim()
 
-  return Array.from(redactReportText(line)).slice(0, PLAN_ENTRY_TEXT_LIMIT).join('')
+  const clean = redactReportText(line)
+
+  if (!clean) return ''
+  if (carriesCredential(clean)) return CREDENTIAL_HIDDEN
+
+  return Array.from(clean).slice(0, PLAN_ENTRY_TEXT_LIMIT).join('')
 }
 
-const PLAN_STATUSES = new Set<string>(['pending', 'in_progress', 'completed'])
+// ACP names three; a runtime's task list can also end a step without finishing it. The desktop
+// reads the same words, so they pass as written.
+const PLAN_STATUSES = new Set<string>([
+  'pending',
+  'in_progress',
+  'completed',
+  'cancelled',
+  'canceled',
+  'skipped',
+  'dropped',
+  'deleted',
+])
 
 /**
  * An ACP `plan` update as the checklist it carries. Null when the update is not
