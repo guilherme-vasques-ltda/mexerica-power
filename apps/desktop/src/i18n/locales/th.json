@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "1 conversation in progress": "มี 1 การสนทนากำลังทำงาน",
+  "{count} conversations in progress": "มี {count} การสนทนากำลังทำงาน",
+  "1 question waiting for you": "มี 1 คำถามรอคุณตอบ",
+  "{count} questions waiting for you": "มี {count} คำถามรอคุณตอบ",
+  "1 task done": "เสร็จ 1 งาน",
+  "{count} tasks done": "เสร็จ {count} งาน",
+  "{amount} spent on AI": "ใช้ไป {amount} กับ AI",
+  "Last 7 days: {facts}.": "7 วันที่ผ่านมา: {facts}",
+  "Nothing in progress and no questions waiting for you.": "ไม่มีอะไรกำลังทำงานและไม่มีคำถามรอคุณตอบ",
+  "Updated at {time} · counts only what you can see": "อัปเดตเมื่อ {time} · นับเฉพาะสิ่งที่คุณมองเห็น",
+  "Updated {date} at {time} · counts only what you can see": "อัปเดตเมื่อ {date} {time} · นับเฉพาะสิ่งที่คุณมองเห็น",
+  "Team status": "สถานะของทีม"
 }

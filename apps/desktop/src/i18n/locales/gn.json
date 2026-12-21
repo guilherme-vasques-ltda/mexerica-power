@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ michĩvéramo",
   "≥ {pct}% of Limit": "≥ {pct}% límite-gui",
-  "✓ used": "✓ ojeipuru"
+  "✓ used": "✓ ojeipuru",
+  "1 conversation in progress": "1 ñe'ẽ ojapóva",
+  "{count} conversations in progress": "{count} ñe'ẽ ojapóva",
+  "1 question waiting for you": "1 pregunta oha'arõ ndéve",
+  "{count} questions waiting for you": "{count} pregunta oha'arõ ndéve",
+  "1 task done": "1 mba'apo oñembohysýi",
+  "{count} tasks done": "{count} mba'apo oñembohysýi",
+  "{amount} spent on AI": "{amount} IA-pe oñemeñuã",
+  "Last 7 days: {facts}.": "Ko 7 ára pytu'u: {facts}.",
+  "Nothing in progress and no questions waiting for you.": "Ndaipóri mba'apo ojapóva ha ndaipóri pregunta oha'arõva ndéve.",
+  "Updated at {time} · counts only what you can see": "{time}-pe oñemoambue · ojehecha ko'ã ndehecháva rire añoite",
+  "Updated {date} at {time} · counts only what you can see": "{date} {time}-pe oñemoambue · ojehecha ko'ã ndehecháva rire añoite",
+  "Team status": "Mba'e tekoha"
 }

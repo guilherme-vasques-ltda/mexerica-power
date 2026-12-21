@@ -4,7 +4,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { homeSupportsSections, readSections } from './client'
+import { homeSupportsSections, readSections, readStatusSummary } from './client'
 
 import type { SectionsSync } from './sectionsSync'
 
@@ -15,6 +15,8 @@ export const homeKeys = {
     [...homeKeys.all(teamId, userId), 'capabilities'] as const,
   sections: (teamId: string, userId: string) =>
     [...homeKeys.all(teamId, userId), 'sections'] as const,
+  statusSummary: (teamId: string, userId: string) =>
+    [...homeKeys.all(teamId, userId), 'statusSummary'] as const,
 }
 
 export const homeCapabilitiesQuery = (teamId: string, userId: string) =>
@@ -23,6 +25,16 @@ export const homeCapabilitiesQuery = (teamId: string, userId: string) =>
     queryFn: () => homeSupportsSections(teamId),
     staleTime: 300_000,
     refetchInterval: 300_000,
+    retry: false,
+  })
+
+export const statusSummaryQuery = (teamId: string, userId: string) =>
+  queryOptions({
+    queryKey: homeKeys.statusSummary(teamId, userId),
+    queryFn: () => readStatusSummary(teamId),
+    staleTime: 60_000,
+    refetchInterval: 300_000,
+    refetchOnWindowFocus: true,
     retry: false,
   })
 

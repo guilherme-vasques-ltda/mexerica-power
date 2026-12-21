@@ -24,6 +24,14 @@ test('the routes are the ones the server mounts, per team', () => {
   )
 })
 
+test('the status summary is read from the team home route', () => {
+  assert.deepEqual(homeRequest('team1', { kind: 'statusSummary' }), {
+    method: 'GET',
+    path: '/teams/team1/mexerica-home/status-summary',
+  })
+  assert.throws(() => homeRequest('../x', { kind: 'statusSummary' }))
+})
+
 test('Loops: the list and one action per loop, on the routes the server mounts', () => {
   const id = 'a'.repeat(24)
 

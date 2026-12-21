@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "1 conversation in progress": "진행 중인 대화 1개",
+  "{count} conversations in progress": "진행 중인 대화 {count}개",
+  "1 question waiting for you": "내 답변을 기다리는 질문 1개",
+  "{count} questions waiting for you": "내 답변을 기다리는 질문 {count}개",
+  "1 task done": "완료된 작업 1개",
+  "{count} tasks done": "완료된 작업 {count}개",
+  "{amount} spent on AI": "AI에 {amount} 사용",
+  "Last 7 days: {facts}.": "최근 7일: {facts}.",
+  "Nothing in progress and no questions waiting for you.": "진행 중인 것이 없고, 내 답변을 기다리는 질문도 없습니다.",
+  "Updated at {time} · counts only what you can see": "{time}에 업데이트됨 · 볼 수 있는 항목만 집계합니다",
+  "Updated {date} at {time} · counts only what you can see": "{date} {time}에 업데이트됨 · 볼 수 있는 항목만 집계합니다",
+  "Team status": "팀 상태"
 }

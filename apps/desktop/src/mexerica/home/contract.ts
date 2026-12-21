@@ -9,6 +9,7 @@ export type HomeOperation =
   | { kind: 'capabilities' }
   | { kind: 'sections' }
   | { kind: 'saveSections'; expectedRevision: number; sections: BotSection[] }
+  | { kind: 'statusSummary' }
   | { kind: 'loops' }
   | { kind: 'reminders' }
   | { kind: 'pauseLoop' | 'resumeLoop' | 'removeLoop'; loopId: string }
@@ -88,6 +89,8 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
         body: { expectedRevision, sections: checkedSections(unchecked.sections) },
       }
     }
+    case 'statusSummary':
+      return { method: 'GET', path: `${base}/status-summary` }
     case 'loops':
       return { method: 'GET', path: `${base}/loops` }
     // The person's own reminders still to come, from the existing owner-only reminders route.

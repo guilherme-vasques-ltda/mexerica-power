@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "1 conversation in progress": "進行中の会話 1 件",
+  "{count} conversations in progress": "進行中の会話 {count} 件",
+  "1 question waiting for you": "あなたの回答を待っている質問 1 件",
+  "{count} questions waiting for you": "あなたの回答を待っている質問 {count} 件",
+  "1 task done": "完了したタスク 1 件",
+  "{count} tasks done": "完了したタスク {count} 件",
+  "{amount} spent on AI": "AI に {amount} 使用",
+  "Last 7 days: {facts}.": "過去 7 日間: {facts}。",
+  "Nothing in progress and no questions waiting for you.": "進行中のものはなく、あなたの回答を待っている質問もありません。",
+  "Updated at {time} · counts only what you can see": "{time} に更新 · 見える範囲の件数だけを数えています",
+  "Updated {date} at {time} · counts only what you can see": "{date} {time} に更新 · 見える範囲の件数だけを数えています",
+  "Team status": "チームの状況"
 }

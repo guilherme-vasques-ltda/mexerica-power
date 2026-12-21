@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ pelo menos",
   "≥ {pct}% of Limit": "≥ {pct}% do limite",
-  "✓ used": "✓ usada"
+  "✓ used": "✓ usada",
+  "1 conversation in progress": "1 conversa em andamento",
+  "{count} conversations in progress": "{count} conversas em andamento",
+  "1 question waiting for you": "1 pergunta esperando você",
+  "{count} questions waiting for you": "{count} perguntas esperando você",
+  "1 task done": "1 tarefa concluída",
+  "{count} tasks done": "{count} tarefas concluídas",
+  "{amount} spent on AI": "{amount} gastos com IA",
+  "Last 7 days: {facts}.": "Últimos 7 dias: {facts}.",
+  "Nothing in progress and no questions waiting for you.": "Nada em andamento e nenhuma pergunta esperando você.",
+  "Updated at {time} · counts only what you can see": "Atualizado às {time} · conta só o que você pode ver",
+  "Updated {date} at {time} · counts only what you can see": "Atualizado em {date} às {time} · conta só o que você pode ver",
+  "Team status": "Estado do time"
 }

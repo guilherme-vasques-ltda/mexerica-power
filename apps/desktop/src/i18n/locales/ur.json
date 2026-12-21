@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ کم از کم",
   "≥ {pct}% of Limit": "≥ حد کا {pct}%",
-  "✓ used": "استعمال"
+  "✓ used": "استعمال",
+  "1 conversation in progress": "1 گفتگو جاری ہے",
+  "{count} conversations in progress": "{count} گفتگوئیں جاری ہیں",
+  "1 question waiting for you": "1 سوال آپ کے جواب کا منتظر ہے",
+  "{count} questions waiting for you": "{count} سوالات آپ کے جواب کے منتظر ہیں",
+  "1 task done": "1 کام مکمل ہوا",
+  "{count} tasks done": "{count} کام مکمل ہوئے",
+  "{amount} spent on AI": "AI پر {amount} خرچ ہوئے",
+  "Last 7 days: {facts}.": "پچھلے 7 دن: {facts}۔",
+  "Nothing in progress and no questions waiting for you.": "کچھ بھی جاری نہیں ہے اور آپ کے جواب کا منتظر کوئی سوال نہیں ہے۔",
+  "Updated at {time} · counts only what you can see": "{time} پر اپ ڈیٹ ہوا · صرف وہی گنا جاتا ہے جو آپ دیکھ سکتے ہیں",
+  "Updated {date} at {time} · counts only what you can see": "{date} کو {time} پر اپ ڈیٹ ہوا · صرف وہی گنا جاتا ہے جو آپ دیکھ سکتے ہیں",
+  "Team status": "ٹیم کی حالت"
 }

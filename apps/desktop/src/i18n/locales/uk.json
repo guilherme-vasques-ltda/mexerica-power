@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "1 conversation in progress": "1 розмова триває",
+  "{count} conversations in progress": "{count} розмов триває",
+  "1 question waiting for you": "1 питання чекає на вас",
+  "{count} questions waiting for you": "{count} питань чекають на вас",
+  "1 task done": "1 завдання виконано",
+  "{count} tasks done": "{count} завдань виконано",
+  "{amount} spent on AI": "{amount} витрачено на ШІ",
+  "Last 7 days: {facts}.": "Останні 7 днів: {facts}.",
+  "Nothing in progress and no questions waiting for you.": "Нічого не триває, і жодне питання не чекає на вас.",
+  "Updated at {time} · counts only what you can see": "Оновлено о {time} · враховано лише те, що ви бачите",
+  "Updated {date} at {time} · counts only what you can see": "Оновлено {date} о {time} · враховано лише те, що ви бачите",
+  "Team status": "Стан команди"
 }

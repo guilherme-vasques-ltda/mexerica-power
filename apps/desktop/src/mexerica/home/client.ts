@@ -1,7 +1,9 @@
 import { parseSnapshot, SectionsConflict } from './sectionsIo.ts'
+import { parseStatusSummary } from './statusSummary.ts'
 
 import type { HomeOperation } from './contract.ts'
 import type { BotSection, BotSectionsSnapshot } from './sections.ts'
+import type { TeamStatusSummary } from './statusSummary.ts'
 
 /** A refused request, with the HTTP status the server answered (0 when none). */
 export class HomeError extends Error {
@@ -48,6 +50,16 @@ function snapshot(value: unknown): BotSectionsSnapshot {
   if (!parsed) throw new HomeError('Unexpected Sessions answer', 0)
 
   return parsed
+}
+
+/** The team's status facts; null when this server is too old to answer, or the answer is unreadable. */
+export async function readStatusSummary(teamId: string): Promise<TeamStatusSummary | null> {
+  try {
+    return parseStatusSummary(await request(teamId, { kind: 'statusSummary' }))
+  } catch (error) {
+    if (error instanceof HomeError && error.status === 404) return null
+    throw error
+  }
 }
 
 export async function readSections(teamId: string): Promise<BotSectionsSnapshot> {

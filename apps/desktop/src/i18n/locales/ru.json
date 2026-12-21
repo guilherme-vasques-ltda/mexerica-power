@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ по крайней мере",
   "≥ {pct}% of Limit": "≥ {pct}% от предела",
-  "✓ used": "✓ использованный"
+  "✓ used": "✓ использованный",
+  "1 conversation in progress": "1 разговор в работе",
+  "{count} conversations in progress": "{count} разговоров в работе",
+  "1 question waiting for you": "1 вопрос ждёт вашего ответа",
+  "{count} questions waiting for you": "{count} вопросов ждут вашего ответа",
+  "1 task done": "1 задача выполнена",
+  "{count} tasks done": "{count} задач выполнено",
+  "{amount} spent on AI": "{amount} потрачено на ИИ",
+  "Last 7 days: {facts}.": "Последние 7 дней: {facts}.",
+  "Nothing in progress and no questions waiting for you.": "Ничего не в работе, и никакой вопрос не ждёт вашего ответа.",
+  "Updated at {time} · counts only what you can see": "Обновлено в {time} · учитывается только то, что вы видите",
+  "Updated {date} at {time} · counts only what you can see": "Обновлено {date} в {time} · учитывается только то, что вы видите",
+  "Team status": "Состояние команды"
 }

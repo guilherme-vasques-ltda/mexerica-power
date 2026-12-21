@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "1 conversation in progress": "1 percakapan sedang berjalan",
+  "{count} conversations in progress": "{count} percakapan sedang berjalan",
+  "1 question waiting for you": "1 pertanyaan menunggu Anda",
+  "{count} questions waiting for you": "{count} pertanyaan menunggu Anda",
+  "1 task done": "1 tugas selesai",
+  "{count} tasks done": "{count} tugas selesai",
+  "{amount} spent on AI": "{amount} dihabiskan untuk AI",
+  "Last 7 days: {facts}.": "7 hari terakhir: {facts}.",
+  "Nothing in progress and no questions waiting for you.": "Tidak ada yang sedang berjalan dan tidak ada pertanyaan yang menunggu Anda.",
+  "Updated at {time} · counts only what you can see": "Diperbarui pukul {time} · hanya menghitung yang dapat Anda lihat",
+  "Updated {date} at {time} · counts only what you can see": "Diperbarui {date} pukul {time} · hanya menghitung yang dapat Anda lihat",
+  "Team status": "Status tim"
 }

@@ -12245,5 +12245,17 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "1 conversation in progress": "1 個對話進行中",
+  "{count} conversations in progress": "{count} 個對話進行中",
+  "1 question waiting for you": "1 個問題等你回覆",
+  "{count} questions waiting for you": "{count} 個問題等你回覆",
+  "1 task done": "1 個任務已完成",
+  "{count} tasks done": "{count} 個任務已完成",
+  "{amount} spent on AI": "AI 花費 {amount}",
+  "Last 7 days: {facts}.": "最近 7 天：{facts}。",
+  "Nothing in progress and no questions waiting for you.": "目前沒有進行中的內容，也沒有等你回覆的問題。",
+  "Updated at {time} · counts only what you can see": "更新於 {time} · 僅計算你看得到的內容",
+  "Updated {date} at {time} · counts only what you can see": "更新於 {date} {time} · 僅計算你看得到的內容",
+  "Team status": "團隊狀態"
 }
