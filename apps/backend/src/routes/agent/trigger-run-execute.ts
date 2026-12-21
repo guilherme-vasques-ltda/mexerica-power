@@ -17,6 +17,7 @@ import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
+import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answer'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
 import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
@@ -70,7 +71,16 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   // Callers hold the session's run claim before an existing conversation runs.
   const storedConversation = await getConversationBySessionId(sessionId)
   const compact = source === IDLE_COMPACTION_SOURCE
+  const topicQuestion = Boolean(params.botTopicQuestionIds?.length)
 
+  if (
+    topicQuestion &&
+    (!storedConversation ||
+      storedConversation.archivedAt ||
+      storedConversation.userId !== userId ||
+      storedConversation.teamId !== teamId)
+  )
+    return { status: 'completed', finishReason: 'bot_topic_answer_unavailable' }
   if (
     storedConversation?.botTopicOf &&
     ((!compact && !params.botTopicDelivery) ||
@@ -79,9 +89,10 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       storedConversation.archivedAt)
   )
     throw new AppError(404, 'not_found', 'Conversation not found')
-  const existingConversation = compact
-    ? storedConversation
-    : await fallBackBeforeTurn(storedConversation, userId, true)
+  const existingConversation =
+    compact || topicQuestion
+      ? storedConversation
+      : await fallBackBeforeTurn(storedConversation, userId, true)
 
   if (compact && (!existingConversation || existingConversation.archivedAt))
     return { status: 'failed', finishReason: 'compaction_session_unavailable' }
@@ -95,7 +106,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const runtimeProvider = chatRuntime.runtime
   const runtimeModelId = chatRuntime.runtime
 
-  await restoreArchivedForTurn(existingConversation, params)
+  if (!topicQuestion) await restoreArchivedForTurn(existingConversation, params)
   // A conversation opened over MCP starts with the app's default selection, as a
   // new chat does; a Task under a Bot uses the Bot's instead.
   const mcpFirstTurn = source === 'mcp' && !existingConversation && !params.parentSessionId
@@ -156,6 +167,26 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   attachFrameSink(run)
 
   try {
+    if (params.botTopicQuestionIds?.length && runtimeProvider !== 'mexerica-engine') {
+      const answered =
+        teamId &&
+        userId === conversationOwnerUserId &&
+        (await runRestrictedTopicAnswer(
+          { sessionId, userId, teamId, turnKey: requestId, locale },
+          { ...chatRuntime.endpoint, provider: runtimeProvider },
+          params.botTopicQuestionIds,
+          run.abortController.signal,
+        ).catch(() => false))
+
+      chatSpan.end()
+      appendAgentRunDone(run)
+      finishAgentRun(run)
+
+      return {
+        status: 'completed',
+        finishReason: answered ? 'stop' : 'bot_topic_answer_unavailable',
+      }
+    }
     if (fullAccessDefault) await initializeSessionBypass(sessionId, userId, true)
     appendAgentRunPhase(run, 'saving-turn')
     const isNewConversationPromise = (

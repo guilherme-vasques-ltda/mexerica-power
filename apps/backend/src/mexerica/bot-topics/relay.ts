@@ -1,6 +1,7 @@
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { activeRunForSession } from '@/lib/agent/run-admission'
+import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { redactSecrets } from '@/lib/secrets/scan'
@@ -16,7 +17,7 @@ import {
   relayText,
 } from './relay-authorization'
 import { topicAnswerId, topicRelayId } from './relay-types'
-import { isBotTopicRoot } from './root'
+import { getBotTopicRoot, isBotTopicRoot } from './root'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -42,7 +43,7 @@ export async function liveRelayActor(ctx: PreviewToolContext) {
     (turnOrigin !== 'user' && turnOrigin !== 'trigger') ||
     (ctx.conversationOwnerUserId ?? userId) !== userId ||
     ctx.slackThread ||
-    ctx.bergaRole
+    ctx.bergaRole === 'leader'
   )
     throw refused()
   const [actor, run, member, held] = await Promise.all([
@@ -195,6 +196,59 @@ export async function answerBotTopicQuestion(
   const room = await relayRoom(actor)
 
   if (!room || (channel && channel !== room.sessionId)) throw refused()
+
+  return await answerInRoom(ctx, actor, room, questionId, text)
+}
+
+export async function replyToBotTopicQuestion(
+  channel: AgentConversation,
+  userId: string,
+  messageId: string,
+  value: string,
+  locale: string,
+) {
+  const { teamId } = channel
+  const botId = channel.agentSessionIds?.length === 1 && channel.agentSessionIds[0]
+
+  if (!teamId || !botId || channel.userId !== userId || channel.group) return false
+  const post = await agentMessages().findOne(
+    {
+      sessionId: channel.sessionId,
+      userId,
+      messageId,
+      'metadata.botTopicRelay.kind': 'question',
+    },
+    { projection: { messageId: 1 } },
+  )
+
+  if (!post) return false
+  const ctx = { userId, teamId, sessionId: botId, locale }
+  const bot = await getBotTopicRoot(botId, ctx, false)
+  const room = bot && (await relayRoom(bot, false))
+
+  if (!bot || room?.sessionId !== channel.sessionId)
+    throw new AppError(
+      409,
+      'bot_topic_unavailable',
+      'This private question is no longer available.',
+    )
+  try {
+    await answerInRoom(ctx, bot, room, post.messageId, await checkedText(value), false)
+  } catch {
+    throw new AppError(409, 'bot_topic_unavailable', 'This private question could not be answered.')
+  }
+
+  return true
+}
+
+async function answerInRoom(
+  ctx: PreviewToolContext,
+  actor: AgentConversation,
+  room: AgentConversation,
+  questionId: string,
+  text: string,
+  liveRoot = true,
+) {
   const question = await readRelayQuestion(room, questionId)
   const topicId = question?.metadata?.sourceSessionId
   const topic =
@@ -205,7 +259,7 @@ export async function answerBotTopicQuestion(
       teamId: ctx.teamId,
       botTopicOf: actor.sessionId,
     }))
-  const pair = topic && (await relayPair(topic))
+  const pair = topic && (await relayPair(topic, liveRoot))
 
   if (
     !question ||

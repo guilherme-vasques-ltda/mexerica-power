@@ -281,6 +281,8 @@ export async function preparePreviewTurn(
   args: PreviewChatTurnArgs,
   requestId: string,
 ): Promise<PreparedPreviewTurn> {
+  if (args.botTopicQuestionIds?.length && args.endpoint.provider !== 'mexerica-engine')
+    throw new BotTopicPromptUnavailable()
   const { sessionId, userId, teamId } = args
   const actorUserId = args.actorUserId ?? userId
   const userTexts = getUserMessageTexts(args.messages)

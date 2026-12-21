@@ -17,7 +17,9 @@ Each topic uses the same Bot’s identity and standing instructions, not a copy 
 
 You can choose a model and add instructions just for the new topic. To start work from the main chat, try `/sidechat rode com o Opus 5.5 uma análise XYZ`. The name must match a model on one of your available connections. If the choice is unclear or unavailable, choose a connection and model before sending. Choosing a model here does not switch the main chat or any other topic.
 
-While you stay in the main conversation, a topic can send a short result, ask the Bot for a specific detail or ask you to decide. Check the topic name on each question before answering. Your answer goes back to that topic, even if you answer a newer question first. The Bot can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
+While you stay in the main conversation, a topic can send a short result, ask the Bot for a specific detail or ask you to decide. Check the topic name on each decision before answering. Your answer goes back to that topic, even if you answer a newer question first. The Bot can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
+
+Automatic replies to information questions require a compatible built-in provider or a Claude Code connection that supports answering without tools. If the Bot cannot reply automatically, select **Reply** on the exact question in the main conversation and send a short text answer (up to 600 characters, without attachments). The answer returns to that topic without starting a new turn in the main chat.
 
 Topics work with Claude Code, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy, MiniMax Code and compatible custom programs that can use the server’s tools. Availability depends on the computer and the connection.
 

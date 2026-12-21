@@ -25,6 +25,7 @@ import {
   findPendingPreviewWait,
   registerPreviewWait,
 } from '@/lib/claude-code-preview/decision-waiter'
+import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
@@ -38,7 +39,9 @@ import { agent } from '@/routes/agent'
 import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
 import { withdrawTopicDecisions } from './decisions'
+import { sendBotTopicNote } from './relay'
 import { topicAnswerId, topicRelayId } from './relay-types'
+import { runRestrictedTopicAnswer } from './restricted-answer'
 import { resolveBotTopicRoot } from './root'
 
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
@@ -748,6 +751,137 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
     expect(await setGeneralAccess(a.sessionId, 'view')).toBeNull()
     await inviteConversationParticipants(a.sessionId, { id: userId, name: 'Example' }, [teammate])
     expect((await call(detail, { token: teammateToken })).status).toBe(404)
+  })
+
+  test('an ordinary Bot answers in a restricted turn or the signed-in owner replies to the visible question', async () => {
+    const sessionId = crypto.randomUUID()
+    const room = crypto.randomUUID()
+    const params = { sessionId, userId, teamId, turnKey: 'information-only', locale: 'en' }
+    const endpoint = {
+      provider: 'claude-code',
+      url: 'ws://runtime.invalid/acp',
+      authKey: 'fixture',
+    } as const
+    const claims: ClaimOrEnqueueArgs[] = []
+    const runs: ReturnType<typeof createAgentRun>[] = []
+
+    await agentConversations().insertOne({
+      ...root,
+      _id: new ObjectId(),
+      sessionId,
+      agentRuntime: 'claude-code',
+      claudeCodePreview: undefined,
+    })
+    const created = await call(`/${sessionId}/topics`, { method: 'POST', body: { teamId } })
+
+    expect(created.status).toBe(201)
+    const { sessionId: topic } = (await created.json()) as { sessionId: string }
+    await agentConversations().insertOne({
+      sessionId: room,
+      userId,
+      teamId,
+      kind: 'channel',
+      agentSessionIds: [sessionId],
+      generalAccess: 'none',
+      title: '',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: date,
+      lastActiveAt: date,
+    })
+    const topicCtx = {
+      ...params,
+      sessionId: topic,
+      turnKey: topic,
+      callerTurnKey: topic,
+      turnOrigin: 'user' as const,
+      callerTurnOrigin: 'user' as const,
+    }
+
+    await agentConversations().updateOne(
+      { sessionId: topic },
+      {
+        $set: { claudeCodePreviewContext: { activeTurnKey: topic, activeTurnOrigin: 'user' } },
+      },
+    )
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async (claim) => {
+        claims.push(claim)
+
+        return { mode: 'queued' }
+      },
+    })
+    try {
+      for (const id of [sessionId, topic]) {
+        const run = createAgentRun(userId, id, crypto.randomUUID())
+
+        runs.push(run)
+        registerAgentRun(run)
+      }
+      const automatic = await sendBotTopicNote(topicCtx, 'automatic', 'question', 'Which version?')
+      const signal = new AbortController().signal
+      const answer = async ({ text }: { text: string }) => {
+        expect(text).toBe('Which version?')
+        const context = await resolvePreviewToolContext(params)
+
+        expect(context.botTopicAnswerOnly).toBe(true)
+        expect((await chatTools(context, { method: 'tools/list' })).tools).toEqual({})
+        expect(
+          (await chatTools(context, { method: 'tools/call', params: { name: 'channel_post' } }))
+            .tools,
+        ).toEqual({})
+
+        return 'Version two.'
+      }
+
+      expect(
+        await runRestrictedTopicAnswer(params, endpoint, [automatic.questionId!], signal, answer),
+      ).toBe(true)
+      expect(claims[1]).toMatchObject({
+        sessionId: topic,
+        message: { id: topicAnswerId(automatic.questionId!) },
+      })
+      expect((await resolvePreviewToolContext(params)).botTopicAnswerOnly).toBeUndefined()
+      const manual = await sendBotTopicNote(topicCtx, 'manual', 'question', 'Where should I look?')
+      const fallback = { ...endpoint, provider: 'codex' } as const
+
+      expect(
+        await runRestrictedTopicAnswer(params, fallback, [manual.questionId!], signal, answer),
+      ).toBeUndefined()
+      expect(
+        await agentMessages().findOne({ sessionId: room, messageId: manual.questionId }),
+      ).toMatchObject({
+        parts: [{ text: 'Where should I look?' }],
+      })
+      const posted = await call(`/${room}/channel-messages`, {
+        method: 'POST',
+        body: { teamId, text: 'In the review draft.', replyTo: { messageId: manual.questionId } },
+      })
+
+      expect(posted.status).toBe(201)
+      expect(claims.map(({ sessionId: target }) => target)).toEqual([
+        sessionId,
+        topic,
+        sessionId,
+        topic,
+      ])
+      expect(claims[3]?.message).toMatchObject({
+        id: topicAnswerId(manual.questionId!),
+        metadata: { botTopicRelay: { kind: 'answer', questionId: manual.questionId } },
+      })
+      const { id } = (await posted.json()) as { id: string }
+
+      expect(await agentMessages().findOne({ sessionId: room, messageId: id })).toMatchObject({
+        metadata: { replyTo: { id: manual.questionId } },
+        parts: [{ text: 'In the review draft.' }],
+      })
+    } finally {
+      resetTurnRunner()
+      for (const run of runs) {
+        agentRuns.delete(run.key)
+        await run.releaseOwnership()
+      }
+    }
   })
 
   test('reopening, approving and stopping identify the exact tab with three live runs', async () => {

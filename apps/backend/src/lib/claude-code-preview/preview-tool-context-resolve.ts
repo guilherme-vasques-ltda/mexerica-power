@@ -38,6 +38,7 @@ export async function resolvePreviewToolContext(args: {
     ...(context?.activeTurnOrigin ? { turnOrigin: context.activeTurnOrigin } : {}),
     ...(args.tokenTurnOrigin ? { callerTurnOrigin: args.tokenTurnOrigin } : {}),
     ...(context?.activeTurnHuman === true ? { turnHuman: true } : {}),
+    ...(context?.activeTurnKey && context.botTopicAnswerOnly ? { botTopicAnswerOnly: true } : {}),
     ...(context?.localTools === true ? { localTools: true } : {}),
     ...(context?.secretCard === true ? { secretCard: true } : {}),
     ...(context?.chartTypes?.length ? { chartTypes: context.chartTypes } : {}),

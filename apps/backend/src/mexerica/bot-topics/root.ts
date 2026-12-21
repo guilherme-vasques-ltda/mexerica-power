@@ -56,22 +56,27 @@ export function isBotTopicRoot(
   )
 }
 
-export async function getBotTopicRoot(sessionId: string, { userId, teamId }: BotTopicScope) {
+export async function getBotTopicRoot(
+  sessionId: string,
+  { userId, teamId }: BotTopicScope,
+  live = true,
+) {
   if (!inTokenTeamScope(teamId)) return null
   const bot = await agentConversations().findOne({ sessionId, userId, teamId })
 
   if (!isBotTopicRoot(bot, { userId, teamId })) return null
-  if (!(await supportsTopicRuntime(bot))) return null
+  if (live && !(await supportsTopicRuntime(bot))) return null
 
   return (await externalLinks([sessionId])).has(sessionId) ? null : bot
 }
 
 export async function resolveBotTopicRoot(
   topic: Pick<AgentConversation, 'botTopicOf' | 'sessionId' | 'userId' | 'teamId'>,
+  live = true,
 ): Promise<AgentConversation | null> {
   if (!topic.botTopicOf || topic.botTopicOf === topic.sessionId || !topic.teamId) return null
 
-  return getBotTopicRoot(topic.botTopicOf, { userId: topic.userId, teamId: topic.teamId })
+  return getBotTopicRoot(topic.botTopicOf, { userId: topic.userId, teamId: topic.teamId }, live)
 }
 
 export async function ownNativeTopic(

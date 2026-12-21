@@ -311,7 +311,7 @@ export async function runTurn(
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {
         reportUndelivered,
       })
-    else if (outcome.status === 'completed')
+    else if (outcome.status === 'completed' && !botTopicQuestionIds.length)
       scheduleIdleWarmCompactionAfterTurn({
         sessionId: data.targetSessionId,
         userId: data.userId,

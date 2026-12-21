@@ -29,14 +29,14 @@ export function privateTopicRoom(bot: AgentConversation & { teamId: string }) {
   }
 }
 
-export async function relayRoom(bot: AgentConversation & { teamId: string }) {
-  if (!(await supportsTopicRuntime(bot))) return null
+export async function relayRoom(bot: AgentConversation & { teamId: string }, live = true) {
+  if (live && !(await supportsTopicRuntime(bot))) return null
   const sessionId = await ownerBotChat(bot.sessionId, bot.userId)
 
   return sessionId ? agentConversations().findOne({ sessionId, ...privateTopicRoom(bot) }) : null
 }
 
-export async function relayPair(topic: AgentConversation) {
+export async function relayPair(topic: AgentConversation, liveRoot = true) {
   if (!topic.botTopicOf || !topic.teamId || topic.generalAccess !== 'none' || topic.kind)
     return null
   const current = await agentConversations().findOne({
@@ -50,11 +50,11 @@ export async function relayPair(topic: AgentConversation) {
 
   if (!current || !(await supportsTopicRuntime(current))) return null
   topic = current
-  const bot = await resolveBotTopicRoot(topic)
+  const bot = await resolveBotTopicRoot(topic, liveRoot)
 
   if (!bot?.teamId || bot.teamId !== topic.teamId || bot.userId !== topic.userId) return null
   const root = { ...bot, teamId: bot.teamId }
-  const room = await relayRoom(root)
+  const room = await relayRoom(root, liveRoot)
 
   if (!room) return null
   const links = await externalLinks([topic.sessionId, bot.sessionId, room.sessionId])
@@ -138,7 +138,7 @@ export async function mayDeliverBotTopicRelay(
             userId: target.userId,
             teamId: target.teamId,
           })
-    const pair = topic && (await relayPair(topic))
+    const pair = topic && (await relayPair(topic, note.kind !== 'answer'))
 
     if (!pair) return false
     const [record, voiceHeld, member] = await Promise.all([
