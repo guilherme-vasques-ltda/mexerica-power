@@ -3,19 +3,15 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { config } from '@/config'
 import { getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { cancelPause, continuePause, reassignPause } from './actions'
-import { livePauseActions } from './live'
 import { findTurnPause, openPauseOfSession } from './store'
 
 import type { PauseActionDeps, PauseOutcome } from './actions'
-import type { AuthVariables } from '@/middleware/auth'
-import type { Context } from 'hono'
+import type { Context, Env } from 'hono'
 
 /** What this server says about paused turns; each key present only when on. */
 export const turnPauseCapabilities = (enabled: boolean) =>
@@ -23,10 +19,16 @@ export const turnPauseCapabilities = (enabled: boolean) =>
 
 const reassignBody = z.object({ targetSessionId: z.string().min(1).max(128) })
 
+/** What the app wires in: the flag, the actions, and who is asking in which team. */
+export type TurnPauseRouteDeps<E extends Env> = {
+  enabled: () => boolean
+  actions: PauseActionDeps
+  identify: (c: Context<E>) => Promise<{ userId: string; teamId: string | undefined }>
+}
+
 /** A person who may send in the conversation, as for its Stop. */
-async function actingScope(c: Context<{ Variables: AuthVariables }>) {
-  const userId = c.get('userId')
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+async function actingScope<E extends Env>(c: Context<E>, deps: TurnPauseRouteDeps<E>) {
+  const { userId, teamId } = await deps.identify(c)
   const conversation = await getReadableConversation(c.req.param('sessionId') ?? '', userId, teamId)
 
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
@@ -57,11 +59,9 @@ function answer(c: Context, outcome: PauseOutcome | { kind: 'not_allowed' }) {
   throw new AppError(404, 'not_found', 'This pause no longer exists')
 }
 
-export function createTurnPauseRoutes(
-  enabled: () => boolean = () => config.mexericaTurnPause.enabled,
-  deps: PauseActionDeps = livePauseActions,
-) {
-  const app = new Hono<{ Variables: AuthVariables }>()
+export function createTurnPauseRoutes<E extends Env>(deps: TurnPauseRouteDeps<E>) {
+  const { enabled, actions } = deps
+  const app = new Hono<E>()
 
   app.get('/mexerica-turn-pause/capabilities', (c) => {
     c.header('Cache-Control', 'no-store')
@@ -71,7 +71,7 @@ export function createTurnPauseRoutes(
 
   // What a reload shows again: derived from the database, never from the stream.
   app.get('/conversations/:sessionId/mexerica-turn-pause', async (c) => {
-    const { userId, conversation } = await actingScope(c)
+    const { userId, conversation } = await actingScope(c, deps)
     const pause = await openPauseOfSession(conversation.sessionId)
 
     c.header('Cache-Control', 'no-store')
@@ -88,13 +88,13 @@ export function createTurnPauseRoutes(
         failed: pause.summary.failed,
         pausedAt: pause.pausedAt.toISOString(),
         expiresAt: pause.expiresAt.toISOString(),
-        candidates: (await deps.candidates(pause, userId)).slice(0, 20),
+        candidates: (await actions.candidates(pause, userId)).slice(0, 20),
       },
     })
   })
 
-  const scoped = async (c: Context<{ Variables: AuthVariables }>) => {
-    const scope = await actingScope(c)
+  const scoped = async (c: Context<E>) => {
+    const scope = await actingScope(c, deps)
     const pause = await findTurnPause(c.req.param('pauseId') ?? '')
 
     if (!pause || pause.sessionId !== scope.conversation.sessionId)
@@ -106,13 +106,13 @@ export function createTurnPauseRoutes(
   app.post('/conversations/:sessionId/mexerica-turn-pause/:pauseId/continue', async (c) => {
     const { userId, conversation } = await scoped(c)
 
-    return answer(c, await continuePause(conversation, c.req.param('pauseId'), userId, deps))
+    return answer(c, await continuePause(conversation, c.req.param('pauseId'), userId, actions))
   })
 
   app.post('/conversations/:sessionId/mexerica-turn-pause/:pauseId/cancel', async (c) => {
     const { userId, conversation } = await scoped(c)
 
-    return answer(c, await cancelPause(conversation, c.req.param('pauseId'), userId, deps))
+    return answer(c, await cancelPause(conversation, c.req.param('pauseId'), userId, actions))
   })
 
   app.post('/conversations/:sessionId/mexerica-turn-pause/:pauseId/reassign', async (c) => {
@@ -128,7 +128,7 @@ export function createTurnPauseRoutes(
         c.req.param('pauseId'),
         body.data.targetSessionId,
         userId,
-        deps,
+        actions,
       ),
     )
   })

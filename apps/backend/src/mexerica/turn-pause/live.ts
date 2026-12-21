@@ -32,17 +32,18 @@ async function candidates(pause: TurnPause, actorId: string): Promise<ReassignCa
   return found
 }
 
-export const livePauseActions: PauseActionDeps = {
+/** `stop` is the app's own Stop, handed in by the route that owns it. */
+export const livePauseActions = (
+  stop: (conversation: AgentConversation) => Promise<unknown>,
+): PauseActionDeps => ({
   now: () => new Date(),
   readTarget,
   candidates,
   released: (conversation) => {
     sessionReleased(conversation.userId, conversation.sessionId)
   },
-  stop: async (conversation: AgentConversation) => {
-    const { stopConversationTurn } = await import('@/routes/agent/run-cancel')
-
-    return stopConversationTurn(conversation)
+  stop: async (conversation) => {
+    await stop(conversation)
   },
   startTurn: async (data, target, text) => {
     const [{ startConversationTurn }, { systemSender }] = await Promise.all([
@@ -62,4 +63,4 @@ export const livePauseActions: PauseActionDeps = {
       logError('agent.turn_pause.turn_failed', error, { session_id: data.targetSessionId })
     })
   },
-}
+})

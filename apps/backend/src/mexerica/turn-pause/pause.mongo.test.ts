@@ -8,9 +8,6 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
-import { useTeamScope } from '@/lib/test/doubles/team-scope'
-
-import type { AuthVariables } from '@/middleware/auth'
 
 const owner = new ObjectId().toHexString()
 const stranger = new ObjectId().toHexString()
@@ -21,11 +18,6 @@ const task = `pause-task-${teamId}`
 const chat = `pause-chat-${teamId}`
 const SECRET = ['sk', 'live', 'FICTICIO', '1234567890abcdefghij'].join('-')
 const T0 = new Date('2026-12-21T12:00:00.000Z')
-
-useTeamScope({
-  resolveVerifiedTeamId: () => Promise.resolve(teamId),
-  readTeamIdCandidate: () => undefined,
-})
 
 const { cancelPause, continuePause, reassignPause } = await import('./actions')
 const { createTurnPauseRoutes } = await import('./routes')
@@ -298,16 +290,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
 
   describe('routes', () => {
     const app = (as: string, enabled = true) => {
-      const hono = new Hono<{ Variables: AuthVariables }>()
+      const hono = new Hono()
       const { deps } = fakes()
 
-      hono.use('*', async (c, next) => {
-        c.set('userId', as)
-        await next()
-      })
       hono.route(
         '/',
-        createTurnPauseRoutes(() => enabled, deps),
+        createTurnPauseRoutes({
+          enabled: () => enabled,
+          actions: deps,
+          identify: () => Promise.resolve({ userId: as, teamId }),
+        }),
       )
       hono.onError(errorHandler)
 
