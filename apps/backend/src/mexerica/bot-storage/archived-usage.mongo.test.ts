@@ -21,6 +21,7 @@ const otherTeam = new ObjectId().toHexString()
 const owner = new ObjectId().toHexString()
 const at = new Date()
 let fromAgent = false
+
 useIdentity({
   authenticateToken: async () => ({
     user: { id: owner, name: 'Fixture owner' },
@@ -29,6 +30,7 @@ useIdentity({
   getTeamMembership: async (_user, id) => (id === team ? { role: 'MEMBER' } : null),
 })
 const app = new Hono().route('/agent', agent)
+
 app.onError((error, c) =>
   c.json({ error: error.message }, (error as { status?: 403 }).status ?? 500),
 )

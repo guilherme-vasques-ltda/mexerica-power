@@ -41,6 +41,8 @@ export const queryKeys = {
   agentSessions: (teamId: string) => [...queryKeys.team(teamId), 'agent-sessions'] as const,
   archivedChats: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'archived-chats', userId] as const,
+  archivedChatsAccess: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'archived-chats-access', userId] as const,
   /** The images saved on this computer for one conversation. */
   chatImages: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'chat-images', sessionId] as const,

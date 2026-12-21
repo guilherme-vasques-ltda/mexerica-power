@@ -167,11 +167,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
         key={JSON.stringify([scope.teamId, currentUserId])}
         teamId={scope.teamId}
         userId={currentUserId}
-        filter={filter}
-        refreshKey={refreshKey}
-        onCount={onCount}
-        onLoading={onLoading}
-        onOpenConversation={onOpenConversation}
+        {...{ filter, refreshKey, onCount, onLoading, onOpenConversation }}
       />,
     )
   }

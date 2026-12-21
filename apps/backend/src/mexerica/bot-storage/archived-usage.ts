@@ -1,10 +1,14 @@
+import { config } from '@/config'
 import { conversationAccess, isBot } from '@/lib/agent/db/access'
+import { isAgentCaller } from '@/mexerica/berga/guard'
 
 import { storageFiles, storageSpaces } from './store'
 
-import type { AgentConversation } from '@/lib/agent/db'
+import type { AgentConversation, ConversationsSort } from '@/lib/agent/db'
+import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
 
-export const ARCHIVE_USAGE_PAGE_LIMIT = 30
+const ARCHIVE_USAGE_PAGE_LIMIT = 30
 const FILE_LIMIT = 100
 const QUERY_TIME_MS = 300
 
@@ -79,4 +83,33 @@ export async function archivedBotUsage(
       result.status === 'fulfilled' && result.value ? [result.value] : [],
     ),
   )
+}
+
+export async function withArchivedStorage<T extends { conversations: AgentConversation[] }>(
+  c: Context<{ Variables: AuthVariables }>,
+  result: T,
+  {
+    sort,
+    scope,
+    limit,
+    teamId,
+  }: { sort?: ConversationsSort; scope?: string; limit?: number; teamId: string },
+): Promise<T & { archivedStorage?: Record<string, Usage> }> {
+  if (
+    sort !== 'archived' ||
+    scope !== 'mine' ||
+    c.req.query('archivedStorage') !== 'true' ||
+    (limit ?? 20) > ARCHIVE_USAGE_PAGE_LIMIT ||
+    !config.mexericaBotStorage.enabled ||
+    isAgentCaller(c)
+  ) {
+    return result
+  }
+  const archivedStorage = await archivedBotUsage(
+    result.conversations,
+    teamId,
+    c.get('userId'),
+  ).catch(() => undefined)
+
+  return archivedStorage ? { ...result, archivedStorage } : result
 }

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo } from 'react'
 
 import { api } from '../../api'
@@ -9,11 +9,12 @@ import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { announceChatUnarchived } from '../../lib/chatArchiveEvents'
 import { queryKeys } from '../../lib/query/keys'
-import { archivedChatsQuery } from '../../lib/query/team'
+import { archivedChatsAccessQuery, archivedChatsQuery } from '../../mexerica/archived-chats/query'
 
 import { archivedRows } from './archivedChatsList'
 
-import type { AgentConversation, AgentConversationsPage } from '../../api'
+import type { AgentConversation } from '../../api'
+import type { ArchivedChatPage } from '../../mexerica/archived-chats/query'
 import type { InfiniteData } from '@tanstack/react-query'
 
 export function useArchivedChats({
@@ -33,16 +34,30 @@ export function useArchivedChats({
 }) {
   const client = useQueryClient()
   const search = useDebouncedValue(filter, 250)
+  const { data: accessRevision = 0 } = useQuery(archivedChatsAccessQuery(teamId, userId))
   const query = useInfiniteQuery(
-    archivedChatsQuery(teamId, userId, search, refreshKey, includeStorage),
+    archivedChatsQuery(
+      teamId,
+      userId,
+      search,
+      refreshKey,
+      includeStorage,
+      api.agentListConversations,
+    ),
   )
   const { data, isPending, isError, isFetchNextPageError, isFetching, fetchNextPage, refetch } =
     query
-  const rows = useMemo(() => archivedRows(data?.pages ?? [], userId), [data, userId])
+  const pages = useMemo(
+    () => data?.pages.filter((page) => page.accessRevision === accessRevision) ?? [],
+    [data, accessRevision],
+  )
+  const rows = useMemo(() => archivedRows(pages, userId), [pages, userId])
+  const accessDenied = accessRevision > 0 && pages.length === 0
+  const loading = isPending && !accessDenied
 
   useEffect(() => {
-    onLoading?.(isPending)
-  }, [isPending, onLoading])
+    onLoading?.(loading)
+  }, [loading, onLoading])
 
   useEffect(() => {
     if (isError) toast.apiError(t('Could not load archived Bots and tasks'), query.error)
@@ -68,7 +83,7 @@ export function useArchivedChats({
       const archiveQueries = { queryKey: queryKeys.archivedChats(teamId, userId) }
 
       await client.cancelQueries(archiveQueries)
-      client.setQueriesData<InfiniteData<AgentConversationsPage>>(
+      client.setQueriesData<InfiniteData<ArchivedChatPage>>(
         archiveQueries,
         (prev) =>
           prev && {
@@ -97,9 +112,9 @@ export function useArchivedChats({
   })
 
   const loadMore = useCallback(async () => {
-    if (isFetching) return
+    if (isFetching || accessDenied) return
     await fetchNextPage({ cancelRefetch: false })
-  }, [isFetching, fetchNextPage])
+  }, [isFetching, accessDenied, fetchNextPage])
   const reload = useCallback(() => {
     if (teamId && userId) void refetch()
   }, [refetch, teamId, userId])
@@ -107,12 +122,12 @@ export function useArchivedChats({
   return {
     items: rows.map(({ conversation }) => conversation),
     rows,
-    loading: isPending,
-    failed: isError,
+    loading,
+    failed: accessDenied || isError,
     reload,
     loadingMore: query.isFetchingNextPage,
     pageFailed: isFetchNextPageError,
-    hasMore: query.hasNextPage,
+    hasMore: !accessDenied && query.hasNextPage,
     search,
     restoring: restore.isPending,
     loadMore,
