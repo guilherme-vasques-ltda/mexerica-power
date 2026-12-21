@@ -2,7 +2,7 @@ import { config } from '@/config'
 
 import { providers } from '../contract'
 
-import { decide } from './policy'
+import { createLegacyOverlay, LEGACY_INSTANCE } from './legacy-overlay'
 import { pluginStore } from './store'
 
 import type { Provider } from '../adapter'
@@ -19,7 +19,7 @@ export type Overlay = (
   asked: readonly Provider[],
 ) => Promise<ReadonlySet<Provider>>
 
-export const DELEGATION_INSTANCE = 'default'
+export const DELEGATION_INSTANCE = LEGACY_INSTANCE
 const idOf = (provider: Provider) => `mexerica.${provider}`
 const ACTION = { operation: 'create', resource: 'coding task' } as const
 
@@ -31,12 +31,12 @@ type Options = { enabled: () => boolean; store: PolicyDeps['store'] }
  * decides alone; a record switching it off, or any failure to read one, takes it away.
  */
 export function createOverlay({ enabled, store }: Options): Overlay {
-  const deps: PolicyDeps = {
+  const restricted = createLegacyOverlay({
+    enabled,
     store,
-    manifests: () => undefined,
-    serverAllows: () => true,
-    legacy: { ids: new Set(providers.map(idOf)), decide: () => true },
-  }
+    ids: providers.map(idOf),
+    action: ACTION,
+  })
 
   return async (who, asked) => {
     const off = new Set<Provider>()
@@ -49,13 +49,7 @@ export function createOverlay({ enabled, store }: Options): Overlay {
     }
 
     for (const provider of new Set(asked)) {
-      const verdict = await decide(deps, auth, {
-        pluginId: idOf(provider),
-        instanceId: DELEGATION_INSTANCE,
-        action: ACTION,
-      })
-
-      if (!verdict.allow) off.add(provider)
+      if (await restricted(auth, idOf(provider))) off.add(provider)
     }
 
     return off

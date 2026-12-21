@@ -571,4 +571,23 @@ describe('WhatsApp service', () => {
     expect(await vault.read(sessionAccount('bot_a', 2), ['creds'])).toEqual({ creds: null })
     service.stop()
   })
+
+  test('a suspended number is not reopened after a link nor by the sweep, and nothing of it is erased; others are', async () => {
+    const { bridge, numbers, service, later } = await setup(
+      [
+        { botId: 'bot_a', state: 'connected', generation: 2 },
+        { botId: 'bot_b', state: 'connected', generation: 1 },
+      ],
+      { deps: { suspended: async (n) => n.botId === 'bot_a' } },
+    )
+    const starts = () => bridge.sent.filter((f) => f.m === 'account.start').map((f) => f.p.account)
+
+    expect(starts()).toEqual(['bot_b'])
+    later(10 * 60_000)
+    await service.sweep()
+    expect(starts()).toEqual(['bot_b', 'bot_b'])
+    expect(bridge.methods()).not.toContain('account.logout')
+    expect(await numbers.get('bot_a')).toMatchObject({ state: 'connected', generation: 2 })
+    service.stop()
+  })
 })
