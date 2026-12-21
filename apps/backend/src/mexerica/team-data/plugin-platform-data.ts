@@ -1,5 +1,11 @@
 import { db } from '@/lib/db'
 
+import {
+  ACTIVITY_COLLECTION,
+  ACTIVITY_RETENTION_DAYS,
+  opaqueActor,
+} from '../plugins/platform/activity'
+import { VALUES_COLLECTION } from '../plugins/platform/context'
 import { COLLECTION, pluginStore } from '../plugins/platform/store'
 
 import { sameTeam } from './sign-in-erasure'
@@ -46,5 +52,32 @@ export const PLUGIN_PLATFORM_DATA: TeamDataEntry[] = [
         .collection(COLLECTION)
         .deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => db().collection(COLLECTION).deleteMany({ ownerUserId: userId }),
+  },
+  {
+    collection: VALUES_COLLECTION,
+    holds:
+      'What a plugin stores for a team: its settings, its data, and its credentials sealed with the server key',
+    exported: false,
+    why: 'Plugin data may hold private content and sealed credentials tied to this server’s key; a restored plugin starts empty and its accounts are reconnected',
+    eraseTeam: (teamId) =>
+      db()
+        .collection(VALUES_COLLECTION)
+        .deleteMany({ teamId: sameTeam(teamId) }),
+  },
+  {
+    collection: ACTIVITY_COLLECTION,
+    holds:
+      'A closed log of plugin operations: opaque actor, operation, revision, enumerated reason and time; never parameters, messages, addresses or values',
+    exported: false,
+    why: 'The log describes this server’s members only through an opaque digest, so it does not travel with the team',
+    eraseTeam: (teamId) =>
+      db()
+        .collection(ACTIVITY_COLLECTION)
+        .deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      db()
+        .collection(ACTIVITY_COLLECTION)
+        .deleteMany({ actor: opaqueActor(userId) }),
+    expiresWithin: `${ACTIVITY_RETENTION_DAYS} days`,
   },
 ]
