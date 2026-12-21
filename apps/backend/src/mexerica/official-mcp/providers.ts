@@ -1,6 +1,7 @@
 import { config } from '@/config'
 
 import { contyHimetricaDinzoProviders } from './providers-conty-himetrica-dinzo'
+import { keepaProviders } from './providers-keepa'
 import titanosReadTools from './titanos-read-tools.json'
 
 import type { OfficialMcpProvider, OfficialMcpProviderId } from './provider-types'
@@ -254,46 +255,7 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
         'query_org_performance',
       ]),
     },
-    keepa: {
-      id: 'keepa',
-      name: 'Keepa',
-      resource: 'https://keepa.com/mcp',
-      protectedResourceMetadata: 'https://keepa.com/.well-known/oauth-protected-resource/mcp',
-      authorizationServerMetadata: 'https://keepa.com/.well-known/oauth-authorization-server',
-      issuer: 'https://keepa.com',
-      authorize: 'https://keepa.com/oauth/authorize',
-      token: 'https://keepa.com/oauth/token',
-      register: 'https://keepa.com/oauth/register',
-      revoke: 'https://keepa.com/oauth/revoke',
-      issInResponse: true,
-      scopes: ['mcp'],
-      broadOnly: true,
-      readTools: new Set([
-        'get_products',
-        'get_product_variations',
-        'get_product_content',
-        'get_product_offers',
-        'estimate_fees',
-        'get_price_history',
-        'get_price_graph',
-        'analyze_price',
-        'compare_products',
-        'compare_locales',
-        'search_products',
-        'search_categories',
-        'category_lookup',
-        'product_finder',
-        'product_finder_fields',
-        'get_deals',
-        'get_lightning_deals',
-        'get_best_sellers',
-        'get_seller',
-        'get_top_sellers',
-        'seller_finder',
-        'tracking_list',
-        'get_token_status',
-      ]),
-    },
+    ...keepaProviders,
     ...contyHimetricaDinzoProviders,
   }
 
