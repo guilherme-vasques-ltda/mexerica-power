@@ -457,6 +457,17 @@ O `Modal` "Search the web" (500 px, sem fechar pelo fundo e sem fechar enquanto 
 
 Todo erro vira uma frase simples e traduzida; nome de peça interna e código cru não aparecem.
 
+### 5.24 Credenciais para integrações (Configurações → Este computador)
+
+`mexerica/agent-credentials/*` (Desktop): cartão "Credenciais para integrações" logo abaixo de "Execução local". Cada credencial é uma linha de cartão (`rounded-lg`, `border-line-control/70`, `bg-surface`) com o nome em fonte mono 13 px `text.main`, o endereço fixo com o caminho, os métodos e a forma de envio em 12 px `text.tertiary`, o estado em texto ("Ativa"/"Revogada"), um `Switch` com rótulo "NOME: Ativa", `IconButton` "Substituir chave" e "Remover". "Adicionar credencial" é `secondary` `sm`. Lista vazia é uma frase de uma linha, sem ilustração.
+
+- **Campo secreto que nunca reexibe:** a chave só existe no campo de senha do `Modal` de 520 px (`type="password"`, sem preenchimento automático nem correção ortográfica). Salvar limpa o campo antes de fechar. Ao substituir, o campo abre vazio e "Leave empty to keep the saved key" diz que vazio mantém a chave guardada. Nenhuma tela, toast, tooltip, cópia ou retorno do app devolve o valor; só o Chaveiro do computador o guarda.
+- **Destino fixo:** o endereço é uma origem https exata, sem curinga, sem http e sem endereço de rede interna; o nome não muda depois de criado. Trocar de destino é criar outra credencial.
+- **Escopo:** caixas de método (`Checkbox`, pelo menos uma) e prefixo de caminho. Forma de envio num `AppSelect`: "Authorization: Bearer" ou "Another header" com o nome do cabeçalho.
+- **Remover** abre `ConfirmDialog` destrutivo que nomeia a credencial e diz que a chave é apagada deste computador. Revogar não apaga a chave e não pede confirmação; ativar de novo vale na próxima chamada, sem reiniciar.
+- Erros só por `toast.apiError`; nunca texto de erro dentro do cartão. Chave de provedor de IA e itens do Cofre da equipe não entram aqui.
+- `AgentCredentialsCard.test.tsx` confere que o valor não reaparece e que cada ação chama só a operação certa.
+
 ## 6. Padrões de tela e estados
 
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { AgentCredentialsCard } from '../../mexerica/agent-credentials/AgentCredentialsCard'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { MoveFilesPreference } from '../../mexerica/conversation-move/MoveFilesPreference'
@@ -66,6 +67,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'device.localExec': ({ team, onOpenConversation }) => (
     <>
       <LocalExecSection currentTeamId={team?.id} onOpenConversation={onOpenConversation} />
+      <AgentCredentialsCard />
       <NativeControlSection />
       <MoveFilesPreference />
     </>
