@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 
+import { focusManager } from '@tanstack/react-query'
 import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { AgentDevice } from '../../api/device-types'
 import type { AppSelectOption } from '../../components/ui/select'
 import type { UserInfo } from '../../types'
-import type { DeviceAppGrant, LocalDeviceApps, ThisMac } from './contract'
+import type { DeviceAppGrant, LocalDeviceApps, PersonalComputer, ThisMac } from './contract'
 
 const dom = new Window()
 
@@ -69,20 +69,14 @@ const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { queryClient } = await import('../../lib/query/client')
 const { DeviceAppsSection } = await import('./DeviceAppsSection')
 
-const computer = (
-  deviceId: string,
-  label: string,
-  online?: boolean,
-  ownerUserId = 'account-a',
-): AgentDevice => ({ deviceId, label, online, ownerUserId, access: 'owner', platform: 'darwin' })
-const local = computer('here', 'Local inventory label', true)
+const computer = (deviceId: string, label: string, online?: boolean): PersonalComputer => ({
+  deviceId,
+  label,
+  online,
+})
 const studio = computer('studio', 'Studio', true)
 const portable = computer('portable', 'Portable', false)
 const older = computer('older', 'Older', undefined)
-const shared = {
-  ...computer('shared', 'Teammate computer', true, 'account-b'),
-  access: 'manage' as const,
-}
 const permission = (deviceId: string): DeviceAppGrant => ({
   botId: 'first',
   deviceId,
@@ -101,7 +95,8 @@ const access = (apps: ThisMac['apps'] = { calendar: 'authorized', contacts: 'uns
   apps,
 })
 const fixture = () => ({
-  list: async (_teamId: string): Promise<AgentDevice[]> => [local],
+  list: async (_teamId: string, _userId: string): Promise<PersonalComputer[]> => [],
+  version: 1 as number | undefined,
   grants: async (bot: string) =>
     bot === 'first' ? [permission('here'), permission('studio')] : [],
   status: async (): Promise<LocalDeviceApps> => access(),
@@ -110,13 +105,16 @@ let stubs = fixture()
 
 Object.assign(dom, {
   api: {
-    deviceGetIdentity: async () => ({ deviceId: 'here' }),
-    boxListDevices: async ({ teamId }: { teamId: string }) => {
-      reads.push(teamId)
+    boxListDevices: async () => {
+      throw new Error('The shared inventory must not be read')
+    },
+    mexericaDeviceAppsPersonalComputers: async (teamId: string, userId: string) => {
+      reads.push(`${teamId}:${userId}`)
 
-      return { devices: await stubs.list(teamId) }
+      return stubs.list(teamId, userId)
     },
     mexericaDeviceAppsCapabilities: async () => ({
+      personalComputers: stubs.version,
       apps: [
         { app: 'calendar', platforms: ['macos'], write: true },
         { app: 'contacts', platforms: ['macos'], write: false },
@@ -154,6 +152,7 @@ afterEach(async () => {
   await act(() => root?.unmount())
   root = undefined
   queryClient.clear()
+  focusManager.setFocused(undefined)
   reads.length = 0
   writes.length = 0
   stubs = fixture()
@@ -176,11 +175,11 @@ test('one computer: renders just the local panel and confirmed apps', async () =
   await act(() => revoke.click())
   await until(() => writes.length === 1)
   assert.deepEqual(writes, [{ deviceId: 'here', botId: 'first', app: 'calendar', access: 'none' }])
-  assert.deepEqual(reads, ['team-a'])
+  assert.deepEqual(reads, ['team-a:account-a'])
 })
 
-test('remote inventory is read-only and does not infer OS support or access from saved grants', async () => {
-  stubs.list = async () => [local, studio, portable, older, shared]
+test('remote list is read-only and does not infer OS support or access from saved grants', async () => {
+  stubs.list = async () => [studio, portable, older]
   await show()
   await until(() => otherDevices().length === 3 && html().includes('Right now Planner'))
   assert.deepEqual(otherDevices(), ['Studio', 'Portable', 'Older'])
@@ -208,50 +207,59 @@ test('remote inventory is read-only and does not infer OS support or access from
 })
 
 test('team and account change clear visible devices and ignore the pending old scope', async () => {
-  const previous = Promise.withResolvers<AgentDevice[]>()
+  const previousTeam = Promise.withResolvers<PersonalComputer[]>()
+  const previousAccount = Promise.withResolvers<PersonalComputer[]>()
 
-  stubs.list = async (teamId) =>
-    teamId === 'team-a'
-      ? previous.promise
-      : [local, portable, computer('mine', 'Account B', true, 'account-b')]
+  stubs.list = async (teamId, userId) => {
+    if (teamId === 'team-a') return previousTeam.promise
+    if (userId === 'account-a') return previousAccount.promise
+
+    return [computer('mine', 'Account B', true)]
+  }
   await show()
-  assert.match(html(), /Loading/)
+  await until(() => reads.length === 1)
   await show('team-b')
-  await until(() => otherDevices().includes('Portable'))
-  await act(() => previous.resolve([local, studio]))
+  await until(() => reads.length === 2)
+  await act(() => previousTeam.resolve([studio]))
   await flush()
-  assert.deepEqual(otherDevices(), ['Portable'])
+  assert.deepEqual(otherDevices(), [])
 
   await show('team-b', 'account-b')
+  await act(() => previousAccount.resolve([portable]))
   assert.doesNotMatch(html(), /Portable|Studio/)
   await until(() => otherDevices().includes('Account B'))
   assert.deepEqual(otherDevices(), ['Account B'])
-  assert.deepEqual(reads, ['team-a', 'team-b', 'team-b'])
+  assert.deepEqual(reads, ['team-a:account-a', 'team-b:account-a', 'team-b:account-b'])
 })
 
-test('disconnected devices disappear, and a failed refresh does not present stale devices', async () => {
-  stubs.list = async () => [local, portable]
+test('removed devices disappear on focus, and a refused refresh does not present stale devices', async () => {
+  queryClient.mount()
+  try {
+    await verifyComputerRefresh()
+  } finally {
+    queryClient.unmount()
+  }
+})
+
+async function verifyComputerRefresh() {
+  stubs.list = async () => [portable]
   await show()
   await until(() => otherDevices().includes('Portable'))
-  stubs.list = async () => [local]
-  await act(() =>
-    queryClient.invalidateQueries({
-      queryKey: ['team', 'team-a', 'mexerica-device-apps', 'computers'],
-    }),
-  )
-  await until(() => otherDevices().length === 0)
+  stubs.list = async () => [studio]
+  await act(() => focusManager.setFocused(false))
+  await act(() => focusManager.setFocused(true))
+  await until(() => otherDevices().includes('Studio'))
+  assert.ok(!otherDevices().includes('Portable'))
   stubs.list = async () => {
-    throw new Error('fictitious transport error')
+    throw Object.assign(new Error('fictitious membership refusal'), { status: 403 })
   }
-  await act(() =>
-    queryClient.invalidateQueries({
-      queryKey: ['team', 'team-a', 'mexerica-device-apps', 'computers'],
-    }),
-  )
+  await act(() => focusManager.setFocused(false))
+  await act(() => focusManager.setFocused(true))
   await until(() => html().includes('Could not load computers.'))
-  assert.doesNotMatch(html(), /fictitious transport error/)
+  assert.doesNotMatch(html(), /fictitious membership refusal|Studio/)
   assert.match(html(), /Retry/)
-})
+  assert.deepEqual(writes, [])
+}
 
 test('no compatible apps, unknown compatibility, and a grant lookup failure stay distinct', async () => {
   stubs.status = async () => access({ calendar: 'unsupported', contacts: 'unsupported' })
@@ -271,7 +279,7 @@ test('no compatible apps, unknown compatibility, and a grant lookup failure stay
 })
 
 test('a Desktop without the local Mac integration still displays confirmed owned computers', async () => {
-  stubs.list = async () => [local, studio]
+  stubs.list = async () => [studio]
   stubs.status = async () => ({ unsupported: true })
 
   await show('team-a', 'account-a', false)
@@ -279,4 +287,16 @@ test('a Desktop without the local Mac integration still displays confirmed owned
     () => otherDevices().includes('Studio') && html().includes('This computerNo compatible apps'),
   )
   assert.doesNotMatch(html(), /Calendar/)
+})
+
+test('old and unknown servers keep the local controls without asking for computers', async () => {
+  stubs.version = undefined
+  await show()
+  await until(() => html().includes('Right now Planner can use: Calendar.'))
+  assert.doesNotMatch(html(), /Could not load computers|Loading/)
+  stubs.version = 2
+  await act(() => queryClient.invalidateQueries())
+  await until(() => html().includes('Right now Planner can use: Calendar.'))
+  assert.deepEqual(reads, [])
+  assert.deepEqual(writes, [])
 })

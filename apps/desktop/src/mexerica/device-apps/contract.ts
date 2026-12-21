@@ -16,9 +16,13 @@ export type DeviceAppOffer = {
 
 /** The only contract version this app reads; any other is treated as no device apps. */
 export const DEVICE_APPS_VERSION = 1
+export const PERSONAL_COMPUTERS_VERSION = 1
 
 /** What the server announces. An old server, one with them off or another version: none. */
-export type DeviceAppsCapabilities = { apps: DeviceAppOffer[] }
+export type DeviceAppsCapabilities = {
+  apps: DeviceAppOffer[]
+  personalComputers?: typeof PERSONAL_COMPUTERS_VERSION
+}
 
 export const NO_DEVICE_APPS: DeviceAppsCapabilities = { apps: [] }
 
@@ -61,7 +65,39 @@ export function parseDeviceAppsCapabilities(value: unknown): DeviceAppsCapabilit
     if (offer && !apps.some((a) => a.app === offer.app)) apps.push(offer)
   }
 
-  return { apps }
+  return {
+    apps,
+    ...(body.personalComputers === PERSONAL_COMPUTERS_VERSION && {
+      personalComputers: PERSONAL_COMPUTERS_VERSION,
+    }),
+  }
+}
+
+export type PersonalComputer = { deviceId: string; label: string; online?: boolean }
+
+export function parsePersonalComputers(value: unknown): PersonalComputer[] {
+  const computers = record(value)?.computers
+
+  if (!Array.isArray(computers)) throw new Error('Personal computers unavailable')
+
+  return computers.map((item) => {
+    const row = record(item)
+
+    if (
+      !row ||
+      typeof row.deviceId !== 'string' ||
+      !row.deviceId ||
+      typeof row.label !== 'string' ||
+      (row.online !== undefined && typeof row.online !== 'boolean')
+    )
+      throw new Error('Invalid personal computer')
+
+    return {
+      deviceId: row.deviceId,
+      label: row.label,
+      ...(typeof row.online === 'boolean' && { online: row.online }),
+    }
+  })
 }
 
 /** The apps offered on one platform, for the "This Mac" or "This iPhone" section. */

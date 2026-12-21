@@ -1,12 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 
-import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-
-import { otherComputers } from './computers'
 
 import type {
   DeviceAppAccess,
@@ -52,19 +49,12 @@ export function useDeviceAppComputers(teamId: string, enabled: boolean) {
   return useQuery(
     {
       queryKey: keys.computers(teamId, userId),
-      queryFn: async () => {
-        const [{ deviceId }, { devices }] = await Promise.all([
-          api.deviceGetIdentity(),
-          api.boxListDevices({ teamId }),
-        ])
-
-        if (!userId || !deviceId) throw new Error('Missing computer identity')
-
-        return otherComputers(devices, userId, deviceId)
-      },
+      queryFn: () => window.api.mexericaDeviceAppsPersonalComputers(teamId, userId ?? ''),
       enabled: Boolean(enabled && userId && teamId),
       gcTime: 0,
-      refetchInterval: 15_000,
+      staleTime: 0,
+      refetchOnWindowFocus: 'always',
+      retry: false,
     },
     queryClient,
   )

@@ -55,6 +55,7 @@ import type {
   DeviceDestinationApp,
   DeviceDestinations,
   LocalDeviceApps,
+  PersonalComputer,
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
 import type { DraftWindowApi } from './files/attachment-upload'
@@ -384,6 +385,7 @@ type MexericaBridge = AiBridge & {
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
+  mexericaDeviceAppsPersonalComputers(teamId: string, userId: string): Promise<PersonalComputer[]>
   mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
   mexericaDeviceAppsSetGrant(input: {
     botId: string

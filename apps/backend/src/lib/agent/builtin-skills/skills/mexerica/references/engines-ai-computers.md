@@ -91,7 +91,7 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 When the server administrator turns it on, grants private Bots controlled per-Bot access to native OS apps:
 
-On Desktop, choose a Bot to see its app access. **This computer** is where you change local permissions on a supported Mac. Other personal computers already listed in your account's computer inventory appear below, in read-only form. If a computer is offline or its apps cannot be verified, Desktop says so; a saved permission does not prove an app is available. To change permissions, open Mexerica on that device. Registered iPhones are configured in the iPhone app, not from the Desktop computer list.
+On Desktop, choose a Bot to see its app access. **This computer** is where you change local permissions on a supported Mac. If the server supports the personal computer list, other computers registered to your account appear below, in read-only form. Shared computers from other accounts, rented Boxes, and phones are not listed. The list refreshes when you open the settings or return to the Desktop window. Older servers show only the controls for this computer. If a computer is offline or its apps cannot be verified, Desktop says so; a saved permission does not prove an app is available. To change permissions, open Mexerica on that device. Use the iPhone app to configure a registered iPhone.
 
 - **Calendar** (macOS, iOS): None / Read / Read & write (updating or deleting events **always** shows an approval card).
 - **Reminders** (macOS, iOS): None / Read / Read & write (updating or deleting **always** shows an approval card).

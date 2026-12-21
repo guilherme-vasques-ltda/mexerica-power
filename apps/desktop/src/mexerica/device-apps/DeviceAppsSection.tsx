@@ -14,7 +14,7 @@ import { useBergaChatId } from '../berga/queries'
 
 import { AppRowView } from './AppRowView'
 import { compatibleLocalApps, hasAppStatus, hasNoAppAccess } from './computers'
-import { isDestinationApp, NO_DEVICE_APPS } from './contract'
+import { isDestinationApp, NO_DEVICE_APPS, PERSONAL_COMPUTERS_VERSION } from './contract'
 import { DestinationList } from './DestinationList'
 import { destinationApps } from './destinations'
 import { appRow, macApps, nowSummary } from './model'
@@ -136,7 +136,8 @@ function DeviceAppsContent({
   const compatible = settings && local ? compatibleLocalApps(offers, local) : offers
   const unverifiedLocal =
     !device || (local !== null && offers.some((offer) => !hasAppStatus(offer, local)))
-  const computers = useDeviceAppComputers(teamId, settings)
+  const readComputers = settings && announced.personalComputers === PERSONAL_COMPUTERS_VERSION
+  const computers = useDeviceAppComputers(teamId, readComputers)
   const botQuery = agentSessionsQuery(teamId)
   const botList = useQuery(
     { ...botQuery, queryKey: [...botQuery.queryKey, 'device-apps', userId] },
@@ -242,8 +243,8 @@ function DeviceAppsContent({
             )}
           </div>
         )}
-        {settings && <LookupStatus query={computers} error={t('Could not load computers.')} />}
-        {settings && computers.isSuccess && (
+        {readComputers && <LookupStatus query={computers} error={t('Could not load computers.')} />}
+        {readComputers && computers.isSuccess && !computers.isFetching && (
           <OtherComputers computers={computers.data} grants={access} botId={botId} />
         )}
       </div>

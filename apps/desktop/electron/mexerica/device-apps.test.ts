@@ -13,11 +13,24 @@ class AtlasHttpError extends Error {
   }
 }
 let answer: () => unknown
+const account = { userId: 'owner' }
+let localIds: string[] | null = ['here', 'here-cli']
 
+mock.module('../main/device-identity.ts', {
+  namedExports: { initializedMachineDeviceIds: () => localIds },
+})
 mock.module('../agent/http.ts', {
   namedExports: {
     AtlasHttpError,
-    callJson: async (method: string, route: string, body?: unknown) => {
+    agentAccount: async () => account,
+    callJson: async (
+      method: string,
+      route: string,
+      body?: unknown,
+      _timeout?: unknown,
+      context?: unknown,
+    ) => {
+      if (route.includes('/personal-computers')) assert.equal(context, account)
       calls.push(`${method} ${route}`)
       bodies.push(body)
 
@@ -56,6 +69,39 @@ test('a server on announces its apps through the channel', async () => {
   assert.deepEqual(await deviceApps.deviceAppsChannels['agent:mexericaDeviceAppsCapabilities'](), {
     apps: [{ app: 'contacts', platforms: ['macos', 'ios'], write: false }],
   })
+})
+
+test('personal computers use only their GET and never include this machine’s aliases', async () => {
+  const teamId = 'abcdef0123456789abcdef01'
+
+  calls.length = 0
+  answer = () => ({
+    computers: [
+      { deviceId: 'there', label: 'There', online: true },
+      { deviceId: 'here', label: 'Here' },
+      { deviceId: 'here-cli', label: 'Here CLI' },
+    ],
+  })
+  assert.deepEqual(
+    await deviceApps.deviceAppsChannels['agent:mexericaDeviceAppsPersonalComputers'](
+      null,
+      teamId,
+      'owner',
+    ),
+    [{ deviceId: 'there', label: 'There', online: true }],
+  )
+  await assert.rejects(deviceApps.readPersonalComputers(teamId, 'stale-renderer'))
+  await assert.rejects(deviceApps.readPersonalComputers('malformed', 'owner'))
+  localIds = null
+  await assert.rejects(deviceApps.readPersonalComputers(teamId, 'owner'))
+  localIds = ['here', 'here-cli']
+  assert.deepEqual(calls, [`GET /agent/mexerica-device-apps/personal-computers?teamId=${teamId}`])
+  answer = () => {
+    throw new AtlasHttpError(403)
+  }
+  await assert.rejects(deviceApps.readPersonalComputers(teamId, 'owner'), AtlasHttpError)
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0], calls[1])
 })
 
 test("a bot's grants are read for that bot, and anything unknown is left out", async () => {

@@ -1,21 +1,7 @@
-import type { AgentDevice } from '../../api/device-types.ts'
-import type { DeviceAppGrant, DeviceAppOffer, ThisMac } from './contract.ts'
+import type { DeviceAppGrant, DeviceAppOffer, PersonalComputer, ThisMac } from './contract.ts'
 
-type InventoryDevice = Pick<
-  AgentDevice,
-  'deviceId' | 'ownerUserId' | 'access' | 'box' | 'label' | 'online'
->
-
-export function otherComputers(devices: InventoryDevice[], userId: string, localId: string) {
-  return devices
-    .filter(
-      (device) =>
-        device.deviceId !== localId &&
-        device.ownerUserId === userId &&
-        device.access === 'owner' &&
-        !device.box,
-    )
-    .map(({ deviceId, label, online }) => ({ deviceId, label, online }))
+export function otherComputers(devices: PersonalComputer[], localIds: readonly string[]) {
+  return devices.filter(({ deviceId }) => !localIds.includes(deviceId))
 }
 
 export function hasNoAppAccess(grants: DeviceAppGrant[], deviceId: string, botId: string) {

@@ -4,15 +4,14 @@ import { t } from '../../i18n'
 
 import { hasNoAppAccess } from './computers'
 
-import type { otherComputers } from './computers'
-import type { DeviceAppGrant } from './contract'
+import type { DeviceAppGrant, PersonalComputer } from './contract'
 
 export function OtherComputers({
   computers,
   grants,
   botId,
 }: {
-  computers: ReturnType<typeof otherComputers>
+  computers: PersonalComputer[]
   grants: DeviceAppGrant[] | undefined
   botId: string
 }) {

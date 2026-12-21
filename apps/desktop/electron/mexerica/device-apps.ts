@@ -1,17 +1,21 @@
+import { otherComputers } from '../../src/mexerica/device-apps/computers.ts'
 import {
   DEVICE_APP_ACCESS,
   DEVICE_APP_IDS,
   NO_DEVICE_APPS,
   parseDeviceAppGrants,
   parseDeviceAppsCapabilities,
+  parsePersonalComputers,
 } from '../../src/mexerica/device-apps/contract.ts'
-import { AtlasHttpError, callJson } from '../agent/http.ts'
+import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
+import { initializedMachineDeviceIds } from '../main/device-identity.ts'
 
 import type {
   DeviceAppAccess,
   DeviceAppGrant,
   DeviceAppId,
   DeviceAppsCapabilities,
+  PersonalComputer,
 } from '../../src/mexerica/device-apps/contract.ts'
 
 const ROOT = '/agent/mexerica-device-apps'
@@ -28,6 +32,28 @@ export async function readDeviceAppsCapabilities(): Promise<DeviceAppsCapabiliti
 
 const text = (value: unknown, max: number) =>
   typeof value === 'string' && value.length > 0 && value.length <= max ? value : null
+
+export async function readPersonalComputers(
+  teamId: unknown,
+  userId: unknown,
+): Promise<PersonalComputer[]> {
+  if (typeof teamId !== 'string' || !/^[a-f0-9]{24}$/i.test(teamId)) throw new Error('Invalid team')
+  const account = await agentAccount()
+
+  if (!account.userId || account.userId !== userId) throw new Error('Account changed')
+  const localIds = initializedMachineDeviceIds()
+
+  if (!localIds) throw new Error('Missing computer identity')
+  const response = await callJson(
+    'GET',
+    `${ROOT}/personal-computers?teamId=${encodeURIComponent(teamId)}`,
+    undefined,
+    10_000,
+    account,
+  )
+
+  return otherComputers(parsePersonalComputers(response), localIds)
+}
 
 /** The person's grants for one bot; the server answers only their own. */
 export async function readDeviceAppGrants(botId: unknown): Promise<DeviceAppGrant[]> {
@@ -80,6 +106,8 @@ export async function decideDeviceAppCard(cardId: unknown, decision: unknown) {
 /** The device apps IPC channels, spread into the app's (main.ts). */
 export const deviceAppsChannels = {
   'agent:mexericaDeviceAppsCapabilities': () => readDeviceAppsCapabilities(),
+  'agent:mexericaDeviceAppsPersonalComputers': (_e: unknown, teamId: unknown, userId: unknown) =>
+    readPersonalComputers(teamId, userId),
   'agent:mexericaDeviceAppsGrants': (_e: unknown, botId: unknown) => readDeviceAppGrants(botId),
   'agent:mexericaDeviceAppsSetGrant': (_e: unknown, input: unknown) => setDeviceAppGrant(input),
   'agent:mexericaDeviceAppsDecide': (_e: unknown, cardId: unknown, decision: unknown) =>

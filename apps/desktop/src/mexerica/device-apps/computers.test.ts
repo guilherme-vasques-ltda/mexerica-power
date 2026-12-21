@@ -3,31 +3,24 @@ import { test } from 'node:test'
 
 import { hasNoAppAccess, otherComputers } from './computers.ts'
 
-import type { AgentDevice } from '../../api/device-types.ts'
-import type { DeviceAppGrant } from './contract.ts'
+import type { DeviceAppGrant, PersonalComputer } from './contract.ts'
 
 const owned = {
   deviceId: 'personal',
   label: 'Personal computer',
-  ownerUserId: 'me',
-  access: 'owner',
-  platform: 'darwin',
   online: true,
-  computerAccess: { apps: true },
-} satisfies AgentDevice
+} satisfies PersonalComputer
 
-test('the list retains just the viewer’s other personal computers and their connection state', () => {
-  const devices: AgentDevice[] = [
+test('the authorized list omits both registrations for this computer and preserves connection state', () => {
+  const devices: PersonalComputer[] = [
     { ...owned, deviceId: 'this' },
-    { ...owned, ownerUserId: undefined },
-    { ...owned, ownerUserId: 'someone-else' },
-    { ...owned, access: 'manage' },
+    { ...owned, deviceId: 'this-cli' },
     owned,
-    { ...owned, deviceId: 'offline', online: false, platform: 'linux' },
+    { ...owned, deviceId: 'offline', online: false },
     { ...owned, deviceId: 'unknown', online: undefined },
   ]
 
-  assert.deepEqual(otherComputers(devices, 'me', 'this'), [
+  assert.deepEqual(otherComputers(devices, ['this', 'this-cli']), [
     { deviceId: 'personal', label: 'Personal computer', online: true },
     { deviceId: 'offline', label: 'Personal computer', online: false },
     { deviceId: 'unknown', label: 'Personal computer', online: undefined },

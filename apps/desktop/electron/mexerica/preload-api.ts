@@ -407,6 +407,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
     mexericaDeviceAppsCapabilities: () =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsCapabilities'),
+    mexericaDeviceAppsPersonalComputers: (teamId: string, userId: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsPersonalComputers', teamId, userId),
     mexericaDeviceAppsGrants: (botId: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsGrants', botId),
     mexericaDeviceAppsSetGrant: (input: unknown) =>
