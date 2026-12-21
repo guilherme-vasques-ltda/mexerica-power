@@ -54,7 +54,12 @@ type ConversationTurn = {
   // `answers`: the question this message answers, when it carries a person's answer to one.
 } & Pick<
   PendingUserMessage,
-  'answers' | 'answerSessionId' | 'speaksIn' | 'scheduledFor' | 'triggerTimeoutSeconds'
+  | 'answers'
+  | 'answerSessionId'
+  | 'speaksIn'
+  | 'scheduledFor'
+  | 'triggerTimeoutSeconds'
+  | 'gateConsent'
 >
 
 type TurnArgs = [
@@ -78,6 +83,7 @@ export async function startConversationTurn(
     ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
+    ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),

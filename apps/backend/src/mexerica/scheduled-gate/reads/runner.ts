@@ -13,9 +13,11 @@ import { liveGatePauseDeps, pauseAfterErrors } from './auto-pause'
 import { ReadsFailure } from './failure'
 import { liveDestinationPrivate } from './destination'
 import { liveReadsPort } from './reader'
+import { standingOf } from './standing'
 import { loadLiveSource } from './source'
 import {
   checkStateSize,
+  consentAtOf,
   consentStampOf,
   gateStateKey,
   mongoGateStateStore,
@@ -117,26 +119,12 @@ function reasonOf(error: unknown): ReadsReason {
   return error instanceof ReadsFailure ? error.reason : 'read_failed'
 }
 
-/** The gate as stored right now must still be the one this run started with, still allowed to run. */
-async function standing(
-  input: ReadsRunInput,
-  started: ReadsGate,
-): Promise<{ live: LiveSource } | { reason: ReadsReason }> {
-  const { deps } = input
-  const live = await deps.loadSource({ source: 'trigger', sourceId: input.sourceId })
-
-  if (!live || live.userId !== input.ownerUserId) return { reason: 'source_inactive' }
-  if (live.gate.ownerConsent?.revokedAt) return { reason: 'owner_consent_revoked' }
-  if (live.gate.ownerConsent?.approvedBy !== live.userId) return { reason: 'owner_consent_missing' }
-  if (
-    consentStampOf(live.gate) !== consentStampOf(started) ||
-    readsConfigHash(live.gate) !== readsConfigHash(started)
-  )
-    return { reason: 'source_inactive' }
-  if (!(await deps.isMember(live.userId, live.teamId))) return { reason: 'team_missing' }
-  if (!(await deps.destinationPrivate(live))) return { reason: 'destination_shared' }
-
-  return { live }
+async function standing(input: ReadsRunInput, started: ReadsGate) {
+  return standingOf(input.deps, input.sourceId, {
+    consent: consentStampOf(started),
+    ownerUserId: input.ownerUserId,
+    gate: started,
+  })
 }
 
 export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluationResult> {
@@ -148,13 +136,19 @@ export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluation
   const live = await deps.loadSource({ source, sourceId })
 
   if (!live || live.userId !== ownerUserId) return finish(startedAt, 'skip', 'source_inactive')
-  const ref: GateOwnerRef = { source, sourceId, userId: live.userId, teamId: live.teamId }
+  const ref: GateOwnerRef = {
+    source,
+    sourceId,
+    userId: live.userId,
+    teamId: live.teamId,
+    consentAt: consentAtOf(live.gate),
+  }
   const key = gateStateKey(source, sourceId)
   const { gate } = live
   const now = deps.now()
 
   if (gate.ownerConsent?.revokedAt) {
-    await deps.store.discard(key).catch(() => undefined)
+    await closeState(deps, key, 'owner_consent_revoked', now)
 
     return finish(startedAt, 'skip', 'owner_consent_revoked')
   }
@@ -183,8 +177,7 @@ export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluation
           if (!(await deps.destinationPrivate(live))) throw new ReadsFailure('destination_shared')
           const stored = await deps.store.load(key)
           const prev =
-            stored?.configHash === readsConfigHash(gate) &&
-            stored.consentStamp === consentStampOf(gate)
+            stored?.configHash === readsConfigHash(gate) && stored.consentAt === ref.consentAt
               ? stored.steps
               : undefined
 
@@ -220,22 +213,15 @@ export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluation
   const again = await standing(input, gate)
 
   if ('reason' in again) {
-    if (again.reason === 'owner_consent_revoked' || again.reason === 'source_inactive')
-      await deps.store.discard(key).catch(() => undefined)
+    await closeState(deps, key, again.reason, now)
 
     return finish(startedAt, 'skip', again.reason)
   }
   const last: GateLastResult = { at: now, decision: outcome, reason: clean }
 
   try {
-    await deps.store.saveClean(
-      ref,
-      readsConfigHash(gate),
-      consentStampOf(gate),
-      nextSteps.next,
-      last,
-      now,
-    )
+    if (!(await deps.store.saveClean(ref, readsConfigHash(gate), nextSteps.next, last, now)))
+      return finish(startedAt, 'skip', 'source_inactive')
   } catch {
     await countError(ref, deps, now, 'state_error')
 
@@ -244,12 +230,23 @@ export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluation
   const after = await standing(input, gate).catch(() => ({ reason: 'read_failed' as ReadsReason }))
 
   if ('reason' in after) {
-    await deps.store.discard(key).catch(() => undefined)
+    await closeState(deps, key, after.reason, now)
 
     return finish(startedAt, 'skip', after.reason)
   }
 
-  return finish(startedAt, outcome, clean, wake ? { wakeNote: wake.note } : {})
+  return finish(
+    startedAt,
+    outcome,
+    clean,
+    wake ? { wakeNote: wake.note, consentStamp: consentStampOf(gate) } : {},
+  )
+}
+
+/** A consent taken back closes the row to writes; anything else that ended the gate clears it. */
+async function closeState(deps: ReadsDeps, key: string, reason: ReadsReason, now: Date) {
+  if (reason === 'owner_consent_revoked') await deps.store.revoke(key, now).catch(() => undefined)
+  else if (reason === 'source_inactive') await deps.store.discard(key).catch(() => undefined)
 }
 
 async function countError(ref: GateOwnerRef, deps: ReadsDeps, now: Date, reason: ReadsReason) {

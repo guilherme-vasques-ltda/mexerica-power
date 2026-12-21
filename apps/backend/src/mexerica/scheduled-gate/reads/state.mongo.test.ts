@@ -18,7 +18,7 @@ import {
 const userId = new ObjectId().toHexString()
 const teamId = new ObjectId().toHexString()
 const sourceId = new ObjectId().toHexString()
-const ref = { source: 'trigger' as const, sourceId, userId, teamId }
+const ref = { source: 'trigger' as const, sourceId, userId, teamId, consentAt: 1000 }
 const key = gateStateKey('trigger', sourceId)
 const now = new Date('2026-12-21T10:00:00.000Z')
 const result = { at: now, decision: 'skip' as const, reason: 'read_failed' as const, errored: true }
@@ -41,7 +41,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     await store.saveClean(
       ref,
       'hash',
-      'stamp',
       { s0: { cursor: now.toISOString() } },
       { at: now, decision: 'pass', reason: 'condition_met' },
       now,
@@ -51,7 +50,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     expect(row).toMatchObject({
       errorStreak: 0,
       configHash: 'hash',
-      consentStamp: 'stamp',
+      consentAt: 1000,
       steps: { s0: { cursor: now.toISOString() } },
     })
     expect(row?.lastResult?.decision).toBe('pass')
@@ -69,15 +68,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     expect((await store.recordError(ref, result, now)).notified).toBe(true)
   })
 
+  test('after a revocation nothing is written or counted again, and a newer consent starts over', async () => {
+    const clean = { at: now, decision: 'skip' as const, reason: 'no_change' as const }
+
+    await store.saveClean(ref, 'h', { s0: { value: 'old' } }, clean, now)
+    await store.revoke(key, now)
+    expect(await store.load(key)).toMatchObject({ revoked: true, steps: {}, errorStreak: 0 })
+    expect(await store.saveClean(ref, 'h', { s0: { value: 'back' } }, clean, now)).toBe(false)
+    expect(await store.recordError(ref, result, now)).toEqual({ streak: 0, notified: false })
+    expect(await store.recordError({ ...ref, consentAt: 5000 }, result, now)).toEqual({
+      streak: 0,
+      notified: false,
+    })
+    expect(await store.load(key)).toMatchObject({ revoked: true, steps: {}, errorStreak: 0 })
+    await discardReadsGateState('trigger', sourceId)
+    expect(await store.saveClean({ ...ref, consentAt: 2000 }, 'h', {}, clean, now)).toBe(true)
+    expect(await store.saveClean(ref, 'h', {}, clean, now)).toBe(false)
+    expect(await store.recordError(ref, result, now)).toEqual({ streak: 0, notified: false })
+    expect(await store.load(key)).toMatchObject({ consentAt: 2000, errorStreak: 0 })
+    expect((await store.load(key))?.revoked).toBeUndefined()
+  })
+
   test('discarding drops the row', async () => {
-    await store.saveClean(
-      ref,
-      'h',
-      's',
-      {},
-      { at: now, decision: 'skip', reason: 'no_change' },
-      now,
-    )
+    await store.saveClean(ref, 'h', {}, { at: now, decision: 'skip', reason: 'no_change' }, now)
     await discardReadsGateState('trigger', sourceId)
     expect(await store.load(key)).toBeNull()
   })
@@ -85,24 +98,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
   test('team deletion and account erasure remove the rows', async () => {
     const [entry] = GATE_READS_TEAM_DATA
 
-    await store.saveClean(
-      ref,
-      'h',
-      's',
-      {},
-      { at: now, decision: 'skip', reason: 'no_change' },
-      now,
-    )
+    await store.saveClean(ref, 'h', {}, { at: now, decision: 'skip', reason: 'no_change' }, now)
     await entry!.eraseTeam?.(teamId)
     expect(await store.load(key)).toBeNull()
-    await store.saveClean(
-      ref,
-      'h',
-      's',
-      {},
-      { at: now, decision: 'skip', reason: 'no_change' },
-      now,
-    )
+    await store.saveClean(ref, 'h', {}, { at: now, decision: 'skip', reason: 'no_change' }, now)
     await entry!.eraseAccount?.(userId)
     expect(await store.load(key)).toBeNull()
   })

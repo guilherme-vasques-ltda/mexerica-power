@@ -30,8 +30,10 @@ export type GateReadsStateDoc = {
   userId: string
   teamId: string
   configHash: string
-  /** Who agreed and when: state saved under another consent is never read back. */
-  consentStamp?: string
+  /** When the owner agreed (ms): state of another consent is never read back or written over. */
+  consentAt?: number
+  /** Set when the consent was taken back: nothing is written to this row until it is cleared. */
+  revoked?: true
   steps: ReadsGateStateRecord
   /** Errors in a row; reset by a run that read cleanly and when the gate pauses its owner's work. */
   errorStreak: number
@@ -43,20 +45,29 @@ export type GateReadsStateDoc = {
   expireAt: Date
 }
 
-export type GateOwnerRef = { source: GateSource; sourceId: string; userId: string; teamId: string }
+export type GateOwnerRef = {
+  source: GateSource
+  sourceId: string
+  userId: string
+  teamId: string
+  /** The consent this run belongs to; every write is bound to it. */
+  consentAt: number
+}
 
 export type GateStateStore = {
   load: (key: string) => Promise<GateReadsStateDoc | null>
-  /** A run that read cleanly: new step state, last result, streak cleared. */
+  /**
+   * A run that read cleanly: new step state, last result, streak cleared. False when the row belongs
+   * to a newer consent or the consent was taken back: nothing is written then, and nothing is created.
+   */
   saveClean: (
     owner: GateOwnerRef,
     configHash: string,
-    consentStamp: string,
     steps: ReadsGateStateRecord,
     result: GateLastResult,
     now: Date,
-  ) => Promise<void>
-  /** An errored run: counts it and returns the streak after it. */
+  ) => Promise<boolean>
+  /** An errored run: counts it and returns the streak after it (0 when the write was refused). */
   recordError: (
     owner: GateOwnerRef,
     result: GateLastResult,
@@ -66,6 +77,8 @@ export type GateStateStore = {
   markPaused: (key: string, now: Date) => Promise<void>
   /** First claim wins; only the winner tells the owner. */
   claimNotice: (key: string, now: Date) => Promise<boolean>
+  /** The consent was taken back: the row is emptied and closed to writes until it is discarded. */
+  revoke: (key: string, now: Date) => Promise<void>
   discard: (key: string) => Promise<void>
 }
 
@@ -92,8 +105,12 @@ export function readsConfigHash(gate: Pick<ReadsGate, 'steps' | 'combine'>): str
 }
 
 /** The consent a gate was saved with; a gate saved again has a new one, so old state is dropped. */
+export const consentAtOf = (gate: Pick<ReadsGate, 'ownerConsent'>): number =>
+  new Date(gate.ownerConsent?.approvedAt ?? 0).getTime()
+
+/** What a delivery carries to prove which consent the check that woke the Bot was run under. */
 export const consentStampOf = (gate: Pick<ReadsGate, 'ownerConsent'>): string =>
-  `${gate.ownerConsent?.approvedBy ?? ''}:${String(new Date(gate.ownerConsent?.approvedAt ?? 0).getTime())}`
+  `${gate.ownerConsent?.approvedBy ?? ''}:${String(consentAtOf(gate))}`
 
 export const stepKey = (index: number) => `s${String(index)}`
 
@@ -113,50 +130,72 @@ export function checkStateSize(steps: ReadsGateStateRecord): boolean {
 
 const expiry = (now: Date) => new Date(now.getTime() + READS_STATE_TTL_MS)
 
+/** A write is allowed only on a row of the same or an older consent that was not taken back. */
+const writable = (owner: GateOwnerRef) => ({
+  _id: gateStateKey(owner.source, owner.sourceId),
+  revoked: { $ne: true as const },
+  consentAt: { $not: { $gt: owner.consentAt } },
+})
+
+const refused = (error: unknown) => (error as { code?: number } | null)?.code === 11000
+
 export const mongoGateStateStore: GateStateStore = {
   load: (key) => gateStateCollection().findOne({ _id: key }),
-  async saveClean(owner, configHash, consentStamp, steps, result, now) {
-    await gateStateCollection().updateOne(
-      { _id: gateStateKey(owner.source, owner.sourceId) },
-      {
-        $set: {
-          source: owner.source,
-          sourceId: owner.sourceId,
-          userId: owner.userId,
-          teamId: owner.teamId,
-          configHash,
-          consentStamp,
-          steps,
-          errorStreak: 0,
-          lastResult: result,
-          updatedAt: now,
-          expireAt: expiry(now),
+  async saveClean(owner, configHash, steps, result, now) {
+    try {
+      await gateStateCollection().updateOne(
+        writable(owner),
+        {
+          $set: {
+            source: owner.source,
+            sourceId: owner.sourceId,
+            userId: owner.userId,
+            teamId: owner.teamId,
+            configHash,
+            consentAt: owner.consentAt,
+            steps,
+            errorStreak: 0,
+            lastResult: result,
+            updatedAt: now,
+            expireAt: expiry(now),
+          },
+          $unset: { notifiedAt: '', pausedAt: '' },
         },
-        $unset: { notifiedAt: '', pausedAt: '' },
-      },
-      { upsert: true },
-    )
+        { upsert: true },
+      )
+
+      return true
+    } catch (error) {
+      if (refused(error)) return false
+      throw error
+    }
   },
   async recordError(owner, result, now) {
-    const row = await gateStateCollection().findOneAndUpdate(
-      { _id: gateStateKey(owner.source, owner.sourceId) },
-      {
-        $inc: { errorStreak: 1 },
-        $set: {
-          source: owner.source,
-          sourceId: owner.sourceId,
-          userId: owner.userId,
-          teamId: owner.teamId,
-          lastResult: result,
-          updatedAt: now,
-          expireAt: expiry(now),
+    try {
+      const row = await gateStateCollection().findOneAndUpdate(
+        writable(owner),
+        {
+          $inc: { errorStreak: 1 },
+          $set: {
+            source: owner.source,
+            sourceId: owner.sourceId,
+            userId: owner.userId,
+            teamId: owner.teamId,
+            consentAt: owner.consentAt,
+            lastResult: result,
+            updatedAt: now,
+            expireAt: expiry(now),
+          },
+          $setOnInsert: { configHash: '', steps: {} },
         },
-        $setOnInsert: { configHash: '', steps: {} },
-      },
-      { upsert: true, returnDocument: 'after' },
-    )
+        { upsert: true, returnDocument: 'after' },
+      )
 
-    return { streak: row?.errorStreak ?? 1, notified: Boolean(row?.notifiedAt) }
+      return { streak: row?.errorStreak ?? 1, notified: Boolean(row?.notifiedAt) }
+    } catch (error) {
+      if (refused(error)) return { streak: 0, notified: false }
+      throw error
+    }
   },
   async markPaused(key, now) {
     await gateStateCollection().updateOne(
@@ -172,6 +211,22 @@ export const mongoGateStateStore: GateStateStore = {
 
     return claimed.modifiedCount === 1
   },
+  async revoke(key, now) {
+    await gateStateCollection().replaceOne(
+      { _id: key },
+      {
+        _id: key,
+        revoked: true,
+        consentAt: Number.MAX_SAFE_INTEGER,
+        configHash: '',
+        steps: {},
+        errorStreak: 0,
+        updatedAt: now,
+        expireAt: expiry(now),
+      } as GateReadsStateDoc,
+      { upsert: true },
+    )
+  },
   async discard(key) {
     await gateStateCollection().deleteOne({ _id: key })
   },
@@ -183,3 +238,10 @@ export const discardReadsGateState = (
   sourceId: string,
   store: GateStateStore = mongoGateStateStore,
 ) => store.discard(gateStateKey(source, sourceId))
+
+/** The owner took the consent back: what the gate remembered is emptied and closed to writes. */
+export const revokeReadsGateState = (
+  source: GateSource,
+  sourceId: string,
+  store: GateStateStore = mongoGateStateStore,
+) => store.revoke(gateStateKey(source, sourceId), new Date())

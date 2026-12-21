@@ -41,18 +41,26 @@ function gateOf(steps: ReadsStep[] = [conversation], extra: Partial<ReadsGate> =
 
 function fakeStore(failSave = false) {
   const rows = new Map<string, GateReadsStateDoc>()
-  const calls = { saveClean: 0, recordError: 0, markPaused: 0, discard: 0 }
+  const calls = { saveClean: 0, recordError: 0, markPaused: 0, discard: 0, revoke: 0 }
   const expireAt = new Date(T0.getTime() + 1e9)
+  // The same rule as the real store: a row of a newer consent, or one closed by a revocation, refuses.
+  const refuses = (key: string, consentAt: number) => {
+    const row = rows.get(key)
+
+    return Boolean(row && (row.revoked || (row.consentAt ?? 0) > consentAt))
+  }
   const store: GateStateStore = {
     load: (key) => Promise.resolve(rows.get(key) ?? null),
-    saveClean(owner, configHash, consentStamp, steps, result, now) {
+    saveClean(owner, configHash, steps, result, now) {
       calls.saveClean += 1
       if (failSave) return Promise.reject(new Error('disk full'))
-      rows.set(gateStateKey(owner.source, owner.sourceId), {
-        _id: gateStateKey(owner.source, owner.sourceId),
+      const key = gateStateKey(owner.source, owner.sourceId)
+
+      if (refuses(key, owner.consentAt)) return Promise.resolve(false)
+      rows.set(key, {
+        _id: key,
         ...owner,
         configHash,
-        consentStamp,
         steps,
         errorStreak: 0,
         lastResult: result,
@@ -60,11 +68,13 @@ function fakeStore(failSave = false) {
         expireAt,
       })
 
-      return Promise.resolve()
+      return Promise.resolve(true)
     },
     recordError(owner, result, now) {
       calls.recordError += 1
       const key = gateStateKey(owner.source, owner.sourceId)
+
+      if (refuses(key, owner.consentAt)) return Promise.resolve({ streak: 0, notified: false })
       const row = rows.get(key) ?? {
         _id: key,
         ...owner,
@@ -99,6 +109,21 @@ function fakeStore(failSave = false) {
       row.notifiedAt = now
 
       return Promise.resolve(true)
+    },
+    revoke(key, now) {
+      calls.revoke += 1
+      rows.set(key, {
+        _id: key,
+        revoked: true,
+        consentAt: Number.MAX_SAFE_INTEGER,
+        configHash: '',
+        steps: {},
+        errorStreak: 0,
+        updatedAt: now,
+        expireAt,
+      } as GateReadsStateDoc)
+
+      return Promise.resolve()
     },
     discard(key) {
       calls.discard += 1
@@ -482,8 +507,11 @@ describe('a run of the gate', () => {
 
     expect(result).toMatchObject({ decision: 'skip', reason: 'owner_consent_revoked' })
     expect(t.reads.messages).toBe(readsBefore)
-    expect(t.rows.size).toBe(0)
-    expect(t.calls.discard).toBe(1)
+    expect(t.rows.get(gateStateKey('trigger', TRIGGER_ID))).toMatchObject({
+      revoked: true,
+      steps: {},
+    })
+    expect(t.calls.revoke).toBe(1)
   })
 
   test('a Trigger or Loop no longer active is read fresh and skips, even if the caller held a gate', async () => {
@@ -584,7 +612,7 @@ describe('who may be told, and what is checked again before it counts', () => {
 
     expect(result).toMatchObject({ decision: 'skip', reason: 'owner_consent_revoked' })
     expect(result.wakeNote).toBeUndefined()
-    expect(t.rows.has(key)).toBe(false)
+    expect(t.rows.get(key)).toMatchObject({ revoked: true, steps: {} })
   })
 
   test('a Trigger removed or paused during the reads is not woken and leaves no state behind', async () => {
@@ -600,7 +628,7 @@ describe('who may be told, and what is checked again before it counts', () => {
     expect(t.calls.saveClean).toBe(0)
   })
 
-  test('a state written just before a revocation is dropped again, never left to come back', async () => {
+  test('a state written just before a revocation is emptied again and the row stays closed', async () => {
     const t = setup()
     let reads = 0
 
@@ -610,18 +638,21 @@ describe('who may be told, and what is checked again before it counts', () => {
     const originalSave = t.store.saveClean.bind(t.store)
 
     t.store.saveClean = async (...args) => {
-      await originalSave(...args)
+      const saved = await originalSave(...args)
+
       reads += 1
       t.live.gate = gateOf([conversation], {
         ownerConsent: { approvedBy: OWNER, approvedAt: T0, revokedAt: minutes(6) },
       })
+
+      return saved
     }
     const result = await t.run()
 
     expect(reads).toBe(1)
     expect(result).toMatchObject({ decision: 'skip', reason: 'owner_consent_revoked' })
     expect(result.wakeNote).toBeUndefined()
-    expect(t.rows.has(key)).toBe(false)
+    expect(t.rows.get(key)).toMatchObject({ revoked: true, steps: {} })
   })
 
   test('a gate saved again with a new consent never reads what the old consent left behind', async () => {
@@ -635,6 +666,50 @@ describe('who may be told, and what is checked again before it counts', () => {
     })
     expect(consentStampOf(t.live.gate)).not.toBe(consentStampOf(gateOf()))
     expect((await t.run(t.live.gate)).reason).toBe('baseline_recorded')
+  })
+
+  test('once the consent is taken back, a run that was already reading can neither write nor count', async () => {
+    const t = setup()
+    const ref = { source: 'trigger' as const, sourceId: TRIGGER_ID, userId: OWNER, teamId: TEAM }
+    const at = T0.getTime()
+
+    await t.store.revoke(key, T0)
+    expect(
+      await t.store.saveClean(
+        { ...ref, consentAt: at },
+        'h',
+        {},
+        { at: T0, decision: 'skip', reason: 'no_change' },
+        T0,
+      ),
+    ).toBe(false)
+    expect(
+      await t.store.recordError(
+        { ...ref, consentAt: at },
+        { at: T0, decision: 'skip', reason: 'read_failed' },
+        T0,
+      ),
+    ).toEqual({ streak: 0, notified: false })
+    expect(t.rows.get(key)).toMatchObject({ revoked: true, steps: {} })
+    await t.store.discard(key)
+    expect(
+      await t.store.saveClean(
+        { ...ref, consentAt: at + 1 },
+        'h',
+        {},
+        { at: T0, decision: 'skip', reason: 'no_change' },
+        T0,
+      ),
+    ).toBe(true)
+    expect(
+      await t.store.saveClean(
+        { ...ref, consentAt: at },
+        'h',
+        {},
+        { at: T0, decision: 'skip', reason: 'no_change' },
+        T0,
+      ),
+    ).toBe(false)
   })
 
   test('three failures to save the state in a row pause the work like any other error', async () => {
@@ -709,7 +784,13 @@ describe('three errors in a row', () => {
   test('the pause note is a plain sentence and the push is skipped when the Task has no chat', async () => {
     const state = fakeStore()
     const sent: unknown[] = []
-    const ref = { source: 'trigger' as const, sourceId: TRIGGER_ID, userId: OWNER, teamId: TEAM }
+    const ref = {
+      source: 'trigger' as const,
+      sourceId: TRIGGER_ID,
+      userId: OWNER,
+      teamId: TEAM,
+      consentAt: 1,
+    }
 
     await pauseAfterErrors(ref, state.store, T0, {
       pause: () => Promise.resolve({ name: 'x' }),

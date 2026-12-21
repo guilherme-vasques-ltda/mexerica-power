@@ -74,6 +74,8 @@ export type GateEvaluationResult = {
   truncated?: boolean
   /** Reads gates only: a fixed sentence we built from counts and statuses, added to a waking message. */
   wakeNote?: string
+  /** Reads gates only: the consent the pass was made under; the waking delivery carries it. */
+  consentStamp?: string
 }
 
 export type GateActor = string | { userId: string; sessionId?: string; agentCaller?: boolean }

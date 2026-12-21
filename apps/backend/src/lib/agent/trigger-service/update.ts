@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
-import { discardReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
+import { discardReadsGateState, revokeReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
 import { revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
@@ -313,7 +313,9 @@ export async function updateTrigger(
   }
 
   // Mexerica (MEP-1574): what a reads gate remembered belongs to the gate it was saved with.
-  if (gateChanged && trigger.scheduledGate?.kind === 'reads')
+  if (gateChanged && nextGate?.kind === 'reads' && nextGate.ownerConsent.revokedAt)
+    await revokeReadsGateState('trigger', triggerId).catch(() => undefined)
+  else if (gateChanged && (trigger.scheduledGate?.kind === 'reads' || nextGate?.kind === 'reads'))
     await discardReadsGateState('trigger', triggerId).catch(() => undefined)
 
   // Its old instance, when the new config made another, or the one it just stopped using.

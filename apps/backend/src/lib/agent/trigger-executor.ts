@@ -97,6 +97,7 @@ export async function fireTrigger(
       ...(options.runKind === 'scheduled' && options.scheduledFor
         ? { scheduledFor: options.scheduledFor }
         : {}),
+      ...(gateOutcome.result?.consentStamp ? { gateConsent: gateOutcome.result.consentStamp } : {}),
     },
   )
 
@@ -134,6 +135,7 @@ async function deliverToTargetSession(
     fireId?: string
     trigger: ConversationTriggerRun
     scheduledFor?: Date
+    gateConsent?: string
   },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
@@ -166,6 +168,7 @@ async function deliverToTargetSession(
           ? { triggerTimeoutSeconds: trigger.timeoutSeconds }
           : {}),
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
+        ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent } : {}),
       },
       target,
       text,
