@@ -12,7 +12,7 @@ import {
 import type { VoiceReserve } from '../../../shared/mexerica/voice/voice-reserve.ts'
 import type { VoiceCapabilities } from './contract.ts'
 import type { SpeechToText } from './dictation-offer.ts'
-import type { VoiceModelProvider } from './model-catalog.ts'
+import type { VoiceModelProvider } from '../../../shared/mexerica/voice/model-catalog.ts'
 import type { ModelKey } from './model-selection.ts'
 
 export type Recording = {

@@ -7,7 +7,7 @@ import {
 } from './model-selection'
 import { savedVoiceToText } from './voice-to-text'
 
-import type { VoiceModelFunction } from './model-catalog'
+import type { VoiceModelFunction } from '../../../shared/mexerica/voice/model-catalog'
 
 function subscribe(notify: () => void) {
   window.addEventListener(VOICE_MODEL_CHANGED, notify)

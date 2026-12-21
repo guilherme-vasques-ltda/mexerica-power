@@ -9,7 +9,7 @@ import { stopVoiceSample, VOICE_SAMPLE_ID } from './preview-turn'
 import { voiceModelProviderName } from './providers'
 import { onReadingChange, readAloud, readingId } from './read-aloud'
 
-import type { VoiceModelProvider } from './model-catalog'
+import type { VoiceModelProvider } from '../../../shared/mexerica/voice/model-catalog'
 import type { SpeechChoice } from './speech-voices'
 
 /**

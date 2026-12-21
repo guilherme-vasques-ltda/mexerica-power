@@ -15,7 +15,7 @@ import {
   VOICE_SPEECH_MAX_BYTES,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
-import { parseModelSelection } from '../../src/mexerica/voice/model-selection.ts'
+import { parseModelSelection } from '../../shared/mexerica/voice/model-catalog.ts'
 import { parseSpeechChoice, parseSpeechVoices } from '../../src/mexerica/voice/speech-voices.ts'
 import { signedIn } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
@@ -47,7 +47,7 @@ import type { SpeechChoice, VoiceProvider } from '../../shared/mexerica/voice/pr
 import type {
   VoiceKeyProvider,
   VoiceModelProvider,
-} from '../../src/mexerica/voice/model-catalog.ts'
+} from '../../shared/mexerica/voice/model-catalog.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export { voiceErrorFor, voiceRequest } from './voice-request.ts'

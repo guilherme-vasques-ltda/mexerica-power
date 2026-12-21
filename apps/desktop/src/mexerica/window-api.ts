@@ -83,7 +83,10 @@ import type { PlanRequest } from './task-plan/contract'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
-import type { VoiceKeyProvider, VoiceModelProvider } from './voice/model-catalog'
+import type {
+  VoiceKeyProvider,
+  VoiceModelProvider,
+} from '../../shared/mexerica/voice/model-catalog'
 import type { ReadingModelSelection } from './voice/model-selection'
 import type { VoiceCostWindowApi } from './voice/cost-window-api'
 import type { RealtimeOptions } from './voice/realtime-contract'

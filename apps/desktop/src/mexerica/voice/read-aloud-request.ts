@@ -1,4 +1,4 @@
-import type { VoiceModelProvider } from './model-catalog'
+import type { VoiceModelProvider } from '../../../shared/mexerica/voice/model-catalog'
 import type { SpeechChoice } from './speech-voices'
 
 export type ReadingOptions = {

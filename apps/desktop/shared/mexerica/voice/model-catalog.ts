@@ -1,4 +1,4 @@
-import { VOICE_PROVIDERS } from '../../../shared/mexerica/voice/providers.ts'
+import { VOICE_PROVIDERS } from './providers.ts'
 
 export const VOICE_KEY_PROVIDERS = [...VOICE_PROVIDERS, 'openrouter', 'vercel'] as const
 export type VoiceKeyProvider = (typeof VOICE_KEY_PROVIDERS)[number]
@@ -23,6 +23,9 @@ export type VoiceModelCatalog = {
   stt: VoiceModel[]
   dictationModels?: Record<string, string>
 }
+export type VoiceModelSelection = { provider: VoiceModelProvider; model: string | null }
+export type ReadingModelSelection = VoiceModelSelection & { voice: string }
+export type ModelSelection = VoiceModelSelection & { voice?: string }
 
 export function availableVoiceKeyProviders(
   voice: { keys: readonly VoiceKeyProvider[]; modelCatalog?: VoiceModelCatalog } | null,
@@ -43,6 +46,22 @@ export const voiceModelId = (value: unknown): value is string =>
 
 export const voiceModelProvider = (value: unknown) =>
   VOICE_MODEL_PROVIDERS.find((provider) => provider === value)
+
+export function parseModelSelection(value: unknown, area: 'tts'): ReadingModelSelection | null
+export function parseModelSelection(value: unknown, area: 'stt'): VoiceModelSelection | null
+export function parseModelSelection(value: unknown, area: VoiceModelFunction): ModelSelection | null
+export function parseModelSelection(
+  value: unknown,
+  area: VoiceModelFunction,
+): ModelSelection | null {
+  const { provider: raw, model, voice } = (value ?? {}) as Record<string, unknown>
+  const provider = voiceModelProvider(raw)
+
+  if (!provider || (model !== null && !voiceModelId(model))) return null
+  if (area === 'tts') return voiceModelId(voice) ? { provider, model, voice } : null
+
+  return { provider, model }
+}
 
 export function parseVoiceModelCatalog(value: unknown): VoiceModelCatalog | undefined {
   const catalog = value as Partial<

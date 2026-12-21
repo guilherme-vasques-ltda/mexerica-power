@@ -9,7 +9,7 @@ import {
   VOICE_OFFLINE,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
-import { voiceModelId } from '../../src/mexerica/voice/model-catalog.ts'
+import { voiceModelId } from '../../shared/mexerica/voice/model-catalog.ts'
 import { parseTranscript } from '../../src/mexerica/voice/transcript.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
@@ -21,7 +21,7 @@ import { accountOf } from '../main/account-leave-core.ts'
 import { requireMuseDictationVersion } from './muse-dictation-consent.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
-import type { VoiceModelProvider } from '../../src/mexerica/voice/model-catalog.ts'
+import type { VoiceModelProvider } from '../../shared/mexerica/voice/model-catalog.ts'
 
 type Recording = { filename: string; bytes: Uint8Array; contentType?: string; seconds?: number }
 const GROK_MAX_RECORDING_BYTES = 25 * 1024 * 1024

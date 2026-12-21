@@ -13,7 +13,7 @@ import { useModelSelection } from './use-model-selection'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
 
 import type { VoiceCapabilities, VoiceKey } from './contract'
-import type { VoiceKeyProvider } from './model-catalog'
+import type { VoiceKeyProvider } from '../../../shared/mexerica/voice/model-catalog'
 import type { SavedKey } from './saved-keys'
 import type {
   TranscriptionCapabilities,

@@ -1,7 +1,10 @@
 import { t } from '../../i18n/index.ts'
 
 import type { SpeechToText } from './dictation-offer'
-import type { VoiceKeyProvider, VoiceModelProvider } from './model-catalog'
+import type {
+  VoiceKeyProvider,
+  VoiceModelProvider,
+} from '../../../shared/mexerica/voice/model-catalog'
 
 /** How each provider is named and where a person gets a key. */
 export const VOICE_PROVIDER_INFO: Record<VoiceKeyProvider, { name: string; keysUrl: string }> = {

@@ -4,7 +4,7 @@ import { voiceModelProviderName } from './providers.ts'
 import { transcriptionErrorText } from './transcription-text.ts'
 
 import type { VoiceKey } from './contract'
-import type { VoiceKeyProvider } from './model-catalog'
+import type { VoiceKeyProvider } from '../../../shared/mexerica/voice/model-catalog'
 
 export type VoiceKeyTestResult = { ok: boolean; text: string }
 

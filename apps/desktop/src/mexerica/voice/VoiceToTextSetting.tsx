@@ -22,7 +22,7 @@ import {
 } from './voice-to-text'
 
 import type { VoiceCapabilities } from './contract'
-import type { VoiceModelProvider } from './model-catalog'
+import type { VoiceModelProvider } from '../../../shared/mexerica/voice/model-catalog'
 import type { ModelKey } from './model-selection'
 import type { VoiceToText } from './voice-to-text'
 

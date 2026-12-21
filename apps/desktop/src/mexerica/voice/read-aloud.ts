@@ -3,7 +3,7 @@ import { locale } from '../../i18n/index.ts'
 
 import { requestReading } from './read-aloud-request.ts'
 
-import type { VoiceModelProvider } from './model-catalog'
+import type { VoiceModelProvider } from '../../../shared/mexerica/voice/model-catalog'
 import type { ReadingOptions } from './read-aloud-request'
 import type { ReadAloudVoice } from './read-aloud-voice.ts'
 import type { SpeechChoice } from './speech-voices'

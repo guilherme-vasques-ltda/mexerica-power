@@ -1,16 +1,21 @@
-import { voiceModelId, voiceModelProvider } from './model-catalog.ts'
+import { parseModelSelection } from '../../../shared/mexerica/voice/model-catalog.ts'
 
 import type {
+  ModelSelection,
+  ReadingModelSelection,
   VoiceModel,
   VoiceModelCatalog,
   VoiceModelFunction,
   VoiceModelProvider,
-} from './model-catalog.ts'
+} from '../../../shared/mexerica/voice/model-catalog.ts'
 import type { SavedKey } from './saved-keys.ts'
 
-export type VoiceModelSelection = { provider: VoiceModelProvider; model: string | null }
-export type ReadingModelSelection = VoiceModelSelection & { voice: string }
-export type ModelSelection = VoiceModelSelection & { voice?: string }
+export { parseModelSelection } from '../../../shared/mexerica/voice/model-catalog.ts'
+export type {
+  ModelSelection,
+  ReadingModelSelection,
+  VoiceModelSelection,
+} from '../../../shared/mexerica/voice/model-catalog.ts'
 export type ModelKey = SavedKey<VoiceModelProvider>
 
 const prefix = 'mexerica.voice.model'
@@ -26,22 +31,6 @@ export const modelSelectionSnapshot = (
   area: VoiceModelFunction,
   storage: Pick<Storage, 'getItem'> | undefined = browserStorage(),
 ) => (account ? (storage?.getItem(keyOf(account, area)) ?? null) : null)
-
-export function parseModelSelection(value: unknown, area: 'tts'): ReadingModelSelection | null
-export function parseModelSelection(value: unknown, area: 'stt'): VoiceModelSelection | null
-export function parseModelSelection(value: unknown, area: VoiceModelFunction): ModelSelection | null
-export function parseModelSelection(
-  value: unknown,
-  area: VoiceModelFunction,
-): ModelSelection | null {
-  const { provider: raw, model, voice } = (value ?? {}) as Record<string, unknown>
-  const provider = voiceModelProvider(raw)
-
-  if (!provider || (model !== null && !voiceModelId(model))) return null
-  if (area === 'tts') return voiceModelId(voice) ? { provider, model, voice } : null
-
-  return { provider, model }
-}
 
 export function savedModelSelection(
   account: string | null,

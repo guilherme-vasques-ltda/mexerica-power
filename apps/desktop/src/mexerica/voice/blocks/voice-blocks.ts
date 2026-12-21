@@ -4,7 +4,7 @@ import { savedLiveCallPicks } from '../realtime-contract.ts'
 import { savedVoiceEngine, shownVoiceEngine } from '../voice-engine.ts'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from '../contract.ts'
-import type { VoiceKeyProvider } from '../model-catalog.ts'
+import type { VoiceKeyProvider } from '../../../../shared/mexerica/voice/model-catalog.ts'
 
 /** The blocks a provider's key serves on this server. */
 export function keyUses(voice: VoiceCapabilities, provider: VoiceKeyProvider): string[] {

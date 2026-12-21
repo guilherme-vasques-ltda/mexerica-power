@@ -8,7 +8,7 @@ import {
   availableVoiceKeyProviders,
   parseVoiceModelCatalog,
   VOICE_KEY_PROVIDERS,
-} from './model-catalog.ts'
+} from '../../../shared/mexerica/voice/model-catalog.ts'
 import { parseRelayOffer } from './relay-contract.ts'
 import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
 import { voiceOriginIsSafe } from './voice-origin.ts'
@@ -18,7 +18,10 @@ import type { VoiceReserve } from '../../../shared/mexerica/voice/voice-reserve.
 import type { AudioToolsOffer } from './audio-tools-offer.ts'
 import type { BotVoiceAreasOffer } from './bot-voice-area-offer.ts'
 import type { DictationOffer } from './dictation-offer.ts'
-import type { VoiceKeyProvider, VoiceModelCatalog } from './model-catalog.ts'
+import type {
+  VoiceKeyProvider,
+  VoiceModelCatalog,
+} from '../../../shared/mexerica/voice/model-catalog.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 

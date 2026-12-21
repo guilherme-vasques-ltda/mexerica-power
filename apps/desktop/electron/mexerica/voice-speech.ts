@@ -17,7 +17,7 @@ import { accountOf } from '../main/account-leave-core.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
 import type { SpeechChoice } from '../../shared/mexerica/voice/providers.ts'
-import type { VoiceModelProvider } from '../../src/mexerica/voice/model-catalog.ts'
+import type { VoiceModelProvider } from '../../shared/mexerica/voice/model-catalog.ts'
 
 const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 

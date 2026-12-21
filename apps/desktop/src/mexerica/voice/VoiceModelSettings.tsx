@@ -6,7 +6,7 @@ import { queryClient } from '../../lib/query/client'
 
 import { VoiceField, voiceFields } from './blocks/BotVoiceFields'
 import { reserveError } from './blocks/reserve-editor-helpers'
-import { voiceModelProvider } from './model-catalog'
+import { voiceModelProvider } from '../../../shared/mexerica/voice/model-catalog'
 import {
   modelChoiceHeld,
   offeredModel,
@@ -23,7 +23,11 @@ import { ProviderVoiceNotice, VoiceSampleButton } from './VoiceSample'
 import { currentVoiceToTextAccount } from './voice-to-text'
 
 import type { VoiceCapabilities } from './contract'
-import type { VoiceModel, VoiceModelFunction, VoiceModelProvider } from './model-catalog'
+import type {
+  VoiceModel,
+  VoiceModelFunction,
+  VoiceModelProvider,
+} from '../../../shared/mexerica/voice/model-catalog'
 import type { ModelKey, ModelSelection } from './model-selection'
 import type { ReactNode } from 'react'
 

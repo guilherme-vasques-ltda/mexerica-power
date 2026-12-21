@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { t } from '../../../i18n'
 import { voiceModelProviderName } from '../providers'
 
-import type { VoiceModelProvider } from '../model-catalog'
+import type { VoiceModelProvider } from '../../../../shared/mexerica/voice/model-catalog'
 import type { ModelKey } from '../model-selection'
 
 export type VoiceTagTone = 'good' | 'paid' | 'attention' | 'soon'
