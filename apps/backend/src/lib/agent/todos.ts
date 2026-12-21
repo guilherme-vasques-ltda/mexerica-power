@@ -4,12 +4,15 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { db } from '@/lib/db'
+import { todoStatus } from '@/mexerica/todo-policy/policy'
 
 import { getConversationBySessionId } from './db'
 import { attentionInputRequests } from './db/pending-decision'
 import { entityLink } from './entity-link'
 import { createReminder, reminders } from './reminders'
 import { withLabel } from './tools-skilled/labeling'
+
+import type { TodoStatus } from '@/mexerica/todo-policy/policy'
 
 /** A note a Task (or Bot, which is a Task) keeps so it does not forget something. Open until `doneAt` is set. */
 export type Todo = {
@@ -20,6 +23,7 @@ export type Todo = {
   title: string
   createdAt: Date
   doneAt?: Date
+  status?: TodoStatus
 }
 
 export const todos = () => db().collection<Todo>('agent_todos')
@@ -42,8 +46,17 @@ export function openTodos(teamId: string, taskId: string, limit = 100) {
   return todos().find(openFilter(teamId, taskId)).sort({ createdAt: 1 }).limit(limit).toArray()
 }
 
+export async function todoNeedsLogin(teamId: string, taskId: string, userId: string) {
+  return Boolean(
+    await todos().findOne(
+      { ...openFilter(teamId, taskId), userId, status: 'requires_user_auth' },
+      { projection: { _id: 1 } },
+    ),
+  )
+}
+
 type Waiting = { count: number; oldest?: Date }
-type Note = Pick<Todo, '_id' | 'title' | 'createdAt'>
+type Note = Pick<Todo, '_id' | 'title' | 'createdAt' | 'status'>
 
 /** How many open notes each turn spells out; the rest are a `todos list` away. */
 const SHOWN = 10
@@ -75,7 +88,7 @@ export function pendingLine(
     `Pending: ${parts.join(', ')}.`,
     ...notes.map(
       (note) =>
-        `- ${note._id.toHexString()} (${age(note.createdAt)}): ${note.title.replace(/\s+/g, ' ')}`,
+        `- ${note._id.toHexString()} (${age(note.createdAt)}): ${note.title.replace(/\s+/g, ' ')}${note.status === 'requires_user_auth' ? ' [needs the user to sign in]' : ''}`,
     ),
     ...(total > notes.length ? [`… and ${String(total - notes.length)} more in todos list.`] : []),
   ].join('\n')
@@ -99,8 +112,10 @@ export async function turnPending(teamId: string, taskId: string): Promise<strin
 
 const DESCRIPTION =
   'Your notebook for this Task, kept across turns and restarts. Write down anything you would otherwise forget: something you promised, something you are waiting on, something to check later. Cross it off when you no longer need to remember it. ' +
+  'If you have called three tools in a row without an open list or plan, consider recording your remaining steps before doing more. This does not grant permission to act. ' +
   'Each note you add gets an alarm at its dueAt that wakes this Task to look at it again: sooner for urgent things, later for things that can wait. ' +
   'When it rings, act on the note, cross it off, or cross it off and add it again with a later dueAt. Crossing a note off cancels its alarm. ' +
+  'Use update with requires_user_auth to mark a step that cannot proceed until a person signs in. This is a status only; never ask for credentials. Clear it with pending or in_progress once the wait ends. ' +
   "Each turn's prompt lists what is still open, oldest first; list shows up to 100."
 
 /** When a note's alarm rings if its writer names no time. */
@@ -116,9 +131,17 @@ export function createTodoTools(
 ): Record<string, ReturnType<typeof withLabel>> {
   if (!teamId) return {}
   const shape = {
-    action: z.enum(['add', 'done', 'list']),
+    action: z.enum(['add', 'done', 'list', 'update']),
     title: z.string().trim().min(1).max(300).optional().describe('For add: what needs doing.'),
-    id: z.string().length(24).optional().describe('For done: the to-do id from add or list.'),
+    id: z
+      .string()
+      .length(24)
+      .optional()
+      .describe('For done or update: the to-do id from add or list.'),
+    status: z
+      .enum(['pending', 'in_progress', 'requires_user_auth'])
+      .optional()
+      .describe('For update: status of an open note. Use done to complete it.'),
     dueAt: z
       .string()
       .optional()
@@ -132,7 +155,7 @@ export function createTodoTools(
       tool({
         description: DESCRIPTION,
         inputSchema: z.object(shape),
-        execute: async ({ action, title, id, dueAt }) => {
+        execute: async ({ action, title, id, dueAt, status }) => {
           if (action === 'add') {
             if (!title) throw new Error('add needs a title.')
             const todo: Todo = {
@@ -169,11 +192,24 @@ export function createTodoTools(
 
             return { id: todo._id.toHexString(), ...entityLink('todo', todo._id.toHexString()) }
           }
+          if (action === 'update') {
+            if (!id || !ObjectId.isValid(id) || !status)
+              throw new Error('update needs the to-do id and an open status.')
+            const updated = await todos().findOneAndUpdate(
+              { _id: new ObjectId(id), ...openFilter(teamId, taskId), userId },
+              { $set: { status } },
+              { returnDocument: 'after' },
+            )
+
+            if (!updated) throw new Error('No open to-do with that id in this Task.')
+
+            return { updated: { id, status, title: updated.title, ...entityLink('todo', id) } }
+          }
           if (action === 'done') {
             if (!id || !ObjectId.isValid(id)) throw new Error('done needs the to-do id.')
             const { matchedCount } = await todos().updateOne(
               { _id: new ObjectId(id), ...openFilter(teamId, taskId) },
-              { $set: { doneAt: new Date() } },
+              { $set: { doneAt: new Date(), status: 'done' } },
             )
 
             if (matchedCount === 0) throw new Error('No open to-do with that id in this Task.')
@@ -198,6 +234,7 @@ export function createTodoTools(
               id: todo._id.toHexString(),
               ...entityLink('todo', todo._id.toHexString()),
               title: todo.title,
+              status: todoStatus(todo),
               createdAt: todo.createdAt.toISOString(),
             })),
           }

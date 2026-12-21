@@ -22,10 +22,20 @@ const connection = {
   updatedAt: '2026-12-01T00:00:00.000Z',
 }
 
-test('the six cards, ids and categories match the server contract', () => {
+test('the cards, ids and categories match the server contract', () => {
   assert.deepEqual(
     [...OFFICIAL_MCP_IDS],
-    ['titanos', 'otto', 'visor', 'higgsfield', 'helium10', 'junglescout'],
+    [
+      'titanos',
+      'otto',
+      'visor',
+      'higgsfield',
+      'helium10',
+      'junglescout',
+      'conty',
+      'himetrica',
+      'dinzo',
+    ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
     'sales',
@@ -34,6 +44,9 @@ test('the six cards, ids and categories match the server contract', () => {
     'media',
     'sales',
     'sales',
+    'social',
+    'research',
+    'finance',
   ])
 })
 
@@ -161,4 +174,9 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('titanos', 'http://www.titanos.com.br/a'), false)
   assert.equal(isAuthorizeUrl('titanos', 'file:///etc/passwd'), false)
   assert.equal(isAuthorizeUrl('titanos', 42), false)
+  assert.equal(isAuthorizeUrl('conty', 'https://mcp.appconty.com/authorize'), true)
+  assert.equal(isAuthorizeUrl('himetrica', 'https://app.himetrica.com/oauth/authorize'), true)
+  assert.equal(isAuthorizeUrl('dinzo', 'https://api.dinzo.com.br/oauth/authorize'), true)
+  assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
+  assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
 })

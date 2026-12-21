@@ -37,6 +37,7 @@ export type PromptTurnArgs = {
   /** History preamble, resolved lazily when creating a fresh inner session. */
   freshSessionMessage?: (uncertain?: boolean) => string
   signal: AbortSignal
+  triggerTimeoutMs?: number
   onTextDelta: (
     text: string,
     metadata?: import('./preview-agent-update').PreviewTextMetadata,

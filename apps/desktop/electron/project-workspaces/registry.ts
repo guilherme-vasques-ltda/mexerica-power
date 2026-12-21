@@ -19,6 +19,7 @@ export type StoredSet = {
   id: string
   slug: string
   branch: string
+  root?: string
   sessionId: string | null
   runtimeId: string
   members: string[]
@@ -71,7 +72,9 @@ function validWorktree(value: unknown): value is StoredWorktree {
     (value.pullNumber === undefined ||
       (typeof value.pullNumber === 'number' &&
         Number.isSafeInteger(value.pullNumber) &&
-        value.pullNumber > 0))
+        value.pullNumber > 0)) &&
+    (value.setId === undefined ||
+      (typeof value.setId === 'string' && uuidPattern.test(value.setId)))
   )
 }
 function validSet(value: unknown): value is StoredSet {
@@ -81,6 +84,7 @@ function validSet(value: unknown): value is StoredSet {
     uuidPattern.test(value.id) &&
     typeof value.slug === 'string' &&
     typeof value.branch === 'string' &&
+    (value.root === undefined || (typeof value.root === 'string' && path.isAbsolute(value.root))) &&
     (value.sessionId === null ||
       (typeof value.sessionId === 'string' && uuidPattern.test(value.sessionId))) &&
     typeof value.runtimeId === 'string' &&
@@ -119,6 +123,8 @@ export function validRegistry(value: unknown): value is Registry {
 export function workspaceSets(registry: Registry): WorkspaceSetRecord[] {
   return (registry.sets ?? []).map((set) => ({
     ...set,
+    // Sets saved before they had one folder keep an empty root and cannot run turns.
+    root: set.root ?? '',
     members: set.members.flatMap((id) => registry.worktrees.filter((record) => record.id === id)),
   }))
 }

@@ -2,13 +2,16 @@ import { randomUUID } from 'node:crypto'
 
 import { engineProtocol } from '../engine/policy.ts'
 
+import { createDirectImageOptions } from './direct-image-options.ts'
+import { createImageDispatch } from './image-dispatch.ts'
 import { imageDraft, imageId, imageScope } from './input.ts'
-import { abortable, discoverChatImageModels, imageModelCatalog } from './models.ts'
-import { requestChatImage } from './provider.ts'
+import { abortable, imageModelCatalog } from './models.ts'
+import { savedImageOffers } from './saved-offers.ts'
 import { imageConversation } from './store.ts'
 
 import type {
   ChatImageCatalog,
+  ChatImageDirectDraft,
   ChatImageDraft,
   ChatImageFailure,
   ChatImagePrepared,
@@ -16,26 +19,37 @@ import type {
   ChatImageScope,
 } from '../../../../shared/mexerica/chat-images.ts'
 import type { SignedIn } from '../../../account-request.ts'
+import type { ImageConnections } from '../image-connections.ts'
 import type { VisionCard } from '../vision/cards.ts'
 import type { ChatImageAccess } from './access.ts'
+import type { DirectImageOffer } from './direct-offers.ts'
+import type { GoogleImageAuthority } from './gemini-image-offers.ts'
+import type { createMetaImageConnection } from './meta-image-connection.ts'
 import type { ChatImageDiscovery } from './models.ts'
 import type { createChatImageStore } from './store.ts'
 
 type Owner = SignedIn & { userId: string }
-type Job = {
-  id: string
-  owner: Owner
-  scope: ChatImageScope
-  conversation: string
-  draft: ChatImageDraft
-  cancel: AbortController
-  expiresAt: number
-}
-type Options = {
+export type ImageScope = { owner: Owner; scope: ChatImageScope; conversation: string }
+export type ImageWork = ImageScope &
+  (
+    | { draft: ChatImageDraft; binding?: undefined }
+    | { draft: ChatImageDirectDraft; binding: string }
+  )
+export type QueueImage = (windowId: number, info: ImageWork) => ChatImagePrepared
+type Job = ImageWork & { id: string; cancel: AbortController; expiresAt: number }
+export type ChatImageServiceOptions = {
   session: () => Owner | null
   cards: (owner: Owner) => VisionCard[]
   authorize: (owner: Owner, scope: ChatImageScope) => Promise<ChatImageAccess>
   discover: ChatImageDiscovery
+  connections?: ImageConnections
+  googleAuthority?: GoogleImageAuthority
+  metaImageConnection?: ReturnType<typeof createMetaImageConnection>
+  directOffers?: (
+    owner: Owner,
+    scope: ChatImageScope,
+    signal: AbortSignal,
+  ) => Promise<readonly DirectImageOffer[]>
   store: ReturnType<typeof createChatImageStore>
   send?: typeof fetch
   now?: () => number
@@ -46,21 +60,6 @@ const unavailable = { ok: false, reason: 'unavailable' } as const
 const invalid = { ok: false, reason: 'invalid' } as const
 const busy = { ok: false, reason: 'busy' } as const
 const expired = { ok: false, reason: 'expired' } as const
-const storageFailed = { ok: false, reason: 'storage_failed' } as const
-
-function sourceFor(
-  store: Options['store'],
-  { conversation, draft: { sourceId } }: Job,
-): { ok: true; source: Buffer | null } | ChatImageFailure {
-  try {
-    if (!store.reserve(conversation)) return { ok: false, reason: 'storage_limit' }
-    const source = sourceId ? store.read(conversation, sourceId) : null
-
-    return sourceId && !source ? invalid : { ok: true, source }
-  } catch {
-    return storageFailed
-  }
-}
 
 function interrupted(job: Job, deadline: AbortSignal, current: boolean): ChatImageFailure {
   if (deadline.aborted) return { ok: false, reason: 'timeout' }
@@ -79,11 +78,22 @@ export function createChatImageService({
   cards,
   authorize,
   discover,
+  connections,
+  googleAuthority,
+  metaImageConnection,
   store,
   send = fetch,
   now = () => performance.now(),
   timeoutMs = 120_000,
-}: Options) {
+  directOffers = (connections ?? metaImageConnection) &&
+    ((owner, scope, signal) =>
+      savedImageOffers(
+        { connections, send, googleAuthority, metaImageConnection },
+        owner,
+        scope,
+        signal,
+      )),
+}: ChatImageServiceOptions) {
   const pending = new Map<number, Job>()
   const active = new Map<number, Job>()
   const listings = new Map<number, AbortController>()
@@ -94,7 +104,7 @@ export function createChatImageService({
         engineProtocol({ protocol: card.type, baseUrl: card.baseUrl }, false) ===
         'openai-responses',
     )
-  const find = (owner: Owner, draft: ChatImageDraft) =>
+  const find = (owner: Owner, draft: Pick<ChatImageDraft, 'providerId'>) =>
     catalog(owner).find(({ provider }) => provider.id === draft.providerId)
   const current = (owner: Owner) => sameAccount(session(), owner)
   const scopeFor = async (input: unknown) => {
@@ -109,6 +119,9 @@ export function createChatImageService({
       ? { owner, scope, conversation: imageConversation(owner, scope) }
       : null
   }
+
+  const direct = createDirectImageOptions({ directOffers, store, current, scopeFor, queue })
+  const dispatch = createImageDispatch({ authorize, discover, store, send, current, find, direct })
 
   async function list(input: unknown, windowId = 0): Promise<ChatImageCatalog | null> {
     const controller = new AbortController()
@@ -146,6 +159,12 @@ export function createChatImageService({
 
     if (!scope || !draft) return invalid
     if (!owner || !current(owner) || !store.available() || !find(owner, draft)) return unavailable
+    direct.cancel(windowId)
+
+    return queue(windowId, { owner, scope, conversation: imageConversation(owner, scope), draft })
+  }
+
+  function queue(windowId: number, info: ImageWork): ChatImagePrepared {
     if (active.size) return busy
     for (const [id, job] of pending)
       if (job.expiresAt <= now() || !current(job.owner)) pending.delete(id)
@@ -154,75 +173,12 @@ export function createChatImageService({
 
     pending.set(windowId, {
       id,
-      owner,
-      scope,
-      conversation: imageConversation(owner, scope),
-      draft,
+      ...info,
       cancel: new AbortController(),
       expiresAt: now() + 2 * 60_000,
     })
 
     return { ok: true, approvalId: id }
-  }
-
-  async function save(job: Job, signal: AbortSignal): Promise<ChatImageResult> {
-    const { owner, scope, draft, conversation } = job
-    const card = find(owner, draft)
-    const eligible = () => current(owner) && Boolean(find(owner, draft))
-
-    if (
-      !card ||
-      !current(owner) ||
-      (await abortable(authorize(owner, scope), signal)) !== 'allowed'
-    )
-      return unavailable
-    const input = sourceFor(store, job)
-
-    if (!input.ok) return input
-    const key = await abortable(card.readKey(), signal)
-
-    if (!key || !eligible()) return unavailable
-    const discovery = AbortSignal.any([signal, AbortSignal.timeout(10_000)])
-    const models = await abortable(
-      discoverChatImageModels(discover, card.baseUrl, key, discovery),
-      discovery,
-    )
-
-    if (!models.models.includes(draft.model))
-      return {
-        ok: false,
-        reason: models.availability === 'unknown' ? 'discovery_unknown' : 'model_unavailable',
-      }
-    if (
-      !eligible() ||
-      (await abortable(authorize(owner, scope), signal)) !== 'allowed' ||
-      (await abortable(card.readKey(), signal)) !== key ||
-      !eligible()
-    )
-      return unavailable
-    if (draft.sourceId && !store.list(conversation).some(({ id }) => id === draft.sourceId))
-      return invalid
-    const reply = await abortable(
-      requestChatImage(card.baseUrl, key, { draft, source: input.source, signal }, send),
-      signal,
-    )
-
-    if (!reply.ok) return reply
-    if (!eligible()) return unavailable
-    const access = await abortable(authorize(owner, scope), signal)
-
-    if (access === 'denied' || (await abortable(card.readKey(), signal)) !== key || !eligible())
-      return unavailable
-    signal.throwIfAborted()
-    try {
-      const attachment = store.save(conversation, reply.bytes)
-
-      return access === 'allowed'
-        ? { ok: true, attachment }
-        : { ok: false, reason: 'saved_pending_access' }
-    } catch {
-      return storageFailed
-    }
   }
 
   async function run(windowId: number, id: unknown): Promise<ChatImageResult> {
@@ -237,7 +193,7 @@ export function createChatImageService({
 
     active.set(windowId, job)
     try {
-      return await save(job, signal)
+      return await dispatch(job, signal)
     } catch {
       return interrupted(job, deadline, current(job.owner))
     } finally {
@@ -247,7 +203,9 @@ export function createChatImageService({
 
   return {
     list,
+    listDirect: direct.list,
     prepare,
+    prepareDirect: direct.prepare,
     run,
     async read(input: unknown, id: unknown): Promise<Uint8Array<ArrayBuffer> | null> {
       try {
@@ -274,10 +232,19 @@ export function createChatImageService({
 
       if (waiting && (id === undefined || waiting.id === id)) pending.delete(windowId)
       if (running && (id === undefined || running.id === id)) running.cancel.abort()
-      if (id === undefined) listings.get(windowId)?.abort()
+      if (id === undefined) {
+        listings.get(windowId)?.abort()
+        direct.cancel(windowId)
+      }
     },
     refresh() {
-      for (const job of active.values()) if (!find(job.owner, job.draft)) job.cancel.abort()
+      for (const job of active.values())
+        if (job.binding !== undefined ? !current(job.owner) : !find(job.owner, job.draft))
+          job.cancel.abort()
+    },
+    invalidateProvider(providerId: string) {
+      for (const [id, job] of pending) if (job.draft.providerId === providerId) pending.delete(id)
+      for (const job of active.values()) if (job.draft.providerId === providerId) job.cancel.abort()
     },
     clear(owner: Owner, scope: ChatImageScope) {
       const conversation = imageConversation(owner, scope)
@@ -290,6 +257,7 @@ export function createChatImageService({
       pending.clear()
       for (const job of active.values()) job.cancel.abort()
       for (const listing of listings.values()) listing.abort()
+      direct.close()
     },
   }
 }

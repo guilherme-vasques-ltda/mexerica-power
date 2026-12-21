@@ -6,12 +6,12 @@ import { AppError } from '@/lib/errors'
 import type { AuthVariables } from '@/middleware/auth'
 
 /**
- * The longest recording one request may carry: OpenAI's own 25 MB upload limit, the same as the
- * server's dictation. Google takes the audio inside JSON as Base64, capped at 20 MB in all, so it
- * takes less. The apps record far below it: ten minutes of Opus is about 2 MB.
+ * The default recording size limit, also used by team dictation. Google takes audio as Base64
+ * inside JSON, so it takes less. Muse needs more room for an uncompressed WAV at 24 kHz.
  */
 export const TRANSCRIPTION_MAX_AUDIO_BYTES = 25 * 1024 * 1024
 const GOOGLE_MAX_AUDIO_BYTES = 14 * 1024 * 1024
+const MUSE_MAX_WAV_BYTES = 29 * 1024 * 1024
 
 /** Spelling hints, at most this long, so a request cannot grow the provider call. */
 export const TRANSCRIPTION_MAX_PROMPT_CHARS = 500
@@ -75,7 +75,12 @@ export function recordingChecked(
     throw new AppError(415, 'voice_audio_invalid', 'This recording format is not supported')
   }
   if (file.size === 0) throw new AppError(400, 'invalid_input', 'The recording is empty')
-  const max = provider === 'google' ? GOOGLE_MAX_AUDIO_BYTES : TRANSCRIPTION_MAX_AUDIO_BYTES
+  const max =
+    provider === 'google'
+      ? GOOGLE_MAX_AUDIO_BYTES
+      : provider === 'meta'
+        ? MUSE_MAX_WAV_BYTES
+        : TRANSCRIPTION_MAX_AUDIO_BYTES
 
   if (file.size > max) {
     throw new AppError(413, 'recording_too_large', 'The recording is too long to transcribe.')
@@ -117,7 +122,7 @@ export const transcriptionQuotaFor = (
 
 /** Refuses an upload above the largest recording before it is read. */
 export const transcriptionBodyLimit = bodyLimit({
-  maxSize: TRANSCRIPTION_MAX_AUDIO_BYTES + 64 * 1024,
+  maxSize: MUSE_MAX_WAV_BYTES + 64 * 1024,
   onError: () => {
     throw new AppError(413, 'recording_too_large', 'The recording is too long to transcribe.')
   },

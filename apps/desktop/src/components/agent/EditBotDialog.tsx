@@ -93,7 +93,6 @@ export function EditBotDialog({
   teamId,
   title,
   onClose,
-  onEditTrigger,
   runtime,
 }: {
   sessionId: string
@@ -101,7 +100,6 @@ export function EditBotDialog({
   title: string
   onClose: () => void
   /** Starts this message in the Bot's chat; without one, Trigger rows offer no Edit. */
-  onEditTrigger?: (message: string) => void
   /** The owner's control of the Bot's runtime; without one, the General page has no Runtime. */
   runtime?: RuntimeControl
 }) {
@@ -240,13 +238,6 @@ export function EditBotDialog({
                 name={title}
                 instructions={instructions}
                 onInstructionsChange={setInstructions}
-                onEditTrigger={
-                  onEditTrigger &&
-                  ((message) => {
-                    onClose()
-                    onEditTrigger(message)
-                  })
-                }
               />
             )}
           </fieldset>

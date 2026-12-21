@@ -8,6 +8,7 @@ import { deviceAppsLocalChannels } from './device-apps-local'
 import { googleAccessChannels } from './google-access-ipc'
 import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
+import { metaImageChannels } from './meta-image-ipc'
 import { reactionChannels } from './reactions'
 import { sessionRecentsChannels } from './session-recents'
 import { sharedTaskChannels } from './shared-tasks'
@@ -19,6 +20,7 @@ import { visionChannels } from './vision'
 export const mexericaAgentChannels = {
   ...visionChannels,
   ...chatImageChannels,
+  ...metaImageChannels,
   ...messageQueueChannels,
   ...machineMemoryChannels,
   ...taskPlanChannels,

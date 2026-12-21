@@ -104,3 +104,20 @@ test("another turn's stream does not show this one's notice", () => {
   assert.equal(view.host.textContent, '')
   view.unmount()
 })
+
+test('announces a single checklist reminder in the app language', () => {
+  resetTurnGuardsForTest()
+  const view = render('organize')
+
+  act(() => {
+    const frame = { type: 'atlas-turn-guard', guard: 'organize-steps' }
+
+    handleTurnGuardFrame('organize', frame)
+    handleTurnGuardFrame('organize', frame)
+  })
+  assert.equal(
+    view.host.querySelector('[role="status"]')?.textContent,
+    'Uma lista pode ajudar a organizar os próximos passos.',
+  )
+  view.unmount()
+})

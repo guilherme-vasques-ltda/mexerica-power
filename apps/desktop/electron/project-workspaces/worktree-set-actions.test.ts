@@ -147,6 +147,7 @@ test('complete removes every member after each branch is merged into main', asyn
     assert.equal(store.get(member.id).state, 'closed')
     assert.equal(existsSync(member.worktreeRoot), false)
   }
+  assert.equal(existsSync(set.root), false)
   for (const [index, root] of roots.slice(0, 2).entries()) {
     assert.equal(worktreeCount(root), 1)
     assert.match(git(root, 'branch', '--list', set.branch), new RegExp(set.branch))
@@ -201,6 +202,7 @@ test('discard removes all member checkouts including a dirty one when confirmed'
     assert.equal(store.get(member.id).state, 'closed')
     assert.equal(existsSync(member.worktreeRoot), false)
   }
+  assert.equal(existsSync(set.root), false)
   for (const root of roots.slice(0, 2)) {
     assert.equal(worktreeCount(root), 1)
     assert.match(git(root, 'branch', '--list', set.branch), new RegExp(set.branch))
@@ -318,4 +320,16 @@ test('only finish and discard run as set actions', async (t) => {
     store.setAction(set.id, 'merge' as never, confirm, guard, maintain),
     /Invalid workspace set action/,
   )
+})
+
+test('set finish and discard remove the set root only when it is empty', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const extra = path.join(set.root, 'keep.txt')
+
+  writeFileSync(extra, 'keep')
+  assert.equal(await store.setAction(set.id, 'discard', confirm, guard, maintain), true)
+  assert.equal(existsSync(set.root), true)
+  assert.equal(existsSync(extra), true)
+  await assert.rejects(rm(set.root, { recursive: false }))
 })

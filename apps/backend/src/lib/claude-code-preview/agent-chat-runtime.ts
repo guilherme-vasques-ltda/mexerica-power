@@ -270,6 +270,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
           instructionsUpdate: update.text,
           projectMemory,
           computerWaitDelivery,
+          triggerTimeoutMs: args.triggerTimeoutMs,
           ...mexericaPromptContext(args, session),
         },
         attachments,
@@ -278,9 +279,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
       .catch(async (error: unknown) => {
         throw await promptFailure(error, session, nextContext.runtime.defaults)
       })
-      .finally(() => {
-        text.flush()
-      })
+      .finally(() => text.flush())
 
     return await finishRuntimePrompt(
       client,

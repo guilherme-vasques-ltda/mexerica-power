@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdirSync, realpathSync } from 'node:fs'
-import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 
 import { app } from 'electron'
@@ -14,6 +13,7 @@ import { digest } from '../project-memory/sources-git.ts'
 
 import { processes } from './command-processes.ts'
 import { isInside, requireUuid } from './paths.ts'
+import { assertUnboundRequest, validateSetTurn } from './set-turn.ts'
 import { object } from './store.ts'
 import { validateWorkspaceTurns, workspaceTurnActive } from './turns.ts'
 import { Worktrees } from './worktrees.ts'
@@ -121,16 +121,16 @@ export async function validateConversationWorktree({
   const record = store.binding(sessionId)
 
   if (!record) {
-    // A managed directory cannot be supplied under a different or unreserved conversation ID.
-    const managed = path.dirname(store.directory)
+    const set = store.setBinding(sessionId)
 
-    if (requested) {
-      const resolved = path.resolve(requested)
-      const canonical = await realpath(resolved).catch(() => resolved)
+    if (set) {
+      await validateSetTurn(store, set, requested, runtimeId, maintenance)
+      stillCurrent(account)
 
-      if (isInside(managed, resolved) || isInside(managed, canonical))
-        throw new Error('Unbound worktree')
+      return
     }
+    // A managed directory cannot be supplied under a different or unreserved conversation ID.
+    await assertUnboundRequest(store.directory, requested)
 
     return
   }

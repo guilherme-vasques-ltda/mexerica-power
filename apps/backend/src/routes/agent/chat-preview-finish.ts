@@ -112,6 +112,7 @@ export async function finishPreviewTurn(args: {
     })
 
     args.emit(await storedTranscriptTail(sessionId, userId, teamId, stored, tail.length))
+    if (run.idleReplay) run.idleReplay.persisted = true
     if (args.compaction)
       scheduleContextCompactionAfterTurn({
         ...args.compaction,

@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../api'
 import { PageMeta } from '../app/pageMeta'
-import { agentWebviewPreferences, registerBrowserView } from '../app/workspace/watchedDockTabs'
+import { registerBrowserView } from '../app/workspace/watchedDockTabs'
 import { BrowserLoadingProgress } from '../components/BrowserLoadingProgress'
 import { toast } from '../components/ui/toast'
 import { Tooltip } from '../components/ui/tooltip'
@@ -21,6 +21,8 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { BROWSER_HOME_URL, normalizeBrowserUrl } from '../lib/browserUrl'
+import { BrowserAudioButton } from '../mexerica/browser-audio/BrowserAudioButton'
+import { createBrowserWebview } from '../mexerica/browser-audio/webview'
 
 import { BrowserCommentBox } from './browser/BrowserCommentBox'
 import { BrowserExtensions } from './browser/BrowserExtensions'
@@ -75,13 +77,7 @@ export function BrowserView({
     const host = hostRef.current
 
     if (!host) return
-    const view = document.createElement('webview')
-
-    view.setAttribute('src', initialUrl)
-    view.setAttribute('partition', 'persist:browser')
-    view.setAttribute('allowpopups', '')
-    view.setAttribute('webpreferences', agentWebviewPreferences(tabId))
-    view.style.cssText = 'width:100%;height:100%;display:flex'
+    const { view, detachAudio } = createBrowserWebview(tabId, initialUrl)
     const preview = localPreviewRecorder(view, userId ? { userId, teamId } : undefined)
 
     previewRef.current = preview
@@ -145,6 +141,7 @@ export function BrowserView({
     if (activeRef.current) focusOpenedPage(view, document)
 
     return () => {
+      detachAudio()
       unregister?.()
       preview.dispose()
       previewRef.current = null
@@ -252,6 +249,7 @@ export function BrowserView({
               <SquareDashedMousePointer className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
+          <BrowserAudioButton tabId={tabId} />
           <Tooltip content={t('Open in external browser')} side="bottom">
             <button
               type="button"

@@ -2,6 +2,8 @@
 import { worktreeAction } from './worktree-actions.ts'
 import { sessionLocks } from './worktree-locks.ts'
 import { requireWorkspaceSet } from './worktree-sets.ts'
+import { setRootPath } from './paths.ts'
+import { removeEmptyDirectory } from './worktree-cleanup.ts'
 import { emptyStatus, removalFingerprint } from './worktree-status.ts'
 
 import type { Registry, WorktreeRecord, WorkspaceSetRecord, WorktreeStatus } from './registry.ts'
@@ -116,6 +118,7 @@ async function runSetAction(
   if (statuses.length === 0) {
     if (set.closedAt !== undefined) return false
     markClosed(store, setId)
+    await removeEmptyDirectory(setRootPath(store.directory, set.id))
 
     return true
   }
@@ -158,6 +161,7 @@ async function runSetAction(
     finished.push(record.projectId)
   }
   markClosed(store, setId)
+  await removeEmptyDirectory(setRootPath(store.directory, set.id))
 
   return true
 }
