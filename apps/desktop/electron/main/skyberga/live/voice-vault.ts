@@ -76,11 +76,12 @@ export function createVoiceVault(options: Options) {
       if (!(await api.capability(grant)) || !stillAdmitted()) return null
       const since = now()
       const offer = await api.prepare(scope)
+      const ttl = OFFER_MAX_LOCAL_MS - (now() - since)
 
-      if (!stillAdmitted() || now() - since >= OFFER_MAX_LOCAL_MS) return null
+      if (!stillAdmitted() || ttl <= 0) return null
       pending = { ...identity, scope, offer, expiresLocally: since + OFFER_MAX_LOCAL_MS }
 
-      return offer
+      return { ...offer, expiresAt: Math.floor(Date.now() + ttl) }
     },
     async connect(
       this: void,

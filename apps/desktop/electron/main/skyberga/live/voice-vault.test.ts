@@ -217,9 +217,12 @@ test('N−1 advertises nothing, opens nothing, and availability makes no call', 
 test('one consent starts only one audio peer, polls and closes it', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const f = fixture()
+  const beforeOffer = Date.now()
   const offer = await f.prepare()
 
   assert.ok(offer)
+  assert.ok(offer.expiresAt >= beforeOffer + 30_000)
+  assert.ok(offer.expiresAt <= Date.now() + 30_000)
   assert.deepEqual(f.marks, [])
   const connection = await f.connect(offer.offerId)
 
