@@ -66,6 +66,8 @@ export type AgentChatBody = {
     chartTypes?: string[]
     /** Chat UI blocks this client draws, as catalog ids (e.g. `['callout@1']`); MEP-1091. */
     uiCatalog?: string[]
+    /** The client draws the card of a paused turn and sends Continue, Reassign and Cancel (MEP-1574). */
+    turnPause?: boolean
   }
 }
 
@@ -86,6 +88,7 @@ export type InternalChatCtx = {
   secretCardEnabled?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
+  turnPauseClient?: boolean
   /** The app that sent the turn (requestClient), for the record of settings it picks. */
   client?: string
   // Kubeconfig context the desktop's current workspace tab is bound to (sent

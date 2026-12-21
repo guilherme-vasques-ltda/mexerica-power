@@ -5,7 +5,7 @@ import { logError } from '@/lib/observability'
 import { turnPausedFrame } from '@/mexerica/turn-guards/frames'
 
 import { createPauseObserver } from './observer'
-import { findTurnPause, openTurnPause, settleTurnPause } from './store'
+import { findTurnPause, openTurnPause, settleTurnPause, withdrawTurnPause } from './store'
 
 import type { PausedToolUpdate } from './observer'
 import type { NewTurnPause, TurnPause } from './store'
@@ -36,6 +36,8 @@ export type TurnPauseGuardArgs = {
     open: (pause: NewTurnPause) => Promise<TurnPause | null>
     find: (id: string) => Promise<TurnPause | null>
     cancel: (id: string) => Promise<unknown>
+    /** Takes back a pause that was written and not announced. */
+    withdraw: (id: string) => Promise<unknown>
   }
   now?: () => Date
 }
@@ -44,6 +46,7 @@ const liveStore: NonNullable<TurnPauseGuardArgs['store']> = {
   open: openTurnPause,
   find: findTurnPause,
   cancel: (id) => settleTurnPause(id, 'cancelled', { via: 'stop' }),
+  withdraw: withdrawTurnPause,
 }
 
 export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
@@ -54,6 +57,9 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
   let busy = false
   let finished = false
 
+  const clear = async () =>
+    holds === 0 && !observer.running() && !args.signal().aborted && !(await args.waiting())
+
   const attempt = async () => {
     if (finished || busy) return
     const verdict = observer.current()
@@ -61,8 +67,7 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
     if (!verdict || holds > 0 || args.signal().aborted) return
     busy = true
     try {
-      if (await args.waiting()) return
-      if (holds > 0 || args.signal().aborted) return
+      if (!(await clear())) return
       const pausedAt = now()
       const { scope } = args
       const pause = await store.open({
@@ -80,11 +85,28 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
         expiresAt: new Date(pausedAt.getTime() + args.ttlMs),
       })
 
+      if (!pause) {
+        finished = true
+
+        return
+      }
+      // The pause is on record but not yet announced: a wait that began while it was written
+      // (an approval, a form, a tool) takes it back, and the turn is looked at again when that ends.
+      if (!(await clear())) {
+        await store.withdraw(pause._id)
+
+        return
+      }
       finished = true
-      if (!pause) return
       // A Stop that came while the pause was being written wins: nothing is announced or paused.
       if (args.signal().aborted || (await store.find(pause._id))?.status !== 'paused') {
         await store.cancel(pause._id)
+
+        return
+      }
+      if (holds > 0) {
+        finished = false
+        await store.withdraw(pause._id)
 
         return
       }

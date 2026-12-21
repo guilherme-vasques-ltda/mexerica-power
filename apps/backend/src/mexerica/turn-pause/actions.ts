@@ -5,7 +5,7 @@
 import { logError, logEvent } from '@/lib/observability'
 
 import { continueNote, reassignNote } from './messages'
-import { findTurnPause, reopenTurnPause, settleTurnPause } from './store'
+import { findTurnPause, markPauseTurnStarted, reopenTurnPause, settleTurnPause } from './store'
 
 import type { TurnPause, TurnPauseStatus } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -18,7 +18,10 @@ export type PauseOutcome =
 export type ReassignCandidate = { sessionId: string; title: string; avatar?: string }
 
 type TurnData = {
+  /** The conversation's owner, whose session the turn runs on. */
   userId: string
+  /** The person who pressed the button: the turn runs as them, as a send of theirs would. */
+  actorUserId: string
   teamId: string
   targetSessionId: string
   messageId: string
@@ -108,6 +111,7 @@ export async function continuePause(
     await deps.startTurn(
       {
         userId: conversation.userId,
+        actorUserId: actorId,
         teamId: outcome.pause.teamId,
         targetSessionId: conversation.sessionId,
         messageId: `turn-pause-${outcome.pause._id}-continue`,
@@ -119,6 +123,9 @@ export async function continuePause(
   } catch (error) {
     return undoOnFailure(outcome.pause, error)
   }
+  await markPauseTurnStarted(outcome.pause._id).catch((error: unknown) => {
+    logError('agent.turn_pause.mark_failed', error, { pause_id: outcome.pause._id })
+  })
   record('resumed', outcome.pause, actorId)
 
   return outcome
@@ -152,6 +159,7 @@ export async function reassignPause(
     await deps.startTurn(
       {
         userId: target.userId,
+        actorUserId: actorId,
         teamId: pause.teamId,
         targetSessionId: target.sessionId,
         messageId: `turn-pause-${pause._id}-reassign`,

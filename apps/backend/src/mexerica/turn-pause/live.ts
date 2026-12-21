@@ -5,6 +5,8 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { logError } from '@/lib/observability'
 
+import { TURN_PAUSE_SENDER } from './actor'
+
 import type { PauseActionDeps, ReassignCandidate } from './actions'
 import type { TurnPause } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -56,7 +58,7 @@ export const livePauseActions = (
       target,
       text,
       'agent.resource',
-      systemSender('mexerica:turn-pause', 'Mexerica'),
+      systemSender(TURN_PAUSE_SENDER, 'Mexerica'),
     )
 
     run.catch((error: unknown) => {

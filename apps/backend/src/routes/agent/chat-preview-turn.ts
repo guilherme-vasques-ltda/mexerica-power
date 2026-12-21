@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 
 import './chat-preview-autonomous-runs'
 
-import { config } from '@/config'
 import { isAutomationQueueEntry } from '@/lib/agent/automation-input'
 import { recordLocalRuntimeTurn } from '@/lib/agent/devices/local-runtime/activity'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
@@ -49,7 +48,7 @@ import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-regi
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
-import { settleOpenPauses } from '@/mexerica/turn-pause/store'
+import { admitTurnToPause } from '@/mexerica/turn-pause/admission'
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
@@ -104,6 +103,13 @@ export function isHeadlessPublicSearch(
 export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): Promise<TurnEnd> {
   const { run, sessionId, teamId, userId } = args
   const actorUserId = args.actorUserId ?? userId
+
+  // A person's message ends a pause; any other start waits for their decision (MEP-1574).
+  await admitTurnToPause({
+    sessionId,
+    actorUserId,
+    byPerson: args.humanTurn === true || args.channelTurn === true,
+  })
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
   const executionId = randomUUID()
@@ -124,6 +130,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     unattended: Boolean(
       args.observeRepeatedFailures || args.scheduledTriggerId || args.isolatedAutomation,
     ),
+    clientCanDecide: args.turnPauseClient === true,
     state: () => state,
   })
   const state = createPreviewRunState({
@@ -138,14 +145,6 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       pausing.frame(frame)
     },
   })
-
-  // A new message in the session carries on the work a pause was waiting to decide.
-  if (config.mexericaTurnPause.enabled)
-    void settleOpenPauses(sessionId, 'resumed', { userId: actorUserId, via: 'message' }).catch(
-      (error: unknown) => {
-        logError('agent.turn_pause.settle_failed', error, { session_id: sessionId })
-      },
-    )
 
   state.signal.addEventListener('abort', repeats.stopFailures, { once: true })
   const tracking = turnSnapshots(run, { sessionId, runtimeId: args.endpoint.runtimeId })

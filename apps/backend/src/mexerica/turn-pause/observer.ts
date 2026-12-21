@@ -161,6 +161,8 @@ export function createPauseObserver(limits: TurnPauseLimits) {
     },
     /** The verdict as it stands now, for a guard that had to hold its pause back. */
     current: verdict,
+    /** A tool call has started and not ended: the turn is still doing something. */
+    running: () => inFlight.size > 0,
     summary(): PauseSummary {
       return {
         steps,

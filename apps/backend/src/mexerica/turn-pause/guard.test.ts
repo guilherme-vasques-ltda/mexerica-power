@@ -24,7 +24,12 @@ const step = (input: unknown = { path: '/a' }, status = 'completed'): PausedTool
   ]
 }
 
-function setup(over: { waiting?: () => boolean | Promise<boolean>; aborted?: () => boolean } = {}) {
+function setup(
+  over: {
+    waiting?: () => boolean | Promise<boolean>
+    afterOpen?: () => void | Promise<void>
+  } = {},
+) {
   const frames: Record<string, unknown>[] = []
   const interrupted: Error[] = []
   const rows = new Map<string, TurnPause>()
@@ -50,6 +55,7 @@ function setup(over: { waiting?: () => boolean | Promise<boolean>; aborted?: () 
         const row: TurnPause = { ...pause, _id: `p-${String(rows.size + 1)}`, status: 'paused' }
 
         rows.set(row._id, row)
+        await over.afterOpen?.()
 
         return row
       },
@@ -58,6 +64,9 @@ function setup(over: { waiting?: () => boolean | Promise<boolean>; aborted?: () 
         const row = rows.get(id)
 
         if (row) row.status = 'cancelled'
+      },
+      withdraw: async (id) => {
+        rows.delete(id)
       },
     },
   })
@@ -169,4 +178,60 @@ test('a Stop that wins while the pause is being written cancels it and announces
   expect(t.frames).toEqual([])
   expect(t.interrupted).toEqual([])
   expect(t.rows.size).toBe(0)
+})
+
+test('a permission that opens while the pause is being written takes the pause back', async () => {
+  let release: (() => void) | undefined
+  const t = setup({
+    afterOpen: () => {
+      release ??= t.guard.hold()
+    },
+  })
+
+  t.run(12)
+  await t.settled()
+  expect(t.rows.size).toBe(0)
+  expect(t.frames).toEqual([])
+  expect(t.interrupted).toEqual([])
+  const done = release as unknown as () => void
+
+  done()
+  await t.settled()
+  expect(t.rows.size).toBe(1)
+  expect(t.frames).toHaveLength(1)
+  expect(t.interrupted).toHaveLength(1)
+})
+
+test('a decision that appears while the pause is being written takes the pause back', async () => {
+  let reads = 0
+  const t = setup({ waiting: () => ++reads > 1 })
+
+  t.run(12)
+  await t.settled()
+  expect(reads).toBeGreaterThanOrEqual(2)
+  expect(t.rows.size).toBe(0)
+  expect(t.frames).toEqual([])
+  expect(t.interrupted).toEqual([])
+})
+
+test('a tool that starts while the pause is being written takes the pause back until it ends', async () => {
+  const [begin, end] = step({ path: '/other' })
+  let started = false
+  const t = setup({
+    afterOpen: () => {
+      if (started) return
+      started = true
+      t.guard.tool(begin!)
+    },
+  })
+
+  t.run(12)
+  await t.settled()
+  expect(t.rows.size).toBe(0)
+  expect(t.frames).toEqual([])
+  expect(t.interrupted).toEqual([])
+  t.guard.tool(end!)
+  await t.settled()
+  expect(t.rows.size).toBe(1)
+  expect(t.frames).toHaveLength(1)
 })

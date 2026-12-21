@@ -14,6 +14,9 @@ import type { Collection } from 'mongodb'
 
 export const TURN_PAUSE_COLLECTION = 'mexerica_turn_pauses'
 
+/** How long a Continue may take to admit its turn before a Stop stops yielding to it. */
+const STARTING_MS = 30_000
+
 export type TurnPauseStatus = 'paused' | 'resumed' | 'reassigned' | 'cancelled'
 
 /** How a pause ended: a button, the conversation's own Stop, or a new message in the session. */
@@ -41,6 +44,8 @@ export type TurnPause = {
   settledBy?: string
   via?: TurnPauseVia
   targetSessionId?: string
+  /** A Continue's turn was admitted: from then on, a Stop is the Stop of a running turn. */
+  startedAt?: Date
   deleteAt?: Date
 }
 
@@ -106,9 +111,59 @@ export async function reopenTurnPause(id: string, from: TurnPauseStatus): Promis
     { _id: id, status: from },
     {
       $set: { status: 'paused' },
-      $unset: { settledAt: '', settledBy: '', via: '', targetSessionId: '', deleteAt: '' },
+      $unset: {
+        settledAt: '',
+        settledBy: '',
+        via: '',
+        targetSessionId: '',
+        startedAt: '',
+        deleteAt: '',
+      },
     },
   )
+}
+
+/** The turn a Continue started has been admitted. */
+export async function markPauseTurnStarted(id: string, now = new Date()): Promise<void> {
+  await turnPauses().updateOne({ _id: id }, { $set: { startedAt: now } })
+}
+
+/** Takes back a pause that was written but not yet announced, because a wait began meanwhile. */
+export async function withdrawTurnPause(id: string): Promise<void> {
+  await turnPauses().deleteOne({ _id: id, status: 'paused' })
+}
+
+/**
+ * A person's Stop meeting the session's open pause. 'won': this Stop ended the pause and may go on
+ * to stop the runtime. 'lost': a Continue, a Reassign or a Cancel took it first and holds the
+ * effect, so this Stop has none. 'none': nothing was paused.
+ */
+export async function stopAgainstPause(
+  sessionId: string,
+  userId: string,
+  now = new Date(),
+): Promise<'won' | 'lost' | 'none'> {
+  const pause = await openPauseOfSession(sessionId, now)
+
+  if (!pause) {
+    // A Continue took the pause and its turn is not admitted yet: it holds the effect.
+    const starting = await turnPauses().findOne(
+      {
+        sessionId,
+        status: 'resumed',
+        via: 'button',
+        startedAt: { $exists: false },
+        settledAt: { $gt: new Date(now.getTime() - STARTING_MS) },
+      },
+      { projection: { _id: 1 } },
+    )
+
+    return starting ? 'lost' : 'none'
+  }
+
+  return (await settleTurnPause(pause._id, 'cancelled', { userId, via: 'stop' }, now))
+    ? 'won'
+    : 'lost'
 }
 
 /** The session's open pause, if any: what a reload shows again. */

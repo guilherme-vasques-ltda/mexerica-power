@@ -30,7 +30,14 @@ agent.post('/conversations/:sessionId/cancel-runtime', async (c) => {
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
-  const status = await stopConversationTurn(conversation)
+  const status = await stopConversationTurn(conversation, { yieldToPause: true })
+
+  // A Continue, a Reassign or a Cancel took the paused turn first: this Stop has no effect.
+  if (status === 'pause_settled')
+    return c.json(
+      { error: { code: 'turn_pause_settled', message: 'This pause was already handled.' } },
+      409,
+    )
 
   logEvent('info', 'agent.runtime.cancel_requested', {
     trace_id: c.get('requestId'),

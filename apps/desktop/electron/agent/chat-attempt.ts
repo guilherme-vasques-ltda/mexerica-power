@@ -126,6 +126,8 @@ export async function postChatAttempt(
           serverQueue: true,
           chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
           uiCatalog: [...DESKTOP_UI_CATALOG],
+          // The card of a paused turn, with Continue, Reassign and Cancel (MEP-1574).
+          turnPause: true,
         },
         // Only the very first POST of an auto-resumed run carries the
         // nudge; subsequent reconnects within that same run are

@@ -1,6 +1,7 @@
 // MEP-1574: how a running chat turn meets the pause: the tool steps it feeds the guard, the
 // waits on a person that hold the pause back, and the interruption that carries it out. With the
-// flag off, or for a turn no one watches, every part is a no-op and the turn only warns.
+// flag off, for a turn no one watches, or for an app that did not announce the card, every part
+// is a no-op and the turn only warns.
 import { config } from '@/config'
 
 import { createTurnPauseGuard } from './guard'
@@ -22,6 +23,8 @@ type Args = {
   channelIds: readonly string[]
   /** Started without anyone interactive: the scheduled and headless runs. */
   unattended: boolean
+  /** The app that sent the turn announced the card with Continue, Reassign and Cancel. */
+  clientCanDecide: boolean
   state: () => RunState
 }
 
@@ -39,7 +42,7 @@ export type TurnPausing = {
 export function turnPausing(args: Args): TurnPausing {
   const { enabled, limits, ttlMs } = config.mexericaTurnPause
 
-  if (!enabled || args.unattended) return noPause
+  if (!enabled || args.unattended || !args.clientCanDecide) return noPause
 
   const guard = createTurnPauseGuard({
     limits,

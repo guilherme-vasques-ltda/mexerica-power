@@ -19,6 +19,8 @@ export type QueuedChatTurn = {
   chartTypes?: string[]
   /** Chat UI blocks the sender's client can draw. */
   uiCatalog?: string[]
+  /** The sender's client draws the card of a paused turn (MEP-1574). */
+  turnPause?: true
   /** The question this message answers, resolved when the queued turn is admitted. */
   decisionReplyTo?: string
   kubeContext?: string

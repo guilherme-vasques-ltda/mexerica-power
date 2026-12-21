@@ -8,6 +8,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/schedule'
 import { createIdleReplay } from '@/mexerica/idle-replay/replay'
+import { queueHeldByPause } from '@/mexerica/turn-pause/admission'
 
 import { claimAgentRunOrEnqueue } from './claim-or-enqueue'
 import { AGENT_RUN_TTL_MS } from './constants'
@@ -201,7 +202,10 @@ export async function awaitQueuedTurn(
   const deadline = Date.now() + timing.timeoutMs
 
   while (await hasPendingUserMessage(args.userId, args.sessionId, args.messageId)) {
-    const release = await claimAgentRunForSession(args.userId, args.sessionId)
+    // A pause holds a queued post until the person decides (MEP-1574).
+    const release = (await queueHeldByPause(args.sessionId))
+      ? null
+      : await claimAgentRunForSession(args.userId, args.sessionId)
 
     if (release) {
       try {

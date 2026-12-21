@@ -17,6 +17,7 @@ import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
+import { pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -43,6 +44,8 @@ import type { UIMessage } from 'ai'
 
 type ConversationTurn = {
   userId: string
+  /** Mexerica (MEP-1574): the person a turn runs as when it is not the conversation's owner. */
+  actorUserId?: string
   teamId: string
   targetSessionId: string
   messageId: string
@@ -75,7 +78,12 @@ export async function startConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
 ): Promise<{ status: 'started' | 'queued'; run: Promise<string | undefined> }> {
   const message = {
-    ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
+    ...buildPendingUserMessage({
+      renderedText,
+      metadata,
+      source,
+      actorUserId: data.actorUserId ?? data.userId,
+    }),
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.triggerTimeoutSeconds !== undefined
@@ -137,7 +145,10 @@ export async function startConversationTurn(
   return { status: 'started', run: run() }
 }
 
-type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId'> & {
+type DeliveredTo = Pick<
+  ConversationTurn,
+  'userId' | 'actorUserId' | 'teamId' | 'targetSessionId'
+> & {
   locale?: string
   deferRequeue?: true
 }
@@ -234,16 +245,18 @@ export async function runTurn(
 
     started = true
     const turnStartedAt = new Date()
+    const actor = data.actorUserId ?? pauseActorOf(fresh) ?? data.userId
     const scheduledTriggerId = scheduledTriggerOf(fresh)
     const botTopicQuestionIds = fresh.flatMap(({ metadata }) =>
       metadata?.botTopicRelay?.kind === 'question' ? [metadata.botTopicRelay.questionId] : [],
     )
     const outcome = await turnRunner
       .runAgentForTrigger({
-        userId: data.userId,
+        userId: actor,
+        ...(actor === data.userId ? {} : { conversationOwnerUserId: data.userId }),
         teamId: data.teamId,
         sessionId: data.targetSessionId,
-        nuphosToken: signNuphosToken(data.userId, 8 * 60 * 60),
+        nuphosToken: signNuphosToken(actor, 8 * 60 * 60),
         messages: [
           ...(publicSearch ? [] : prior),
           ...fresh.map((message): UIMessage => ({
