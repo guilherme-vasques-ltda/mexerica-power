@@ -28,8 +28,8 @@ const rows = [
   {
     id: '2',
     serverKind: 'native',
-    serverId: 'native-tools',
-    toolName: 'search_unlisted_internal_tool',
+    serverId: 'native-credentials',
+    toolName: 'rename_conversation',
     sessionId: 's1',
     startedAt: new Date().toISOString(),
     status: 'failed',
@@ -107,6 +107,7 @@ test('lists calls with translated labels, never a raw tool name or mcp__ name', 
   expect(text).toContain('Using a tool')
   expect(text).not.toContain('search_unlisted_internal_tool')
   expect(text).not.toContain('Search unlisted')
+  expect(text).toContain('Rename conversation')
   expect(text).toContain('Mexerica tools')
   expect(text).not.toContain('xternal')
   expect(text).not.toContain('mcp__')

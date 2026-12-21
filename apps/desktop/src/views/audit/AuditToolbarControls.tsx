@@ -69,18 +69,22 @@ export function AuditFilterControls({
       <div className="mx-1 h-4 w-px bg-surface-sunken" />
       {tab === 'mcp' && mcp ? (
         <>
-          <AppSelect
-            value={mcp.serverId}
-            onValueChange={mcp.setServerId}
-            options={[
-              { value: '', label: t('All servers') },
-              ...mcp.servers.map((server) => ({ value: server.id, label: server.label })),
-            ]}
-            ariaLabel={t('Server')}
-            className="w-40"
-            size="sm"
-          />
-          <div className="mx-1 h-4 w-px bg-surface-sunken" />
+          {mcp.servers.length > 1 && (
+            <>
+              <AppSelect
+                value={mcp.serverId}
+                onValueChange={mcp.setServerId}
+                options={[
+                  { value: '', label: t('All servers') },
+                  ...mcp.servers.map((server) => ({ value: server.id, label: server.label })),
+                ]}
+                ariaLabel={t('Server')}
+                className="w-40"
+                size="sm"
+              />
+              <div className="mx-1 h-4 w-px bg-surface-sunken" />
+            </>
+          )}
           <button
             type="button"
             onClick={() => mcp.setFailuresOnly(!mcp.failuresOnly)}

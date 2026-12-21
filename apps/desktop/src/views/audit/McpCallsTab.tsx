@@ -8,7 +8,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { useTabPollMs } from '../../lib/query/tabQuery'
-import { mexericaToolLabel } from '../../mexerica/tool-labels'
+import { nativeToolLabel } from '../../mexerica/tool-labels'
 
 import { LoadMore } from './AuditListChrome'
 import { rangeFrom } from './shared'
@@ -32,7 +32,7 @@ const STATUS_LABEL = {
   failed: () => t('Failed'),
 }
 
-const toolLabel = mexericaToolLabel
+const toolLabel = nativeToolLabel
 const serverName = () => t('Mexerica tools')
 
 function unwrap<T>(response: McpCallsIpcResponse<T>): T {
@@ -87,9 +87,9 @@ export function McpCallsTab({
   )
 
   useEffect(() => {
-    const seen = new Map(all.map((row) => [row.serverId, serverName()]))
+    const first = all[0]
 
-    onServers([...seen].map(([id, label]) => ({ id, label })))
+    onServers(first ? [{ id: first.serverId, label: serverName() }] : [])
   }, [all, onServers])
   useEffect(() => onCount?.(rows.length), [rows.length, onCount])
   useEffect(() => {
