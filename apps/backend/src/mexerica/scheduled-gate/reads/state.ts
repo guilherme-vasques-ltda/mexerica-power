@@ -45,6 +45,8 @@ export type GateReadsStateDoc = {
   expireAt: Date
 }
 
+export type GateRowOwner = { userId: string; teamId: string }
+
 export type GateOwnerRef = {
   source: GateSource
   sourceId: string
@@ -81,7 +83,12 @@ export type GateStateStore = {
    * The consent was taken back: the row is emptied and closed to writes until it is discarded.
    * A run passes the consent it started with and cannot close the row of a newer one.
    */
-  revoke: (key: string, now: Date, consentAt?: number) => Promise<void>
+  revoke: (key: string, now: Date, consentAt?: number, owner?: GateRowOwner) => Promise<void>
+  /**
+   * The gate was saved with a new consent: an empty row of that consent replaces what was there, so a
+   * run that started under an older one can neither count, write nor recreate anything.
+   */
+  floor: (key: string, now: Date, consentAt: number, owner?: GateRowOwner) => Promise<void>
   /** Likewise: a run passes its consent and cannot drop the row of a newer one. */
   discard: (key: string, consentAt?: number) => Promise<void>
 }
@@ -216,7 +223,23 @@ export const mongoGateStateStore: GateStateStore = {
 
     return claimed.modifiedCount === 1
   },
-  async revoke(key, now, consentAt) {
+  async floor(key, now, consentAt, owner) {
+    await gateStateCollection().replaceOne(
+      { _id: key },
+      {
+        _id: key,
+        ...owner,
+        consentAt,
+        configHash: '',
+        steps: {},
+        errorStreak: 0,
+        updatedAt: now,
+        expireAt: expiry(now),
+      } as GateReadsStateDoc,
+      { upsert: true },
+    )
+  },
+  async revoke(key, now, consentAt, owner) {
     try {
       await gateStateCollection().replaceOne(
         consentAt === undefined
@@ -224,6 +247,7 @@ export const mongoGateStateStore: GateStateStore = {
           : { _id: key, consentAt: { $not: { $gt: consentAt } } },
         {
           _id: key,
+          ...owner,
           revoked: true,
           consentAt: Number.MAX_SAFE_INTEGER,
           configHash: '',
@@ -258,5 +282,15 @@ export const discardReadsGateState = (
 export const revokeReadsGateState = (
   source: GateSource,
   sourceId: string,
+  owner?: GateRowOwner,
   store: GateStateStore = mongoGateStateStore,
-) => store.revoke(gateStateKey(source, sourceId), new Date())
+) => store.revoke(gateStateKey(source, sourceId), new Date(), undefined, owner)
+
+/** A gate saved with a new consent starts from an empty row of that consent. */
+export const floorReadsGateState = (
+  source: GateSource,
+  sourceId: string,
+  consentAt: number,
+  owner?: GateRowOwner,
+  store: GateStateStore = mongoGateStateStore,
+) => store.floor(gateStateKey(source, sourceId), new Date(), consentAt, owner)

@@ -6,7 +6,11 @@ import { AppError } from '@/lib/errors'
 
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
-import { discardReadsGateState, revokeReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
+import {
+  consentAtOf,
+  floorReadsGateState,
+  revokeReadsGateState,
+} from '@/mexerica/scheduled-gate/reads/state'
 import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
@@ -313,11 +317,18 @@ export async function updateTrigger(
     )
   }
 
-  // Mexerica (MEP-1574): what a reads gate remembered belongs to the gate it was saved with.
-  if (gateChanged && nextGate?.kind === 'reads' && nextGate.ownerConsent.revokedAt)
-    await revokeReadsGateState('trigger', triggerId).catch(() => undefined)
-  else if (gateChanged && (trigger.scheduledGate?.kind === 'reads' || nextGate?.kind === 'reads'))
-    await discardReadsGateState('trigger', triggerId).catch(() => undefined)
+  // Mexerica (MEP-1574): what a reads gate remembered belongs to the gate it was saved with. A new
+  // consent starts from an empty row of its own; a gate that was taken back or away closes the row.
+  if (gateChanged && (trigger.scheduledGate?.kind === 'reads' || nextGate?.kind === 'reads')) {
+    const owner = trigger.teamId ? { userId: trigger.userId, teamId: trigger.teamId } : undefined
+    const saved = nextGate?.kind === 'reads' && !nextGate.ownerConsent.revokedAt ? nextGate : null
+
+    await (
+      saved
+        ? floorReadsGateState('trigger', triggerId, consentAtOf(saved), owner)
+        : revokeReadsGateState('trigger', triggerId, owner)
+    ).catch(() => undefined)
+  }
 
   // Its old instance, when the new config made another, or the one it just stopped using.
   if (previousInstanceId && previousInstanceId !== updated.composio?.triggerInstanceId)

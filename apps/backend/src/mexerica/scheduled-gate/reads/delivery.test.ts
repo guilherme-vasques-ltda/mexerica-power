@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { readsDeliveryStands } from './delivery'
+import { systemSender } from '@/lib/agent/message-metadata'
+
+import { internalFire, readsDeliveryStands } from './delivery'
 import { consentStampOf } from './state'
 
 import type { LiveSource } from './source'
@@ -59,6 +61,13 @@ describe('a delivery a reads check let through, checked again before it runs', (
     expect(await stands(depsOf({ gate: again }))).toBe(false)
   })
 
+  test('a delivery made for someone else than the Trigger’s owner is dropped', async () => {
+    expect(await readsDeliveryStands(TRIGGER, CHAT, stamp, depsOf({}), true, 'someone-else')).toBe(
+      false,
+    )
+    expect(await readsDeliveryStands(TRIGGER, CHAT, stamp, depsOf({}), true, OWNER)).toBe(true)
+  })
+
   test('a destination that others can read now drops it', async () => {
     expect(await stands(depsOf({}, { privateTo: false }))).toBe(false)
   })
@@ -72,5 +81,61 @@ describe('a delivery a reads check let through, checked again before it runs', (
     expect(await stands(depsOf({}, { member: false }))).toBe(false)
     expect(await stands(depsOf(null))).toBe(false)
     expect(await stands(depsOf({}), stamp, CHAT, false)).toBe(false)
+  })
+})
+
+describe('what counts as the Trigger’s own, internal fire', () => {
+  const fire = (extra: Record<string, unknown> = {}) =>
+    ({
+      id: 'm',
+      source: 'agent.resource',
+      renderedText: 'fire',
+      scheduledTriggerId: TRIGGER,
+      gateConsent: stamp,
+      metadata: systemSender(`trigger:${TRIGGER}`, 'Daily', '/t'),
+      ...extra,
+    }) as never
+  const task = { sessionId: CHAT }
+  const ok = (message = fire(), target: object = task, session = CHAT) =>
+    internalFire(message, TRIGGER, target as never, session)
+
+  test('is the Trigger’s fire for its own app Task and nothing else', () => {
+    expect(ok()).toBe(true)
+  })
+
+  test.each([
+    ['another Trigger’s fire', { scheduledTriggerId: 'other' }],
+    ['a channel’s wake', { metadata: systemSender('channel:abc', 'Chat', '/c') }],
+    ['an answer to a question', { answers: { questionId: 'q' } }],
+    ['a message that speaks in a channel', { speaksIn: ['channel-1'] }],
+    ['a thread message', { source: 'agent.thread' }],
+    [
+      'a Bot topic relay',
+      {
+        metadata: {
+          ...systemSender(`trigger:${TRIGGER}`, 'D', '/t'),
+          botTopicRelay: { kind: 'x' },
+        },
+      },
+    ],
+    [
+      'one that names another conversation',
+      { metadata: { ...systemSender(`trigger:${TRIGGER}`, 'D', '/t'), sourceSessionId: 'other' } },
+    ],
+    [
+      'one that carries a channel post',
+      { metadata: { ...systemSender(`trigger:${TRIGGER}`, 'D', '/t'), channelPost: {} } },
+    ],
+  ])('%s is not', (_name, extra) => {
+    expect(ok(fire(extra))).toBe(false)
+  })
+
+  test.each([
+    ['a chat', { sessionId: CHAT, kind: 'channel' }],
+    ['an outside chat', { sessionId: CHAT, external: 'slack' }],
+    ['a Bot topic', { sessionId: CHAT, botTopicOf: 'bot' }],
+    ['another conversation than the one it was checked for', { sessionId: 'other' }],
+  ])('a fire for %s is not', (_name, target) => {
+    expect(ok(fire(), target)).toBe(false)
   })
 })

@@ -33,8 +33,19 @@ async function pauseSource(ref: GateOwnerRef, reason: string, now: Date) {
   if (!ObjectId.isValid(ref.sourceId)) return null
   const _id = new ObjectId(ref.sourceId)
 
-  const triggers = agentTriggers()
-  const trigger = await triggers.findOne({ _id, enabled: true })
+  const real = agentTriggers()
+  // Both writes carry the consent the run belongs to in their own filter: a run of an older consent,
+  // a gate taken back or away, or another kind of check pauses nothing.
+  const fence = {
+    'scheduledGate.kind': 'reads',
+    'scheduledGate.ownerConsent.approvedAt': new Date(ref.consentAt),
+    'scheduledGate.ownerConsent.revokedAt': { $exists: false },
+  }
+  const triggers = {
+    updateOne: (filter: object, update: object, options?: object) =>
+      real.updateOne({ ...filter, ...fence } as never, update as never, options as never),
+  } as Pick<typeof real, 'updateOne'>
+  const trigger = await real.findOne({ _id, enabled: true, ...fence })
 
   if (!trigger) return null
   if (!(await pauseTrigger(trigger, reason, now, triggers, 'failed_runs'))) return null

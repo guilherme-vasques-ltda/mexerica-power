@@ -40,6 +40,7 @@ const privateTask = {
   metadata: { source: 'app' },
 }
 let linked: string[] = []
+const stateWrites: Record<string, unknown>[] = []
 let conversation: Record<string, unknown> = privateTask
 
 const rows: Record<string, unknown> = {
@@ -76,6 +77,11 @@ function collection(name: string) {
     deleteMany: () => Promise.resolve({ deletedCount: 0 }),
     find: () => ({ toArray: () => Promise.resolve([]) }),
     distinct: () => Promise.resolve(linked),
+    replaceOne: (_filter: unknown, doc: Record<string, unknown>) => {
+      if (name === 'mexerica_gate_reads_state') stateWrites.push(doc)
+
+      return Promise.resolve({ matchedCount: 1, modifiedCount: 1 })
+    },
   }
 }
 
@@ -90,6 +96,7 @@ afterEach(() => {
   writes.length = 0
   conversation = privateTask
   linked = []
+  stateWrites.length = 0
   stored.scheduledGate = readsGate
   stored.enabled = true
   Object.assign(config.mexericaGateReads, { enabled: false })
@@ -166,6 +173,38 @@ describe('only the human holder changes a saved check by reads', () => {
     expect(writes).toHaveLength(0)
     await change(OWNER, null)
     expect(writes[0]?.$unset).toMatchObject({ scheduledGate: true })
+  })
+})
+
+describe('what the check remembers follows the gate that was saved', () => {
+  test('a new consent starts from an empty row of its own, which an older run cannot write over', async () => {
+    Object.assign(config.mexericaGateReads, { enabled: true })
+    await save(newGate)
+    const saved = writes[0]?.$set?.scheduledGate as typeof readsGate
+
+    expect(stateWrites).toHaveLength(1)
+    expect(stateWrites[0]).toMatchObject({
+      _id: `trigger:${triggerId.toHexString()}`,
+      consentAt: saved.ownerConsent.approvedAt.getTime(),
+      steps: {},
+      errorStreak: 0,
+      userId: OWNER,
+      teamId: TEAM,
+    })
+    expect(stateWrites[0]?.revoked).toBeUndefined()
+  })
+
+  test('taking the consent back or removing the check closes the row to every run', async () => {
+    await save({ kind: 'reads', ownerConsent: false })
+    await save(null)
+    expect(stateWrites).toHaveLength(2)
+    for (const doc of stateWrites)
+      expect(doc).toMatchObject({ revoked: true, consentAt: Number.MAX_SAFE_INTEGER, steps: {} })
+  })
+
+  test('a save that does not touch the check leaves what it remembers alone', async () => {
+    await updateTrigger(triggerId.toHexString(), OWNER, { name: 'Renamed' } as never)
+    expect(stateWrites).toHaveLength(0)
   })
 })
 

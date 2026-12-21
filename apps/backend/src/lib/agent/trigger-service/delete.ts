@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { discardReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
+import { revokeReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
 
 import { assertTriggerAccess } from '../trigger-access'
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
@@ -43,9 +43,13 @@ export async function deleteTrigger(triggerId: string, actor: TriggerActor): Pro
   if (!deleted) {
     throw new AppError(409, 'trigger_changed', 'Trigger changed concurrently; reload it and retry')
   }
-  // Mexerica (MEP-1574): a removed Trigger leaves nothing its reads gate remembered.
+  // Mexerica (MEP-1574): a removed Trigger leaves nothing its reads gate remembered, and nothing can write it back.
   if (trigger.scheduledGate?.kind === 'reads')
-    await discardReadsGateState('trigger', triggerId).catch(() => undefined)
+    await revokeReadsGateState(
+      'trigger',
+      triggerId,
+      trigger.teamId ? { userId: trigger.userId, teamId: trigger.teamId } : undefined,
+    ).catch(() => undefined)
   // After the row, which the endpoint routes by: a late event then finds nothing to wake.
   await releaseComposioInstance(trigger.composio, trigger._id)
   if (trigger.triggerType === 'cron') {

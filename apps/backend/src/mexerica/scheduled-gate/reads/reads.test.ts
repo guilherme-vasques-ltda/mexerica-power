@@ -127,6 +127,19 @@ function fakeStore(failSave = false) {
 
       return Promise.resolve()
     },
+    floor(key, now, consentAt) {
+      rows.set(key, {
+        _id: key,
+        consentAt,
+        configHash: '',
+        steps: {},
+        errorStreak: 0,
+        updatedAt: now,
+        expireAt,
+      } as GateReadsStateDoc)
+
+      return Promise.resolve()
+    },
     discard(key, consentAt) {
       calls.discard += 1
       if (consentAt === undefined || (rows.get(key)?.consentAt ?? 0) <= consentAt) rows.delete(key)

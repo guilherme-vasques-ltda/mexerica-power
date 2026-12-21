@@ -41,6 +41,20 @@ describe('the shared queue and a fire a reads check let through', () => {
 })
 
 describe('the claim of a delivery', () => {
+  const triggerId = '65f0000000000000000000bb'
+  const own = (extra: Record<string, unknown> = {}) => ({
+    ...buildPendingUserMessage({
+      renderedText: 'fire',
+      metadata: systemSender(`trigger:${triggerId}`, 'X', '/t'),
+      source: 'agent.resource',
+      actorUserId: user,
+    }),
+    id: 'fire',
+    scheduledTriggerId: triggerId,
+    gateConsent: 'owner:1',
+    ...extra,
+  })
+  const task = { sessionId: 's' }
   const claim = () => {
     const calls = { claimed: 0, released: 0 }
 
@@ -55,10 +69,11 @@ describe('the claim of a delivery', () => {
       },
     }
   }
+  const yes = () => Promise.resolve(true)
 
   test('after a revocation nothing is claimed, so nothing starts or publishes', async () => {
     const c = claim()
-    const release = await claimReadsDelivery('t', 's', 'owner:1', c.claim, () =>
+    const release = await claimReadsDelivery(own(), triggerId, task, 's', c.claim, () =>
       Promise.resolve(false),
     )
 
@@ -66,32 +81,36 @@ describe('the claim of a delivery', () => {
     expect(c.calls.claimed).toBe(0)
   })
 
-  test('with no Trigger named nothing is claimed either', async () => {
+  test('with no Trigger named, or none of its fire, nothing is claimed either', async () => {
     const c = claim()
 
+    expect(await claimReadsDelivery(own(), undefined, task, 's', c.claim, yes)).toBeNull()
     expect(
-      await claimReadsDelivery(undefined, 's', 'owner:1', c.claim, () => Promise.resolve(true)),
+      await claimReadsDelivery(own({ gateConsent: undefined }), triggerId, task, 's', c.claim, yes),
     ).toBeNull()
     expect(c.calls.claimed).toBe(0)
   })
 
+  test('the owner the delivery was made for is the one asked about', async () => {
+    const asked: (string | undefined)[] = []
+
+    await claimReadsDelivery(own(), triggerId, task, 's', claim().claim, (_t, _s, _c, owner) => {
+      asked.push(owner)
+
+      return Promise.resolve(true)
+    })
+    expect(asked).toEqual([user])
+  })
+
   test('a busy conversation drops it instead of parking it', async () => {
     expect(
-      await claimReadsDelivery(
-        't',
-        's',
-        'owner:1',
-        () => Promise.resolve(null),
-        () => Promise.resolve(true),
-      ),
+      await claimReadsDelivery(own(), triggerId, task, 's', () => Promise.resolve(null), yes),
     ).toBeNull()
   })
 
   test('a check that stands gets the claim and releases it', async () => {
     const c = claim()
-    const release = await claimReadsDelivery('t', 's', 'owner:1', c.claim, () =>
-      Promise.resolve(true),
-    )
+    const release = await claimReadsDelivery(own(), triggerId, task, 's', c.claim, yes)
 
     expect(c.calls.claimed).toBe(1)
     release?.()

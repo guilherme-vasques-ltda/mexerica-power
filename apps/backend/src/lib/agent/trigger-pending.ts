@@ -2,7 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
-import { readsDeliveryStands } from '@/mexerica/scheduled-gate/reads/delivery'
+import { liveReadsStands } from '@/mexerica/scheduled-gate/reads/delivery'
 
 import { getConversationBySessionId } from './db'
 import { agentTriggers } from './trigger-db'
@@ -24,7 +24,12 @@ type Deps = {
   archived: (sessionId: string) => Promise<boolean>
   live: (triggerId: string, sessionId: string) => Promise<boolean>
   /** A fire a reads check let through: still allowed under the consent it passed with. */
-  gate?: (triggerId: string, sessionId: string, consent: string) => Promise<boolean>
+  gate?: (
+    triggerId: string,
+    sessionId: string,
+    consent: string,
+    ownerUserId?: string,
+  ) => Promise<boolean>
 }
 
 const deps: Deps = {
@@ -59,7 +64,12 @@ export async function liveTriggerMessages(
       (!archived &&
         (await check.live(id, sessionId)) &&
         (!message.gateConsent ||
-          (await (check.gate ?? readsDeliveryStands)(id, sessionId, message.gateConsent))))
+          (await (check.gate ?? liveReadsStands)(
+            id,
+            sessionId,
+            message.gateConsent,
+            message.actorUserId,
+          ))))
 
     if (standing) kept.push(message)
     else

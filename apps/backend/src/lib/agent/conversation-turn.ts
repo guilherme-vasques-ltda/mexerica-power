@@ -16,7 +16,7 @@ import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorizati
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
-import { claimReadsDelivery } from '@/mexerica/scheduled-gate/reads/delivery'
+import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
@@ -27,7 +27,7 @@ import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pe
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
 import { recordFailedFires } from './trigger-failed-runs'
-import { recordFiresRan, scheduledFireStamp } from './trigger-missed-runs'
+import { recordFiresRan, scheduledFireStamp, triggerIdOf } from './trigger-missed-runs'
 import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
@@ -111,9 +111,10 @@ export async function startConversationTurn(
     return queued
   if (data.gateConsent) {
     const release = await claimReadsDelivery(
+      message,
       data.trigger?.id,
+      target,
       data.targetSessionId,
-      data.gateConsent,
       () => turnRunner.claimAgentRunForSession(data.userId, data.targetSessionId),
     )
 
@@ -259,6 +260,12 @@ export async function runTurn(
       .map(persistedMessageToUiMessage)
       .filter((message): message is UIMessage => message !== null)
 
+    // A fire a reads check let through is checked once more, as the turn is about to start.
+    if (
+      head.gateConsent &&
+      !(await readsFireStands(head, triggerIdOf(head), history.conversation, data.targetSessionId))
+    )
+      return
     started = true
     const turnStartedAt = new Date()
     const scheduledTriggerId = scheduledTriggerOf(fresh)

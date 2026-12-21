@@ -9,6 +9,8 @@ import { GATE_READS_TEAM_DATA } from '@/mexerica/team-data/gate-reads-data'
 
 import {
   discardReadsGateState,
+  floorReadsGateState,
+  revokeReadsGateState,
   gateStateCollection,
   gateStateKey,
   mongoGateStateStore as store,
@@ -120,6 +122,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     await store.markPaused(key, now, 1000)
     await store.discard(key, 1000)
     expect(await store.load(key)).toBeNull()
+  })
+
+  test('a gate saved with a new consent, or taken away, leaves nothing for an older run to recreate', async () => {
+    const clean = { at: now, decision: 'skip' as const, reason: 'no_change' as const }
+    const owner = { userId, teamId }
+
+    await store.saveClean(ref, 'h', { s0: { value: 'old' } }, clean, now)
+    await store.floor(key, now, 4000, owner)
+    expect(await store.load(key)).toMatchObject({
+      consentAt: 4000,
+      steps: {},
+      errorStreak: 0,
+      userId,
+      teamId,
+    })
+    expect(await store.saveClean(ref, 'h', { s0: { value: 'stale' } }, clean, now)).toBe(false)
+    expect(await store.recordError(ref, result, now)).toEqual({ streak: 0, notified: false })
+    expect(await store.recordError({ ...ref, consentAt: 3999 }, result, now)).toEqual({
+      streak: 0,
+      notified: false,
+    })
+    expect(await store.load(key)).toMatchObject({ consentAt: 4000, steps: {}, errorStreak: 0 })
+    expect((await store.recordError({ ...ref, consentAt: 4000 }, result, now)).streak).toBe(1)
+    await revokeReadsGateState('trigger', sourceId, owner)
+    expect(await store.recordError({ ...ref, consentAt: 4000 }, result, now)).toEqual({
+      streak: 0,
+      notified: false,
+    })
+    expect(await store.saveClean({ ...ref, consentAt: 9000 }, 'h', {}, clean, now)).toBe(false)
+    await floorReadsGateState('trigger', sourceId, 9000, owner)
+    expect(await store.saveClean({ ...ref, consentAt: 9000 }, 'h', {}, clean, now)).toBe(true)
   })
 
   test('discarding drops the row', async () => {
