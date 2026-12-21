@@ -45,7 +45,13 @@ beforeEach(() => {
   config.agent.publicBackendUrl = 'https://api.example.test'
   config.box.instabox = { apiKey: 'test' }
   connect = spyOn(Sandbox, 'connect').mockResolvedValue({
-    commands: { run: (command: string) => Promise.resolve(void runs.push(command)) },
+    commands: {
+      run: (command: string) => {
+        runs.push(command)
+
+        return Promise.resolve()
+      },
+    },
   } as unknown as Sandbox)
 })
 
@@ -56,7 +62,6 @@ afterEach(() => {
 })
 
 const settle = async () => {
-  for (let i = 0; i < 5 && limitChecks === 0; i++) await Promise.resolve()
   await new Promise((resolve) => setTimeout(resolve, 0))
   for (const release of waiting.splice(0)) release()
 }
