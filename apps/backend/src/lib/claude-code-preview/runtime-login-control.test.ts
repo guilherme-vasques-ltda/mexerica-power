@@ -77,6 +77,38 @@ test('the device code crosses the wire and the credential does not', async () =>
   expect(frames).toEqual([device, { type: 'authenticated' }])
 })
 
+test('a Pi reconnection carries only validated model state, while old and other runtimes still finish', async () => {
+  const modelState = { savedModel: 'gemini-fixture', availability: 'unavailable' } as const
+  const wireFrames = [
+    { type: 'authenticated' },
+    { type: 'authenticated', modelState: { ...modelState, extra: 'discard' } },
+    { type: 'authenticated', modelState: { ...modelState, availability: 'future-state' } },
+    { type: 'authenticated', modelState: { ...modelState, savedModel: 'bad\nid' } },
+    { type: 'authenticated', modelState: { ...modelState, savedModel: 'a'.repeat(201) } },
+  ]
+
+  for (const pi of [false, true]) {
+    const frames: RuntimeLoginFrame[] = []
+    const { client } = runtime({ frames: wireFrames })
+
+    await driveControlRuntimeLogin(
+      client,
+      (frame) => frames.push(frame),
+      new AbortController().signal,
+      doc,
+      undefined,
+      true,
+      pi,
+    )
+    expect(frames).toEqual(
+      wireFrames.map((_, i) => ({
+        type: 'authenticated',
+        ...(pi && i === 1 ? { modelState } : {}),
+      })),
+    )
+  }
+})
+
 test('a runtime that hands back a credential fails the sign-in', async () => {
   const frames: RuntimeLoginFrame[] = []
   const { client } = runtime({ frames: [{ type: 'authenticated', authJson: 'leaked' }] })

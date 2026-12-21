@@ -182,4 +182,10 @@
     <string name="agent_signin_paste_code">Después de iniciar sesión, copiá el código que aparece en la página y pégalo aquí.</string>
     <string name="agent_signin_paste_address">Después de iniciar sesión, el navegador abrí una página que no carga. Copiá su dirección completa y pégala aquí.</string>
     <string name="agent_signin_model_provider">proveedor de modelos</string>
+    <string name="agent_signin_select_model">Seleccionar modelo</string>
+    <string name="agent_signin_select_model_provider">Seleccionar proveedor de modelos</string>
+    <string name="agent_signin_vendor_api_key">Clave de acceso de %1$s</string>
+    <string name="agent_signin_pi_failed">El inicio de sesión no terminó. Empezá de nuevo y terminá el inicio de sesión, o revisá la clave de acceso si escribiste una.</string>
+    <string name="agent_signin_saved_model_unavailable">Modelo guardado no disponible</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s no está disponible ahora. Tu elección sigue guardada. Para cambiarlo, elegí otro modelo en la conversación.</string>
 </resources>

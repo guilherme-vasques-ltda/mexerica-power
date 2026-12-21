@@ -9,7 +9,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 
 import { signsInWithApiKey } from './apiKeyProviders'
-import { authorizeUrl, devicePage } from './runtimeLogin'
+import { authorizeUrl, devicePage, unavailableSavedModel } from './runtimeLogin'
 
 import type { SignInMethod } from './ApiKeyEntry'
 import type { RuntimeInstance, RuntimeLoginStatus } from '../../types/runtime'
@@ -40,10 +40,26 @@ export function useRuntimeLogin(
   // Reuse the start request across StrictMode's effect replay: every start replaces the
   // agent's previous sign-in.
   const request = useRef<Promise<RuntimeLoginStatus> | null>(null)
-  const complete = useStableCallback((signedOut: boolean) => {
+  const complete = useStableCallback((status: RuntimeLoginStatus) => {
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
-    if (signedOut) onSignedOut?.(restart)
-    else onConnected()
+    if (status.state === 'signed_out') {
+      onSignedOut?.(restart)
+
+      return
+    }
+    const missing = instance && unavailableSavedModel(instance.provider, status)
+
+    // The dialog may close on success; this note stays until the person dismisses it.
+    if (missing)
+      toast.info(
+        t('Saved model unavailable'),
+        t(
+          '{model} isn’t offered right now. Your choice stays saved. To switch, pick another model in the conversation.',
+          { model: missing },
+        ),
+        { timeoutMs: 0 },
+      )
+    onConnected()
   })
 
   const id = instance?.id
@@ -59,7 +75,7 @@ export function useRuntimeLogin(
       setError(null)
       if (status.state === 'connected' || status.state === 'signed_out') {
         stopped = true
-        complete(status.state === 'signed_out')
+        complete(status)
       } else if (activeStates.has(status.state)) timer = setTimeout(poll, 2_000)
     }
     const poll = () => {
