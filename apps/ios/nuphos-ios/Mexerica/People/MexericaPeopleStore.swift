@@ -54,14 +54,14 @@ final class MexericaPeopleStore {
             people = []
             phase = .unavailable
         } catch {
-            phase = .error(String(localized: "Couldn't load contacts. Try again."))
+            phase = .error(String(localized: "Couldn't load your contacts. Try again."))
         }
     }
 
     static func validationMessage(for problem: MexericaPeopleLimits.Problem) -> String {
         switch problem {
         case .emptyName:
-            return String(localized: "Enter a name before saving.")
+            return String(localized: "Add a name before saving.")
         case .nameTooLong(let count):
             return String(localized: "Name exceeds \(MexericaPeopleLimits.maxName) characters (\(count)/\(MexericaPeopleLimits.maxName)).")
         case .relationTooLong(let count):
@@ -149,12 +149,12 @@ final class MexericaPeopleStore {
             try await api.edit(id: person.id, opId: draft.opId, baseRev: person.rev, fields: fields)
         } catch MexericaPeopleError.conflict {
             guard let snapshot = try? await api.snapshot() else {
-                return .failed(String(localized: "Couldn't add to history. Try again."))
+                return .failed(String(localized: "Couldn't update the history. Try again."))
             }
             people = snapshot.people
             return .conflict(latest: self.person(id: person.id))
         } catch {
-            return .failed(String(localized: "Couldn't add to history. Try again."))
+            return .failed(String(localized: "Couldn't update the history. Try again."))
         }
 
         do {

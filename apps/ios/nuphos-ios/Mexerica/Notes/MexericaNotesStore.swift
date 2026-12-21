@@ -139,7 +139,7 @@ final class MexericaNotesStore {
             } catch MexericaNotesError.gone {
                 return .gone
             } catch {
-                return .failed(String(localized: "Couldn't save your note. Try again."))
+                return .failed(String(localized: "Couldn't save this note. Try again."))
             }
             await refreshListQuietly()
             return .conflict(latest: latest)
@@ -150,7 +150,7 @@ final class MexericaNotesStore {
             }
             return .gone
         } catch {
-            return .failed(String(localized: "Couldn't save your note. Try again."))
+            return .failed(String(localized: "Couldn't save this note. Try again."))
         }
 
         // Write succeeded: refresh separately so a read error never claims write failed or causes duplicate retry.

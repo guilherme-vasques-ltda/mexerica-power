@@ -504,14 +504,14 @@ private struct MexericaPersonEditorSheet: View {
                             .font(.caption)
                             .foregroundStyle(Theme.danger)
                     }
-                    TextField("Role or relationship", text: $relation)
+                    TextField("Relation or role", text: $relation)
                     if relation.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count > MexericaPeopleLimits.maxRelation {
                         Text(MexericaPeopleStore.validationMessage(for: .relationTooLong(relation.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count)))
                             .font(.caption)
                             .foregroundStyle(Theme.danger)
                     }
                     if store.capabilities?.extras == true {
-                        TextField("Contact (email, phone…)", text: $contact)
+                        TextField("Contact (email or phone)", text: $contact)
                         if contact.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count > MexericaPeopleLimits.maxContact {
                             Text(MexericaPeopleStore.validationMessage(for: .contactTooLong(contact.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count)))
                                 .font(.caption)
