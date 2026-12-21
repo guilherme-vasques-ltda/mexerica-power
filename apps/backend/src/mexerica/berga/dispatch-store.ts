@@ -1,7 +1,10 @@
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import type { BergaRequestView } from './dispatch-view'
 import type { BergaOutcomeKind } from './step-outcome'
+
+export type { BergaRequestView, BergaStepOutcomeView } from './dispatch-view'
 
 export type BergaScope = { teamId: string; userId: string }
 
@@ -211,37 +214,6 @@ export async function reserveRequest(doc: BergaRequestDoc) {
     'berga_requests_limit',
     `You already have ${String(LIMITS.openRequests)} Berga requests running. Wait for one to finish or stop one.`,
   )
-}
-
-export type BergaStepOutcomeView = {
-  kind: BergaOutcomeKind
-  summary: string
-  evidence?: string
-  remaining?: string
-  at: string
-}
-
-export type BergaRequestView = {
-  id: string
-  title: string
-  status: BergaRequestStatus
-  createdAt: string
-  updatedAt: string
-  originSessionId: string
-  canStop: boolean
-  steps: {
-    index: number
-    botId: string
-    title: string
-    status: BergaStepStatus
-    sessionId?: string
-    canOpenInterruptedTask?: true
-    reason?: string
-    reasonCode?: BergaReasonCode
-    outcome?: BergaStepOutcomeView
-    held?: true
-    route?: Omit<BergaRoute, 'receiptId'>
-  }[]
 }
 
 /** What a person or BERGA may read: no prompt, brief, report summary or delegation key. */
