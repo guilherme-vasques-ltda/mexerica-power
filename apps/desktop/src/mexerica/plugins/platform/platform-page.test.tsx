@@ -1,0 +1,216 @@
+import assert from 'node:assert/strict'
+
+import { mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { CatalogPlugin } from '../catalog'
+import type { Snapshot } from '../contract'
+
+const dom = new Window()
+
+for (const key of Object.getOwnPropertyNames(dom)) {
+  if (!(key in globalThis))
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value: Reflect.get(dom, key),
+    })
+}
+Object.defineProperty(globalThis, 'window', { configurable: true, writable: true, value: dom })
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
+dom.localStorage.setItem('nuphos.locale', 'en')
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+const { createRoot } = await import('react-dom/client')
+
+type CatalogQuery = {
+  data?: { available: false } | { available: true; plugins: CatalogPlugin[] }
+  isPending: boolean
+  isError: boolean
+  refetch: () => Promise<unknown>
+}
+let catalog: CatalogQuery = {
+  data: { available: false },
+  isPending: false,
+  isError: false,
+  refetch: async () => {},
+}
+const snapshot: Snapshot = { destinations: [], plans: [], providers: ['capy'] }
+const opened: string[] = []
+
+mock.module('./../queries', () => ({
+  usePluginCatalog: () => catalog,
+  usePlugins: () => ({
+    data: snapshot,
+    error: null,
+    isPending: false,
+    refetch: () => Promise.resolve(),
+    mutation: { isPending: false, error: null, refusal: null, mutateAsync: async () => {} },
+  }),
+}))
+mock.module('../../projects/queries', () => ({ useServerProjects: () => [] }))
+mock.module('../../../components/sidebar/agentSessions', () => ({
+  useAgentSessions: () => ({ data: [] }),
+}))
+mock.module('../../../app/workspace/openInApp', () => ({
+  openInApp: (href: string) => void opened.push(href),
+}))
+
+const { PluginsPage } = await import('../PluginsPage')
+
+const plugin = (over: Partial<CatalogPlugin>): CatalogPlugin => ({
+  id: 'mexerica.gmail',
+  name: 'Gmail',
+  description: 'Gives a bot access to the Gmail accounts its owner allows.',
+  version: '1.0.0',
+  origin: 'builtin',
+  kind: ['connector'],
+  state: 'available',
+  ...over,
+})
+const ready = (...plugins: CatalogPlugin[]): CatalogQuery => ({
+  data: { available: true, plugins },
+  isPending: false,
+  isError: false,
+  refetch: async () => {},
+})
+
+async function render() {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() => root.render(createElement(PluginsPage, { teamId: 'team', userId: 'ana' })))
+
+  return {
+    container,
+    close: async () => {
+      await act(() => root.unmount())
+      container.remove()
+    },
+  }
+}
+const buttons = (container: { querySelectorAll: (s: string) => ArrayLike<unknown> }) =>
+  Array.from(container.querySelectorAll('button')) as HTMLButtonElement[]
+const tab = (container: Parameters<typeof buttons>[0], name: string) =>
+  buttons(container).find(
+    (item) => item.getAttribute('role') === 'tab' && item.textContent?.startsWith(name),
+  )!
+
+test('a server that does not announce the catalog leaves the page as it was', async () => {
+  const states: CatalogQuery[] = [
+    { data: { available: false }, isPending: false, isError: false, refetch: async () => {} },
+    { isPending: true, isError: false, refetch: async () => {} },
+  ]
+  const pages: string[] = []
+
+  for (const state of states) {
+    catalog = state
+    const view = await render()
+
+    try {
+      pages.push(view.container.innerHTML)
+      assert.doesNotMatch(view.container.textContent ?? '', /Mexerica Plugins|platform/)
+      assert.equal(view.container.querySelector('.platform-status'), null)
+    } finally {
+      await view.close()
+    }
+  }
+  assert.equal(pages[0], pages[1])
+})
+
+test('an announced catalog adds one card per plugin without its own tile, with no internal text', async () => {
+  catalog = ready(
+    plugin({ id: 'mexerica.capy', name: 'Capy', kind: ['delegation'] }),
+    plugin({ id: 'mexerica.whatsapp', name: 'WhatsApp', kind: ['channel'] }),
+    plugin({}),
+    plugin({ id: 'mexerica.gmail', name: 'Gmail duplicate' }),
+  )
+  const view = await render()
+
+  try {
+    const page = view.container.textContent ?? ''
+
+    assert.match(page, /Mexerica Plugins/)
+    assert.equal(view.container.querySelectorAll('.platform-status').length, 1)
+    const names = Array.from(view.container.querySelectorAll('.plugin-tile-name')).map(
+      (item) => item.textContent,
+    )
+
+    assert.equal(names.filter((name) => name === 'Gmail').length, 1)
+    assert.doesNotMatch(
+      view.container.querySelector('section[aria-label="Mexerica Plugins"]')?.textContent ?? 'x',
+      /mexerica\.|nuphos|mcp__|engine|runtime/iu,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('detail is read only, names the state, and opens the old setup instead of adding one', async () => {
+  catalog = ready(plugin({ state: 'unavailable' }))
+  const view = await render()
+
+  try {
+    await act(() => tab(view.container, 'Available').click())
+    const details = buttons(view.container).find((item) => item.textContent === 'Details')!
+
+    details.focus()
+    await act(() => details.click())
+    const dialog = dom.document.body.textContent ?? ''
+
+    assert.match(dialog, /Turned off/)
+    assert.match(dialog, /Not turned on for your team/)
+    assert.equal(dom.document.body.querySelector('[role="switch"]'), null)
+    await act(() =>
+      buttons(dom.document.body)
+        .find((item) => item.textContent === 'Open connectors')!
+        .click(),
+    )
+    assert.equal(opened.length, 1)
+    assert.match(opened[0]!, /integrations|connectors/)
+  } finally {
+    await view.close()
+  }
+})
+
+test('an unavailable plugin reads as unavailable, an empty catalog says so, an error is a plain sentence', async () => {
+  catalog = ready(plugin({ state: 'error' }))
+  let view = await render()
+
+  try {
+    await act(() => tab(view.container, 'Available').click())
+    assert.match(view.container.textContent ?? '', /Unavailable/)
+  } finally {
+    await view.close()
+  }
+  catalog = ready()
+  view = await render()
+  try {
+    assert.match(view.container.textContent ?? '', /No Mexerica Plugins to show yet\./)
+  } finally {
+    await view.close()
+  }
+  let retried = 0
+
+  catalog = {
+    isPending: false,
+    isError: true,
+    refetch: async () => void (retried += 1),
+  }
+  view = await render()
+  try {
+    const alert = view.container.querySelector('[role="alert"]')
+
+    assert.match(alert?.textContent ?? '', /Could not load Mexerica Plugins/)
+    await act(() =>
+      buttons(view.container)
+        .find((item) => item.textContent === 'Try again')!
+        .click(),
+    )
+    assert.equal(retried, 1)
+  } finally {
+    await view.close()
+  }
+})

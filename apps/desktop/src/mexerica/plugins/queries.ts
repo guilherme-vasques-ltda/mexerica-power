@@ -19,7 +19,7 @@ export const pluginKeys = {
     [...pluginKeys.all(teamId, userId), sessionId ?? 'all'] as const,
 }
 
-/** Not shown anywhere yet; the new catalog is read only when a screen asks for it. */
+/** The platform catalog; the Plugins page shows it only when the server announces it. */
 export function usePluginCatalog(teamId: string, enabled = true) {
   const userId = useCurrentUser()?.id ?? ''
 

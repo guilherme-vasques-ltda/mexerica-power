@@ -156,6 +156,7 @@ const previewApi = {
   },
   agentListConversations: () => Promise.resolve({ conversations: bots, nextCursor: null }),
   ...componentsApi(),
+  mexericaPluginCatalog: catalogApi(),
   mexericaWhatsappCapabilities: async () => ({
     riskNoticeVersion: 1,
     pairing: ['qr', 'code'],
@@ -176,6 +177,45 @@ const previewApi = {
     riskAccepted: false,
     turnRefusal: null,
   }),
+}
+
+/** The platform catalog: `?catalog=list|suspended|empty|error|slow`; absent means a server without it. */
+function catalogApi() {
+  const mode = params.get('catalog')
+  const base = { version: '1.0.0', origin: 'builtin' as const, kind: ['connector'] }
+  const mail = {
+    ...base,
+    id: 'mexerica.gmail',
+    name: 'Gmail',
+    description: 'Gives a bot access to the Gmail accounts its owner allows.',
+  }
+  const agenda = {
+    ...base,
+    id: 'acme.agenda',
+    name: 'Agenda da equipe',
+    description: 'Mostra os compromissos da equipe no chat.',
+    origin: 'official' as const,
+  }
+
+  return async (_team: string) => {
+    if (!mode) return { available: false }
+    if (mode === 'error') throw new Error('offline')
+    if (mode === 'slow') await new Promise((done) => setTimeout(done, 60_000))
+    const plugins =
+      mode === 'empty'
+        ? []
+        : mode === 'suspended'
+          ? [
+              { ...mail, state: 'unavailable' },
+              { ...agenda, state: 'error' },
+            ]
+          : [
+              { ...mail, state: 'available' },
+              { ...agenda, state: 'available' },
+            ]
+
+    return { available: true, plugins }
+  }
 }
 
 /** WhatsApp as the Plugins page sees it: `?whatsapp=installed` or `=update`; absent by default. */

@@ -17,6 +17,8 @@ import { autoUnit } from './auto-rule'
 import { ComponentDetail, ComponentTile } from './ComponentTile'
 import { ConnectForm } from './ConnectForm'
 import { canViewProject, offeredServices, providerNames } from './model'
+import { PlatformGroup, platformCount } from './platform/PlatformGroup'
+import { usePlatformCards } from './platform/use-platform-cards'
 import { PluginGroup, PluginTile } from './PluginTile'
 import { ProviderMark } from './ProviderMark'
 import { usePlugins } from './queries'
@@ -59,6 +61,7 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
   const destinations = snapshot?.destinations ?? []
   const connected = new Set(destinations.map((destination) => destination.target.provider))
   const providers = snapshot ? offeredServices(snapshot) : []
+  const platform = usePlatformCards(teamId)
   const lists = {
     installed: {
       destinations,
@@ -77,7 +80,8 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
     (id === 'installed' ? AREAS.length : 0) +
     lists[id].destinations.length +
     lists[id].components.length +
-    lists[id].providers.length
+    lists[id].providers.length +
+    platformCount(platform, id)
   const destination =
     selected && 'destination' in selected
       ? destinations.find((item) => item.id === selected.destination)
@@ -228,6 +232,7 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
             ))}
           </PluginGroup>
         )}
+        <PlatformGroup teamId={teamId} tab={tab} platform={platform} />
         {tab === 'installed' && snapshot && snapshot.plans.length > 0 && (
           <section className="space-y-4" aria-label={t('Recent tasks')}>
             <h2 className="plugin-group-title">{t('Recent tasks')}</h2>
