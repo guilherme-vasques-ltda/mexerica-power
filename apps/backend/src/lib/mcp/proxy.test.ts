@@ -621,13 +621,13 @@ describe('createTeamMcpProxyHandler', () => {
       })
 
       packs.loadedMap.set('conv-1:conv-1', [{ id: `mcp:${id}`, since: 'turn-1' }])
-      const bot = packs.store.bot
+      const stored = packs.stateMap
 
-      packs.store.bot = (titular) => {
+      packs.store.bot = () => {
         reads += 1
-        if (reads > 1) packs.stateMap.set('conv-1', { [`mcp:${id}`]: 'off' })
+        if (reads > 1) stored.set('conv-1', { [`mcp:${id}`]: 'off' })
 
-        return bot(titular)
+        return Promise.resolve({ states: stored.get('conv-1') ?? {}, generation: 0 })
       }
       const app = makeApp({
         selectedIds: [id],
