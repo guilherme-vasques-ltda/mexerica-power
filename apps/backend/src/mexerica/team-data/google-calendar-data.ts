@@ -14,7 +14,7 @@ export const GOOGLE_CALENDAR_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_google_calendar_connections',
     holds:
-      "Each person's own Google account connected for their calendar in a team, with its encrypted grant, label and the calendars hidden from Bots",
+      "Each person's own Google account connected for their calendar in a team, with its encrypted manual grant and separate encrypted Bot consent and grant, label and the calendars hidden from Bots",
     exported: false,
     why: 'A connection to another service is a credential',
     ...erase,

@@ -4,13 +4,15 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { erase } from './engine.ts'
+import { begin, end, erase } from './engine.ts'
+import { LIMITS } from './limits.ts'
 import { markRestored, readRecord, undoTurn } from './restore.ts'
 import { realBox, round } from './test-helpers.ts'
 import { checkpointUndo } from './undo.ts'
@@ -337,4 +339,42 @@ test("erasing takes only this account's copies", async (t) => {
   assert.equal(await undo.erase(), true)
   assert.equal(existsSync(path.join(box.base, OWNER)), false)
   assert.equal(await undo.usedBytes(), 0)
+})
+
+test('a round whose first scan stopped at its limit never sends an older file to the Trash', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'a')
+  box.write('b.txt', 'b')
+  box.write('z.txt', 'z')
+  const deps = {
+    limits: { ...LIMITS, entries: 2 },
+    free: () => Promise.resolve(Number.MAX_SAFE_INTEGER),
+  }
+  const budget = { totalUsed: 0 }
+  const begun = await begin(box.folder, [box.base], budget, new AbortController().signal, deps)
+
+  assert.equal(begun.partial, true)
+  rmSync(path.join(box.root, 'a.txt'))
+  const record = await end(
+    box.folder,
+    [box.base],
+    budget,
+    { begun, turn: { teamId: 't', sessionId: 'c1', turnKey: 'r1' }, flags: [] },
+    deps,
+  )
+
+  assert.ok(record?.flags.includes('partial'))
+  const { undo, trashed } = setup(box)
+  const outcome = await undo.restore('c1', [record!.id])
+
+  assert.ok(outcome.ok)
+  assert.deepEqual(trashed, [])
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'a')
+  assert.equal(readFileSync(path.join(box.root, 'z.txt'), 'utf8'), 'z')
+  assert.deepEqual(
+    outcome.skipped.map((item) => [item.rel, item.change, item.reason]),
+    [['z.txt', 'created', 'no_copy']],
+  )
 })

@@ -2,6 +2,7 @@
 // never invites anyone, never changes the guest list and never deletes an event other people are on.
 import { AppError } from '@/lib/errors'
 
+import { agentCalendarEnabled } from './agent-auth'
 import {
   account,
   allowBot,
@@ -27,6 +28,12 @@ import type { GoogleEvent } from './google'
 
 type Target = { accountId: string; calendarId: string }
 
+function requireWrite(actor: CalendarActor) {
+  if (actor.kind === 'bot' && agentCalendarEnabled()) {
+    throw refused('google_calendar_read_only', 'This calendar can only be read')
+  }
+}
+
 /** The account, a token and the calendar, which a Bot may use only when not hidden from it. */
 async function targetCalendar(
   owner: Owner,
@@ -35,6 +42,7 @@ async function targetCalendar(
   effects: ConnectionEffect[],
   deps: CalendarDeps,
 ) {
+  requireWrite(actor)
   const connection = await account(owner, target.accountId)
 
   await allowBot(owner, actor, connection, effects)
