@@ -57,19 +57,20 @@ export async function worktreeAction(
     target: string | undefined,
     run: () => Promise<T>,
   ) => Promise<T>,
+  setWide = false,
 ) {
   const initial = store.get(id)
 
   return store.serialize(initial.repositoryId, async () => {
     const record = store.get(id)
-
-    if (
-      action === 'close' &&
-      (store.registry.read().sets ?? []).some(
-        (set) => !set.closedAt && set.members.includes(record.id),
-      )
+    const inOpenSet = (store.registry.read().sets ?? []).some(
+      (set) => !set.closedAt && set.members.includes(record.id),
     )
+
+    if (inOpenSet && action === 'close')
       throw new Error('Workspace set members cannot be detached individually')
+    if (inOpenSet && !setWide && (action === 'complete' || action === 'discard'))
+      throw new Error('Workspace set members cannot be finished or discarded individually')
     if (action === 'delete-branch') return deleteIntegratedBranch(store, record, authorize, guard)
     const status = await store.readStatus(record)
     const source = record.worktreeRoot

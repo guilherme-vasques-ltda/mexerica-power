@@ -244,10 +244,14 @@ const claude = {
 }
 const waiting = { attemptId: 'a', state: 'awaiting_authorization', userCode: 'ABCD-1234' }
 
-function click(container: Element, name: string) {
-  const button = Array.from(container.querySelectorAll('button')).find(
+function buttonNamed(container: Element, name: string) {
+  return Array.from(container.querySelectorAll('button')).find(
     (element) => element.textContent?.trim() === name,
   )
+}
+
+function click(container: Element, name: string) {
+  const button = buttonNamed(container, name)
 
   assert.ok(button, `no ${name} button`)
   act(() => (button as unknown as HTMLElement).click())
@@ -393,8 +397,10 @@ test('answered questions stay above the next one, and Change starts over', async
   try {
     await view.show({ attemptId: 'a', state: 'awaiting_authorization', step: choose })
     await view.wait(700)
+    // Each option's fixed note reads in the app's words; English says "Access key".
+    assert.ok(buttonNamed(view.container, 'Nous PortalAccount'))
     await act(async () => {
-      click(view.container, 'DeepInfraAPI key')
+      click(view.container, 'DeepInfraAccess key')
       await Promise.resolve()
     })
     await view.show({
@@ -407,6 +413,44 @@ test('answered questions stay above the next one, and Change starts over', async
     await act(() => Promise.resolve())
     assert.equal(cancels, 1)
     assert.equal(restarts, 1)
+  } finally {
+    await view.done()
+  }
+})
+
+test('Pi waits for an explicit model choice only when the computer offers one', async () => {
+  const answers: string[] = []
+  const view = await setup({
+    instance: { provider: 'pi', label: 'Pi', local: { deviceLabel: 'Fixture computer' } },
+    state: {
+      submitCode: async (answer: string) => {
+        answers.push(answer)
+      },
+    },
+  })
+  const modelQuestion = {
+    kind: 'choose',
+    message: 'Choose a model',
+    options: [
+      { value: 'fixture-fast', label: 'Fixture Fast' },
+      { value: 'fixture-pro', label: 'Fixture Pro' },
+    ],
+  }
+
+  try {
+    await view.show({ attemptId: 'first', state: 'awaiting_authorization', step: modelQuestion })
+    await view.wait(700)
+    assert.match(view.text(), /Select model/)
+    assert.doesNotMatch(view.text(), /Argon|Carbon/)
+    assert.deepEqual(answers, [])
+    await act(async () => {
+      click(view.container, 'Fixture Pro')
+    })
+    assert.deepEqual(answers, ['fixture-pro'])
+
+    await view.show({ attemptId: 'second', state: 'connected' })
+    assert.doesNotMatch(view.text(), /Select model|Fixture Pro/)
+    assert.deepEqual(answers, ['fixture-pro'])
   } finally {
     await view.done()
   }

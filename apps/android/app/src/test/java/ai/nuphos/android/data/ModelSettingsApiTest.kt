@@ -30,6 +30,14 @@ class ModelSettingsApiTest {
             assertTrue(runCatching { ModelSettingsApi.read("synthetic", "team", "chat") { _, _, _, _, _ -> raw } }.isFailure)
         }
     }
+    @Test fun aPiConversationWithoutAConfirmedModelSaysSoAndNamesNoListedOne() = runTest {
+        val raw = """{"status":"ready","options":[{"id":"model","name":"Model","kind":"model","currentValue":"","options":[{"value":"gemini-exemplo-pro","name":"Gemini Exemplo Pro"}]}]}"""
+        val state = ModelSettingsApi.read("synthetic", "team", "chat") { _, _, _, _, _ -> raw }
+        assertEquals("Model not confirmed", state.modelTitleFor("pi"))
+        for (provider in listOf("opencode", "hermes", "claude-code", null)) assertEquals("Model", state.modelTitleFor(provider))
+        val confirmed = ModelSettingsApi.read("synthetic", "team", "chat") { _, _, _, _, _ -> raw.replace("\"currentValue\":\"\"", "\"currentValue\":\"gemini-exemplo-pro\"") }
+        assertEquals("Gemini Exemplo Pro", confirmed.modelTitleFor("pi"))
+    }
     @Test fun unknownCurrentModelHasANeutralTitleAndKeepsChoicesEditable() = runTest {
         val raw = """{"status":"ready","options":[{"id":"model","name":"Model","kind":"model","currentValue":"","options":[{"value":"sol","name":"Sol"}]}]}"""
         val state = ModelSettingsApi.read("synthetic", "team", "chat") { _, _, _, _, _ -> raw }

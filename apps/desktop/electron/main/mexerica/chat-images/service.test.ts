@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
-import { copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -10,6 +18,7 @@ import { CHAT_IMAGE_MODELS } from '../../../../shared/mexerica/chat-images.ts'
 import { createChatImageService } from './service.ts'
 import { createChatImageStore, imageConversation } from './store.ts'
 
+import type { ChatImageProgressEvent } from '../../../../shared/mexerica/chat-image-advanced.ts'
 import type { ChatImageDraft } from '../../../../shared/mexerica/chat-images.ts'
 import type { DirectImageOffer } from './direct-offers.ts'
 import type { ChatImageDiscovery, ChatImageDiscoveryInput } from './models.ts'
@@ -23,7 +32,7 @@ const scope = { teamId: 'team-fixture', sessionId: 'conversation-a' }
 const otherScope = { ...scope, sessionId: 'conversation-b' }
 const draft = { providerId, model: flare, prompt: 'A drawing of a yellow kite' }
 
-function pngFixture() {
+function pngFixture(width = 1024, height = 1024, pixel = 0) {
   const chunk = (kind: string, data: Buffer) => {
     const content = Buffer.concat([Buffer.from(kind), data])
     const length = Buffer.alloc(4)
@@ -36,14 +45,17 @@ function pngFixture() {
   }
   const header = Buffer.alloc(13)
 
-  header.writeUInt32BE(1024, 0)
-  header.writeUInt32BE(1024, 4)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
   header[8] = 8
+  const pixels = Buffer.alloc((width + 1) * height)
+
+  pixels[1] = pixel
 
   return Buffer.concat([
     Buffer.from('89504e470d0a1a0a', 'hex'),
     chunk('IHDR', header),
-    chunk('IDAT', deflateSync(Buffer.alloc(1025 * 1024))),
+    chunk('IDAT', deflateSync(pixels)),
     chunk('IEND', Buffer.alloc(0)),
   ])
 }
@@ -334,9 +346,23 @@ test('discovers image models beyond the saved chat limit without reconnecting or
   state.savedModels = chatModels.slice(0, 50)
   state.listed = chatModels
   assert.equal(state.savedModels.includes(flare), false)
-  assert.deepEqual((await service.list(scope))?.providers, [
-    { id: providerId, name: 'OpenAI', models: [flare, sunburst] },
-  ])
+  const providers = (await service.list(scope))?.providers
+
+  assert.deepEqual(
+    providers?.map(({ id, name, models }) => ({ id, name, models })),
+    [{ id: providerId, name: 'OpenAI', models: [flare, sunburst] }],
+  )
+  for (const model of [flare, sunburst])
+    assert.deepEqual(
+      providers?.[0].capabilities?.[model]?.map(({ operation, maxReferences }) => [
+        operation,
+        maxReferences,
+      ]),
+      [
+        ['create', 0],
+        ['edit', 16],
+      ],
+    )
   assert.equal(requests.length, 0)
   assert.deepEqual(lookups[0]?.input, {
     baseUrl: endpoint,
@@ -580,4 +606,251 @@ test('saved bytes remain tied to their original conversation and attachment ID',
   assert.equal(await service.read(otherScope, a.id), null)
   assert.equal(await service.read(scope, b.id), null)
   assert.deepEqual(await service.read(scope, a.id), Uint8Array.from(png))
+})
+
+const square = { aspectRatio: '1:1', resolution: '1K', preview: false }
+
+test('advanced approval binds 16 mixed images in order, output dimensions and a single send', async (t) => {
+  const { owner, root, state, store, service, requests } = fixture(t)
+  const { id } = store().save(imageConversation(owner, scope), pngFixture(64, 64, 151))
+  const paths = Array.from({ length: 15 }, (_, index) => {
+    const file = path.join(root, `reference-${index}.png`)
+
+    writeFileSync(file, pngFixture(64, 64, index))
+
+    return file
+  })
+  const picked = await service.pickReferences(1, scope, 15, async () => paths)
+
+  assert.ok(picked.ok)
+  assert.equal(picked.files.length, 15)
+  assert.deepEqual(Object.keys(picked.files[0]).sort(), ['id', 'name'])
+  const [first, ...others] = picked.files.map(({ id }) => ({ kind: 'file', id }))
+  const references = [first, { kind: 'gallery', id }, ...others]
+  const output = { aspectRatio: '16:9', resolution: '4K', preview: false, quality: 'high' }
+  const selection = { ...draft, references, output }
+
+  assert.equal(await service.referencePreview(2, scope, first), null)
+  assert.equal(await service.referencePreview(1, otherScope, first), null)
+  assert.ok(await service.referencePreview(1, scope, first))
+  assert.deepEqual(await service.prepareAdvanced(1, scope, { ...selection, sourceId: id }), {
+    ok: false,
+    reason: 'invalid',
+  })
+  assert.deepEqual(service.prepare(1, scope, selection), { ok: false, reason: 'invalid' })
+  assert.deepEqual(
+    await service.prepareAdvanced(1, scope, {
+      ...selection,
+      references: [...references, { kind: 'gallery', id }],
+    }),
+    { ok: false, reason: 'invalid' },
+  )
+  assert.deepEqual(
+    await service.prepareAdvanced(1, scope, {
+      ...selection,
+      output: { ...output, aspectRatio: '1:1' },
+    }),
+    { ok: false, reason: 'invalid' },
+  )
+  const approval = await service.prepareAdvanced(1, scope, selection)
+
+  assert.ok(approval.ok)
+  assert.deepEqual(approval.quote, {
+    ...output,
+    width: 3840,
+    height: 2160,
+    operation: 'edit',
+    referenceCount: 16,
+    model: flare,
+    providerId,
+    contentFilter: 'less-restrictive',
+  })
+  assert.equal(requests.length, 0)
+  const events: ChatImageProgressEvent[] = []
+  const generated = pngFixture(3840, 2160)
+
+  state.respond = async () => Response.json({ data: [{ b64_json: generated.toString('base64') }] })
+  assert.deepEqual(await service.run(2, approval.approvalId, (event) => events.push(event)), {
+    ok: false,
+    reason: 'expired',
+  })
+  assert.equal(events.length, 0)
+  const result = await service.run(1, approval.approvalId, (event) => events.push(event))
+
+  assert.ok(result.ok)
+  assert.deepEqual(await service.read(scope, result.attachment.id), Uint8Array.from(generated))
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].url, `${endpoint}/images/edits`)
+  assert.deepEqual(JSON.parse(String(requests[0].init?.body)), {
+    model: flare,
+    prompt: draft.prompt,
+    n: 1,
+    size: '3840x2160',
+    quality: 'high',
+    complexity: 'low',
+    output_format: 'png',
+    moderation: 'low',
+    images: [0, 151, ...Array.from({ length: 14 }, (_, index) => index + 1)].map((pixel) => ({
+      image_url: `data:image/png;base64,${pngFixture(64, 64, pixel).toString('base64')}`,
+    })),
+  })
+  assert.deepEqual(
+    events.map(({ stage }) => stage),
+    ['preparing_references', 'uploading', 'generating', 'saving'],
+  )
+  assert.ok(
+    events.every(
+      ({ approvalId, percent, elapsedMs }) =>
+        approvalId === approval.approvalId && percent === undefined && elapsedMs >= 0,
+    ),
+  )
+  assert.deepEqual(await service.run(1, approval.approvalId), { ok: false, reason: 'expired' })
+})
+
+test('file selection rejects invalid type, symlinks and excess bytes without sending, then fails on changed bytes or account', async (t) => {
+  const { root, state, service, requests } = fixture(t)
+  const file = path.join(root, 'safe.png')
+  const link = path.join(root, 'link.png')
+  const bogus = path.join(root, 'plain.png')
+  const large = path.join(root, 'large.png')
+
+  writeFileSync(file, png)
+  symlinkSync(file, link)
+  writeFileSync(bogus, 'not an image')
+  writeFileSync(large, '')
+  truncateSync(large, 20 * 1024 * 1024 + 1)
+  for (const rejected of [link, bogus, large])
+    assert.deepEqual(await service.pickReferences(1, scope, 2, async () => [file, rejected]), {
+      ok: false,
+      reason: 'invalid',
+    })
+  const picked = await service.pickReferences(1, scope, 1, async () => [file])
+
+  assert.ok(picked.ok)
+  const selection = {
+    ...draft,
+    references: [{ kind: 'file', id: picked.files[0].id }],
+    output: square,
+  }
+  const approval = await service.prepareAdvanced(1, scope, selection)
+
+  assert.ok(approval.ok)
+  writeFileSync(file, pngFixture(1024, 1024, 12))
+  assert.deepEqual(await service.run(1, approval.approvalId), { ok: false, reason: 'invalid' })
+  const create = await service.prepareAdvanced(1, scope, { ...selection, references: [] })
+
+  assert.ok(create.ok)
+  state.key = 'a-different-fixture-key'
+  assert.deepEqual(await service.run(1, create.approvalId), { ok: false, reason: 'unavailable' })
+  assert.deepEqual(requests, [])
+})
+
+test('cancelling preparation and the provider stream discards replies without saving or retrying', async (t) => {
+  const { state, requests, service, owner, store } = fixture(t)
+  let finishPicker!: (paths: readonly string[]) => void
+  let showPicker!: () => void
+  const opened = new Promise<void>((resolve) => {
+    showPicker = resolve
+  })
+  const choosing = service.pickReferences(1, scope, 1, () => {
+    showPicker()
+
+    return new Promise((resolve) => {
+      finishPicker = resolve
+    })
+  })
+
+  await opened
+  service.abandon(1, scope)
+  assert.deepEqual(await choosing, { ok: false, reason: 'cancelled' })
+  finishPicker([])
+  const output = { ...square, preview: true }
+  const first = await service.prepareAdvanced(1, scope, { ...draft, references: [], output })
+
+  assert.ok(first.ok)
+  const events: ChatImageProgressEvent[] = []
+  let cancelReader!: () => void
+  const cancelledReader = new Promise<void>((resolve) => {
+    cancelReader = resolve
+  })
+  const partial = `event: image_generation.partial_image\r\ndata: ${JSON.stringify({
+    type: 'image_generation.partial_image',
+    b64_json: pngFixture(128, 128).toString('base64'),
+  })}\r\n\r\n`
+
+  state.respond = async () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          const encoder = new TextEncoder()
+
+          controller.enqueue(encoder.encode(partial.slice(0, -1)))
+          controller.enqueue(encoder.encode(partial.slice(-1)))
+        },
+        cancel() {
+          cancelReader()
+        },
+      }),
+      { headers: { 'content-type': 'text/event-stream' } },
+    )
+  const result = await service.run(1, first.approvalId, (event) => {
+    events.push(event)
+    if (event.stage === 'rendering_preview') service.cancel(1, first.approvalId)
+  })
+
+  await cancelledReader
+  assert.deepEqual(result, { ok: false, reason: 'cancelled' })
+  assert.equal(requests[0].init?.signal?.aborted, true)
+  const sent = JSON.parse(String(requests[0].init?.body))
+
+  assert.equal(sent.partial_images, 1)
+  assert.equal(sent.quality, 'low')
+  assert.equal(sent.moderation, 'low')
+  assert.deepEqual(
+    events.map(({ stage }) => stage),
+    ['preparing_references', 'uploading', 'generating', 'rendering_preview'],
+  )
+  assert.deepEqual(store().list(imageConversation(owner, scope)), [])
+  assert.equal(requests.length, 1)
+})
+
+test('stream accepts validated 2K final output, rejects a wrong size or a leaked key, and never saves a preview', async (t) => {
+  const { service, state, requests } = fixture(t)
+  const output = { aspectRatio: '1:1', resolution: '2K', preview: true }
+  const selection = { ...draft, output, references: [] }
+  const frame = (type: string, bytes: Buffer) =>
+    `data: ${JSON.stringify({ type, b64_json: bytes.toString('base64') })}\n\n`
+  const headers = { 'content-type': 'text/event-stream; charset=utf-8' }
+  const partial = frame('image_generation.partial_image', pngFixture(128, 128))
+
+  state.respond = async () =>
+    new Response(partial + frame('image_generation.completed', png), { headers })
+  const invalid = await service.prepareAdvanced(1, scope, selection)
+
+  assert.ok(invalid.ok)
+  assert.deepEqual(await service.run(1, invalid.approvalId), { ok: false, reason: 'failed' })
+  assert.deepEqual((await service.list(scope))?.attachments, [])
+  const secret = await service.prepareAdvanced(1, scope, { ...selection, prompt: fixtureKey })
+
+  assert.ok(secret.ok)
+  assert.deepEqual(await service.run(1, secret.approvalId), { ok: false, reason: 'invalid' })
+  assert.equal(requests.length, 1)
+  const accepted = await service.prepareAdvanced(1, scope, selection)
+
+  assert.ok(accepted.ok)
+  state.respond = async () =>
+    new Response(partial.repeat(2) + frame('image_generation.completed', pngFixture(2048, 2048)), {
+      headers,
+    })
+  const events: string[] = []
+
+  assert.ok((await service.run(1, accepted.approvalId, (event) => events.push(event.stage))).ok)
+  assert.deepEqual(events, [
+    'preparing_references',
+    'uploading',
+    'generating',
+    'rendering_preview',
+    'saving',
+  ])
+  assert.equal((await service.list(scope))?.attachments.length, 1)
 })

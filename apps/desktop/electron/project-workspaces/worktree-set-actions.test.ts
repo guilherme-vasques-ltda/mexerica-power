@@ -276,6 +276,23 @@ test('closing a member of an open set is refused', async (t) => {
   assert.equal(store.get(member.id).sessionId, set.sessionId)
 })
 
+test('finishing or discarding one member of an open set is refused, merge still works', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const [member, other] = set.members
+
+  for (const action of ['complete', 'discard'] as const)
+    await assert.rejects(
+      worktreeAction(store, member.id, action, allow, guard, maintain),
+      /cannot be finished or discarded individually/,
+    )
+  assert.equal(store.get(member.id).state, 'ready')
+  assert.equal(existsSync(member.worktreeRoot), true)
+  await commitFile(other.worktreeRoot, 'member.txt', 'member\n')
+  assert.equal(await worktreeAction(store, other.id, 'merge', allow, guard, maintain), true)
+  assert.equal((await store.setStatus(set.id)).members[1].status.ahead, 0)
+})
+
 test('discard closes a set whose member folder was deleted outside the app', async (t) => {
   const { store, projects, createSet } = await fixture(t)
   const set = await createSet([projects[0].id, projects[1].id])

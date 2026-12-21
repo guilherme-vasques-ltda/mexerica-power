@@ -13,6 +13,7 @@ import {
   openProjectCommands,
   openTurnChanges,
 } from '../../mexerica/project-workspaces/commands-dock.ts'
+import { ConversationSet } from '../../mexerica/project-workspaces/ConversationSet.tsx'
 import { ConversationWorktree } from '../../mexerica/project-workspaces/ConversationWorktree.tsx'
 import { useProjectWorkspaces } from '../../mexerica/project-workspaces/useProjectWorkspaces.ts'
 import { workspaceRequest } from '../../mexerica/project-workspaces/projectWorkspaceClient.ts'
@@ -144,23 +145,38 @@ export function useConversationProject({
     })
   }
 
-  const badge = worktree && (
-    <ConversationWorktree
-      key={worktree.id}
-      record={worktree}
+  const setId = worktree?.setId
+  const badge = setId ? (
+    <ConversationSet
+      key={setId}
+      setId={setId}
+      members={records.filter((item) => item.setId === setId)}
       teamId={teamId}
       visible={paneInFront}
-      managing={managing === worktree.id}
-      onManage={(open) => setManaging(open ? worktree.id : null)}
-      onNew={startIsolated}
-      onTerminal={openWorktreeTerminal}
-      onChanges={openWorktreeChanges}
-      suggestedMessage={opened?.title}
+      managing={managing === setId}
+      onManage={(open) => setManaging(open ? setId : null)}
       onAskBot={askBotToFix}
     />
+  ) : (
+    worktree && (
+      <ConversationWorktree
+        key={worktree.id}
+        record={worktree}
+        teamId={teamId}
+        visible={paneInFront}
+        managing={managing === worktree.id}
+        onManage={(open) => setManaging(open ? worktree.id : null)}
+        onNew={startIsolated}
+        onTerminal={openWorktreeTerminal}
+        onChanges={openWorktreeChanges}
+        suggestedMessage={opened?.title}
+        onAskBot={askBotToFix}
+      />
+    )
   )
   const canIsolate =
     selectedSessionId &&
+    !setId &&
     localProject &&
     !selectedSessionReadOnly &&
     Boolean(worktree || authorized?.baseBranch)
@@ -179,7 +195,9 @@ export function useConversationProject({
         </MenuItem>
       )}
       {worktree && (
-        <MenuItem onClick={() => setManaging(worktree.id)}>{t('Manage isolated copy')}</MenuItem>
+        <MenuItem onClick={() => setManaging(worktree.setId ?? worktree.id)}>
+          {t('Manage isolated copy')}
+        </MenuItem>
       )}
       {projectId && localProject && (!worktree || openWorkspaceId) && (
         <MenuItem onClick={() => launchCommands({ projectId, workspaceId: openWorkspaceId })}>

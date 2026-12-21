@@ -65,4 +65,5 @@
     <string name="fixed_desktop_stalled">O computador parou de responder. Tente de novo para reconectar.</string>
     <string name="fixed_desktop_connect_failed">Não deu para falar com este computador. Confira se ele está ligado e tente de novo.</string>
     <string name="fixed_desktop_unsupported">Esta tela do computador não é suportada.</string>
+    <string name="fixed_model_unconfirmed">Modelo não confirmado</string>
 </resources>

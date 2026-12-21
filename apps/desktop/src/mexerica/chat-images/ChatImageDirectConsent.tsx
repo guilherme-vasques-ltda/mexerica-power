@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { chatImageModelLabel } from './chatImageCopy'
+import { chatImageModelLabel, chatImageQualityLabel } from './chatImageCopy'
 import { CHAT_IMAGE_PROVIDER_NAMES, chatImageUsd } from './chatImageDirect'
 
 import type { ChatImageQuote } from './chatImageDirect'
@@ -47,8 +47,16 @@ export function ChatImageDirectConsent({
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg border border-line-control p-3 text-[13px]">
           <dt className="text-secondary">{t('Paid by')}</dt>
           <dd className="min-w-0 truncate text-main">{quote.payerLabel}</dd>
-          <dt className="text-secondary">{ceiling ? t('Up to') : t('Price')}</dt>
+          <dt className="text-secondary">
+            {ceiling ? t('Up to') : quote.quality ? t('Published price') : t('Price')}
+          </dt>
           <dd className="tabular-nums text-main">{price}</dd>
+          {quote.quality && (
+            <>
+              <dt className="text-secondary">{t('Quality')}</dt>
+              <dd className="text-main">{chatImageQualityLabel(quote.quality)}</dd>
+            </>
+          )}
         </dl>
         {ceiling && (
           <p className="text-[12.5px] leading-5 text-secondary">

@@ -1,3 +1,6 @@
+import { BrowserWindow, dialog } from 'electron'
+
+import { CHAT_IMAGE_PROGRESS_CHANNEL } from '../../shared/mexerica/chat-image-advanced.ts'
 import { deleteConversation } from '../agent/conversations.ts'
 import { agentAccount } from '../agent/http.ts'
 import { chatImages } from '../main/local-runtime/index.ts'
@@ -57,10 +60,68 @@ export const chatImageChannels = {
 
     return sender ? chatImages.prepare(sender.id, scope, draft) : unavailable
   },
+  'mexerica:imageStudioAdvancedPrepare': (
+    event: IpcMainInvokeEvent,
+    scope: unknown,
+    draft: unknown,
+  ) => {
+    const sender = imageWindow(event)
+
+    return sender ? chatImages.prepareAdvanced(sender.id, scope, draft) : unavailable
+  },
+  'mexerica:imageStudioChooseFiles': (
+    event: IpcMainInvokeEvent,
+    scope: unknown,
+    remaining: unknown,
+  ) => {
+    const sender = imageWindow(event)
+
+    if (!sender) return unavailable
+
+    return chatImages.pickReferences(sender.id, scope, remaining, async () => {
+      const parent = BrowserWindow.fromWebContents(sender)
+
+      if (!parent || appWindow(event) !== sender) return []
+      const result = await dialog.showOpenDialog(parent, {
+        properties: remaining === 1 ? ['openFile'] : ['openFile', 'multiSelections'],
+        filters: [{ name: 'PNG / JPEG / WebP', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+      })
+
+      return result.canceled ? [] : result.filePaths
+    })
+  },
+  'mexerica:imageStudioReferencePreview': (
+    event: IpcMainInvokeEvent,
+    scope: unknown,
+    reference: unknown,
+  ) => {
+    const sender = imageWindow(event)
+
+    return sender ? chatImages.referencePreview(sender.id, scope, reference) : null
+  },
+  'mexerica:imageStudioReleaseFiles': (event: IpcMainInvokeEvent, scope: unknown, ids: unknown) => {
+    const sender = imageWindow(event)
+
+    if (sender) chatImages.releaseReferences(sender.id, scope, ids)
+  },
+  'mexerica:imageStudioAbandon': (event: IpcMainInvokeEvent, scope: unknown) => {
+    const sender = imageWindow(event)
+
+    if (sender) chatImages.abandon(sender.id, scope)
+  },
   'mexerica:imageStudioRun': (event: IpcMainInvokeEvent, id: unknown) => {
     const sender = imageWindow(event)
 
-    return sender ? chatImages.run(sender.id, id) : unavailable
+    return sender
+      ? chatImages.run(sender.id, id, (update) => {
+          try {
+            if (!sender.isDestroyed() && appWindow(event) === sender)
+              sender.send(CHAT_IMAGE_PROGRESS_CHANNEL, update)
+          } catch {
+            return
+          }
+        })
+      : unavailable
   },
   'mexerica:imageStudioCancel': (event: IpcMainInvokeEvent, id: unknown) => {
     const sender = imageWindow(event)

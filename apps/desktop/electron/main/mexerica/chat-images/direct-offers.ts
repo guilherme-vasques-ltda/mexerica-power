@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 
+import { CHAT_IMAGE_DIRECT_QUALITIES } from '../../../../shared/mexerica/chat-images.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { knownImagePrice, matchesImageAccess } from './direct-providers.ts'
@@ -7,6 +8,7 @@ import { knownImagePrice, matchesImageAccess } from './direct-providers.ts'
 import type {
   ChatImageDirectDraft,
   ChatImageDirectOption,
+  ChatImageDirectQuality,
 } from '../../../../shared/mexerica/chat-images.ts'
 import type { ImageAccess, ImagePayer, ImagePrice } from './provider-contract.ts'
 
@@ -18,6 +20,7 @@ export type DirectImageOffer = Readonly<{
   access: ImageAccess
   payer: ImagePayer
   quote: ImagePrice
+  qualityPrices?: Partial<Record<ChatImageDirectQuality, ImagePrice>>
 }>
 
 export function eligibleDirectOffers(values: readonly DirectImageOffer[]) {
@@ -36,13 +39,24 @@ export function directOfferView({
   providerId,
   name,
   access,
+  qualityPrices,
 }: DirectImageOffer): ChatImageDirectOption {
+  const qualities =
+    access.provider === 'grok' &&
+    qualityPrices &&
+    CHAT_IMAGE_DIRECT_QUALITIES.filter((quality) => {
+      const price = qualityPrices[quality]
+
+      return price && knownImagePrice(price)
+    })
+
   return {
     providerId,
     name,
     provider: access.provider,
     model: access.model,
     operation: access.operation,
+    ...(qualities && qualities.length > 0 && { qualities }),
   }
 }
 
@@ -54,7 +68,17 @@ export function directOfferFor(offers: readonly DirectImageOffer[], draft: ChatI
       access.operation === (draft.sourceId ? 'edit' : 'create'),
   )
 
-  return matches.length === 1 ? matches[0] : undefined
+  if (matches.length !== 1) return undefined
+  const route = matches[0]
+
+  if (route.access.provider !== 'grok' || !route.qualityPrices)
+    return draft.quality === undefined ? route : undefined
+  const quality = draft.quality ?? 'low'
+  const quote = route.qualityPrices[quality]
+
+  if (!quote || !knownImagePrice(quote)) return undefined
+
+  return { ...route, access: { ...route.access, quality }, quote }
 }
 
 export function directOfferBinding({
@@ -75,6 +99,7 @@ export function directOfferBinding({
         access.credential,
         access.model,
         access.operation,
+        access.quality,
         payer.id,
         payer.label,
         quote.revision,
