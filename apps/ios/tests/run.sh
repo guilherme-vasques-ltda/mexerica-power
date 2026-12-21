@@ -244,6 +244,7 @@ chat_sources=(
   nuphos-ios/Services/WorkspaceAPI.swift \
   nuphos-ios/Services/Chat/OpenQuestions.swift \
   nuphos-ios/Services/BotFaces.swift \
+  nuphos-ios/Mexerica/Notifications/NotifyOnCompletion.swift \
   nuphos-ios/Services/Chat/AgentChatAPI.swift \
   nuphos-ios/Models/SessionAccess.swift \
   nuphos-ios/Services/LaunchCache.swift \
