@@ -11445,6 +11445,7 @@
   "legacy": "レガシー",
   "less": "閉じる",
   "let more devices use {name}": "{name} をほかのデバイスでも使えるようにする",
+  "let {device} open your vault items": "{device} で保管庫の項目を開けるようにする",
   "limit {size}": "上限 {size}",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "Slack のインストール時にリンク",

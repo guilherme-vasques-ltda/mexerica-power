@@ -11445,6 +11445,7 @@
   "legacy": "lama",
   "less": "lebih sedikit",
   "let more devices use {name}": "mengizinkan lebih banyak perangkat memakai {name}",
+  "let {device} open your vault items": "mengizinkan {device} membuka item brankas Anda",
   "limit {size}": "batas {size}",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "ditautkan saat instalasi Slack",

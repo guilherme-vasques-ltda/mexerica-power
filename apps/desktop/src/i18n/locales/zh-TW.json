@@ -11445,6 +11445,7 @@
   "legacy": "舊版",
   "less": "收合",
   "let more devices use {name}": "讓更多裝置使用 {name}",
+  "let {device} open your vault items": "允許 {device} 開啟你的保險庫項目",
   "limit {size}": "上限 {size}",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "於 Slack 安裝時連結",

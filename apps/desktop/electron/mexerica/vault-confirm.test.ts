@@ -137,81 +137,138 @@ test('calls that arrive together share one prompt', async () => {
 
 const listed = [{ name: 'stripe', updatedAt: '2026-12-01T00:00:00Z', deviceIds: ['mac', 'studio'] }]
 
-test('sharing widens access only when a device is added or the item is unknown or changed', () => {
-  const seen = '2026-12-01T00:00:00Z'
-
-  assert.equal(widensAccess(listed, 'stripe', ['mac'], seen), false)
-  assert.equal(widensAccess(listed, 'stripe', ['mac', 'studio'], seen), false)
-  assert.equal(widensAccess(listed, 'stripe', ['mac', 'laptop'], seen), true)
-  assert.equal(widensAccess(listed, 'github', ['mac'], seen), true)
-  assert.equal(widensAccess(listed, 'stripe', ['mac'], '2026-11-30T00:00:00Z'), true)
+test('saving widens access only when a device gets an item it does not reach now', () => {
+  assert.equal(widensAccess(listed, 'stripe', ['mac'], 'mac'), false)
+  assert.equal(widensAccess(listed, 'stripe', ['mac', 'studio'], 'mac'), false)
+  assert.equal(widensAccess(listed, 'stripe', [], 'mac'), false)
+  assert.equal(widensAccess(listed, 'stripe', ['mac', 'laptop'], 'mac'), true)
+  assert.equal(widensAccess(listed, 'github', ['mac'], 'mac'), false)
+  assert.equal(widensAccess(listed, 'github', ['mac', 'studio'], 'mac'), true)
+  assert.equal(widensAccess(listed, 'github', ['mac'], null), true)
 })
 
 function gate(answer: 'yes' | 'no' | 'noCheck') {
   const asked: { context: string; reason: string }[] = []
+  const state = { generation: 0, account: '3:alice' }
   const g = vaultGate({
     confirm: {
       require: async (context, reason) => {
         asked.push({ context, reason })
         if (answer === 'no') throw new Error(VAULT_CONFIRM_DECLINED)
+
+        return state.generation
       },
+      unlockedSince: (at) => at === state.generation,
     },
-    account: async () => '3:alice',
+    account: async () => state.account,
     items: async () => listed,
+    own: async () => 'mac',
     words: {
       show: (name) => `show the value of ${name}`,
       share: (name) => `let more devices use ${name}`,
     },
   })
 
-  return { g, asked }
-}
-
-/** What a channel does: the gate first, then the read, as channels-vault.ts wires it. */
-async function show(g: ReturnType<typeof gate>['g'], read: () => string) {
-  await g.beforeShow(7, 'stripe')
-
-  return read()
+  return { g, asked, state }
 }
 
 test('showing a value asks in the window and account context, naming the item', async () => {
   const { g, asked } = gate('yes')
+  const still = await g.beforeShow(7, 'stripe')
 
-  assert.equal(await show(g, () => 'fixture-value'), 'fixture-value')
+  await still()
   assert.deepEqual(asked, [{ context: '7:3:alice', reason: 'show the value of stripe' }])
 })
 
-test('a refused confirmation never reads the value', async () => {
-  const { g } = gate('no')
-  let read = 0
+test('a yes no longer holds once the screen locked or the account changed before handing over', async () => {
+  const locked = gate('yes')
+  const before = await locked.g.beforeShow(7, 'stripe')
 
-  await assert.rejects(
-    show(g, () => {
-      read++
+  locked.state.generation++
+  await assert.rejects(before(), (err) => isVaultConfirmDeclined(err))
+  const switched = gate('yes')
+  const still = await switched.g.beforeShow(7, 'stripe')
 
-      return 'fixture-value'
-    }),
-    (err) => isVaultConfirmDeclined(err),
-  )
-  assert.equal(read, 0)
+  switched.state.account = '4:bob'
+  await assert.rejects(still(), (err) => isVaultConfirmDeclined(err))
 })
 
 test('sharing with a new device asks; keeping or removing devices does not', async () => {
-  const seen = '2026-12-01T00:00:00Z'
   const { g, asked } = gate('yes')
 
-  await g.beforeShare(7, 'stripe', ['mac'], seen)
-  await g.beforeShare(7, 'stripe', [], seen)
+  await (
+    await g.beforeShare(7, 'stripe', ['mac'])
+  )()
+  await (
+    await g.beforeShare(7, 'stripe', [])
+  )()
+  await (
+    await g.beforeShare(7, 'github', ['mac'])
+  )()
   assert.equal(asked.length, 0)
-  await g.beforeShare(7, 'stripe', ['mac', 'laptop'], seen)
-  assert.deepEqual(asked, [{ context: '7:3:alice', reason: 'let more devices use stripe' }])
+  await g.beforeShare(7, 'stripe', ['mac', 'laptop'])
+  await g.beforeShare(7, 'github', ['mac', 'studio'])
+  assert.deepEqual(asked, [
+    { context: '7:3:alice', reason: 'let more devices use stripe' },
+    { context: '7:3:alice', reason: 'let more devices use github' },
+  ])
 })
 
 test('a refused share stops before anything is saved', async () => {
   const { g } = gate('no')
 
-  await assert.rejects(
-    g.beforeShare(7, 'stripe', ['mac', 'laptop'], '2026-12-01T00:00:00Z'),
-    (err) => isVaultConfirmDeclined(err),
+  await assert.rejects(g.beforeShare(7, 'stripe', ['mac', 'laptop']), (err) =>
+    isVaultConfirmDeclined(err),
   )
+})
+
+test('one system prompt at a time, even for different windows', async () => {
+  let open = 0
+  let most = 0
+  const confirm = deviceConfirm({
+    canAsk: () => true,
+    ask: async () => {
+      open++
+      most = Math.max(most, open)
+      await new Promise((resolve) => setImmediate(resolve))
+      open--
+    },
+    now: () => 0,
+    onLock: () => {},
+  })
+
+  await Promise.all([confirm.check('w1:a', 'x'), confirm.check('w2:a', 'x')])
+  assert.equal(most, 1)
+})
+
+test('a lock while a prompt is open: that prompt is a no, and the next call asks anew', async () => {
+  const releases: (() => void)[] = []
+  let lock = () => {}
+  const confirm = deviceConfirm({
+    canAsk: () => true,
+    ask: () =>
+      new Promise<void>((resolve) => {
+        releases.push(resolve)
+      }),
+    now: () => 0,
+    onLock: (forget) => {
+      lock = forget
+    },
+  })
+  const first = confirm.require('w1:a', 'x')
+
+  await new Promise((resolve) => setImmediate(resolve))
+  lock()
+  const second = confirm.require('w1:a', 'x')
+
+  releases.shift()!()
+  await assert.rejects(first, (err) => isVaultConfirmDeclined(err))
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(releases.length, 1)
+  releases.shift()!()
+  const at = await second
+
+  assert.equal(confirm.unlockedSince(at), true)
+  lock()
+  assert.equal(confirm.unlockedSince(at), false)
 })

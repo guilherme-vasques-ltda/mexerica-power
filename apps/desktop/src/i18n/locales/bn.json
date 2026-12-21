@@ -11445,6 +11445,7 @@
   "legacy": "উত্তরাধিকার",
   "less": "কম",
   "let more devices use {name}": "আরও ডিভাইসকে {name} ব্যবহার করতে দেওয়া",
+  "let {device} open your vault items": "{device}-কে আপনার ভল্টের আইটেম খুলতে দেওয়া",
   "limit {size}": "{size} সীমা",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "Slack ইনস্টলেশনের সময় লিঙ্ক করা হয়েছে",

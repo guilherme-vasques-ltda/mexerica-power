@@ -52,7 +52,9 @@ export function VaultItems({ userId, thisDeviceId, devices }: Props) {
       setPicked(null)
     },
     onSettled: refresh,
-    onError: (err) => toast.apiError(t('Could not save the item'), err),
+    onError: (err) => {
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save the item'), err)
+    },
   })
   const share = useMutation({
     // Saved on each toggle; the list is read again before the next one can be made.

@@ -11445,6 +11445,7 @@
   "legacy": "विरासत",
   "less": "कम",
   "let more devices use {name}": "और डिवाइसों को {name} इस्तेमाल करने देना",
+  "let {device} open your vault items": "{device} को आपके वॉल्ट के आइटम खोलने देना",
   "limit {size}": "{size} को सीमित करें",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "Slack इंस्टालेशन के दौरान लिंक किया गया",
