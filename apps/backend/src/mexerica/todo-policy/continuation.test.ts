@@ -30,7 +30,10 @@ test('counts executions, not batched inputs or background output, and resets on 
 test('a reported plan is not a tool call, so a follow-up that only reported one is still empty', () => {
   const plan = {
     ...result,
-    parts: [{ type: 'tool-TodoWrite', toolCallId: 'acp-plan-1', state: 'output-available' }],
+    parts: [
+      { type: 'tool-TodoWrite', toolCallId: 'acp-plan-1', state: 'output-available' },
+      { type: 'tool', toolName: 'TodoWrite', toolCallId: 'acp-plan-2', state: 'output-available' },
+    ],
   }
   const legitimate = {
     ...result,

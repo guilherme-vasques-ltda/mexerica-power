@@ -31,6 +31,7 @@ const {
   previewCompactionSummary,
 } = await import('./preview-transcript')
 const { previewHistoryPreamble } = await import('./preview-history-preamble')
+const { uiMessagesToTranscript } = await import('@/routes/agent/transcript')
 
 describe('previewAssistantMessageParts', () => {
   test('preserves commentary around tool calls instead of joining it into the final answer', () => {
@@ -203,18 +204,24 @@ describe('previewHistoryPreamble', () => {
       {
         id: 'a1',
         role: 'assistant',
-        parts: [
-          { type: 'tool-TodoWrite', toolCallId: 'acp-plan-1', input: { todos } },
-          { type: 'tool-TodoWrite', toolCallId: 'toolu-1', input: { todos } },
-        ],
+        parts: uiMessagesToTranscript([
+          {
+            id: 'a1',
+            role: 'assistant',
+            parts: [
+              { type: 'tool-TodoWrite', toolCallId: 'acp-plan-1', input: { todos } },
+              { type: 'tool-TodoWrite', toolCallId: 'toolu-1', input: { todos } },
+            ],
+          } as unknown as UIMessage,
+        ])[0]!.parts,
       },
       { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Agora' }] },
     ] as unknown as UIMessage[]
     const preamble = previewHistoryPreamble(history)
 
     expect(preamble).toContain('[reported plan, not a tool run: Ler o contrato (completed)]')
-    expect(preamble).toContain('[tool TodoWrite {"todos":[{"content":"Ler o contrato"')
-    expect(preamble?.match(/\[tool TodoWrite/g)).toHaveLength(1)
+    expect(preamble?.match(/\[tool TodoWrite\]/g)).toHaveLength(1)
+    expect(preamble).not.toContain('acp-plan')
   })
 
   test('tells the agent the previous process took its background work with it', () => {

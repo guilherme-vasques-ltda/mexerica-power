@@ -7,7 +7,7 @@ export const isReportedPlanId = (toolCallId: unknown): boolean =>
   typeof toolCallId === 'string' && toolCallId.startsWith(PLAN_TOOL_CALL_PREFIX)
 
 /**
- * A stored part that only shows the checklist an agent reported for its turn. The panel reads it
+ * A stored part, in the streamed `tool-*` shape or the `tool` shape the transcript writes, that only shows the checklist an agent reported for its turn. The panel reads it
  * as the list-call shape, but it is not a call the agent ran: whatever replays history to a model
  * or to a recreated session must not present it as a tool that ran.
  */
@@ -15,7 +15,11 @@ export function isReportedPlanPart(part: unknown): boolean {
   if (!part || typeof part !== 'object') return false
   const { type, toolCallId } = part as { type?: unknown; toolCallId?: unknown }
 
-  return typeof type === 'string' && type.startsWith('tool-') && isReportedPlanId(toolCallId)
+  return (
+    typeof type === 'string' &&
+    (type === 'tool' || type.startsWith('tool-')) &&
+    isReportedPlanId(toolCallId)
+  )
 }
 
 /** The reported checklist as one marked line of history text. */

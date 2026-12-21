@@ -28,6 +28,7 @@ export function persistedPartToUiMessagePart(part: unknown): unknown[] {
   if (!part || typeof part !== 'object') return []
   const value = part as Record<string, unknown>
 
+  if (isReportedPlanPart(part)) return []
   if (value.type === 'text' && typeof value.text === 'string') {
     return [{ type: 'text', text: value.text }]
   }
@@ -54,7 +55,6 @@ export function persistedPartToUiMessagePart(part: unknown): unknown[] {
       },
     ]
   }
-  if (isReportedPlanPart(part)) return []
   if (typeof value.type === 'string' && value.type.startsWith('tool-')) {
     return [value]
   }
