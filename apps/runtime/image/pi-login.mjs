@@ -138,7 +138,7 @@ const piEnv = (agentDir) => ({
 })
 
 /** Runs a Pi command in the agent's home and resolves with what it printed. */
-export function runPi(args, agentDir) {
+export function runPi(args, agentDir, { requireQuiet = false } = {}) {
   return new Promise((resolve, reject) => {
     const command = cmdShell(PI, args)
 
@@ -148,9 +148,13 @@ export function runPi(args, agentDir) {
       {
         ...cmdLaunchOptions(command, piEnv(agentDir)),
         timeout: 60_000,
+        maxBuffer: 1024 * 1024,
         windowsHide: true,
       },
-      (error, stdout) => (error ? reject(new LoginError('pi failed')) : resolve(stdout)),
+      (error, stdout, stderr) =>
+        error || (requireQuiet && stderr.trim())
+          ? reject(new LoginError('pi failed'))
+          : resolve(stdout),
     )
   })
 }
@@ -334,7 +338,9 @@ export async function runPiLogin({
           (value) => typeof value === 'string' && value && savedModel.includes(value),
         )
       ) {
-        const output = await run(['--list-models'], agentDir).catch(() => undefined)
+        const output = await run(['--list-models'], agentDir, { requireQuiet: true }).catch(
+          () => undefined,
+        )
         modelState = { savedModel, availability: catalogAvailability(output, provider, savedModel) }
       }
     } else {

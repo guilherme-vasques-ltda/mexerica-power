@@ -1016,8 +1016,13 @@ export function runShim({
       const result = await request('session/set_config_option', options)
       const current = result?.configOptions?.find(piModelOption)?.currentValue
       if (piSettingModel.get(sessionId) === pending) {
-        if (current === value && typeof value === 'string' && value.includes('/'))
-          piConfirmed.set(sessionId, value)
+        if (
+          typeof current === 'string' &&
+          typeof value === 'string' &&
+          (current === value ||
+            (!value.includes('/') && current.slice(current.indexOf('/') + 1) === value))
+        )
+          piConfirmed.set(sessionId, current)
         else piConfirmed.delete(sessionId)
       }
       return piReportedConfiguration(result, piConfirmed.get(sessionId))
