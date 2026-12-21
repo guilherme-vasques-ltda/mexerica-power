@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db'
 import { ACCESS_PROJECTION, readsConversation } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { config } from '@/config'
 
@@ -63,7 +64,13 @@ async function teamServerLabels(teamId: string, serverIds: string[]) {
   return labels
 }
 
+/** Server names follow the registration's rule: only a team administrator sees them. */
+async function readsServerNames(viewerId: string, teamId: string) {
+  return (await getTeamMembership(viewerId, teamId))?.role === 'ADMINISTRATOR'
+}
+
 export type McpCallReaderDeps = {
+  readsServerNames?: (viewerId: string, teamId: string) => Promise<boolean>
   /** Whether the audit is on; off, the routes answer as if they did not exist. */
   enabled?: () => boolean
   serverLabels?: (teamId: string, serverIds: string[]) => Promise<Map<string, string>>
@@ -113,6 +120,7 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
   const groupSessions = deps.groupSessions ?? mongoGroups
   const visible = deps.visibleSessions ?? visibleSessionIds
   const labelsFor = deps.serverLabels ?? teamServerLabels
+  const mayNameServers = deps.readsServerNames ?? readsServerNames
   const enabled = deps.enabled ?? (() => config.mexericaMcpCallAudit.enabled)
 
   app.use('*', deps.authenticate)
@@ -167,9 +175,17 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
     }
     const more = rows.length === limit || !exhausted
 
-    const labels = await labelsFor(teamId, [
-      ...new Set(rows.filter((doc) => doc.serverKind === 'external').map((doc) => doc.serverId)),
-    ])
+    const named = await mayNameServers(viewerId, teamId)
+    const labels = await labelsFor(
+      teamId,
+      named
+        ? [
+            ...new Set(
+              rows.filter((doc) => doc.serverKind === 'external').map((doc) => doc.serverId),
+            ),
+          ]
+        : [],
+    )
 
     return c.json({
       calls: rows.flatMap(

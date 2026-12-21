@@ -41,7 +41,7 @@ function doc(n: number, over: Partial<McpCallDoc> = {}): McpCallDoc {
   }
 }
 
-function build(rows: McpCallDoc[], visibleIds = ['visible'], enabled = true) {
+function build(rows: McpCallDoc[], visibleIds = ['visible'], enabled = true, admin = true) {
   const filters: Record<string, unknown>[] = []
   const app = new Hono()
 
@@ -49,6 +49,7 @@ function build(rows: McpCallDoc[], visibleIds = ['visible'], enabled = true) {
     '/m',
     createMcpCallAuditRoutes({
       enabled: () => enabled,
+      readsServerNames: async () => admin,
       authenticate: requireAuth,
       verifyTeamId: resolveVerifiedTeamId,
       findCalls: async (filter, batch) => {
@@ -89,7 +90,8 @@ function build(rows: McpCallDoc[], visibleIds = ['visible'], enabled = true) {
 
         return [...by.values()]
       },
-      serverLabels: async () => new Map([['srv1', 'Billing']]),
+      serverLabels: async (_team, ids) =>
+        new Map(ids.includes('srv1') ? [['srv1', 'Billing']] : []),
       visibleSessions: async (ids) => new Set(ids.filter((id) => visibleIds.includes(id))),
     }),
   )
@@ -230,6 +232,21 @@ describe('cursor and availability', () => {
 
     expect(body.calls.find((c) => c.serverId === 'srv1')?.serverLabel).toBe('Billing')
     expect(body.calls.find((c) => c.serverId === 'gone')?.serverLabel).toBeNull()
+  })
+
+  test('only an administrator reads server names; anyone else sees none', async () => {
+    const { app } = build(
+      [doc(1), doc(2, { serverKind: 'native', serverId: 'native-tools' })],
+      ['visible'],
+      true,
+      false,
+    )
+    const text = await (await get(app, `/calls?teamId=${TEAM}`)).text()
+    const body = JSON.parse(text) as { calls: { serverKind: string; serverLabel: string | null }[] }
+
+    expect(text).not.toContain('Billing')
+    expect(body.calls.find((c) => c.serverKind === 'external')?.serverLabel).toBeNull()
+    expect(body.calls.find((c) => c.serverKind === 'native')?.serverLabel).toBe('Mexerica tools')
   })
 
   test('with the audit off, both routes answer as absent', async () => {

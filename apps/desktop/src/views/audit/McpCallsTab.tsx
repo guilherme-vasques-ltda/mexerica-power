@@ -8,7 +8,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { useTabPollMs } from '../../lib/query/tabQuery'
-import { readableToolName, UNKNOWN_TOOL_NAME } from '../../../shared/mexerica/mcp-call-audit'
+import { readableToolName, EXTERNAL_TOOL_NAME } from '../../../shared/mexerica/mcp-call-audit'
 
 import { LoadMore } from './AuditListChrome'
 import { rangeFrom } from './shared'
@@ -47,8 +47,8 @@ const STATUS_LABEL = {
 }
 
 const toolLabel = (raw: string) =>
-  raw === UNKNOWN_TOOL_NAME ? t('Unknown tool') : readableToolName(raw)
-const serverName = (label: string | null) => label ?? t('Removed server')
+  raw === EXTERNAL_TOOL_NAME ? t('External tool') : readableToolName(raw)
+const serverName = (label: string | null) => label ?? t('External server')
 
 function unwrap<T>(response: McpCallsIpcResponse<T>): T {
   if (!response.ok) throw new Error(response.message)

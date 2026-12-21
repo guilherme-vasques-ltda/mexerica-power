@@ -3,7 +3,7 @@ import { AppError } from '@/lib/errors'
 import { readUniqueMcpMessages } from '@/mexerica/connection-policy-mcp'
 import { pauseConversationTurnTimeout } from '@/mexerica/mcp-extras/turn-timeout-pause'
 
-import { eventData, knownToolName } from './known-tools'
+import { EXTERNAL_TOOL } from './record'
 import { recordMcpCall } from './store'
 
 import type { ProxyElicitationDeps } from '@/mexerica/mcp-extras/proxy-elicitation'
@@ -110,6 +110,14 @@ function outcomeOf(message: Record<string, unknown>): Outcome {
     : { status: 'ok', ...measuredResult }
 }
 
+function eventData(event: string): string {
+  return event
+    .split(/\r?\n/u)
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice(5).replace(/^ /u, ''))
+    .join('\n')
+}
+
 /** What the call's own JSON-RPC reply says, found in a JSON body or an event stream. */
 export function readOutcome(
   text: string,
@@ -174,7 +182,7 @@ export function externalCall(
     void Promise.resolve(
       record({
         ...subject,
-        toolName: knownToolName(subject.serverId, call.toolName),
+        toolName: EXTERNAL_TOOL,
         startedAt,
         argCount: call.argCount,
         argBytes: call.argBytes,

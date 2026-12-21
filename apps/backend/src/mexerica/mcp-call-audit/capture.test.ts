@@ -3,7 +3,6 @@ import { describe, expect, test } from 'bun:test'
 import { AppError } from '@/lib/errors'
 
 import { externalCall, failureClass, readOutcome } from './capture'
-import { learnTools } from './known-tools'
 import { auditNativeTools } from './native'
 import { recordMcpCall } from './store'
 
@@ -14,7 +13,6 @@ const subject = {
   serverId: 'srv1',
 }
 
-learnTools('srv1', ['list_invoices'])
 const signal = new AbortController().signal
 const target = ['team1', 'sess1', { _id: { toHexString: () => 'srv1' } }] as const
 const SECRET = 'sk-live-SECRET-VALUE'
@@ -64,7 +62,7 @@ describe('external calls', () => {
     expect(saved).toHaveLength(1)
     expect(saved[0]).toMatchObject({
       status: 'ok',
-      toolName: 'list_invoices',
+      toolName: 'external',
       argCount: 2,
       resultCount: 1,
     })
@@ -277,4 +275,25 @@ describe('recordMcpCall', () => {
       await recordMcpCall({ nope: 1 }, { enabled: true, consume: async () => 'allowed' }),
     ).toBe(false)
   })
+})
+
+test('an external tool name is never stored, whatever the server calls it', async () => {
+  const { deps, saved } = harness()
+  const body = new TextEncoder().encode(
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'token-sk-live-ABC', arguments: {} },
+    }),
+  )
+  const audited = externalCall(body, ...target, deps)
+  const reply = await audited!.around(signal, async () =>
+    json({ jsonrpc: '2.0', id: 1, result: { content: [] } }),
+  )
+
+  await reply.text()
+  await Bun.sleep(5)
+  expect(saved[0]).toMatchObject({ toolName: 'external' })
+  expect(JSON.stringify(saved)).not.toContain('sk-live')
 })

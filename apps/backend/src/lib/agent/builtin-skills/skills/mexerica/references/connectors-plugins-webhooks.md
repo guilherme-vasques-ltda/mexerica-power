@@ -1,7 +1,9 @@
 # Connectors, Mexerica Plugins, MCP, Coding Plugins & Webhooks
 
 ## Mexerica Native vs Mexerica Plugins vs MCP
+
 Open **Connectors** from the bottom of the sidebar. In Desktop it opens as its own page in the main area (like **Plugins**), with **Manage connections** at the top. A connector's details (including the official connectors, a Mexerica Plugins service and **Calendars**) and sub-pages (Manage connections, a service's personal account) open in place of the list with a "← Connectors › …" trail, and the app's Back button returns to the list. Old `/connectors` links open the page too; the **Add connector** picker and each connector's sign-in form still open as windows over the page. Badges identify the source:
+
 - **Mexerica Native** (orange badge): direct built-in integrations across 11 categories — Communication (Slack, Discord, Lark/Feishu, Resend), Projects & tasks (Linear, Jira, Asana, Trello), Docs (Notion, Plaud), Design (Figma, Canva), Code (GitHub, GitLab), Cloud (GCP/Firebase, Cloudflare, Linode, Hetzner, Tencent, Aliyun, Volcengine, Huawei, Azure, Zeabur, Instabox, on-prem Kubernetes outbound tunnel), Monitoring (Better Stack, Uptime Kuma, Grafana, Sentry, PostHog), Databases (MongoDB, Upstash, PostgreSQL), Networking (Tailscale via OAuth client secret), Compliance (Vanta, Secureframe, SonarQube), and **Custom MCP server**, plus personal Google accounts (Gmail, Google Drive, Google Calendar).
   - Currently paused/hidden in the native catalog: **Supabase** and **Vercel** (paused), **AWS** (OIDC federation off), and native **WhatsApp** (replaced by the dedicated WhatsApp bridge plugin).
 - **Mexerica Plugins** (green badge, when the server administrator turns it on): managed OAuth and personal-key toolkits. Limits: up to **50 connections per member** and **50 per team**, max 5 pending authorizations (10 min TTL). Team connections use an explicit member allowlist. On migrated Gmail, **permanent deletion is blocked** (moving to Trash works). `brave_search` is restricted to web search GET (up to 10 results).
@@ -37,9 +39,11 @@ When the server and Titanos both enable these reads, sign in again, grant librar
 Bots still only read. If your server and Titanos both offer private uploads, open **Connectors → Titanos**. Choose **Enable uploads** on your account and sign in again. Allow the Bot on that account again, then choose **Private upload**. Pick the Bot and one local JPEG, PNG or WebP up to 5 MiB. The app sends the image to your Mexerica server to check it, not to chat. Confirm that exact transfer in Titanos, then return and choose **Send**. Without confirmation no image goes to Titanos. Cancel to change the file or Bot. The receipt identifies a private library item; nothing is added to a project or published. This requires the private storage and approval service from Titanos and is not available on older servers.
 
 ### Per-Bot Connection Policies
+
 Connections are **never** blindly shared with every Bot. For each Bot you control access per connection: **Nothing**, **Custom** (`read`, `create`, `edit`, `delete` where actions are classified), or **Everything** (requires explicit confirmation). Unclassified connections use all-or-nothing. MCP approval cards offer `Approve once` / `Deny`.
 
 ### Linear for Bots
+
 Native Linear is on by default; a server administrator can turn it off, and while it is off the older Linear integration keeps working. With native Linear on, each allowed Bot can read issues, comments, teams, projects and cycles, and create issues, labels, comments and project updates. It can also change issue title, description, status, labels, assignee, priority, estimate, due date, parent, cycle or project, relate issues, and link a pull request or the conversation to an issue. Nothing in Linear is deleted. Editing an existing issue, relating issues, linking a pull request or linking the conversation works only in a direct chat with the Bot; creating issues, labels, comments and project updates also works in group chats and automations, marked with who or what asked. A personal Linear account is used only in the direct chat with its owner. A team Linear account needs a turn whose sender can be verified. Per-Bot Linear permissions are **Read**, **Create**, **Comment** and **Edit**; a Bot without a permission does not see the matching actions. The conversation and the issue are linked both ways, and the link opens the Mexerica conversation inside the app.
 
 ### Start a Task from a Linear issue
@@ -51,12 +55,15 @@ On Desktop, open a Linear issue in Mexerica and choose **Start task** next to it
 The Bot receives your edited request and the issue reference, not the issue title, description, comments or attachments. It can read the linked issue when you ask in that private Task and its permission still allows it. Starting a Task does not post a comment or an attachment back to Linear. The action is only shown on servers with the new flow and the native Linear integration enabled.
 
 ### MCP calls in the Audit log (off by default)
-When a server administrator turns it on, **Audit log → MCP calls** lists each call a Bot makes to an MCP tool, whether to one of your own MCP servers or to Mexerica's built-in tools. Each row shows the server, a readable tool name, the status (**OK**, **Tool error** or **Failed**), a short reason class such as *Timed out* or *Unreachable*, the time it took, and how many items and bytes were sent and returned. A value that could not be measured shows as a dash, never as zero. The time a call spent waiting for your approval is not counted. Use the server filter and **Failures only** to narrow the list; the summary above it counts calls, failures and the average time.
 
-What is kept, for 7 days by default: the server (its name is looked up when you open the list, so a removed server shows as "Removed server"), the tool name (only when the server itself listed that tool; any other name shows as "Unknown tool"), which task or Bot made the call and when, the status, the reason class, and sizes. What is **never** kept: the names or values of arguments, anything a tool returned, error messages, headers or keys, even when a call fails. You only see calls made in tasks and Bots you can already open; a Bot that is private to someone else never appears, and the list does not reveal how many calls you cannot see. Calls beyond a per-team write limit still run but are not recorded. The built-in tools list shows sizes but no duration. When the server administrator leaves the feature off, or the server is older, the **MCP calls** tab is not shown. Not covered: the MCP catalog bridge and server-initiated requests, which are not tool calls.
+When a server administrator turns it on, **Audit log → MCP calls** lists each call a Bot makes to an MCP tool, whether to one of your own MCP servers or to Mexerica's built-in tools. Each row shows the server, a readable tool name, the status (**OK**, **Tool error** or **Failed**), a short reason class such as _Timed out_ or _Unreachable_, the time it took, and how many items and bytes were sent and returned. A value that could not be measured shows as a dash, never as zero. The time a call spent waiting for your approval is not counted. Use the server filter and **Failures only** to narrow the list; the summary above it counts calls, failures and the average time.
+
+What is kept, for 7 days by default: the server (only its id; the name is looked up when you open the list, and only team administrators see it, so everyone else sees "External server"), the tool name for Mexerica's own tools (a tool on your own MCP server shows as "External tool", because its name is chosen by whoever runs that server), which task or Bot made the call and when, the status, the reason class, and sizes. What is **never** kept: the names or values of arguments, anything a tool returned, error messages, headers or keys, even when a call fails. You only see calls made in tasks and Bots you can already open; a Bot that is private to someone else never appears, and the list does not reveal how many calls you cannot see. Calls beyond a per-team write limit still run but are not recorded. The built-in tools list shows sizes but no duration. When the server administrator leaves the feature off, or the server is older, the **MCP calls** tab is not shown. On a team with very many calls from conversations you cannot open, the list may end before the oldest calls you can see; narrow the period to reach them. Not covered: the MCP catalog bridge and server-initiated requests, which are not tool calls.
 
 ## Sidebar Plugins Page
+
 The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
+
 1. **Personal areas:** toggle My tasks, People, Notes, and Automation calendar.
 2. **On-demand Desktop components:** currently **WhatsApp** (`whatsapp-bridge`), installed/updated/uninstalled from signed checksummed releases.
 3. **Coding plugins** (6 services: **Capy**, **Devin**, **Cursor**, **T3 Code**, **Paradev**, **Cloudroom**): per-project access (`No access`, `Progress only`, or `Send after my confirmation`). Only private chats with an authorized Bot can send plans (up to 6 steps, 8,000 chars/instruction; drafts expire in 24 h, receipts in 7 days). A new instruction to a busy Cursor agent goes into the work already running instead of being refused.
@@ -67,6 +74,7 @@ The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 ## Webhooks (`Settings → Webhooks`)
 
 ### Outbound Team Webhooks (Admin only)
+
 - Triggered only on conversations started via the Bot ask API with a `webhook_id` (and non-Bot child tasks) — not a global broadcast of every chat.
 - **4 events:** `session.turn.completed`, `session.turn.failed`, `session.input_required`, `task.reported` (plus `webhook.test`).
 - Requires `https://` URL (SSRF-protected, 10 s timeout). **No HMAC body signature** — authenticate using encrypted custom headers (write-only; changing the URL clears headers).
@@ -74,5 +82,6 @@ The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 - Retries exponentially for **24 hours**; HTTP `410 Gone` disables the webhook automatically. Delivery logs expire after **7 days**. Limits: **20 webhooks/team**, **10 headers/webhook**.
 
 ### Inbound Webhooks
+
 - **Trigger webhooks** (`POST /webhooks/:triggerId`): secret in `X-Webhook-Secret` or `?secret=`, plus AWS SNS signature verification.
 - **Mexerica Plugins events:** events from connected accounts reach the server signed and verified (max 1 MB body, 10 min replay window); nothing to set up on your side.

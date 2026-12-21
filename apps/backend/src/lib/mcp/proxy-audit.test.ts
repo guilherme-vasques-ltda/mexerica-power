@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { learnTools } from '@/mexerica/mcp-call-audit/known-tools'
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -123,8 +122,6 @@ const callBody = JSON.stringify({
 
 async function run(upstream: () => Promise<Response> | Response) {
   const server = serverDoc({ name: 'billing' })
-
-  learnTools(server._id.toHexString(), ['list_invoices'])
   const app = makeApp({
     selectedIds: [server._id.toHexString()],
     fetch: async () => upstream(),
@@ -159,7 +156,7 @@ describe('MCP call audit through the proxy', () => {
     expect(recorded).toHaveLength(1)
     expect(recorded[0]).toMatchObject({
       status: 'ok',
-      toolName: 'list_invoices',
+      toolName: 'external',
       serverId: server._id.toHexString(),
       sessionId: 'conv-1',
       teamId: 'team-1',

@@ -42,7 +42,7 @@ export type McpCallAuditWindowApi = {
 /** The server announces the audit as `mcpCallAudit: 1` when it is on; anything else hides the tab. */
 export const serverOffersMcpCallAudit = (value: unknown) => value === 1
 
-export const UNKNOWN_TOOL_NAME = 'unknown'
+export const EXTERNAL_TOOL_NAME = 'external'
 
 const SEGMENT = /^[\w.:-]{1,128}$/u
 

@@ -26,6 +26,9 @@ export type McpCallErrorClass = (typeof MCP_CALL_ERROR_CLASSES)[number]
 export const MCP_CALL_SERVER_KINDS = ['external', 'native'] as const
 export type McpCallServerKind = (typeof MCP_CALL_SERVER_KINDS)[number]
 
+/** An external server's tool name can carry anything its owner chose, so it is never stored. */
+export const EXTERNAL_TOOL = 'external'
+
 /** The names shown for the servers Mexerica itself serves; any other id is a team server. */
 export const NATIVE_SERVER_LABELS: Record<string, string> = {
   'native-tools': 'Mexerica tools',
