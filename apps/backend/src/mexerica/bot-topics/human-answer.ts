@@ -2,7 +2,7 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
 import { answerInRoom, checkedRelayText } from './relay'
-import { relayRoom } from './relay-authorization'
+import { readOwnerTopicReply, relayRoom } from './relay-authorization'
 import { getBotTopicRoot } from './root'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -64,9 +64,14 @@ async function replyToBotTopicQuestion(
       'This private question is no longer available.',
     )
   try {
-    await answerInRoom(ctx, bot, room, question.messageId, await checkedRelayText(post.text), {
+    const text = await checkedRelayText(post.text)
+
+    await answerInRoom(ctx, bot, room, question.messageId, text, {
       id: post.id,
-      persist,
+      async persist() {
+        if (await persist())
+          return await readOwnerTopicReply(room, post.id, question.messageId, text)
+      },
     })
   } catch {
     throw new AppError(409, 'bot_topic_unavailable', 'This private question could not be answered.')

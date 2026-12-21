@@ -8,7 +8,6 @@ import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import {
   privateTopicRoom,
-  readOwnerTopicReply,
   readRelayQuestion,
   relayPair,
   relayQuestionFilter,
@@ -206,7 +205,7 @@ export async function answerInRoom(
   room: AgentConversation,
   questionId: string,
   text: string,
-  ownerReply?: { id: string; persist: () => Promise<boolean> },
+  ownerReply?: { id: string; persist: () => Promise<MessageMetadata | undefined> },
 ) {
   const question = await readRelayQuestion(room, questionId)
   const topicId = question?.metadata?.sourceSessionId
@@ -234,12 +233,16 @@ export async function answerInRoom(
   const metadata = relayMetadata(actor, { kind: 'answer', questionId })
 
   if (ownerReply) {
-    if (!(await ownerReply.persist())) throw refused()
-    const post = await readOwnerTopicReply(room, ownerReply.id, questionId, text)
+    const post = await ownerReply.persist()
 
     if (!post) throw refused()
     metadata.sender = { type: 'user', id: post.sender.id, displayName: post.sender.displayName }
     metadata.sentAt = post.sentAt
+  }
+  const missing = { $exists: false } as const
+  const answer = {
+    'topicRelayState.answer': text,
+    ...(ownerReply && { 'topicRelayState.answerPostId': ownerReply.id }),
   }
   const reserved = await agentMessages().updateOne(
     {
@@ -247,29 +250,21 @@ export async function answerInRoom(
       'metadata.sourceSessionId': pair.topic.sessionId,
       'topicRelayState.cancelled': { $ne: true },
       $or: [
-        {
-          'topicRelayState.answer': { $exists: false },
-          'topicRelayState.answerPostId': { $exists: false },
-        },
+        { 'topicRelayState.answer': missing, 'topicRelayState.answerPostId': missing },
         {
           'topicRelayState.answer': text,
-          'topicRelayState.answerPostId': ownerReply?.id ?? { $exists: false },
+          'topicRelayState.answerPostId': ownerReply?.id ?? missing,
         },
       ],
     },
-    {
-      $set: {
-        'topicRelayState.answer': text,
-        ...(ownerReply ? { 'topicRelayState.answerPostId': ownerReply.id } : {}),
-      },
-    },
+    { $set: answer },
   )
 
   if (!reserved.matchedCount) throw refused()
 
-  return {
-    status: await deliver(ctx, pair.topic, topicAnswerId(questionId), text, metadata),
-  }
+  const status = await deliver(ctx, pair.topic, topicAnswerId(questionId), text, metadata)
+
+  return { status }
 }
 
 export async function cancelBotTopicQuestion(ctx: PreviewToolContext, questionId: string) {
