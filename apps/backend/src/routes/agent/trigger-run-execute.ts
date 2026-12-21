@@ -167,13 +167,13 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   attachFrameSink(run)
 
   try {
-    if (params.botTopicQuestionIds?.length && runtimeProvider !== 'mexerica-engine') {
+    if (params.botTopicQuestionIds?.length && chatRuntime.runtime !== 'mexerica-engine') {
       const answered =
         teamId &&
         userId === conversationOwnerUserId &&
         (await runRestrictedTopicAnswer(
           { sessionId, userId, teamId, turnKey: requestId, locale },
-          { ...chatRuntime.endpoint, provider: runtimeProvider },
+          { ...chatRuntime.endpoint, provider: chatRuntime.runtime },
           params.botTopicQuestionIds,
           run.abortController.signal,
         ).catch(() => false))
