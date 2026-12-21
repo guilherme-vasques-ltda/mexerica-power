@@ -88,6 +88,7 @@ const LIST = 'divide-y divide-line-control overflow-hidden rounded-lg border bor
 /** The first page of Connect your AI: every connection, in the order conversations move along. */
 export function ConnectionList({
   rows,
+  inventory = 'success',
   quotas,
   canAdd,
   teamId,
@@ -98,6 +99,7 @@ export function ConnectionList({
   onAdd,
 }: {
   rows: ConnectionRow[]
+  inventory?: 'pending' | 'error' | 'success'
   quotas: ReadonlyMap<string, RuntimeQuota>
   canAdd: boolean
   teamId?: string
@@ -225,9 +227,11 @@ export function ConnectionList({
             </ul>
           </section>
         )}
-        {empty && <p className="text-xs text-secondary">{t('No AI connected yet.')}</p>}
+        {empty && inventory === 'success' && (
+          <p className="text-xs text-secondary">{t('No AI connected yet.')}</p>
+        )}
         {teamId && (rows.length > 0 || empty) && (
-          <DefaultModelPicker key={teamId} teamId={teamId} rows={rows} />
+          <DefaultModelPicker key={teamId} teamId={teamId} rows={rows} inventory={inventory} />
         )}
       </div>
     </>

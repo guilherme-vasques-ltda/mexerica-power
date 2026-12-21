@@ -29,11 +29,13 @@ test('the picker reads capabilities, setting and membership under one account', 
     paths.push(path)
     assert.equal(init.cache, 'no-store')
     assert.equal(init.redirect, 'error')
-    if (path.endsWith('/capabilities')) return Response.json({ teamDefaultModel: 1 })
+    if (path.endsWith('/capabilities')) return Response.json({ teamDefaultModel: 2 })
     if (path.endsWith(`/members/${userId}`))
       return Response.json({ member: { id: userId, role: 'ADMINISTRATOR' } })
 
-    return Response.json({ defaultModel: choice })
+    assert.equal(new URL(url).searchParams.get('version'), '2')
+
+    return Response.json({ version: 2, defaultModel: choice })
   })
   assert.deepEqual(await readTeamDefaultModel(scope), {
     state: 'ready',
@@ -53,7 +55,7 @@ test('a replaced session cannot finish or start a read, catalog lookup or save e
     authSession.set(crypto.randomUUID(), 'user-b')
     open()
 
-    return Response.json({ teamDefaultModel: 1 })
+    return Response.json({ teamDefaultModel: 2 })
   })
 
   assert.deepEqual(await readTeamDefaultModel(scope), { state: 'ended' })
@@ -70,16 +72,17 @@ test('a rejected setting or membership cannot return the model from an earlier s
   t.mock.method(globalThis, 'fetch', async (url: string) => {
     const path = new URL(url).pathname
 
-    if (path.endsWith('/capabilities')) return Response.json({ teamDefaultModel: 1 })
-    if (path.endsWith(refused)) return new Response(null, { status: 403 })
-    if (path.endsWith('/default-model')) return Response.json({ defaultModel: choice })
+    if (path.endsWith('/capabilities')) return Response.json({ teamDefaultModel: 2 })
+    if (path.endsWith(refused) || new URL(url).searchParams.has('catalog'))
+      return new Response(null, { status: 403 })
+    if (path.endsWith('/default-model')) return Response.json({ version: 2, defaultModel: choice })
 
     return Response.json({ member: { id: userId, role: 'EDITOR' } })
   })
   assert.deepEqual(await readTeamDefaultModel(scope), { state: 'denied' })
   refused = `/members/${userId}`
   assert.deepEqual(await readTeamDefaultModel(scope), { state: 'denied' })
-  refused = '/model-config'
+  refused = '/catalog'
   assert.deepEqual(await readTeamDefaultModel(scope), {
     state: 'ready',
     value: choice,
@@ -106,7 +109,7 @@ test('in-flight saves and catalogs end with their session and are not replayed',
 
   assert.equal(requests.length, 2)
   assert.equal(requests[0]?.method, 'PUT')
-  assert.deepEqual(JSON.parse(String(requests[0]?.body)), { defaultModel: choice })
+  assert.deepEqual(JSON.parse(String(requests[0]?.body)), { version: 2, defaultModel: choice })
   authSession.set(crypto.randomUUID(), 'user-b')
   open()
   assert.ok(requests.every((request) => request.signal?.aborted))
@@ -131,9 +134,11 @@ test('a dormant catalog lists its exact models but an offline connection offers 
   let status = 'dormant'
 
   t.mock.method(globalThis, 'fetch', async (url: string) => {
-    assert.equal(new URL(url).pathname, `/teams/${teamId}/agent-runtimes/runtime/model-config`)
+    assert.equal(new URL(url).pathname, `/teams/${teamId}/default-model`)
+    assert.equal(new URL(url).searchParams.get('catalog'), 'runtime')
+    assert.equal(new URL(url).searchParams.get('version'), '2')
 
-    return Response.json({ status, options: [{ kind: 'model', options: models }] })
+    return Response.json({ version: 2, status, options: [{ kind: 'model', options: models }] })
   })
   assert.deepEqual(await readDefaultModelCatalog(scope, 'runtime'), {
     state: 'ready',
@@ -146,6 +151,22 @@ test('a dormant catalog lists its exact models but an offline connection offers 
     available: false,
     models: [],
   })
+})
+
+test('a previous server never supplies a selection or a catalog to the current picker', async (t) => {
+  const scope = open()
+  let version = 1
+  const requests = t.mock.method(globalThis, 'fetch', async (url: string) =>
+    new URL(url).pathname.endsWith('/capabilities')
+      ? Response.json({ teamDefaultModel: version })
+      : Response.json({ defaultModel: choice }),
+  )
+
+  assert.deepEqual(await readTeamDefaultModel(scope), { state: 'unsupported' })
+  assert.equal(requests.mock.callCount(), 1)
+  version = 2
+  assert.deepEqual(await readTeamDefaultModel(scope), { state: 'failed' })
+  assert.deepEqual(await readDefaultModelCatalog(scope, 'runtime'), { state: 'failed' })
 })
 
 test('HTTP refusal, transport failure and a server without the feature are distinct', async (t) => {

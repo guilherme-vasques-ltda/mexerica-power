@@ -33,8 +33,15 @@ let readState = 'ready'
 const notifications: unknown[] = []
 const saves: unknown[] = []
 const reads: string[] = []
+const openings: number[] = []
 let catalog: 'models' | 'empty' | 'error' | 'replacement' = 'models'
+let inventoryRead: () => Promise<unknown[]> = async () => []
 
+mock.module('../../api.ts', () => ({
+  api: { atlasListRuntimeInstances: () => inventoryRead(), atlasListRuntimeQuotas: async () => [] },
+}))
+mock.module('./state', () => ({ useLegacyAiLinks: () => ({ data: [] }) }))
+mock.module('../../components/agent/panel/icons', () => ({ AgentProviderIcon: () => null }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: userId }) }))
 mock.module('../../components/ui/toast', () => ({
   toast: {
@@ -83,6 +90,7 @@ Object.assign(dom, {
     mexericaTeamDefaultModel: async (scope: { teamId: string; userId: string; epoch: number }) => {
       assert.equal(scope.epoch, epoch)
       assert.equal(scope.userId, userId)
+      openings.push(scope.epoch)
       const admin = userId === 'ana' && role === 'ADMINISTRATOR'
       const raw = (
         scope.teamId === 'team' ? await (pendingRead ?? stored) : { defaultModel: null }
@@ -128,6 +136,20 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
 const { DefaultModelPicker } = await import('./DefaultModelPicker')
+const { useConnectionRows } = await import('./useConnectionRows')
+
+function InventoryPicker() {
+  const inventory = useConnectionRows({
+    teamId: 'team',
+    here: { userId, deviceId: 'here' },
+    profiles: [],
+    eligibility: () => 'ready',
+    subscriptions: true,
+    open: () => {},
+  })
+
+  return <DefaultModelPicker teamId="team" {...inventory} />
+}
 
 const rows = [
   { runtimeId: 'rt-claude', label: 'Claude Code', detail: '', logo: null, eligibility: 'ready' },
@@ -141,11 +163,20 @@ async function show(
   run: (node: HTMLElement, render: (team?: string) => Promise<void>) => Promise<void>,
   displayRows: Parameters<typeof DefaultModelPicker>[0]['rows'] = rows,
   teamId = 'team',
+  withInventory = false,
 ) {
   const node = dom.document.createElement('div') as unknown as HTMLElement
   const root = createRoot(node)
   const render = async (team = teamId) => {
-    await act(async () => root.render(<DefaultModelPicker teamId={team} rows={displayRows} />))
+    await act(async () =>
+      root.render(
+        withInventory ? (
+          <InventoryPicker />
+        ) : (
+          <DefaultModelPicker teamId={team} rows={displayRows} />
+        ),
+      ),
+    )
     await tick()
     await tick()
   }
@@ -165,6 +196,50 @@ const tick = () => act(async () => new Promise((resolve) => setTimeout(resolve, 
 
 const select = (node: HTMLElement) =>
   node.querySelector<HTMLSelectElement>('select[aria-label="Default model for new Bots"]')
+
+test('subscription inventory distinguishes pending, failed, retry and a confirmed empty result', async () => {
+  const pending = Promise.withResolvers<unknown[]>()
+
+  inventoryRead = () => pending.promise
+  queryClient.setQueryDefaults(queryKeys.runtimeInstances('team'), { retry: false })
+  try {
+    await show(
+      async (node) => {
+        assert.match(node.textContent ?? '', /Loading/u)
+        assert.doesNotMatch(node.textContent ?? '', /No AI connected/u)
+        await act(async () => pending.reject(new Error('offline')))
+        await tick()
+        assert.match(node.textContent ?? '', /Could not load models/u)
+        assert.doesNotMatch(node.textContent ?? '', /No AI connected/u)
+        inventoryRead = async () => [
+          {
+            id: 'rt-codex',
+            kind: 'local',
+            status: 'active',
+            provider: 'codex',
+            local: { signedIn: true, online: true, ownerUserId: userId, deviceId: 'here' },
+          },
+        ]
+        assert.equal(node.querySelector('button')?.textContent, 'Try again')
+        await act(async () => node.querySelector('button')?.click())
+        await tick()
+        await tick()
+        assert.ok(select(node))
+        inventoryRead = async () => []
+        await act(async () =>
+          queryClient.invalidateQueries({ queryKey: queryKeys.runtimeInstances('team') }),
+        )
+        await tick()
+        assert.match(node.textContent ?? '', /No AI connected/u)
+      },
+      [],
+      'team',
+      true,
+    )
+  } finally {
+    inventoryRead = async () => []
+  }
+})
 
 test('a server without the setting shows nothing', async () => {
   stored = null
@@ -442,6 +517,30 @@ test('an old save cannot notify or refresh the view after A → B → A', async 
   } finally {
     userId = 'ana'
     pendingSave = undefined
+  }
+})
+
+test('renewing the same account starts a fresh visit and never renders the earlier reply', async () => {
+  const old = Promise.withResolvers<unknown>()
+
+  pendingRead = old.promise
+  try {
+    await show(async (node) => {
+      openings.length = 0
+      pendingRead = undefined
+      await act(async () => changed?.(++epoch))
+      await tick()
+      await tick()
+      assert.deepEqual(openings, [epoch])
+      assert.equal(select(node)?.selectedOptions[0]?.textContent, 'No default')
+      await act(async () =>
+        old.resolve({ defaultModel: { runtimeId: 'rt-codex', model: 'gpt-6.3' } }),
+      )
+      await tick()
+      assert.equal(select(node)?.selectedOptions[0]?.textContent, 'No default')
+    })
+  } finally {
+    pendingRead = undefined
   }
 })
 

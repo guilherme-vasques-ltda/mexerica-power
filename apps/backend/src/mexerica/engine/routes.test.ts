@@ -19,7 +19,7 @@ import { useSlackAgentBot } from '@/lib/test/doubles/slack-agent-bot'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { agent } from '@/routes/agent/router'
 import { registerAgentRuntimeRoutes } from '@/routes/teams/agent-runtimes'
-import { readTeamDefaultModel, saveTeamDefaultModel } from '@/mexerica/default-model/store'
+import { readTeamDefaultModel } from '@/mexerica/default-model/store'
 
 import { ENGINE } from './report'
 import { useEnabledEngine } from './test-enabled'
@@ -158,7 +158,7 @@ test.each([
       ...stored,
       initialSessionConfig: { model: 'explicit-model' },
     })
-    await saveTeamDefaultModel(teamId, preset)
+    await memory.collection('mexerica_team_default_models').insertOne({ _id: teamId, ...preset })
     expect(await readTeamDefaultModel(teamId)).toEqual(preset)
     expect(await readTeamDefaultModel('another-team')).toBeNull()
 

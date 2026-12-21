@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQueries, useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useState } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
@@ -9,68 +9,41 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
+import { useDefaultModelVisit } from './useDefaultModelVisit'
 import { choiceOf, choiceValue } from '../../../shared/mexerica/team-default-model'
 
 import type { ConnectionRow } from './ConnectionList'
-import type {
-  ModelScope,
-  ModelSetting,
-  TeamDefaultModel,
-} from '../../../shared/mexerica/team-default-model'
+import type { Visit } from './useDefaultModelVisit'
+import type { ModelSetting, TeamDefaultModel } from '../../../shared/mexerica/team-default-model'
 
 const NONE = 'none'
 
-type Visit = { scope: ModelScope; id: string; active: boolean }
+type Connections = { rows: ConnectionRow[]; inventory?: 'pending' | 'error' | 'success' }
 
-export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: ConnectionRow[] }) {
+export function DefaultModelPicker({ teamId, ...connections }: { teamId: string } & Connections) {
   const userId = useCurrentUser()?.id
 
   return userId ? (
-    <Opening key={JSON.stringify([teamId, userId])} teamId={teamId} userId={userId} rows={rows} />
+    <Opening
+      key={JSON.stringify([teamId, userId])}
+      teamId={teamId}
+      userId={userId}
+      {...connections}
+    />
   ) : null
 }
 
 function Opening({
   teamId,
   userId,
-  rows,
+  ...connections
 }: {
   teamId: string
   userId: string
-  rows: ConnectionRow[]
-}) {
-  const [visit, setVisit] = useState<Visit | null>(null)
+} & Connections) {
+  const visit = useDefaultModelVisit(teamId, userId)
 
-  useLayoutEffect(() => {
-    let closed = false
-    let current: Visit | undefined
-    const close = () => {
-      closed = true
-      if (current) current.active = false
-    }
-    const stop = window.api.onMexericaSharedTaskScope(() => {
-      close()
-      setVisit(null)
-    })
-
-    void window.api.mexericaSharedTaskEpoch().then(
-      (epoch) => {
-        if (closed || epoch === null) return
-        current = { scope: { teamId, userId, epoch }, id: crypto.randomUUID(), active: true }
-        setVisit(current)
-      },
-      () => {
-        if (!closed) setVisit(null)
-      },
-    )
-
-    return () => {
-      close()
-      stop()
-    }
-  }, [teamId, userId])
-
-  return visit ? <Setting visit={visit} rows={rows} /> : null
+  return visit ? <Setting key={visit.id} visit={visit} {...connections} /> : null
 }
 
 function settingQuery({ scope, id }: Visit) {
@@ -120,7 +93,9 @@ function useCatalogs(visit: Visit, eligible: ConnectionRow[], revision: number) 
   )
 }
 
-function Setting({ visit, rows }: { visit: Visit; rows: ConnectionRow[] }) {
+function Setting({ visit, rows, inventory }: { visit: Visit } & Connections) {
+  const restoreFocus = useRef(false)
+  const pickerId = useId()
   const { scope } = visit
   const mutation = useMutation(
     {
@@ -141,16 +116,16 @@ function Setting({ visit, rows }: { visit: Visit; rows: ConnectionRow[] }) {
   const eligible = setting && !saving ? rows.filter((row) => row.eligibility === 'ready') : []
   const catalogs = useCatalogs(visit, eligible, preset.dataUpdatedAt)
 
-  if (preset.data?.state === 'unsupported' || preset.data?.state === 'ended') return null
   const denied =
     preset.data?.state === 'denied' ||
     catalogs.some((q) => q.data?.state === 'denied' || q.data?.state === 'ended')
   const failed = preset.isError || preset.data?.state === 'failed'
   const loading =
     reading ||
+    inventory === 'pending' ||
     rows.some((row) => row.eligibility === 'loading') ||
     catalogs.some((q) => q.isPending || q.isFetching)
-  const connectionError = rows.some((row) => row.eligibility === 'error')
+  const connectionError = inventory === 'error' || rows.some((row) => row.eligibility === 'error')
   const catalogError = catalogs.some((q) => q.isError || q.data?.state === 'failed')
   const options = denied
     ? []
@@ -174,6 +149,14 @@ function Setting({ visit, rows }: { visit: Visit; rows: ConnectionRow[] }) {
   const selected = saved && options.find((option) => option.value === choiceValue(saved))
   const canEdit = setting?.admin && !denied && !saving
   const canChoose = canEdit && options.length > 0
+
+  useLayoutEffect(() => {
+    if (!restoreFocus.current || reading || saving || loading) return
+    restoreFocus.current = false
+    if (canChoose && document.activeElement === document.body)
+      document.getElementById(pickerId)?.focus()
+  }, [canChoose, loading, pickerId, reading, saving])
+  if (preset.data?.state === 'unsupported' || preset.data?.state === 'ended') return null
   const available = catalogs.some((q) => q.data?.state === 'ready' && q.data.available)
   let status: string | undefined
 
@@ -222,6 +205,7 @@ function Setting({ visit, rows }: { visit: Visit; rows: ConnectionRow[] }) {
     const finish = (result: { state: 'ready' | 'denied' | 'failed' | 'ended' }) => {
       if (!visit.active) return
       if (result.state === 'ready') {
+        restoreFocus.current = true
         void preset.refetch()
 
         return
@@ -242,6 +226,7 @@ function Setting({ visit, rows }: { visit: Visit; rows: ConnectionRow[] }) {
       </p>
       {canChoose ? (
         <AppSelect
+          id={pickerId}
           ariaLabel={t('Default model for new Bots')}
           value={saved ? (selected?.value ?? '') : NONE}
           placeholder={t('Select model')}
@@ -259,33 +244,35 @@ function Setting({ visit, rows }: { visit: Visit; rows: ConnectionRow[] }) {
       <p role="status" className="text-xs text-secondary">
         {status}
       </p>
-      {canEdit && saved && !canChoose && (
-        <Button size="sm" variant="secondary" onClick={() => save(null)}>
-          {t('Clear default')}
-        </Button>
-      )}
-      {!saving &&
-        !reading &&
-        (failed ||
-          denied ||
-          connectionError ||
-          catalogError ||
-          (available && !loading && !options.length)) && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              if (connectionError)
-                void queryClient.invalidateQueries({
-                  queryKey: queryKeys.runtimeInstances(scope.teamId),
-                  exact: true,
-                })
-              void preset.refetch()
-            }}
-          >
-            {t('Try again')}
+      <div className="flex flex-wrap gap-2 empty:hidden">
+        {canEdit && saved && !canChoose && (
+          <Button size="sm" variant="secondary" onClick={() => save(null)}>
+            {t('Clear default')}
           </Button>
         )}
+        {!saving &&
+          !reading &&
+          (failed ||
+            denied ||
+            connectionError ||
+            catalogError ||
+            (available && !loading && !options.length)) && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (connectionError)
+                  void queryClient.invalidateQueries({
+                    queryKey: queryKeys.runtimeInstances(scope.teamId),
+                    exact: true,
+                  })
+                void preset.refetch()
+              }}
+            >
+              {t('Try again')}
+            </Button>
+          )}
+      </div>
     </section>
   )
 }

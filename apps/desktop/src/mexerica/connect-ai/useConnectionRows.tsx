@@ -114,5 +114,7 @@ export function useConnectionRows({
         }))
     : []
 
-  return { rows: [...keys, ...plans], quotas }
+  const inventory = teamId && subscriptions ? instances.status : 'success'
+
+  return { rows: [...keys, ...plans], quotas, inventory }
 }

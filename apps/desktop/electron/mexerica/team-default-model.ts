@@ -61,16 +61,16 @@ export function readTeamDefaultModel(scope: ModelScope): Promise<ModelSetting> {
       { ...options, timeoutMs: 5000 },
     )
 
-    if (!features?.teamDefaultModel) return { state: 'unsupported' }
-    const raw = await call<{ defaultModel: unknown }>(
+    if (features?.teamDefaultModel !== 2) return { state: 'unsupported' }
+    const raw = await call<{ version: number; defaultModel: unknown }>(
       'GET',
-      `${team}/default-model`,
+      `${team}/default-model?version=2`,
       undefined,
       options,
     )
     const setting = parseTeamDefaultModel(raw)
 
-    if (!setting.supported || (raw.defaultModel !== null && !setting.value))
+    if (raw?.version !== 2 || !setting.supported || (raw.defaultModel !== null && !setting.value))
       return { state: 'failed' }
     const { member } = await call<{ member: Membership }>(
       'GET',
@@ -90,14 +90,14 @@ export function readDefaultModelCatalog(
   runtimeId: string,
 ): Promise<ModelCatalog> {
   return scoped<ModelCatalog>(scope, async (team, options) => {
-    const config = await call<SessionConfigState>(
+    const config = await call<SessionConfigState & { version: number }>(
       'GET',
-      `${team}/agent-runtimes/${encodeURIComponent(runtimeId)}/model-config`,
+      `${team}/default-model?version=2&catalog=${encodeURIComponent(runtimeId)}`,
       undefined,
       { ...options, timeoutMs: 60_000 },
     )
 
-    if (config.reason === 'undiscovered' || config.reason === 'unreported')
+    if (config.version !== 2 || config.reason === 'undiscovered' || config.reason === 'unreported')
       return { state: 'failed' }
     const available = config.status !== 'offline' && config.reason !== 'signed-out'
     const models = config.options.find((option) => option.kind === 'model')?.options ?? []
@@ -108,7 +108,7 @@ export function readDefaultModelCatalog(
 
 export function saveTeamDefaultModel(scope: ModelScope, defaultModel: TeamDefaultModel | null) {
   return scoped<ModelResult<unknown>>(scope, async (team, options) => {
-    await call('PUT', `${team}/default-model`, { defaultModel }, options)
+    await call('PUT', `${team}/default-model`, { version: 2, defaultModel }, options)
 
     return { state: 'ready' }
   })

@@ -114,7 +114,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
     setView({ detail: profile.instanceId })
   }
 
-  const { rows, quotas } = useConnectionRows({
+  const { rows, quotas, inventory } = useConnectionRows({
     teamId,
     here,
     profiles: enabled ? profiles : [],
@@ -269,7 +269,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
 
     return (
       <ConnectionList
-        {...{ rows, quotas, teamId, saving, bare }}
+        {...{ rows, quotas, inventory, teamId, saving, bare }}
         canAdd={enabled || showPlans}
         empty={!rows.length && !offer.isLoading}
         notice={
