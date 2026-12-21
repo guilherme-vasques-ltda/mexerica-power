@@ -148,6 +148,17 @@ async function show(teamId = 'team-a', account = 'account-a', mac = true) {
   )
 }
 
+const computersGroup = () => dom.document.querySelector('[role="group"][aria-labelledby]')
+const computerAction = (label: string) =>
+  [...(computersGroup()?.querySelectorAll('button') ?? [])].find(
+    (button) => button.textContent === label,
+  )
+
+async function requestComputers(label = 'Load') {
+  await until(() => Boolean(computerAction(label)))
+  await act(() => computerAction(label)?.click())
+}
+
 afterEach(async () => {
   await act(() => root?.unmount())
   root = undefined
@@ -161,6 +172,9 @@ afterEach(async () => {
 test('one computer: renders just the local panel and confirmed apps', async () => {
   await show()
   await until(() => html().includes('Right now Planner can use: Calendar.'))
+  assert.deepEqual(reads, [])
+  await requestComputers()
+  await until(() => html().includes('No computer available'))
   assert.deepEqual(otherDevices(), [])
   assert.match(html(), /This computer/)
   assert.doesNotMatch(
@@ -181,6 +195,7 @@ test('one computer: renders just the local panel and confirmed apps', async () =
 test('remote list is read-only and does not infer OS support or access from saved grants', async () => {
   stubs.list = async () => [studio, portable, older]
   await show()
+  await requestComputers()
   await until(() => otherDevices().length === 3 && html().includes('Right now Planner'))
   assert.deepEqual(otherDevices(), ['Studio', 'Portable', 'Older'])
   const remote = [...dom.document.querySelectorAll('li')].filter((node) => node.querySelector('h3'))
@@ -217,8 +232,10 @@ test('team and account change clear visible devices and ignore the pending old s
     return [computer('mine', 'Account B', true)]
   }
   await show()
+  await requestComputers()
   await until(() => reads.length === 1)
   await show('team-b')
+  await requestComputers()
   await until(() => reads.length === 2)
   await act(() => previousTeam.resolve([studio]))
   await flush()
@@ -227,12 +244,68 @@ test('team and account change clear visible devices and ignore the pending old s
   await show('team-b', 'account-b')
   await act(() => previousAccount.resolve([portable]))
   assert.doesNotMatch(html(), /Portable|Studio/)
+  await requestComputers()
   await until(() => otherDevices().includes('Account B'))
   assert.deepEqual(otherDevices(), ['Account B'])
   assert.deepEqual(reads, ['team-a:account-a', 'team-b:account-a', 'team-b:account-b'])
 })
 
-test('removed devices disappear on focus, and a refused refresh does not present stale devices', async () => {
+test('returning to the same team never reuses its pending read or shows data after refusal', async () => {
+  const previousA = Promise.withResolvers<PersonalComputer[]>()
+  const previousB = Promise.withResolvers<PersonalComputer[]>()
+  const returningA = Promise.withResolvers<PersonalComputer[]>()
+  const fresh = computer('fresh', 'Fresh after retry', true)
+  let visits = 0
+
+  stubs.list = async (teamId) => {
+    if (teamId === 'team-b') return previousB.promise
+    visits += 1
+    if (visits === 1) return previousA.promise
+    if (visits === 2) return returningA.promise
+
+    return [fresh]
+  }
+  await show()
+  await requestComputers()
+  await until(() => reads.length === 1)
+  await show('team-b')
+  await requestComputers()
+  await until(() => reads.length === 2)
+  await show()
+  await until(() => Boolean(computerAction('Load')))
+  assert.deepEqual(reads, ['team-a:account-a', 'team-b:account-a'])
+  assert.deepEqual(otherDevices(), [])
+
+  await requestComputers()
+  await until(() => reads.length === 3)
+  await act(() => previousB.resolve([portable]))
+  assert.deepEqual(otherDevices(), [])
+  assert.match(computersGroup()?.textContent ?? '', /Loading/)
+
+  await act(() => returningA.reject(Object.assign(new Error('fictitious denial'), { status: 403 })))
+  await until(() => html().includes('Could not load computers.'))
+  await act(() => previousA.resolve([studio]))
+  assert.doesNotMatch(html(), /Studio|Portable|fictitious denial/)
+  assert.deepEqual(otherDevices(), [])
+
+  await requestComputers('Retry')
+  await until(() => otherDevices().includes('Fresh after retry'))
+  assert.deepEqual(reads, [
+    'team-a:account-a',
+    'team-b:account-a',
+    'team-a:account-a',
+    'team-a:account-a',
+  ])
+  assert.deepEqual(writes, [])
+
+  await act(() => root?.render(null))
+  await show()
+  await until(() => Boolean(computerAction('Load')))
+  assert.deepEqual(otherDevices(), [])
+  assert.equal(reads.length, 4)
+})
+
+test('focus never reads again, and a refused explicit refresh does not present stale devices', async () => {
   queryClient.mount()
   try {
     await verifyComputerRefresh()
@@ -244,17 +317,20 @@ test('removed devices disappear on focus, and a refused refresh does not present
 async function verifyComputerRefresh() {
   stubs.list = async () => [portable]
   await show()
+  await requestComputers()
   await until(() => otherDevices().includes('Portable'))
   stubs.list = async () => [studio]
   await act(() => focusManager.setFocused(false))
   await act(() => focusManager.setFocused(true))
+  assert.deepEqual(reads, ['team-a:account-a'])
+  assert.deepEqual(otherDevices(), ['Portable'])
+  await requestComputers('Refresh')
   await until(() => otherDevices().includes('Studio'))
   assert.ok(!otherDevices().includes('Portable'))
   stubs.list = async () => {
     throw Object.assign(new Error('fictitious membership refusal'), { status: 403 })
   }
-  await act(() => focusManager.setFocused(false))
-  await act(() => focusManager.setFocused(true))
+  await requestComputers('Refresh')
   await until(() => html().includes('Could not load computers.'))
   assert.doesNotMatch(html(), /fictitious membership refusal|Studio/)
   assert.match(html(), /Retry/)
@@ -283,6 +359,7 @@ test('a Desktop without the local Mac integration still displays confirmed owned
   stubs.status = async () => ({ unsupported: true })
 
   await show('team-a', 'account-a', false)
+  await requestComputers()
   await until(
     () => otherDevices().includes('Studio') && html().includes('This computerNo compatible apps'),
   )
@@ -294,9 +371,11 @@ test('old and unknown servers keep the local controls without asking for compute
   await show()
   await until(() => html().includes('Right now Planner can use: Calendar.'))
   assert.doesNotMatch(html(), /Could not load computers|Loading/)
+  assert.equal(computerAction('Load'), undefined)
   stubs.version = 2
   await act(() => queryClient.invalidateQueries())
   await until(() => html().includes('Right now Planner can use: Calendar.'))
+  assert.equal(computerAction('Load'), undefined)
   assert.deepEqual(reads, [])
   assert.deepEqual(writes, [])
 })

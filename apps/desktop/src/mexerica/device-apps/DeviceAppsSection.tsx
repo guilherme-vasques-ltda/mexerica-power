@@ -18,11 +18,10 @@ import { isDestinationApp, NO_DEVICE_APPS, PERSONAL_COMPUTERS_VERSION } from './
 import { DestinationList } from './DestinationList'
 import { destinationApps } from './destinations'
 import { appRow, macApps, nowSummary } from './model'
-import { OtherComputers } from './OtherComputers'
+import { PersonalComputersPanel } from './OtherComputers'
 import { pickerBots } from './picker'
 import {
   useAskSystem,
-  useDeviceAppComputers,
   useDeviceAppGrants,
   useDeviceAppsCapabilities,
   useSetDeviceAppGrant,
@@ -137,7 +136,6 @@ function DeviceAppsContent({
   const unverifiedLocal =
     !device || (local !== null && offers.some((offer) => !hasAppStatus(offer, local)))
   const readComputers = settings && announced.personalComputers === PERSONAL_COMPUTERS_VERSION
-  const computers = useDeviceAppComputers(teamId, readComputers)
   const botQuery = agentSessionsQuery(teamId)
   const botList = useQuery(
     { ...botQuery, queryKey: [...botQuery.queryKey, 'device-apps', userId] },
@@ -243,9 +241,8 @@ function DeviceAppsContent({
             )}
           </div>
         )}
-        {readComputers && <LookupStatus query={computers} error={t('Could not load computers.')} />}
-        {readComputers && computers.isSuccess && !computers.isFetching && (
-          <OtherComputers computers={computers.data} grants={access} botId={botId} />
+        {readComputers && (
+          <PersonalComputersPanel teamId={teamId} userId={userId} grants={access} botId={botId} />
         )}
       </div>
     </section>

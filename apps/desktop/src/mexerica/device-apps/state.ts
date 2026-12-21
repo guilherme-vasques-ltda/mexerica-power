@@ -19,8 +19,6 @@ const keys = {
   capabilities: (userId: string | undefined) =>
     ['user', userId, DEVICE_APPS_KEY, 'capabilities'] as const,
   thisMac: (userId: string | undefined) => ['user', userId, DEVICE_APPS_KEY, 'this-mac'] as const,
-  computers: (teamId: string, userId: string | undefined) =>
-    ['team', teamId, DEVICE_APPS_KEY, 'computers', userId] as const,
   grants: (teamId: string, userId: string | undefined, botId: string) =>
     ['team', teamId, DEVICE_APPS_KEY, 'grants', userId, botId] as const,
   destinations: (userId: string | undefined, app: DeviceDestinationApp) =>
@@ -38,23 +36,6 @@ export function useDeviceAppsCapabilities() {
       staleTime: CAPABILITIES_MS,
       retry: false,
       enabled: Boolean(user?.id),
-    },
-    queryClient,
-  )
-}
-
-export function useDeviceAppComputers(teamId: string, enabled: boolean) {
-  const userId = useCurrentUser()?.id
-
-  return useQuery(
-    {
-      queryKey: keys.computers(teamId, userId),
-      queryFn: () => window.api.mexericaDeviceAppsPersonalComputers(teamId, userId ?? ''),
-      enabled: Boolean(enabled && userId && teamId),
-      gcTime: 0,
-      staleTime: 0,
-      refetchOnWindowFocus: 'always',
-      retry: false,
     },
     queryClient,
   )
