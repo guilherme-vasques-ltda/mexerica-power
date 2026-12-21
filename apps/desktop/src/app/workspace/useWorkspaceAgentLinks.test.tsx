@@ -3,15 +3,20 @@ import assert from 'node:assert/strict'
 import { test } from 'bun:test'
 import { createElement } from 'react'
 
-import type { AgentChatDeepLinkPayload } from '../../api'
+import type { AgentChatDeepLinkPayload, AgentFocusSessionPayload } from '../../api'
 import type { AgentPromptSeed } from '../../app/workspaceTabState'
 
 const TEAM = '0123456789abcdef01234567'
 
 /** The pane's deep-link handler over `store`, with the prompts it queued. */
+let clicks = 5_000_000
+
 async function withDeepLink(
   run: (args: {
     deepLink: (payload: AgentChatDeepLinkPayload) => Promise<void>
+    focus: (payload: AgentFocusSessionPayload) => Promise<void>
+    opened: string[]
+    locates: unknown[]
     store: Awaited<ReturnType<typeof makeStore>>
     queue: AgentPromptSeed[]
   }) => Promise<void>,
@@ -19,6 +24,9 @@ async function withDeepLink(
   const { Window } = await import('happy-dom')
   const dom = new Window()
   let deepLink: ((payload: AgentChatDeepLinkPayload) => void) | undefined
+  let focus: ((payload: AgentFocusSessionPayload) => void) | undefined
+  const opened: string[] = []
+  const locates: unknown[] = []
   const api = new Proxy(
     {},
     {
@@ -29,9 +37,15 @@ async function withDeepLink(
 
               return () => {}
             }
-          : name.startsWith('on')
-            ? () => () => {}
-            : () => new Promise(() => {}),
+          : name === 'onAgentFocusSession'
+            ? (cb: (payload: AgentFocusSessionPayload) => void) => {
+                focus = cb
+
+                return () => {}
+              }
+            : name.startsWith('on')
+              ? () => () => {}
+              : () => new Promise(() => {}),
     },
   )
 
@@ -67,6 +81,10 @@ async function withDeepLink(
       workspaceActions: store.actions,
       chatPromptNonceRef: { current: 0 },
       enqueueChatPrompt: (seed: AgentPromptSeed) => queue.push(seed),
+      openConversationInNewTab: (sessionId: string) => void opened.push(sessionId),
+      teams: [{ id: TEAM }],
+      teamsLoaded: true,
+      setAuditChatLocate: (locate: unknown) => void locates.push(locate),
     } as never)
 
     return <PromptLinkDraftPromptHost />
@@ -82,6 +100,13 @@ async function withDeepLink(
         act(async () => {
           deepLink?.(payload)
         }),
+      focus: (payload) =>
+        act(async () => {
+          clicks += 1
+          focus?.({ clickSeq: clicks, ...payload })
+        }),
+      opened,
+      locates,
       store,
       queue,
     })
@@ -256,4 +281,36 @@ test('warns discreetly when invisible characters were removed', async () => {
   } finally {
     toast.info = original
   }
+})
+
+import { currentNotificationLocate as peek } from '../../mexerica/notification-target/locateStore'
+
+test('a notification click without a target opens the conversation as before', async () => {
+  await withDeepLink(async ({ focus, opened }) => {
+    await focus({ sessionId: 'sess-1', teamId: TEAM })
+    await focus({ sessionId: 'sess-2', teamId: TEAM, target: { kind: 'bogus' } })
+
+    assert.deepEqual(opened, ['sess-1', 'sess-2'])
+  })
+})
+
+test('a click on a transcript target opens the conversation and the dock tab still comes forward', async () => {
+  await withDeepLink(async ({ focus, opened, locates, store }) => {
+    await focus({
+      sessionId: 'sess-1',
+      teamId: TEAM,
+      dockTab: 'tab-missing',
+      target: { kind: 'reply', messageId: 'm1' },
+    })
+
+    assert.deepEqual(opened, ['sess-1'])
+    assert.equal(locates.at(-1), null)
+    assert.deepEqual(peek(), {
+      click: peek()?.click,
+      sessionId: 'sess-1',
+      target: { messageId: 'm1' },
+      missingNotice: "We couldn't find that message anymore, so we opened the conversation.",
+    })
+    assert.equal(store.getState().teamScope?.teamId, TEAM)
+  })
 })

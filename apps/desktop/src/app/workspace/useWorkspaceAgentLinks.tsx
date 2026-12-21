@@ -15,6 +15,7 @@ import { listProjects, loadArea } from '../../mexerica/projects/client'
 import { projectFolderForTask } from '../../mexerica/projects/task-folder'
 import { askDraftChoice } from '../../mexerica/prompt-link/draftPromptStore'
 import { promptLinkPayload } from '../../mexerica/prompt-link/preference'
+import { useNotificationTargetOpener } from '../../mexerica/notification-target/useNotificationTargetOpener'
 import { publicChatDraft } from '../../mexerica/public-chat-draft'
 
 import { exposeDockBrowserTabs } from './store/dockBrowserTabs'
@@ -61,6 +62,8 @@ export function useWorkspaceAgentLinks(a: Args) {
     openConversationInNewTab,
     enqueueChatPrompt,
     openInChat,
+    teams,
+    teamsLoaded,
   } = a
 
   const openAgentChatDeepLink = useCallback(
@@ -127,14 +130,25 @@ export function useWorkspaceAgentLinks(a: Args) {
   // the window, so the surface still holding that conversation has to be
   // brought forward here.
   // The iPhone's Dock panel asks for one of its browser tabs the same way, naming the dock tab.
-  const focusAgentSession = useCallback(
-    ({ sessionId, teamId, dockTab }: AgentFocusSessionPayload) => {
+  const followTarget = useNotificationTargetOpener({
+    teams,
+    teamsLoaded,
+    workspaceStore,
+    openConversation: (sessionId, teamId) => {
       if (!focusSession?.(sessionId, teamId)) openConversationInNewTab(sessionId, teamId)
+    },
+    setAuditChatLocate,
+  })
+  const focusAgentSession = useCallback(
+    ({ sessionId, teamId, dockTab, target, clickSeq }: AgentFocusSessionPayload) => {
+      if (!followTarget({ sessionId, teamId, target, clickSeq })) {
+        if (!focusSession?.(sessionId, teamId)) openConversationInNewTab(sessionId, teamId)
+      }
       if (!dockTab) return
       workspaceActions.activateTab(dockTab)
       workspaceActions.setDockOpen(true)
     },
-    [focusSession, openConversationInNewTab, workspaceActions],
+    [focusSession, followTarget, openConversationInNewTab, workspaceActions],
   )
 
   useEffect(
@@ -149,6 +163,10 @@ export function useWorkspaceAgentLinks(a: Args) {
 
   useEffect(() => {
     if (paneActive) return api.onAgentFocusSession(focusAgentSession)
+  }, [paneActive, focusAgentSession])
+  // The same click from a notification raised while the window was closed or reopening.
+  useEffect(() => {
+    if (paneActive) return api.onAgentFocusDeepLink(focusAgentSession)
   }, [paneActive, focusAgentSession])
 
   // "Open in chat" from the Plans library: stay on the current page, open the

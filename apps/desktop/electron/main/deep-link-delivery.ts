@@ -39,6 +39,8 @@ type PendingDelivery = {
   channel: string
   payload: unknown
   queuedAt: number
+  /** Checked right before each send; a payload that no longer holds is dropped. */
+  stillValid?: () => boolean
 }
 
 export function createDeepLinkDelivery(resolveTarget: () => DeepLinkTarget | null) {
@@ -62,7 +64,9 @@ export function createDeepLinkDelivery(resolveTarget: () => DeepLinkTarget | nul
 
   function dropExpired() {
     const cutoff = Date.now() - DEEP_LINK_EXPIRY_MS
-    const live = pending.filter((item) => item.queuedAt > cutoff)
+    const live = pending.filter(
+      (item) => item.queuedAt > cutoff && (!item.stillValid || item.stillValid()),
+    )
 
     if (live.length !== pending.length) pending.splice(0, pending.length, ...live)
     settleDrain()
@@ -103,12 +107,18 @@ export function createDeepLinkDelivery(resolveTarget: () => DeepLinkTarget | nul
 
   return {
     /** Queue a payload and try to hand it over right away. */
-    enqueue(channel: string, payload: unknown, preferred?: DeepLinkTarget | null) {
+    enqueue(
+      channel: string,
+      payload: unknown,
+      preferred?: DeepLinkTarget | null,
+      stillValid?: () => boolean,
+    ) {
       pending.push({
         deliveryId: nextDeliveryId,
         channel,
         payload,
         queuedAt: Date.now(),
+        stillValid,
       })
       nextDeliveryId += 1
       attempt(preferred)

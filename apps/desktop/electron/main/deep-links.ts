@@ -29,6 +29,8 @@ import * as supabaseInstall from '../supabase-install'
 import * as trelloInstall from '../trello-install'
 import * as vercelInstall from '../vercel-install'
 
+import type { NotificationTarget } from '../../src/mexerica/notification-target/target.ts'
+
 import { openInTeamAccount } from './account-for-link'
 import { teamOfPath } from './account-for-link-core.ts'
 import { createDeepLinkDelivery } from './deep-link-delivery'
@@ -122,10 +124,10 @@ ipcMain.on('deep-link:ack', (_event, deliveryId: unknown) => {
 // Raising the window is the visible half of following a deep link, so do it
 // even when the payload has to wait for a listener. Before `ready` there is no
 // window to raise yet; the queue survives until there is.
-function queueDeepLink(channel: string, payload: unknown) {
+function queueDeepLink(channel: string, payload: unknown, stillValid?: () => boolean) {
   const win = app.isReady() && windowHooks ? windowHooks.showMainWindow() : null
 
-  delivery.enqueue(channel, payload, deepLinkTarget(win))
+  delivery.enqueue(channel, payload, deepLinkTarget(win), stillValid)
 }
 
 // Single path for deep links so both delivery routes (open-url on macOS,
@@ -265,6 +267,21 @@ export function handleDeepLink(url: string) {
       if (result) queueDeepLink('deep-link:google-calendar-agent', result)
     })
   }
+}
+
+/** Brings a notification's conversation and target to the workspace, even reopened; resolves on receipt. */
+export function openNotificationTarget(
+  payload: {
+    sessionId: string
+    teamId?: string
+    target?: NotificationTarget
+    clickSeq: number
+  },
+  stillValid?: () => boolean,
+): Promise<void> {
+  queueDeepLink('deep-link:agent-focus', payload, stillValid)
+
+  return delivery.drained()
 }
 
 /**

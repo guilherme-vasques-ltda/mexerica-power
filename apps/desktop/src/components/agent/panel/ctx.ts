@@ -9,6 +9,7 @@ import type {
 import type { SessionConfigPick } from '../../../api/session-config-types'
 import type { PermissionMode } from '../../../lib/permissionMode'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { NotificationTarget } from '../../../mexerica/notification-target/target.ts'
 import type { WorktreeForkRequest } from '../../../mexerica/project-workspaces/contract.ts'
 import type { UserInfo } from '../../../types'
 import type { AgentProvider, RuntimeInstance, RuntimeQuota } from '../../../types/runtime'
@@ -47,7 +48,11 @@ export type PanelCtx = {
   onImportConsumed?: () => void
   pendingForkSessionId?: string | WorktreeForkRequest | null
   onForkConsumed?: () => void
-  pendingLocate?: { sessionId: string; target: JournalChatTarget } | null
+  pendingLocate?: {
+    sessionId: string
+    target: JournalChatTarget
+    missingNotice?: string
+  } | null
   onLocateConsumed?: () => void
   pendingPrompt?: AgentPromptSeed | null
   onPromptConsumed?: () => void
@@ -173,7 +178,10 @@ export type PanelCtx = {
   enqueueTextDelta: (streamId: string, delta: string) => void
   flushTextBuffer: (streamId: string) => void
   deferEndUntilTextDrained: (streamId: string, onDrained: () => void) => boolean
-  fireStopNotification: (notification: { title: string; body: string }, sessionId: string) => void
+  fireStopNotification: (
+    notification: { title: string; body: string; target?: NotificationTarget },
+    sessionId: string,
+  ) => void
   continueTurnAfterClientTools: (payload: {
     tabId: string
     sessionId: string

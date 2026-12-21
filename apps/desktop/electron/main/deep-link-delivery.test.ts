@@ -62,6 +62,27 @@ test('keeps retrying until a listener is attached, then delivers exactly once', 
   assert.equal(new Set(fake.sent.map(({ envelope }) => envelope.deliveryId)).size, 1)
 })
 
+test('drops a queued payload that no longer holds by the time it would be sent', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const delivery = createDeepLinkDelivery(() => (windowOpen.value ? fake.target : null))
+  const fake = fakeTarget((id) => delivery.ack(id))
+  const windowOpen = { value: false }
+  const valid = { value: true }
+
+  fake.state.listening = true
+  delivery.enqueue('deep-link:agent-focus', { sessionId: 's1' }, null, () => valid.value)
+  delivery.enqueue('deep-link:agent-focus', { sessionId: 's2' }, null, () => true)
+  t.mock.timers.tick(2_000)
+  valid.value = false
+  windowOpen.value = true
+  t.mock.timers.tick(10_000)
+  assert.deepEqual(
+    fake.sent.map(({ envelope }) => envelope.payload),
+    [{ sessionId: 's2' }],
+  )
+  assert.equal(delivery.pendingCount(), 0)
+})
+
 test('holds the payload while the window is still loading', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
   const delivery = createDeepLinkDelivery(() => fake.target)

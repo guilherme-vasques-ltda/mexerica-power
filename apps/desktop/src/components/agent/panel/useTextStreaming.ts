@@ -8,6 +8,7 @@ import { registerTextDrainCompletion } from './streamBuffer'
 import { foldTextDeltaIntoTab } from './streamText'
 
 import type { PanelCtx } from './ctx'
+import type { NotificationTarget } from '../../../mexerica/notification-target/target.ts'
 
 // More than this between two typing ticks is a replay catching up, not a model typing: shown at once.
 const CATCH_UP_CHARS = 2_000
@@ -149,7 +150,10 @@ export function useTextStreaming(acc: Acc) {
   // always learns WHY from the notification alone. The main process drops it
   // when a window has focus — the transcript is right there in that case.
   const fireStopNotification = useCallback(
-    (notification: { title: string; body: string }, sessionId: string) => {
+    (
+      notification: { title: string; body: string; target?: NotificationTarget },
+      sessionId: string,
+    ) => {
       void window.api
         .agentNotifyStopped({ ...notification, sessionId, teamId: teamIdRef.current })
         .catch((cause: unknown) => {

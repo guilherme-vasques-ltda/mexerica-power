@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { NotificationTarget } from '../mexerica/notification-target/target.ts'
 import type {
   AgentAuditConversationsPage,
   AgentAuditEventsPage,
@@ -95,6 +96,7 @@ export type WindowAgentApi = AgentDecisionApi & {
     body: string
     sessionId: string
     teamId?: string
+    target?: NotificationTarget
   }): Promise<void>
   agentAbort(streamId: string): Promise<{
     status: 'local' | 'forwarded' | 'not_found' | 'unauthenticated' | 'failed'
