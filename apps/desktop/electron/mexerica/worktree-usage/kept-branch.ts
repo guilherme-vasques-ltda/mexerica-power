@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { commitOf, inspectGit } from '../../project-workspaces/git.ts'
 
-import type { WorktreeStatus } from '../../../src/mexerica/project-workspaces/contract.ts'
 import type { Worktrees } from '../../project-workspaces/worktrees.ts'
 
 /** Marks a closed copy whose finished branch still exists, so the list can offer to delete it. */
-export async function withKeptBranch(store: Worktrees, status: WorktreeStatus) {
+export async function withKeptBranch<S extends { id: string; branchKept?: boolean }>(
+  store: Worktrees,
+  status: S,
+): Promise<S> {
   const record = store.get(status.id)
 
   if (record.state !== 'closed' || !record.branch.startsWith('mep/')) return status
