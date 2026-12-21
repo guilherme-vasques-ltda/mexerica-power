@@ -211,9 +211,13 @@ export async function end(
   if (partial || input.begun.partial) flags.add('partial')
   if (input.begun.incomplete) flags.add('incomplete')
   if (changes.length > limits.filesPerTurn) flags.add('too_many')
-  const files = changes
-    .slice(0, limits.filesPerTurn)
-    .map((file) => (overlapped && !file.skip ? { ...file, skip: 'overlapped' as const } : file))
+  const unseen = input.begun.partial
+  const files = changes.slice(0, limits.filesPerTurn).map((file) => {
+    if (file.skip) return file
+    if (overlapped) return { ...file, skip: 'overlapped' as const }
+
+    return unseen && file.change === 'created' ? { ...file, skip: 'no_copy' as const } : file
+  })
   const dirs: CheckpointRecord['dirs'] = {}
 
   for (const file of files) {
