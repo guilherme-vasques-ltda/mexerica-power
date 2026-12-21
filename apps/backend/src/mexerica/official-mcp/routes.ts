@@ -22,7 +22,7 @@ import { privateMediaRoute } from './titanos-upload-route'
 
 import type { FlowDeps } from './grants'
 import type { AgentRef } from '@/lib/agents/identity'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 const DESKTOP_RETURN = appLink('official-mcp-callback')
 const initiator = z.string().min(32).max(128)

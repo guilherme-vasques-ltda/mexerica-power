@@ -16,7 +16,7 @@ import { mediaLimit, transferMedia } from './titanos-upload'
 import { accessTokenFor } from './tokens'
 
 import type { Selection } from './titanos-upload'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 
 const params = z.object({
