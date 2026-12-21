@@ -166,10 +166,6 @@ export function useWorkspaceAgentLinks(a: Args) {
   useEffect(() => {
     if (paneActive) return api.onAgentFocusSession(focusAgentSession)
   }, [paneActive, focusAgentSession])
-  // The same click from a notification raised while the window was closed or reopening.
-  useEffect(() => {
-    if (paneActive) return api.onAgentFocusDeepLink(focusAgentSession)
-  }, [paneActive, focusAgentSession])
 
   // "Open in chat" from the Plans library: stay on the current page, open the
   // docked agent sidebar, and seed the composer with a mention chip for the

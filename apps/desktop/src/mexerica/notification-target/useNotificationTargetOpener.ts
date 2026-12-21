@@ -1,7 +1,7 @@
 // Original clean-room implementation for Mexerica (MEP-1572).
 import { useCallback, useEffect, useRef } from 'react'
 
-import { parseNotificationTarget } from '../../../shared/mexerica/notification-target.ts'
+import { parseClickSeq } from '../../../shared/mexerica/notification-target.ts'
 import { selectScope } from '../../app/workspace/store/workspaceState'
 import { openChannelAtPost } from '../../components/channels/postJump'
 import { jumpToMessage } from '../chat-quote/jumpToMessage'
@@ -26,14 +26,13 @@ type Args = {
 }
 
 /**
- * Follows a notification click to its target. Returns whether the click had one: without a
- * target the caller opens the conversation as it always did. A click that arrives before this
- * account's teams are known waits for them, because the team it names is checked against them.
+ * Follows a notification click to its target. Returns whether the click was handled: a click
+ * with a click order always is, followed or refused; only a request with none (the dock) is
+ * left to the caller. A click before this account's teams are known is refused.
  */
 export function useNotificationTargetOpener(args: Args): (payload: FocusPayload) => boolean {
-  const { workspaceStore, teams, teamsLoaded } = args
+  const { workspaceStore } = args
   const latest = useRef(args)
-  const waiting = useRef<FocusPayload | null>(null)
 
   useEffect(() => {
     latest.current = args
@@ -61,24 +60,16 @@ export function useNotificationTargetOpener(args: Args): (payload: FocusPayload)
     [workspaceStore],
   )
 
-  useEffect(() => {
-    if (!teamsLoaded || !waiting.current) return
-    const payload = waiting.current
-
-    waiting.current = null
-    follow(payload)
-  }, [teamsLoaded, teams, follow])
-
   return useCallback(
     (payload: FocusPayload) => {
-      // Another account's click is dropped here, whatever window the queue handed it to.
+      // Not a notification click (the dock): the caller opens it as always.
+      if (parseClickSeq(payload.clickSeq) === undefined) return false
+      // Another account's click, or one before this account's teams are known: refused, and
+      // never kept for later.
       if (!isForThisAccount(payload, latest.current.account())) return true
-      waiting.current = null
-      if (latest.current.teamsLoaded) return follow(payload)
-      if (!parseNotificationTarget(payload.target)) return false
-      waiting.current = payload
+      if (!latest.current.teamsLoaded) return true
 
-      return true
+      return follow(payload)
     },
     [follow],
   )

@@ -181,8 +181,6 @@ export const appApi = {
   onWebUrlDeepLink: (cb: (url: string) => void) => window.api.onWebUrlDeepLink(cb),
   onPersonalCredentialDeepLink: (cb: (payload: PersonalCredentialDeepLinkPayload) => void) =>
     window.api.onPersonalCredentialDeepLink(cb),
-  onAgentFocusDeepLink: (cb: (payload: AgentFocusSessionPayload) => void) =>
-    window.api.onAgentFocusDeepLink(cb),
   onAgentFocusSession: (cb: (payload: AgentFocusSessionPayload) => void) =>
     window.api.onAgentFocusSession(cb),
   selectLocalFile: () => window.api.selectLocalFile(),

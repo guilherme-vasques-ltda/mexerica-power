@@ -23,8 +23,6 @@ const win = (focused: boolean) => ({
   },
 })
 let raised = true
-const focusTargets: unknown[] = []
-const stillValid: ((() => boolean) | undefined)[] = []
 const windows: ReturnType<typeof win>[] = []
 let account = 'jeun'
 let switching = true
@@ -55,10 +53,6 @@ before(async () => {
   mock.module('../main/deep-links.ts', {
     namedExports: {
       openAppPath: async (path: string) => void opened.push(path),
-      openNotificationTarget: async (payload: unknown, valid?: () => boolean) => {
-        focusTargets.push(payload)
-        stillValid.push(valid)
-      },
     },
   })
   mock.module('../window-raise.ts', { namedExports: { raiseWindow: () => raised } })
@@ -72,8 +66,6 @@ beforeEach(() => {
   switching = true
   windows.length = 0
   sent.length = 0
-  focusTargets.length = 0
-  stillValid.length = 0
   raised = true
 })
 
@@ -148,29 +140,31 @@ const click = async () => {
   await new Promise((resolve) => setImmediate(resolve))
 }
 
+const focused = () => sent.filter((item) => item.channel === 'agent:focus-session')
 const seqOf = (payload: unknown) => (payload as { clickSeq: number }).clickSeq
 
-test('a click always goes through the queue, with the whole target and its order', async () => {
+test('a click sends the whole target, its order and its account to the window that raised it', async () => {
   const target = { kind: 'approval', toolCallId: 'call_1', messageId: 'm1' }
   const parent = win(false)
 
   windows.push(parent)
   stopped(parent, target)
   await click()
-  // A live window with no listener yet still gets it: the queue holds it until the renderer acks.
-  assert.deepEqual(sent, [])
-  assert.deepEqual(focusTargets, [
+  assert.deepEqual(focused(), [
     {
-      sessionId: 'sess-1',
-      teamId: 'team-a',
-      target,
-      clickSeq: seqOf(focusTargets[0]),
-      owner: 'jeun',
+      channel: 'agent:focus-session',
+      payload: {
+        sessionId: 'sess-1',
+        teamId: 'team-a',
+        target,
+        clickSeq: seqOf(focused()[0].payload),
+        owner: 'jeun',
+      },
     },
   ])
-  assert.ok(Number.isInteger(seqOf(focusTargets[0])) && seqOf(focusTargets[0]) > 0)
+  assert.ok(Number.isInteger(seqOf(focused()[0].payload)) && seqOf(focused()[0].payload) > 0)
   await click()
-  assert.ok(seqOf(focusTargets[1]) > seqOf(focusTargets[0]))
+  assert.ok(seqOf(focused()[1].payload) > seqOf(focused()[0].payload))
 })
 
 test('a mention carries its message as the target', async () => {
@@ -186,13 +180,13 @@ test('a mention carries its message as the target', async () => {
     parentWindow: parent as never,
   })
   await click()
-  assert.deepEqual((focusTargets[0] as { target: unknown }).target, {
+  assert.deepEqual((focused()[0].payload as { target: unknown }).target, {
     kind: 'mention',
     messageId: 'post-1',
   })
 })
 
-test('a target the app could not have written is dropped, so the click is the old one', async () => {
+test('a target the app could not have written is dropped from the click', async () => {
   const parent = win(false)
 
   windows.push(parent)
@@ -202,95 +196,48 @@ test('a target the app could not have written is dropped, so the click is the ol
     { kind: 'reply', messageId: 'a b' },
     'reply',
   ]) {
-    focusTargets.length = 0
+    sent.length = 0
     stopped(parent, bad)
     await click()
-    assert.equal((focusTargets[0] as { target?: unknown }).target, undefined)
+    assert.equal((focused()[0].payload as { target?: unknown }).target, undefined)
   }
 })
 
-test('after an account switch the target opens as the account it was raised for', async () => {
-  const target = { kind: 'question', toolCallId: 'call_2' }
+test('after an account switch the conversation opens as the account it was raised for, as before', async () => {
   const parent = win(false)
 
   windows.push(parent)
-  stopped(parent, target)
+  stopped(parent, { kind: 'question', toolCallId: 'call_2' })
   account = 'other'
   await click()
   assert.deepEqual(switchedTo, ['jeun'])
-  assert.deepEqual(focusTargets, [
-    {
-      sessionId: 'sess-1',
-      teamId: 'team-a',
-      target,
-      clickSeq: seqOf(focusTargets[0]),
-      owner: 'jeun',
-    },
-  ])
+  assert.deepEqual(opened, ['/teams/team-a/agent/sess-1'])
   assert.deepEqual(sent, [])
 })
 
-test('the account is brought back also when the notification names no team', async () => {
+test('with no team to name, a click after a switch still names the account it was raised for', async () => {
   const parent = win(false)
 
   windows.push(parent)
   notifyAgentStopped({ title: 'a', body: 'b', sessionId: 's', parentWindow: parent as never })
   account = 'other'
   await click()
-  assert.deepEqual(switchedTo, ['jeun'])
-  assert.equal(focusTargets.length, 1)
+  assert.deepEqual(switchedTo, [])
+  assert.equal((focused()[0].payload as { owner: unknown }).owner, 'jeun')
 })
 
-test('a click whose account is not back by delivery is dropped, never given to another', async () => {
-  const parent = win(false)
-
-  windows.push(parent)
-  stopped(parent, { kind: 'reply', messageId: 'm9' })
-  account = 'other'
-  switching = false
-  await click()
-  assert.deepEqual(switchedTo, ['jeun'])
-  assert.deepEqual(focusTargets, [])
-})
-
-test('a click carries the account it was raised for, and none is delivered without one', async () => {
-  const parent = win(false)
-
-  windows.push(parent)
-  stopped(parent, { kind: 'reply', messageId: 'm9' })
-  await click()
-  assert.equal((focusTargets[0] as { owner: unknown }).owner, 'jeun')
-  focusTargets.length = 0
-  account = null as unknown as string
-  stopped(parent, { kind: 'reply', messageId: 'm9' })
-  await click()
-  assert.deepEqual(focusTargets, [])
-})
-
-test('a queued click is dropped if the account changes before it is delivered', async () => {
-  const parent = win(false)
-
-  windows.push(parent)
-  stopped(parent, { kind: 'reply', messageId: 'm9' })
-  await click()
-  assert.equal(focusTargets.length, 1)
-  assert.equal(stillValid[0]?.(), true)
-  account = 'other'
-  assert.equal(stillValid[0]?.(), false)
-})
-
-test('a closed or reopening window gets the target through the queue', async () => {
+test('a window that is gone or does not come up gets nothing, and nothing is kept', async () => {
   const target = { kind: 'reply', messageId: 'm9' }
 
   windows.push(win(false))
   stopped(win(false), target)
   raised = false
   await click()
-  assert.equal(focusTargets.length, 1)
-  focusTargets.length = 0
+  assert.deepEqual(sent, [])
   notifyAgentStopped({ title: 'a', body: 'b', sessionId: 's', teamId: 'team-a', target })
   await click()
-  assert.equal(focusTargets.length, 1)
+  assert.deepEqual(sent, [])
+  assert.deepEqual(opened, [])
 })
 
 test('a focused window still suppresses the notification', () => {

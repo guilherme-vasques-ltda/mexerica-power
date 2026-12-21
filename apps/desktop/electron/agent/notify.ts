@@ -5,7 +5,7 @@ import { parseNotificationTarget } from '../../shared/mexerica/notification-targ
 import { authSession } from '../auth-session.ts'
 import { openAsAccount } from '../main/account-for-link.ts'
 import { accountOf } from '../main/account-leave-core.ts'
-import { openAppPath, openNotificationTarget } from '../main/deep-links.ts'
+import { openAppPath } from '../main/deep-links.ts'
 import { raiseWindow } from '../window-raise.ts'
 
 import type { WebContents } from 'electron'
@@ -92,22 +92,22 @@ export function notifyAgentStopped(args: {
   n.on('close', release)
   n.on('click', () => {
     release()
-    // Counted here, as the clicks are made: the workspace follows the newest, whatever order they arrive in.
-    const clickSeq = nextClickSeq()
-    // Delivered through the queue, which waits for a window that is gone or still reopening. The
-    // account may have changed since raised, and a click is never delivered to another one.
-    const isOwnerAccount = () => owner !== null && accountOf(authSession.context()) === owner
-    const open = () => {
-      if (!owner || !isOwnerAccount()) return
-      if (parentWindow) raiseWindow(parentWindow)
-
-      return openNotificationTarget({ sessionId, teamId, target, clickSeq, owner }, isOwnerAccount)
-    }
-
     // Since raised, the app moved to another account: back to this one first,
     // then open the conversation in its reloaded workspace.
-    if (owner && accountOf(authSession.context()) !== owner) void openAsAccount(owner, open)
-    else void open()
+    if (owner && teamId && accountOf(authSession.context()) !== owner) {
+      void openAsAccount(owner, () => openAppPath(`/teams/${teamId}/agent/${sessionId}`))
+
+      return
+    }
+    if (!parentWindow || !raiseWindow(parentWindow)) return
+    // Counted here, as the clicks are made: the workspace follows the newest, whatever order they arrive in.
+    send(parentWindow.webContents, 'agent:focus-session', {
+      sessionId,
+      teamId,
+      target,
+      clickSeq: nextClickSeq(),
+      owner,
+    })
   })
   n.show()
 }

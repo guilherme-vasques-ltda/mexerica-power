@@ -155,13 +155,35 @@ const reset = () => {
   setPendingInboxTarget(null)
 }
 
-test('no target is the old click: the caller opens the conversation', () => {
-  reset()
-  const { value, log } = deps()
+const FOREIGN = "This notification is from a team that isn't open in this account."
+const denied = { confirmAccess: async () => false }
+const APPROVAL_GONE = 'This approval was already answered or has expired.'
+const QUESTION_GONE = 'This question was already answered or is no longer open.'
 
-  assert.equal(openNotificationTarget({ sessionId: 's', teamId: TEAM }, value), false)
-  assert.equal(openNotificationTarget({ sessionId: 's', target: { kind: 'zzz' } }, value), false)
+test('a click with no target opens the conversation after the checks; a bad target is refused', async () => {
+  reset()
+  const { value, log, locates } = deps()
+
+  assert.equal(openNotificationTarget({ sessionId: 's', teamId: TEAM }, value), true)
+  await flush()
+  assert.deepEqual(log, ['open:s:team-a'])
+  assert.equal(locates.at(-1), null)
+  log.length = 0
+  for (const bad of [{ kind: 'zzz' }, 'reply', null, 7]) {
+    assert.equal(openNotificationTarget({ sessionId: 's', teamId: TEAM, target: bad }, value), true)
+  }
+  await flush()
   assert.deepEqual(log, [])
+})
+
+test('a click with no target and no access opens nothing', async () => {
+  reset()
+  const { value, log } = deps(denied)
+
+  assert.equal(openNotificationTarget({ sessionId: 's', teamId: TEAM }, value), true)
+  await flush()
+  assert.deepEqual(log, [])
+  assert.deepEqual(toasts, [FOREIGN])
 })
 
 test('a request with no click order (the dock) touches nothing that waits', async () => {
@@ -220,7 +242,7 @@ test('a click with no target ends the locate of the one before it', async () => 
   )
   await flush()
   assert.ok(locates.at(-1))
-  assert.equal(openNotificationTarget({ sessionId: 's', teamId: TEAM }, value), false)
+  assert.equal(openNotificationTarget({ sessionId: 's', teamId: TEAM }, value), true)
   assert.equal(locates.at(-1), null)
 })
 
@@ -339,7 +361,7 @@ test('an expired approval opens its row and says it is over', async () => {
   assert.deepEqual(toasts, ['This approval was already answered or has expired.'])
 })
 
-test('an approval the Inbox does not have, after one more listing, opens the conversation', async () => {
+test('an approval the Inbox does not have, after one more listing, only says so', async () => {
   reset()
   rows = []
   const { timers, fire } = fakeTimers()
@@ -358,12 +380,9 @@ test('an approval the Inbox does not have, after one more listing, opens the con
   await act(async () => {})
   await fire(0)
   assert.equal(refetched.count, 1)
-  assert.deepEqual(log, ['open:sess-1:team-a'])
-  assert.deepEqual(locates.at(-1), {
-    sessionId: 'sess-1',
-    target: { toolCallId: 'c1' },
-    missingNotice: 'This approval was already answered or has expired.',
-  })
+  assert.deepEqual(log, [])
+  assert.equal(locates.at(-1), null)
+  assert.deepEqual(toasts, [APPROVAL_GONE])
   assert.equal(opened.length, 0)
 })
 
@@ -390,7 +409,7 @@ test('a listing that arrives late still finds the row', async () => {
   assert.deepEqual(log, ['inbox:team-a'])
 })
 
-test('a listing that never arrives falls back to the conversation after the wait', async () => {
+test('a listing that never arrives only says so after the wait', async () => {
   reset()
   rows = null
   const { timers, fire } = fakeTimers()
@@ -406,7 +425,8 @@ test('a listing that never arrives falls back to the conversation after the wait
   await fire(6000)
   await act(async () => {})
   await fire(0)
-  assert.deepEqual(log, ['open:sess-1:team-a'])
+  assert.deepEqual(log, [])
+  assert.deepEqual(toasts, [QUESTION_GONE])
 })
 
 test('the latest click wins over one still waiting', async () => {
@@ -451,7 +471,8 @@ test('an approval of the same call in another conversation is not the row opened
   await act(async () => {})
   await fire(0)
   assert.deepEqual(opened, [])
-  assert.deepEqual(log, ['open:sess-1:team-a'])
+  assert.deepEqual(log, [])
+  assert.deepEqual(toasts, [APPROVAL_GONE])
 })
 
 test('a reading that never ends does not hold the click: the deadline decides', async () => {
@@ -470,10 +491,11 @@ test('a reading that never ends does not hold the click: the deadline decides', 
   await fire(6000)
   assert.deepEqual(log, [])
   await fire(10000)
-  assert.deepEqual(log, ['open:sess-1:team-a'])
+  assert.deepEqual(log, [])
+  assert.deepEqual(toasts, [QUESTION_GONE])
 })
 
-test('under StrictMode the click is still answered after the reading', async () => {
+test('under StrictMode the click is still answered after the reading, with the notice', async () => {
   reset()
   rows = []
   const { timers, fire } = fakeTimers()
@@ -502,11 +524,9 @@ test('under StrictMode the click is still answered after the reading', async () 
   })
   await act(async () => {})
   await fire(0)
-  assert.deepEqual(log, ['open:sess-1:team-a'])
+  assert.deepEqual(log, [])
+  assert.deepEqual(toasts, [APPROVAL_GONE])
 })
-
-const FOREIGN = "This notification is from a team that isn't open in this account."
-const denied = { confirmAccess: async () => false }
 
 test('access gone with the row still cached: nothing opens, nothing is kept, a neutral notice', async () => {
   reset()
@@ -703,7 +723,7 @@ test('access revoked while the Inbox was awaited: the conversation is not the fa
   assert.deepEqual(toasts, [FOREIGN])
 })
 
-test('the card is missing and access still holds after the wait: the conversation opens', async () => {
+test('the card is missing and access still holds after the wait: only the notice shows', async () => {
   reset()
   rows = []
   const { timers, fire } = fakeTimers()
@@ -721,8 +741,8 @@ test('the card is missing and access still holds after the wait: the conversatio
   await fire(0)
   await act(async () => {})
   assert.equal(access.asked.length, 2)
-  assert.deepEqual(log, ['open:sess-1:team-a'])
-  assert.deepEqual(toasts, [])
+  assert.deepEqual(log, [])
+  assert.deepEqual(toasts, [QUESTION_GONE])
 })
 
 test('the account or team changed while the Inbox was awaited: nothing shows', async () => {

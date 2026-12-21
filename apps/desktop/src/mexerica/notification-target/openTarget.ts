@@ -72,13 +72,8 @@ function openInboxTarget(
 
       return
     }
-    deps.openConversation(sessionId, teamId)
-    deps.setLocate({
-      click,
-      sessionId,
-      target: { toolCallId: target.toolCallId },
-      missingNotice: gone,
-    })
+    // The card is not in the Inbox: only said so. The conversation is not opened in its place.
+    toast.info(gone)
   }
 
   setPendingInboxTarget({
@@ -131,11 +126,13 @@ function followTarget(
   click: number,
   sessionId: string,
   teamId: string,
-  target: NotificationTarget,
+  target: NotificationTarget | null,
   deps: OpenTargetDeps,
 ) {
   if (teamId !== deps.currentTeamId()) deps.enterTeam(teamId)
-  if (target.kind === 'mention') {
+  if (!target) {
+    deps.openConversation(sessionId, teamId)
+  } else if (target.kind === 'mention') {
     openChannelMention(click, sessionId, teamId, target.messageId, deps)
   } else if (target.kind === 'approval' || target.kind === 'question') {
     openInboxTarget(click, teamId, sessionId, target, deps)
@@ -170,26 +167,29 @@ export function isForThisAccount(payload: FocusPayload, account: string | null):
 }
 
 /**
- * Opens what a notification pointed at. The target is untrusted: it only picks among what this
- * session already has (its team's Inbox rows, the open transcript, the channel's posts).
- * Returns false when there is no target to follow, and the caller opens the conversation as it
- * always did.
+ * Follows a notification click: its conversation, and what it pointed at in it. The target is
+ * untrusted: it only picks among what this session already has (its team's Inbox rows, the open
+ * transcript, the channel's posts), and nothing is opened before the server confirms this
+ * account still has the conversation. Every click with a click order is handled here, refused or
+ * not: it never falls back to the old way of opening a conversation. Returns false only for a
+ * request with no click order (the dock), which is not a notification click.
  */
 export function openNotificationTarget(payload: FocusPayload, deps: OpenTargetDeps): boolean {
   const clickSeq = parseClickSeq(payload.clickSeq)
 
-  // Not a notification click (the iPhone's dock asks this way too): nothing waiting is touched.
   if (clickSeq === undefined) return false
   const click = startClick(clickSeq)
 
   // A click that arrives after a newer one was already followed: nothing to do.
   if (click === null) return true
   // Any click, with a target or without, ends the one still waiting.
-  const target: NotificationTarget | undefined = parseNotificationTarget(payload.target)
-
   setPendingInboxTarget(null)
   deps.setLocate(null)
-  if (!target) return false
+  // A target that is there but is not one this app wrote is refused; no target is a plain open.
+  const parsed = payload.target === undefined ? null : parseNotificationTarget(payload.target)
+
+  if (payload.target !== undefined && !parsed) return true
+  const target = parsed ?? null
   const teamId = payload.teamId ?? deps.currentTeamId()
 
   if (!teamId || !deps.teams.some((team) => team.id === teamId)) {
@@ -199,7 +199,6 @@ export function openNotificationTarget(payload: FocusPayload, deps: OpenTargetDe
   }
   const { sessionId } = payload
 
-  // Nothing opens, is kept, or waits until the server says this account still has the conversation.
   void deps.confirmAccess(sessionId, teamId).then((allowed) => {
     if (!isLatestClick(click)) return
     if (!allowed) {

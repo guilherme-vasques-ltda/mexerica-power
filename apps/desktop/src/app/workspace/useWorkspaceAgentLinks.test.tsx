@@ -11,6 +11,7 @@ const TEAM = '0123456789abcdef01234567'
 /** The pane's deep-link handler over `store`, with the prompts it queued. */
 let clicks = 5_000_000
 let accessible = true
+let teamsReady = true
 const OWNER = 'u1@https://api.example.test'
 
 async function withDeepLink(
@@ -93,7 +94,7 @@ async function withDeepLink(
       enqueueChatPrompt: (seed: AgentPromptSeed) => queue.push(seed),
       openConversationInNewTab: (sessionId: string) => void opened.push(sessionId),
       teams: [{ id: TEAM }],
-      teamsLoaded: true,
+      teamsLoaded: teamsReady,
       setAuditChatLocate: (locate: unknown) => void locates.push(locate),
     } as never)
 
@@ -298,12 +299,45 @@ import {
   setNotificationLocate,
 } from '../../mexerica/notification-target/locateStore'
 
-test('a notification click without a target opens the conversation as before', async () => {
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+test('a notification click without a target opens its conversation after the checks', async () => {
   await withDeepLink(async ({ focus, opened }) => {
     await focus({ sessionId: 'sess-1', teamId: TEAM })
-    await focus({ sessionId: 'sess-2', teamId: TEAM, target: { kind: 'bogus' } })
+    await settle()
 
-    assert.deepEqual(opened, ['sess-1', 'sess-2'])
+    assert.deepEqual(opened, ['sess-1'])
+  })
+})
+
+test('a notification click with a target this app did not write is refused, not opened the old way', async () => {
+  await withDeepLink(async ({ focus, opened }) => {
+    await focus({ sessionId: 'sess-2', teamId: TEAM, target: { kind: 'bogus' } })
+    await settle()
+
+    assert.deepEqual(opened, [])
+  })
+})
+
+test('a notification click before the account’s teams are known is refused, not kept', async () => {
+  teamsReady = false
+  try {
+    await withDeepLink(async ({ focus, opened }) => {
+      await focus({ sessionId: 'sess-3', teamId: TEAM, target: { kind: 'reply', messageId: 'm1' } })
+      await settle()
+
+      assert.deepEqual(opened, [])
+    })
+  } finally {
+    teamsReady = true
+  }
+})
+
+test('a request with no click order (the dock) still opens the conversation the old way', async () => {
+  await withDeepLink(async ({ focus, opened }) => {
+    await focus({ sessionId: 'sess-4', teamId: TEAM, clickSeq: undefined, owner: undefined })
+
+    assert.deepEqual(opened, ['sess-4'])
   })
 })
 

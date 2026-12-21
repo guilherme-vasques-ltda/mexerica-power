@@ -16,11 +16,11 @@ import * as githubInstall from '../github-install'
 import * as gitlabInstall from '../gitlab-install'
 import * as jiraInstall from '../jira-install'
 import * as linearInstall from '../linear-install'
+import * as personalCredentialDeepLink from '../personal-credential-deeplink'
 import * as catalogConnection from '../mexerica/composio-connections'
 import * as googleCalendar from '../mexerica/google-calendar'
 import * as calendarAgent from '../mexerica/google-calendar-agent'
 import * as officialMcp from '../mexerica/official-mcp'
-import * as personalCredentialDeepLink from '../personal-credential-deeplink'
 import * as plaudInstall from '../plaud-install'
 import * as posthogInstall from '../posthog-install'
 import * as sentryInstall from '../sentry-install'
@@ -33,7 +33,6 @@ import { openInTeamAccount } from './account-for-link'
 import { teamOfPath } from './account-for-link-core.ts'
 import { createDeepLinkDelivery } from './deep-link-delivery'
 
-import type { NotificationTarget } from '../../shared/mexerica/notification-target.ts'
 import type { DeepLinkTarget } from './deep-link-delivery'
 
 // Every connector's OAuth/app-install return link, with its analytics kind and name.
@@ -123,10 +122,10 @@ ipcMain.on('deep-link:ack', (_event, deliveryId: unknown) => {
 // Raising the window is the visible half of following a deep link, so do it
 // even when the payload has to wait for a listener. Before `ready` there is no
 // window to raise yet; the queue survives until there is.
-function queueDeepLink(channel: string, payload: unknown, stillValid?: () => boolean) {
+function queueDeepLink(channel: string, payload: unknown) {
   const win = app.isReady() && windowHooks ? windowHooks.showMainWindow() : null
 
-  delivery.enqueue(channel, payload, deepLinkTarget(win), stillValid)
+  delivery.enqueue(channel, payload, deepLinkTarget(win))
 }
 
 // Single path for deep links so both delivery routes (open-url on macOS,
@@ -266,23 +265,6 @@ export function handleDeepLink(url: string) {
       if (result) queueDeepLink('deep-link:google-calendar-agent', result)
     })
   }
-}
-
-/** Brings a notification's conversation and target to the workspace, even reopened; resolves on receipt. */
-export function openNotificationTarget(
-  payload: {
-    sessionId: string
-    teamId?: string
-    target?: NotificationTarget
-    clickSeq: number
-    /** The account the notification was raised for: the window checks it is its own. */
-    owner: string
-  },
-  stillValid?: () => boolean,
-): Promise<void> {
-  queueDeepLink('deep-link:agent-focus', payload, stillValid)
-
-  return delivery.drained()
 }
 
 /**

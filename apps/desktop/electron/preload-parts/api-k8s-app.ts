@@ -285,8 +285,6 @@ export const k8sAppApi = {
   onWebUrlDeepLink: (cb: (payload: unknown) => void) => subscribeDeepLink('deep-link:web-url', cb),
   onPersonalCredentialDeepLink: (cb: (payload: unknown) => void) =>
     subscribeDeepLink('deep-link:personal-credential', cb),
-  onAgentFocusDeepLink: (cb: (payload: unknown) => void) =>
-    subscribeDeepLink('deep-link:agent-focus', cb),
   onAgentFocusSession: (cb: (payload: unknown) => void) => {
     const handler = (_e: unknown, payload: unknown) => cb(payload)
 
