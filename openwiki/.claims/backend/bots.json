@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:e5a7d39d22a6aa437943014396312cf3ff836413bfe26b69245a75869c475986"
+          "version": "repo-file-v1:sha256:364d2e0a7d409a65ff4fdda73564e32fedcfc86280bd6df337171501c958f105"
         }
       ]
     },
@@ -417,6 +417,16 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts",
           "version": "repo-file-v1:sha256:ebafb152de8aa28f2e4e8cc0b4ccc77f5873167073ee535c4116239f8f4510ab"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a8f8c60b30119dcc25ef7beed34c0e2",
+      "statement": "A person's channel post wakes the channel's agents immediately, while an agent's posts wake the other agents once when its turn ends; no counter limits agents waking each other.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
+          "version": "repo-file-v1:sha256:364d2e0a7d409a65ff4fdda73564e32fedcfc86280bd6df337171501c958f105"
         }
       ]
     }

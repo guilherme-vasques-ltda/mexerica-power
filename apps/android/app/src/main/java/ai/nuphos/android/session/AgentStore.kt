@@ -1103,9 +1103,11 @@ class AgentStore(
     val credentialCatalogError: String? get() = credentials.error
     val credentialsReady: Boolean get() = !disposed && hasAiAccess() && credentials.isReady
     val credentialSelection: CredentialSelection get() = credentials.selection
-    var permissionMode by mutableStateOf(
-        PermissionMode.from(prefs.getString(PERMISSION_KEY, null)),
-    )
+    /** Mexerica (MEP-1429): the mode new conversations start in when nobody picked one. */
+    val approvalDefault = ai.nuphos.android.mexerica.approvaldefault.ApprovalDefaultModel(
+        ai.nuphos.android.mexerica.approvaldefault.PrefsModeStorage(prefs),
+    ) { ai.nuphos.android.data.AgentChatApi.send("GET", ai.nuphos.android.mexerica.approvaldefault.ApprovalDefault.CAPABILITIES_PATH, token) }
+    var permissionMode by mutableStateOf(approvalDefault.current())
         private set
     var pendingPrompt: ai.nuphos.android.model.ComposerSubmission? = null
 
@@ -1141,11 +1143,19 @@ class AgentStore(
             snapshotFlow { hasAiAccess() }.first { !it }
             disposeForConsent()
         }
+        ai.nuphos.android.mexerica.approvaldefault.ApprovalDefaultHub.current = approvalDefault
+        storeScope.launch {
+            permissionMode = approvalDefault.load()
+            snapshotFlow { approvalDefault.revision }.collect {
+                permissionMode = approvalDefault.current()
+                sessions.values.filter { it.isNew }.forEach { it.presetPermissionMode(permissionMode) }
+            }
+        }
     }
 
     fun updatePermissionMode(mode: PermissionMode) {
         permissionMode = mode
-        prefs.edit().putString(PERMISSION_KEY, mode.raw).apply()
+        approvalDefault.save(mode)
     }
 
     fun updateCredentialSelection(selection: CredentialSelection) {
@@ -1459,6 +1469,7 @@ class AgentStore(
         if (model != null && !model.canStart) return null
         val session = ChatSession.fresh(token, team.id, selection?.binding, launchChats)
         session.presetPermissionMode(permissionMode)
+        session.confirmFirstMode = approvalDefault::confirm
         session.presetModelSettings(model?.initialPick.orEmpty())
         session.initialProjectId = nextProject?.takeIf { it.teamId == team.id }?.id.also { nextProject = null }
         session.credentialAccess = credentialSelection
@@ -1531,6 +1542,5 @@ class AgentStore(
         /** The chats kept in memory, Tasks and Bot chats each (#3526). */
         private const val RETAINED_CHATS = 20
         private const val LAST_TEAM_KEY = "nuphos.workspace.lastTeamId"
-        private const val PERMISSION_KEY = "nuphos.agentPermissionMode"
     }
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">कार्यों की मंज़ूरी</string>
+    <string name="mexerica_action_approval_help">इस डिवाइस पर नई बातचीत कैसे शुरू होती है। हर बातचीत इसे अपने संदेश बॉक्स में बदल सकती है।</string>
+    <string name="mexerica_approve_automatically">अपने आप मंज़ूर करें</string>
+    <string name="mexerica_approve_automatically_help">Bot बिना पूछे काम करते हैं। ख़तरनाक कमांड अब भी पुष्टि माँगते हैं।</string>
+    <string name="mexerica_ask_first">पहले पूछें</string>
+    <string name="mexerica_ask_first_help">Bot कुछ बदलने वाले कामों से पहले पूछते हैं।</string>
+    <string name="mexerica_approval_notice_title">अब कार्य अपने आप मंज़ूर होते हैं</string>
+    <string name="mexerica_approval_notice_body">ख़तरनाक कमांड अब भी पुष्टि माँगते हैं। आप इसे %1$s स्क्रीन पर बदल सकते हैं।</string>
+    <string name="mexerica_open_account">%1$s खोलें</string>
+</resources>

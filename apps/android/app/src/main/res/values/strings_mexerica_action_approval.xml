@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">Action approval</string>
+    <string name="mexerica_action_approval_help">How new conversations on this device start. Each conversation can still change it in its composer.</string>
+    <string name="mexerica_approve_automatically">Approve automatically</string>
+    <string name="mexerica_approve_automatically_help">Bots act without asking. Dangerous commands still ask for confirmation.</string>
+    <string name="mexerica_ask_first">Ask first</string>
+    <string name="mexerica_ask_first_help">Bots ask before actions that change something.</string>
+    <string name="mexerica_approval_notice_title">Actions are now approved automatically</string>
+    <string name="mexerica_approval_notice_body">Dangerous commands still ask for confirmation. You can change this in %1$s.</string>
+    <string name="mexerica_open_account">Open %1$s</string>
+</resources>

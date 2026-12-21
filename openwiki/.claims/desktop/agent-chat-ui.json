@@ -550,11 +550,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:a04fdf88abf49eaa4eec376a263def02390910794e2c477c402e5b89f7b59ad0"
+          "version": "repo-file-v1:sha256:c7c1b4cd4ac8147f04d3beafb3956ad2bca5be7bb8b71f2bbe6f2ae27ed3ba9b"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:2e45ff17350998a98cd0174530212aff8371fe5b3f3a838f5641c1ec6bbe9081"
+          "version": "repo-file-v1:sha256:36f568d166306caebeeacff22bc5de914a860eee47dae54e280d3a5c8a41854f"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -804,11 +804,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:a04fdf88abf49eaa4eec376a263def02390910794e2c477c402e5b89f7b59ad0"
+          "version": "repo-file-v1:sha256:c7c1b4cd4ac8147f04d3beafb3956ad2bca5be7bb8b71f2bbe6f2ae27ed3ba9b"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:2e45ff17350998a98cd0174530212aff8371fe5b3f3a838f5641c1ec6bbe9081"
+          "version": "repo-file-v1:sha256:36f568d166306caebeeacff22bc5de914a860eee47dae54e280d3a5c8a41854f"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
