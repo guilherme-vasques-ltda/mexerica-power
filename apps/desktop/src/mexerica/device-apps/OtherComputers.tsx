@@ -50,7 +50,12 @@ export function PersonalComputersPanel({
     }
   }
 
-  const action = { idle: 'Load', loading: 'Load', failed: 'Retry', loaded: 'Refresh' } as const
+  const action = {
+    idle: t('Load'),
+    loading: t('Load'),
+    failed: t('Retry'),
+    loaded: t('Refresh'),
+  }
 
   return (
     <div role="group" aria-labelledby={headingId} className="space-y-2">
@@ -65,7 +70,7 @@ export function PersonalComputersPanel({
           disabled={load.status === 'loading'}
           onClick={() => void read()}
         >
-          {t(action[load.status])}
+          {action[load.status]}
         </Button>
       </div>
       {load.status === 'loading' && <p role="status">{t('Loading…')}</p>}
