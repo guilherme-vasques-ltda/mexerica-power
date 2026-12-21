@@ -15,12 +15,11 @@ import { gateStateKey, mongoGateStateStore } from './state'
 import { parseReadsGateBody } from './validate'
 
 import type { ReadsDeps } from './runner'
-import type { TeamAuthVariables } from '@/middleware/auth'
 
 export function createGateReadsRoutes(
   deps: { reads?: ReadsDeps; test?: typeof testReadsGate } = {},
 ) {
-  const app = new Hono<{ Variables: TeamAuthVariables }>()
+  const app = new Hono<{ Variables: { userId: string; teamId: string } }>()
   const actorOf = (c: { get: (key: 'userId' | 'teamId') => string }) => ({
     userId: c.get('userId'),
     teamId: c.get('teamId'),
