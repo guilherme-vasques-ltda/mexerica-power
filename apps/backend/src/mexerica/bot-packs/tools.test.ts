@@ -1,0 +1,158 @@
+import { describe, expect, test } from 'bun:test'
+
+import { botPacksForTurn } from './context'
+import { SERVER_A, SERVER_B, fakePackDeps } from './test-support'
+import { botPacksToolModule } from './tools'
+
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+
+const BOT = 'bot-1'
+const mcpA = `mcp:${SERVER_A}`
+const mcpB = `mcp:${SERVER_B}`
+const skill = 'skill:deploy-checklist'
+const ctx = (turn: string, sessionId = BOT) =>
+  ({ sessionId, teamId: 'team', userId: 'owner', callerTurnKey: turn }) as PreviewToolContext
+
+async function call(
+  deps: ReturnType<typeof fakePackDeps>,
+  tool: string,
+  name: string,
+  turn: string,
+) {
+  const module = await botPacksToolModule(ctx(turn), deps)
+  const result = await module.handlers(ctx(turn))[tool]!({ name })
+
+  return result as { isError?: boolean; content: { text: string }[] }
+}
+
+describe('use_pack and drop_pack', () => {
+  test('no tools without a catalog', async () => {
+    expect((await botPacksToolModule(ctx('t1'), fakePackDeps())).definitions).toEqual([])
+    expect(
+      (await botPacksToolModule(ctx('t1'), fakePackDeps({ states: { [BOT]: { [mcpA]: 'off' } } })))
+        .definitions,
+    ).toEqual([])
+    expect(
+      (
+        await botPacksToolModule(
+          ctx('t1'),
+          fakePackDeps({ enabled: false, states: { [BOT]: { [mcpA]: 'catalog' } } }),
+        )
+      ).definitions,
+    ).toEqual([])
+  })
+
+  test('tools appear with a catalog', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+    const names = (await botPacksToolModule(ctx('t1'), deps)).definitions.map(
+      (d) => (d as { name: string }).name,
+    )
+
+    expect(names).toEqual(['use_pack', 'drop_pack'])
+  })
+
+  test('use_pack loads a catalog pack, visible from the next turn only', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog', [skill]: 'catalog' } } })
+    const out = await call(deps, 'use_pack', 'billing', 't1')
+
+    expect(out.isError).toBeFalsy()
+    expect(
+      (
+        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1' }, deps)
+      )?.hiddenMcpIds.has(SERVER_B),
+    ).toBe(true)
+    expect(
+      (
+        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't2' }, deps)
+      )?.hiddenMcpIds.has(SERVER_B),
+    ).toBe(false)
+  })
+
+  test('refuses an off pack, an unknown name and a pack that is not authorized, with the same answer', async () => {
+    const deps = fakePackDeps({
+      sources: {
+        [BOT]: { sessionId: BOT, userId: 'owner', teamId: 'team', mcpServerIds: [SERVER_A] },
+      },
+      states: { [BOT]: { [mcpA]: 'off', [skill]: 'catalog' } },
+    })
+    const off = await call(deps, 'use_pack', 'crm', 't1')
+    const unknown = await call(deps, 'use_pack', 'nothing', 't1')
+    const unauthorized = await call(deps, 'use_pack', 'billing', 't1')
+
+    for (const out of [off, unknown, unauthorized]) {
+      expect(out.isError).toBe(true)
+      expect(out.content[0]!.text).toContain('pack_not_found')
+    }
+    expect(deps.loadedMap.size).toBe(0)
+  })
+
+  test('use_pack on an always pack stores nothing and widens nothing', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [skill]: 'catalog' } } })
+    const out = await call(deps, 'use_pack', 'crm', 't1')
+
+    expect(out.content[0]!.text).toContain('already available')
+    expect(deps.loadedMap.size).toBe(0)
+  })
+
+  test('only authorized items can ever be loaded: the loaded set is a subset of the Bot items', async () => {
+    const deps = fakePackDeps({
+      sources: {
+        [BOT]: { sessionId: BOT, userId: 'owner', teamId: 'team', mcpServerIds: [SERVER_A] },
+      },
+      states: { [BOT]: { [mcpA]: 'catalog' } },
+    })
+
+    await call(deps, 'use_pack', `mcp:${SERVER_B}`, 't1')
+    await call(deps, 'use_pack', 'crm', 't1')
+    expect(deps.loadedMap.get(`${BOT}:${BOT}`)?.map((e) => e.id)).toEqual([mcpA])
+  })
+
+  test('drop_pack applies at the end of the turn', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+
+    await call(deps, 'use_pack', 'billing', 't1')
+    await call(deps, 'drop_pack', 'billing', 't2')
+    const sameTurn = await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't2' }, deps)
+    const after = await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't3' }, deps)
+
+    expect(sameTurn?.hiddenMcpIds.has(SERVER_B)).toBe(false)
+    expect(after?.hiddenMcpIds.has(SERVER_B)).toBe(true)
+  })
+
+  test('drop_pack of a pack that is not loaded is an error', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+
+    expect((await call(deps, 'drop_pack', 'billing', 't1')).isError).toBe(true)
+  })
+
+  test('a load in one session does not reach another session of the same Bot', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+
+    await call(deps, 'use_pack', 'billing', 't1')
+    expect(
+      (
+        await botPacksForTurn({ sessionId: 'task-2', teamId: 'team', turn: 't2' }, deps)
+      )?.hiddenMcpIds.has(SERVER_B) ?? true,
+    ).toBe(true)
+  })
+})
+
+describe('use_pack grants nothing', () => {
+  test('its answer only names the pack: no tool, url, credential or approval field', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+    const out = await call(deps, 'use_pack', 'billing', 't1')
+    const body = JSON.parse(out.content[0]!.text) as Record<string, unknown>
+
+    expect(Object.keys(body).sort((x, y) => x.localeCompare(y))).toEqual(['note', 'ok', 'pack'])
+  })
+
+  test('hiding only narrows the selected servers; it never adds one', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpA]: 'catalog', [mcpB]: 'off' } } })
+    const turn = await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1' }, deps)
+    const selected = [SERVER_A, SERVER_B]
+    const kept = selected.filter((id) => !turn?.hiddenMcpIds.has(id))
+
+    expect(kept.every((id) => selected.includes(id))).toBe(true)
+    expect(kept).toEqual([])
+  })
+})

@@ -1,5 +1,6 @@
 import { BotGuestChatsSection } from '../../components/channels/BotGuestChatsSection'
 import { BotRuntimeSection } from '../../components/channels/BotRuntimeSection'
+import { BotPacksSection } from '../bot-packs/BotPacksSection'
 import { BotToolsSection } from '../bot-tools/BotToolsSection'
 import { BotFilesSection } from '../files/BotFiles'
 import { BotAudioToolsSection } from '../voice/BotAudioToolsSection'
@@ -43,6 +44,7 @@ export function BotSettingsSections({
       <BotAudioToolsSection teamId={teamId} bot={bot} owned={owned} />
       <BotVoiceCostSection bot={bot} owned={owned} />
       <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
+      <BotPacksSection teamId={teamId} bot={bot} owned={owned} />
     </>
   )
 }

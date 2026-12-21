@@ -459,6 +459,15 @@ O `Modal` "Search the web" (500 px, sem fechar pelo fundo e sem fechar enquanto 
 
 Todo erro vira uma frase simples e traduzida; nome de peça interna e código cru não aparecem.
 
+### 5.24 Pacotes e habilidades do Bot
+
+`mexerica/bot-packs/*` (Desktop): o cartão "Packs and skills" nas configurações do Bot (`BotSettingsSections`, depois de "Bot tools"), só para o dono e só quando o servidor anuncia `botPacks` versão 1. Servidor antigo, 404, Bot de outra pessoa ou função desligada escondem o cartão, sem aviso.
+
+- Texto de ajuda curto no topo explica os três estados e que isso nunca dá acesso novo ao Bot. Quando não há nada a escolher, mostra "Nothing to choose yet", sem busca.
+- Campo de busca (`InputGroupInput`, 32 px) filtra por nome e descrição; sem resultado mostra "No pack matches your search".
+- Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected tool" ou "Skill", `text-secondary`) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
+- Sem ícone novo, cor nova nem token novo; claro e escuro vêm dos tokens do cartão.
+
 ## 6. Padrões de tela e estados
 
 - **Skyberga › Live › GPT-Live 1.2 no Mac:** a conexão OpenAI de Voz e a chave local são escolhas distintas. Antes de iniciar, identifique a conta que paga, a finalidade e o caminho direto do áudio. A autorização vale para uma chamada. Mostre o motivo da indisponibilidade e a ação segura, sem revelar chaves nem trocar a origem por conta própria. É o app que encerra ao perder autorização; não prometa desligamento remoto imediato. A escolha não permite compartilhar tela nem usar ferramentas.

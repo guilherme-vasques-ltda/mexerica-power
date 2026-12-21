@@ -8,6 +8,7 @@
 import { waitPastSessionCutoffs } from '@/lib/internal-token/revocation'
 import { selectedConversationMcpServers } from '@/lib/mcp/session-servers'
 import { logEvent } from '@/lib/observability'
+import { botPacksForTurn } from '@/mexerica/bot-packs/context'
 import { nextPromptRuntimeEnv } from '@/mexerica/next-prompt/store'
 
 import { listSelectedCredentials } from './credential-listing'
@@ -247,6 +248,7 @@ export async function previewSessionAccess(
           conversationId,
           teamId,
           agentRuntime: options?.agentRuntime,
+          turnKey: options?.turnKey,
           proxy: {
             baseUrl: `${mount}/mcp-servers`,
             authorization: `Bearer ${token}`,
@@ -270,6 +272,11 @@ export async function previewSessionAccess(
           )
           .catch(() => [])
 
+  const packs =
+    options?.includeCustomMcp === false
+      ? null
+      : await botPacksForTurn({ sessionId: conversationId, teamId, turn: options?.turnKey })
+
   return {
     mcpServers: [
       { name: 'nuphos-credentials', type: 'http', url: `${mount}/mcp`, headers },
@@ -285,10 +292,14 @@ export async function previewSessionAccess(
       ...official,
     ],
     notices: custom.notices,
+    ...(packs?.catalogBlock ? { packCatalog: packs.catalogBlock } : {}),
     runtimeEnv: {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', // Nuphos memory replaces Claude Code's own
       ...connectorEnv(selected.map((entry) => entry.provider)),
-      NUPHOS_HIDDEN_SKILLS: hiddenSkills(selected, coding).join(','),
+      NUPHOS_HIDDEN_SKILLS: [
+        ...hiddenSkills(selected, coding),
+        ...(packs?.hiddenSkills ?? []),
+      ].join(','),
       ...previewSessionEnv({
         base,
         token,
