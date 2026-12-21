@@ -1,4 +1,8 @@
 {
+  "Confirm in Titanos": "ยืนยันใน Titanos",
+  "Confirm this image in Titanos, then return to send it to your private library.": "ยืนยันรูปนี้ใน Titanos แล้วกลับมาส่งรูปไปยังคลังส่วนตัวของคุณ",
+  "Enable uploads": "อนุญาตให้อัปโหลด",
+  "Private upload": "อัปโหลดแบบส่วนตัว",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" จะหยุดให้บริการโปรเจกต์ Pages นี้",
   "\"{key}\" will be permanently deleted.": "\"{key}\" จะถูกลบอย่างถาวร",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" รวมถึงแผง สแนปช็อต และการแจ้งเตือนทั้งหมดจะถูกลบอย่างถาวร",

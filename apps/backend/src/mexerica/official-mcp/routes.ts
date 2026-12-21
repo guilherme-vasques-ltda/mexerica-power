@@ -5,6 +5,7 @@ import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { zv } from '@/lib/validate'
 
 import { appLink } from '../app-link'
+import { appSessionGate } from '../skill-packs/scope-gates'
 
 import {
   disconnect,
@@ -17,9 +18,11 @@ import {
 import { startOfficialMcpSweep } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { createOfficialMcpProxyHandler } from './proxy'
+import { privateMediaRoute } from './titanos-upload-route'
 
 import type { FlowDeps } from './grants'
 import type { AgentRef } from '@/lib/agents/identity'
+import type { TeamAuthVariables } from '@/middleware/auth'
 
 const DESKTOP_RETURN = appLink('official-mcp-callback')
 const initiator = z.string().min(32).max(128)
@@ -29,6 +32,7 @@ const startBody = z
   .object({
     initiator,
     acceptBroad: z.boolean().optional(),
+    privateMedia: z.literal(true).optional(),
     /** Another account; or `connection`, one of the person's accounts signed in again. */
     add: z.literal(true).optional(),
     connection: accountId.optional(),
@@ -43,7 +47,7 @@ const botsBody = z.object({ botIds: z.array(z.string().min(1).max(128)).max(100)
 
 /** A person's own sign-ins to the official MCP servers (MEP-1032), under the team. */
 export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
-  const team = new Hono<{ Variables: { teamId: string; userId: string } }>()
+  const team = new Hono<{ Variables: TeamAuthVariables }>()
 
   team.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
@@ -57,6 +61,12 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
     }),
   )
 
+  team.post(
+    '/titanos/connections/:connection/bots/:botId/media/:selection/:step',
+    appSessionGate('Titanos'),
+    privateMediaRoute,
+  )
+
   team.post('/:provider/start', zv('json', startBody), async (c) => {
     const body = c.req.valid('json')
 
@@ -67,6 +77,9 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
           userId: c.get('userId'),
           provider: c.req.param('provider'),
           initiator: body.initiator,
+          ...(body.privateMedia && c.get('sessionId') && !c.get('agentRun') && !c.get('cliToken')
+            ? { privateMedia: true }
+            : {}),
           ...(body.acceptBroad === undefined ? {} : { acceptBroad: body.acceptBroad }),
           ...(body.add ? { target: { kind: 'add' as const } } : {}),
           ...(body.connection

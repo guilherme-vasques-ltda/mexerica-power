@@ -9,6 +9,7 @@ import { useOwnBots } from '../connector-accounts/use-own-bots'
 
 import { officialMcpDescription } from './copy'
 import { OfficialMcpLogo } from './logos/OfficialMcpLogo'
+import { TitanosMedia } from './TitanosMedia'
 import { useOfficialMcpBot, useRenameOfficialMcp } from './use-official-mcp'
 
 import type {
@@ -23,6 +24,7 @@ function useAccountViews(
   provider: OfficialMcpProvider,
   accounts: OfficialMcpConnection[],
   onDisconnect: (account: OfficialMcpConnection) => void,
+  bots: ReturnType<typeof useOwnBots>,
 ): AccountView[] {
   const rename = useRenameOfficialMcp(state.teamId)
   const toggle = useOfficialMcpBot(state.teamId)
@@ -42,16 +44,40 @@ function useAccountViews(
           onSave: (name: string) => rename.mutateAsync({ id: provider.id, connection: id, name }),
         },
       }),
-      actions: reconnect && provider.available && (
-        <Button
-          type="button"
-          size="sm"
-          disabled={state.busy}
-          onClick={() => state.signIn(provider, id ? { connection: id } : undefined)}
-        >
-          {t('Sign in again')}
-        </Button>
-      ),
+      actions:
+        provider.id === 'titanos' && provider.privateMedia && usable && id ? (
+          account.scopes.includes('media:library:upload') ? (
+            <TitanosMedia
+              key={`${state.teamId}:${id}`}
+              teamId={state.teamId}
+              connection={id}
+              name={account.name ?? provider.name}
+              bots={bots.filter((bot) => account.botIds.includes(bot.sessionId))}
+            />
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={state.busy}
+              onClick={() => state.signIn(provider, { connection: id, privateMedia: true })}
+            >
+              {t('Enable uploads')}
+            </Button>
+          )
+        ) : (
+          reconnect &&
+          provider.available && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={state.busy}
+              onClick={() => state.signIn(provider, id ? { connection: id } : undefined)}
+            >
+              {t('Sign in again')}
+            </Button>
+          )
+        ),
       disconnect: { disabled: state.busy, onClick: () => onDisconnect(account) },
       ...(id && account.name !== undefined
         ? {
@@ -92,7 +118,7 @@ export function OfficialMcpDetail({
   const [leaving, setLeaving] = useState<OfficialMcpConnection | null>(null)
   const several = provider.connections !== undefined
   const accounts = provider.connections ?? (provider.connection ? [provider.connection] : [])
-  const views = useAccountViews(state, provider, accounts, setLeaving)
+  const views = useAccountViews(state, provider, accounts, setLeaving, bots)
   const shown = provider.available || accounts.length > 0
 
   return (
@@ -108,7 +134,11 @@ export function OfficialMcpDetail({
         </LogoFrame>
       }
       name={provider.name}
-      description={officialMcpDescription(provider.id)}
+      description={
+        provider.privateMedia
+          ? `${t('Your Bots')}: ${t('Read only')} · ${t('Private upload')}: ${t('Only you')}`
+          : officialMcpDescription(provider.id)
+      }
       notice={
         !provider.available && (
           <div className="plugin-notice" role="status">
@@ -135,9 +165,11 @@ export function OfficialMcpDetail({
         name: provider.name,
       })}
       {...(several && {
-        footnote: t(
-          'Each account starts with no Bot allowed. Bots only read: nothing is changed in your account.',
-        ),
+        footnote: provider.privateMedia
+          ? t('Each account starts with no Bot allowed.')
+          : t(
+              'Each account starts with no Bot allowed. Bots only read: nothing is changed in your account.',
+            ),
       })}
     >
       <ConfirmDialog

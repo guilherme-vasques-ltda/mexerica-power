@@ -63,7 +63,7 @@ export async function listOfficialMcp(teamId: string): Promise<OfficialMcpProvid
 }
 
 /** Which account a sign-in is for: another one, or one of the person's again (by id). */
-export type OfficialMcpSignInTarget = { add: true } | { connection: string }
+export type OfficialMcpSignInTarget = { add: true } | { connection: string; privateMedia?: true }
 
 const ACCOUNT_ID = /^[a-f0-9]{24}$/u
 
@@ -76,7 +76,13 @@ function accountId(value: unknown): string {
 function signInTarget(target: unknown): OfficialMcpSignInTarget | Record<string, never> {
   if (!target || typeof target !== 'object') return {}
   if ('add' in target && target.add === true) return { add: true }
-  if ('connection' in target) return { connection: accountId(target.connection) }
+  if ('connection' in target)
+    return {
+      connection: accountId(target.connection),
+      ...('privateMedia' in target && target.privateMedia === true
+        ? { privateMedia: true as const }
+        : {}),
+    }
 
   return {}
 }

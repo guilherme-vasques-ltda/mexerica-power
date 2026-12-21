@@ -1592,6 +1592,7 @@
   "POST /agent-sessions/:sessionId/teams/:teamId/official-mcp/:provider/:connection": "user",
   "GET /official-mcp/callback/:provider": "public",
   "GET /teams/:teamId/official-mcp": "member",
+  "POST /teams/:teamId/official-mcp/titanos/connections/:connection/bots/:botId/media/:selection/:step": "member",
   "POST /teams/:teamId/official-mcp/:provider/start": "member",
   "POST /teams/:teamId/official-mcp/:provider/complete": "member",
   "PUT /teams/:teamId/official-mcp/:provider/bots": "member",

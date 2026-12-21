@@ -1,4 +1,8 @@
 {
+  "Confirm in Titanos": "Conferma in Titanos",
+  "Confirm this image in Titanos, then return to send it to your private library.": "Conferma questa immagine in Titanos, poi torna qui per inviarla alla tua raccolta privata.",
+  "Enable uploads": "Abilita caricamenti",
+  "Private upload": "Invio privato",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" interromperà la pubblicazione di questo progetto Pages.",
   "\"{key}\" will be permanently deleted.": "\"{key}\" verrà eliminato definitivamente.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" e tutti i relativi pannelli, istantanee e avvisi verranno eliminati definitivamente.",

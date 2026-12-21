@@ -1,4 +1,8 @@
 {
+  "Confirm in Titanos": "在 Titanos 中确认",
+  "Confirm this image in Titanos, then return to send it to your private library.": "请在 Titanos 中确认此图片，然后返回此处将它发送到你的私密媒体库。",
+  "Enable uploads": "允许上传",
+  "Private upload": "私密上传",
   "\"{domain}\" will stop serving this Pages project.": "“{domain}”将不再为此 Pages 项目提供服务。",
   "\"{key}\" will be permanently deleted.": "“{key}”将被永久删除。",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "“{name}”及其所有面板、快照和告警将被永久删除。",

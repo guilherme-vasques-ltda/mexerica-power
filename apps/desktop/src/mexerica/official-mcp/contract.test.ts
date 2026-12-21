@@ -4,6 +4,9 @@ import { test } from 'node:test'
 import {
   OFFICIAL_MCP_IDS,
   isAuthorizeUrl,
+  mediaConfirmation,
+  mediaResult,
+  mediaRoute,
   newInitiator,
   officialMcpCategory,
   officialMcpError,
@@ -12,6 +15,36 @@ import {
 } from '../../../shared/mexerica/official-mcp.ts'
 
 const atlasError = (code: string, message = 'x') => ({ code, message })
+
+test('private media needs a current Titanos server and an opaque selection', () => {
+  const provider = { id: 'titanos', name: 'Titanos', available: true, broadOnly: false }
+  const list = (entry: object) =>
+    parseOfficialMcpList({ version: 1, providers: [entry] })?.[0]?.privateMedia
+
+  assert.equal(list(provider), undefined)
+  assert.equal(list({ ...provider, privateMedia: true }), true)
+  assert.equal(list({ ...provider, privateMedia: true, id: 'otto' }), undefined)
+  const selection = '96988b72-af49-41b2-99e1-9130f9dd7125'
+  const input = {
+    teamId: 'team',
+    connection: 'a'.repeat(24),
+    botId: 'bot',
+    selection,
+    step: 'prepare',
+    bytes: new Uint8Array(4),
+  }
+
+  assert.ok(mediaRoute(input).endsWith(`/bots/bot/media/${selection}/prepare`))
+  assert.throws(() => mediaRoute({ ...input, botId: '../another' }))
+  assert.throws(() => mediaRoute({ ...input, bytes: new Uint8Array(5242881) }))
+  assert.throws(() => mediaConfirmation(`${selection}&next=other`))
+  assert.equal(new URL(mediaConfirmation(selection)).search, `?media_upload=${selection}`)
+  assert.throws(() => mediaResult({ status: 'completed', assetId: selection }, 'prepare'))
+  assert.deepEqual(
+    mediaResult({ status: 'completed', assetId: selection, raw: 'discard' }, selection),
+    { status: 'completed', assetId: selection },
+  )
+})
 
 const connection = {
   provider: 'otto',

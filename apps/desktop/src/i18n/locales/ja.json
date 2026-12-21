@@ -1,4 +1,8 @@
 {
+  "Confirm in Titanos": "Titanos で確認",
+  "Confirm this image in Titanos, then return to send it to your private library.": "Titanos でこの画像を確認してから、ここに戻って非公開ライブラリに送信してください。",
+  "Enable uploads": "アップロードを許可",
+  "Private upload": "非公開アップロード",
   "\"{domain}\" will stop serving this Pages project.": "「{domain}」はこの Pages プロジェクトを配信しなくなります。",
   "\"{key}\" will be permanently deleted.": "「{key}」は完全に削除されます。",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "「{name}」とそのすべてのパネル、スナップショット、アラートは完全に削除されます。",
