@@ -109,8 +109,8 @@ export function createGoogleCalendarRoutes(
   }
   const agentOwner = async (c: Context<Vars>) => ({
     ...(await owner(c)),
-    id: connectionId(c.req.param('id')),
-    sessionId: c.get('sessionId')!,
+    id: connectionId(c.req.param('id') ?? ''),
+    sessionId: c.get('sessionId') ?? '',
   })
 
   team.get('/', async (c) => {
