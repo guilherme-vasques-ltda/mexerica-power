@@ -51,8 +51,8 @@
           "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzOGRkNWFiMDcwY2Q3ZDRiN2MyYzVkY2ZlMzg3NzJjYTBlYTJmNzYyN2RiNWI0OGQ1OGIwZTA2ZTU4YWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts#L86-L89",
-          "version": "repo-lines-v1:sha256:2d3cd57e10f9344601e409131b99c054f7e0bb65da38f752ea0f2688e8c8ebfb:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2YzNWE0NGI4OGY2ZmJmMjY3OGM5MjdkNzY1ZTZiOWYzNDE3MWY5MWU1NWMyY2JhNmZiOGEwOTVlZDg3MDc4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTliZTQyYWRlNDM2OWU1NTU1NmYzYjRhY2U1ZmIxYTE5MWY2M2JlZWZhNTkxZjQ5ZTJkYTM0OWNhNjUwN2VhMyJ9"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts#L53-L58",
+          "version": "repo-lines-v1:sha256:c9c1f5f7e5a1065db0fd31398d7f734991e0510f1add7df6a364dae8394d76b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU4YmU4MmU4NTg4ODg5ZjRhMTQ0MzhiNWY0ZWI0MjUxMDQ0MmI0NGIyZjFmNjJjYTExYjRjY2FiYzY3NjM0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQwZDU5MDU2MzQxZWQwMzVmOGFjNjk1MWZmZmU3MGFjNjAyYjE0Y2U1OWU4ZTcyZDgyNTM5ZmE3NDdhZTFhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIwYWJiY2ZiYWYxOWEwNjdhZjFiNTViMzdmNTZmNjUzNjllOTI2NTkzMGU3OTU5OTI0NDBhNDU0M2UwMTRkZiJ9"
         }
       ]
     },
@@ -120,7 +120,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/report.ts",
-          "version": "repo-file-v1:sha256:bc80e1273d1c2fbd078ea528e1029b2ab22221daf8a402a79663bb0b76ff0f38"
+          "version": "repo-file-v1:sha256:214069a6b765de8588504467a9e18e4fb580e001ceaf3aaa2b213e78c324ac52"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
@@ -178,7 +178,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts",
-          "version": "repo-file-v1:sha256:7519bcdb73ed2f7d84bab403d02a09f238c848743f12f901ac028878ce71b405"
+          "version": "repo-file-v1:sha256:2aa7a444448dc733f1281bbe42725b243dffaec46fcead6f158f443677f84929"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts",
@@ -186,7 +186,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
-          "version": "repo-file-v1:sha256:71c269b228d2f1975847716a499090f39a1b87fe9019ed919ef1accc665a85fd"
+          "version": "repo-file-v1:sha256:c2f7a717d765a2eb6f395fbf215f1d16f57903c1143c989b659a4cb90988d360"
         }
       ]
     },
@@ -200,7 +200,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
-          "version": "repo-file-v1:sha256:71c269b228d2f1975847716a499090f39a1b87fe9019ed919ef1accc665a85fd"
+          "version": "repo-file-v1:sha256:c2f7a717d765a2eb6f395fbf215f1d16f57903c1143c989b659a4cb90988d360"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts",
@@ -313,6 +313,20 @@
         {
           "resource": "repo://apps/backend/src/config/box.ts",
           "version": "repo-file-v1:sha256:3859a210acb34241d3946ba5081e6e2bbf6a112c77d0b130ab226422be0eb0b0"
+        }
+      ]
+    },
+    {
+      "id": "claim_c2836b025f170711234ef6544f5a6dae",
+      "statement": "A device's reverse tunnel is held on whichever replica it reached; streams from any replica arrive on the device's holder channel and frames return on each stream's own channel.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L30-L35",
+          "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzOGRkNWFiMDcwY2Q3ZDRiN2MyYzVkY2ZlMzg3NzJjYTBlYTJmNzYyN2RiNWI0OGQ1OGIwZTA2ZTU4YWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts#L53-L58",
+          "version": "repo-lines-v1:sha256:c9c1f5f7e5a1065db0fd31398d7f734991e0510f1add7df6a364dae8394d76b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU4YmU4MmU4NTg4ODg5ZjRhMTQ0MzhiNWY0ZWI0MjUxMDQ0MmI0NGIyZjFmNjJjYTExYjRjY2FiYzY3NjM0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQwZDU5MDU2MzQxZWQwMzVmOGFjNjk1MWZmZmU3MGFjNjAyYjE0Y2U1OWU4ZTcyZDgyNTM5ZmE3NDdhZTFhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIwYWJiY2ZiYWYxOWEwNjdhZjFiNTViMzdmNTZmNjUzNjllOTI2NTkzMGU3OTU5OTI0NDBhNDU0M2UwMTRkZiJ9"
         }
       ]
     }
