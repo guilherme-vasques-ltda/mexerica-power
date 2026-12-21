@@ -8,6 +8,8 @@ import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
 
 import { resumeBox } from './box-instabox'
+import { wakeOfflineBox } from './box-wake'
+import { localRuntimeId } from './local-runtime/address'
 
 import type { AgentDevice } from './store'
 
@@ -32,6 +34,7 @@ useBoxInstaboxLimit({
 
     return start()
   },
+  assertCanResume: () => Promise.resolve(),
 })
 
 const saved = { url: config.agent.publicBackendUrl, instabox: config.box.instabox }
@@ -118,4 +121,19 @@ test('an update is not joined to a plain resume of the same Box', async () => {
   await settle()
   await Promise.allSettled([plain, update])
   expect(limitChecks).toBe(2)
+})
+
+test('the Resume button, a queued message and a schedule waking the Box at once start it once', async () => {
+  const runtime = localRuntimeId({ userId: 'u1', deviceId: 'd-once', provider: 'claude-code' })
+  const manual = resumeBox('u1', 'd-once')
+  // A message queued for the offline Box and a schedule's early wake both go through wakeOfflineBox.
+  const [queued, scheduled] = await Promise.all([wakeOfflineBox(runtime), wakeOfflineBox(runtime)])
+
+  expect([queued, scheduled]).toEqual([true, true])
+  await settle()
+  await manual
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(limitChecks).toBe(1)
+  expect(connect).toHaveBeenCalledTimes(1)
+  expect(runs).toHaveLength(1)
 })

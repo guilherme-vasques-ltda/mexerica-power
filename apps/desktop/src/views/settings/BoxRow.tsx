@@ -13,6 +13,7 @@ import { useThisComputerConnection } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { boxWakeLabel } from '../../mexerica/computers/box-wake-phase'
 import { BoxWakeRetry } from '../../mexerica/computers/BoxWake'
+import { resumeFollowed } from '../../mexerica/computers/box-wake-resume'
 import {
   ComputerName,
   ComputerReadings,
@@ -112,12 +113,11 @@ export function BoxRow({
     }
   }
 
-  // The host takes a while to join after the machine starts; the card follows it until then.
+  // The host takes a while to join after the machine starts; the card follows it from the click.
   const resume = () =>
-    act(t('Could not resume computer'), async (deviceId, team) => {
-      await api.boxResume(deviceId, team)
-      boxRestarts.start(deviceId, team, 'resume')
-    })
+    act(t('Could not resume computer'), (deviceId, team) =>
+      resumeFollowed(deviceId, team, () => api.boxResume(deviceId, team)),
+    )
 
   const addAgent = (provider: LocalAgentProvider) => {
     const action = newAgentAction(agents, provider)

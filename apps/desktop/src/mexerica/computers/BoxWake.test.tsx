@@ -43,6 +43,8 @@ const box = {
 } as unknown as AgentDevice
 
 const resumes: string[] = []
+// What the backend answers a resume; a test may hold it, as a slow provider or a held lease does.
+let resumeAnswer: () => Promise<unknown> = () => Promise.resolve({ box: {} })
 
 async function mount() {
   const dom = new Window()
@@ -55,7 +57,7 @@ async function mount() {
           if (name === 'boxResume') {
             resumes.push(deviceId)
 
-            return Promise.resolve({ box: {} })
+            return resumeAnswer()
           }
 
           return new Promise(() => {})
@@ -100,6 +102,10 @@ const status = (container: HTMLElement) =>
   container.querySelector('[role="status"]')?.textContent ?? ''
 const tryAgain = (container: HTMLElement) =>
   [...container.querySelectorAll('button')].find((b) => b.textContent === 'Try again')
+// A list without the Box ends every restart this window follows for the team.
+const forgetRestarts = () => boxRestarts.settle([], 'team')
+const resumeButton = (container: HTMLElement) =>
+  [...container.querySelectorAll('button')].find((b) => b.textContent === 'Resume')
 const tick = () => act(() => new Promise((resolve) => setTimeout(resolve, 1_100)))
 
 test('the card moves from resuming to slow at 15 s and to Try again at 2 min, never offline', async () => {
@@ -134,6 +140,70 @@ test('the card moves from resuming to slow at 15 s and to Try again at 2 min, ne
     assert.equal(tryAgain(container), undefined)
   } finally {
     await unmount()
+    setSystemTime()
+  }
+})
+
+test('the steps count from the click, also while the backend has not answered the resume yet', async () => {
+  const start = Date.parse('2026-12-21T11:00:00Z')
+  let answer: (value: unknown) => void = () => {}
+
+  forgetRestarts()
+  resumes.length = 0
+  resumeAnswer = () =>
+    new Promise((resolve) => {
+      answer = resolve
+    })
+  setSystemTime(start)
+  const { container, unmount } = await mount()
+
+  try {
+    const button = resumeButton(container)
+
+    assert.ok(button)
+    await act(async () => button.click())
+    assert.deepEqual(resumes, [box.deviceId])
+    assert.equal(status(container), 'Resuming…')
+
+    setSystemTime(start + 15_000)
+    await tick()
+    assert.equal(status(container), 'Taking longer than usual…')
+
+    setSystemTime(start + 120_000)
+    await tick()
+    assert.equal(status(container), 'Could not wake it up')
+
+    // The answer arriving late does not start the steps over.
+    await act(async () => answer({ box: {} }))
+    assert.equal(status(container), 'Could not wake it up')
+  } finally {
+    await unmount()
+    resumeAnswer = () => Promise.resolve({ box: {} })
+    setSystemTime()
+  }
+})
+
+test('a resume the backend refuses leaves no steps behind', async () => {
+  const start = Date.parse('2026-12-21T12:00:00Z')
+
+  forgetRestarts()
+  resumes.length = 0
+  resumeAnswer = () => Promise.reject(new Error('refused'))
+  setSystemTime(start)
+  const { container, unmount } = await mount()
+
+  try {
+    const button = resumeButton(container)
+
+    assert.ok(button)
+    await act(async () => button.click())
+    await act(() => Promise.resolve())
+    assert.deepEqual(resumes, [box.deviceId])
+    assert.equal(boxRestarts.current().get(box.deviceId), undefined)
+    assert.ok(resumeButton(container))
+  } finally {
+    await unmount()
+    resumeAnswer = () => Promise.resolve({ box: {} })
     setSystemTime()
   }
 })

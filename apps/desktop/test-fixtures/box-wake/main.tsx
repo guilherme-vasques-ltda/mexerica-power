@@ -11,13 +11,15 @@ const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 // Nothing leaves this page: every desktop call stays pending, and Try again only restarts the steps.
+// The fourth Box's resume is never answered, as a slow provider: its steps count from the click.
 Object.assign(window, {
   api: new Proxy(
     {},
     {
       get: (_target, name) =>
         name === 'boxResume'
-          ? () => Promise.resolve({ box: {} })
+          ? (deviceId: string) =>
+              deviceId === 'b4' ? new Promise(() => {}) : Promise.resolve({ box: {} })
           : name === 'apiUrlSync'
             ? () => 'https://exemplo.invalid'
             : () => new Promise(() => {}),
@@ -48,10 +50,12 @@ const rows = [
   [box('b1', 'Box de testes'), 0],
   [box('b2', 'Box de relatórios'), 20_000],
   [box('b3', 'Box de build'), 130_000],
+  [box('b4', 'Box de rotina'), undefined],
 ] as const
 
 for (const [device, ago] of rows)
-  boxRestarts.start(device.deviceId, 'team', 'resume', undefined, Date.now() - ago)
+  if (ago !== undefined)
+    boxRestarts.start(device.deviceId, 'team', 'resume', undefined, Date.now() - ago)
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
