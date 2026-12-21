@@ -23,8 +23,10 @@ export function fakeKeepaProtocol() {
         method: string
         params?: { name?: string }
       }
+
       if (message.method === 'notifications/initialized') return new Response(null, { status: 202 })
       let result: unknown
+
       if (message.method === 'initialize') {
         result = {
           protocolVersion: '2025-03-26',
@@ -44,6 +46,7 @@ export function fakeKeepaProtocol() {
           error: { code: -32601, message: 'Method not found' },
         })
       }
+
       return Response.json({ jsonrpc: '2.0', id: message.id, result })
     },
   })
@@ -56,7 +59,7 @@ export function fakeKeepaProtocol() {
       limit = value
     },
     stop() {
-      server.stop(true)
+      void server.stop(true)
     },
   }
 }
