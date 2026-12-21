@@ -10,7 +10,7 @@ export type WorktreeForkRequest = { sessionId: string; isolated: true }
 
 export type WorkspaceSelection =
   | { mode: 'folder' }
-  | { mode: 'worktree'; branchSlug: string }
+  | { mode: 'worktree'; branchSlug: string; repos?: string[] }
   | { mode: 'existing'; worktreeId: string }
 
 export type WorktreeRecord = {
