@@ -71,10 +71,20 @@ final class BergaRowUITests: XCTestCase {
         func button(_ title: String) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         }
+        func checkTarget(_ id: String, label: String) {
+            let target = app.buttons[id]
+            XCTAssertTrue(target.waitForExistence(timeout: 10))
+            XCTAssertEqual(target.label, label)
+            XCTAssertTrue(target.isHittable)
+            XCTAssertGreaterThanOrEqual(target.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(target.frame.height, 44)
+        }
         func open(_ icon: String) {
             tap(app.buttons["home.shortcuts.button"])
             if icon == "notes" {
                 XCTAssertTrue(app.buttons["home.shortcut.tower"].waitForExistence(timeout: 10))
+                checkTarget("home.footer.computer", label: ptBR ? "Computadores" : "Computers")
+                checkTarget("home.footer.vault", label: ptBR ? "Cofre" : "Vault")
                 shot("shortcuts")
             }
             tap(app.buttons["home.shortcut.\(icon)"])
@@ -118,6 +128,7 @@ final class BergaRowUITests: XCTestCase {
         print("MOBILE_THEME launch requested=\(style) device=\(XCUIDevice.shared.appearance)")
         XCUIDevice.shared.appearance = wantsDark ? .dark : .light
         XCTAssertTrue(app.buttons["home.shortcuts.button"].waitForExistence(timeout: 10))
+        checkTarget("home.dock.inbox", label: ptBR ? "Caixa de entrada" : "Inbox")
         shot("home")
         open("notes")
         XCTAssertTrue(button(noteTitle).waitForExistence(timeout: 10))
@@ -170,17 +181,32 @@ final class BergaRowUITests: XCTestCase {
         open("tower")
         let towerError = ptBR ? "Não foi possível carregar a Torre de controle." : "Couldn't load Control Tower."
         XCTAssertTrue(app.staticTexts[towerError].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", towerError)).count, 1)
+        let retries = app.buttons.matching(NSPredicate(format: "label == %@", retry))
+        XCTAssertEqual(retries.count, 1)
         XCTAssertFalse(app.staticTexts[allClear].exists)
         shot("tower-error")
         response(tower, ["items": [], "nextCursor": "second"])
         try update()
         tap(app.buttons[retry])
         XCTAssertTrue(app.buttons[loadMore].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts[towerError].exists)
         XCTAssertFalse(app.staticTexts[allClear].exists)
         shot("tower-more")
         tap(app.buttons[loadMore])
         XCTAssertTrue(button(task).waitForExistence(timeout: 10))
         shot("tower")
+        response(tower, [:], status: 503)
+        try update()
+        tap(app.buttons[ptBR ? "Atualizar" : "Refresh"])
+        let refreshError = ptBR
+            ? "Não foi possível atualizar a Torre de controle. Mostrando os últimos itens carregados."
+            : "Couldn't refresh Control Tower. Showing the last loaded items."
+        XCTAssertTrue(app.staticTexts[refreshError].waitForExistence(timeout: 10))
+        XCTAssertEqual(retries.count, 1)
+        XCTAssertFalse(app.staticTexts[towerError].exists)
+        XCTAssertFalse(app.staticTexts[allClear].exists)
+        shot("tower-refresh-error")
         tap(button(task))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'separar os horários'")).firstMatch.waitForExistence(timeout: 10))
         shot("tower-task")

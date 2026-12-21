@@ -244,9 +244,6 @@ struct MexericaTowerView: View {
     }
 
     private var summaryLine: String {
-        if berga.lastReadFailed && !berga.waiting.hasContent {
-            return String(localized: "Couldn't load Control Tower.")
-        }
         var parts: [String] = []
         if berga.waiting.count > 0 {
             parts.append(String(localized: "\(berga.waiting.count) waiting for you"))

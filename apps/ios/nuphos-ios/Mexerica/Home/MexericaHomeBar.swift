@@ -20,14 +20,14 @@ struct MexericaHomeBar: View {
                 accountItem
             }
             .padding(3)
-            .frame(height: height)
+            .frame(minHeight: height)
             .glass(interactive: true, in: Capsule())
             .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.5))
 
             Button { home.searchOpen.toggle() } label: {
                 MexericaIcon("search", size: 19)
                     .foregroundStyle(home.searchOpen ? Theme.actionPrimary : Theme.heading)
-                    .frame(width: height, height: height)
+                    .frame(width: max(44, height), height: max(44, height))
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -48,9 +48,10 @@ struct MexericaHomeBar: View {
                 Text("Account")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Theme.body)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -87,9 +88,10 @@ struct MexericaHomeBar: View {
                 Text(title)
                     .font(.system(size: 10, weight: selected ? .semibold : .medium))
                     .foregroundStyle(selected ? Theme.actionPrimary : Theme.body)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
             .background {
                 if selected {
                     Capsule().fill(Theme.sunken.opacity(0.92))
@@ -98,6 +100,7 @@ struct MexericaHomeBar: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("home.dock.\(icon)")
         .accessibilityLabel(title)
         .accessibilityValue(badge > 0 ? Text("\(badge) waiting") : Text(""))
         .accessibilityAddTraits(selected ? .isSelected : [])

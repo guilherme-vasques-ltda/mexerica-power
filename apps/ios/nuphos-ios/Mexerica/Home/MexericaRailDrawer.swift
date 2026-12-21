@@ -342,21 +342,23 @@ struct MexericaRailDrawer: View {
 
     private func footerPill(icon: String, title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            VStack(spacing: 4) {
                 MexericaIcon(icon, size: 18)
                     .foregroundStyle(Theme.body)
                 Text(title)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(Theme.heading)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 10)
+            .padding(4)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("home.footer.\(icon)")
+        .accessibilityLabel(title)
     }
 
     private func initials(_ text: String) -> String {
