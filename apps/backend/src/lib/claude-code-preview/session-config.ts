@@ -121,7 +121,10 @@ export async function conversationSessionConfig(
 
   if (!selection) {
     if (shouldPrewarm(conversation, viewerUserId)) prewarmSession(conversation, attachment)
-    return namedModel(await sessionConfigView(displayedPick(attachment), catalogFor), attachment)
+    return namedModel(
+      await sessionConfigView(displayedPick(attachment, conversation.agentRuntime), catalogFor),
+      attachment,
+    )
   }
   const picked = await applySessionConfig(conversation, attachment, selection, viewerUserId, by)
 
@@ -262,7 +265,7 @@ async function applySessionConfig(
     by,
   )
 
-  return displayedPick({ ...current, sessionConfig: options })
+  return displayedPick({ ...current, sessionConfig: options }, conversation.agentRuntime)
 }
 
 async function withSessionClient<T>(

@@ -23,7 +23,7 @@ const runtimeModelCatalogSchema = z.object({
     .object({
       // The model these controls were read for; absent when the runtime lists no
       // models and its settings therefore belong to the session, not a model.
-      modelId: z.string().max(500).optional(),
+      modelId: z.string().min(1).max(500).optional(),
       effort: z
         .array(
           z.object({
@@ -113,7 +113,7 @@ async function observedModels(
         description: option.description,
       })),
       controls: {
-        modelId: model.currentValue,
+        modelId: instance.provider === 'pi' && !model.currentValue ? undefined : model.currentValue,
         defaultEffort: effort?.currentValue,
         defaultFast: speeds?.currentValue,
         effort:

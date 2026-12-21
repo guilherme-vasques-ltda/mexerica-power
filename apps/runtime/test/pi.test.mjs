@@ -508,6 +508,59 @@ test('the sign-in a computer runs asks for a provider and a key, then is done', 
   }
 })
 
+test('a Pi catalog process with warnings, a failed exit or truncated output is not conclusive', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const dir = join(home, '.pi', 'agent')
+  mkdirSync(dir, { recursive: true })
+  const settings = '{"defaultProvider":"google","defaultModel":"gemini-fixture"}\n'
+  const settingsFile = join(dir, 'settings.json')
+  writeFileSync(settingsFile, settings)
+  for (const failure of ['stderr', 'exit', 'overflow']) {
+    const executable = join(home, `pi-${failure}`)
+    writeFileSync(
+      executable,
+      `#!/usr/bin/env node
+if (process.argv[2] === 'auth') console.log('{"status":"ready"}')
+else {
+  console.log('provider model context max-out thinking images')
+  process.stdout.write('google gemini-other 100K 8K yes no\\n'.repeat(${failure === 'overflow' ? 100_000 : 1}))
+  ${failure === 'stderr' ? "console.error('catalog check warning')" : ''}
+  ${failure === 'exit' ? 'process.exitCode = 1' : ''}
+}
+`,
+      { mode: 0o755 },
+    )
+    const { stdout, code } = await new Promise((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        [fileURLToPath(new URL('../image/pi-login.mjs', import.meta.url))],
+        {
+          env: {
+            PATH: process.env.PATH,
+            NUPHOS_AGENT_EXECUTABLE: executable,
+            NUPHOS_AGENT_HOME: home,
+          },
+          stdio: ['pipe', 'pipe', 'ignore'],
+        },
+      )
+      let stdout = ''
+      child.on('error', reject)
+      child.stdout.setEncoding('utf8').on('data', (chunk) => {
+        stdout += chunk
+      })
+      child.on('close', (code) => resolve({ stdout, code }))
+      child.stdin.end('google\nnew-fixture\n')
+    })
+    assert.equal(code, 0)
+    assert.deepEqual(JSON.parse(stdout.trim().split('\n').at(-1)), {
+      type: 'authenticated',
+      modelState: { savedModel: 'gemini-fixture', availability: 'unknown' },
+    })
+    assert.equal(readFileSync(settingsFile, 'utf8'), settings)
+  }
+})
+
 const CUSTOM = 'nuphos-custom'
 
 /** Signs in to a custom endpoint against a stand-in Pi that accepts it and lists its model. */

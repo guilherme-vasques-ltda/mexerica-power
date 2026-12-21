@@ -1784,11 +1784,12 @@ rl.on('line', (line) => {
   }
   if (method === 'session/set_config_option') {
     if (params.configId === 'model') {
-      if (!choices.includes(params.value)) {
+      const chosen = choices.find(value => value === params.value || value === 'google/' + params.value)
+      if (!chosen) {
         update(params.sessionId)
         return write({ id, error: { code: -32602, message: 'not offered' } })
       }
-      current = params.value
+      current = chosen
     }
     update(params.sessionId)
     result = { configOptions: config() }
@@ -1830,6 +1831,8 @@ test('Pi never treats the first advertised model as active without confirmation'
       assert.equal(current(resumed), 'google/first')
       assert.equal(resumed.models.currentModelId, 'google/first')
       assert.equal(current((await call('session/new', session(''))).result), '')
+      assert.equal(current((await set('model', 'first')).result), 'google/first')
+      assert.equal(current(lastUpdate()), 'google/first')
     },
     PI_MODEL_STATE,
   )
