@@ -12,6 +12,7 @@ import { activeAudience, services } from './runtime'
 import { overviewTargets, projectOverview, projectThread } from './overview'
 import { markBots } from './private-bots'
 import { allowed } from './service'
+import { turnRecords } from './turn-record'
 import {
   isPluginPermissionError,
   isPluginReauthorizationError,
@@ -143,7 +144,9 @@ export async function botRequest(
         project: c.name,
         provider: c.target.provider,
         ...(c.grants[who.botId] ? { access: c.grants[who.botId] } : {}),
-        ...(c.auto?.[who.botId] ? { sendsWithoutCard: true } : {}),
+        ...(turnRecords.runtimes.includes(facts.agentRuntime ?? '') && c.auto?.[who.botId]
+          ? { sendsWithoutCard: true }
+          : {}),
         ...(readers.some((r) => r.id === c.id) ? { projectOverview: true } : {}),
       })),
     }
