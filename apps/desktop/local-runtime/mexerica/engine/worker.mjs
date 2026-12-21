@@ -311,6 +311,7 @@ async function turn({ model, protocol, origin, tools }) {
     history: agent.state.messages,
     tokens,
     ...(official && { checkpoint: contextBudget.checkpoint(), operations: usage.records() }),
+    ...(official && { preparation: contextBudget.preparation() }),
   })
 }
 

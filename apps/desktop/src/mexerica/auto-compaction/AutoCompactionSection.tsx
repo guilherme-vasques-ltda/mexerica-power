@@ -101,13 +101,25 @@ function ConversationLimit({
   )
 }
 
-export function AutoCompactionSection({ teamId, userId }: { teamId: string; userId: string }) {
-  const { data: members } = useQuery(teamMembersQuery(teamId), queryClient)
+export function AutoCompactionSection({
+  teamId,
+  userId,
+  inConversation = false,
+  modelLimit,
+}: {
+  teamId: string
+  userId: string
+  inConversation?: boolean
+  modelLimit?: number
+}) {
+  const membersQuery = useQuery(teamMembersQuery(teamId), queryClient)
+  const { data: members } = membersQuery
   const admin = members?.some(
     (member) => member.id === userId && !member.removedAt && member.role === 'ADMINISTRATOR',
   )
   const query = autoCompactionQuery(teamId, userId)
-  const { data: settings } = useQuery({ ...query, enabled: admin === true }, queryClient)
+  const settingsQuery = useQuery({ ...query, enabled: admin === true }, queryClient)
+  const { data: settings } = settingsQuery
   const [draft, setDraft] = useState<number | undefined>(undefined)
   const mutation = useMutation(
     {
@@ -124,21 +136,53 @@ export function AutoCompactionSection({ teamId, userId }: { teamId: string; user
         queryClient.setQueryData(query.queryKey, saved)
         setDraft(undefined)
       },
-      onError: (error) => toast.apiError(t('Could not save'), error),
+      onError: () => toast.error(t('Could not save')),
     },
     queryClient,
   )
 
-  if (!admin || !settings) return null
+  if (!admin || !settings) {
+    if (!inConversation) return null
+    const failure = membersQuery.isError
+      ? membersQuery
+      : settingsQuery.isError
+        ? settingsQuery
+        : null
+
+    return (
+      <AiSettingsPart title={t('Team settings')}>
+        {failure ? (
+          <Button size="sm" variant="secondary" onClick={() => void failure.refetch()}>
+            {t('Try again')}
+          </Button>
+        ) : (
+          <p className="text-xs text-secondary" role="status">
+            {membersQuery.isPending || (admin && settingsQuery.isPending)
+              ? t('Loading…')
+              : admin
+                ? t('Not available on this server')
+                : t('Only a team administrator can change this.')}
+          </p>
+        )}
+      </AiSettingsPart>
+    )
+  }
   const saving = mutation.isPending
   const value = draft ?? settings.compactAtTokens
   const changed = value !== settings.compactAtTokens
 
   return (
-    <AiSettingsPart title={t('Automatic conversation summaries')}>
+    <AiSettingsPart
+      title={inConversation ? t('Team settings') : t('Automatic conversation summaries')}
+    >
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-4">
           <p className="text-xs text-secondary">
+            {inConversation && (
+              <strong className="mb-1 block text-main" role="status">
+                {settings.enabled ? t('On') : t('Off')}
+              </strong>
+            )}
             {t(
               'After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.',
             )}
@@ -155,6 +199,13 @@ export function AutoCompactionSection({ teamId, userId }: { teamId: string; user
           disabled={!settings.enabled || saving}
           onChange={setDraft}
         />
+        {inConversation && modelLimit !== undefined && value >= modelLimit && (
+          <p className="text-xs text-secondary" role="status">
+            {t('This model follows its own limit of {limit} tokens.', {
+              limit: modelLimit.toLocaleString(locale),
+            })}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
