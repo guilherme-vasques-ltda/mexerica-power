@@ -45,6 +45,7 @@ export async function confirmDevice(deviceId: string, confirmed: string, deps: P
   let handed = 0
 
   for (const ref of missed) {
+    await still()
     const [kind, name] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)]
     const done =
       kind === 'item'

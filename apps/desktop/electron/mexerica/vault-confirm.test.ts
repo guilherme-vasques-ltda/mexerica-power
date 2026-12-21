@@ -156,9 +156,9 @@ function gate(answer: 'yes' | 'no' | 'noCheck') {
         asked.push({ context, reason })
         if (answer === 'no') throw new Error(VAULT_CONFIRM_DECLINED)
 
-        return state.generation
+        return { generation: state.generation, until: Infinity }
       },
-      unlockedSince: (at) => at === state.generation,
+      holds: (grant) => grant.generation === state.generation,
     },
     account: async () => state.account,
     items: async () => listed,
@@ -266,9 +266,19 @@ test('a lock while a prompt is open: that prompt is a no, and the next call asks
   await new Promise((resolve) => setImmediate(resolve))
   assert.equal(releases.length, 1)
   releases.shift()!()
-  const at = await second
+  const grant = await second
 
-  assert.equal(confirm.unlockedSince(at), true)
+  assert.equal(confirm.holds(grant), true)
   lock()
-  assert.equal(confirm.unlockedSince(at), false)
+  assert.equal(confirm.holds(grant), false)
+})
+
+test('a grant ends five minutes after the yes, even inside one long operation', async () => {
+  const d = device(['yes'])
+  const grant = await d.confirm.require('w1:a', 'x')
+
+  d.tick(APPROVAL_MS - 1)
+  assert.equal(d.confirm.holds(grant), true)
+  d.tick(1)
+  assert.equal(d.confirm.holds(grant), false)
 })
