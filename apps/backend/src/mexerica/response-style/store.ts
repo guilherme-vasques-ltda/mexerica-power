@@ -7,6 +7,9 @@ import type { EffectiveResponseStyle, ResponseStylePatch } from './style'
 
 export const RESPONSE_STYLE_COLLECTION = 'mexerica_response_style'
 
+/** The same canonical team key the deletion registry matches on: ids come in any letter case. */
+const key = (teamId: string) => teamId.trim().toLowerCase()
+
 const styles = () => db().collection<{ _id: string; text: string }>(RESPONSE_STYLE_COLLECTION)
 
 const effective = (saved: string | undefined): EffectiveResponseStyle => {
@@ -20,7 +23,7 @@ const effective = (saved: string | undefined): EffectiveResponseStyle => {
 /** The team's style; an unreadable one is the default, so a turn never fails over it. */
 export async function readResponseStyle(teamId: string): Promise<EffectiveResponseStyle> {
   try {
-    return effective((await styles().findOne({ _id: teamId }))?.text)
+    return effective((await styles().findOne({ _id: key(teamId) }))?.text)
   } catch (error) {
     logEvent('warn', 'agent.response_style.read_failed', {
       teamId,
@@ -38,10 +41,10 @@ export async function saveResponseStyle(
 ): Promise<EffectiveResponseStyle> {
   const text = 'text' in patch ? patch.text : ''
 
-  if (!text || text === DEFAULT_RESPONSE_STYLE) await styles().deleteOne({ _id: teamId })
-  else await styles().updateOne({ _id: teamId }, { $set: { text } }, { upsert: true })
+  if (!text || text === DEFAULT_RESPONSE_STYLE) await styles().deleteOne({ _id: key(teamId) })
+  else await styles().updateOne({ _id: key(teamId) }, { $set: { text } }, { upsert: true })
 
   return readResponseStyle(teamId)
 }
 
-export const eraseResponseStyle = (teamId: string) => styles().deleteOne({ _id: teamId })
+export const eraseResponseStyle = (teamId: string) => styles().deleteOne({ _id: key(teamId) })

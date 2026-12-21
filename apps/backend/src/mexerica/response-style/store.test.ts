@@ -75,6 +75,16 @@ describe('team response style store', () => {
     expect((await readResponseStyle('team-b')).text).toBe('Only for B.')
   })
 
+  test('every case of a team id reaches the same style, for save, read and erase', async () => {
+    const lower = 'a1b2c3d4e5f6a7b8c9d0e1f2'
+
+    await saveResponseStyle(lower.toUpperCase(), { text: 'Mixed case.' })
+    expect(docs.has(lower)).toBe(true)
+    expect((await readResponseStyle(lower)).text).toBe('Mixed case.')
+    await eraseResponseStyle(lower.toUpperCase())
+    expect((await readResponseStyle(lower)).isDefault).toBe(true)
+  })
+
   test('a read failure falls back to the default instead of throwing', async () => {
     docs.set('team-a', { _id: 'team-a', text: 'Saved.' })
     failReads = true

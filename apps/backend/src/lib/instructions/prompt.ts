@@ -260,7 +260,8 @@ const UNCHANGED: InstructionsUpdate = { text: '', given: () => Promise.resolve()
  * reads its system prompt only when its session starts: neither Claude Code nor Codex replaces it
  * on session/load, so an edit or `update_self` reaches a running session only as part of a turn.
  * Call `given` once the runtime accepts the turn; until then the next turn carries it again. A
- * session that just started has them already, as does one from before they were recorded.
+ * session that just started has them already; one with no recorded digest may predate the
+ * response style, so it is told once.
  * A topic reaffirms its Bot's current instructions on a fresh attachment, in case they
  * changed since the system prompt was composed. An ordinary failed read is no change.
  */
@@ -286,7 +287,7 @@ export async function instructionsUpdate(
 
     if (known === digest && !(topic && fresh))
       return reminder ? { ...UNCHANGED, text: reminder } : UNCHANGED
-    const changed = !topic && (fresh || known === undefined) ? '' : brandForModel(render(block))
+    const changed = !topic && fresh ? '' : brandForModel(render(block))
 
     return {
       text: [changed, reminder].filter(Boolean).join('\n\n'),

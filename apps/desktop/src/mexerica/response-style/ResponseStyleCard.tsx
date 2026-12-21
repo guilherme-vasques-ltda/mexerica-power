@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { Field } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
@@ -69,7 +69,7 @@ export function ResponseStyleCard({
       </Field>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <span className="text-[11.5px] text-tertiary">
-          {value.length.toLocaleString()} / {style.maxChars.toLocaleString()}
+          {value.length.toLocaleString(locale)} / {style.maxChars.toLocaleString(locale)}
         </span>
         {canEdit && (
           <div className="ms-auto flex gap-2">

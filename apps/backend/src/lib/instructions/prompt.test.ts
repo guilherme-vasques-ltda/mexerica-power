@@ -312,9 +312,17 @@ describe('instructionsUpdate', () => {
     expect(await turn()).toBe('')
   })
 
-  test('a session from before digests were recorded is not told its unchanged instructions', async () => {
-    expect(await turn()).toBe('')
+  test('a session with no recorded digest may predate the response style, so it is told once', async () => {
+    const update = await turn()
+
+    expect(update).toStartWith('<nuphos_instructions_update>')
+    expect(update).toContain('<nuphos_response_style>')
     expect(digests.has('edited-bot')).toBe(true)
+    expect(await turn()).toBe('')
+  })
+
+  test('a session opened with the style is not told it again', async () => {
+    expect(await turn(true)).toBe('')
     expect(await turn()).toBe('')
   })
 
