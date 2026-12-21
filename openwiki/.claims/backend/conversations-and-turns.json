@@ -136,7 +136,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/chat.test.ts",
-          "version": "repo-file-v1:sha256:a65762eac13e40f4679a46f1eb203d3e7d47717e572c4122b027f0a8194f1e28"
+          "version": "repo-file-v1:sha256:7ed92ad5da6098bf2a20ccc097d53bc8baa027e2209630bfe51ae59e88fa0c62"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/actions.test.ts",

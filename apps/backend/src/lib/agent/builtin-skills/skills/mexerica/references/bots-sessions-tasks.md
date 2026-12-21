@@ -2,6 +2,7 @@
 
 ## Bots vs Tasks
 - **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
+- **Talk directly to your own Bot (Desktop):** in **Settings → Bot settings**, choose your Bot and select **Open private chat**. This is available for a Bot using the built-in AI when its conversation has no other participants or team access. **Open chat** still takes you to the usual chat with the Bot, not to this separate conversation.
 - **Task:** an isolated conversation for a single piece of work (started directly, delegated by a Bot/Berga, or fired by a trigger/webhook/CLI).
 - **Converting:** from the conversation menu (**More actions**), you can convert between the two (**Turn into a Bot** / **Turn into a Task**), watch/unwatch, rename, change avatar, copy link/ID, fork, or archive.
 - **Starter models:** **New Bot → Start from a template** offers ready-made Bots for business (Gentileza for customer care, Agendrica for daily routine/schedule, Vendoca for sales, Pixtache for billing/finance, Polpinha for content/social), **Development** (Codaba for code review, Bugerica for bug investigation, Automango for CI failure triage, Guardacoco for security review), and **Incidents & on-call** (Cachopo for incident timelines/write-ups, Jamelão for on-call handoffs), with pre-written playbooks and optional routines (routines arrive off by default).

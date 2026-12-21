@@ -80,6 +80,63 @@ test('Live has its own server switch, separate from Bot calls', async () => {
     config.mexericaVoice.realtime = realtime
   }
 })
+
+test('clients without the optional Voice Vault capability retain the legacy local Live choices', async () => {
+  const previous = {
+    voiceVaultWebRTC: config.mexericaSkyberga.voiceVaultWebRTC,
+    voice: config.mexericaVoice.enabled,
+    redis: config.redis.enabled,
+    live: config.mexericaSkyberga.live,
+    providers: config.mexericaSkyberga.liveProviders,
+  }
+
+  config.mexericaSkyberga.voiceVaultWebRTC = false
+  try {
+    const ready: Parameters<typeof registerSkybergaRoutes>[0] = new Hono()
+
+    ready.use('*', async (c, next) => {
+      c.set('userId', 'person')
+      c.set('teamId', 'team')
+      c.set('sessionId', 'login')
+      await next()
+    })
+    registerSkybergaRoutes(
+      ready,
+      () => true,
+      async () => ({ owner, request: async () => false }),
+    )
+    const response = await ready.request('/skyberga/status?deviceId=mac&conversationId=chat')
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body).toMatchObject({ enabled: true, cloud: false, liveProviders: expect.any(Array) })
+    expect(body).not.toHaveProperty('voiceVaultWebRTC')
+    expect(
+      (
+        await ready.request('/skyberga/live/voice-vault/availability', {
+          headers: { authorization: 'Bearer test-app-session' },
+        })
+      ).status,
+    ).toBe(404)
+    config.mexericaSkyberga.voiceVaultWebRTC = true
+    config.mexericaVoice.enabled = true
+    config.redis.enabled = true
+    config.mexericaSkyberga.live = true
+    config.mexericaSkyberga.liveProviders = ['openai_live']
+    const enabled = await ready.request('/skyberga/status?deviceId=mac&conversationId=chat')
+
+    expect(await enabled.json()).toMatchObject({
+      voiceVaultWebRTC: 1,
+      liveProviders: ['openai_live'],
+    })
+  } finally {
+    config.mexericaSkyberga.voiceVaultWebRTC = previous.voiceVaultWebRTC
+    config.mexericaVoice.enabled = previous.voice
+    config.redis.enabled = previous.redis
+    config.mexericaSkyberga.live = previous.live
+    config.mexericaSkyberga.liveProviders = previous.providers
+  }
+})
 test('enabled handlers bind only a live device grant and stop on revocation', async () => {
   let revoked = false
   let blocked = false

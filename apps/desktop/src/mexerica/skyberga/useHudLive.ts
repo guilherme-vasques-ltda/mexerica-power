@@ -1,23 +1,33 @@
 import { useState } from 'react'
 
-import { LIVE_PAUSE_ERRORS } from '../../../../../packages/skyberga/src/v1.4.ts'
-
-import { sameLiveConfig } from './live-preferences.ts'
 import { sky } from './copy.ts'
-import { LIVE_ERROR_COPY, liveErrorFor, liveQuestion, liveView } from './live-view.ts'
+import {
+  answerOffer,
+  askFor,
+  configOf,
+  keptOf,
+  prepareOffer,
+  setupOf,
+  voiceConnectionReady,
+  voiceConnectionRefusal,
+  voiceConnectionSetup,
+} from './hud-live-ask.ts'
+import { sameLiveConfig } from './live-preferences.ts'
+import {
+  echoesLivePause,
+  LIVE_ERROR_COPY,
+  liveErrorFor,
+  liveQuestion,
+  liveView,
+} from './live-view.ts'
 import { useLiveCaptions } from './useLiveCaptions.ts'
 import { useSkybergaLive } from './useSkybergaLive.ts'
 
 import type { SessionSnapshot } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
+import type { Asked, LiveSetup } from './hud-live-ask.ts'
 import type { HudLiveSettings } from './hud-shell-hooks.ts'
-import type {
-  LiveBargeInCause,
-  LiveCommand,
-  LiveConfig,
-  LiveError,
-  SkybergaLiveFeed,
-} from './live-bridge.ts'
+import type { LiveBargeInCause, LiveCommand, LiveConfig, SkybergaLiveFeed } from './live-bridge.ts'
 import type { LiveAction, LiveView } from './live-view.ts'
 import type { LiveCaptions } from './useLiveCaptions.ts'
 
@@ -29,8 +39,7 @@ type Ask<C = LiveCommand> = C extends unknown ? Omit<C, keyof Scope> : never
 export const actsIn = (config: LiveConfig) =>
   config.provider === 'gemini_live' || config.provider === 'openai_realtime'
 
-/** Why Live cannot be turned on yet, said with a way to Settings. */
-export type LiveSetup = 'config' | 'consent'
+export type { LiveSetup } from './hud-live-ask.ts'
 
 /** Everything the panel draws and reports about Live mode. Absent, there is no Live at all. */
 export type HudLive = {
@@ -41,6 +50,8 @@ export type HudLive = {
   entry: { on: boolean; disabled: boolean; title: string }
   /** The question open before Live turns on: what goes live, and to whom. */
   question: string | null
+  voiceConnectionQuestion: boolean
+  preparingVoiceConnection: boolean
   setup: LiveSetup | null
   /** The last command main refused, in its own words. */
   error: { code: string; title: string; lines: string[]; settings: boolean } | null
@@ -64,43 +75,20 @@ export type HudLive = {
   onOpenSettings: () => void
 }
 
-type Asked = { place: string; config: LiveConfig } | { place: string; setup: LiveSetup }
-
 const placeOf = (scope: Scope | null) =>
   scope ? `${scope.sessionId}/${String(scope.generation)}` : ''
 const same = sameLiveConfig
 
 type Refused = ReturnType<typeof useSkybergaLive>['refused']
 
-/** What was asked stands only where it was asked, with Settings still saying the same. */
-function stands(asked: Asked, place: string, settings: HudLiveSettings | null): boolean {
-  if (asked.place !== place || settings === null) return false
-  if ('config' in asked) return settings.consent && same(asked.config, settings.config)
-
-  return asked.setup === 'config' ? !settings.config : !settings.consent
-}
-
-const PAUSE_ECHOES = new Set<string>(Object.values(LIVE_PAUSE_ERRORS))
-
-/**
- * A start a pause stopped answers with that pause's error. While the pause notice shows, or once
- * the stream runs again, that error says nothing new, so only the pause notice speaks.
- */
-function echoesPause(code: LiveError, view: LiveView, config: LiveConfig | null): boolean {
-  if (view.pause)
-    return (
-      code === (LIVE_PAUSE_ERRORS[view.pause.reason] ?? 'live_policy_denied') ||
-      (view.pause.reason === 'provider_disconnected' && code === `${config?.provider}_disconnected`)
-    )
-
-  return PAUSE_ECHOES.has(code) && (view.phase === 'listening' || view.phase === 'speaking')
-}
-
 function errorOf(refused: Refused, view: LiveView): HudLive['error'] {
   if (!refused) return null
   const code = liveErrorFor(refused.config, refused.error)
 
-  if (echoesPause(code, view, refused.config)) return null
+  if (echoesLivePause(code, view, refused.config)) return null
+  const voice = voiceConnectionRefusal(refused.config, code)
+
+  if (voice) return voice
   const copy = LIVE_ERROR_COPY[code]
 
   return {
@@ -115,7 +103,12 @@ function errorOf(refused: Refused, view: LiveView): HudLive['error'] {
 function resumeOf(running: LiveConfig | null, settings: HudLiveSettings | null): HudLive['resume'] {
   if (!settings) return 'wait'
 
-  return settings.consent && running !== null && same(running, settings.config) ? 'yes' : 'settings'
+  return settings.consent &&
+    voiceConnectionReady(settings) &&
+    running !== null &&
+    same(running, settings.config)
+    ? 'yes'
+    : 'settings'
 }
 
 function entryOf(off: boolean, scope: Scope | null, settings: HudLiveSettings | null) {
@@ -133,26 +126,6 @@ function entryOf(off: boolean, scope: Scope | null, settings: HudLiveSettings | 
  */
 function scopeOf(off: boolean, session: Scope | null, stream: Scope | null): Scope | null {
   return off ? (session ?? stream) : (stream ?? session)
-}
-
-/** What was asked, while it still stands: only with Live off, and where it was asked. */
-function keptOf(
-  asked: Asked | null,
-  off: boolean,
-  place: string,
-  settings: HudLiveSettings | null,
-) {
-  return asked !== null && off && stands(asked, place, settings) ? asked : null
-}
-
-const configOf = (kept: Asked | null) => (kept && 'config' in kept ? kept.config : null)
-const setupOf = (kept: Asked | null) => (kept && 'setup' in kept ? kept.setup : null)
-
-/** The question to open when the Live button is pressed with Live off. */
-function askFor(place: string, settings: HudLiveSettings): Asked {
-  if (!settings.config) return { place, setup: 'config' }
-
-  return settings.consent ? { place, config: settings.config } : { place, setup: 'consent' }
 }
 
 function entryTitle(on: boolean, scope: Scope | null, settings: HudLiveSettings | null): SkyKey {
@@ -182,6 +155,7 @@ export function useHudLive(options: {
    */
   enterAct?: () => Promise<Scope | null>
   onOpenSettings: () => void
+  now: () => number
 }): HudLive | undefined {
   const { feed, session, settings } = options
   const live = useSkybergaLive(feed)
@@ -191,7 +165,7 @@ export function useHudLive(options: {
   const off = view.phase === 'off'
   const scope = scopeOf(off, session, snapshot)
   const place = placeOf(scope)
-  const kept = keptOf(asked, off, place, settings)
+  const kept = keptOf(asked, off, view.phase === 'paused', place, settings)
   const captions = useLiveCaptions(
     feed,
     snapshot,
@@ -205,10 +179,17 @@ export function useHudLive(options: {
     if (scope)
       void live.send({ sessionId: scope.sessionId, generation: scope.generation, ...command })
   }
-  const end = () => send({ type: 'stopLive' })
+  const end = () => {
+    setAsked(null)
+    send({ type: 'stopLive' })
+  }
   const running = snapshot?.config ?? null
   const resume = resumeOf(running, settings)
   const config = configOf(kept)
+  const offer = kept && 'config' in kept ? kept.offer : undefined
+  const voiceConnectionQuestion = config?.credentialSource === 'voice_connection'
+  const preparingVoiceConnection = voiceConnectionQuestion && offer === undefined
+  const setup = voiceConnectionSetup(kept) ?? setupOf(kept)
   const actFirst =
     config !== null &&
     actsIn(config) &&
@@ -216,26 +197,31 @@ export function useHudLive(options: {
     session?.mode === 'show' &&
     options.enterAct !== undefined
 
+  const ask = (next: Asked) => prepareOffer(next, scope, feed, options.now, setAsked)
+
   return {
     view,
     captions,
     entry: entryOf(off, scope, settings),
     question:
-      config &&
-      [
-        liveQuestion(config, sky),
-        (actFirst || (actsIn(config) && session?.mode === 'act')) &&
-          sky(
-            'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.',
-          ),
-        config.videoEnabled &&
-          sky(
-            'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.',
-          ),
-      ]
-        .filter(Boolean)
-        .join(' '),
-    setup: setupOf(kept),
+      config && (!voiceConnectionQuestion || offer)
+        ? [
+            liveQuestion(config, sky),
+            (actFirst || (actsIn(config) && session?.mode === 'act')) &&
+              sky(
+                'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.',
+              ),
+            config.videoEnabled &&
+              sky(
+                'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.',
+              ),
+          ]
+            .filter(Boolean)
+            .join(' ')
+        : null,
+    voiceConnectionQuestion,
+    preparingVoiceConnection,
+    setup,
     error: errorOf(live.refused, view),
     busy: live.pending,
     canEnd: scope !== null,
@@ -244,12 +230,23 @@ export function useHudLive(options: {
       if (!off) return end()
       if (!scope || !settings) return
       live.dismiss()
-      setAsked(askFor(place, settings))
+      ask(askFor(place, settings))
     },
     onAnswer: (accepted) => {
-      setAsked(null)
       // Checked again at the click: the yes counts only where the question still stands.
-      if (!accepted || !config) return
+      if (!accepted || !config) {
+        setAsked(null)
+
+        return
+      }
+      if (voiceConnectionQuestion) {
+        const command = answerOffer(kept, options.now, setAsked)
+
+        if (command) send(command)
+
+        return
+      }
+      setAsked(null)
       if (actFirst)
         void options.enterAct!().then((next) => {
           if (next) void live.send({ ...next, type: 'startLive', config })
@@ -267,11 +264,19 @@ export function useHudLive(options: {
       if (action === 'end') end()
       else if (action === 'openSettings') options.onOpenSettings()
       else if (action === 'openScreenSettings') feed?.openScreenSettings()
-      else if (action === 'unmute') send({ type: 'unmuteMic' })
-      // A paused stream goes on only by this click, as a new start of what was running, and
-      // only while Settings still allows exactly that.
-      else if (view.phase === 'paused' && running && resume === 'yes')
-        send({ type: 'startLive', config: running })
+      else if (action === 'unmute' || action === 'continue') {
+        if (view.phase === 'paused' && running?.credentialSource === 'voice_connection') {
+          if (resume === 'yes')
+            ask({
+              place,
+              config: running,
+              restart: action === 'unmute' ? 'unmuteMic' : 'startLive',
+            })
+          else if (resume === 'settings') options.onOpenSettings()
+        } else if (action === 'unmute') send({ type: 'unmuteMic' })
+        else if (view.phase === 'paused' && running && resume === 'yes')
+          send({ type: 'startLive', config: running })
+      }
     },
     onEnd: end,
     onDismiss: live.dismiss,

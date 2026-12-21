@@ -78,7 +78,8 @@ export function registerSkybergaSettingsIpc(
   const owner = (sender: WebContents, frame: WebFrameMain | null) =>
     disposed ? null : frameOf(sender, frame, options.trusted(sender))
 
-  const state = (user: Owner) => settingsView(options, user, mandatoryApps, mandatory)
+  const state = (user: Owner, sender: WebContents, refresh = false) =>
+    settingsView(options, user, mandatoryApps, mandatory, sender, refresh)
 
   function handle(
     channel: string,
@@ -108,9 +109,9 @@ export function registerSkybergaSettingsIpc(
       }
     })
   }
-  handle(SETTINGS_IPC.load, 0, (user) => state(user))
+  handle(SETTINGS_IPC.load, 0, (user, event) => state(user, event.sender, true))
   handle(SETTINGS_IPC.engine, 0, () => options.engine?.() ?? null)
-  handle(SETTINGS_IPC.update, 1, async (user, _event, patch, current) => {
+  handle(SETTINGS_IPC.update, 1, async (user, event, patch, current) => {
     if (
       !isSettingsPatch(patch) ||
       (options.manageDecisionKey &&
@@ -166,7 +167,7 @@ export function registerSkybergaSettingsIpc(
       if (protectedApps) options.controller.pointProtectionChanged(protectedApps)
     }
 
-    return state(user)
+    return state(user, event.sender)
   })
   handle(SETTINGS_IPC.pickApp, 0, async () => {
     const result = await options.pickApp()
@@ -176,7 +177,7 @@ export function registerSkybergaSettingsIpc(
   handle(SETTINGS_IPC.openKeyPrompt, null, async (user, event, args, current) => {
     const saved = await probes.prompt(user, event.sender, args, current)
 
-    return saved === null ? null : { saved, settings: await state(user) }
+    return saved === null ? null : { saved, settings: await state(user, event.sender) }
   })
   handle(SETTINGS_IPC.testConnection, 1, (user, _event, source, current) =>
     options.manageDecisionKey && !isJevKeySource(source)

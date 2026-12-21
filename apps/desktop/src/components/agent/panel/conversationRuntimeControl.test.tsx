@@ -29,6 +29,12 @@ const source = {
   label: 'Codex on Notebook da Ana',
   local: { ownerUserId: 'owner', deviceId: 'ana', deviceLabel: 'Notebook da Ana', signedIn: true },
 }
+const embedded = {
+  ...runtime,
+  id: 'local_owner_desktop_mexerica-engine_profile',
+  provider: 'mexerica-engine',
+}
+const otherEmbedded = { ...embedded, id: 'local_owner_desktop_mexerica-engine_other' }
 
 mock.module('react', () => ({
   createContext: () => ({ Provider: ({ children }: { children: unknown }) => children }),
@@ -95,6 +101,16 @@ mock.module('../../../i18n/index.ts', () => ({
     vars ? text.replace(/\{(\w+)\}/g, (match, key: string) => String(vars[key] ?? match)) : text,
 }))
 mock.module('../../../lib/agentAvatarChoices.ts', () => ({ agentAvatarPick: () => undefined }))
+mock.module('../../../hooks/useRuntimeInstances', () => ({
+  useRuntimeInstances: () => ({
+    instances: [runtime, embedded, otherEmbedded],
+    loading: false,
+    error: null,
+  }),
+}))
+mock.module('../../../hooks/useAccountLabelledInstances', () => ({
+  useAccountLabelledInstances: (instances: unknown[]) => instances,
+}))
 mock.module('../../../lib/localAgentSharing', () => ({
   localAgentMoveWarning: () => {},
   moveNotice: () => notice,
@@ -111,7 +127,8 @@ mock.module('../../ui/toast', () => ({
   },
 }))
 
-const { useSessionRuntimeControl } = await import('./conversationRuntimeControl')
+const { useConversationRuntimeControl, useSessionRuntimeControl } =
+  await import('./conversationRuntimeControl')
 const patches: unknown[] = []
 const base = {
   teamId: 'team',
@@ -139,6 +156,19 @@ function render(overrides = {}) {
   return useSessionRuntimeControl({ ...base, ...overrides } as never)
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+test('an existing direct Bot uses its registered embedded profile even when new Tasks cannot pick it', () => {
+  cursor = 0
+  const { runtimeControl } = useConversationRuntimeControl({
+    ...base,
+    activeTab: { ...base.activeTab, runtimeId: embedded.id, agentRuntime: embedded.provider },
+  } as never)
+
+  expect(runtimeControl?.unavailable).toBe(false)
+  expect(runtimeControl?.value?.id).toBe(embedded.id)
+  expect(runtimeControl?.options).toEqual([runtime, embedded])
+  expect(runtimeControl?.onSelect).toBeUndefined()
+})
 
 test('ordinary moves cannot enter or leave an embedded Bot binding', async () => {
   const engine = { ...runtime, id: 'embedded', provider: 'mexerica-engine' }
