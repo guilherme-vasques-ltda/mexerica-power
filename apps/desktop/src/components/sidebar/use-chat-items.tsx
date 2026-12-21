@@ -5,6 +5,7 @@ import { isBotRow, useAgentAvatarPicks } from '../../lib/agentAvatarChoices'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { useAgentActivityTimes, useAgentUnreadSessions } from '../../lib/agentUnreadSessions'
 import { runtimeTurnActive, runtimeBackgroundRunning } from '../../lib/runtimeExecution'
+import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { botOfChannel } from '../channels/botChannel'
 
 import { botChatRow } from './bot-status'
@@ -26,6 +27,7 @@ type SessionCacheInput = {
   conversation: AgentConversation
   teamId: string
   dayKey: string
+  clock: ReturnType<typeof useClockPresentation>
   active: boolean
   runtimeState: RuntimeExecution | undefined
   unread: boolean
@@ -55,6 +57,7 @@ function sameEntry(prev: SessionCacheEntry, next: SessionCacheInput): boolean {
     prev.conversation !== next.conversation ||
     prev.teamId !== next.teamId ||
     prev.dayKey !== next.dayKey ||
+    prev.clock !== next.clock ||
     prev.active !== next.active ||
     prev.runtimeState !== next.runtimeState ||
     prev.unread !== next.unread ||
@@ -91,16 +94,19 @@ export function useChatItems({
   teamId,
   chatShown,
   agentSessionId,
+  lifecycleEnabled = false,
 }: {
   agentSessions: AgentConversation[]
   teamId: string
   chatShown: boolean
   agentSessionId: string | null
+  lifecycleEnabled?: boolean
 }): Item[] {
   const runtimeStates = useAgentRuntimeStates()
   const unreadSessions = useAgentUnreadSessions()
   const activityTimes = useAgentActivityTimes()
   const avatarPicks = useAgentAvatarPicks()
+  const clock = useClockPresentation()
   const openId = chatShown ? (agentSessionId ?? undefined) : undefined
   const previousUnread = useRef(unreadSessions)
   const previousWorking = useRef<ReadonlySet<string>>(new Set())
@@ -187,6 +193,7 @@ export function useChatItems({
       conversation,
       teamId,
       dayKey,
+      clock,
       active,
       runtimeState,
       unread,
@@ -214,6 +221,7 @@ export function useChatItems({
       runtimeState,
       unread,
       picked,
+      lifecycleEnabled,
     })
     // A menu rather than a one-click archive: a stray click only opens it.
     const row = {

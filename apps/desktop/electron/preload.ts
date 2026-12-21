@@ -2,7 +2,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { createSkybergaPreloadApi } from './preload-parts/skyberga'
 
+import { clockPreloadApi } from './mexerica/clock-format-preload'
 import { draftPreloadApi } from './mexerica/draft-preload'
+import { resourceMonitorApi } from './mexerica/resource-monitor-preload'
+import { responsesAttachmentApi } from './mexerica/responses-attachment-preload'
 import { windowCaptureApi } from './mexerica/window-capture-preload'
 import { agentApi } from './preload-parts/api-agent'
 import { appConfigApi } from './preload-parts/api-app-config'
@@ -45,13 +48,16 @@ import { lockSubFrame } from './preload-parts/subframe-lock'
 import { mobileSimulatorApi } from './mexerica/mobile-simulator-preload.ts'
 
 const api = {
+  clock: clockPreloadApi,
   ...draftPreloadApi,
   ...appConfigApi,
   ...localDiagnosticsApi,
+  ...resourceMonitorApi,
   ...localTerminalApi,
   ...projectWorkspaceApi,
   ...mobileSimulatorApi,
   ...k8sAppApi,
+  ...responsesAttachmentApi,
   ...teamApi,
   ...voiceApi,
   ...windowCaptureApi,

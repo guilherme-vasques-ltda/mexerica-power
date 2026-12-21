@@ -13,6 +13,7 @@ type Props = {
   refreshKey: number
   onCount: (count: number) => void
   onOpenConnectors: () => void
+  onOpenTask: (sessionId: string) => void
 }
 
 export function LinearView({
@@ -23,6 +24,7 @@ export function LinearView({
   refreshKey,
   onCount,
   onOpenConnectors,
+  onOpenTask,
 }: Props) {
   if (nav.view === 'issue') {
     const { bindingId, identifier } = nav
@@ -35,6 +37,7 @@ export function LinearView({
         identifier={identifier}
         refreshKey={refreshKey}
         onCount={onCount}
+        onOpenTask={onOpenTask}
         onLoaded={(issue) =>
           onNavChange({
             view: 'issue',

@@ -17,10 +17,12 @@ export function DictationBlock({
   userId,
   voice,
   keys,
+  scoped = false,
 }: {
   userId: string
   voice: VoiceCapabilities
   keys: VoiceKey[] | undefined
+  scoped?: boolean
 }) {
   const offered = voice.dictation?.providers ?? []
   // Deepgram dictates with the key saved once for transcription, read from that vault.
@@ -30,18 +32,22 @@ export function DictationBlock({
   )
   const all: DictationKey[] | undefined = keys && [...keys, ...deepgram]
 
-  return (
-    <SettingsCard
-      title={t('Dictation (microphone)')}
-      description={t('You speak on the microphone button and the text appears in the message box.')}
-    >
+  const content = (
+    <>
       <VoiceToTextSetting
         userId={userId}
         voice={voice}
         keys={all}
-        label={t('Who turns your speech into text')}
+        label={scoped ? t('Service') : t('Who turns your speech into text')}
+        inline={scoped}
+        providerNote={(provider) =>
+          dictationAudioText(provider) ??
+          t(
+            'When you dictate with your own key, this server sends the recording to the provider, who may charge you.',
+          )
+        }
       />
-      <div className="px-4 py-3">
+      <div className={scoped ? 'py-2' : 'px-4 py-3'}>
         <VoiceOptionLines
           standard={{ name: t('Standard dictation'), tag: t('Included') }}
           providers={dictationChoices(voice)}
@@ -50,6 +56,34 @@ export function DictationBlock({
         />
       </div>
       {offered.includes('meta') && <MuseTermsCard userId={userId} />}
+    </>
+  )
+
+  if (scoped)
+    return (
+      <section className="mt-5 space-y-3 border-t border-line-control py-4">
+        <h3 className="flex items-center gap-2 text-[15px] font-semibold text-primary">
+          <Mic aria-hidden className="size-4" />
+          {t('Dictation · speech to text (STT)')}
+        </h3>
+        <p className="text-[13px] leading-[1.45] text-secondary">
+          {t(
+            'In any conversation, use the microphone and speak instead of typing. Review the text in the message box before sending.',
+          )}
+        </p>
+        {content}
+      </section>
+    )
+
+  return (
+    <SettingsCard
+      title={t('Dictation (microphone)')}
+      description={t(
+        'Use the microphone in a chat to turn your speech into text before you send it.',
+      )}
+    >
+      {content}
     </SettingsCard>
   )
 }
+import { Mic } from 'lucide-react'

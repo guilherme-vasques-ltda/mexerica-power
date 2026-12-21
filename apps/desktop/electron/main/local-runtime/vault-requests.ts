@@ -128,7 +128,7 @@ async function signInWithVault(instances: InstanceControllers, body: Body, userI
     return {}
   }
   await entry.starting?.catch(() => {})
-  await entry.controller.refresh(true)
+  await entry.controller.refresh(true, ['claude-code'], true)
   if (chosen && !(await instances.settle(entry, false)))
     throw new Error('The runtime is not signed in yet')
 

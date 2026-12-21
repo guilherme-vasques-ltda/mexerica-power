@@ -91,11 +91,18 @@ const EXCLUDED_STARTING_MODELS = new Map([
       'grok-3',
       'grok-build-0.1',
       'grok-4.7-fast',
+      'grok-imagine-image',
       'grok-imagine-image-quality',
       'grok-imagine-image-pro',
       'grok-imagine-image-2.0-low',
       'grok-imagine-image-2.0',
+      'grok-imagine-video',
+      'grok-imagine-video-1.5',
+      'grok-imagine-video-1.5-lite',
       'grok-voice-transcribe-1.0',
+      'grok-voice-transcribe-2.0',
+      'grok-voice-2.0',
+      'grok-voice-3.0',
       'grok-voice-latest',
     ]),
   ],
@@ -294,12 +301,14 @@ export async function runPiLogin({
     if (!keepSelection) {
       const listed = listedModels(await run(['--list-models'], agentDir), provider)
       const models = excluded ? [...new Set(listed)].filter((id) => !excluded.has(id)) : listed
-      if (provider === 'xai' && models.includes('grok-4.20-0309-reasoning')) {
-        const alias = models.indexOf('grok-4.20')
-        if (alias !== -1) models.splice(alias, 1)
-      }
       if (!models.length) throw new LoginError('No models')
       let chosen = models.includes(preferred) ? preferred : models[0]
+      if (
+        provider === 'xai' &&
+        chosen === 'grok-4.20' &&
+        models.includes('grok-4.20-0309-reasoning')
+      )
+        chosen = 'grok-4.20-0309-reasoning'
       if (provider === 'google') {
         const options = models
           .filter((id) => /^[\w.:/@[\]-]{1,200}$/u.test(id) && !id.includes(key))

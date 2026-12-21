@@ -4,6 +4,8 @@ import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { agentTokenUsage } from '@/lib/agent/token-usage'
+import { writeRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
+import { queryTeamUsage } from '@/lib/agent/usage-query'
 
 import {
   pickBergaRoute,
@@ -16,6 +18,21 @@ import { machine, now, refusalOf, routingTeam, step, useMachines } from './routi
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () => {
   const { teamId, userId, mateId, scope, bot } = routingTeam()
+  const usage = (sessionId: string, cost?: number) => ({
+    recordId: randomUUID(),
+    sessionId,
+    userId,
+    teamId,
+    operation: 'agent.turn',
+    source: 'agent-runtime' as const,
+    kind: 'step_total' as const,
+    accounting: 'upstream_reported' as const,
+    provider: 'anthropic',
+    modelId: 'm',
+    tokens: {},
+    createdAt: now,
+    ...(cost === undefined ? {} : { providerCostUsd: cost }),
+  })
 
   test("routes to the owner's rule machine with a readable, persisted receipt", async () => {
     useMachines([machine('cloud', 'Nuvem do time'), machine('mac', 'Mac do Gui', 'local')])
@@ -80,31 +97,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () =>
     useMachines([machine('cloud', 'Nuvem do time')])
     const b = await bot()
     const task = await bot({ avatar: undefined, parentSessionId: b.sessionId })
-    const usage = (sessionId: string, cost?: number) => ({
-      recordId: randomUUID(),
-      sessionId,
-      userId,
-      teamId,
-      operation: 'agent.turn',
-      source: 'agent-runtime' as const,
-      kind: 'step_total' as const,
-      accounting: 'upstream_reported' as const,
-      provider: 'anthropic',
-      modelId: 'm',
-      tokens: {},
-      createdAt: now,
-      ...(cost === undefined ? {} : { providerCostUsd: cost }),
-    })
 
     await updateBergaRoutePolicy(scope, b.sessionId, {
       revision: 0,
       policy: { maxCostUsdPerMonth: 1 },
     })
+    await agentTokenUsage().insertOne({
+      ...usage(b.sessionId, 0),
+      provider: 'openai',
+      modelCall: { id: randomUUID(), route: 'openai-responses', dispatchedAt: now },
+    })
     await agentTokenUsage().insertOne(usage(task.sessionId, 0.4))
     expect((await pickBergaRoute(scope, b, step, { now })).reason).toContain(
       'gasto medido US$ 0.40 de US$ 1.00',
     )
-    await agentTokenUsage().insertOne(usage(b.sessionId, 0.7))
+    await agentTokenUsage().insertOne(usage(b.sessionId, 0.6))
+    expect((await refusalOf(pickBergaRoute(scope, b, step, { now }))).details.reason).toBe(
+      'spend_ceiling',
+    )
+    await agentTokenUsage().insertOne(usage(b.sessionId, 0.1))
     expect((await refusalOf(pickBergaRoute(scope, b, step, { now }))).details.reason).toBe(
       'spend_ceiling',
     )
@@ -120,6 +131,144 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () =>
     })
     await agentTokenUsage().deleteMany({ teamId })
   })
+
+  test('Anthropic no-cache receipts roll up their full tokens and standard cost once', async () => {
+    const { sessionId } = await bot()
+    const call = {
+      id: randomUUID(),
+      route: 'anthropic-messages',
+      modelId: 'claude-haiku-5-5',
+      dispatchedAt: Date.UTC(2026, 11, 20),
+      outcome: 'completed',
+      inputTokens: 25,
+      newInputTokens: 25,
+      outputTokens: 15,
+      totalTokens: 40,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      cacheWrite5mTokens: 0,
+      cacheWrite1hTokens: 0,
+      pricingContext: 'anthropic-standard-local-tools',
+    }
+    const from = new Date()
+    const turn = {
+      sessionId,
+      teamId,
+      userId,
+      provider: 'anthropic',
+      usage: { modelCalls: [call], inputTokens: 5_000, outputTokens: 1_000 },
+    }
+
+    await writeRuntimeTurnUsage(turn)
+    await writeRuntimeTurnUsage(turn)
+    const rows = await queryTeamUsage(teamId, {
+      viewerId: userId,
+      from,
+      to: new Date(Date.now() + 1),
+      groupBy: ['model'],
+      filters: { task: [sessionId] },
+    })
+
+    expect(rows).toEqual([
+      expect.objectContaining({
+        keys: { model: call.modelId },
+        inputTokens: 25,
+        cachedInputTokens: 0,
+        cacheWriteTokens: 0,
+        outputTokens: 15,
+        totalTokens: 40,
+      }),
+    ])
+    expect(rows[0]?.costUsd).toBeCloseTo(0.00001, 12)
+  })
+
+  test.each([
+    {
+      modelId: 'gemini-3.6-flash',
+      provider: 'google',
+      route: 'google-generate-content' as const,
+      amount: 0.1,
+      cost: { source: 'tariff-estimate' as const, revision: 'google-standard-2026-12-20' },
+    },
+    {
+      modelId: 'grok-4.7',
+      provider: 'xai',
+      route: 'xai-responses' as const,
+      amount: 0,
+      cost: { source: 'provider-reported' as const, costInUsdTicks: 0 },
+    },
+    {
+      modelId: 'claude-haiku-5-5',
+      provider: 'anthropic',
+      route: 'anthropic-messages' as const,
+      amount: 0.03762505,
+      cost: { source: 'tariff-estimate' as const, revision: 'anthropic-standard-2026-12-20' },
+    },
+    {
+      modelId: 'muse-ember-1.0',
+      provider: 'meta',
+      route: 'meta-responses' as const,
+      amount: 0.049980012,
+      cost: { source: 'tariff-estimate' as const, revision: 'meta-standard-2026-12-20' },
+    },
+  ])(
+    'a spend ceiling refuses informational $route costs in both storage formats',
+    async (native) => {
+      useMachines([machine('cloud', 'Nuvem do time')])
+      const b = await bot()
+      const task = await bot({ avatar: undefined, parentSessionId: b.sessionId })
+      const call = {
+        id: randomUUID(),
+        route: native.route,
+        dispatchedAt: now,
+        cost: native.cost,
+      }
+
+      await updateBergaRoutePolicy(scope, b.sessionId, {
+        revision: 0,
+        policy: { maxCostUsdPerMonth: 1 },
+      })
+      await agentTokenUsage().insertOne(usage(b.sessionId, 0.4))
+
+      const legacy = usage(task.sessionId, native.amount)
+
+      await agentTokenUsage().insertOne({
+        ...legacy,
+        modelId: native.modelId,
+        provider: native.provider,
+        modelCall: call,
+      })
+      const checkCost = async () => {
+        const rows = await queryTeamUsage(teamId, {
+          viewerId: userId,
+          from: now,
+          to: new Date(now.getTime() + 1),
+          groupBy: ['model'],
+          filters: { task: [task.sessionId] },
+        })
+
+        expect(rows).toEqual([expect.objectContaining({ costUsd: native.amount })])
+        expect((await readBergaRoutePolicy(scope, b.sessionId, { now })).usage).toMatchObject({
+          measuredCostUsd: 0.4,
+          unmeasuredTurns: 1,
+        })
+        const refused = await refusalOf(pickBergaRoute(scope, b, step, { now }))
+
+        expect(refused.details.reason).toBe('spend_unmeasured')
+      }
+
+      await checkCost()
+      await agentTokenUsage().updateOne(
+        { recordId: legacy.recordId },
+        {
+          $set: { modelCall: { ...call, cost: { ...call.cost, usd: native.amount } } },
+          $unset: { providerCostUsd: '' },
+        },
+      )
+      await checkCost()
+      expect(await routeReceipts().countDocuments({ botId: b.sessionId })).toBe(0)
+    },
+  )
 
   test("someone else's Bot, BERGA itself, an archived Bot and a plain chat are refused", async () => {
     useMachines([machine('cloud', 'Nuvem do time')])

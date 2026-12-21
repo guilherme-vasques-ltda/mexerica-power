@@ -1,8 +1,5 @@
-/* eslint-disable max-lines -- Native Linear tool definitions and surface stay in one module. */
 // The native Linear tools a Bot sees on a turn: read tools first, then write tools when the
 // account and Bot allow them. A tool appears only while an account is usable for its verb.
-import { z } from 'zod'
-
 import { AppError } from '@/lib/errors'
 
 import { linearEnabled } from './availability'
@@ -19,6 +16,7 @@ import {
   searchIssuesTool,
   teamContextTool,
 } from './read-tools'
+import { linkedTaskToolModule } from './task-tool'
 import {
   accountsArgs,
   commentArgs,
@@ -43,6 +41,14 @@ import {
 } from './tool-args'
 import { LINEAR_TOOLS, linearToolDefinitions } from './tool-definitions'
 import {
+  accountsFor,
+  defaultLinearToolDeps,
+  explainLinearError,
+  logLinearTool,
+  linearDataResult,
+  pickLinearAccount,
+} from './tool-runtime'
+import {
   commentTool,
   createIssueTool,
   createLabelTool,
@@ -55,14 +61,6 @@ import {
   setStatusTool,
   updateIssueTool,
 } from './write-tools'
-import {
-  accountsFor,
-  defaultLinearToolDeps,
-  explainLinearError,
-  logLinearTool,
-  linearDataResult,
-  pickLinearAccount,
-} from './tool-runtime'
 
 import type { LinearAccessAccount } from './access'
 import type { LinearToolName } from './tool-definitions'
@@ -255,22 +253,14 @@ function definitionsFor(specs: Spec[]) {
   return linearToolDefinitions.filter((definition) => names.has(definition.name))
 }
 
-async function verbsByAccount(
-  ctx: PreviewToolContext,
-  deps: LinearToolDeps,
-): Promise<Map<string, Set<LinearVerb>>> {
-  const byId = new Map<string, Set<LinearVerb>>()
+async function availableVerbs(ctx: PreviewToolContext, deps: LinearToolDeps) {
+  const verbs = new Set<LinearVerb>()
 
   for (const verb of ['read', 'create', 'edit', 'comment'] as const) {
-    for (const account of await accountsFor(ctx, verb, deps)) {
-      const verbs = byId.get(account.id) ?? new Set<LinearVerb>()
-
-      verbs.add(verb)
-      byId.set(account.id, verbs)
-    }
+    if ((await accountsFor(ctx, verb, deps)).length) verbs.add(verb)
   }
 
-  return byId
+  return verbs
 }
 
 /**
@@ -284,23 +274,18 @@ export async function linearToolModuleFor(
   const empty: PreviewToolModule = { definitions: [], handlers: () => ({}) }
 
   if (!linearEnabled() || ctx.agentRuntime === 'mexerica-engine') return empty
-  const byId = await verbsByAccount(ctx, deps)
+  const linked = await linkedTaskToolModule(ctx, deps)
 
-  if (byId.size === 0) return empty
-  const anyVerbs = new Set<LinearVerb>()
+  if (linked) return linked
+  const anyVerbs = await availableVerbs(ctx, deps)
 
-  for (const verbs of byId.values()) for (const verb of verbs) anyVerbs.add(verb)
+  if (anyVerbs.size === 0) return empty
   const visible = ALL_SPECS.filter((spec) => spec.verb === null || anyVerbs.has(spec.verb))
 
   return {
     definitions: definitionsFor(visible),
     handlers: (handlersCtx) =>
-      Object.fromEntries(
-        ALL_SPECS.filter((spec) => spec.verb === null || anyVerbs.has(spec.verb)).map((spec) => [
-          spec.name,
-          wrap(handlersCtx, deps, spec),
-        ]),
-      ),
+      Object.fromEntries(visible.map((spec) => [spec.name, wrap(handlersCtx, deps, spec)])),
   }
 }
 

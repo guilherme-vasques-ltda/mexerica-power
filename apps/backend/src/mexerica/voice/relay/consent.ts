@@ -46,6 +46,10 @@ export const saidYes = (text: string, language: string) => oneOf(policy.yes, tex
 /** A plain no, nothing more, in the call's language. */
 export const saidNo = (text: string, language: string) => oneOf(policy.no, text, language)
 
+export function approvalAnswer(text: string, language: string): 'allow' | 'deny' | undefined {
+  return saidYes(text, language) ? 'allow' : saidNo(text, language) ? 'deny' : undefined
+}
+
 /**
  * Why a request the person said stays out of the chat, as the fixed note for the voice model, or
  * nothing when it may go: words whose end is not proven where the provider gives word times, words

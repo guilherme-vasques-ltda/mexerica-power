@@ -13,6 +13,8 @@ import { USAGE_BUCKETS, USAGE_DIMENSIONS, queryTeamUsage } from '@/lib/agent/usa
 import { getTeamUsageSeries } from '@/lib/agent/usage-summary'
 import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-history'
 import { zv } from '@/lib/validate'
+import { createFallbackSettingsRoutes } from '@/mexerica/ai-fallback/routes'
+import { createAutoCompactionRoutes } from '@/mexerica/auto-compaction/routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
@@ -20,6 +22,7 @@ import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { ottoRoutes } from '@/mexerica/otto/routes'
+import { boxAccountRoutes } from '@/mexerica/box-accounts/routes'
 import { calendlyRoutes } from '@/mexerica/calendly/routes'
 import { linearRoutes } from '@/mexerica/linear/routes'
 import {
@@ -261,6 +264,11 @@ teamScoped.post(
 teamScoped.route('/favorites', sidebarFavoritesRoutes)
 teamScoped.route('/home-layout', homeLayoutRoutes)
 teamScoped.route('/runtime-fallbacks', runtimeFallbackRoutes)
+teamScoped.route('/auto-compaction', createAutoCompactionRoutes(requireTeamRole('ADMINISTRATOR')))
+teamScoped.route(
+  '/equivalent-models',
+  createFallbackSettingsRoutes(requireTeamRole('ADMINISTRATOR')),
+)
 teamScoped.route('/default-model', teamDefaultModelRoutes)
 teamScoped.route('/instructions', instructionsRoutes)
 teamScoped.route('/voice-transcriptions', voiceTranscriptionsRoutes)
@@ -312,6 +320,7 @@ teamScoped.route('/sonarqube-integrations', sonarqubeIntegrationsRoutes)
 registerTokenConnectorRoutes(teamScoped)
 teamScoped.route('/trello-integrations', trelloIntegrationsRoutes)
 teamScoped.route('/instabox-accounts', instaboxAccountsRoutes)
+teamScoped.route('/box-accounts', boxAccountRoutes)
 teamScoped.route('/meetings/recall-account', meetingRecallAccountRoutes)
 teamScoped.route('/tool-credits', toolCreditsRoutes)
 teamScoped.route('/posthog-integrations', posthogIntegrationsRoutes)

@@ -1,11 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as agent from '../agent'
 import * as atlas from '../atlas'
+import { setNextPromptGeneration } from '../mexerica/next-prompt'
 
 import type { GeneralAccess } from '../../src/api/agent-types'
 
 // Agent reads that no longer fit in channels-agent.ts or channels-team.ts (max-lines).
 export const agentReadChannels = {
+  'agent:setNextPromptGeneration': (
+    _e: unknown,
+    ...args: Parameters<typeof setNextPromptGeneration>
+  ) => setNextPromptGeneration(...args),
   'agent:answerDecision': (_e: unknown, ...args: Parameters<typeof agent.answerDecision>) =>
     agent.answerDecision(...args),
   'atlas:getAgentStats': (_e: unknown, teamId: string, query: atlas.AgentStatsQuery) =>

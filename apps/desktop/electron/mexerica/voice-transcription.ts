@@ -1,4 +1,9 @@
 import {
+  dictationReserveProvider,
+  RESERVE_HEADER,
+  reserveRevision,
+} from '../../shared/mexerica/voice/voice-reserve.ts'
+import {
   readJsonUpTo,
   unknownVoiceFailure,
   VOICE_OFFLINE,
@@ -6,17 +11,19 @@ import {
 } from '../../src/mexerica/voice/contract.ts'
 import { parseTranscript } from '../../src/mexerica/voice/transcript.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
-import { AccountChangedError } from '../auth-session.ts'
-import { accountOf } from '../main/account-leave-core.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
+import { AccountChangedError } from '../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
+import { accountOf } from '../main/account-leave-core.ts'
 
+import { requireMuseDictationVersion } from './muse-dictation-consent.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
 import type { SpeechToText } from '../../src/mexerica/voice/contract.ts'
 
 type Recording = { filename: string; bytes: Uint8Array; contentType?: string; seconds?: number }
+const GROK_MAX_RECORDING_BYTES = 25 * 1024 * 1024
 
 /** Whole seconds, at least one, or nothing for a length the window did not measure. */
 const takeSeconds = (value: unknown) =>
@@ -33,16 +40,35 @@ export async function transcribeWithProvider(
   provider: SpeechToText,
   file: Recording,
   prompt?: string,
-): Promise<{ text: string; language: string | null }> {
+  reserve?: unknown,
+  stop?: AbortSignal,
+  language?: unknown,
+): Promise<{ text: string; language: string | null; reserveUsed?: true }> {
+  if (provider === 'xai' && file.bytes.byteLength > GROK_MAX_RECORDING_BYTES)
+    throw buildAtlasError(VOICE_ERRORS.recording_too_large, 'recording_too_large')
   const seconds = takeSeconds(file.seconds)
+  const revision = dictationReserveProvider(provider) && reserveRevision(reserve)
+  const hints =
+    (provider === 'google' || provider === 'xai' || provider === 'meta') &&
+    typeof language === 'string'
 
   return dictate(
     account,
     '/mexerica-voice/transcription',
-    seconds ? { provider, seconds } : { provider },
+    {
+      provider,
+      ...(seconds && { seconds }),
+      ...(revision && { reserveVersion: '1', reserveRevision: revision }),
+      ...(hints && { hintsVersion: '1' }),
+      ...(hints &&
+        (language === 'pt-BR' || language === 'pt-PT') && {
+          languageHint: language,
+        }),
+    },
     file,
     prompt,
     true,
+    stop,
   )
 }
 
@@ -56,7 +82,8 @@ export async function transcribeOnServer(
   teamId: string,
   file: Recording,
   prompt?: string,
-): Promise<{ text: string; language: string | null }> {
+  stop?: AbortSignal,
+): Promise<{ text: string; language: string | null; reserveUsed?: true }> {
   return dictate(
     account,
     `/teams/${encodeURIComponent(teamId)}/voice-transcriptions`,
@@ -64,6 +91,7 @@ export async function transcribeOnServer(
     file,
     prompt,
     false,
+    stop,
   )
 }
 
@@ -84,16 +112,23 @@ async function dictate(
   file: Recording,
   prompt: string | undefined,
   personal: boolean,
-): Promise<{ text: string; language: string | null }> {
+  stop?: AbortSignal,
+): Promise<{ text: string; language: string | null; reserveUsed?: true }> {
   const current = await signedIn()
 
   // The take was recorded under one account, user and server: it never goes out under another.
   if (accountOf(current) !== account) throw new AccountChangedError()
   if (!voiceOriginIsSafe(current.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  const museVersion =
+    fields.provider === 'meta' ? await requireMuseDictationVersion(current) : undefined
+
+  stop?.throwIfAborted()
+  stillCurrent(current)
   const form = new FormData()
 
   for (const [key, value] of Object.entries(fields)) form.append(key, value)
+  if (museVersion !== undefined) form.append('museTermsVersion', String(museVersion))
   if (prompt) form.append('prompt', prompt)
   form.append(
     'file',
@@ -114,15 +149,20 @@ async function dictate(
       body: form,
       redirect: 'error',
       cache: 'no-store',
-      signal: accountSignal(current, 90_000),
+      signal: stop
+        ? AbortSignal.any([accountSignal(current, 90_000), stop])
+        : accountSignal(current, 90_000),
     })
   } catch {
     stillCurrent(current)
+    stop?.throwIfAborted()
     throw buildAtlasError('Could not reach the server; try again', VOICE_OFFLINE)
   }
   stillCurrent(current)
   const answer = await readJsonUpTo(res)
 
+  stillCurrent(current)
+  stop?.throwIfAborted()
   if (!res.ok) {
     const error = (answer as { error?: { code?: unknown; message?: unknown } } | null)?.error
     const code = typeof error?.code === 'string' ? error.code : undefined
@@ -140,7 +180,11 @@ async function dictate(
   if (!transcript)
     throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
 
-  return transcript
+  return {
+    ...transcript,
+    ...(fields.reserveVersion === '1' &&
+      res.headers.get(RESERVE_HEADER) === 'used' && { reserveUsed: true as const }),
+  }
 }
 
 /**

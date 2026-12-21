@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 
 import type { LinearSecret } from './seal'
+import type { LinearTaskStart } from './task-receipt'
 import type { LinearVerb } from './types'
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -75,7 +76,8 @@ export type LinearItemLink = {
   orgId: string
   issueId: string
   issueIdentifier?: string
-  kind: 'pr' | 'conversation' | 'operation'
+  kind: 'pr' | 'conversation' | 'operation' | 'task-start'
+  taskStart?: LinearTaskStart
   provider?: 'github' | 'gitlab' | 'url' | 'mexerica'
   url?: string
   title?: string
@@ -122,6 +124,16 @@ export function ready(): Promise<unknown> {
     linearItemLinks().createIndex(
       { teamId: 1, opKey: 1, turnKey: 1, callNo: 1 },
       { unique: true, partialFilterExpression: { kind: 'operation' } },
+    ),
+    linearItemLinks().createIndex(
+      { teamId: 1, userId: 1, orgId: 1, issueId: 1 },
+      { unique: true, partialFilterExpression: { kind: 'task-start' } },
+      undefined,
+    ),
+    linearItemLinks().createIndex(
+      { teamId: 1, sessionId: 1, kind: 1 },
+      { partialFilterExpression: { kind: 'task-start' } },
+      undefined,
     ),
   ]).catch((error: unknown) => {
     indexes = null

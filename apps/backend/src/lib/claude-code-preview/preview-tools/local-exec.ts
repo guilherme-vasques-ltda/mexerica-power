@@ -13,8 +13,8 @@ import { createLocalTerminalTool } from '@/lib/agent/tools-skilled/local-termina
 import { createLocalExecTool } from '@/lib/agent/tools-skilled/local-tools'
 import { createLocalUploadTool } from '@/lib/agent/tools-skilled/local-upload'
 import { createVaultTools } from '@/lib/agent/tools-skilled/local-vault'
-import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { commandApproval, gateComputerTools } from '@/mexerica/computer-access/command-approval'
+import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
@@ -116,7 +116,13 @@ export async function localExecToolModule(ctx: PreviewToolContext): Promise<Prev
       },
       (name) => (name === 'local_terminal' ? terminals : devices),
       commandApproval(
-        { ...turn, ...(ctx.turnKey ? { turnKey: ctx.turnKey } : {}) },
+        {
+          ...turn,
+          ...(ctx.turnKey ? { turnKey: ctx.turnKey } : {}),
+          locale: ctx.locale,
+          allowReflection:
+            ctx.turnHuman === true && (!ctx.callerTurnKey || ctx.callerTurnKey === ctx.turnKey),
+        },
         ctx.agentRuntime,
       ),
     ),

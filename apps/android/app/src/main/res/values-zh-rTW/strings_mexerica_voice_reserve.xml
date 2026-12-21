@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">備用（選用）</string>
+    <string name="mexerica_voice_reserve_help">如果主要服務商在傳送任何內容之前失敗，你選擇的另一個服務商可以處理請求。在你開啟之前保持關閉。</string>
+    <string name="mexerica_voice_reserve_off">備用已關閉</string>
+    <string name="mexerica_voice_reserve_on">備用已開啟：如果 %2$s 在傳送前失敗，由 %1$s 接手。</string>
+    <string name="mexerica_voice_reserve_inactive">使用 %1$s 的備用已暫停：主要語音或通知已變更。請重新授權後使用。</string>
+    <string name="mexerica_voice_reserve_none">連結另一個服務商的帳號即可使用備用。</string>
+    <string name="mexerica_voice_reserve_setup">設定備用</string>
+    <string name="mexerica_voice_reserve_change">更換備用</string>
+    <string name="mexerica_voice_reserve_again">重新授權</string>
+    <string name="mexerica_voice_reserve_turn_off">關閉備用</string>
+    <string name="mexerica_voice_reserve_destination">備用服務商</string>
+    <string name="mexerica_voice_reserve_activate">開啟備用</string>
+    <string name="mexerica_voice_reserve_save_first">設定備用前請先儲存主要語音。</string>
+    <string name="mexerica_voice_reserve_all_help">僅適用於已儲存主要語音為 %1$s 的 Bot；其他 Bot 會各自失敗並維持原樣。</string>
+    <string name="mexerica_voice_reserve_undo_note">先前的備用不會自動恢復：如需要，請重新設定並授權。</string>
+    <string name="mexerica_voice_reserve_notice_title">開啟備用？</string>
+    <string name="mexerica_voice_reserve_notice_primary">主要服務商：%1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">失敗時接收資料的一方：%1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">傳送內容：正在朗讀的回覆文字。</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">傳送內容：麥克風錄音，以及（如使用）聽寫的詞彙提示。</string>
+    <string name="mexerica_voice_reserve_notice_cost">使用費用可能計入你的 %1$s 金鑰。</string>
+    <string name="mexerica_voice_reserve_notice_when">只有在能確認第一次嘗試未傳送任何資料時才會切換。每個服務商依各自規則保存資料。</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bot：%1$s</string>
+    <string name="mexerica_voice_reserve_accept">授權並開啟</string>
+    <string name="mexerica_voice_reserve_problem_invalid">此備用與主要語音不相符。請重新選擇。</string>
+    <string name="mexerica_voice_reserve_problem_notice">需要重新授權通知。</string>
+    <string name="mexerica_voice_reserve_used_read">由備用朗讀（%1$s）。</string>
+    <string name="mexerica_voice_reserve_used_dictation">由備用完成聽寫（%1$s）。</string>
+</resources>

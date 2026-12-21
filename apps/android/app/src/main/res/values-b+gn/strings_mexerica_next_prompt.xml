@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_next_prompt_use">Eipuru</string>
+    <string name="mexerica_next_prompt_dismiss">Omosê haguã</string>
+    <string name="mexerica_next_prompt_options">Je\'ete ñemoĩ</string>
+    <string name="mexerica_next_prompt_show_here">Ehechauka ko mba\'e\'okápe</string>
+    <string name="mexerica_next_prompt_generate_here">Ejapo ko tembiaporãme</string>
+    <string name="mexerica_next_prompt_hide_hint">Ñemokañy ojapo nde ndive ko mba\'e\'okápe añoite. Ndoikoambiái ambue ohecháva ha ndoguejyi AI jepuru.</string>
+    <string name="mexerica_next_prompt_off_hint">Embogue ñemoheñói omombyta je\'ete pyahu opavavépe g̃uarã ko tembiaporãme.</string>
+    <string name="mexerica_next_prompt_off">Ñe\'ẽmondo upeigua je\'ete ojedesactiva ko tembiaporãme.</string>
+    <string name="mexerica_next_prompt_turn_on">Oñembogue</string>
+    <string name="mexerica_next_prompt_saving">Oñongatúvo...</string>
+    <string name="mexerica_next_prompt_dismissed">Sugerencia oñemboyke.</string>
+    <string name="mexerica_next_prompt_hidden">Je\'ete oñemokañy ko mba\'e\'okápe. Ikatu ehechauka jey Ñembohekópe.</string>
+    <string name="mexerica_next_prompt_turned_on">Je\'ete oñemyendy ko tembiaporãme g̃uarã.</string>
+    <string name="mexerica_next_prompt_turned_off">Je\'ete oñembogue ko tembiaporãme g̃uarã.</string>
+    <string name="mexerica_next_prompt_failed">Ndaikatúi oñemoambue ko tembiaporã je\'ete. Eñeha\'ã jey.</string>
+    <string name="mexerica_next_prompt_setting">Ehechauka ñe\'ẽmondo upeigua oñeme\'ẽva tembiaporãme ko mba\'e\'okápe.</string>
+</resources>

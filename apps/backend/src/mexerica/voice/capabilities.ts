@@ -17,6 +17,8 @@ import {
 
 import type { AudioTool } from './audio-tools/limits'
 import type { DictationProvider } from './dictation'
+import type { ReserveOffer } from './voice-reserve'
+import type { offeredTuning } from './voice-tuning'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
@@ -93,6 +95,8 @@ export function readAloudProviderAllowed(settings: MexericaVoiceSettings, provid
 
 /** Whether the dictation switch list lets this provider turn the microphone into text. */
 export function dictationProviderAllowed(settings: MexericaVoiceSettings, provider: string) {
+  if (provider === 'meta' && settings.metaDictationAuthorized !== true) return false
+
   return (settings.dictationProviders ?? DEFAULT_DICTATION_PROVIDERS).some(
     (name) => name === provider,
   )
@@ -129,6 +133,13 @@ export type VoiceCapabilities = {
   settingsV2?: true
   /** The version of each Bot's own voice, under /voice/bots; absent on servers before it or off. */
   botVoice?: 1
+  botVoiceAreas?: {
+    version: 1
+    maxBots: 50
+    dictationModels?: Record<string, string>
+    tools?: { translation: boolean }
+    tuning: ReturnType<typeof offeredTuning>
+  }
   /** Audio tools a person gives their Bots, per service; absent on servers before them or off. */
   audioTools?: { services: VoiceProvider[]; tools: AudioTool[]; dailyLimit: number }
   /**
@@ -136,6 +147,8 @@ export type VoiceCapabilities = {
    * Muse needs the notice under /dictation/muse-terms accepted, at \`museTerms\`.
    */
   dictation?: { providers: DictationProvider[]; museTerms?: number }
+  dictationHints?: 1
+  reserve?: ReserveOffer
   /** The month's use and approximate cost, under /voice/cost; absent on servers before it or off. */
   cost?: 1
 }
@@ -171,6 +184,7 @@ export function voiceCapabilities(
   const relay = settings.maxCalls > 0 ? forLive(implemented.relay ?? []) : []
   const audio = settings.audioTools ? withKey(implemented.audioTools ?? []) : []
   const dictates = (provider: string) => dictationProviderAllowed(settings, provider)
+  const stt = settings.stt ? withKey(implemented.stt).filter(dictates) : []
   // Deepgram's key is kept in the transcription vault, sealed the same way as the voice keys.
   const dictation = settings.stt
     ? (implemented.dictation ?? [])
@@ -189,7 +203,10 @@ export function voiceCapabilities(
     ),
     realtime,
     tts,
-    stt: settings.stt ? withKey(implemented.stt).filter(dictates) : [],
+    stt,
+    ...((stt.includes('google') || stt.includes('xai') || dictation.includes('meta')) && {
+      dictationHints: 1 as const,
+    }),
     speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
     ...(settings.settingsV2 ? { settingsV2: true as const } : {}),

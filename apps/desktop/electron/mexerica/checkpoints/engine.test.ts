@@ -96,6 +96,25 @@ test('a file over 5 MB is listed without a copy', async (t) => {
   assert.equal(record?.files[0]?.skip, 'too_big')
 })
 
+test('files that usually hold a password or a key are listed without a copy', async (t) => {
+  const box = sandbox()
+
+  t.after(box.done)
+  for (const name of ['.env.local', 'server.pem', 'app.KEY', 'id_rsa.pub', '.npmrc'])
+    box.write(name, 'one')
+  const record = await round(box, () => {
+    for (const name of ['.env.local', 'server.pem', 'app.KEY', 'id_rsa.pub', '.npmrc'])
+      box.write(name, 'second')
+  })
+
+  assert.equal(record?.files.length, 5)
+  for (const file of record?.files ?? []) {
+    assert.equal(file.skip, 'secret')
+    assert.equal(file.before, null)
+    assert.equal(file.after, null)
+  }
+})
+
 test('a hardlinked file is never copied', async (t) => {
   const box = sandbox()
 

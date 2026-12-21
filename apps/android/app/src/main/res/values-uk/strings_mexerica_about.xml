@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">Про Mexerica</string>
+    <string name="mexerica_about_version">Версія</string>
+    <string name="mexerica_about_version_unavailable">Версія недоступна</string>
+    <string name="mexerica_about_copy">Копіювати версію</string>
+    <string name="mexerica_about_copied">Версію скопійовано</string>
+    <string name="mexerica_about_copy_failed">Не вдалося скопіювати. Виділіть версію і скопіюйте вручну.</string>
+    <string name="mexerica_about_open_failed">Не вдалося відкрити посилання. Спробуйте ще раз.</string>
+    <string name="mexerica_about_help">Довідка</string>
+    <string name="mexerica_about_policies">Правила</string>
+    <string name="mexerica_about_downloads">Завантаження</string>
+    <string name="mexerica_about_documentation">Документація</string>
+    <string name="mexerica_about_website">Веб-сайт</string>
+    <string name="mexerica_about_terms">Умови використання</string>
+    <string name="mexerica_about_privacy">Політика конфіденційності</string>
+    <string name="mexerica_about_security">Безпека</string>
+    <string name="mexerica_about_subprocessors">Субобробники даних</string>
+    <string name="mexerica_about_license">Ліцензія</string>
+    <string name="mexerica_about_notices">Повідомлення про авторські права</string>
+    <string name="mexerica_about_art_license">Ліцензія на графіку</string>
+    <string name="mexerica_about_desktop">Застосунок для Mac, Windows і Linux</string>
+    <string name="mexerica_about_ios_beta">Бета для iPhone та iPad</string>
+    <string name="mexerica_about_ios_beta_note">Бета в TestFlight, кількість місць обмежена</string>
+    <string name="mexerica_about_chrome">Розширення для Chrome</string>
+    <string name="mexerica_about_policy_note">Це правила продукту. Ваші особисті налаштування конфіденційності залишаються в налаштуваннях застосунку.</string>
+</resources>

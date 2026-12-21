@@ -40,8 +40,11 @@ import {
   startIdleCompactionSweeper,
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
+import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
+import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
+import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
@@ -151,6 +154,7 @@ app.use(
       'X-Atlas-Locale',
       'X-Atlas-Url',
       'X-Atlas-Client',
+      'X-Mexerica-Legal-Consent',
     ],
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   }),
@@ -213,6 +217,7 @@ app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())
+app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
@@ -280,6 +285,7 @@ app.onError(errorHandler)
 let stopComputerWaitSweep: (() => void) | undefined
 let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
+let stopIdleReplaySweep: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
@@ -299,6 +305,7 @@ export async function startMexericaJobs(): Promise<void> {
     loadPriorMessages: (intent) =>
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
   })
+  stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
   startMessageSearchBackfill()
   startConversationFileMoveSweep()
@@ -310,6 +317,8 @@ export async function stopMexericaJobs(): Promise<void> {
   stopLoopSweeper()
   stopWorkflowSweeper()
   stopIdleCompactionSweeper()
+  stopIdleReplaySweep?.()
+  stopIdleReplaySweep = undefined
   await Promise.allSettled([
     stopMessageSearchBackfill(),
     stopSlackDecisionReconcileSweep?.(),

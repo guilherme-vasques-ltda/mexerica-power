@@ -25,14 +25,18 @@ export type DeliverableDeps = { projects: ProjectStore; store: DeliverableStore;
 /** The Bot and conversation a deliverable came from, when a Bot wrote it for the actor. */
 export type DeliverableBot = { botId: string; sessionId: string }
 
+export const sourceOf = (actor: ProjectActor, bot?: DeliverableBot): DeliverableSource =>
+  bot ? { by: 'bot', userId: actor.userId, ...bot } : { by: 'person', userId: actor.userId }
+
 const projectNotFound = () => new AppError(404, 'project_not_found', 'Project not found')
-const notFound = () => new AppError(404, 'deliverable_not_found', 'Deliverable not found')
-const forbidden = () => new AppError(403, 'forbidden', 'Not allowed in this project')
-const changed = () =>
+
+export const notFound = () => new AppError(404, 'deliverable_not_found', 'Deliverable not found')
+export const forbidden = () => new AppError(403, 'forbidden', 'Not allowed in this project')
+export const changed = () =>
   new AppError(409, 'deliverable_changed', 'The deliverable changed elsewhere; refresh and retry')
 const badLink = () => new AppError(400, 'validation_error', 'Only a file has a link')
 
-async function seen(deps: DeliverableDeps, actor: ProjectActor, projectId: string) {
+export async function seen(deps: DeliverableDeps, actor: ProjectActor, projectId: string) {
   const project = await deps.projects.get(actor.teamId, projectId)
 
   if (!project || !canSeeProject(project, actor.userId)) throw projectNotFound()
@@ -40,7 +44,7 @@ async function seen(deps: DeliverableDeps, actor: ProjectActor, projectId: strin
   return project
 }
 
-function view(doc: DeliverableSummary, canManage: boolean) {
+export function view(doc: DeliverableSummary, canManage: boolean) {
   return {
     id: doc._id,
     projectId: doc.projectId,
@@ -57,7 +61,7 @@ function view(doc: DeliverableSummary, canManage: boolean) {
   }
 }
 
-const full = (doc: DeliverableDoc, canManage: boolean) => ({
+export const full = (doc: DeliverableDoc, canManage: boolean) => ({
   ...view(doc, canManage),
   content: doc.content,
 })
@@ -98,15 +102,8 @@ export async function createDeliverable(
   const project = await seen(deps, actor, projectId)
 
   if (!canCreateDeliverable(project, actor.userId, actor.role)) throw forbidden()
-  if ((await deps.store.count(actor.teamId, projectId)) >= DELIVERABLE_LIMITS.perProject)
-    throw new AppError(
-      409,
-      'project_deliverables_full',
-      `A project keeps up to ${String(DELIVERABLE_LIMITS.perProject)} deliverables`,
-    )
-  const source: DeliverableSource = bot
-    ? { by: 'bot', userId: actor.userId, ...bot }
-    : { by: 'person', userId: actor.userId }
+  await roomFor(deps, actor, projectId)
+  const source = sourceOf(actor, bot)
   const now = deps.now()
   const doc: DeliverableDoc = {
     _id: randomUUID(),
@@ -129,7 +126,22 @@ export async function createDeliverable(
   return full(doc, true)
 }
 
-async function writable(deps: DeliverableDeps, actor: ProjectActor, projectId: string, id: string) {
+/** A project keeps up to its limit of deliverables, not counting the trash. */
+export async function roomFor(deps: DeliverableDeps, actor: ProjectActor, projectId: string) {
+  if ((await deps.store.count(actor.teamId, projectId)) >= DELIVERABLE_LIMITS.perProject)
+    throw new AppError(
+      409,
+      'project_deliverables_full',
+      `A project keeps up to ${String(DELIVERABLE_LIMITS.perProject)} deliverables`,
+    )
+}
+
+export async function writable(
+  deps: DeliverableDeps,
+  actor: ProjectActor,
+  projectId: string,
+  id: string,
+) {
   const project = await seen(deps, actor, projectId)
   const doc = await deps.store.get(actor.teamId, projectId, id)
 
@@ -145,6 +157,7 @@ export async function updateDeliverable(
   projectId: string,
   id: string,
   input: UpdateDeliverable,
+  bot?: DeliverableBot,
 ) {
   const before = await writable(deps, actor, projectId, id)
   const { expectedRevision, ...changes } = input
@@ -163,6 +176,7 @@ export async function updateDeliverable(
     expectedRevision,
     changes,
     deps.now(),
+    sourceOf(actor, bot),
   )
 
   if (!saved) throw changed()
@@ -178,5 +192,15 @@ export async function deleteDeliverable(
   expectedRevision: number,
 ) {
   await writable(deps, actor, projectId, id)
-  if (!(await deps.store.remove(actor.teamId, projectId, id, expectedRevision))) throw changed()
+  if (
+    !(await deps.store.trash(
+      actor.teamId,
+      projectId,
+      id,
+      expectedRevision,
+      actor.userId,
+      deps.now(),
+    ))
+  )
+    throw changed()
 }

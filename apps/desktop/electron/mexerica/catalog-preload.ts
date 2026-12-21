@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron'
 
+import type { BoxAccountBind, BoxAccountChange } from '../../shared/mexerica/box-accounts'
 import type { CalendlyEffect, CalendlyNoticeSwitches } from '../../shared/mexerica/calendly'
 import type {
   GoogleCalendarAccountChange,
@@ -7,6 +8,10 @@ import type {
   GoogleCalendarEventRef,
 } from '../../shared/mexerica/google-calendar'
 import type { LinearVerb } from '../../shared/mexerica/linear'
+import type {
+  LinearTaskConfirmInput,
+  LinearTaskPreviewInput,
+} from '../../shared/mexerica/linear-task'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -90,6 +95,14 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:googleCalendarRenameFeed', teamId, feedId, name),
   mexericaGoogleCalendarRemoveFeed: (teamId: string, feedId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarRemoveFeed', teamId, feedId),
+  mexericaBoxAccountsList: (teamId: string) =>
+    ipcRenderer.invoke('mexerica:boxAccountsList', teamId),
+  mexericaBoxAccountBind: (teamId: string, bind: BoxAccountBind) =>
+    ipcRenderer.invoke('mexerica:boxAccountBind', teamId, bind),
+  mexericaBoxAccountChange: (teamId: string, id: string, change: BoxAccountChange) =>
+    ipcRenderer.invoke('mexerica:boxAccountChange', teamId, id, change),
+  mexericaBoxAccountRemove: (teamId: string, id: string) =>
+    ipcRenderer.invoke('mexerica:boxAccountRemove', teamId, id),
   mexericaOttoList: (teamId: string) => ipcRenderer.invoke('mexerica:ottoList', teamId),
   mexericaOttoConnect: (teamId: string, key: string, name?: string) =>
     ipcRenderer.invoke('mexerica:ottoConnect', teamId, key, name),
@@ -121,6 +134,10 @@ export const catalogPreloadApi = {
   mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
   mexericaLinearList: (teamId: string) => ipcRenderer.invoke('mexerica:linearList', teamId),
+  mexericaLinearTaskPreview: (teamId: string, input: LinearTaskPreviewInput) =>
+    ipcRenderer.invoke('mexerica:linearTaskPreview', teamId, input),
+  mexericaLinearTaskConfirm: (teamId: string, input: LinearTaskConfirmInput) =>
+    ipcRenderer.invoke('mexerica:linearTaskConfirm', teamId, input),
   mexericaLinearConnectKey: (teamId: string, key: string) =>
     ipcRenderer.invoke('mexerica:linearConnectKey', teamId, key),
   mexericaLinearRenameKey: (teamId: string, keyId: string, name: string | null) =>

@@ -41,5 +41,6 @@
     <string name="reply_failed_timeout">The bot took too long to reply.</string>
     <string name="reply_failed_opencode_config">Mexerica on this computer is out of date for this bot. Update the app.</string>
     <string name="reply_failed_no_model">No model is chosen. Connect an AI or choose a model for this bot, then send the message again.</string>
+    <string name="reply_failed_chat_model_incompatible">This model does not support chat. Choose another model.</string>
     <string name="reply_failed_unknown">The bot could not reply.</string>
 </resources>

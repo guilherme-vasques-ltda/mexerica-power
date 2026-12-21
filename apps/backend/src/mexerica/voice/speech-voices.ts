@@ -6,13 +6,14 @@ import { AppError } from '@/lib/errors'
 import { ACCOUNT_VOICE_ID, ACCOUNT_VOICE_PROVIDERS } from './account-voices'
 import { accountDeletionRequested } from './key-store'
 
-import type { DelegateWait } from './relay/berga-delegate-store'
 import type { AccountVoices } from './account-voices'
 import type { VoiceProvider } from './capabilities'
+import type { DelegateWait } from './relay/berga-delegate-store'
+import type { AccountReserveFields } from './reserve-preferences'
+import type { ReadTuning } from './voice-tuning'
 import type { AuthVariables } from '@/middleware/auth'
 
-/** The model and voice that read aloud for one provider; a provider without models has none. */
-export type SpeechChoice = { model: string | null; voice: string }
+export type SpeechChoice = { model: string | null; voice: string; tuning?: ReadTuning }
 
 /**
  * The models and voices each provider offers for reading aloud, first of each the default. A fixed
@@ -184,9 +185,8 @@ type PreferenceDoc = {
     confirmed?: number
   }
   updatedAt: Date
-}
+} & { reserve?: AccountReserveFields }
 
-/** Each person's read-aloud model and voice per provider, in a collection of Mexerica's own. */
 export const voicePreferenceCollection = () =>
   db().collection<PreferenceDoc>('mexerica_voice_preferences')
 

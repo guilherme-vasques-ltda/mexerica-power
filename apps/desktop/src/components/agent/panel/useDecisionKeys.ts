@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 
 import { isMac } from '../../../lib/platform'
+import { isComposingKey } from '../../../mexerica/composer-send/mode'
+import { readComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
 
 import { decisionKey, focusedBoxHasText } from './decisionKeys'
 import { composerOf, ownsShortcut } from './modelSelectorParts'
@@ -42,8 +44,14 @@ export function useDecisionKeys(
   useEffect(() => {
     if (!enabled) return
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || isComposingKey(event, false)) return
       const card = ref.current
-      const key = decisionKey(event, isMac, focusedBoxHasText(document.activeElement))
+      const active = document.activeElement
+      const composerOwnsEnter =
+        event.key === 'Enter' &&
+        active?.matches('.atlas-composer') === true &&
+        readComposerSendKeyMode() === 'enter-for-newline'
+      const key = decisionKey(event, isMac, focusedBoxHasText(active), composerOwnsEnter)
 
       if (!key || event.defaultPrevented || !card || !ownsShortcut(card, LIVE_CARD)) return
       if (!act(() => latest.current(key))) return

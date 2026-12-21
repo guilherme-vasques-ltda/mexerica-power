@@ -5,6 +5,7 @@ import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { PendingUserMessage, QueuedChatTurn } from '@/lib/agent/pending-message-types'
 import type { LarkReplyToolContext, SlackReplyToolContext } from '@/lib/agent/tools-skilled/types'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
+import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { UIMessage } from 'ai'
 
 export type AgentRunFrameSink = {
@@ -15,6 +16,7 @@ export type AgentRunFrameSink = {
 
 export type TriggerRunParams = {
   scheduledTriggerId?: string
+  triggerTimeoutSeconds?: number
   // Actor for this turn. Tools and credentials always resolve as this user.
   userId: string
   // Durable conversation owner when a shared external thread is continued by
@@ -29,6 +31,7 @@ export type TriggerRunParams = {
   turnContext?: string
   credentialAccess?: AgentCredentialAccess
   source?: string
+  compactionTarget?: CompactionTarget
   /** Trigger-created conversations list under their Trigger; channel bridges remain chats. */
   trigger?: ConversationTriggerRun
   // 'trigger' (Trigger-fired: no trigger tools, Full Access); interactive

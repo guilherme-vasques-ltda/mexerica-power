@@ -1,15 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { ToolApprovalIdentity } from './agent-chat-types'
-
 import { receiveAgentAvatars } from '../lib/agentAvatarChoices.ts'
 import { publishRuntimeStates } from '../lib/agentRuntimeStates.ts'
 import { receiveConversationReadStates } from '../lib/agentUnreadSessions.ts'
 import { queryClient } from '../lib/query/client.ts'
 import { queryKeys } from '../lib/query/keys.ts'
 import { receiveSubAgents } from '../lib/subAgentIds.ts'
+import { conversationLifecycleAgentApi } from '../mexerica/conversation-lifecycle/agent-api.ts'
 
+import type { CloudCliProvider } from '../lib/cloudCli.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentAuditListArgs, AgentMemoryScope } from './agent-audit-types.ts'
-import type { DecisionAnswer } from './agent-chat-types.ts'
+import type { ToolApprovalIdentity, DecisionAnswer } from './agent-chat-types'
 import type { UpdateAgentTriggerInput } from './agent-trigger-types.ts'
 import type {
   AgentCredentialSelection,
@@ -17,10 +18,10 @@ import type {
   GeneralAccess,
 } from './agent-types.ts'
 import type { LocalSessionSource } from './app-types.ts'
-import type { CloudCliProvider } from '../lib/cloudCli.ts'
-import type { AgentProvider } from '../types/runtime.ts'
+import type { WindowAgentApi } from './window-agent.ts'
 
 export const agentApi = {
+  ...conversationLifecycleAgentApi,
   agentResolveDecision: (
     sessionId: string,
     toolCallId: string,
@@ -116,20 +117,7 @@ export const agentApi = {
     window.api.agentReportFailure(streamId, payload),
   agentListConversations: async (
     teamId: string,
-    options?: {
-      cursor?: string
-      limit?: number
-      /** 'shared' lists team sessions the viewer joined but does not own. */
-      scope?: 'mine' | 'team' | 'shared'
-      ownerId?: string
-      search?: string
-      archived?: 'exclude' | 'only'
-      sort?: 'activity' | 'created' | 'archived'
-      pendingDecision?: boolean
-      includeOnboarding?: boolean
-      /** Channels instead of agent conversations; lists never mix the two. */
-      kind?: 'channel'
-    },
+    options?: Parameters<WindowAgentApi['agentListConversations']>[1],
   ) => {
     const requestedAt = Date.now()
     const page = await window.api.agentListConversations(teamId, options)

@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isMac } from '../../lib/platform.ts'
 import { composerOf } from '../../components/agent/panel/modelSelectorParts.ts'
+import { isMac } from '../../lib/platform.ts'
+import { MOD_ENTER, hasPrimaryModifier } from '../composer-send/mode.ts'
 
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 /** Send immediately into a running turn (bypass queue-first). */
-export const SEND_NOW_COMBO = 'mod+enter'
+export const SEND_NOW_COMBO = MOD_ENTER
 
 /**
  * Send the message and jump to the next conversation needing attention.
@@ -46,6 +47,7 @@ export type QuickSendOptions = {
   canSendNow?: boolean
   hasNextPending?: boolean
   hasDecisionCard?: boolean
+  allowSendNowShortcut?: boolean
 }
 
 /**
@@ -85,7 +87,7 @@ export function resolveQuickSendShortcut(
   if (event.key !== 'Enter' || event.shiftKey) return null
 
   const mac = opts.mac ?? isMac
-  const mod = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+  const mod = hasPrimaryModifier(event, mac)
 
   if (!mod) return null
 
@@ -95,7 +97,7 @@ export function resolveQuickSendShortcut(
 
   if (opts.hasDecisionCard) return null
 
-  return opts.canSendNow ? 'sendNow' : null
+  return opts.canSendNow && opts.allowSendNowShortcut !== false ? 'sendNow' : null
 }
 
 /**
@@ -111,8 +113,9 @@ export function handleQuickSendKeyDown(
 ): boolean {
   const native = event.nativeEvent as globalThis.KeyboardEvent & { keyCode?: number }
   const mac = opts.mac ?? isMac
-  const hasDecisionCard = hasOpenDecisionCard(event.currentTarget)
-  const mod = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+  const hasDecisionCard =
+    opts.allowSendNowShortcut !== false && hasOpenDecisionCard(event.currentTarget)
+  const mod = hasPrimaryModifier(event, mac)
 
   // Never let mod+enter fall through to plain Enter send while a decision card
   // is open in this composer's scope (even if the card's own handler declined).

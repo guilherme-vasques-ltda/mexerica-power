@@ -411,3 +411,41 @@ test('answered questions stay above the next one, and Change starts over', async
     await view.done()
   }
 })
+
+test('Pi waits for an explicit model choice only when the computer offers one', async () => {
+  const answers: string[] = []
+  const view = await setup({
+    instance: { provider: 'pi', label: 'Pi', local: { deviceLabel: 'Fixture computer' } },
+    state: {
+      submitCode: async (answer: string) => {
+        answers.push(answer)
+      },
+    },
+  })
+  const modelQuestion = {
+    kind: 'choose',
+    message: 'Choose a model',
+    options: [
+      { value: 'fixture-fast', label: 'Fixture Fast' },
+      { value: 'fixture-pro', label: 'Fixture Pro' },
+    ],
+  }
+
+  try {
+    await view.show({ attemptId: 'first', state: 'awaiting_authorization', step: modelQuestion })
+    await view.wait(700)
+    assert.match(view.text(), /Select model/)
+    assert.doesNotMatch(view.text(), /Argon|Carbon/)
+    assert.deepEqual(answers, [])
+    await act(async () => {
+      click(view.container, 'Fixture Pro')
+    })
+    assert.deepEqual(answers, ['fixture-pro'])
+
+    await view.show({ attemptId: 'second', state: 'connected' })
+    assert.doesNotMatch(view.text(), /Select model|Fixture Pro/)
+    assert.deepEqual(answers, ['fixture-pro'])
+  } finally {
+    await view.done()
+  }
+})

@@ -410,6 +410,8 @@ final class ChatSession {
         return s
     }
 
+    func matchesSignIn(_ token: String) -> Bool { self.token == token }
+
     #if DEBUG
     /// Seeds a canned transcript for UI previews (`-preview-approval`).
     func seedForPreview(_ seeded: [ChatMessage]) {
@@ -426,7 +428,7 @@ final class ChatSession {
     /// Loads the tail of an existing conversation; if a reply is still
     /// running on the server, attaches to it.
     func load() async {
-        guard !loading else { return }
+        guard !loading, !Task.isCancelled else { return }
         loading = true
         defer { loading = false }
         // A reread that lands after this chat sent or changed is stale.
@@ -434,8 +436,11 @@ final class ChatSession {
         do {
             let observedAt = ProcessInfo.processInfo.systemUptime
             await MexericaReactions.shared.refresh(token: token, teamId: teamId)
+            try Task.checkCancellation()
             let detail = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId)
+            try Task.checkCancellation()
             if let shown, streaming || signature() != shown { return }
+            loadError = nil
             fromDevice = false
             serverTail = ServerTail(detail)
             adopt(detail)
@@ -470,7 +475,7 @@ final class ChatSession {
             if isNativeRuntime, !transportStreaming { Task { await refreshSessionConfig() } }
         } catch {
             // A failed reread keeps the transcript already shown.
-            guard !loaded else { return }
+            guard !loaded, !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }
             loadError = error.localizedDescription
             loaded = true
         }
@@ -547,7 +552,7 @@ final class ChatSession {
         guard !trimmed.isEmpty || !attachments.isEmpty, !readOnly else { return }
         guard canSubmit else { return }
         promptSuggestion = nil
-        if steersOnSend {
+        if steersOnSend && !submission.queueOnly {
             guard attachments.isEmpty else { error = String(localized: "Send attachments after this turn; steering currently accepts text."); return }
             steeringPending = true
             Task { await steer(submission, text: trimmed) }
@@ -1186,7 +1191,7 @@ final class ChatSession {
         guard let detail = try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId) else { return }
         guard !transportStreaming, !submitting, signature() == previousSignature else { return }
         receiveRuntime(detail.runtimeState, observedAt: observedAt)
-        adoptTranscript(from: detail)
+        adoptTranscript(from: detail, observedAt: observedAt)
     }
 
     /// Replaces the transcript with the server's, even when it holds fewer
@@ -1197,7 +1202,7 @@ final class ChatSession {
         baseIndex = detail.messagesFirstIndex ?? 0
     }
 
-    private func adoptTranscript(from detail: AgentConversationDetail) {
+    private func adoptTranscript(from detail: AgentConversationDetail, observedAt: TimeInterval) {
         serverTail = ServerTail(detail)
         fromDevice = false
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
@@ -1226,15 +1231,44 @@ final class ChatSession {
         // Writing it anyway redraws the whole transcript.
         if adopted != messages { messages = adopted }
         if baseIndex != serverBase { baseIndex = serverBase }
-        adoptRuntime(from: detail)
+        adoptRuntime(from: detail, observedAt: observedAt)
         lastSyncedSignature = signature()
     }
 
-    /// Desktop's Tab-to-accept guess; a phone offers it as a chip to tap.
     private(set) var promptSuggestion: String?
+    private(set) var nextPrompt: NextPromptCapability?
+    private var dismissedNextPrompt: NextPromptOffer?
+    private var nextPromptChangedAt: TimeInterval = 0
 
-    private func adoptRuntime(from detail: AgentConversationDetail) {
-        promptSuggestion = detail.promptSuggestion.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+    var nextPromptOffer: NextPromptOffer? {
+        guard canSubmit, !isStreaming, !isArchived, !isBot, editingSubmission == nil else { return nil }
+        return NextPromptOffer.select(
+            scope: "\(teamId):\(sessionId)", legacyId: messages.last?.id,
+            text: promptSuggestion, capability: nextPrompt, dismissed: dismissedNextPrompt
+        )
+    }
+
+    func dismissNextPrompt(_ expected: NextPromptOffer) -> Bool {
+        guard nextPromptOffer == expected else { return false }
+        dismissedNextPrompt = expected
+        return true
+    }
+
+    func setNextPromptGeneration(_ enabled: Bool) async throws -> Bool {
+        guard let capability = nextPrompt,
+              try await NextPromptAPI.setGeneration(enabled, capability: capability, token: token, teamId: teamId, sessionId: sessionId)
+        else { return false }
+        nextPromptChangedAt = ProcessInfo.processInfo.systemUptime
+        nextPrompt = .init(version: 1, generationEnabled: enabled, canManageGeneration: true, shared: capability.shared, suggestionId: nil)
+        promptSuggestion = nil
+        return true
+    }
+
+    private func adoptRuntime(from detail: AgentConversationDetail, observedAt: TimeInterval = .infinity) {
+        if observedAt >= nextPromptChangedAt {
+            nextPrompt = detail.nextPrompt
+            promptSuggestion = detail.activeRun == nil ? detail.promptSuggestion : nil
+        }
         if let t = detail.title, !t.isEmpty, t != title { title = t }
         isOwner = detail.isOwner ?? false
         manages = detail.canManage ?? isOwner
@@ -1265,7 +1299,7 @@ final class ChatSession {
             guard let detail = moved ? try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId) : head else { continue }
             guard !Task.isCancelled else { return }
             receiveRuntime(detail.runtimeState, observedAt: observedAt)
-            adoptRuntime(from: detail)
+            adoptRuntime(from: detail, observedAt: observedAt)
             // A waiting message leaves the strip once its turn starts, and a usage hold once it lifts.
             // A Trigger's turn can be held before it shows here, so a moved transcript reads it too.
             if moved || !serverQueued.isEmpty || queueHold != nil { await refreshQueue() }
@@ -1287,7 +1321,7 @@ final class ChatSession {
             // The runtime state above and the messages it goes with land in
             // one update: a turn that starts never shows the last reply as
             // live (and unfolded) before the message that started it.
-            adoptTranscript(from: detail)
+            adoptTranscript(from: detail, observedAt: observedAt)
             await refreshResourcesAndDownloads()
         }
     }
@@ -1375,6 +1409,7 @@ final class ChatSession {
                         // The stream is gone, not failed: the server holds what the run did, so the turn ends
                         // quietly and the transcript is read, as for a run that completed.
                         if code == "stream_unresumable", sawTurnComplete || isNativeRuntime { continue }
+                        if code == "chat_model_incompatible" { return .failed(MexericaReplyFailure.Reason.chat_model_incompatible.text) }
                         lastErrorText = frame["errorText"]?.stringValue ?? String(localized: "The runtime hit an error.")
                         // A signed-out or out-of-usage agent runtime is not transient:
                         // every fresh retry re-hits the same refusal, so fail with the

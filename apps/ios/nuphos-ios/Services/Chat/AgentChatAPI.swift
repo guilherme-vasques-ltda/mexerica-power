@@ -38,6 +38,7 @@ enum AgentChatAPI {
         request.setValue(clientVersion, forHTTPHeaderField: "x-atlas-client")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
+        request.setValue("1", forHTTPHeaderField: "x-mexerica-legal-consent")
         request.setValue(Locale.current.identifier.replacingOccurrences(of: "_", with: "-"), forHTTPHeaderField: "x-atlas-locale")
         request.setValue("/teams/\(body.teamId)/agent/\(body.id)", forHTTPHeaderField: "x-atlas-url")
         // URLSession's idle timeout between packets, not a deadline for the
@@ -624,6 +625,7 @@ enum AgentChatAPI {
         request.setValue(clientVersion, forHTTPHeaderField: "x-atlas-client")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
+        request.setValue("1", forHTTPHeaderField: "x-mexerica-legal-consent")
         request.timeoutInterval = timeout
         if let zipBody {
             request.setValue("application/zip", forHTTPHeaderField: "content-type")

@@ -225,6 +225,8 @@ export type AgentDeviceList = {
   canCreateBox?: boolean
   /** Boxes here go only on the team's own instabox accounts; missing on older servers. */
   boxTeamAccountOnly?: boolean
+  /** Mexerica (MEP-1430): each machine provider and its actions; missing on older servers. */
+  boxProviders?: unknown
 }
 
 export type BoxSize = { vcpus: number; memMiB: number }

@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 
 import { unavailable } from './bindings.ts'
-import { prompt, snapshot, startSession } from './chat-session.ts'
+import { ChatModelIncompatible } from './chat-model.ts'
+import { idleNativeSession, prompt, snapshot, startSession } from './chat-session.ts'
 import { fields } from './chat-tools.ts'
 import { chatContext } from './chat-turn.ts'
 
@@ -119,18 +120,21 @@ class EngineSocket extends EventEmitter implements SocketLike {
       if (id !== undefined)
         void result.then(
           (value) => this.sendFrame({ id, result: value }),
-          () => this.refuse(id),
+          (error: unknown) => this.refuse(id, error),
         )
       else void result.catch(() => this.close())
-    } catch {
-      this.refuse(id)
+    } catch (error) {
+      this.refuse(id, error)
     }
   }
 
-  private refuse(id?: number) {
+  private refuse(id?: number, error?: unknown) {
     this.sendFrame({
       id: id ?? null,
-      error: { code: -32003, message: 'The AI is unavailable.' },
+      error: {
+        code: -32003,
+        message: error instanceof ChatModelIncompatible ? error.message : 'The AI is unavailable.',
+      },
     })
   }
 
@@ -178,14 +182,14 @@ class EngineSocket extends EventEmitter implements SocketLike {
     if (method === '_openab/session/config_options') return config(runtime, session?.model)
     if (method === 'session/set_config_option') {
       if (
-        !session ||
-        session.active ||
-        (purpose !== 'control' && session.owner !== this.owner) ||
+        session?.active ||
+        (session && purpose !== 'control' && session.owner !== this.owner) ||
         params.configId !== 'model' ||
-        typeof params.value !== 'string' ||
-        !runtime.readModels().visible.includes(params.value)
+        typeof params.value !== 'string'
       )
         throw unavailable()
+      runtime.checkChatModel(params.value)
+      if (!session || !runtime.readModels().visible.includes(params.value)) throw unavailable()
       session.model = params.value
 
       return config(runtime, session.model)
@@ -243,6 +247,24 @@ export function engineTransport(host: EngineHost) {
   const sockets = new Set<EngineSocket>()
 
   return {
+    async nativeTestTarget(instanceId: string, team: string, chat: string, model: string) {
+      const runtime = await host.runtime(instanceId)
+      const binding = JSON.stringify([instanceId, runtime.revision])
+      const sessions = instances.get(binding)
+      const target = sessions && idleNativeSession(sessions, JSON.stringify([team, chat]), model)
+
+      if (!target) return
+
+      return {
+        ...target,
+        bindingRevision: runtime.revision,
+        check() {
+          runtime.check()
+          if (instances.get(binding) !== sessions) throw unavailable()
+          target.check()
+        },
+      }
+    },
     open(purpose: TunnelPurpose, instanceId: string): SocketLike | null {
       if (typeof instanceId !== 'string' || !instanceId.startsWith('engine-')) return null
       const socket = new EngineSocket()

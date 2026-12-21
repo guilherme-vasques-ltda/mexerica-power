@@ -29,6 +29,7 @@ useIdentity({
 
 const on: MexericaVoiceSettings = {
   enabled: true,
+  metaDictationAuthorized: true,
   realtime: false,
   tts: false,
   stt: true,
@@ -77,16 +78,23 @@ const ANSWERS: Record<string, unknown> = {
   'api.meta.ai': { sessionId: 's', transcript: ' bom dia ', audioDurationMs: 1000, turns: [] },
 }
 
-function harness(settings: MexericaVoiceSettings = on, status = 200) {
+function harness(
+  settings: MexericaVoiceSettings = on,
+  status = 200,
+  consented = true,
+  duringDictation?: (acceptances: Map<string, number>) => void,
+) {
   const calls: { url: string; init?: RequestInit }[] = []
   const vault = new Map<string, StoredVoiceKey>()
   const accepted = new Map<string, number>()
   const deps = memoryDeps({
+    consented: async () => consented,
     upstream: (input, init) => {
       calls.push({ url: input, init })
       if (input.includes('/models') || input.includes('/voices')) {
         return Promise.resolve(new Response('{}'))
       }
+      duringDictation?.(accepted)
       const answer = ANSWERS[new URL(input).host]
 
       return Promise.resolve(
@@ -114,13 +122,18 @@ function harness(settings: MexericaVoiceSettings = on, status = 200) {
 
         return Promise.resolve()
       },
+      revoke: (userId: string) => {
+        accepted.delete(userId)
+
+        return Promise.resolve()
+      },
     },
   })
   const app = createMexericaVoiceRoutes(settings, deps).onError(errorHandler)
-  const send = (method: string, path: string, body?: unknown) =>
+  const send = (method: string, path: string, body?: unknown, token = 'fixture-person') =>
     app.request(path, {
       method,
-      headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   const saveDeepgram = () =>
@@ -134,10 +147,15 @@ function harness(settings: MexericaVoiceSettings = on, status = 200) {
       checkedAt: new Date(),
       updatedAt: new Date(),
     })
-  const dictate = (provider: string, file: Blob = new Blob([WEBM], { type: 'audio/webm' })) => {
+  const dictate = (
+    provider: string,
+    file: Blob = new Blob([WEBM], { type: 'audio/webm' }),
+    version: number | null = MUSE_TERMS_VERSION,
+  ) => {
     const form = new FormData()
 
     form.append('provider', provider)
+    if (provider === 'meta' && version !== null) form.append('museTermsVersion', String(version))
     form.append('file', file, file.type === 'audio/wav' ? 'dictation.wav' : 'dictation.webm')
 
     return app.request('/transcription', {
@@ -283,6 +301,98 @@ test('a provider outside the list is refused with its own code and never called'
   expect(h.providerCalls()).toHaveLength(0)
 })
 
+test('listing Meta does not authorize this installation to use or check an existing key', async () => {
+  const h = harness({
+    ...on,
+    metaDictationAuthorized: undefined,
+    dictationProviders: ['meta', 'elevenlabs'],
+  })
+
+  await h.deps.store.put({
+    userId: person,
+    provider: 'meta',
+    secret: h.deps.sealer.seal(KEY),
+    revision: 'fixture-revision',
+    last4: KEY.slice(-4),
+    status: 'ok',
+    checkedAt: new Date(),
+    updatedAt: new Date(),
+  })
+  h.accepted.set(person, MUSE_TERMS_VERSION)
+
+  expect(await (await h.send('GET', '/capabilities')).json()).toHaveProperty('voice.dictation', {
+    providers: ['elevenlabs'],
+  })
+  expect((await h.send('PUT', '/keys/meta', { key: KEY })).status).toBe(404)
+  expect((await h.send('POST', '/keys/meta/test')).status).toBe(404)
+  expect(
+    (await h.send('PUT', '/dictation/muse-terms', { version: MUSE_TERMS_VERSION })).status,
+  ).toBe(409)
+  expect(await code(await h.dictate('meta', new Blob([wav(1)], { type: 'audio/wav' })))).toBe(
+    'voice_dictation_provider_unavailable',
+  )
+  expect(h.calls).toHaveLength(0)
+  const revoked = await h.send('DELETE', '/dictation/muse-terms')
+
+  expect(revoked.status).toBe(200)
+  expect(await revoked.json()).toEqual({ version: MUSE_TERMS_VERSION, accepted: false })
+  expect(h.accepted.has(person)).toBe(false)
+})
+
+test('Muse v1 or a revoked, missing or mismatched acceptance never releases audio', async () => {
+  const h = harness()
+  const audio = new Blob([wav(1)], { type: 'audio/wav' })
+
+  expect(MUSE_TERMS_VERSION).toBe(2)
+  await h.send('PUT', '/keys/meta', { key: KEY })
+  h.accepted.set(person, 1)
+  expect(await code(await h.send('PUT', '/dictation/muse-terms', { version: 1 }))).toBe(
+    'voice_muse_terms_changed',
+  )
+  expect(await code(await h.dictate('meta', audio, 2))).toBe('voice_muse_terms_required')
+  expect(h.providerCalls()).toHaveLength(0)
+
+  expect((await h.send('PUT', '/dictation/muse-terms', { version: 2 })).status).toBe(200)
+  expect(await code(await h.dictate('meta', audio, null))).toBe('voice_muse_terms_changed')
+  expect(await code(await h.dictate('meta', audio, 1))).toBe('voice_muse_terms_changed')
+  expect(h.providerCalls()).toHaveLength(0)
+  expect((await h.dictate('meta', audio, 2)).status).toBe(200)
+  expect(h.providerCalls()).toHaveLength(1)
+
+  expect((await h.send('DELETE', '/dictation/muse-terms')).status).toBe(200)
+  expect(await code(await h.dictate('meta', audio, 2))).toBe('voice_muse_terms_required')
+  expect(h.providerCalls()).toHaveLength(1)
+})
+
+test('only a signed-in person can revoke, even with voice and the general consent disabled', async () => {
+  const h = harness({ ...on, enabled: false }, 200, false)
+
+  h.accepted.set(person, MUSE_TERMS_VERSION)
+  const deny = await h.send('DELETE', '/dictation/muse-terms', undefined, 'not-signed-in')
+
+  expect(deny.status).toBe(401)
+  expect(h.accepted.get(person)).toBe(MUSE_TERMS_VERSION)
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await h.send('DELETE', '/dictation/muse-terms')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ version: MUSE_TERMS_VERSION, accepted: false })
+  }
+  expect(h.accepted.has(person)).toBe(false)
+  expect(h.calls).toHaveLength(0)
+})
+
+test('Muse does not hand the transcript back after consent was withdrawn during the request', async () => {
+  const h = harness(on, 200, true, (accepted) => accepted.delete(person))
+
+  await h.send('PUT', '/keys/meta', { key: KEY })
+  await h.send('PUT', '/dictation/muse-terms', { version: MUSE_TERMS_VERSION })
+  const answer = await h.dictate('meta', new Blob([wav(1)], { type: 'audio/wav' }))
+
+  expect(await code(answer)).toBe('voice_muse_terms_required')
+  expect(h.providerCalls()).toHaveLength(1)
+})
+
 test('Muse needs its notice accepted first, then only a mono PCM WAV up to ten minutes', async () => {
   const h = harness()
 
@@ -319,6 +429,37 @@ test("ten minutes of Muse WAV fit the upload limit at 16 kHz, the app's rate, no
 
   expect(tenMinutes(16_000)).toBeLessThanOrEqual(TRANSCRIPTION_MAX_AUDIO_BYTES)
   expect(tenMinutes(24_000)).toBeGreaterThan(TRANSCRIPTION_MAX_AUDIO_BYTES)
+})
+
+test('Muse accepts 600 seconds at 24 kHz and refuses 601 before contacting Meta', async () => {
+  const h = harness()
+
+  await h.send('PUT', '/keys/meta', { key: KEY })
+  await h.send('PUT', '/dictation/muse-terms', { version: MUSE_TERMS_VERSION })
+  expect((await h.dictate('meta', new Blob([wav(600)], { type: 'audio/wav' }))).status).toBe(200)
+  expect(await code(await h.dictate('meta', new Blob([wav(601)], { type: 'audio/wav' })))).toBe(
+    'voice_recording_too_long',
+  )
+  expect(h.providerCalls()).toHaveLength(1)
+})
+
+test('a truncated Muse data chunk is not accepted as a shorter recording', () => {
+  expect(museWavSeconds(wav(1).subarray(0, -2))).toBeNull()
+})
+
+test('Muse validates metadata chunks after the audio', () => {
+  const recording = wav(1)
+  const bytes = new Uint8Array(recording.byteLength + 10)
+
+  bytes.set(recording)
+  bytes.set(new TextEncoder().encode('JUNK'), recording.byteLength)
+  const header = new DataView(bytes.buffer)
+
+  header.setUint32(4, bytes.byteLength - 8, true)
+  header.setUint32(recording.byteLength + 4, 2, true)
+  expect(museWavSeconds(bytes)).toBe(1)
+  header.setUint32(recording.byteLength + 4, 4, true)
+  expect(museWavSeconds(bytes)).toBeNull()
 })
 
 test('a WAV is read by its header, and each answer shape gives only its text', () => {

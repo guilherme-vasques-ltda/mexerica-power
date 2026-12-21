@@ -22,6 +22,7 @@ object ReplyFailure {
         "timeout" -> R.string.reply_failed_timeout
         "opencode_config" -> R.string.reply_failed_opencode_config
         "no_model" -> R.string.reply_failed_no_model
+        "chat_model_incompatible" -> R.string.reply_failed_chat_model_incompatible
         else -> R.string.reply_failed_unknown
     }
 

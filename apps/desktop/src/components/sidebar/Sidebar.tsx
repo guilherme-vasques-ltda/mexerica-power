@@ -7,6 +7,12 @@ import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
 import { isFullWidthTeamPage } from '../../lib/teamOverviewNav'
 import { groupAgentChats } from '../../mexerica/bot-bridge/agentGroups'
 import { useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
+import {
+  useConversationArchiveGate,
+  useConversationLifecycleActions,
+} from '../../mexerica/conversation-lifecycle/queries'
+import { SnoozeUntilDialog } from '../../mexerica/conversation-lifecycle/SnoozeUntilDialog'
+import { useTaskCompletionMenu } from '../../mexerica/conversation-lifecycle/taskCompletion'
 import { RAIL_WIDTH } from '../../mexerica/shell/AppRail'
 import { fromInlineStart, towardInlineStart } from '../../mexerica/shell/inline-direction'
 import { ListResizeHandle } from '../../mexerica/shell/ListResizeHandle'
@@ -34,6 +40,7 @@ import { useSidebarMode } from './useSidebarMode'
 import { sectionsFor, sidebarView } from './view'
 
 import type { ItemMenuRequest, SidebarProps } from './types'
+import type { ConversationLifecycleChange } from '../../mexerica/conversation-lifecycle/contract'
 
 export const Sidebar = memo(function Sidebar({
   scope,
@@ -83,14 +90,28 @@ export const Sidebar = memo(function Sidebar({
   const canPeek = collapsed && !fullWidthMainPage
   const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: RAIL_WIDTH })
   const { width, dragging, setDragging, peek, setPeek } = chrome
-  const { agentSessions, newChatActive, archiveChat, unlinkChat, archivingIds, ...chats } =
-    useSidebarChats({
-      teamId,
-      agentSessionId,
-      chatShown,
-      onArchived: onChatArchived,
-      onBotArchiveSelect: chatShown && sidebarPage === 0 ? onSelect : undefined,
-    })
+  const {
+    agentSessions,
+    newChatActive,
+    archiveChat,
+    unlinkChat,
+    archivingIds,
+    lifecycle,
+    ...chats
+  } = useSidebarChats({
+    teamId,
+    agentSessionId,
+    chatShown,
+    onArchived: onChatArchived,
+    onBotArchiveSelect: chatShown && sidebarPage === 0 ? onSelect : undefined,
+  })
+  const { setState: setLifecycleState } = useConversationLifecycleActions(teamId)
+  const taskCompletion = useTaskCompletionMenu(teamId)
+  const archiveGate = useConversationArchiveGate(teamId, archiveChat)
+  const [snoozeTarget, setSnoozeTarget] = useState<string | null>(null)
+  const changeLifecycle = (sessionId: string, change: ConversationLifecycleChange) => {
+    void setLifecycleState(sessionId, change)
+  }
   const externalBots = useExternalBots(teamId)
   const chatItems = groupAgentChats(chats.chatItems, externalBots.links, chrome.toggleGroup)
   const teamScope = { kind: 'team' as const, teamId }
@@ -129,7 +150,7 @@ export const Sidebar = memo(function Sidebar({
       onOpenKey,
     })
   const [itemMenu, setItemMenu] = useState<ItemMenuRequest | null>(null)
-  const confirms = useRowConfirms(teamId, archiveChat)
+  const confirms = useRowConfirms(teamId, archiveGate.requestArchive)
   const projects = useProjectRows(teamId, onSelect, chrome.toggleGroup, onProjectCommands)
   const openBot = (botId: string) => openBotChannel(teamId, botId, onSelect)
   const renderSections = withChatSections(sections, openBot, projects.rows)
@@ -254,6 +275,7 @@ export const Sidebar = memo(function Sidebar({
             archive={appRail.archive}
             sections={sidebarSections}
             listProps={listProps}
+            lifecycle={lifecycle}
             onScroll={chrome.handleNavScroll}
           />
         ) : (
@@ -289,6 +311,19 @@ export const Sidebar = memo(function Sidebar({
         />
       )}
       {confirms.dialogs}
+      {archiveGate.dialog}
+      {snoozeTarget && (
+        <SnoozeUntilDialog
+          onClose={() => setSnoozeTarget(null)}
+          onSnooze={(until) => {
+            const sessionId = snoozeTarget
+
+            setSnoozeTarget(null)
+            if (sessionId)
+              changeLifecycle(sessionId, { state: 'snoozed', until: until.toISOString() })
+          }}
+        />
+      )}
       {itemMenu && (
         <SidebarItemContextMenu
           menu={itemMenu}
@@ -297,10 +332,14 @@ export const Sidebar = memo(function Sidebar({
           canFavorite={canFavorite}
           favoriteMatch={favoriteMatch}
           toggleFavorite={toggleFavorite}
-          archiveChat={archiveChat}
+          archiveChat={archiveGate.requestArchive}
           {...confirms.menuProps}
           unlinkChat={unlinkChat}
           renameChat={(sessionId, title) => setRenameTarget({ sessionId, title })}
+          lifecycleEnabled={lifecycle.enabled}
+          onLifecycleState={changeLifecycle}
+          onPickSnoozeTime={setSnoozeTarget}
+          taskCompletion={taskCompletion}
         />
       )}
     </>

@@ -11,9 +11,20 @@ import { enginePackage } from '../../../electron/main/mexerica/engine/inventory.
 import { buildTools, checked, collectSources } from './archives.mjs'
 
 export async function compile(root) {
-  const entry = path.join(root, 'worker.mjs')
+  const worker = path.join(root, 'apps/desktop/local-runtime/mexerica/engine')
+  const weights = 'packages/context-budget/src/weights.ts'
+  const entry = path.join(worker, 'worker.mjs')
 
-  await copyFile(new URL('./worker.mjs', import.meta.url), entry)
+  await mkdir(worker, { recursive: true })
+  await mkdir(path.dirname(path.join(root, weights)), { recursive: true })
+  await copyFile(new URL(`../../../../../${weights}`, import.meta.url), path.join(root, weights))
+  for (const file of [
+    'worker.mjs',
+    'responses-context.mjs',
+    'responses-images.mjs',
+    'responses-usage.mjs',
+  ])
+    await copyFile(new URL(`./${file}`, import.meta.url), path.join(worker, file))
   const { build, RUNTIME_MODULE_ID } = buildTools('rolldown')
   const { output: outputs } = await build({
     input: entry,

@@ -2,13 +2,16 @@
 package ai.nuphos.android.ui.profile
 
 import ai.nuphos.android.mexerica.RuntimeEngine
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ai.nuphos.android.data.AccountApi
 import ai.nuphos.android.model.NuphosUser
@@ -23,7 +26,10 @@ fun ConsentScreen(user: NuphosUser) {
     var account by remember(auth.generation) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text(stringResource(R.string.profile_consent_title), style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(painterResource(R.drawable.mexerica_berga_combinado), contentDescription = null, modifier = Modifier.size(56.dp))
+            Text(stringResource(R.string.profile_consent_title), style = MaterialTheme.typography.headlineMedium)
+        }
         Text(stringResource(R.string.profile_consent_intro))
         Text(stringResource(R.string.profile_consent_recipients_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(if (RuntimeEngine.enabled) R.string.profile_consent_recipients_body_opencode else R.string.profile_consent_recipients_body))

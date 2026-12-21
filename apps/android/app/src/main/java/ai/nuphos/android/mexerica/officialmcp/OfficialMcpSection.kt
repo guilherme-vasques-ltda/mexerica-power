@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.officialmcp
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.ServiceLogo
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -109,7 +110,10 @@ fun rememberOfficialMcp(teamId: String, token: String, account: String, loader: 
         val name = provider.known.name
         AlertDialog(onDismissRequest = { disconnecting = null },
             title = { Text(stringResource(R.string.mexerica_official_mcp_disconnect_title, name)) },
-            text = { Text(stringResource(R.string.mexerica_official_mcp_disconnect_body, name)) },
+            text = {
+                Text(if (provider.id == "dinzo") stringResource(R.string.mexerica_official_mcp_disconnect_dinzo)
+                    else stringResource(R.string.mexerica_official_mcp_disconnect_body, name))
+            },
             confirmButton = {
                 TextButton({
                     disconnecting = null
@@ -143,8 +147,13 @@ private fun OfficialMcpNoticeLine(notice: OfficialMcpNotice?, waiting: Boolean) 
 /** The provider's own logo, bundled with the app (see ORIGEM.md next to the files). */
 @Composable
 fun OfficialMcpLogo(provider: OfficialMcpProvider, loader: ImageLoader?, size: Dp = 20.dp) {
-    AsyncImage(model = "file:///android_asset/official-mcp-logos/${provider.known.logo}", imageLoader = loader ?: return,
-        contentDescription = provider.known.name, modifier = Modifier.size(size))
+    val logo = provider.known.logo
+    if (logo == null) {
+        ServiceLogo(provider.known.name, null, null, loader, size)
+    } else {
+        AsyncImage(model = "file:///android_asset/official-mcp-logos/$logo", imageLoader = loader ?: return,
+            contentDescription = null, modifier = Modifier.size(size))
+    }
 }
 
 /** The "Mexerica Native" tag the Desktop puts on a built-in connector. */

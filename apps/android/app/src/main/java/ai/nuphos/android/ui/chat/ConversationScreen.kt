@@ -572,7 +572,10 @@ fun ConversationScreen(
                     }
                     ai.nuphos.android.mexerica.voice.VoiceSuspensionNotice(session)
                     ChatComposer(
-                        promptSuggestion = { session.promptSuggestion },
+                        nextPromptOffer = { session.nextPromptOffer },
+                        dismissNextPrompt = session::dismissNextPrompt,
+                        nextPromptCapability = { session.nextPrompt },
+                        setNextPromptGeneration = session::setNextPromptGeneration,
                         modelSettings = session.modelSettings,
                         followsBot = session.followsBot,
                         agentProvider = if (session.isNew) null else session.agentRuntime,
@@ -682,7 +685,7 @@ private fun ChatRowView(
                 }
             }
             closing?.let { BotStickerView(it.sticker) }
-            if (!row.streaming && text.isNotBlank()) ReadAloudButton(row.id, text)
+            if (!row.streaming && text.isNotBlank()) ReadAloudButton(row.id, text, ai.nuphos.android.mexerica.voice.BotVoiceTarget.of(session))
         }
         is ChatRow.Downloads -> {
             val agents = LocalAgentStore.current

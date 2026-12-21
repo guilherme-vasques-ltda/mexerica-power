@@ -1,11 +1,15 @@
+import { config } from '@/config'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { logError } from '@/lib/observability'
 
+import { fallbackModelsCapabilities } from '../ai-fallback/routes'
+import { commandGuardCapabilities } from '../command-guard/capability'
 import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
+import { resourceMonitorCapabilities } from '../resource-monitor/capability'
 import { turnUndoCapabilities } from '../turn-undo/meta'
 
 import { defaultModelCapabilities } from './routes'
@@ -70,7 +74,11 @@ export const mexericaBotCapabilities = () => ({
   ...engineCapabilities(),
   ...replyFailureCapabilities(),
   ...defaultModelCapabilities(),
+  ...fallbackModelsCapabilities(),
+  ...(config.mexericaIdleWarmCompaction ? { autoCompaction: 1 } : {}),
+  ...resourceMonitorCapabilities(),
   ...turnUndoCapabilities(),
+  ...commandGuardCapabilities(),
 })
 
 type Placement = Awaited<ReturnType<typeof newBotPlacement>>

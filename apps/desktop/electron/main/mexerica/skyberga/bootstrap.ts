@@ -20,6 +20,7 @@ import { SETTINGS_IPC } from './settings-wire.ts'
 import { registerDesktopLive } from '../../skyberga/live/desktop-live.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
+import { ownDecisionPatch } from './byok-settings.ts'
 import { credentialDialogs } from './credential-window.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
@@ -135,6 +136,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const settings = registerSkybergaSettingsIpc(ipcMain, {
     protocol: panelProtocol,
     trusted: settingsFrame,
+    authSignal: () => authSession.context().signal,
     liveKeys: () => liveKeyStatus(core.account),
     controller,
     keychain: core.keychain,
@@ -142,11 +144,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     update: async (_, patch, status) => {
       if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
 
-      const saved = core.prefs.update(
-        core.account(),
-        patch.consent === undefined ? patch : { ...patch, source: 'byok' },
-        status,
-      )
+      const saved = core.prefs.update(core.account(), ownDecisionPatch(patch, decision), status)
 
       if (!saved.enabled || patch.liveConsent === false || patch.liveConfig) live.revoke?.()
       else if (patch.userApps || patch.quick) live.recheck?.()
@@ -162,7 +160,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
     openCredential: openCredentialDialog,
-    manageByok: scopedKeyDialog(manageKey, core.account, desktopFeatures.jev),
+    manageDecisionKey: scopedKeyDialog(manageKey, core.account, desktopFeatures.jev),
     pickApp: () => pickMacProtectedApp(dialog),
     ...personalConnectionTests,
     cloudTest: async () => ({ ok: false, reason: 'offline' }),

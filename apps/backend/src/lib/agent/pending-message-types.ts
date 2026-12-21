@@ -35,6 +35,7 @@ export type QueuedChatTurn = {
 export type PendingUserMessage = {
   /** Server-side provenance for a single cron fire, including delayed delivery. */
   scheduledTriggerId?: string
+  triggerTimeoutSeconds?: number
   /**
    * Mexerica (MEP-781): the slot that cron fire was for, from its scheduler (ISO, to the
    * minute). Absent on messages queued before it existed; `receivedAt` stays its arrival.
@@ -124,5 +125,7 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
 export const requiresOwnTurn = (message: PendingUserMessage) =>
   Boolean(
     message.chat ||
-    (message.source === 'agent.resource' && message.metadata?.sender.id === 'mexerica:plugins'),
+    (message.source === 'agent.resource' &&
+      (message.triggerTimeoutSeconds !== undefined ||
+        message.metadata?.sender.id === 'mexerica:plugins')),
   )

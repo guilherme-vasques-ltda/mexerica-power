@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files types (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/contract.ts'
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
 import type { AgentFace, ChannelFace } from './channel-face'
@@ -128,6 +129,8 @@ export type AgentConversation = AgentDecisionCardState & {
   lastActiveAt: string
   /** Owner-set archive marker; conversation stays intact and listable. */
   archivedAt?: string
+  /** Per-viewer lifecycle (MEP-1385); absent from an older server, which is the feature announcement. */
+  lifecycle?: ConversationLifecycle
   /** The conversation that opened this one as a thread; the sidebar nests it there. */
   parentSessionId?: string
   /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
@@ -301,6 +304,7 @@ export type AgentConversationDetail = AgentConversation & {
   timelineEvents?: import('./agent-timeline-types').AgentTimelineEvent[]
   /** The runtime's guess at the next prompt, offered in the composer. */
   promptSuggestion?: string | null
+  nextPrompt?: import('../../shared/mexerica/next-prompt').NextPromptCapability
   /** A chat the backend asks this Bot's questions in, for its owner: they show here. */
   questionsBotId?: string
 }

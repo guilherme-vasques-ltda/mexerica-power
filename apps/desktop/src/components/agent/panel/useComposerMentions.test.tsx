@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -95,6 +96,10 @@ const modelConfigs: Record<string, unknown> = {
   },
 }
 
+const PROJECT = '11111111-1111-4111-8111-111111111111'
+const DELIVERABLE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+
+mock.module('../../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'u1' }) }))
 mock.module('../../../api.ts', () => ({
   api: {
     atlasListTeamMembers: async () => {
@@ -114,6 +119,13 @@ mock.module('../../../api.ts', () => ({
             ? [
                 { sessionId: 'here', title: 'This chat', firstMessage: '', lastActiveAt: '' },
                 { sessionId: 's1', title: 'Deploy agent', firstMessage: '', lastActiveAt: '' },
+                {
+                  sessionId: 'p1',
+                  title: 'Loja task',
+                  firstMessage: '',
+                  lastActiveAt: '',
+                  mexericaProjectId: PROJECT,
+                },
               ]
             : [],
       }
@@ -146,7 +158,9 @@ mock.module('./composerMentionOptions', () => ({
               ? (option.device as { label: string }).label
               : option.kind === 'model'
                 ? `${(option.model as { label: string; provider: string }).label} · ${(option.model as { provider: string }).provider}`
-                : (option.session as { title: string }).title,
+                : option.kind === 'deliverable'
+                  ? `Deliverable: ${(option.deliverable as { title: string }).title}`
+                  : (option.session as { title: string }).title,
         ),
       ),
     ),
@@ -370,5 +384,61 @@ test('turning off the local model switch hides the Models section', async () => 
     (dom) => {
       dom.localStorage.setItem('mexerica.mentionModels.enabled', 'off')
     },
+  )
+})
+
+const projectsApi = async (_team: string, op: { kind: string }) =>
+  op.kind === 'capabilities'
+    ? { ok: true, value: { projects: 1, deliverables: 1, deliverableMentions: 1 } }
+    : {
+        ok: true,
+        value: {
+          items: [
+            {
+              id: DELIVERABLE,
+              projectId: PROJECT,
+              folder: '',
+              kind: 'plan',
+              title: 'Plano aprovado',
+              status: 'todo',
+              link: null,
+              source: { by: 'person', userId: 'u1' },
+              revision: 1,
+              createdAt: '2026-12-01T00:00:00.000Z',
+              updatedAt: '2026-12-01T00:00:00.000Z',
+              canManage: true,
+            },
+          ],
+        },
+      }
+
+test("inside a project, @ offers its deliverables and a pick sends only the deliverable's link", async () => {
+  await inComposer(
+    { teamId: 'team-p', sessionId: 'p1' },
+    async (type, { selectFirst, editor }) => {
+      await wait(300)
+      assert.match(await type('@plano'), /Deliverable: Plano aprovado/)
+      await selectFirst()
+      const chip = editor.querySelector<HTMLElement>('[data-atlas-url]')
+
+      assert.ok(chip)
+      assert.equal(
+        chip.dataset.atlasUrl,
+        `https://web.mexerica.app/teams/team-p/projects/${PROJECT}/deliverables/${DELIVERABLE}`,
+      )
+      assert.doesNotMatch(chip.dataset.atlasUrl ?? '', /Plano/)
+    },
+    (dom) => Object.assign(dom, { api: { mexericaProjects: projectsApi } }),
+  )
+})
+
+test('outside a project, @ offers no deliverables', async () => {
+  await inComposer(
+    { teamId: 'team-p', sessionId: 'here' },
+    async (type) => {
+      await wait(300)
+      assert.doesNotMatch(await type('@'), /Deliverable:/)
+    },
+    (dom) => Object.assign(dom, { api: { mexericaProjects: projectsApi } }),
   )
 })

@@ -10,8 +10,13 @@ import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 
-import { IDLE_COMPACTION_COMMAND } from './policy'
-import { IDLE_COMPACTION_SOURCE } from './schedule'
+import { thresholdRuntimeSession } from '../auto-compaction/schedule'
+import {
+  compactionOutcome,
+  effectiveDeadlineMs,
+  IDLE_COMPACTION_COMMAND,
+  IDLE_COMPACTION_SOURCE,
+} from './policy'
 import { claimNextDueCompaction, expireStaleCompactions, finishCompaction } from './store'
 
 import type { IdleCompactionIntent } from './store'
@@ -45,6 +50,7 @@ export type IdleCompactionDeps = {
   hasQueuedMessage?: (userId: string, sessionId: string) => Promise<boolean>
   claimSession?: (userId: string, sessionId: string) => Promise<(() => void) | null>
   loadPriorMessages?: (intent: IdleCompactionIntent) => Promise<UIMessage[]>
+  thresholdSession?: typeof thresholdRuntimeSession
   runCompact?: (params: TriggerRunParams) => Promise<AgentRunOutcome>
   mintToken?: (userId: string) => string
 }
@@ -67,6 +73,7 @@ function resolveDeps(deps: IdleCompactionDeps, fallbackClock: () => Date): Resol
     hasQueuedMessage: deps.hasQueuedMessage ?? hasQueuedTranscriptMessage,
     claimSession: deps.claimSession ?? turnRunner.claimAgentRunForSession,
     loadPriorMessages: deps.loadPriorMessages ?? (async () => []),
+    thresholdSession: deps.thresholdSession ?? thresholdRuntimeSession,
     runCompact: deps.runCompact ?? turnRunner.runAgentForTrigger,
     mintToken: deps.mintToken ?? ((userId: string) => signNuphosToken(userId, 60 * 60)),
   }
@@ -102,13 +109,6 @@ export async function loadIdleCompactionPriorMessages(
     .filter((message): message is UIMessage => message !== null)
 }
 
-function effectiveDeadlineMs(intent: IdleCompactionIntent): number {
-  const deadline = intent.deadlineAt.getTime()
-  const expires = intent.expiresAt.getTime()
-
-  return Number.isFinite(deadline) ? Math.min(deadline, expires) : expires
-}
-
 async function executeOneIntent(
   intent: IdleCompactionIntent,
   deps: ResolvedDeps,
@@ -131,7 +131,10 @@ async function executeOneIntent(
   if (
     !conversation ||
     conversation.archivedAt ||
-    runtimeProvider(conversation.agentRuntime) !== 'claude-code'
+    (intent.teamId && intent.teamId !== conversation.teamId) ||
+    (intent.source === 'context_threshold'
+      ? intent.userId !== conversation.userId || !intent.teamId
+      : runtimeProvider(conversation.agentRuntime) !== 'claude-code')
   ) {
     const reason = !conversation ? 'conversation_missing' : 'conversation_ineligible'
 
@@ -193,6 +196,26 @@ async function runClaimedCompact(
 ): Promise<'completed' | 'skipped' | 'failed'> {
   try {
     const prior = await deps.loadPriorMessages(intent)
+    const threshold = intent.source === 'context_threshold'
+    const expectedSession =
+      threshold && intent.threshold?.replyId === prior.at(-1)?.id
+        ? await deps.thresholdSession(intent, conversation)
+        : undefined
+
+    if (
+      (threshold && !expectedSession) ||
+      (await deps.hasQueuedMessage(intent.userId, intent.sessionId))
+    ) {
+      await deps.finish(
+        intent._id,
+        deps.workerId,
+        'cancelled',
+        { reason: 'session_changed_or_busy' },
+        deps.clock(),
+      )
+
+      return 'skipped'
+    }
     const dispatchNow = deps.clock()
 
     if (dispatchNow.getTime() >= effectiveDeadlineMs(intent)) {
@@ -221,33 +244,17 @@ async function runClaimedCompact(
       ],
       firstMessage: conversation.firstMessage,
       source: IDLE_COMPACTION_SOURCE,
+      ...(expectedSession ? { compactionTarget: expectedSession } : {}),
       origin: 'user',
       ...(conversation.credentialAccess ? { credentialAccess: conversation.credentialAccess } : {}),
       locale: conversation.metadata?.locale ?? 'en-US',
     })
 
-    if (outcome.status === 'completed') {
-      await deps.finish(
-        intent._id,
-        deps.workerId,
-        'completed',
-        { reason: 'compacted' },
-        deps.clock(),
-      )
+    const { result, status, fields } = compactionOutcome(outcome)
 
-      return 'completed'
-    }
-    const detail = outcome.finishReason ?? outcome.pauseReason ?? ''
+    await deps.finish(intent._id, deps.workerId, status, fields, deps.clock())
 
-    await deps.finish(
-      intent._id,
-      deps.workerId,
-      'failed',
-      { error: `status:${outcome.status}:${detail}` },
-      deps.clock(),
-    )
-
-    return 'failed'
+    return result
   } catch (error) {
     logError('mexerica.idle_compaction.run_failed', error, {
       session_id: intent.sessionId,

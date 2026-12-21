@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { FileDiff } from 'lucide-react'
 import { useState } from 'react'
 
 import { Modal } from '../../components/Modal.tsx'
@@ -6,7 +7,11 @@ import { Button } from '../../components/ui/button.tsx'
 import { Switch } from '../../components/ui/Switch.tsx'
 import { t } from '../../i18n/index.ts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout.tsx'
+import { useTurnChangesEnabled } from '../turn-changes/preference.ts'
 import { setPublishEnabled, usePublishEnabled } from './publish/publishPref.ts'
+
+import { useBotFixEnabled } from './bot-fix-preference.ts'
+import { conflictPrompt, disabledReason, plainActionError, statusSummary } from './plain-status.ts'
 
 import type { WorktreeAction, WorktreeRecord, WorktreeStatus } from './contract.ts'
 
@@ -17,7 +22,9 @@ export function WorktreeActions({
   onAction,
   onRefresh,
   onTerminal,
+  onChanges,
   onNew,
+  onAskBot,
 }: {
   record: WorktreeRecord
   status?: WorktreeStatus
@@ -25,23 +32,29 @@ export function WorktreeActions({
   onAction: (action: WorktreeAction) => Promise<boolean>
   onRefresh: () => Promise<unknown>
   onTerminal: () => Promise<unknown>
+  onChanges?: () => Promise<unknown>
   onNew: () => void
+  onAskBot?: (prompt: string) => void
 }) {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const botFix = useBotFixEnabled()
+  const turnChangesEnabled = useTurnChangesEnabled()
   const publishEnabled = usePublishEnabled()
   const publishLabel = t('Show a button to save, send and open a review when there are changes.')
   const ready = record.state === 'ready' && status && !status.missing
   const missing = record.state !== 'closed' && status?.missing === true
   const canMutate = ready && !status.locked && !status.operation && status.branch === record.branch
+  const reason =
+    status && status.operation !== 'rebase' ? disabledReason(record, status) : undefined
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
-    setError(false)
+    setError(null)
     try {
       await action()
-    } catch {
-      setError(true)
+    } catch (caught) {
+      setError(plainActionError(caught))
     } finally {
       setBusy(false)
     }
@@ -53,7 +66,7 @@ export function WorktreeActions({
       onClose={() => {
         if (!busy) onClose()
       }}
-      title={t('Manage worktree')}
+      title={t('Manage isolated copy')}
       description={<span className="break-all">{record.worktreeRoot}</span>}
       width={540}
       footer={
@@ -71,30 +84,14 @@ export function WorktreeActions({
             <span aria-hidden>→</span>
             <code className="text-primary">{record.baseBranch}</code>
           </div>
-          {status && (
-            <span>
-              {t(
-                '{staged} staged · {modified} modified · {untracked} untracked · {ignored} ignored',
-                {
-                  staged: status.staged,
-                  modified: status.modified,
-                  untracked: status.untracked,
-                  ignored: status.ignored,
-                },
-              )}
-            </span>
-          )}
-          {status?.ahead != null && status.behind != null && (
-            <span>
-              {t('{ahead} ahead, {behind} behind', {
-                ahead: status.ahead,
-                behind: status.behind,
-              })}
-            </span>
-          )}
+          {status && statusSummary(status).map((line) => <span key={line}>{line}</span>)}
           {status?.operation === 'rebase' && (
             <div role="status">
-              <p>{t('Resolve conflicts in the terminal, then continue or abort the rebase.')}</p>
+              <p>
+                {status.conflicts.length > 0
+                  ? t('Some files changed in both places. Fix them, then continue the update.')
+                  : t('The update is waiting. Continue it or cancel it.')}
+              </p>
               <ul className="max-h-28 overflow-auto">
                 {status.conflicts.map((file) => (
                   <li key={file}>
@@ -105,11 +102,11 @@ export function WorktreeActions({
             </div>
           )}
           {!ready && (status || record.state !== 'ready') && (
-            <p role="status">{t('Worktree unavailable')}</p>
+            <p role="status">{t('Isolated copy unavailable')}</p>
           )}
           {error && (
             <p role="alert" className="text-status-danger">
-              {t('Worktree action failed. Check the branch, local changes and active processes.')}
+              {error}
             </p>
           )}
         </div>
@@ -139,6 +136,18 @@ export function WorktreeActions({
           >
             {t('Open terminal')}
           </Button>
+          {turnChangesEnabled && onChanges && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={busy || !ready}
+              onClick={() => void run(onChanges)}
+            >
+              <FileDiff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+              {t('What the Bot changed')}
+            </Button>
+          )}
           <Button
             type="button"
             variant="secondary"
@@ -157,7 +166,7 @@ export function WorktreeActions({
                 disabled={busy || Boolean(status.conflicts.length)}
                 onClick={() => void run(() => onAction('continue'))}
               >
-                {t('Continue rebase')}
+                {t('Continue update')}
               </Button>
               <Button
                 type="button"
@@ -166,8 +175,22 @@ export function WorktreeActions({
                 disabled={busy}
                 onClick={() => void run(() => onAction('abort'))}
               >
-                {t('Abort rebase')}
+                {t('Cancel update')}
               </Button>
+              {status.conflicts.length > 0 && onAskBot && botFix && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    onAskBot(conflictPrompt(record, status))
+                    onClose()
+                  }}
+                >
+                  {t('Ask the Bot to fix')}
+                </Button>
+              )}
             </>
           ) : (
             <>
@@ -178,7 +201,7 @@ export function WorktreeActions({
                 disabled={busy || !canMutate || status.dirty}
                 onClick={() => void run(() => onAction('rebase'))}
               >
-                {t('Rebase')}
+                {t('Update from main project')}
               </Button>
               <Button
                 type="button"
@@ -187,7 +210,7 @@ export function WorktreeActions({
                 disabled={busy || !canMutate || status.dirty || status.behind !== 0}
                 onClick={() => void run(() => onAction('merge'))}
               >
-                {t('Merge into base branch')}
+                {t('Add to main project')}
               </Button>
               <Button
                 type="button"
@@ -196,7 +219,7 @@ export function WorktreeActions({
                 disabled={busy || (!missing && (!canMutate || status.dirty || status.ahead !== 0))}
                 onClick={() => void run(() => onAction('complete'))}
               >
-                {t('Remove integrated worktree')}
+                {t('Finish isolated copy')}
               </Button>
               <Button
                 type="button"
@@ -205,7 +228,7 @@ export function WorktreeActions({
                 disabled={busy || (!canMutate && !missing)}
                 onClick={() => void run(() => onAction('discard'))}
               >
-                {t('Discard worktree')}
+                {t('Discard isolated copy')}
               </Button>
             </>
           )}
@@ -216,10 +239,10 @@ export function WorktreeActions({
             disabled={busy || !record.sessionId || Boolean(status?.operation)}
             onClick={() => void run(() => onAction('close'))}
           >
-            {t('Detach worktree')}
+            {t('Unlink from conversation')}
           </Button>
           <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={onNew}>
-            {t('New conversation in worktree')}
+            {t('New conversation in isolated copy')}
           </Button>
           {record.state === 'closed' && (
             <Button
@@ -229,10 +252,15 @@ export function WorktreeActions({
               disabled={busy}
               onClick={() => void run(() => onAction('delete-branch'))}
             >
-              {t('Delete integrated branch')}
+              {t('Delete finished branch')}
             </Button>
           )}
         </div>
+        {reason && (
+          <p role="status" className="text-[13px] text-secondary">
+            {reason}
+          </p>
+        )}
       </ModalBody>
     </Modal>
   )

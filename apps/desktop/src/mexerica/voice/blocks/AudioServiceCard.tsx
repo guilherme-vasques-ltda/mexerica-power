@@ -82,7 +82,7 @@ export function AudioServiceCard({
           {STATE_TAG[state]()}
           <span>
             {state === 'connect'
-              ? t('Connect this account below to let your Bots use it.')
+              ? t('Connect this account in Add connection so your Bots can use it.')
               : state === 'off'
                 ? t('Your Bots do not use it.')
                 : choice.bots.mode === 'all'

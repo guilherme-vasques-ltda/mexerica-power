@@ -9,6 +9,7 @@ import { appDialogHtml } from '../app-dialog-html.ts'
 import { authSession } from '../auth-session.ts'
 
 import type { AppDialogOptions } from '../app-dialog-html.ts'
+import type { NativeTest } from './model-check.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 import type { TestContext } from 'node:test'
 
@@ -96,8 +97,11 @@ async function setup(t: TestContext) {
   assert.ok(address && typeof address !== 'string')
   const baseUrl = `http://localhost:${String(address.port)}/v1`
   const input = { action: 'tools', protocol: 'openai-chat', apiKey, baseUrl, model }
-  const run = (value: unknown = input, senderFrame: unknown = sender.mainFrame) =>
-    modelCheck({ sender, senderFrame } as unknown as IpcMainInvokeEvent, value)
+  const run = (
+    value: unknown = input,
+    senderFrame: unknown = sender.mainFrame,
+    native?: NativeTest,
+  ) => modelCheck({ sender, senderFrame } as unknown as IpcMainInvokeEvent, value, native)
 
   return { run, sender, input, requests }
 }
@@ -155,6 +159,43 @@ test('a concurrent request cannot share the same confirmation', async (t) => {
   assert.deepEqual(await first, { status: 'ok' })
   assert.equal(sender.prompts.length, 1)
   assert.deepEqual(requests, ['POST /v1/chat/completions keyed'])
+})
+
+test('a conversation test uses a fresh main-process confirmation, never the supplied key or URL', async (t) => {
+  const { run, sender, requests, input } = await setup(t)
+  const native = {
+    action: 'native-tools',
+    instanceId: 'engine-test',
+    teamId: 'team',
+    chatId: 'chat',
+    model: input.model,
+  }
+  let approved = 0
+  const testNative: NativeTest = async (request) => {
+    const { confirm, check, signal, ...scope } = request
+
+    assert.deepEqual(scope, {
+      instanceId: native.instanceId,
+      teamId: native.teamId,
+      chatId: native.chatId,
+      model: native.model,
+    })
+    assert.equal(signal.aborted, false)
+    if (!(await confirm(scope.model, 'example.invalid'))) return 'cancelled'
+    check()
+    approved++
+
+    return 'ok'
+  }
+  const forged = { ...input, ...native, confirmed: true }
+
+  assert.deepEqual(await run(forged, sender.mainFrame, testNative), cancelled)
+  sender.response = 1
+  assert.deepEqual(await run(forged, sender.mainFrame, testNative), { status: 'ok' })
+  assert.equal(approved, 1)
+  assert.equal(requests.length, 0)
+  assert.equal(sender.prompts.length, 2)
+  assert.ok(sender.prompts.every((prompt) => !JSON.stringify(prompt).includes(input.apiKey)))
 })
 
 test('only the signed-in main frame of the app can start a check', async (t) => {
@@ -232,6 +273,22 @@ for (const [label, change] of Object.entries(changes)) {
   }
 }
 
+test('a sign-in credential cannot start a tool check on a gateway', async (t) => {
+  const { run, sender } = await setup(t)
+  const fetches = t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
+  const result = await run({
+    action: 'tools',
+    protocol: 'openai-chat',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    apiKey: ['sk', 'ant', 'oat01', 'example'].join('-'),
+    model: 'example',
+  })
+
+  assert.deepEqual(result, { status: 'key' })
+  assert.equal(fetches.mock.callCount(), 0)
+  assert.equal(sender.prompts.length, 0)
+})
+
 test('a key from another company never leaves for a provider card', async (t) => {
   const { run, sender } = await setup(t)
   const fetches = t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
@@ -264,4 +321,72 @@ test('a gateway card still receives a key from another company', async (t) => {
     apiKey: 'sk-ant-SYNTHETIC-MARKER-123',
   })
   assert.ok(fetches.mock.callCount() > 0)
+})
+
+test('a tool test that cannot prove anything is refused before any prompt or request', async (t) => {
+  const { run, input, sender, requests } = await setup(t)
+  const fetched: string[] = []
+
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    fetched.push(url)
+
+    return new Response(null, { status: 500 })
+  })
+  sender.response = 1
+  const official = { ...input, baseUrl: 'https://api.openai.com/v1' }
+
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-20T12:00:00Z') })
+  assert.deepEqual(await run({ ...official, model: 'gpt-5-mini' }), { status: 'retired' })
+  assert.deepEqual(await run({ ...official, model: 'gpt-6.2-sol' }), { status: 'route' })
+  assert.deepEqual(await run({ ...official, model: 'gpt-6.3-astra' }), { status: 'route' })
+  assert.equal(sender.prompts.length, 0)
+  assert.deepEqual(fetched, [])
+  assert.deepEqual(requests, [])
+})
+
+test('a real OpenAI key without permission for the model stays accepted when the tool test is refused', async (t) => {
+  const { run, input, sender } = await setup(t)
+  const official = { ...input, baseUrl: 'https://api.openai.com/v1', model: 'gpt-6-nova' }
+  const original = globalThis.fetch
+  const calls: string[] = []
+  let listing = (_keyed: boolean) =>
+    Response.json({ error: { message: 'Missing scopes: api.model.read' } }, { status: 403 })
+
+  t.mock.method(globalThis, 'fetch', (url: string, init?: RequestInit) => {
+    if (new URL(url).protocol === 'http:') return original(url, init)
+    const keyed = new Headers(init?.headers).get('authorization') === `Bearer ${input.apiKey}`
+
+    calls.push(`${init?.method ?? 'GET'} ${new URL(url).pathname}`)
+    if (init?.method === 'POST')
+      return Promise.resolve(
+        Response.json({ error: { message: 'Missing scopes: model.request' } }, { status: 403 }),
+      )
+
+    return Promise.resolve(listing(keyed))
+  })
+  sender.response = 1
+  assert.deepEqual(await run(official), { status: 'restricted' })
+  assert.deepEqual(calls, ['POST /v1/chat/completions', 'GET /v1/models'])
+  listing = (keyed) =>
+    keyed ? Response.json({ data: [{ id: 'gpt-6-nova' }] }) : new Response(null, { status: 401 })
+  assert.deepEqual(await run(official), { status: 'restricted' })
+  listing = () => new Response(null, { status: 403 })
+  assert.deepEqual(await run(official), { status: 'key' })
+  listing = () => Response.json({ error: { code: 'invalid_api_key' } }, { status: 401 })
+  assert.deepEqual(await run(official), { status: 'key' })
+  assert.equal(calls.filter((call) => call.startsWith('POST')).length, 4)
+})
+
+test('a refused tool test elsewhere stays a refused key with no extra request', async (t) => {
+  const { run, input, sender, requests } = await setup(t)
+  const original = globalThis.fetch
+
+  t.mock.method(globalThis, 'fetch', (url: string, init?: RequestInit) =>
+    init?.method === 'POST' && !url.includes('127.0.0.1')
+      ? Promise.resolve(new Response(null, { status: 403 }))
+      : original(url, init),
+  )
+  sender.response = 1
+  assert.deepEqual(await run(input), { status: 'key' })
+  assert.deepEqual(requests, [])
 })

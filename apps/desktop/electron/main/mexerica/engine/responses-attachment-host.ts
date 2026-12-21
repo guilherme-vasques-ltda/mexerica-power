@@ -1,0 +1,298 @@
+import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
+
+import { acceptsOriginalPdf } from './original-pdf-profile.ts'
+import { attachmentError } from './responses-attachment-bytes.ts'
+import { attachmentReferences } from './responses-attachment-coverage.ts'
+import { responsesAttachmentInput } from './responses-attachment-input.ts'
+import { attachmentScope, validAttachmentId } from './responses-attachment-intent.ts'
+import {
+  approveResponsesAttachments,
+  responsesAttachmentLimits,
+  supportsResponsesAttachments,
+  validateAttachmentSelections,
+  withResponsesAttachments,
+} from './responses-attachments.ts'
+import { containsResponsesMedia } from './responses-request.ts'
+import { runTurn } from './turn.ts'
+
+import type {
+  OriginalPdfContext,
+  OriginalPdfDestination,
+  OriginalPdfEngine,
+} from './original-pdf-engine.ts'
+import type { Ready } from './original-pdf-profile.ts'
+import type { AttachmentIntent } from './responses-attachment-intent.ts'
+import type { AttachmentRoute, AttachmentScope, Selection } from './responses-attachments.ts'
+import type { Turn } from './turn.ts'
+
+export { readAttachmentIntent, responsesAttachmentMeta } from './responses-attachment-intent.ts'
+export type { AttachmentIntent } from './responses-attachment-intent.ts'
+
+const ttlMs = 5 * 60_000
+const maxReceipts = 32
+
+export type StageAttachmentRequest = {
+  teamId: string
+  conversationId: string
+  turnId: string
+  model: string
+  prompt: string
+  selections: readonly Selection[]
+  capabilityVersion?: 2
+}
+type Original = { engine: OriginalPdfEngine; context: OriginalPdfContext }
+type Pending = {
+  scope: AttachmentScope
+  selections: readonly Selection[]
+  route: AttachmentRoute
+  original?: OriginalPdfContext
+  proof?: string
+  destination?: OriginalPdfDestination
+  prompt: string
+  authorize: AuthorizeResponsesAttachment
+  expires: number
+}
+type Resolver = Parameters<typeof withResponsesAttachments>[0]['resolve']
+export type AuthorizeResponsesAttachment = (request: {
+  prompt: string
+  selections: readonly Selection[]
+  signal: AbortSignal
+  check: () => void
+  destination?: OriginalPdfDestination
+}) => Promise<Resolver | null>
+type Context = Parameters<typeof runTurn>[0]
+
+export class ResponsesAttachmentHost {
+  private readonly pending = new Map<string, Pending>()
+
+  private route(profile: Ready) {
+    const { connection, binding } = profile
+    const route = {
+      protocol: connection.protocol,
+      savedFormat: 'openai-chat',
+      provider: 'openai',
+      credentials: 'api-key',
+      baseUrl: connection.baseUrl,
+      model: connection.model,
+    }
+
+    return supportsResponsesAttachments(route) &&
+      (binding.kind === 'card' ||
+        (binding.kind === undefined && binding.protocol === 'openai-chat'))
+      ? route
+      : null
+  }
+
+  async capability(profile: Ready, original?: Original) {
+    if (this.route(profile)) {
+      return {
+        version: 1 as const,
+        ...responsesAttachmentLimits,
+        mimeTypes: ['application/pdf', 'audio/wav'] as const,
+      }
+    }
+
+    return original
+      ? ((await original.engine.eligible(profile, original.context))?.offer ?? null)
+      : null
+  }
+
+  async stage(
+    profile: Ready,
+    request: StageAttachmentRequest,
+    authorize: AuthorizeResponsesAttachment,
+    original?: Original,
+  ) {
+    const { teamId, conversationId, turnId, prompt, selections } = request
+    const openAi = this.route(profile)
+    const selectedRoute =
+      !openAi &&
+      original &&
+      original.context.team === teamId &&
+      original.context.chat === conversationId
+        ? await original.engine.eligible(profile, original.context)
+        : undefined
+    const route = openAi ?? selectedRoute?.route
+
+    if (!route || request.model !== route.model) throw attachmentError('unsupported')
+    if ((request.capabilityVersion === 2) !== Boolean(selectedRoute))
+      throw attachmentError('unsupported')
+    if (typeof authorize !== 'function') throw attachmentError('consent_required')
+    if (
+      !validAttachmentId(teamId) ||
+      !validAttachmentId(conversationId) ||
+      !validAttachmentId(turnId) ||
+      typeof prompt !== 'string' ||
+      !prompt.trim() ||
+      prompt.includes('\0') ||
+      /\p{Surrogate}/u.test(prompt) ||
+      !Array.isArray(selections)
+    )
+      throw attachmentError('invalid_media')
+    const selected = validateAttachmentSelections(selections)
+
+    if (selectedRoute && !acceptsOriginalPdf(selected, selectedRoute.offer.limits.pages))
+      throw attachmentError('unsupported')
+    const now = Date.now()
+
+    for (const [receipt, entry] of this.pending)
+      if (entry.expires <= now) this.pending.delete(receipt)
+    if (this.pending.size >= maxReceipts) throw attachmentError('limit')
+    const receipt = randomUUID()
+    const scope = attachmentScope(
+      profile.account,
+      profile.binding.revision,
+      teamId,
+      conversationId,
+      turnId,
+    )
+
+    this.pending.set(receipt, {
+      scope,
+      selections: selected,
+      route,
+      prompt,
+      authorize,
+      ...(selectedRoute &&
+        original && {
+          original: original.context,
+          destination: selectedRoute.offer.destination,
+          proof: selectedRoute.proof,
+        }),
+      expires: now + ttlMs,
+    })
+    setTimeout(() => this.pending.delete(receipt), ttlMs).unref()
+
+    return { receipt, expiresAt: now + ttlMs }
+  }
+
+  private async claim(
+    profile: Ready,
+    turn: Turn,
+    context: Pick<Context, 'signal' | 'check'>,
+    route: AttachmentRoute,
+    original?: OriginalPdfContext,
+  ) {
+    const { signal } = context
+    const { attachments, access, prompt } = turn
+
+    if (!attachments || !access) throw attachmentError('consent_required')
+    const entry = this.pending.get(attachments.receipt)
+    const scope = attachmentScope(
+      profile.account,
+      profile.binding.revision,
+      access.team,
+      access.chat,
+      attachments.turnId,
+    )
+
+    if (!entry || entry.expires <= Date.now() || !isDeepStrictEqual(entry.scope, scope))
+      throw attachmentError('consent_required')
+    this.pending.delete(attachments.receipt)
+    if (
+      prompt !== entry.prompt ||
+      !isDeepStrictEqual(entry.route, route) ||
+      !isDeepStrictEqual(entry.original, original)
+    )
+      throw attachmentError('consent_required')
+    const check = () => {
+      signal.throwIfAborted()
+      context.check()
+      if (entry.expires <= Date.now()) throw attachmentError('consent_required')
+    }
+
+    check()
+    const consentSignal = AbortSignal.any([
+      signal,
+      AbortSignal.timeout(Math.max(0, entry.expires - Date.now())),
+    ])
+    const resolve = await entry.authorize({
+      prompt,
+      selections: entry.selections,
+      destination: entry.destination,
+      signal: consentSignal,
+      check,
+    })
+
+    check()
+    if (!resolve) throw attachmentError('consent_required')
+
+    return {
+      scope,
+      resolve,
+      check,
+      selections: entry.selections,
+      signal,
+      prompt,
+      route,
+      consent: approveResponsesAttachments(scope, route, entry.selections, prompt),
+    }
+  }
+
+  isOriginal(attachments: AttachmentIntent) {
+    return Boolean(this.pending.get(attachments.receipt)?.original)
+  }
+
+  async runOriginal(
+    engine: OriginalPdfEngine,
+    profile: Ready,
+    turn: Turn,
+    context: Pick<Context, 'signal' | 'check' | 'key'>,
+  ) {
+    const { attachments, access, conversation } = turn
+    const entry = attachments && this.pending.get(attachments.receipt)
+    const original = entry?.original
+
+    if (!original || !entry.proof || !access?.sessionEpoch)
+      throw attachmentError('consent_required')
+    const current = {
+      instanceId: access.instanceId,
+      team: access.team,
+      chat: access.chat,
+      conversation,
+      sessionEpoch: access.sessionEpoch,
+    }
+
+    if (!isDeepStrictEqual(original, current)) throw attachmentError('consent_required')
+    const selected = await engine.eligible(profile, current)
+
+    if (!selected || selected.proof !== entry.proof) throw attachmentError('unsupported')
+    const options = await this.claim(profile, turn, context, selected.route, current)
+    const result = await engine.run(profile, current, options, context.key, entry.proof)
+
+    options.check()
+    turn.text(result.text)
+
+    return result.coverage
+  }
+
+  async run(profile: Ready, turn: Turn, context: Context) {
+    const route = this.route(profile)
+
+    if (!route) throw attachmentError('unsupported')
+    const options = await this.claim(profile, turn, context, route)
+    const { value, coverage } = await withResponsesAttachments(
+      options,
+      async (media, _signal, authorizeDispatch) => {
+        const outbound = responsesAttachmentInput(media, options.prompt, authorizeDispatch)
+        const reply = await runTurn(
+          { ...context, responsesInput: outbound.apply },
+          profile.connection.baseUrl,
+          turn,
+        )
+
+        if (!outbound.submitted() || containsResponsesMedia(reply.history))
+          throw attachmentError('unavailable')
+
+        return { value: reply, evidence: attachmentReferences(reply.history) }
+      },
+    )
+
+    return { ...value, coverage }
+  }
+
+  clear() {
+    this.pending.clear()
+  }
+}

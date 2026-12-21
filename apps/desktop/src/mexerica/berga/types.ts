@@ -227,14 +227,16 @@ export type RouteView = {
 
 export type ProposalAnswer = { sessionId?: string; requestId?: string }
 
-/** A Task that failed or a routine the server paused: it waits on the person, and `sessionId` is where to open it. */
+/** A Task that failed, a routine the server paused or a workflow waiting for approval. */
 export type BergaAttentionItem = {
   key: string
-  kind: 'task_failed' | 'step_blocked' | 'routine_paused'
+  kind: 'task_failed' | 'step_blocked' | 'routine_paused' | 'workflow_waiting'
   title: string
   detail?: string
   reasonCode?: 'stalled_after_retry'
   sessionId?: string
+  projectId?: string
+  runId?: string
   at: string
 }
 

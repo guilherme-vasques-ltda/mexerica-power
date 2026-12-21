@@ -13,6 +13,8 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { protectBox } from '@/mexerica/vault-readers'
 
+import { settleEndedMachine } from '../box-accounts/settle'
+
 import { hostStartFor } from './host-start'
 import { revokeJoinToken } from './join-token-ref'
 import { mongoCloudMachineStore } from './machines'
@@ -33,6 +35,8 @@ export type CloudMachineLifecycleDeps = {
   revokeJoinToken: (ref: string) => Promise<void>
   forgetDeviceShares: (userId: string, deviceId: string) => Promise<void>
   deleteDevice: (userId: string, deviceId: string) => Promise<boolean>
+  /** Keeps what the ending machine ran up today on its account, before its record goes. */
+  settle: (machine: CloudMachine) => Promise<void>
   /** What the host needs in its environment, whatever the machine's platform. */
   hostEnv: () => Record<string, string>
   log: (event: string, error: unknown, fields: Record<string, unknown>) => void
@@ -49,7 +53,7 @@ function requireDriver(deps: CloudMachineLifecycleDeps, machine: CloudMachine): 
   return driver
 }
 
-const ref = (machine: CloudMachine) => ({
+export const ref = (machine: CloudMachine) => ({
   machineId: machine.machineId,
   ...(machine.accountId ? { accountId: machine.accountId } : {}),
 })
@@ -86,6 +90,7 @@ export async function endCloudMachine(
       'Could not delete the computer. Try again in a few minutes.',
     )
   if (machine.deviceId) await removeComputer(deps, machine.userId, machine.deviceId)
+  await deps.settle(machine)
   await deps.machines.remove(machine._id)
 }
 
@@ -149,12 +154,14 @@ export async function sweepExpiredCloudMachines(
   }
 }
 
-/** Starts the machine and its host again; an expired one is ended instead. */
+/** Starts the machine and its host again; an expired one is ended instead, an ending one refused. */
 export async function resumeCloudMachine(
   deps: CloudMachineLifecycleDeps,
   machine: CloudMachine,
   now: Date,
 ): Promise<void> {
+  if (machine.endingAt)
+    throw new AppError(409, 'box_ending', 'This computer is being deleted and cannot start again.')
   if (machine.expiresAt && machine.expiresAt <= now) {
     await endCloudMachine(deps, machine)
     throw new AppError(410, 'box_expired', 'This computer has expired.')
@@ -182,6 +189,7 @@ export function cloudMachineLifecycleDeps(): CloudMachineLifecycleDeps {
     revokeJoinToken,
     forgetDeviceShares,
     deleteDevice: deleteAgentDevice,
+    settle: settleEndedMachine(),
     hostEnv,
     log: logError,
   }

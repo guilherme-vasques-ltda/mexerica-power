@@ -6,19 +6,27 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { projects } from '@/mexerica/projects/store'
+import { workflowRuns, workflows } from '@/mexerica/workflows/store'
 
 import { listBergaAttention } from './attention'
 import { bergaRequests } from './dispatch-store'
 import { createBergaRoutes } from './routes'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
+import type { NuphosTeamRole } from '@/lib/identity/types'
+import type { ProjectDoc } from '@/mexerica/projects/schema'
+import type { WorkflowDefinition } from '@/mexerica/workflows/policy'
+import type { WorkflowRun } from '@/mexerica/workflows/store'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
 const team = new ObjectId().toHexString()
+const otherTeam = new ObjectId().toHexString()
 const owner = new ObjectId().toHexString()
 const stranger = new ObjectId().toHexString()
 const scope = { teamId: team, userId: owner }
@@ -83,6 +91,80 @@ const trigger = (name: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 })
 
+const project = (extra: Partial<ProjectDoc> = {}): ProjectDoc => ({
+  _id: randomUUID(),
+  teamId: team,
+  name: 'Loja',
+  folder: `loja-${randomUUID()}`,
+  repos: [],
+  instructions: '',
+  visibility: 'team',
+  memberIds: [],
+  createdBy: owner,
+  revision: 1,
+  createdAt: now,
+  updatedAt: now,
+  ...extra,
+})
+const workflow = (
+  projectId: string,
+  name = 'Corrigir PR',
+  extra: Partial<WorkflowDefinition> = {},
+): WorkflowDefinition => ({
+  _id: new ObjectId(),
+  teamId: team,
+  projectId,
+  sessionId: 'bot-chat',
+  name,
+  createdBy: owner,
+  stages: [
+    { key: 'work', title: 'Trabalho', kind: 'agent_step', timeoutMinutes: 60, instructions: 'x' },
+    {
+      key: 'approve',
+      title: 'Aprovar',
+      kind: 'human_approval',
+      timeoutMinutes: 1440,
+      prompt: 'Aprovar o deploy?',
+    },
+  ],
+  maxConcurrentRuns: 2,
+  maxAttemptsPerStage: 3,
+  enabled: true,
+  revision: 1,
+  createdAt: now,
+  updatedAt: now,
+  ...extra,
+})
+const waitingRun = (doc: WorkflowDefinition, extra: Partial<WorkflowRun> = {}): WorkflowRun => ({
+  _id: new ObjectId(),
+  teamId: doc.teamId,
+  projectId: doc.projectId,
+  workflowId: doc._id,
+  workflowRevision: doc.revision,
+  definitionSnapshot: {
+    stages: doc.stages,
+    maxAttemptsPerStage: doc.maxAttemptsPerStage,
+    maxTokensPerRun: doc.maxTokensPerRun,
+    sessionId: doc.sessionId,
+    createdBy: doc.createdBy,
+  },
+  status: 'waiting_approval',
+  stageIndex: 1,
+  attempt: 2,
+  stageStartedAt: minutesAgo(5),
+  idempotencyKey: `run:${randomUUID()}`,
+  completedEffects: [],
+  tokens: 0,
+  startedBy: owner,
+  trigger: { kind: 'manual' },
+  history: [],
+  version: 1,
+  queuedAt: minutesAgo(10),
+  createdAt: minutesAgo(10),
+  updatedAt: minutesAgo(5),
+  ...extra,
+})
+
 function appFor() {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
@@ -101,10 +183,15 @@ function appFor() {
 async function clean() {
   const who = { userId: { $in: [owner, stranger] } }
 
+  const teams = { teamId: { $in: [team, otherTeam] } }
+
   await Promise.all([
     agentConversations().deleteMany(who),
     agentTriggers().deleteMany(who),
     bergaRequests().deleteMany(who),
+    projects().deleteMany(teams),
+    workflows().deleteMany(teams),
+    workflowRuns().deleteMany(teams),
   ])
 }
 
@@ -257,6 +344,71 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
       request([step(0)], { userId: stranger }),
     ])
     expect(await listBergaAttention(scope)).toEqual([])
+  })
+
+  test('a workflow run waiting for approval in a visible project is listed, with where to approve or open it', async () => {
+    const visibleProject = project()
+    const visibleWorkflow = workflow(visibleProject._id)
+    const visibleRun = waitingRun(visibleWorkflow)
+    const hiddenProject = project({ visibility: 'private', createdBy: stranger })
+    const hiddenWorkflow = workflow(hiddenProject._id, 'Segredo')
+    const hiddenRun = waitingRun(hiddenWorkflow)
+    const foreignProject = project({ teamId: otherTeam })
+    const foreignWorkflow = workflow(foreignProject._id, 'Outro time', { teamId: otherTeam })
+    const foreignRun = waitingRun(foreignWorkflow, { teamId: otherTeam })
+
+    await projects().insertMany([visibleProject, hiddenProject, foreignProject])
+    await workflows().insertMany([visibleWorkflow, hiddenWorkflow, foreignWorkflow])
+    await workflowRuns().insertMany([visibleRun, hiddenRun, foreignRun])
+    const items = await listBergaAttention(scope, 'EDITOR')
+
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      key: `workflow:${visibleRun._id.toHexString()}:1:2`,
+      kind: 'workflow_waiting',
+      title: 'Corrigir PR',
+      detail: 'Aprovar o deploy?',
+      sessionId: 'bot-chat',
+      projectId: visibleProject._id,
+      runId: visibleRun._id.toHexString(),
+      at: visibleRun.stageStartedAt.toISOString(),
+    })
+    expect(
+      (await listBergaAttention(scope, 'VIEWER')).filter(
+        (item) => item.kind === 'workflow_waiting',
+      ),
+    ).toEqual([])
+    expect(
+      (await listBergaAttention(scope)).filter((item) => item.kind === 'workflow_waiting'),
+    ).toEqual([])
+    config.mexericaWorkflows = false
+    try {
+      expect(
+        (await listBergaAttention(scope, 'EDITOR')).filter(
+          (item) => item.kind === 'workflow_waiting',
+        ),
+      ).toEqual([])
+    } finally {
+      config.mexericaWorkflows = true
+    }
+  })
+
+  test('a waiting run is listed only for a known deciding role, and private runs never crowd it out', async () => {
+    const visibleProject = project()
+    const visibleWorkflow = workflow(visibleProject._id)
+    const visibleRun = waitingRun(visibleWorkflow, { stageStartedAt: minutesAgo(120) })
+    const hiddenProject = project({ visibility: 'private', createdBy: stranger })
+    const hiddenWorkflow = workflow(hiddenProject._id, 'Segredo')
+    const hiddenRuns = Array.from({ length: 60 }, () => waitingRun(hiddenWorkflow))
+
+    await projects().insertMany([visibleProject, hiddenProject])
+    await workflows().insertMany([visibleWorkflow, hiddenWorkflow])
+    await workflowRuns().insertMany([visibleRun, ...hiddenRuns])
+
+    expect((await listBergaAttention(scope, 'ADMINISTRATOR')).map((item) => item.runId)).toEqual([
+      visibleRun._id.toHexString(),
+    ])
+    expect(await listBergaAttention(scope, 'NOT_A_ROLE' as unknown as NuphosTeamRole)).toEqual([])
   })
 
   test('the route answers the member’s own list and nothing from anyone else', async () => {

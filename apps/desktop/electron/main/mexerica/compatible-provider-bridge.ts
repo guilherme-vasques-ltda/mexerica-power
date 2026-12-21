@@ -1,26 +1,43 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
-import { checkedProviderResponse } from './compatible-provider-response.ts'
+import { isRetiredAnthropicChat } from './compatible-model-retirement.ts'
+import { checkedProviderResponse, providerReason } from './compatible-provider-response.ts'
+import { anthropicCallUsage } from './engine/anthropic-call-usage.ts'
+import { rejectedResponsesImage } from './engine/responses-image-rejection.ts'
+import {
+  containsResponsesMedia,
+  statelessResponses,
+  statelessResponsesCount,
+} from './engine/responses-request.ts'
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
+import type { ModelCallUsage } from './engine/responses-turn-usage.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { ReadableStream } from 'node:stream/web'
 
+export type ProviderProtocol = CompatibleProtocol | 'openai-responses'
+
 type Connection = {
-  protocol: CompatibleProtocol
+  protocol: ProviderProtocol
+  operation?: 'chat' | 'tools'
   baseUrl: string
   models: readonly string[]
   key: () => Promise<string | null>
+  responsesInput?: (body: Record<string, unknown>) => void
+  onModelCall?: (call: ModelCallUsage) => void
 }
 
 const LOOPBACK = '127.0.0.1'
 const MAX_BODY = 32 * 1024 * 1024
 const token = () => randomBytes(32).toString('base64url')
+const OPENAI_API = 'https://api.openai.com/v1'
+const ANTHROPIC_API = 'https://api.anthropic.com/v1'
+const RESPONSES_COUNT = '/responses/input_tokens'
 
 export function compatibleBaseUrl(baseUrl: string): string {
   const url = new URL(baseUrl)
@@ -44,45 +61,29 @@ export function compatibleBaseUrl(baseUrl: string): string {
 }
 
 export const compatibleHeaders = (
-  protocol: CompatibleProtocol,
+  protocol: ProviderProtocol,
   key: string,
 ): Record<string, string> =>
   protocol === 'anthropic-messages'
     ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
     : { authorization: `Bearer ${key}` }
 
-function leaksKey(text: string, key: string): boolean {
-  const forms = [
-    key,
-    JSON.stringify(key).slice(1, -1),
-    Array.from(key, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`).join(''),
-    Buffer.from(key).toString('base64'),
-    encodeURIComponent(key),
-    Array.from(key, (char) => `%${char.charCodeAt(0).toString(16)}`).join(''),
-  ]
+export const isOfficialOpenAi = (baseUrl: string) => compatibleBaseUrl(baseUrl) === OPENAI_API
 
-  return forms.some((form) => text.includes(form))
+export function providerRoute(protocol: ProviderProtocol) {
+  if (protocol === 'openai-responses') return '/responses'
+  if (protocol === 'anthropic-messages') return '/messages'
+
+  return '/chat/completions'
 }
 
-/** The provider's own reason for a refusal, short and free of the key, for the log only. */
-async function providerReason(upstream: Response, key: string): Promise<string> {
-  try {
-    const text = (await upstream.text()).slice(0, 4096)
-    const parsed: unknown = JSON.parse(text)
-    const error = (parsed as { error?: unknown })?.error
-    const message = typeof error === 'string' ? error : (error as { message?: unknown })?.message
-
-    if (typeof message !== 'string' || leaksKey(text, key) || leaksKey(message, key)) return ''
-
-    return message.replace(/\s+/gu, ' ').slice(0, 200)
-  } catch {
-    return ''
-  }
-}
-
-function fail(response: ServerResponse, status: number) {
-  response.writeHead(status, { 'content-type': 'application/json', connection: 'close' })
-  response.end(JSON.stringify({ error: { message: 'Compatible provider request failed.' } }))
+function fail(response: ServerResponse, status: number, code?: 'model_retired' | 'image_rejected') {
+  response.writeHead(status, {
+    'content-type': 'application/json',
+    connection: 'close',
+    ...(code === 'image_rejected' && { 'x-mexerica-image-rejected': '1' }),
+  })
+  response.end(JSON.stringify({ error: { message: 'Compatible provider request failed.', code } }))
 }
 
 async function requestBody(request: IncomingMessage): Promise<Record<string, unknown> | null> {
@@ -106,8 +107,16 @@ export async function startCompatibleProviderBridge(connection: Connection) {
   const { protocol, key: readKey } = connection
   const models = new Set(connection.models)
   const headersForKey = (key: string) => compatibleHeaders(protocol, key)
-  const route = protocol === 'anthropic-messages' ? '/messages' : '/chat/completions'
-  const upstreamUrl = compatibleBaseUrl(connection.baseUrl) + route
+  const responses = protocol === 'openai-responses'
+
+  if (responses && !isOfficialOpenAi(connection.baseUrl))
+    throw new Error('Invalid provider destination.')
+  const route = providerRoute(protocol)
+  const upstreamBase = compatibleBaseUrl(connection.baseUrl)
+  const directAnthropicChat =
+    protocol === 'anthropic-messages' &&
+    upstreamBase === ANTHROPIC_API &&
+    connection.operation !== 'tools'
   const sessions = new Map<string, AbortController>()
   const control = token()
   let origin: string
@@ -147,30 +156,47 @@ export async function startCompatibleProviderBridge(connection: Connection) {
         ? request.headers['x-api-key']
         : request.headers.authorization?.match(/^Bearer (\S+)$/u)?.[1]
     const session = typeof credential === 'string' ? sessions.get(credential) : undefined
+    const count = responses && request.url === RESPONSES_COUNT
 
     if (!session) return fail(response, 401)
     if (
       request.method !== 'POST' ||
-      (request.url !== route && !(route === '/messages' && request.url === '/messages?beta=true'))
+      (!count &&
+        request.url !== route &&
+        !(route === '/messages' && request.url === '/messages?beta=true'))
     ) {
       return fail(response, 404)
     }
 
     const body = await requestBody(request).catch(() => null)
 
-    if (!body || typeof body.model !== 'string' || !models.has(body.model)) {
+    if (
+      !body ||
+      typeof body.model !== 'string' ||
+      !models.has(body.model) ||
+      (responses &&
+        (containsResponsesMedia(body.input) ||
+          !(count ? statelessResponsesCount(body) : statelessResponses(body))))
+    ) {
       return fail(response, 400)
     }
     const key = await readKey()
 
-    if (!key || session.signal.aborted) return fail(response, 403)
+    if (!key || (responses && !key.startsWith('sk-')) || session.signal.aborted)
+      return fail(response, 403)
+    if (directAnthropicChat && isRetiredAnthropicChat(body.model, new Date().toISOString()))
+      return fail(response, 410, 'model_retired')
+    if (responses && !count) connection.responsesInput?.(body)
     const abort = new AbortController()
+    const payload = JSON.stringify(body)
 
     response.once('close', () => abort.abort())
-    const upstream = await fetch(upstreamUrl, {
+    const modelCall = responses && !count ? randomUUID() : undefined
+    const dispatchedAt = Date.now()
+    const upstream = await fetch(upstreamBase + (count ? RESPONSES_COUNT : route), {
       method: 'POST',
       headers: { ...headersForKey(key), 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      body: payload,
       redirect: 'manual',
       signal: AbortSignal.any([session.signal, abort.signal, AbortSignal.timeout(300_000)]),
     })
@@ -179,22 +205,44 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     if (
       !upstream.ok ||
       !upstream.body ||
-      (type !== 'text/event-stream' && type !== 'application/json')
+      (type !== 'application/json' && (count || type !== 'text/event-stream'))
     ) {
-      if (!upstream.ok) {
+      if (!upstream.ok && !responses) {
         const reason = await providerReason(upstream, key)
 
         const detail = reason ? `: ${reason}` : '.'
 
         console.warn(`Compatible provider answered ${upstream.status}${detail}`)
-      } else void upstream.body?.cancel().catch(() => {})
+      } else {
+        if (
+          responses &&
+          !count &&
+          !connection.responsesInput &&
+          (await rejectedResponsesImage(upstream, type))
+        )
+          return fail(response, upstream.status, 'image_rejected')
+        void upstream.body?.cancel().catch(() => {})
+      }
 
       return fail(response, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502)
     }
-    response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' })
+    response.writeHead(200, {
+      'content-type': type,
+      'cache-control': 'no-store',
+      ...(modelCall && {
+        'x-model-call-id': modelCall,
+        'x-model-call-dispatched-at': String(dispatchedAt),
+      }),
+    })
     const stream = Readable.fromWeb(upstream.body as ReadableStream<Uint8Array>)
+    const onModelCall = directAnthropicChat ? connection.onModelCall : undefined
+    const usage = onModelCall && anthropicCallUsage(body, onModelCall, dispatchedAt, session.signal)
 
-    await pipeline(checkedProviderResponse(stream, type, key), response)
+    try {
+      await pipeline(checkedProviderResponse(stream, type, key, usage?.observe), response)
+    } finally {
+      usage?.finish(abort.signal.aborted && !response.writableFinished)
+    }
   }
 
   const server = createServer({ requestTimeout: 30_000 }, (request, response) => {

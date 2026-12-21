@@ -3,6 +3,7 @@ import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provid
 /** Private to the Desktop host. Only display metadata goes to the image picker. */
 export type ImageConnection = {
   revision: string
+  engineInstanceId?: string
   sourceInstanceId?: string
   name: string
   type: CompatibleProtocol

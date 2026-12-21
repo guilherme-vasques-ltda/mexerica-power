@@ -464,7 +464,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:bf787344e4a8a06ee046411e232127e506f39931a16d67b064124d1ad6f5bcc6"
+          "version": "repo-file-v1:sha256:a4ca777ac1a2156df6f6a017200016c0303436af406d791a935134ebcbf58845"
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
@@ -562,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.mongo.test.ts",
-          "version": "repo-file-v1:sha256:38bad67b6d3bc9cb3228772b2041a58f2bfdeb4dcbb8b3033142680761153ee3"
+          "version": "repo-file-v1:sha256:2418656dc51c246d314e5885f4a37caca663471328aa9bc5a7bdbf29f9e6e4ce"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts",

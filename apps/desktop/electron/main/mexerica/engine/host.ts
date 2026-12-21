@@ -3,48 +3,71 @@ import { rmSync } from 'node:fs'
 
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
-import { encode, readBinding, resolveBinding, runtimeBinding, unavailable } from './bindings.ts'
+import {
+  bindingSession,
+  encode,
+  isManaged,
+  readBinding,
+  resolveBinding,
+  runtimeBinding,
+  unavailable,
+} from './bindings.ts'
+import { executeTurn } from './execute-turn.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
-import { checkedTools, projectSettings } from './policy.ts'
+import { runNativeConversation } from './native-conversation.ts'
+import { nativeTrial } from './native-trial.ts'
+import { OriginalPdfEngine } from './original-pdf-engine.ts'
+import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
-import { inspectWorker, runTurn } from './turn.ts'
+import { attachmentIngress } from './responses-attachment-ingress.ts'
+import { inspectWorker } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
+import type { NativeProviderSource } from './native-provider-selection.ts'
+import type { NativeToolAdapter } from './native-tool-turn.ts'
+import type { NativeTrial } from './native-trial.ts'
 import type { Identity } from './profile.ts'
+import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
-type Session = {
-  histories: Map<string, unknown[]>
-  tokens: number
-  active: Map<string, AbortController>
-}
 type Options = Sources & {
   root: string
   file: string
   identity: () => Identity | null
+  responsesAttachments?: ResponsesAttachmentHost
+  monitorAccount?: () => AbortSignal
   project?: (instanceId: string) => string | undefined
   tools?: readonly EngineTool[]
+  nativeProviders?: NativeProviderSource
 }
 
 /** Main-process API only. No CLI, shell, remote create request or default account. */
 export class EngineHost {
   private readonly options: Options
-  private readonly sessions = new Map<string, Session>()
+  private readonly sessions = new Map<string, ReturnType<typeof bindingSession>>()
   private readonly changing = new Set<string>()
+  private readonly originalPdf: OriginalPdfEngine
   private epoch = 0
-
+  readonly attachmentIngress = attachmentIngress(
+    () => this.options.responsesAttachments,
+    (id, model, conversation = '', revision) =>
+      this.ready(id, { model, conversation, revision, prompt: '', text: () => undefined }),
+    () => this.originalPdf,
+  )
   constructor(options: Options) {
     this.options = options
+    this.originalPdf = new OriginalPdfEngine(options.nativeProviders)
   }
-
+  installResponsesAttachments(value: ResponsesAttachmentHost) {
+    this.options.responsesAttachments ??= value
+  }
   create() {
     verifiedProgram(this.options.file)
     const instanceId = createProfile(this.options.root, scopeOf(this.options.identity()))
 
     return { provider: engineProvider, instanceId }
   }
-
   private profile(id: string) {
     const identity = this.options.identity()
 
@@ -85,12 +108,7 @@ export class EngineHost {
 
   private session(account: string) {
     if (this.changing.has(account)) throw unavailable()
-    // Mark the session before the first await. Late reads must not undo a sign-out.
-    const session = this.sessions.get(account) ?? {
-      histories: new Map<string, unknown[]>(),
-      tokens: 0,
-      active: new Map<string, AbortController>(),
-    }
+    const session = this.sessions.get(account) ?? bindingSession()
 
     this.sessions.set(account, session)
 
@@ -112,7 +130,7 @@ export class EngineHost {
   }
 
   async runtime(id: string) {
-    return runtimeBinding(await this.context(id), this.options.modelList)
+    return runtimeBinding(await this.context(id), this.options)
   }
 
   private async ready(id: string, turn?: Turn) {
@@ -121,10 +139,11 @@ export class EngineHost {
 
     if (turn?.revision && turn.revision !== binding.revision) throw unavailable()
     const connection = await resolveBinding(this.options, identity, binding, turn, folder)
+    const protocol = engineProtocol(connection, isManaged(binding))
 
     check()
 
-    return { ...profile, connection }
+    return { ...profile, connection: { ...connection, protocol } }
   }
 
   async probe(id: string) {
@@ -220,78 +239,54 @@ export class EngineHost {
     try {
       const permission = grant?.claim(this.options.identity(), id, turn.conversation)
 
-      await this.execute(id, { ...request, grant: permission })
+      return await this.execute(id, { ...request, grant: permission })
     } finally {
       grant?.revoke()
     }
   }
 
-  private async execute(id: string, turn: Turn) {
+  async turnWithToolExchange(
+    id: string,
+    turn: Omit<Turn, 'grant' | 'tools'>,
+    adapter: NativeToolAdapter,
+  ) {
+    await this.execute(id, turn, adapter)
+  }
+
+  async nativeToolTest(request: NativeTrial) {
+    const source = this.options.nativeProviders
+
+    if (!source?.record) return 'route'
+    const { instanceId, model, conversation } = request
+    const turn = { model, conversation, prompt: '', text: () => undefined }
+    const ready = await this.ready(instanceId, turn)
+
+    return nativeTrial(source, ready, request, () => readBinding(this.options.keys, ready.account))
+  }
+
+  private async execute(id: string, turn: Turn, adapter?: NativeToolAdapter) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
-    const { account, home, bytes, connection, binding, check, session, tools } = await this.ready(
-      id,
-      turn,
-    )
+    const ready = await this.ready(id, turn)
+    const run = (request: Turn, selected?: NativeToolAdapter) =>
+      executeTurn(ready, request, {
+        adapter: selected,
+        originalPdf: this.originalPdf,
+        responsesAttachments: this.options.responsesAttachments,
+        currentBinding: () => readBinding(this.options.keys, ready.account),
+        monitorAccount: () => this.options.monitorAccount?.(),
+      })
 
-    const slot = turn.revision ? turn.conversation : ''
-
-    if (session.active.has(slot)) throw unavailable()
-    const controller = new AbortController()
-    const signals = [controller.signal]
-
-    if (turn.signal) signals.push(turn.signal)
-    if (turn.grant) signals.push(turn.grant.signal)
-    const signal = AbortSignal.any(signals)
-    const current = () => {
-      signal.throwIfAborted()
-      check()
-    }
-    const key = async () => {
-      current()
-      const saved = await readBinding(this.options.keys, account)
-
-      current()
-      if (saved.revision !== binding.revision) return null
-      const value = await connection.key()
-
-      current()
-
-      return value
-    }
-    const historyId = JSON.stringify([binding.revision, turn.conversation])
-    const { histories } = session
-
-    session.active.set(slot, controller)
-    try {
-      current()
-      const reply = await runTurn(
-        {
-          protocol: connection.protocol,
-          model: connection.model,
-          home,
-          bytes,
-          signal,
-          key,
-          tools: turn.tools ? checkedTools(turn.tools) : tools,
-          history: histories.get(historyId),
-          check: current,
-        },
-        connection.baseUrl,
-        turn,
-      )
-
-      current()
-      histories.set(historyId, reply.history)
-      session.tokens += reply.tokens
-    } finally {
-      session.active.delete(slot)
-      controller.abort()
-    }
+    return adapter ||
+      (turn.attachments && this.options.responsesAttachments?.isOriginal(turn.attachments))
+      ? run(turn, adapter)
+      : runNativeConversation(id, turn, ready, this.options.nativeProviders, run)
   }
 
   close() {
     this.epoch++
+    this.options.responsesAttachments?.clear()
+    this.originalPdf.clear()
     for (const { active } of this.sessions.values())
       for (const controller of active.values()) controller.abort()
     this.sessions.clear()

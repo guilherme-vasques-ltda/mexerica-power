@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 
 import { mentionedModelHint, MODEL_HINT_ATTR, modelChip } from '../../../mexerica/mention/modelHint'
+
 import {
   claimComposerDrafts,
   clearComposerDrafts,
@@ -222,4 +224,26 @@ test('a model chip has no runtime or engine word in its visible text', () => {
 
   assert.equal(chip.textContent, '@Claude Sonnet 5')
   assert.doesNotMatch(chip.textContent ?? '', /runtime|engine/i)
+})
+
+test('a cited deliverable is a link chip that sends its ids and never its title or content', () => {
+  const editor = dom.document.createElement('div') as unknown as HTMLDivElement
+  const project = '11111111-1111-4111-8111-111111111111'
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  const chip = optionChip(
+    {
+      kind: 'deliverable',
+      deliverable: { id, projectId: project, title: 'Plano aprovado', kind: 'plan', folder: '' },
+    },
+    'team',
+  )
+
+  assert.ok(!chip.textContent?.includes('https://'))
+  assert.ok(!chip.textContent?.includes('Plano aprovado'))
+  editor.replaceChildren(document.createTextNode('Siga '), chip, document.createTextNode(' '))
+  assert.equal(
+    readEditorText(editor),
+    `Siga https://web.mexerica.app/teams/team/projects/${project}/deliverables/${id} `,
+  )
+  assert.deepEqual(mentionedMembers(editor), [])
 })

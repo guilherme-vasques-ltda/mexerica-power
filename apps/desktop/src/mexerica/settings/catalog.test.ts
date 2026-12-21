@@ -5,6 +5,7 @@ import { Shield } from 'lucide-react'
 
 import { filterSettingsNavGroups, settingsNavGroups } from '../../views/settings/settingsNav.ts'
 import { withManagementSettings } from '../admin/settings-nav.ts'
+import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { withConnectAiSettings } from '../connect-ai/settings-nav.ts'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav.ts'
 import { BOT_REACTIONS_SECTION, withReactionSettings } from '../reactions/settings-nav.ts'
@@ -113,6 +114,7 @@ test('the search finds a section by an option inside it and by its old place', (
   assert.ok(found('terminal').includes('workspace.computers'))
   assert.ok(found('quiet hours').includes(APPEARANCE_SECTION))
   assert.ok(found('emoji').includes(APPEARANCE_SECTION))
+  assert.ok(found('what the bot changed').includes(APPEARANCE_SECTION))
   assert.ok(found('claude code').includes('device.connectAi'))
   assert.ok(found('engines').includes('device.connectAi'))
   assert.ok(found('connect your ai').includes('device.connectAi'))
@@ -192,4 +194,17 @@ test('Projects shows under Team only where the server has the management page', 
   ).flatMap((group) => group.items.map((item) => item.key))
 
   assert.equal(found.includes(PROJECTS_SECTION), true)
+})
+
+test('Action approval is under Bots on every server and is found by its two choices', () => {
+  const groups = unifiedSettingsGroups(everything(), { berga: false, files: false })
+  const bots = groups.find((group) => group.title === 'Bots')
+
+  assert.deepEqual(
+    bots?.items.map((item) => item.key),
+    [BOTS_SECTION, ACTION_APPROVAL_SECTION],
+  )
+  const found = filterSettingsNavGroups(groups, 'Ask first')
+
+  assert.ok(keysOf(found).includes(ACTION_APPROVAL_SECTION))
 })

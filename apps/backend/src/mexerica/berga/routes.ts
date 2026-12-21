@@ -194,7 +194,9 @@ export function createBergaRoutes(options?: {
       },
     )
   }
-  app.get('/attention', async (c) => c.json({ items: await listBergaAttention(scope(c)) }))
+  app.get('/attention', async (c) =>
+    c.json({ items: await listBergaAttention(scope(c), c.get('teamRole')) }),
+  )
   app.post('/requests/:id/stop', resource, zv('json', z.object({}).strict()), async (c) =>
     c.json(await stopBerga(scope(c), c.req.valid('param').id)),
   )

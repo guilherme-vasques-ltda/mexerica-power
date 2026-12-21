@@ -71,3 +71,21 @@ test('Pi asks the model question in the words every client translates, on every 
       `Android ${name}`,
     )
 })
+
+test('the mobile sign-in sheets only auto-answer for an OpenCode connection card, not Pi', () => {
+  const ios = read('ios/nuphos-ios/Views/Home/AgentSetupSheet.swift')
+  const iosCards = read('ios/nuphos-ios/Mexerica/ConnectAiCards.swift')
+
+  assert.match(ios, /ConnectAiCards\.answer\(ConnectAiCards\.of\(runtime\), options:/u)
+  assert.match(iosCards, /guard provider == "opencode",/u)
+  assert.match(iosCards, /guard let card else \{ return nil \}/u)
+
+  const android = 'android/app/src/main/java/ai/nuphos/android/'
+  const sheet = read(`${android}ui/agent/RuntimeSetupSheet.kt`)
+  const cards = read(`${android}mexerica/ConnectAiCards.kt`)
+
+  assert.match(sheet, /ConnectAiAutoAnswer\(store, attempt\.attemptId, step\.options/u)
+  assert.match(cards, /ConnectAiCards\.answer\(connectAiCardOf\(runtime\), options\)/u)
+  assert.match(cards, /if \(provider != "opencode"\) return null/u)
+  assert.match(cards, /options: List<String>\): String\? = card\?\.let/u)
+})

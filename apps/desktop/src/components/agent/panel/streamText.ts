@@ -1,4 +1,5 @@
 import { textDeltaInsertionIndex } from '../../../lib/agentMessagePartOrder.ts'
+import { clockLabel } from '../../../mexerica/clock-format/preference.ts'
 
 import { STREAM_CHUNK_SIZES, STREAM_DELAY_MS } from './constants.ts'
 import { isHiddenMemoryIngestPart } from './parts.ts'
@@ -143,19 +144,16 @@ export function turnWorkSeconds(parts: Part[]): number | null {
   return Math.max(0, Math.round((end - start) / 1000))
 }
 
-export function formatMessageTimestamp(ms: number): string {
+export function formatMessageTimestamp(ms: number, now = new Date()): string {
   const d = new Date(ms)
-  const now = new Date()
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
-  if (d.toDateString() === now.toDateString()) return time
-  const date = d.toLocaleDateString([], {
+  if (d.toDateString() === now.toDateString()) return clockLabel(d)
+
+  return clockLabel(d, {
     month: 'short',
     day: 'numeric',
     ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   })
-
-  return `${date}, ${time}`
 }
 
 export function formatWorkDuration(totalSeconds: number): string {

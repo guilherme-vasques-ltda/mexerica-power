@@ -27,6 +27,9 @@ enum ConnectAiCardsTests {
         check(ConnectAiCards.answer(card, options: offered) == "mexerica-card:openrouter", "a card's runtime answers its card")
         check(ConnectAiCards.answer(card, options: ["free", "openrouter"]) == nil, "an older runtime offers no card to answer")
         check(ConnectAiCards.answer(nil, options: offered) == nil, "another runtime answers nothing")
+        let pi = ConnectAiCards.of(provider: "pi", label: "OpenRouter", otherName: other)
+        check(ConnectAiCards.answer(pi, options: ["mexerica-card:openrouter", "fixture-model"]) == nil,
+              "a Pi model question is never answered by the card, even under its name")
         for card in ConnectAiCards.cards where card.id != "other" {
             check(card.initial == nil, "\(card.id) shows its logo, not an initial")
         }

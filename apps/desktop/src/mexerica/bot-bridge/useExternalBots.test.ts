@@ -121,6 +121,14 @@ test('routine operations carry only the link, the pasted values and a switch', (
   assert.throws(() => botSetupPage('https://evil.example'))
 })
 
+test('delivery needs the exact server capability and no new request shape', () => {
+  assert.equal(readCapabilities(undefined).delivery, undefined)
+  assert.equal(readCapabilities({ delivery: true }).delivery, undefined)
+  assert.equal(readCapabilities({ delivery: 2 }).delivery, undefined)
+  assert.equal(readCapabilities({ delivery: 1 }).delivery, 1)
+  assert.deepEqual(bridgeRequest(team, { kind: 'list', delivery: 1 }).body, { kind: 'list' })
+})
+
 test('agent operations carry the provider, a pasted key and a checked organization only', () => {
   assert.deepEqual(bridgeRequest(team, { kind: 'agent-status', provider: 'capy' }).body, {
     kind: 'agent-status',

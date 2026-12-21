@@ -6,7 +6,7 @@ import { t } from '../../i18n'
 import { localizedServerError } from '../serverErrors'
 
 import { BotGrants } from './ConnectForm'
-import { providerNames, sameBots, targetText } from './model'
+import { detailText, providerNames, sameBots, targetText } from './model'
 import { ProviderMark } from './ProviderMark'
 
 import type { OwnedBot } from './ConnectForm'
@@ -52,7 +52,7 @@ export function ServiceCard({
           <h3 className="font-semibold">
             {providerNames[destination.target.provider]} · {destination.name}
           </h3>
-          <p className="text-sm text-secondary">{destination.detail}</p>
+          <p className="text-sm text-secondary">{detailText(destination)}</p>
           <p className="mt-1 text-xs text-secondary">{targetText(destination.target)}</p>
           <p className="mt-2 text-xs text-secondary">
             {botCount === 1

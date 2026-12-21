@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/box-team-account.ts",
-          "version": "repo-file-v1:sha256:413a496387604bc97a0e4f8f1ce75f2d3bb85dd20a0e1fa8faf18560acc8dc94"
+          "version": "repo-file-v1:sha256:cf503df7433e847790903ae7f589ad08adae5b483bd1b983125e7d05606d1637"
         },
         {
           "resource": "repo://apps/backend/src/config/box.ts",
@@ -120,7 +120,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/report.ts",
-          "version": "repo-file-v1:sha256:013ec8de65b2d46376e5f762e38b1339ba658dc1374621616f625785b078128e"
+          "version": "repo-file-v1:sha256:bc80e1273d1c2fbd078ea528e1029b2ab22221daf8a402a79663bb0b76ff0f38"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
@@ -299,6 +299,20 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/conversation-computer.ts",
           "version": "repo-file-v1:sha256:b40924f3807bb10a5a8b2771dcaf9c8f60643b6ff6a1b1e3e19a38266e6498c2"
+        }
+      ]
+    },
+    {
+      "id": "claim_998a524f8f1248e5a1ab27880d9f69c3",
+      "statement": "The team-only Box switch requires a connected team account; it defaults to off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/box-team-account.ts",
+          "version": "repo-file-v1:sha256:cf503df7433e847790903ae7f589ad08adae5b483bd1b983125e7d05606d1637"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/box.ts",
+          "version": "repo-file-v1:sha256:3859a210acb34241d3946ba5081e6e2bbf6a112c77d0b130ab226422be0eb0b0"
         }
       ]
     }

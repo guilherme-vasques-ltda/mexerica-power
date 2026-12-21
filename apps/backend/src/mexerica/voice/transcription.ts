@@ -1,6 +1,9 @@
 import { AppError } from '@/lib/errors'
 
+import { GOOGLE_TRANSCRIPTION_MODEL, googleTranscriptionRequest } from './google-transcription'
+
 import type { SttProvider, VoiceProvider } from './capabilities'
+import type { DictationHints } from './dictation-hints'
 import type { Recording } from './transcription-upload'
 import type { Upstream } from './keys'
 
@@ -28,7 +31,15 @@ export const TRANSCRIPTION: Record<
   SttProvider,
   {
     model: string
-    request: (key: string, audio: Recording, prompt?: string) => { url: string; init: RequestInit }
+    request: (
+      key: string,
+      audio: Recording,
+      prompt?: string,
+      hints?: DictationHints,
+    ) => {
+      url: string
+      init: RequestInit
+    }
   }
 > = {
   openai: {
@@ -46,32 +57,17 @@ export const TRANSCRIPTION: Record<
     }),
   },
   google: {
-    model: 'gemini-3.5-transcribe',
-    request: (key, audio) => ({
-      url: 'https://generativelanguage.googleapis.com/v1beta/interactions',
-      init: {
-        method: 'POST',
-        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: TRANSCRIPTION.google.model,
-          store: false,
-          input: [
-            {
-              type: 'audio',
-              data: Buffer.from(audio.bytes).toString('base64'),
-              mime_type: audio.type,
-            },
-          ],
-        }),
-      },
-    }),
+    model: GOOGLE_TRANSCRIPTION_MODEL,
+    request: (key, audio, _prompt, hints) => googleTranscriptionRequest(key, audio, hints),
   },
   xai: {
     model: 'grok-voice-transcribe-2.0',
-    request: (key, audio) => {
+    request: (key, audio, _prompt, hints) => {
       const form = new FormData()
 
       form.append('model', TRANSCRIPTION.xai.model)
+      if (hints?.language) form.append('language', hints.language)
+      for (const term of hints?.vocabulary ?? []) form.append('keyterm', term)
       // xAI reads only the fields that come before the file.
       form.append(
         'file',
@@ -127,7 +123,7 @@ export function transcriptOf(
     text?: unknown
     language?: unknown
     output_text?: unknown
-    steps?: { content?: { type?: unknown; text?: unknown }[] }[]
+    steps?: { type?: string; content?: { type?: unknown; text?: unknown }[] }[]
   }
 
   if (provider === 'google') {
@@ -136,6 +132,7 @@ export function transcriptOf(
         ? reply.output_text
         : Array.isArray(reply.steps)
           ? reply.steps
+              .filter((step) => step && (step.type === undefined || step.type === 'model_output'))
               .flatMap((step) => (Array.isArray(step?.content) ? step.content : []))
               .filter((part) => part?.type === 'text' && typeof part.text === 'string')
               .map((part) => part.text as string)
@@ -233,19 +230,24 @@ export async function transcribe(
   upstream: Upstream,
   prompt?: string,
   signal?: AbortSignal,
+  hints?: DictationHints,
 ): Promise<{ text: string; language: string | null }> {
-  const { url, init } = TRANSCRIPTION[provider].request(key, audio, prompt)
+  const { url, init } = TRANSCRIPTION[provider].request(key, audio, prompt, hints)
+  const timeout = AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS)
+  const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout
   let response: Response
 
+  deadline.throwIfAborted()
   try {
     response = await upstream(url, {
       ...init,
       redirect: 'error',
-      signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS)])
-        : AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS),
+      signal: deadline,
     })
   } catch {
+    signal?.throwIfAborted()
+    if (timeout.aborted)
+      throw new AppError(504, 'voice_provider_timeout', 'The voice provider took too long')
     throw unreachable()
   }
   if (!response.ok) {
@@ -268,6 +270,7 @@ export async function transcribe(
   }
   const transcript = transcriptOf(provider, await readAnswer(response))
 
+  signal?.throwIfAborted()
   if (!transcript) throw unreachable()
 
   return transcript

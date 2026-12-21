@@ -7,6 +7,9 @@
     <string name="mexerica_official_mcp_text_higgsfield">Your Higgsfield projects and image and video generations. Read only.</string>
     <string name="mexerica_official_mcp_text_helium10">Amazon keywords, products, competitors and profits in Helium 10. Read only.</string>
     <string name="mexerica_official_mcp_text_junglescout">Amazon categories, brands, sales and keywords in Jungle Scout. Read only.</string>
+    <string name="mexerica_official_mcp_text_conty">Creator campaigns and results in Conty. Read only.</string>
+    <string name="mexerica_official_mcp_text_himetrica">Website traffic and results in Himetrica. Read only.</string>
+    <string name="mexerica_official_mcp_text_dinzo">Personal spending and balances in Dinzo. Read only.</string>
     <string name="mexerica_official_mcp_unavailable">Not available on this server yet</string>
     <string name="mexerica_official_mcp_reconnect">Sign in again</string>
     <string name="mexerica_official_mcp_connected_line">Connected · only you</string>
@@ -19,6 +22,7 @@
     <string name="mexerica_official_mcp_disconnect">Disconnect</string>
     <string name="mexerica_official_mcp_disconnect_title">Disconnect %1$s?</string>
     <string name="mexerica_official_mcp_disconnect_body">Mexerica stops using your %1$s account right away and asks the service to revoke the access.</string>
+    <string name="mexerica_official_mcp_disconnect_dinzo">Bots lose access right away. To remove access there too, disconnect Mexerica in Dinzo settings.</string>
     <string name="mexerica_official_mcp_connected">%1$s connected.</string>
     <string name="mexerica_official_mcp_disconnected">%1$s disconnected.</string>
     <string name="mexerica_official_mcp_not_revoked">%1$s disconnected here, but the service did not confirm it revoked the access. Revoke it on the %1$s site too.</string>

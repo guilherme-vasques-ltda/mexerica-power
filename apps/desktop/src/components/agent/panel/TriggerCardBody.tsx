@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { WebhookDeliveryStatus } from '../../../mexerica/WebhookDeliveryStatus'
+import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { nextOccurrencesAfter } from '../../../views/triggers/calendar/occurrences'
 import { utcOffsetLabel, viewerTimeZone, zoneLabel } from '../../../views/triggers/cronTime'
 import { formatViewerRun, sourceScheduleRule } from '../../../views/triggers/scheduleDisplay'
@@ -27,6 +28,7 @@ function useMinuteClock(): Date {
 export function NextRuns({ trigger }: { trigger: AgentTrigger }) {
   const now = useMinuteClock()
   const timeZone = viewerTimeZone()
+  const { format } = useClockPresentation()
 
   if (trigger.triggerType === 'webhook') {
     return (
@@ -59,7 +61,9 @@ export function NextRuns({ trigger }: { trigger: AgentTrigger }) {
       <ul className="flex flex-col gap-0.5 text-[12.5px]">
         {runs.map((run) => (
           <li key={run.getTime()} className="flex items-baseline gap-1.5">
-            <span className="tabular-nums text-main">{formatViewerRun(run, timeZone, offset)}</span>
+            <span className="tabular-nums text-main">
+              {formatViewerRun(run, timeZone, offset, format)}
+            </span>
             <span className="text-tertiary">{untilRun(run, now)}</span>
           </li>
         ))}

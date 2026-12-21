@@ -1,0 +1,109 @@
+import { X } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
+
+import { modelName } from '../../components/agent/panel/modelSelectorParts'
+import { IconButton } from '../../components/ui/icon-button'
+import { t } from '../../i18n'
+
+import { AttachmentCoverage } from './AttachmentCoverage'
+import { windowApi } from './contract.ts'
+import {
+  armResponsesAttachments,
+  disarmResponsesAttachments,
+  dismissResponsesCoverage,
+  responsesCoverageOf,
+  subscribeResponsesCoverage,
+} from './handoff.ts'
+import { engineInstanceId } from './instance.ts'
+import { isCandidatePath } from './selection.ts'
+import { useResponsesAttachmentsConsent } from './useResponsesAttachmentsConsent'
+
+import type { SessionConfigOption } from '../../api/session-config-types'
+import type { ComposerSend } from '../../components/agent/panel/composerMentionChips'
+import type { ConsentContext } from './consent-flow.ts'
+
+/** The version 1 offer is OpenAI's; a version 2 offer names its own provider, model and payer. */
+const PROVIDER = 'OpenAI'
+
+export type ResponsesAttachmentsTarget = {
+  sessionId?: string
+  teamId?: string
+  runtimeId?: string
+  options?: readonly SessionConfigOption[]
+}
+
+function consentContext(target: ResponsesAttachmentsTarget): ConsentContext | null {
+  const model = target.options?.find((option) => option.kind === 'model')
+  const { sessionId, teamId } = target
+  const instanceId = engineInstanceId(target.runtimeId)
+
+  if (!sessionId || !teamId || !instanceId || !model?.currentValue) return null
+
+  return {
+    instanceId,
+    teamId,
+    conversationId: sessionId,
+    model: model.currentValue,
+    modelLabel: modelName(model) || model.currentValue,
+    provider: PROVIDER,
+  }
+}
+
+const offered = (paths: readonly string[]) =>
+  paths.some(isCandidatePath) &&
+  typeof windowApi()?.mexericaResponsesAttachmentsCapability === 'function'
+
+/**
+ * Asks before a send in an open conversation that carries a PDF or WAV. A host without the
+ * capability, a new conversation or no such file sends exactly as before, in the same call.
+ */
+export function useResponsesAttachmentsSend(target: ResponsesAttachmentsTarget) {
+  const consent = useResponsesAttachmentsConsent()
+  const shown = useSyncExternalStore(subscribeResponsesCoverage, () =>
+    responsesCoverageOf(target.sessionId),
+  )
+
+  const wrapSend =
+    (send: ComposerSend): ComposerSend =>
+    // Keeps the old synchronous result when nothing is asked, like the sends it wraps.
+    // eslint-disable-next-line sonarjs/function-return-type
+    (text, paths, people, options) => {
+      const context = consentContext(target)
+
+      if (!context || !offered(paths)) return send(text, paths, people, options)
+
+      return consent.request(paths, context, text.trim()).then(async (outcome) => {
+        if (outcome.kind === 'cancelled') return false
+        if (outcome.kind === 'legacy') return send(text, paths, people, options)
+        armResponsesAttachments(context.conversationId, paths, outcome.meta, outcome.names)
+        try {
+          // A steer would upload the files the old way; a queued turn takes the receipt instead.
+          const mode = options?.mode === 'computerWait' ? 'computerWait' : 'queue'
+
+          return await send(text, paths, people, { ...options, mode })
+        } finally {
+          disarmResponsesAttachments()
+        }
+      })
+    }
+
+  const ui = (
+    <>
+      {consent.dialog}
+      {shown && target.sessionId && (
+        <div className="relative mb-2 rounded-[14px] surface-raised px-3 py-2.5 pr-10">
+          <div className="absolute top-1.5 right-1.5">
+            <IconButton
+              label={t('Close')}
+              icon={<X />}
+              onClick={() => dismissResponsesCoverage(target.sessionId!)}
+            />
+          </div>
+          <AttachmentCoverage coverage={shown.coverage} names={shown.names} />
+        </div>
+      )}
+    </>
+  )
+
+  return { wrapSend, ui }
+}
