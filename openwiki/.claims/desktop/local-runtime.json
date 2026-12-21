@@ -426,7 +426,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/catalog.test.ts",
-          "version": "repo-file-v1:sha256:4f0f3a78725943080570175ff2aebfef1a0402323fcbb055f2f423d52ae644ba"
+          "version": "repo-file-v1:sha256:2f4756697fcabfd3584bd26f206cfe9779ddaef301dea56ce847f81f2573718f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",

@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         },
         {
           "resource": "repo://apps/cli/src/api.rs#L2-L4",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/config.rs",
-          "version": "repo-file-v1:sha256:35527ff583940ac4ec5ade7e603e292cbaea9dbb731aeb799d64b107f85634d4"
+          "version": "repo-file-v1:sha256:f319cb6c6082dea3198330125f75a4bd41ad0e9a7272a5973a666b25a733dc29"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
@@ -166,7 +166,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         },
         {
           "resource": "repo://apps/cli/src/api.rs#L2-L4",
@@ -180,7 +180,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         }
       ]
     },
@@ -190,7 +190,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         }
       ]
     },
@@ -200,7 +200,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         }
       ]
     },
@@ -210,7 +210,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
         }
       ]
     },
@@ -220,7 +220,17 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+          "version": "repo-file-v1:sha256:faa4847edd75f007608bcf8196e6b3965ddd5bdd6dcc7bf09b8b8af4d276bad3"
+        }
+      ]
+    },
+    {
+      "id": "claim_f89aff641c08ec3bb4a73b8e5a4409ca",
+      "statement": "The CLI's sign-in is ~/.config/mexerica/cli.yaml beside Desktop's desktop.yaml, each signing in and out on its own, with the token kept in the OS keychain where available.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/config.rs",
+          "version": "repo-file-v1:sha256:f319cb6c6082dea3198330125f75a4bd41ad0e9a7272a5973a666b25a733dc29"
         }
       ]
     }
