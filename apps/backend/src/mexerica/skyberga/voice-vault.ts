@@ -1,44 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { z } from 'zod'
-
 import { consentVersionHeader } from '@/lib/identity/ai-consent'
-
-import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import { read } from './jev-request'
 import { sameGrant } from './session-grant'
-import { MAX_SDP_BYTES, VOICE_VAULT_MODEL, negotiateVoice, voiceSdp } from './voice-vault-openai'
+import { callSchema, id, offerSchema } from './voice-vault-input'
+import { MAX_SDP_BYTES, VOICE_VAULT_MODEL, negotiateVoice } from './voice-vault-openai'
 
+import type { OfferInput } from './voice-vault-input'
 import type { VaultLeaseStore } from './voice-vault-store'
-import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.4.ts'
 
 const OFFER_MS = 60_000
 const PENDING_MS = 20_000
 const MAX_DURATION_MS = 5 * 60_000
 const LEASE_MS = 15_000
 
-const id = z.string().regex(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/)
-const offerSchema = z.strictObject({
-  grant: z.custom<SkybergaGrant>(isSkybergaGrant),
-  config: z.strictObject({
-    provider: z.literal('openai_live'),
-    credentialSource: z.literal('voice_connection'),
-    voiceEnabled: z.literal(true),
-    videoEnabled: z.literal(false),
-    maxFps: z.literal(0),
-    bargeInBudgetMs: z.number().positive().max(50).optional(),
-  }),
-  streamId: id,
-})
-const callSchema = offerSchema.extend({
-  offerId: id,
-  consent: z.literal(true),
-  sdp: z.custom<string>(voiceSdp),
-})
-
-type OfferInput = z.infer<typeof offerSchema>
 export type VoiceVaultActor = { userId: string; teamId: string; signInId: string }
 export type VoiceVaultProof = OfferInput & { offerId: string }
 export type VoiceVaultOperation = 'live-voice-vault-claim' | 'live-voice-vault-status'
