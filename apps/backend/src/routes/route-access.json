@@ -439,6 +439,7 @@
   "PUT /mexerica-vault/files/:id": "user",
   "GET /mexerica-vault/files/:id": "user",
   "GET /mexerica-search/messages": "user",
+  "GET /mexerica-mcp-calls/calls": "user",
   "GET /mexerica-skill-packs/notices": "user",
   "GET /mexerica-calendly/notices": "user",
   "POST /mexerica-calendly/notices/seen": "user",

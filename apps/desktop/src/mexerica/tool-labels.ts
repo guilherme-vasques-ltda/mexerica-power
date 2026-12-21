@@ -197,6 +197,11 @@ export function mexericaToolLabel(toolName: string): string {
   return groupLabel(lower) ?? t('Using a tool|tool')
 }
 
+/** The label of one of Mexerica's own tools, from its bare name; generic for any other. */
+export function nativeToolLabel(toolName: string): string {
+  return known(toolName) ?? t('Using a tool|tool')
+}
+
 /** What a runtime's own tool does, by its lowercased name; null for any other. */
 function groupLabel(lower: string): string | null {
   if (READ.has(lower)) return t('Reading a file|tool')
