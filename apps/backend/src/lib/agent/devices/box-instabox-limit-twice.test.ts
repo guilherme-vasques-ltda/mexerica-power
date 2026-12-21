@@ -1,5 +1,5 @@
 import { Sandbox } from '@insforge/instabox-sdk'
-import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
 import * as identity from '@/lib/identity/shared'
@@ -27,10 +27,14 @@ const teams = () => ({
   },
 })
 
-await mock.module('@/lib/identity/shared', () => ({ ...identity, teams }))
+// Spied, not mocked as a module: a module mock would stay for every file sharing the process.
+const teamsSpy = spyOn(identity, 'teams').mockImplementation(teams as never)
+
 useAgentDeviceStore({ teamOrderingVcpus: () => Promise.resolve(0) })
 
 const { startWithinLimit } = await import('./box-instabox-limit')
+
+afterAll(() => teamsSpy.mockRestore())
 
 const saved = config.box.instabox
 let list: ReturnType<typeof spyOn>
