@@ -12,8 +12,9 @@ import { useResetOnKey } from '../../views/useResetOnKey'
 
 import { memoryTabLabel } from './settings-route'
 
-import type { MemorySettingsTab } from './settings-route'
 import type { AtlasTeam } from '../../types'
+import type { MemorySettingsTab } from './settings-route'
+import type { ReactNode } from 'react'
 
 const personal = ['personal', 'personal-instructions', 'preferences'] as const
 const shared = ['team', 'team-instructions'] as const
@@ -26,7 +27,11 @@ function MemoryNavigation({
   tab: MemorySettingsTab
   onSelect: (tab: MemorySettingsTab) => void
 }) {
-  const scope = within(personal, tab) ? 'personal' : within(shared, tab) ? 'team' : undefined
+  let scope: 'personal' | 'team' | undefined
+
+  if (within(personal, tab)) scope = 'personal'
+  else if (within(shared, tab)) scope = 'team'
+
   const renderRoute = (id: MemorySettingsTab, current: boolean, label = memoryTabLabel(id)) => (
     <Button
       key={id}
@@ -88,10 +93,39 @@ export function MemorySettings({
 }) {
   const [filter, setFilter] = useState(initialFilter)
   const [count, setCount] = useState<number>()
+
   useResetOnKey(tab, () => setCount(undefined))
 
   const searchable =
     tab === 'personal' || tab === 'team' || tab === 'notebooks' || tab === 'reviews'
+  let content: ReactNode
+
+  if (!team) {
+    content = <NoTeam />
+  } else if (tab === 'team-instructions' || tab === 'personal-instructions') {
+    content = (
+      <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
+        <div className="mx-auto max-w-[640px] px-6 py-5">
+          <InstructionsSection
+            key={tab}
+            team={team}
+            scope={tab === 'team-instructions' ? 'team' : 'personal'}
+          />
+        </div>
+      </div>
+    )
+  } else {
+    content = (
+      <AgentMemoriesView
+        tab={tab}
+        teamId={team.id}
+        filter={filter}
+        refreshKey={0}
+        onCount={setCount}
+        onOpenAgentChat={onOpenAgentChat}
+      />
+    )
+  }
 
   return (
     <SettingsPageFrame
@@ -103,28 +137,7 @@ export function MemorySettings({
       count={searchable ? count : undefined}
       navigation={team && <MemoryNavigation tab={tab} onSelect={onSelect} />}
     >
-      {!team ? (
-        <NoTeam />
-      ) : tab === 'team-instructions' || tab === 'personal-instructions' ? (
-        <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
-          <div className="mx-auto max-w-[640px] px-6 py-5">
-            <InstructionsSection
-              key={tab}
-              team={team}
-              scope={tab === 'team-instructions' ? 'team' : 'personal'}
-            />
-          </div>
-        </div>
-      ) : (
-        <AgentMemoriesView
-          tab={tab}
-          teamId={team.id}
-          filter={filter}
-          refreshKey={0}
-          onCount={setCount}
-          onOpenAgentChat={onOpenAgentChat}
-        />
-      )}
+      {content}
     </SettingsPageFrame>
   )
 }

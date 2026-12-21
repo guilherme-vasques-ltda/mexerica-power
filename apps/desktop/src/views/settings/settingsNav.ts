@@ -151,16 +151,18 @@ export function settingsNavGroups(scope: SettingsScope): SettingsNavGroup[] {
   return scope === 'user' ? USER_GROUPS : TEAM_GROUPS
 }
 
+function normalizeSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
 export function filterSettingsNavGroups(
   groups: SettingsNavGroup[],
   query: string,
 ): SettingsNavGroup[] {
-  const normalized = (text: string) =>
-    text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-  const needle = normalized(query.trim())
+  const needle = normalizeSearch(query.trim())
 
   if (!needle) return groups
 
@@ -170,17 +172,23 @@ export function filterSettingsNavGroups(
       items: group.items.flatMap((item) => {
         const targets = item.searchTargets ?? []
         const searchTarget =
-          targets.find(({ keywords }) => keywords.some((word) => normalized(word) === needle)) ??
           targets.find(({ keywords }) =>
-            keywords.some((word) => normalized(word).startsWith(needle)),
+            keywords.some((word) => normalizeSearch(word) === needle),
           ) ??
-          targets.find(({ keywords }) => keywords.some((word) => normalized(word).includes(needle)))
+          targets.find(({ keywords }) =>
+            keywords.some((word) => normalizeSearch(word).startsWith(needle)),
+          ) ??
+          targets.find(({ keywords }) =>
+            keywords.some((word) => normalizeSearch(word).includes(needle)),
+          )
 
-        return searchTarget
-          ? [{ ...item, searchTarget: searchTarget.key }]
-          : [item.label, ...(item.keywords ?? [])].some((word) => normalized(word).includes(needle))
-            ? [item]
-            : []
+        if (searchTarget) return [{ ...item, searchTarget: searchTarget.key }]
+
+        return [item.label, ...(item.keywords ?? [])].some((word) =>
+          normalizeSearch(word).includes(needle),
+        )
+          ? [item]
+          : []
       }),
     }))
     .filter((group) => group.items.length > 0)

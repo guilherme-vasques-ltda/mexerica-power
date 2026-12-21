@@ -6,9 +6,9 @@ import { Notebooks } from './Notebooks'
 import { MemoryPreferences } from './Preferences'
 import { Reviews } from './Reviews'
 
+import type { AgentMemoryScope } from '../../api'
 import type { Owner } from './queries'
 import type { MemorySettingsTab } from './settings-route'
-import type { AgentMemoryScope } from '../../api'
 import type { ReactNode } from 'react'
 
 export type MemoryTab = Exclude<MemorySettingsTab, `${string}-instructions`>
@@ -21,7 +21,7 @@ type Props = {
 }
 
 export function MemoryCenter({ tab, owner, filter, onCount, children }: Props) {
-  if (tab === 'personal' || tab === 'team') return children(tab)
+  if (tab === 'personal' || tab === 'team') return <>{children(tab)}</>
 
   return (
     <div key={tab} className="min-h-0 flex-1 overflow-auto scrollbar-thin">
