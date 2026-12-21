@@ -50,6 +50,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 - **OpenRouter**: one key, with only decision models listed (Jev by TypeSafe or Gemini Decision 2). OpenRouter passes the labels to the maker of the chosen model.
 - Only filtered names of buttons and fields are sent, with personal data and secrets covered; never what you typed. Each provider bills you at its own rates.
 - The key window says which provider the key is for, links to the page where you create it, tests it and saves it only in the Keychain on this Mac. A saved key shows only its last four characters and can be replaced or removed.
+- If the Keychain cannot save a Live key you entered, the window clears the key and tells you to close it. This is not a provider rejection. Do not reset the Mac’s Keychain or keep trying to save the key; if the problem persists, contact support without sharing the key.
 - If the chosen provider fails, Skyberga says so and decides only with what the Mac resolves; it never switches provider on its own.
 
 ## Window capture (Desktop)
