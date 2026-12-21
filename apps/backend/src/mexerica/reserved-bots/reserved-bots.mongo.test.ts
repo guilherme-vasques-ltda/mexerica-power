@@ -16,17 +16,23 @@ import {
   getMemoryRecord,
   searchMemoryRecords,
 } from '@/lib/agent/memory-native/store'
-import { createSaveMemoryTool } from '@/lib/agent/memory-native/tools-save'
 import { setupTeamMemoryIndexes } from '@/lib/agent/memory-native/store/indexes'
 import { agentMemories } from '@/lib/agent/memory-native/store/shared'
+import { createSaveMemoryTool } from '@/lib/agent/memory-native/tools-save'
 import { MEXERIQUINHA_BASE } from '@/lib/agent/mexeriquinhas'
 import { authorizeThreadDelivery, setAgentThreadParent } from '@/lib/agent/thread-bridge'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { signNuphosToken } from '@/lib/identity/auth'
+import { cliTokens, mintCliToken } from '@/lib/identity/cli-tokens'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { botAccess } from '@/mexerica/bot-storage/access'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import { requireAuth } from '@/middleware/auth'
+import { refuseAgentIntoReserved } from '@/routes/agent/reserved-guard'
+import { withoutReservedSessions } from '@/routes/mcp/reserved'
+import { createReservedBotRoutes } from '@/routes/mexerica-reserved'
 
 import {
   isReserved,
@@ -38,8 +44,6 @@ import {
 } from './boundary'
 import { overlappingFolders } from './folders'
 import { groupsWithOtherBots, guardReservedJoin } from './groups'
-import { refuseAgentIntoReserved } from '@/routes/agent/reserved-guard'
-import { withoutReservedSessions } from '@/routes/mcp/reserved'
 import { reservedMemoryGate } from './memory'
 import {
   OINCOGNITO_NAME,
@@ -47,7 +51,6 @@ import {
   oincognitoSessionId,
   provisionOIncognito,
 } from './oincognito'
-import { createReservedBotRoutes } from '@/routes/mexerica-reserved'
 import { SHARE_TEXT_MAX } from './share'
 import { reservedStub } from './stub'
 import { threadShareGate } from './threads'
@@ -485,7 +488,7 @@ describe('reserved Bots (MEP-1574)', () => {
 
       if (!own.ok || !other.ok) throw new Error('setup')
       const save = (input: Record<string, unknown>) =>
-        createSaveMemoryTool({ userId: owner, teamId, conversationId: secret }).execute!(
+        createSaveMemoryTool({ userId: owner, teamId, conversationId: secret }).execute(
           {
             label: 'x',
             tags: [],
@@ -789,8 +792,8 @@ describe('reserved Bots (MEP-1574)', () => {
           userId: owner,
           conversationId: sessionId,
           request: { sessionId: 's', toolCall: toolCall as never, options },
-          emit: () => undefined,
-          handleTool: () => undefined,
+          emit: () => {},
+          handleTool: () => {},
         },
         {
           turnRead: async () => afterRead,
@@ -868,6 +871,101 @@ describe('reserved Bots (MEP-1574)', () => {
 
       expect(await asPerson(secret)).toBe(200)
       expect(await asPerson(secretChild)).toBe(200)
+    })
+  })
+
+  describe('every route that names a session', () => {
+    const runToken = () => signNuphosToken(owner, 60)
+    const agentToken = async (botSessionId?: string) =>
+      (
+        await mintCliToken({
+          kind: 'agent',
+          userId: owner,
+          teamId,
+          ...(botSessionId ? { botSessionId } : {}),
+          name: 'Bot',
+        })
+      ).token
+    const personalToken = async () =>
+      (await mintCliToken({ kind: 'personal', userId: owner, name: 'CLI' })).token
+    const app = new Hono()
+      .use('*', requireAuth)
+      .get('/agent/memories/ingest/:sessionId', (c) => c.json({ ok: true }))
+      .get('/agent/memories/attribution/:sessionId', (c) => c.json({ ok: true }))
+      .post('/agent/bots/:sessionId/engine', (c) => c.json({ ok: true }))
+      .get('/agent/lookup', (c) => c.json({ ok: true }))
+      .post('/agent/anything', async (c) =>
+        c.json({ ok: true, size: (await c.req.json()).size ?? 0 }),
+      )
+      .get('/agent/conversations/:sessionId/channel-messages', (c) => c.json({ ok: true }))
+      .post('/agent/upload', async (c) => c.json({ name: (await c.req.formData()).get('name') }))
+      .onError(errorHandler)
+    const call = async (
+      bearer: string,
+      path: string,
+      init: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> } = {},
+    ) =>
+      (
+        await app.request(path, {
+          ...init,
+          headers: { authorization: `Bearer ${bearer}`, ...init.headers },
+        })
+      ).status
+    const json = (body: unknown) => ({
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+    afterAll(async () => {
+      await cliTokens().deleteMany({ userId: owner })
+    })
+
+    test('a path segment: ingest, attribution and the Bot engine refuse another Bot, an unbound token and a run', async () => {
+      const outside = [await agentToken(), runToken()]
+
+      for (const bearer of outside) {
+        for (const target of [secret, secretChild, secretGrandchild, secretChat]) {
+          expect(await call(bearer, `/agent/memories/ingest/${target}`)).toBe(404)
+          expect(await call(bearer, `/agent/memories/attribution/${target}`)).toBe(404)
+          expect(await call(bearer, `/agent/bots/${target}/engine`, { method: 'POST' })).toBe(404)
+        }
+        expect(await call(bearer, `/agent/memories/ingest/${plainChild}`)).toBe(200)
+        expect(await call(bearer, `/agent/bots/${plain}/engine`, { method: 'POST' })).toBe(200)
+      }
+    })
+
+    test("a Bot's own token reaches only the channels inside its own boundary", async () => {
+      const channel = (target: string) => `/agent/conversations/${target}/channel-messages`
+
+      expect(await call(await agentToken(plain), channel(secretChat))).toBe(404)
+      expect(await call(await agentToken(plain), channel(mixedChat))).toBe(200)
+      expect(await call(await agentToken(secret), channel(secretChat))).toBe(200)
+    })
+
+    test('a query value or a field of the body, whatever its name, is held to the same line', async () => {
+      const other = await agentToken()
+
+      expect(await call(other, `/agent/lookup?anything=${secretChild}`)).toBe(404)
+      expect(await call(other, `/agent/lookup?ids=${plain},${secret}`)).toBe(404)
+      expect(await call(other, `/agent/anything`, json({ whatever: secretGrandchild }))).toBe(404)
+      expect(await call(other, `/agent/anything`, json({ list: [plain, secretChat] }))).toBe(404)
+      expect(await call(other, `/agent/lookup?anything=${plainChild}`)).toBe(200)
+      expect(await call(other, `/agent/anything`, json({ whatever: plainChild }))).toBe(200)
+    })
+
+    test('the Bot itself, a person and a personal token pass untouched', async () => {
+      expect(await call(token, `/agent/memories/ingest/${secret}`)).toBe(200)
+      expect(await call(await personalToken(), `/agent/memories/attribution/${secret}`)).toBe(200)
+    })
+
+    test('a file upload from an agent is not read as a session and still arrives whole', async () => {
+      const form = new FormData()
+
+      form.set('name', 'notes.txt')
+      expect(await call(await agentToken(), '/agent/upload', { method: 'POST', body: form })).toBe(
+        200,
+      )
     })
   })
 
@@ -1038,46 +1136,49 @@ describe('reserved Bots (MEP-1574)', () => {
       expect((await read(uuid())).status).toBe(404)
     })
 
-    test('the owner turns it on for a Bot, and it is a reserved boundary at once', async () => {
+    test('turning it on for a Bot that already exists is refused, and changes and deletes nothing', async () => {
       const bot = uuid()
-
-      await agentConversations().insertOne(
-        base(bot, { avatar: '05-rembrandt', folder: undefined }) as never,
-      )
-      const on = await put(bot, { reserved: true })
-
-      expect(on.status).toBe(200)
-      expect(await reservedRootOf(bot)).toBe(bot)
-    })
-
-    test('turning it on is refused while the Bot shares a chat with another Bot', async () => {
-      const bot = uuid()
-
-      await agentConversations().insertMany([
-        base(bot, { avatar: '05-rembrandt' }),
-        base(uuid(), { kind: 'channel', agentSessionIds: [bot, plain] }),
-      ] as never)
-      const response = await put(bot, { reserved: true })
-
-      expect(response.status).toBe(409)
-      expect(await response.json()).toMatchObject({ error: { code: 'reserved_bot_group' } })
-      expect(await reservedRootOf(bot)).toBeNull()
-    })
-
-    test("turning it on is refused when its folder overlaps another Bot's", async () => {
-      const bot = uuid()
+      const withChat = uuid()
       const path = join(scratch, 'shared-folder')
 
       await agentConversations().insertMany([
-        base(bot, { avatar: '05-rembrandt', workspace: { path: join(path, 'inner') } }),
-        base(uuid(), { avatar: '05-rembrandt', workspace: { path } }),
+        base(bot, { avatar: '05-rembrandt', instructions: 'keep me', workspace: { path } }),
+        base(withChat, { avatar: '05-rembrandt' }),
+        base(uuid(), { kind: 'channel', agentSessionIds: [withChat, plain] }),
       ] as never)
-      const response = await put(bot, { reserved: true })
+      await agentMessages().insertOne({
+        sessionId: bot,
+        userId: owner,
+        role: 'user',
+        messageId: 'm-existing',
+        index: 0,
+        parts: [{ type: 'text', text: 'already here' }],
+        createdAt: date,
+        updatedAt: date,
+      } as never)
 
-      expect(response.status).toBe(409)
-      expect(await response.json()).toMatchObject({
-        error: { code: 'reserved_bot_folder_overlap' },
-      })
+      for (const target of [bot, withChat]) {
+        const response = await put(target, { reserved: true })
+
+        expect(response.status).toBe(409)
+        expect(await response.json()).toMatchObject({
+          error: { code: 'reserved_bot_creation_only' },
+        })
+        expect(await reservedRootOf(target)).toBeNull()
+      }
+      const kept = await agentConversations().findOne({ sessionId: bot })
+
+      expect(kept).toMatchObject({ instructions: 'keep me', userId: owner, teamId })
+      expect(kept?.reservedFromBots).toBeUndefined()
+      expect(await agentMessages().countDocuments({ sessionId: bot })).toBe(1)
+      expect(await agentConversations().countDocuments({ sessionId: withChat })).toBe(1)
+    })
+
+    test('asking again for a Bot that is already reserved changes nothing', async () => {
+      const response = await put(secret, { reserved: true })
+
+      expect(response.status).toBe(200)
+      expect(await reservedRootOf(secret)).toBe(secret)
     })
 
     test('releasing takes the explicit confirmation, and deletes nothing', async () => {

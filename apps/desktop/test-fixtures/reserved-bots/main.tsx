@@ -1,7 +1,7 @@
 // Reserved Bots with made-up data, for screenshots:
 // vite --config vite.reserved-bots-preview.config.mjs; ?theme=dark, ?lang=en,
 // ?release=1 (the confirmation to release), ?oincognito=1 (the OIncognito dialog), ?exists=1 (with it: already created),
-// ?off=1 (reserved is off for this Bot).
+// ?off=1 (a Bot that already exists: the explanation, no switch).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 

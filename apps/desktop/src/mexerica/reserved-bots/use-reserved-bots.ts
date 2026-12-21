@@ -45,16 +45,7 @@ export function useReserved(teamId: string, bot: string, enabled: boolean) {
   )
 }
 
-const failure = (error: unknown) => {
-  const code = error instanceof Error ? error.message : ''
-
-  if (code.includes('reserved_bot_group')) return reservedText.group()
-  if (code.includes('reserved_bot_folder_overlap')) return reservedText.folder()
-
-  return reservedText.unknownFailure()
-}
-
-/** Turning on is one click; releasing is asked first by the caller, and sent with the confirmation. */
+/** Releasing is asked first by the caller, and sent with the confirmation. */
 export function useReservedChange(teamId: string, bot: string) {
   return useMutation(
     {
@@ -63,7 +54,7 @@ export function useReservedChange(teamId: string, bot: string) {
         queryClient.setQueryData(reservedKey(teamId, bot), reserved)
         void queryClient.invalidateQueries({ queryKey: [...queryKeys.team(teamId), RESERVED] })
       },
-      onError: (error) => toast.error(reservedText.changeFailed(), failure(error)),
+      onError: () => toast.error(reservedText.changeFailed(), reservedText.unknownFailure()),
     },
     queryClient,
   )

@@ -1,10 +1,10 @@
 import { toolError } from '@/lib/mcp/protocol'
+import { idCandidates, mayReachAll } from '@/mexerica/reserved-bots/targets'
+
 import { actsForPerson } from './bot-scope'
 
-import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
-
-import type { ToolHandler } from '@/lib/mcp/protocol'
 import type { McpCallContext } from './types'
+import type { ToolHandler } from '@/lib/mcp/protocol'
 
 /**
  * Who is reading over MCP: null for a person; for an agent, the Bot its token is bound to, or ''
@@ -18,9 +18,7 @@ export function mcpObserver(ctx: McpCallContext): string | null {
   return actsForPerson(ctx) ? '' : null
 }
 
-const SESSION_ARGS = ['session_id', 'parent_session_id', 'thread_id', 'target_session_id']
-
-/** MCP tools that take a session id answer "not found" for one inside a boundary the caller is not in. */
+/** MCP tools that take a session id, under whatever argument name, answer "not found" for one inside a boundary the caller is not in. */
 export function withoutReservedSessions(
   tools: Record<string, ToolHandler>,
   ctx: McpCallContext,
@@ -33,12 +31,8 @@ export function withoutReservedSessions(
     Object.entries(tools).map(([name, handler]) => [
       name,
       async (args: Record<string, unknown>) => {
-        for (const key of SESSION_ARGS) {
-          const id = typeof args[key] === 'string' ? args[key].trim() : ''
-
-          if (id && !(await observerMayReach(observer, id)))
-            return toolError(`Session not found: ${id}`)
-        }
+        if (!(await mayReachAll(observer, idCandidates({ args }))))
+          return toolError('Session not found')
 
         return handler(args)
       },

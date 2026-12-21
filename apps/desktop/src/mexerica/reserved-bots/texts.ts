@@ -15,9 +15,10 @@ export const reservedText = {
   release: () => t('Release|reserved'),
   readFailed: () => t('Could not load this setting'),
   changeFailed: () => t('Could not change this setting'),
-  group: () => t('This Bot shares a chat with other Bots. Remove them from the chat first.'),
-  folder: () =>
-    t('Its working folder overlaps the folder of another Bot. Choose a folder of its own.'),
+  creationOnly: () =>
+    t(
+      'A Bot that already exists cannot be made reserved. Only a new Bot is created that way, like OIncognito.',
+    ),
   unknownFailure: () => t('Something went wrong. Try again.'),
   badge: () => t('Reserved'),
   archivedTitle: () => t('Reserved Bots in the archive'),

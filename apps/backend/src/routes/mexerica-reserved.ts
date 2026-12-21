@@ -1,6 +1,7 @@
 // Reserved Bots (MEP-1574, slice 9), announced on /mexerica-reserved/capabilities; an old server answers
-// 404 and the apps keep showing nothing of it. Only the owner, a person, turns the mode on or off: an
-// agent's token never reaches these routes, and no tool of a Bot does.
+// 404 and the apps keep showing nothing of it. The mode is set only when a Bot is created; a Bot that
+// already exists is never converted. Only the owner, a person, releases it: an agent's token never
+// reaches these routes, and no tool of a Bot does.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -12,16 +13,13 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { isAgentCaller } from '@/mexerica/berga/guard'
 import { newBotWithTeamDefault } from '@/mexerica/default-model/apply'
-import { requireAuth } from '@/middleware/auth/core'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
-
-import { overlappingFolders } from '@/mexerica/reserved-bots/folders'
-import { groupsWithOtherBots, reservedGroup } from '@/mexerica/reserved-bots/groups'
 import {
   oincognitoPlan,
   provisionOIncognito,
   oincognitoSessionId,
 } from '@/mexerica/reserved-bots/oincognito'
+import { requireAuth } from '@/middleware/auth/core'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import type { OIncognitoPlan } from '@/mexerica/reserved-bots/oincognito'
 import type { AuthVariables } from '@/middleware/auth'
@@ -132,12 +130,11 @@ export function createReservedBotRoutes(deps: ReservedRouteDeps = defaultReserve
 
     if (input.reserved) {
       if (!deps.enabled() && bot.reservedFromBots !== true) throw unavailable()
-      if ((await groupsWithOtherBots(sessionId)).length) throw reservedGroup()
-      if (bot.workspace && (await overlappingFolders(sessionId, teamId, bot.workspace.path)).length)
+      if (bot.reservedFromBots !== true)
         throw new AppError(
           409,
-          'reserved_bot_folder_overlap',
-          'Its working folder overlaps the folder of another Bot. Choose a folder of its own.',
+          'reserved_bot_creation_only',
+          'A Bot that already exists cannot be made reserved. Only a new Bot is created that way.',
         )
     } else if (!input.confirmRelease) {
       throw new AppError(

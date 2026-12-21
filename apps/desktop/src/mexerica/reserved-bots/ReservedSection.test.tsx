@@ -154,7 +154,26 @@ test('a 404 on this Bot (answered null) shows nothing', async () => {
   }
 })
 
-test('the owner turns it on with one click, and the card says what stays and what does not', async () => {
+test('an existing Bot gets an explanation and no switch, and nothing is sent', async () => {
+  const view = await render(<ReservedSection teamId="team" bot="bot" owned />)
+
+  try {
+    const text = view.container.textContent ?? ''
+
+    assert.match(text, /cannot be made reserved|não pode ser reservado/iu)
+    assert.match(text, /not a lock on the computer|Não é uma tranca no computador/u)
+    assert.equal(view.container.querySelector('[role="switch"]'), null)
+    assert.deepEqual(
+      calls.filter((call) => call === 'reserve' || call === 'release'),
+      [],
+    )
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('a reserved Bot says what stays and what does not', async () => {
+  reserved = true
   const view = await render(<ReservedSection teamId="team" bot="bot" owned />)
 
   try {
@@ -162,12 +181,7 @@ test('the owner turns it on with one click, and the card says what stays and wha
 
     assert.match(text, /Reserved from other Bots|Reservado para os outros Bots/u)
     assert.match(text, /not a lock on the computer|Não é uma tranca no computador/u)
-    await view.click('Reserved from other Bots')
-    assert.deepEqual(
-      calls.filter((call) => call === 'reserve' || call === 'release'),
-      ['reserve'],
-    )
-    assert.match(view.container.textContent ?? '', /asks you first|pergunta a você antes/u)
+    assert.match(text, /asks you first|pergunta a você antes/u)
   } finally {
     await view.unmount()
   }
