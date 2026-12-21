@@ -155,6 +155,7 @@ export function useConversationProject({
       visible={paneInFront}
       managing={managing === setId}
       onManage={(open) => setManaging(open ? setId : null)}
+      onAskBot={askBotToFix}
     />
   ) : (
     worktree && (

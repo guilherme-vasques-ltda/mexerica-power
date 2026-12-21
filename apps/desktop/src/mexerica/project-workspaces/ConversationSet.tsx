@@ -6,7 +6,7 @@ import { SetActions } from './SetActions.tsx'
 import { useWorkspacePolling } from './useProjectWorkspaces.ts'
 import { WorktreeBadge } from './WorktreeBadge.tsx'
 
-import type { WorkspaceSetStatus, WorktreeRecord } from './contract.ts'
+import type { WorkspaceSetStatus, WorktreeAction, WorktreeRecord } from './contract.ts'
 
 /** A conversation bound to a multi-repository copy: one pill per folder and one manage dialog. */
 export function ConversationSet({
@@ -16,6 +16,7 @@ export function ConversationSet({
   visible,
   managing,
   onManage,
+  onAskBot,
 }: {
   setId: string
   members: WorktreeRecord[]
@@ -23,6 +24,7 @@ export function ConversationSet({
   visible: boolean
   managing: boolean
   onManage: (open: boolean) => void
+  onAskBot?: (prompt: string) => void
 }) {
   const [status, setStatus] = useState<WorkspaceSetStatus>()
   const refresh = useCallback(async () => {
@@ -45,6 +47,15 @@ export function ConversationSet({
     return done
   }
 
+  async function memberAction(id: string, kind: WorktreeAction) {
+    const done = await workspaceRequest('project-workspaces:action', teamId, { id, action: kind })
+
+    await refresh()
+    await refreshWorktrees(teamId)
+
+    return done
+  }
+
   return (
     <>
       {shown.map((record) => (
@@ -60,8 +71,11 @@ export function ConversationSet({
         <SetActions
           members={shown}
           status={status}
+          teamId={teamId}
           onClose={() => onManage(false)}
           onAction={action}
+          onMemberAction={memberAction}
+          onAskBot={onAskBot}
           onRefresh={async () => {
             await refresh()
             await refreshWorktrees(teamId)

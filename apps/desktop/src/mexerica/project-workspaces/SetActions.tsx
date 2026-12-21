@@ -5,25 +5,33 @@ import { Button } from '../../components/ui/button.tsx'
 import { t } from '../../i18n/index.ts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout.tsx'
 
+import { CopySyncButtons } from './CopySyncButtons.tsx'
 import { disabledReason, folderName, plainActionError, statusSummary } from './plain-status.ts'
+import { PublishButton } from './publish/PublishButton.tsx'
 
-import type { WorkspaceSetStatus, WorktreeRecord } from './contract.ts'
+import type { WorkspaceSetStatus, WorktreeAction, WorktreeRecord } from './contract.ts'
 
 type SetAction = 'complete' | 'discard'
 
-/** Finish or discard every folder of a multi-repository isolated copy at once. */
+/** Each folder gets its own update and add actions; finish and discard apply to every folder. */
 export function SetActions({
   members,
   status,
+  teamId,
   onClose,
   onAction,
+  onMemberAction,
   onRefresh,
+  onAskBot,
 }: {
   members: WorktreeRecord[]
   status?: WorkspaceSetStatus
+  teamId?: string
   onClose: () => void
   onAction: (action: SetAction) => Promise<boolean>
+  onMemberAction?: (id: string, action: WorktreeAction) => Promise<boolean>
   onRefresh: () => Promise<unknown>
+  onAskBot?: (prompt: string) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -33,7 +41,7 @@ export function SetActions({
     return { record, current, reason: current && disabledReason(record, current) }
   })
   const open = rows.some(({ record }) => record.state !== 'closed')
-  const blocked = rows.find(({ current, reason }) => !current || reason)
+  const blocked = rows.some(({ current, reason }) => !current || Boolean(reason))
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
@@ -77,6 +85,45 @@ export function SetActions({
                 <span>{t('Isolated copy unavailable')}</span>
               )}
               {reason && <span role="status">{reason}</span>}
+              {onMemberAction && record.state !== 'closed' && (
+                <div
+                  role="group"
+                  aria-label={folderName(record)}
+                  className="flex flex-wrap gap-2 pt-1"
+                >
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy || record.state !== 'ready' || !current || current.missing}
+                    onClick={() => void run(() => onMemberAction(record.id, 'folder'))}
+                  >
+                    {t('Open folder')}
+                  </Button>
+                  <CopySyncButtons
+                    record={record}
+                    status={current}
+                    busy={busy}
+                    run={run}
+                    onAction={(action) => onMemberAction(record.id, action)}
+                    onAskBot={
+                      onAskBot &&
+                      ((prompt) => {
+                        onAskBot(prompt)
+                        onClose()
+                      })
+                    }
+                  />
+                  {teamId && (
+                    <PublishButton
+                      record={record}
+                      status={current}
+                      teamId={teamId}
+                      onDone={onRefresh}
+                    />
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -99,7 +146,7 @@ export function SetActions({
             type="button"
             variant="secondary"
             size="sm"
-            disabled={busy || !open || Boolean(blocked)}
+            disabled={busy || !open || blocked}
             onClick={() => void run(() => onAction('complete'))}
           >
             {t('Finish isolated copy')}
