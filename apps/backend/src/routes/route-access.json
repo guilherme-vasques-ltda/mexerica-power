@@ -988,6 +988,7 @@
   "PATCH /teams/:teamId/database-connections/:connectionId/changes/:changeId": "editor",
   "PATCH /teams/:teamId/gcp-projects/:projectId/firewalls/:name": "admin",
   "PATCH /teams/:teamId/instructions/:instructionId": "member",
+  "PATCH /teams/:teamId/response-style": "editor",
   "PATCH /teams/:teamId/mcp-connection-names": "admin",
   "PATCH /teams/:teamId/mcp-servers/:id": "admin",
   "PATCH /teams/:teamId/members/:memberId": "admin",

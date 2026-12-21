@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { createFakeInstructionsCollection } from '@/lib/test/fake-instructions-collection'
 
@@ -17,6 +18,24 @@ useModels({
 
     return collection
   },
+})
+
+// Team response styles by team id; a style read can fail on its own.
+const styles = new Map<string, string>()
+let failStyleReads = false
+
+useDb({
+  db: () =>
+    ({
+      collection: () => ({
+        findOne: async ({ _id }: { _id: string }) => {
+          if (failStyleReads) throw new Error('mongo down')
+          const text = styles.get(_id)
+
+          return text === undefined ? null : { _id, text }
+        },
+      }),
+    }) as never,
 })
 
 // A running Bot's instructions, and the digest its conversation records for `instructionsUpdate`.
@@ -82,6 +101,8 @@ function seed(overrides: Partial<AgentInstruction>): void {
 beforeEach(() => {
   collection.reset()
   failReads = false
+  failStyleReads = false
+  styles.clear()
 })
 
 describe('renderInstructionsBlock', () => {
@@ -134,7 +155,10 @@ describe('loadInstructionsBlock', () => {
   test('skips personal snippets when there is no acting user', async () => {
     seed({ scope: 'personal', userId: 'user-a', title: 'Mine' })
 
-    expect(await loadInstructionsBlock(TEAM_ID.toHexString(), undefined)).toBeNull()
+    const block = await loadInstructionsBlock(TEAM_ID.toHexString(), undefined)
+
+    expect(block).not.toContain('Mine')
+    expect(block).not.toContain('<nuphos_instructions>')
   })
 
   test('fails soft on an invalid team or a store error', async () => {
@@ -157,7 +181,10 @@ describe('Bot identity', () => {
   })
 
   test('a Task gets no Bot section, even with stored instructions', async () => {
-    expect(await loadInstructionsBlock(TEAM_ID.toHexString(), 'user-a', 'task-session')).toBeNull()
+    const block = await loadInstructionsBlock(TEAM_ID.toHexString(), 'user-a', 'task-session')
+
+    expect(block).not.toContain('<nuphos_bot_identity>')
+    expect(block).not.toContain('Ignored without a face.')
   })
 
   test('a Bot delegates work to sub-Tasks by default; a plain conversation is not told to', () => {
@@ -313,5 +340,107 @@ describe('instructionsUpdate', () => {
     expect(await turn()).toBe('')
     failReads = false
     expect(await turn()).toContain('Ship on Mondays.')
+  })
+})
+
+describe('team response style', () => {
+  const team = TEAM_ID.toHexString()
+
+  test('every turn gets the default style, even with no instructions', async () => {
+    const block = await loadInstructionsBlock(team, 'u1')
+
+    expect(block).toStartWith('<nuphos_response_style>')
+    expect(block).toEndWith('</nuphos_response_style>')
+    expect(block).toContain('Do not use exclamation marks.')
+    expect(block).toContain('Team and personal instructions win over it on tone and format.')
+  })
+
+  test('renders the style after the instructions', () => {
+    const block =
+      renderInstructionsBlock(
+        [{ title: 'Deploys', content: 'Blue/green.' }],
+        [],
+        null,
+        'Be terse.',
+      ) ?? ''
+
+    expect(block.indexOf('</nuphos_instructions>')).toBeLessThan(
+      block.indexOf('<nuphos_response_style>'),
+    )
+    expect(block).toContain('Be terse.')
+    expect(renderInstructionsBlock([], [], null, null)).toBeNull()
+  })
+
+  test('uses the team’s edited style and never another team’s', async () => {
+    styles.set(team, 'Answer in one line.')
+    styles.set(new ObjectId().toHexString(), 'Another team’s secret style.')
+
+    const block = await loadInstructionsBlock(team, 'u1')
+
+    expect(block).toContain('Answer in one line.')
+    expect(block).not.toContain('Do not use exclamation marks.')
+    expect(block).not.toContain('secret style')
+    expect(block).toBe(await loadInstructionsBlock(team, 'u1'))
+  })
+
+  test('an unreadable style is the default and the instructions still load', async () => {
+    seed({ title: 'Rule', content: 'Keep it.' })
+    failStyleReads = true
+
+    const block = await loadInstructionsBlock(team, 'u1')
+
+    expect(block).toContain('Keep it.')
+    expect(block).toContain('Do not use exclamation marks.')
+  })
+
+  test('a Bot’s identity comes before the style', async () => {
+    const block = await loadInstructionsBlock(team, 'u1', 'bot-session')
+
+    expect(block?.indexOf('<nuphos_bot_identity>')).toBeLessThan(
+      block?.indexOf('<nuphos_response_style>') ?? -1,
+    )
+  })
+
+  describe('in the update told to a running agent', () => {
+    beforeEach(() => {
+      editedInstructions = 'Ship on Fridays.'
+      digests.clear()
+    })
+
+    test('an edit reaches the next message once, and a reset reaches it too', async () => {
+      expect(await turn(true)).toBe('')
+      expect(await turn()).toBe('')
+
+      styles.set(team, 'Answer in one line.')
+      const edited = await turn()
+
+      expect(edited).toStartWith('<nuphos_instructions_update>')
+      expect(edited).toContain('<nuphos_response_style>')
+      expect(edited).toContain('Answer in one line.')
+      expect(edited).toContain('<nuphos_response_style>, <nuphos_bot_identity>')
+      expect(await turn()).toBe('')
+
+      styles.delete(team)
+      expect(await turn()).toContain('Do not use exclamation marks.')
+      expect(await turn()).toBe('')
+    })
+
+    test('the digest moves only when the effective style changes', async () => {
+      await turn(true)
+      const first = digests.get('edited-bot')
+
+      styles.set(team, '   ')
+      await turn()
+      expect(digests.get('edited-bot')).toBe(first)
+
+      styles.set(team, 'Answer in one line.')
+      await turn()
+      const second = digests.get('edited-bot')
+
+      expect(second).not.toBe(first)
+      styles.set(team, 'Answer   in one   line.')
+      await turn()
+      expect(digests.get('edited-bot')).toBe(second)
+    })
   })
 })

@@ -15,6 +15,7 @@ import {
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
+import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -102,6 +103,13 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'The compatible team ZIP does not carry this preference; the destination uses its defaults',
     eraseTeam: eraseAutoCompaction,
+  },
+  {
+    collection: RESPONSE_STYLE_COLLECTION,
+    holds: 'The team’s default response style for its agents',
+    exported: false,
+    why: 'The compatible team ZIP does not carry this text; the destination uses the default style',
+    eraseTeam: eraseResponseStyle,
   },
   {
     collection: 'mexerica_ai_fallback_settings',

@@ -19,6 +19,7 @@ import { movedFilesBlock } from '@/mexerica/conversation-move/prompt'
 import { languageBlockFor } from '@/mexerica/language-prompt'
 import { brandForModel } from '@/mexerica/model-brand'
 import { projectBlock } from '@/mexerica/projects/prompt'
+import { readResponseStyle } from '@/mexerica/response-style/store'
 
 import type { AgentInstruction } from '@/models'
 
@@ -92,10 +93,22 @@ function renderBot(bot: BotSelf): string {
   ].join('\n\n')
 }
 
+/** The team's base response style: below team and personal instructions on tone and format. */
+function renderResponseStyle(style: string): string {
+  return [
+    '<nuphos_response_style>',
+    'This is the team’s base response style. Team and personal instructions win over it on tone and format.',
+    '',
+    style,
+    '</nuphos_response_style>',
+  ].join('\n')
+}
+
 export function renderInstructionsBlock(
   team: InstructionSnippet[],
   personal: InstructionSnippet[],
   bot?: BotSelf | null,
+  responseStyle?: string | null,
 ): string | null {
   const sections = [
     ...renderGroup('Team instructions', team),
@@ -110,7 +123,11 @@ export function renderInstructionsBlock(
         '</nuphos_instructions>',
       ].join('\n')
     : null
-  const blocks = [configured, bot ? renderBot(bot) : null].filter(Boolean)
+  const blocks = [
+    configured,
+    bot ? renderBot(bot) : null,
+    responseStyle ? renderResponseStyle(responseStyle) : null,
+  ].filter(Boolean)
 
   return blocks.length ? blocks.join('\n\n') : null
 }
@@ -133,9 +150,10 @@ async function renderFor(
       ? await topicBot(conversation, teamOid.toHexString(), userId)
       : null
   const bot = topicRoot ?? conversation
-  const [team, personal] = await Promise.all([
+  const [team, personal, style] = await Promise.all([
     findScopeInstructions(teamOid, 'team', ''),
     userId ? findScopeInstructions(teamOid, 'personal', userId) : Promise.resolve([]),
+    readResponseStyle(teamOid.toHexString()),
   ])
 
   const block = renderInstructionsBlock(
@@ -150,6 +168,7 @@ async function renderFor(
           topicInstructions: topicRoot ? conversation?.botTopicInstructions : undefined,
         }
       : null,
+    style.text,
   )
 
   const worker =
@@ -293,7 +312,7 @@ export async function instructionsUpdate(
 function render(block: string | null): string {
   return [
     '<nuphos_instructions_update>',
-    'Your standing Nuphos instructions changed after this session started. This version replaces every earlier <nuphos_instructions>, <nuphos_bot_identity> and <nuphos_task_reporting> block, including the one in your system prompt. Follow it from now on.',
+    'Your standing Nuphos instructions changed after this session started. This version replaces every earlier <nuphos_instructions>, <nuphos_response_style>, <nuphos_bot_identity> and <nuphos_task_reporting> block, including the one in your system prompt. Follow it from now on.',
     block ?? 'There are none now: disregard the earlier ones.',
     '</nuphos_instructions_update>',
   ].join('\n\n')
