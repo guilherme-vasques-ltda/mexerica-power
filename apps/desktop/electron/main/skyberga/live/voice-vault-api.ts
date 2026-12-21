@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { AI_CONSENT_VERSION } from '../../../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import {
   isVoiceConnectionId,
   isVoiceConnectionOffer,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import { nodeFetch } from '../../chromium-fetch.ts'
 import { asObject, LiveFault } from './live-transport.ts'
 import type { AccountContext } from '../../../auth-session.ts'
 import type {
@@ -17,7 +19,7 @@ export type VoiceVaultScope = { grant: SkybergaGrant; config: LiveConfig; stream
 const callLease = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 
-export function voiceVaultApi({ auth, teamId }: Identity, send = fetch) {
+export function voiceVaultApi({ auth, teamId }: Identity, send = nodeFetch) {
   const base = auth.api + '/teams/' + encodeURIComponent(teamId) + '/skyberga/'
   const endpoint = base + 'live/voice-vault/'
   const call = (path: string, id: string) => path + 'session/' + encodeURIComponent(id)
@@ -40,6 +42,7 @@ export function voiceVaultApi({ auth, teamId }: Identity, send = fetch) {
       headers: {
         authorization: `Bearer ${auth.token}`,
         [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+        'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
         ...(body && { 'content-type': 'application/json' }),
       },
       ...(body && { body: JSON.stringify(body) }),

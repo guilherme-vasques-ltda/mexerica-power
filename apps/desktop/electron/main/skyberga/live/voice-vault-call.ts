@@ -89,6 +89,7 @@ export function beginVoiceVaultCall(input: Input) {
 
       if (closed) return
       if (expiresAt === null || !allowed()) return close(false, 'consent_revoked')
+      if (expiresAt === previousExpiry && deadline === limit) return
       if (expiresAt <= previousExpiry || remaining() <= 0)
         return close(false, 'provider_disconnected')
       setLease(since, limit)

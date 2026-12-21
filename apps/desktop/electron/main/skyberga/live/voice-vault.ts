@@ -34,6 +34,7 @@ type Options = {
   identity: () => Identity | null
   admits: (scope: VoiceConnectionScope, config: LiveConfig) => SkybergaGrant | null
   streamMatches: (grant: SkybergaGrant, config: LiveConfig) => boolean
+  requestMicrophone?: () => Promise<boolean>
   media: OpenVoiceMedia
   fetch?: typeof fetch
   now?: () => number
@@ -105,6 +106,10 @@ export function createVoiceVault(options: Options) {
       )
         throw new LiveFault('live_consent_revoked')
       pending = undefined
+      if (options.requestMicrophone && !(await options.requestMicrophone()))
+        throw new LiveFault('live_mic_permission_denied')
+      if (signal.aborted || !matches(accepted) || !options.streamMatches(grant, config))
+        throw new LiveFault('live_consent_revoked')
       const connected = beginVoiceVaultCall({
         ...accepted,
         api: voiceVaultApi(accepted, options.fetch),

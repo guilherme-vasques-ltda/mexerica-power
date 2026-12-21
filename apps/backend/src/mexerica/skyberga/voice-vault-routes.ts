@@ -49,11 +49,11 @@ export function skybergaVoiceVault(
 
   return createVoiceVault({
     enabled: () => on() && voiceVaultEnabled(),
-    async policy({ userId, signInId }) {
+    async policy({ userId, signInId }, consentVersion) {
       return (
         (await sessionIsLive(userId, signInId)) &&
         !(await accountDeletionRequested(userId)) &&
-        (await savedConsent(userId, undefined))
+        (await savedConsent(userId, consentVersion))
       )
     },
     async privateConversation({ userId, teamId }, grant) {

@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
+import { consentVersionHeader } from '@/lib/identity/ai-consent'
+
 import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import { read } from './jev-request'
@@ -53,7 +55,7 @@ type State = VoiceVaultProof &
 
 type Deps = {
   enabled: () => boolean
-  policy: (actor: VoiceVaultActor) => Promise<boolean>
+  policy: (actor: VoiceVaultActor, consentVersion?: string) => Promise<boolean>
   privateConversation: (actor: VoiceVaultActor, grant: OfferInput['grant']) => Promise<boolean>
   prove: (
     actor: VoiceVaultActor,
@@ -102,7 +104,12 @@ type Action = 'availability' | 'offer' | 'start' | 'renew' | 'revoke'
 export function createVoiceVault(deps: Deps) {
   const now = deps.now ?? Date.now
   const negotiate = deps.negotiate ?? negotiateVoice
-  const allowed = async (actor: VoiceVaultActor) => deps.enabled() && (await deps.policy(actor))
+  const allowed = async (actor: VoiceVaultActor, request: Request) =>
+    deps.enabled() &&
+    (await deps.policy(
+      actor,
+      consentVersionHeader((header) => request.headers.get(header) ?? undefined),
+    ))
   const privateOwner = async (actor: VoiceVaultActor, input: OfferInput) =>
     input.grant.userId === actor.userId && (await deps.privateConversation(actor, input.grant))
   const swap = (actor: VoiceVaultActor, expected?: string, next?: State) =>
@@ -184,7 +191,7 @@ export function createVoiceVault(deps: Deps) {
     try {
       if (!(await prove(pending, 'live-voice-vault-claim'))) return revoked()
       if (!(await deps.reserve(actor.userId, 'start'))) return limited()
-      if (signal.aborted || !(await allowed(actor))) return revoked()
+      if (signal.aborted || !(await allowed(actor, request))) return revoked()
       const key = await deps.key(actor.userId)
 
       if (!key || key.revision !== state.revision) return revoked()
@@ -200,7 +207,7 @@ export function createVoiceVault(deps: Deps) {
       if (!answer) return fail(502, 'openai_live_disconnected')
       if (
         !(await prove(pending, 'live-voice-vault-status')) ||
-        !(await allowed(actor)) ||
+        !(await allowed(actor, request)) ||
         (await deps.key(actor.userId))?.revision !== state.revision ||
         signal.aborted
       )
@@ -234,14 +241,14 @@ export function createVoiceVault(deps: Deps) {
     return true
   }
 
-  async function renew(actor: VoiceVaultActor, callId: string) {
+  async function renew(actor: VoiceVaultActor, callId: string, request: Request) {
     const { state } = await current(actor)
 
     if (state?.phase !== 'call' || state.callId !== callId || !sameActor(actor, state))
       return inactive()
     if (
       !(await prove(state, 'live-voice-vault-status')) ||
-      !(await allowed(actor)) ||
+      !(await allowed(actor, request)) ||
       (await deps.key(actor.userId))?.revision !== state.revision ||
       now() >= state.expiresAt
     ) {
@@ -273,17 +280,16 @@ export function createVoiceVault(deps: Deps) {
       if (action === 'revoke' || action === 'renew') {
         if (!id.safeParse(callId).success || !callId) return fail(400, 'live_policy_denied')
         if (action === 'revoke') return await revoke(actor, callId)
-        if (!(await allowed(actor))) {
+        if (!(await allowed(actor, request))) {
           await revoke(actor, callId)
 
           return inactive()
         }
 
-        return await renew(actor, callId)
+        return await renew(actor, callId, request)
       }
       if (!deps.enabled()) return fail(404, 'live_policy_denied')
-      if (!(await allowed(actor)))
-        return action === 'availability' ? reply({ available: false }) : denied()
+      if (!(await allowed(actor, request))) return denied()
       if (action === 'availability') {
         const key = await deps.key(actor.userId)
 

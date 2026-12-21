@@ -32,6 +32,14 @@ export function desktopVoiceVault(core: Core, live: () => Live) {
     },
     admits: (scope, config) => live().admitsVoiceOffer(scope, config),
     streamMatches: (grant, config) => core.current(grant) && live().voiceStreamFor(grant, config),
+    async requestMicrophone() {
+      const preferences = electron.systemPreferences
+      const status = preferences?.getMediaAccessStatus('microphone')
+
+      return status === 'not-determined'
+        ? preferences.askForMediaAccess('microphone')
+        : status !== 'denied' && status !== 'restricted'
+    },
     media: openVoiceMedia,
   })
   const powerChanged = () => {

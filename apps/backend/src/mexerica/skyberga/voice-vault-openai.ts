@@ -45,12 +45,17 @@ export async function negotiateVoice(
       body: JSON.stringify({
         session: {
           model: VOICE_VAULT_MODEL,
+          store: false,
+          instructions:
+            'You are Skyberga. Respond briefly in the language the user speaks. You hear audio only, cannot see the screen, and cannot take actions or use tools.',
           client: {
             data_channel: {
               allowed_client_events: ['session.close'],
               allowed_server_events: [
                 { type: 'session.started' },
                 { type: 'session.closed' },
+                { type: 'session.input_transcript.delta' },
+                { type: 'session.output_transcript.delta' },
                 { type: 'error' },
               ],
             },

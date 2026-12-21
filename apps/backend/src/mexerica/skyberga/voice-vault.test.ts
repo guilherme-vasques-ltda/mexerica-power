@@ -100,12 +100,16 @@ function fixture() {
         expect(JSON.parse(req.body as string)).toEqual({
           session: {
             model: 'gpt-live-1.2',
+            store: false,
+            instructions: expect.stringContaining('cannot see the screen'),
             client: {
               data_channel: {
                 allowed_client_events: ['session.close'],
                 allowed_server_events: [
                   { type: 'session.started' },
                   { type: 'session.closed' },
+                  { type: 'session.input_transcript.delta' },
+                  { type: 'session.output_transcript.delta' },
                   { type: 'error' },
                 ],
               },

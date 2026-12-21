@@ -1,15 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
 import { test } from 'node:test'
 import { VOICE_CONNECTION_PAYER } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { LiveConfig, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { AuthSession } from '../../../auth-session.ts'
+import { routeFetchThroughChromium } from '../../chromium-fetch.ts'
 import { createVoiceVault } from './voice-vault.ts'
 import { voiceVaultApi } from './voice-vault-api.ts'
 import { LiveFault, refused } from './live-transport.ts'
 import { voiceDeferred } from './voice-deferred.ts'
 import type { Events } from './live-transport.ts'
 import type { OpenVoiceMedia } from './voice-media-window.ts'
+import type { Net } from 'electron'
 
 const scope = { sessionId: 'session-fixture', generation: 2 }
 const grant: SkybergaGrant = {
@@ -330,4 +334,38 @@ test('suspension destroys active media, invalidates the previous offer, and neve
   await assert.rejects(f.connect(offer.offerId), { message: 'live_consent_revoked' })
   assert.deepEqual(f.marks, ['media', 'answer', 'activate', 'destroy'])
   assert.equal(f.requests.filter(({ method }) => method === 'DELETE').length, 1)
+})
+
+test('the native Voice request works with Chromium routing active and no browser headers', async () => {
+  const server = createServer((request, response) => {
+    const noBrowserHeaders = !request.headers.origin && !request.headers['sec-fetch-site']
+
+    response.statusCode = noBrowserHeaders ? 200 : 403
+    response.setHeader('content-type', 'application/json')
+    response.end(JSON.stringify({ available: noBrowserHeaders }))
+  })
+  const originalFetch = globalThis.fetch
+  const chromium = {
+    fetch: async () => new Response(null, { status: 403 }),
+  } as unknown as Net
+
+  server.listen(0, '127.0.0.1')
+  try {
+    await once(server, 'listening')
+    const address = server.address()
+
+    assert.ok(address && typeof address === 'object')
+    const auth = new AuthSession(`http://127.0.0.1:${address.port}`)
+
+    auth.set('fixture-session', grant.userId)
+    routeFetchThroughChromium(chromium)
+    assert.equal(
+      await voiceVaultApi({ auth: auth.context(), teamId: 'team-fixture' }).availability(),
+      'available',
+    )
+  } finally {
+    globalThis.fetch = originalFetch
+    server.closeAllConnections()
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  }
 })
