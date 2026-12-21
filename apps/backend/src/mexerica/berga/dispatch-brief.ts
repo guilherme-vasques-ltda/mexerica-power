@@ -1,5 +1,7 @@
 import { config } from '@/config'
 
+import { agentCalendarEnabled } from '../google-calendar/agent-auth'
+
 import { clip, LIMITS } from './dispatch-store'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
@@ -12,6 +14,16 @@ const VOICE_STEP =
   'title (one short line), start, end and timeZone, both on the same day, or one whole day with allDay; ' +
   'give accountId and calendarId as "voice": the server picks the owner’s own calendar and asks the owner aloud. ' +
   'Do not read the calendar first. If it answers that the event was not created, report that the owner has to do it in the app, and never try again or another way.'
+
+const VOICE_READ_ONLY =
+  'This step was asked in a live voice call, so here you can only read and report. ' +
+  'Do not create, change, or delete calendar events, and do not attempt a write through another tool or connection.'
+
+function voiceInstruction(): string[] {
+  if (agentCalendarEnabled()) return [VOICE_READ_ONLY]
+
+  return config.mexericaVoice.bergaActs === true ? [VOICE_STEP] : []
+}
 
 const LEGACY_REPORT =
   'When you finish, call report_task once: done only after you verified the result (say what it is, ' +
@@ -54,7 +66,7 @@ export function stepBrief(
         ]
       : []),
     `## ${inert(step.title)}\n\n${inert(step.prompt)}`,
-    ...(voice && config.mexericaVoice.bergaActs === true ? [VOICE_STEP] : []),
+    ...(voice ? voiceInstruction() : []),
     ...(after.length
       ? [
           `Earlier steps this one waits on have finished. Read one of those Tasks only if you need its result:\n${after

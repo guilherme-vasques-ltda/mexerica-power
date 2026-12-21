@@ -15,7 +15,6 @@ import {
   closeConnection,
   discardPending,
   finishClosing,
-  revokeGrant,
   sweepAbandoned,
 } from './connections'
 import {
@@ -24,6 +23,7 @@ import {
   CALENDAR_EVENTS_SCOPE,
   CALENDAR_LIST_SCOPE,
   exchangeCode,
+  revokeGrant,
 } from './google-oauth'
 import { openCalendar, sealCalendar } from './seal'
 import {
@@ -137,7 +137,7 @@ export async function finishCallback(
       now.getTime(),
     )
     const account = await accountOf(tokens.accessToken, deps.fetch).catch(async (error) => {
-      await revokeGrant({ ...tokens, subject: '', email: '' }, deps.fetch)
+      await revokeGrant(tokens, deps.fetch)
       throw error
     })
 
