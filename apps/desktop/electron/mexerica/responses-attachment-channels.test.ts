@@ -25,6 +25,7 @@ test('the preload and main negotiate support before inspecting and staging a pic
   const install = t.mock.fn()
   const stage = t.mock.fn(async () => receipt)
   let accepted = false
+
   type Ingress = ReturnType<
     typeof import('../main/mexerica/engine/responses-attachment-ingress.ts').attachmentIngress
   >

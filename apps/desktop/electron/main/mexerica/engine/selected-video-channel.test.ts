@@ -146,6 +146,7 @@ test('a text-only channel send keeps an authorized video under the posted messag
   const failed = { ...request, turnId: randomUUID() }
   const failedStage = await host.attachmentIngress.stage(id, failed, authorize, context)
   const refused = new Error('the server refused the text')
+
   await assert.rejects(
     host.attachmentIngress.keepChannelVideo(
       context,
