@@ -1,4 +1,42 @@
+import { t } from '../../../i18n/index.ts'
 import { wakeupTailLeavesHole } from '../../../lib/runtimeWakeup.ts'
+
+import type { Message } from './model.ts'
+
+const polling = new Set<string>()
+
+export function singleConversationRead(
+  key: string,
+  isCurrent: () => boolean,
+  read: (manual: boolean) => Promise<void>,
+) {
+  let pending: Promise<void> | undefined
+
+  return (manual = false) => {
+    if (!isCurrent()) return Promise.resolve()
+    if (pending) return pending
+    if (polling.has(key)) return Promise.resolve()
+    polling.add(key)
+    pending = read(manual).finally(() => {
+      polling.delete(key)
+      pending = undefined
+    })
+
+    return pending
+  }
+}
+
+export const unconfirmedChatNotice = () => t('Could not confirm what happened to this message.')
+
+export function hasStoredReply(local: Message[], stored: Message[]): boolean {
+  const prompt = local.findLast((message) => message.role === 'user')
+  const index = prompt ? stored.findIndex((message) => message.id === prompt.id) : -1
+
+  return (
+    !prompt ||
+    (index >= 0 && stored[index + 1]?.role === 'assistant' && stored[index + 1]!.parts.length > 0)
+  )
+}
 
 /**
  * Until a runtime is attached, the backend has nothing to report: a turn this tab is starting
