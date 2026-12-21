@@ -158,7 +158,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('archived Bot storage with isolat
 
       expect(response.status).toBe(200)
 
-      return response.json()
+      return (await response.json()) as {
+        hasMore: boolean
+        nextCursor: string | null
+        archivedStorage?: Record<string, { bytes: number; partial: boolean }>
+      }
     }
     const mine = 'scope=mine&sort=archived'
     const optedIn = `${mine}&archivedStorage=true`
@@ -174,6 +178,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('archived Bot storage with isolat
 
       expect(firstPage.hasMore).toBe(true)
       expect(firstPage.archivedStorage).toEqual({ empty: { bytes: 0, partial: false } })
+      if (!firstPage.nextCursor) throw new Error('expected a cursor for the next archived page')
       const nextPage = await read(
         `${optedIn}&limit=1&cursor=${encodeURIComponent(firstPage.nextCursor)}`,
       )
