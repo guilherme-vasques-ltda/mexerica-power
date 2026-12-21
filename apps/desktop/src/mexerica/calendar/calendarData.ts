@@ -5,6 +5,7 @@ import { locale, t } from '../../i18n/index.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { formatEventTime } from '../../views/triggers/calendar/model.ts'
 import { buildScheduleEvents } from '../../views/triggers/calendar/occurrences.ts'
+import { triggerAnomalyLabel } from '../trigger-editor/anomalyLabel.ts'
 
 import { ottoTitle } from './calendarOtto.ts'
 
@@ -22,7 +23,7 @@ export const calendarQuery = (
   read: (teamId: string) => Promise<AgentTrigger[]> = api.agentListTriggers,
 ) =>
   queryOptions({
-    queryKey: [...queryKeys.team(teamId), 'automation-calendar', userId],
+    queryKey: queryKeys.triggerList(teamId, 'automation-calendar', userId),
     enabled: Boolean(teamId && userId),
     queryFn: async () =>
       (await read(teamId)).filter(
@@ -106,8 +107,6 @@ const signal = (trigger: AgentTrigger, status: Status, at: string): Recorded => 
  * `missedRunAt` only when the history does not already place it, as on an older server or row.
  */
 function recordedEntries(trigger: AgentTrigger): Recorded[] {
-  if (trigger.triggerType === 'webhook')
-    return trigger.lastRunAt ? [signal(trigger, 'webhook', trigger.lastRunAt)] : []
   const history = trigger.runAnomalies ?? []
   // A history entry keeps its own id across refreshes.
   const entries: Recorded[] = history.map((entry) => ({
@@ -116,6 +115,9 @@ function recordedEntries(trigger: AgentTrigger): Recorded[] {
     at: entry.at,
     anomaly: { kind: entry.kind, ...(entry.reason ? { reason: entry.reason } : {}) },
   }))
+
+  if (trigger.triggerType === 'webhook')
+    return trigger.lastRunAt ? [...entries, signal(trigger, 'webhook', trigger.lastRunAt)] : entries
 
   if (trigger.lastFiredAt) entries.push(signal(trigger, 'started', trigger.lastFiredAt))
   const { missedRunAt } = trigger
@@ -178,11 +180,8 @@ export const statusLabels: Record<Status, string> = {
 /** Why a missed run went wrong, as far as the server knows; undefined for other statuses. */
 export function anomalyReasonLabel(row: CalendarEvent): string | undefined {
   if (!isAutomationEvent(row) || row.status !== 'missed') return undefined
-  if (row.anomaly?.reason === 'did-not-run') return t('Did not start')
-  if (row.anomaly?.reason === 'cut-off-after-tools')
-    return t('Stopped after using tools. Check what it did before running it again.')
 
-  return t('Reason not recorded')
+  return triggerAnomalyLabel(row.anomaly?.reason)
 }
 
 export const isRecord = (row: CalendarEvent) =>

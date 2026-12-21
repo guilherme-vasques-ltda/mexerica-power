@@ -19,6 +19,7 @@ const configSchema = z
     messageTemplate: z.string().optional(),
     enabled: z.boolean().optional(),
     expiresAt: z.string().optional(),
+    timeoutSeconds: z.number().int().optional(),
     minIntervalSeconds: z.number().optional(),
     payloadFilters: z.unknown().optional(),
     webhookAuthMode: z.string().optional(),

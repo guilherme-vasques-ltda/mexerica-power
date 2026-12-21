@@ -31,6 +31,7 @@ export type PendingCall = {
   onPermissionRequest?: OpenAbPermissionHandler
   onAccepted?: () => void
   accepted?: boolean
+  stopTriggerTimeout?: () => void
   /** Mexerica: tells a person's wait and a silent tool apart from a stuck turn. */
   watchdog?: TurnWatchdog
 }
@@ -205,6 +206,7 @@ export type PromptSessionContext = {
   instructionsUpdate?: string
   projectMemory?: ProjectMemoryGrant
   computerWaitDelivery?: { id: string; expiresAtMs: number }
+  triggerTimeoutMs?: number
   /** Stable execution id (`activeTurnKey`) bound on OpenAB for execution-bound steering (MEP-900). */
   executionId?: string
   /** Mexerica: registers the active turn's watchdog while `session/prompt` runs. */

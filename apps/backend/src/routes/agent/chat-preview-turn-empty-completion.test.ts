@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A turn that resolves with the "(no response)" sentinel while its last tool
 // never reported output means the inner agent is blocked (an unanswered
 // permission request). The turn must cancel the inner session so the next
@@ -179,6 +180,32 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     await runClaudeCodePreviewChatTurn(turnArgs('stream-empty-2'))
 
     expect([seen.cancels, openPromptSuggestion.mock.calls]).toEqual([[], [[]]])
+  })
+
+  test('a quiet steer splits the reply and settles cut-off tools without showing a receipt', async () => {
+    promptBehavior = (args) => {
+      args.onTextDelta('Before the notice. ')
+      args.onAgentUpdate?.({
+        kind: 'tool',
+        toolCallId: 'interrupted-read',
+        title: 'Read',
+        status: 'in_progress',
+      })
+      args.onAgentUpdate?.({ kind: 'steering', id: 'notice', text: '', quiet: true })
+      args.onTextDelta('After the notice.')
+    }
+    await runClaudeCodePreviewChatTurn(turnArgs('quiet-steer-boundary'))
+    const parts = seen.finishes[0]?.orderedParts as UIMessage['parts']
+
+    expect(parts.filter((part) => part.type === 'text')).toEqual([
+      { type: 'text', text: 'Before the notice. ' },
+      { type: 'text', text: 'After the notice.' },
+    ])
+    expect(parts.some((part) => part.type === 'data-steering')).toBe(false)
+    expect(parts).toContainEqual(
+      expect.objectContaining({ toolCallId: 'interrupted-read', state: 'output-error' }),
+    )
+    expect(seen.cancels).toEqual([])
   })
 
   test('uses the runtime cancellation response as the turn boundary', async () => {

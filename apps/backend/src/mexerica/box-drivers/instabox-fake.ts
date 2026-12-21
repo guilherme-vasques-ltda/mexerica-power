@@ -4,7 +4,11 @@ import type { ConnectionOptions } from '@insforge/instabox-sdk'
 
 type FakeSnapshot = { id: string; name: string; sourceMachineId: string }
 
-export function fakeInstabox(machines: Record<string, string>, snapshots: FakeSnapshot[] = []) {
+export function fakeInstabox(
+  machines: Record<string, string>,
+  snapshots: FakeSnapshot[] = [],
+  vcpus: Record<string, number> = {},
+) {
   const sent: string[] = []
   const held = [...snapshots]
   const machine = (id: string) => ({
@@ -12,6 +16,7 @@ export function fakeInstabox(machines: Record<string, string>, snapshots: FakeSn
     name: id,
     state: machines[id],
     storage: { synced: true },
+    ...(vcpus[id] === undefined ? {} : { spec: { vcpus: vcpus[id], memMiB: vcpus[id] * 2048 } }),
     createdAt: '2026-12-20T00:00:00Z',
   })
   const snapshot = (s: FakeSnapshot) => ({ ...s, createdAt: '2026-12-20T00:00:00Z' })

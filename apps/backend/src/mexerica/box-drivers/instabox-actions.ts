@@ -109,6 +109,16 @@ export async function shutDownMachine(conn: ConnectionOptions, sandboxId: string
   if ((await sandbox.getInfo()).state !== 'stopped') await sandbox.stop()
 }
 
+/** The vCPUs the machine has now, as instabox reports them; undefined when it does not say. */
+export async function machineVcpus(
+  conn: ConnectionOptions,
+  sandboxId: string,
+): Promise<number | undefined> {
+  const sandbox = await Sandbox.connect(sandboxId, { ...conn, resume: false })
+
+  return (await sandbox.getInfo()).machine.spec?.vcpus
+}
+
 /** instabox resizes only a machine that is shut down; the size applies at its next start. */
 export async function resizeMachine(
   conn: ConnectionOptions,
