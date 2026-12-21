@@ -417,6 +417,8 @@ No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bo
 
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.
 
+Em uma conversa salva, `/auto-compact` abre esses mesmos controles da equipe sem enviar mensagem nem mudar `/compact`. Separe **Resumos em segundo plano**: os números são da conversa neste computador, não da equipe. Só mostre os campos **Preparar a partir de** e **Aplicar a partir de** quando o modelo compatível já informou um limite utilizável. Mostre o máximo e o estado em texto, informe que a chamada da OpenAI pode cobrar e peça confirmação antes de ativar. Desativar não apaga mensagens nem desliga a proteção própria do modelo.
+
 Toda tela nova prevê os estados abaixo antes do PR.
 
 | Estado                   | Como fica                                                                                                                                                                                                                                |

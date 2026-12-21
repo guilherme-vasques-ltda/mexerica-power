@@ -8,6 +8,7 @@ import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { currentContextUsage } from '../../../mexerica/chat/contextUsage'
 import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
 import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
@@ -30,6 +31,7 @@ import { editorEvents } from './composerEditorEvents'
 import { ComposerAttachmentMenu } from './composerMenus'
 import { ComposerOverlays } from './ComposerOverlays'
 import { ComposerPlan } from './ComposerPlan'
+import { currentModel } from './creditNotice'
 import { ModelSelector } from './ModelSelector'
 import { OfflineComposeActions } from './offlineCompose'
 import { runtimeSendRefusal } from './queuedAutoSend'
@@ -210,7 +212,12 @@ export function Composer({
       : undefined,
     {
       commands: runtimeState?.commands,
-      runtimeId: runtimeControl?.value?.id,
+      runtimeId: runtimeControl?.value?.id ?? modelSession?.runtimeId,
+      model:
+        modelControl.saving || modelControl.queued?.length
+          ? undefined
+          : currentModel(modelControl.data),
+      modelLimit: currentContextUsage(runtimeState, modelControl)?.limitTokens,
       teamId: modelSession?.teamId,
       sessionId: modelSession?.sessionId,
       mcpServerIds: credentialSelector?.value.mcpServerIds,
