@@ -34,6 +34,7 @@ const oldServices = { ...services }
 const oldEngine = config.mexericaEngineEnabled
 const oldKey = process.env.LINEAR_TOKEN_ENCRYPTION_KEY
 const isolate = Boolean(process.env.TEST_MONGODB_URI && process.env.MEXERICA_PLAN_MODEL_TEST)
+
 useIdentity({ getTeamMembership: async () => ({ role: 'EDITOR', team: { id: teamId } }) })
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useTokenRevocation({ isTokenRevoked: async () => false })
@@ -54,6 +55,7 @@ async function turn(instanceId: string, human = true) {
     { userId, sessionId },
     { $set: { runtimeId, claudeCodePreviewContext: marker } },
   )
+
   expect(updated.matchedCount).toBe(1)
   agentRuns.set('plan-test', createAgentRun(userId, sessionId, streamId))
   const engine = { turn: turnKey, runtime: runtimeId, channels: [] }
@@ -76,6 +78,7 @@ async function turn(instanceId: string, human = true) {
 }
 
 const route = `/${sessionId}/teams/${teamId}/mcp-tools`
+
 type Result = {
   isError?: boolean
   structuredContent: Record<'sessionId' | 'turnKey' | 'proposalId' | 'planId', string> & {
@@ -93,6 +96,7 @@ const call = async (token: string, name: string, args: object, record?: unknown)
       params: { name, arguments: args, _meta: { planTurn: record } },
     }),
   })
+
   return (await response.json()) as { result: Result; error?: unknown }
 }
 
@@ -210,7 +214,7 @@ describe.skipIf(!isolate)('native plan contract over the real authenticated MCP 
 
       return (await rows()).find((p) => !before.has(p.id))
     } finally {
-      server.stop(true)
+      await server.stop(true)
     }
   }
 
@@ -291,6 +295,7 @@ describe.skipIf(!isolate)('native plan contract over the real authenticated MCP 
       await pluginPlans().deleteOne({ ...scope, _id: plan.id })
     }
     const unattended = await turn(instance, false)
+
     expect((await call(unattended.token, 'plugin_propose', input())).result.isError).toBe(true)
     expect((await call(old.token, 'plugin_propose', input())).error).toBeDefined()
   }, 20_000)

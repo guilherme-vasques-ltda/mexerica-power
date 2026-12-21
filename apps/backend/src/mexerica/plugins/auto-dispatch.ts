@@ -97,7 +97,7 @@ export async function sendByRule(
     held = heldByVoice,
     store = autoStore,
     onlyReads = turnOnlyReads,
-    records = turnRecords(deps.store.find),
+    records = turnRecords((scope, id) => deps.store.find(scope, id)),
   }: Checks = {},
 ): Promise<AutoDecision> {
   const connections = await allowed(deps, who, who.botId)

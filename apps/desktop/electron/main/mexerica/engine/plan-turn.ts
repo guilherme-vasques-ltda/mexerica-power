@@ -12,6 +12,7 @@ const names = new Set([
   'update_self',
   planToolName,
 ])
+
 type Binding = { sessionId: string; turnKey: string; proposalId: string }
 type Target = { id: string; project: string }
 type Event = { seq: number; name: string }

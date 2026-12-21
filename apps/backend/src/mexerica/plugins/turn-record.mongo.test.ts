@@ -107,7 +107,7 @@ describe.skipIf(!database)('Plugins • the turn record decides the card (MEP-14
     const h = fixture(teamId)
     const c = await h.connect('capy')
 
-    const records = turnRecords(h.deps.store.find)
+    const records = turnRecords((scope, id) => h.deps.store.find(scope, id))
 
     expect(records.runtimes).toEqual(['mexerica-engine@1'])
     await h.user({ kind: 'autoDispatch', id: c.id, botId: 'bento', rule })

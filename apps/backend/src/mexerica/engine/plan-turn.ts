@@ -83,7 +83,7 @@ export function nativePlanTools(
         const module = await pluginTools(ctx, deps, resolve, evidence)
         const handler = module.handlers(ctx)[proposal]
 
-        return handler ? handler(args) : denied()
+        return handler ? await handler(args) : denied()
       } catch {
         return denied()
       }
