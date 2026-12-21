@@ -2,7 +2,7 @@
 
 ## Team Settings (`Settings → General`)
 - Edit team icon (preset or uploaded avatar) and name (up to 80 chars, Admin/Editor), and copy the Team ID.
-- **Allowed email domains (Admin):** lets anyone with a verified e-mail on your company domain find and join the team (blocks public e-mail providers like `gmail.com`).
+- **Allowed email domains (Admin, Desktop):** lets anyone with a verified e-mail on your company domain find and join the team. If you use a public e-mail provider and no domain is set, this section doesn't appear. If a domain is already set, any team administrator can see it and turn off joining by domain, even if their own account uses a public e-mail provider.
 - **Google OAuth client (Admin):** optionally bring your own Google Cloud OAuth credentials for Gmail, Drive, and Calendar.
 - **Link previews in chat (Admin, on by default):** fetched by the server (never from user devices).
 - **Visuals in answers (Admin, on by default):** Bots add diagrams, simple mockups, charts and screenshots to their answers when a picture helps.

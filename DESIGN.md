@@ -467,6 +467,8 @@ Todo erro vira uma frase simples e traduzida; nome de peça interna e código cr
 
 ## 6. Padrões de tela e estados
 
+- **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.
+
 - **Skyberga › Live › GPT-Live 1.2 no Mac:** a conexão OpenAI de Voz e a chave local são escolhas distintas. Antes de iniciar, identifique a conta que paga, a finalidade e o caminho direto do áudio. A autorização vale para uma chamada. Mostre o motivo da indisponibilidade e a ação segura, sem revelar chaves nem trocar a origem por conta própria. É o app que encerra ao perder autorização; não prometa desligamento remoto imediato. A escolha não permite compartilhar tela nem usar ferramentas.
 
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.
