@@ -7,7 +7,12 @@ import {
   boxRestartStep,
 } from '../../views/settings/boxRestartPresentation.ts'
 
-import { BOX_WAKE_FAILED_MS, BOX_WAKE_SLOW_MS, boxWakeLabel, boxWakePhase } from './box-wake-phase.ts'
+import {
+  BOX_WAKE_FAILED_MS,
+  BOX_WAKE_SLOW_MS,
+  boxWakeLabel,
+  boxWakePhase,
+} from './box-wake-phase.ts'
 
 import type { AgentDevice } from '../../api/device-types'
 
@@ -46,22 +51,20 @@ test('each step has its own words, and none of them says offline', () => {
   for (const label of labels) assert.doesNotMatch(label, /offline/i)
 })
 
+const device = (online: boolean): AgentDevice => ({
+  deviceId: 'box-1',
+  label: 'Build box',
+  platform: 'linux',
+  online,
+  box: { provider: 'instabox', sandboxId: 'sb', state: 'running' },
+})
+
 test('a resume shown as failed at 2 min is still followed, and shown back if the host joins late', () => {
-  const device = (online: boolean): AgentDevice => ({
-    deviceId: 'box-1',
-    label: 'Build box',
-    platform: 'linux',
-    online,
-    box: { provider: 'instabox', sandboxId: 'sb', state: 'running' },
-  })
   const resume = { kind: 'resume' as const, startedAt: 0 }
 
   assert.equal(boxWakePhase('resume', 150_000), 'failed')
   assert.equal(boxRestartStep(resume, device(false), 150_000).outcome, 'restarting')
   assert.equal(boxRestartStep(resume, device(true), 150_000).outcome, 'back')
-  assert.equal(
-    boxRestartStep(resume, device(false), BOX_RESTART_TIMEOUT_MS + 1).outcome,
-    'timeout',
-  )
+  assert.equal(boxRestartStep(resume, device(false), BOX_RESTART_TIMEOUT_MS + 1).outcome, 'timeout')
   assert.equal(boxRestartEnded('resume', 'back', 'Build box'), null)
 })

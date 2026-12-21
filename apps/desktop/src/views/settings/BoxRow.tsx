@@ -11,14 +11,15 @@ import { toast } from '../../components/ui/toast'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputerConnection } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
+import { boxWakeLabel } from '../../mexerica/computers/box-wake-phase'
+import { BoxWakeRetry } from '../../mexerica/computers/BoxWake'
 import {
   ComputerName,
   ComputerReadings,
   ComputerRuntimes,
   ComputerStatus,
 } from '../../mexerica/computers/ComputerDetails'
-import { boxWakeLabel } from '../../mexerica/computers/box-wake-phase'
-import { BoxWakeRetry, useBoxWakePhase } from '../../mexerica/computers/BoxWake'
+import { useBoxWakePhase } from '../../mexerica/computers/useBoxWakePhase'
 
 import { useAddToVault } from './AddToVault'
 import { canManage, newAgentAction } from './agentPresentation'
