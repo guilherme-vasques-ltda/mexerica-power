@@ -2,7 +2,9 @@ import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 import { setBotFixEnabled, useBotFixEnabled } from '../project-workspaces/bot-fix-preference'
 
-/** Appearance group: whether isolated copies offer the Bot fix for conflicts. */
+import { MultiRepoPreference } from './MultiRepoPreference'
+
+/** Appearance group for isolated copies: the Bot fix for conflicts and multi-repository copies. */
 export function BotFixPreference() {
   const shown = useBotFixEnabled()
   const description = t('Shows the button to ask the Bot to fix conflicts in isolated copies.')
@@ -16,6 +18,7 @@ export function BotFixPreference() {
         <span className="text-[13px] text-main">{description}</span>
         <Switch label={description} checked={shown} onChange={setBotFixEnabled} />
       </div>
+      <MultiRepoPreference />
     </fieldset>
   )
 }

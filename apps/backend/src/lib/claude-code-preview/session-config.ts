@@ -10,7 +10,7 @@ import { OpenAbAcpClient } from './openab-acp-client'
 import { OpenAbRpcError } from './openab-acp-errors'
 import { runtimeModelCatalog } from './runtime-models'
 import { catalogState, namedModel } from './session-config-catalog'
-import { parseSessionConfigOptions, storedPick } from './session-config-options'
+import { displayedPick, parseSessionConfigOptions } from './session-config-options'
 import { clearReplacedPick, storeSessionConfig } from './session-config-record'
 import { sessionConfigRestoreContext } from './session-config-restore'
 
@@ -129,7 +129,10 @@ export async function conversationSessionConfig(
   if (!selection) {
     if (shouldPrewarm(conversation, viewerUserId)) prewarmSession(conversation, attachment)
 
-    return namedModel(await sessionConfigView(storedPick(attachment), catalogFor), attachment)
+    return namedModel(
+      await sessionConfigView(displayedPick(attachment, conversation.agentRuntime), catalogFor),
+      attachment,
+    )
   }
   const picked = await applySessionConfig(conversation, attachment, selection, viewerUserId, by)
 
@@ -270,7 +273,7 @@ async function applySessionConfig(
     by,
   )
 
-  return storedPick({ ...current, sessionConfig: options })
+  return displayedPick({ ...current, sessionConfig: options }, conversation.agentRuntime)
 }
 
 async function withSessionClient<T>(

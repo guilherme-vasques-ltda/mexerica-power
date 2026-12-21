@@ -308,6 +308,7 @@ extension ChatSession {
     }
 
     var modelTitle: String {
-        sessionConfig?.model.map { $0.currentLabel } ?? initialModelTitle ?? sessionConfig?.modelTitle ?? "Model"
+        if let unconfirmed = sessionConfig?.unconfirmedModelTitle(provider: runtime?.provider) { return unconfirmed }
+        return sessionConfig?.model.map { $0.currentLabel } ?? initialModelTitle ?? sessionConfig?.modelTitle ?? "Model"
     }
 }

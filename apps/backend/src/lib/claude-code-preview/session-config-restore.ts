@@ -59,7 +59,7 @@ export async function sessionConfigRestoreContext(
     ...sessionMeta(systemPrompt, {
       provider,
       env: access.runtimeEnv,
-      defaults: storedPick(conversation.claudeCodePreview),
+      defaults: storedPick(conversation.claudeCodePreview, provider),
       workingDirectory: workspaceDirectory(conversation, conversation.runtimeId),
     }),
   }

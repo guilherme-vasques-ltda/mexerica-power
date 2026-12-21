@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">ڈیسک ٹاپ نے جواب دینا بند کر دیا۔ دوبارہ جڑنے کی کوشش کریں۔</string>
     <string name="fixed_desktop_connect_failed">اس ڈیسک ٹاپ سے جڑا نہیں جا سکا۔ کمپیوٹر چیک کر کے دوبارہ کوشش کریں۔</string>
     <string name="fixed_desktop_unsupported">غیر معاون ڈیسک ٹاپ اسٹریم۔</string>
+    <string name="fixed_model_unconfirmed">ماڈل کی تصدیق نہیں ہوئی</string>
 </resources>

@@ -1,4 +1,7 @@
-import type { AgentProvider, RuntimeLoginStep } from '../../types/runtime.ts'
+import { t } from '../../i18n/index.ts'
+import { agentProvider } from '../../types/runtime.ts'
+
+import type { AgentProvider, RuntimeLoginStatus, RuntimeLoginStep } from '../../types/runtime.ts'
 
 /** The pages each agent's sign-in may send the user to, and nothing a runtime could substitute. */
 const AUTHORIZE_PAGES: Partial<Record<AgentProvider, (url: URL) => boolean>> = {
@@ -77,12 +80,67 @@ export function timeLeft(expiresAt: string, now: number): string | null {
 /** A question the sign-in already asked, and how it was answered. */
 export type Answered = { question: string; answer: string }
 
+/** The questions a runtime asks in fixed English words that the app words in the person's language. */
+const STEP_TITLES = new Map([
+  ['Choose a model', () => t('Select model')],
+  ['Choose a model provider', () => t('Select model provider')],
+])
+/** The secret a runtime asks for as `<provider> API key`, keeping the provider's name; a sentence is not a name. */
+const API_KEY_QUESTION = /^(?![^\n]*[.:?!]\s)(\S[^\n]{0,59}) API key$/u
+
+/** A step's question as the person reads it. */
+export function stepTitle(step: Exclude<RuntimeLoginStep, { kind: 'browser' }>): string {
+  const fixed = STEP_TITLES.get(step.message)
+
+  if (fixed) return fixed()
+  const vendor =
+    step.kind === 'input' && step.secret ? API_KEY_QUESTION.exec(step.message)?.[1] : undefined
+
+  return vendor ? t('{vendor} API key', { vendor }) : step.message
+}
+
+/** The fixed English notes a runtime puts beside its options, in the person's language. */
+const OPTION_HINTS = new Map([
+  ['API key', () => t('API key')],
+  ['Account', () => t('Account')],
+])
+
+/** An option's note as the person reads it; any other note stays as the runtime words it. */
+export function hintOf({ hint }: { hint?: string }): string | undefined {
+  return hint && (OPTION_HINTS.get(hint)?.() ?? hint)
+}
+
+/** Whose account an agent signs in with, as the person reads it. */
+export function signInAccount(provider: string): string {
+  const { account } = agentProvider(provider)
+
+  return account === 'a model provider' ? t('a model provider') : account
+}
+
+/**
+ * The model a Pi sign-in kept but the runtime no longer offers. Only a list that came back
+ * without it proves that; an unknown answer says nothing, and the choice is never replaced.
+ */
+export function unavailableSavedModel(
+  provider: string,
+  status: Pick<RuntimeLoginStatus, 'state' | 'modelState'>,
+): string | undefined {
+  const saved = status.modelState?.savedModel.trim()
+
+  return provider === 'pi' &&
+    status.state === 'connected' &&
+    status.modelState?.availability === 'unavailable' &&
+    saved
+    ? saved
+    : undefined
+}
+
 /** How an answer reads back: a picked option's name, and never a secret. */
 export function answered(step: RuntimeLoginStep, answer: string): Answered | null {
   if (step.kind === 'browser') return null
   if (step.kind === 'input')
-    return { question: step.message, answer: step.secret ? '••••' : answer }
+    return { question: stepTitle(step), answer: step.secret ? '••••' : answer }
   const option = step.options.find((candidate) => candidate.value === answer)
 
-  return { question: step.message, answer: option?.label ?? answer }
+  return { question: stepTitle(step), answer: option?.label ?? answer }
 }

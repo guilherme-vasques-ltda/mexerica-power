@@ -1,4 +1,9 @@
-import { isClaudeAuthorizeUrl, isGoogleAuthorizeUrl, parseLoginStep } from './runtime-login-step'
+import {
+  isClaudeAuthorizeUrl,
+  isGoogleAuthorizeUrl,
+  parseLoginModelState,
+  parseLoginStep,
+} from './runtime-login-step'
 
 import type { RuntimeLoginFrame } from './runtime-login-step'
 
@@ -46,6 +51,7 @@ export function loginFrameReader(
   failed = CLAUDE_FAILED,
   // Whether this runtime may ask the user in steps (OpenCode, DeepSeek Harness).
   steps = false,
+  pi = false,
 ) {
   let pending = ''
 
@@ -80,7 +86,9 @@ export function loginFrameReader(
       ) {
         onFrame({ type: 'authorize', url: frame.url })
       } else if (frame.type === 'authenticated' && frame.authJson === undefined) {
-        onFrame({ type: 'authenticated' })
+        const modelState = pi ? parseLoginModelState(frame.modelState) : undefined
+
+        onFrame({ type: 'authenticated', ...(modelState ? { modelState } : {}) })
       } else if (frame.type === 'signedOut') {
         onFrame({ type: 'signedOut' })
       } else if (frame.type === 'error') {

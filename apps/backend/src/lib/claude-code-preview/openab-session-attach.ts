@@ -110,7 +110,9 @@ export async function attachOpenAbSession(
     },
   )
   const defaults = {
-    ...(stored ? storedPick(stored) : conversation?.initialSessionConfig),
+    ...(stored
+      ? storedPick(stored, endpoint.provider ?? runtime?.provider)
+      : conversation?.initialSessionConfig),
     ...(conversation?.botTopicModel ? { model: conversation.botTopicModel.modelId } : {}),
   }
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)

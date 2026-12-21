@@ -45,6 +45,23 @@ export type RuntimeLoginStep =
   | { kind: 'input'; message: string; placeholder?: string; secret?: boolean }
   | { kind: 'browser'; url: string; instructions?: string; paste?: 'code' | 'address' }
 
+export type RuntimeLoginModelState = {
+  savedModel: string
+  availability: 'available' | 'unavailable' | 'unknown'
+}
+
+export function parseLoginModelState(value: unknown): RuntimeLoginModelState | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const { savedModel, availability } = value as Record<string, unknown>
+
+  if (
+    typeof savedModel === 'string' &&
+    /^[\w.:/@[\]-]{1,200}$/u.test(savedModel) &&
+    (availability === 'available' || availability === 'unavailable' || availability === 'unknown')
+  )
+    return { savedModel, availability }
+}
+
 /** What a runtime's sign-in reports, once the private stream is checked. */
 export type RuntimeLoginFrame =
   | { type: 'device'; verificationUri: string; userCode: string }
@@ -52,7 +69,7 @@ export type RuntimeLoginFrame =
   | { type: 'step'; step: RuntimeLoginStep }
   /** The computer is installing the agent's CLI before its sign-in can start. */
   | { type: 'installing' }
-  | { type: 'authenticated' }
+  | { type: 'authenticated'; modelState?: RuntimeLoginModelState }
   /** The runtime removed the API key it was signed in with. */
   | { type: 'signedOut' }
   | { type: 'error'; message: string }

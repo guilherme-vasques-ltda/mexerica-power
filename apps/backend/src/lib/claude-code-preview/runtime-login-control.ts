@@ -95,8 +95,9 @@ export async function driveControlRuntimeLogin(
   doc: RuntimeLoginDoc,
   failure = CODEX_LOGIN_FAILED,
   steps = false,
+  pi = false,
 ): Promise<void> {
-  const read = loginFrameReader(onFrame, failure, steps)
+  const read = loginFrameReader(onFrame, failure, steps, pi)
   const exited = Promise.withResolvers<number>()
 
   exited.promise.catch(() => {})
@@ -251,6 +252,7 @@ async function execControlRuntimeLogin(
     doc,
     LOGIN_FAILED[provider],
     ['opencode', 'hermes', 'dsh', 'pi', 'cursor', 'codebuddy', 'minimax'].includes(provider),
+    provider === 'pi',
   )
 }
 
