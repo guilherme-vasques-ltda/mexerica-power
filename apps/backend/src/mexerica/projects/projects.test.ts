@@ -12,6 +12,7 @@ import { createProjectRoutes } from './routes'
 import { folderFor, isBranchName } from './schema'
 
 import type { ProjectDoc } from './schema'
+import type { serializeProject } from './service'
 import type { ProjectStore } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -127,11 +128,19 @@ const power = {
   instructions: 'Fale em português.',
 }
 
+type ProjectReply = ReturnType<typeof serializeProject>
+
+const categoryProject = async (response: Response | Promise<Response>) =>
+  (await (await response).json()) as ProjectReply
+
+const categoryProjects = async (response: Response | Promise<Response>) =>
+  ((await (await response).json()) as { projects: ProjectReply[] }).projects
+
 describe('project categories', () => {
   test('legacy records stay unclassified; create, edit and clear use the existing project', async () => {
     const { call, store } = harness()
-    const legacy = await (await call('POST', '/', { name: 'Legacy' })).json()
-    const created = await (await call('POST', '/', { ...power, category: 'personal' })).json()
+    const legacy = await categoryProject(call('POST', '/', { name: 'Legacy' }))
+    const created = await categoryProject(call('POST', '/', { ...power, category: 'personal' }))
     const path = `/${created.id}`
 
     expect(created.category).toBe('personal')
@@ -140,38 +149,40 @@ describe('project categories', () => {
     expect(store.docs.find((doc) => doc._id === legacy.id)).not.toHaveProperty('category')
     expect(
       (
-        await (
-          await call('PATCH', path, { expectedRevision: 1, name: 'Renamed by older app' })
-        ).json()
+        await categoryProject(
+          call('PATCH', path, { expectedRevision: 1, name: 'Renamed by older app' }),
+        )
       ).category,
     ).toBe('personal')
-    const edited = await (
-      await call('PATCH', path, { expectedRevision: 2, category: { name: '  Parcerias  ' } })
-    ).json()
+    const edited = await categoryProject(
+      call('PATCH', path, { expectedRevision: 2, category: { name: '  Parcerias  ' } }),
+    )
 
     expect(edited.category).toEqual({ name: 'Parcerias' })
-    expect((await (await call('GET', '/')).json()).projects[1].category).toEqual(edited.category)
+    expect((await categoryProjects(call('GET', '/')))[1]?.category).toEqual(edited.category)
     expect((await call('PATCH', path, { expectedRevision: 2, category: null })).status).toBe(409)
 
-    const cleared = await (
-      await call('PATCH', path, { expectedRevision: 3, category: null })
-    ).json()
+    const cleared = await categoryProject(
+      call('PATCH', path, { expectedRevision: 3, category: null }),
+    )
     const { category: _, ...unchanged } = edited
 
     expect(cleared).toEqual({ ...unchanged, revision: 4 })
-    expect((await (await call('GET', path)).json()).category).toBeUndefined()
+    expect((await categoryProject(call('GET', path))).category).toBeUndefined()
   })
 
   test('invalid values and actors without rights cannot change or disclose categories', async () => {
     const { call, as, store } = harness()
-    const hidden = await (
-      await call('POST', '/', {
+    const hidden = await categoryProject(
+      call('POST', '/', {
         name: 'Hidden',
         category: { name: 'Reservado' },
         visibility: 'private',
-      })
-    ).json()
-    const shared = await (await call('POST', '/', { name: 'Shared', category: 'education' })).json()
+      }),
+    )
+    const shared = await categoryProject(
+      call('POST', '/', { name: 'Shared', category: 'education' }),
+    )
     const otherTeamId = '00000000-0000-4000-8000-000000000111'
     const teamProject = store.docs.find((doc) => doc._id === shared.id)
 
@@ -211,11 +222,9 @@ describe('project categories', () => {
     expect(
       (await call('PATCH', `/${hidden.id}`, { expectedRevision: 1, category: 'sales' })).status,
     ).toBe(404)
-    const { projects } = await (await call('GET', '/')).json()
+    const projects = await categoryProjects(call('GET', '/'))
 
-    expect(projects.map((project: { category: unknown }) => project.category)).toEqual([
-      'education',
-    ])
+    expect(projects.map((project) => project.category)).toEqual(['education'])
     expect(store.docs.map((doc) => doc.revision)).toEqual([1, 1, 1])
   })
 })
