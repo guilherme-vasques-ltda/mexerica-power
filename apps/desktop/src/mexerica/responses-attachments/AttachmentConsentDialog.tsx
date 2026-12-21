@@ -8,11 +8,33 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { formatSize } from '../files/contract'
 
 import { AttachmentRangeRow } from './AttachmentRangeRow'
-import { consentCopy, inspectIssueText, totalIssueText } from './copy.ts'
+import { consentCopy, destinationCopy, inspectIssueText, totalIssueText } from './copy.ts'
 import { rangeIssue, sentBytes, totalIssue } from './selection.ts'
 
 import type { Offer } from './consent-flow.ts'
+import type { Destination } from './contract.ts'
 import type { Picked } from './selection.ts'
+
+/** Who receives the PDF and whose account pays, for the selected Claude or Google connection. */
+function DestinationSummary({ destination, model }: { destination: Destination; model: string }) {
+  const copy = destinationCopy(destination)
+  const rows = [
+    [copy.providerLabel, copy.provider],
+    [copy.modelLabel, model],
+    [copy.payerLabel, copy.payer],
+  ] as const
+
+  return (
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[10px] bg-surface-sunken px-3 py-2 text-[12px]">
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-tertiary">{label}</dt>
+          <dd className="min-w-0 truncate text-main">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
 
 export function AttachmentConsentDialog({
   offer,
@@ -30,7 +52,9 @@ export function AttachmentConsentDialog({
   onConfirm: (picked: Picked[]) => Promise<void>
 }) {
   const copy = consentCopy()
-  const { limits, skipped } = offer
+  const { limits, skipped, destination } = offer
+  const selected = destination && destinationCopy(destination)
+  const shownProvider = selected?.provider ?? provider
   const [picked, setPicked] = useState(offer.picked)
   const [busy, setBusy] = useState(false)
   const total = totalIssue(picked, limits)
@@ -54,8 +78,8 @@ export function AttachmentConsentDialog({
     <Modal
       open
       onClose={busy ? undefined : onCancel}
-      title={copy.title(provider)}
-      description={copy.description(provider, model)}
+      title={copy.title(shownProvider)}
+      description={copy.description(shownProvider, model)}
       width={520}
       footer={
         <ModalFooter
@@ -92,7 +116,16 @@ export function AttachmentConsentDialog({
       }
     >
       <ModalBody>
-        <p className="text-[12px] text-secondary">{copy.coverage}</p>
+        {destination && selected ? (
+          <>
+            <DestinationSummary destination={destination} model={model} />
+            <p className="text-[12px] text-secondary">
+              {selected.coverage} {selected.citations}
+            </p>
+          </>
+        ) : (
+          <p className="text-[12px] text-secondary">{copy.coverage}</p>
+        )}
         <ul className="divide-y divide-line-control">
           {picked.map((item, index) => (
             <AttachmentRangeRow

@@ -168,7 +168,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/identity/teams.ts",
-          "version": "repo-file-v1:sha256:fc0ee343a5c9498bee679bf1b1f65f7cd16110037bf9babe796dd759c29d1ce1"
+          "version": "repo-file-v1:sha256:1bfa7386e1e7d9953dfe2ddfb499c46e491baaa1d61a2674e642137fc2c58bc1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts",

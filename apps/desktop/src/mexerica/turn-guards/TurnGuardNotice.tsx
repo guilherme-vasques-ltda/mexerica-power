@@ -24,10 +24,11 @@ export function TurnGuardNotice({ streamId }: { streamId: string | null | undefi
     }
   }, [quietSince])
 
-  if (!state?.repeat && quietSince === undefined) return null
+  if (!state?.repeat && !state?.organizeSteps && quietSince === undefined) return null
 
   return (
     <div role="status" className="flex flex-col items-end gap-0.5 px-3 pb-1 text-xs text-secondary">
+      {state?.organizeSteps && <span>{t('A checklist can help organize the next steps.')}</span>}
       {state?.repeat && (
         <span>
           {t('The bot repeated this action {count}×', { count: String(state.repeat.count) })}

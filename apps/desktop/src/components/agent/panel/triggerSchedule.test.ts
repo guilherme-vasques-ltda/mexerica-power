@@ -38,6 +38,17 @@ test('a rule kept in its own zone shows its clock as written, with the offset', 
   assert.equal(taipei('0 */2 * * *'), 'Every 2 hours')
 })
 
+test('the clock preference changes the label without shifting the saved wall time', () => {
+  const rule = {
+    triggerType: 'cron' as const,
+    cronExpression: '30 16 * * 1-5',
+    timeZone: 'America/Sao_Paulo',
+  }
+
+  assert.equal(triggerSchedule(rule, 'UTC', NOW, '12h'), 'Weekdays at 4:30 PM UTC-3')
+  assert.equal(triggerSchedule(rule, 'UTC', NOW, '24h'), 'Weekdays at 16:30 UTC-3')
+})
+
 test('a UTC rule reads as the card always did', () => {
   assert.equal(
     triggerSchedule(

@@ -20,4 +20,17 @@ describe('the Box card in every language', () => {
     }
     expect(boxCardLine('resize', 'pt-BR', { box: 'b', detail: '4 vCPU' })).not.toContain('{')
   })
+
+  test('creating names the size and the account it is billed to, and leaves out a size not known', () => {
+    for (const language of SUPPORTED_LANGUAGES) {
+      const line = boxCardLine('create', language, { box: 'BOX', detail: 'SIZE', account: 'ACC' })
+
+      for (const part of ['BOX', 'SIZE', 'ACC']) expect(line).toContain(part)
+      expect(line).not.toContain('{')
+      expect(boxCardLine('create', language, { box: 'BOX', account: 'ACC' })).not.toMatch(/[{(]/)
+    }
+    expect(boxCardLine('create', 'pt-BR', { box: 'Dev', detail: '4 vCPU', account: 'Time' })).toBe(
+      'Criar a Box Dev (4 vCPU) na conta Time, que paga por ela',
+    )
+  })
 })

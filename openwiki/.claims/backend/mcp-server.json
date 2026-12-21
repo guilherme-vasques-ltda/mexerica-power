@@ -562,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.mongo.test.ts",
-          "version": "repo-file-v1:sha256:38bad67b6d3bc9cb3228772b2041a58f2bfdeb4dcbb8b3033142680761153ee3"
+          "version": "repo-file-v1:sha256:2418656dc51c246d314e5885f4a37caca663471328aa9bc5a7bdbf29f9e6e4ce"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts",

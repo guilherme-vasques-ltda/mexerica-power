@@ -9,6 +9,11 @@
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
 
+## Bots editing in the same folder
+- When two running Tasks under the same account share a project folder on the same computer, Mexerica can tell a Bot that another Bot edited a file it recently read or edited. The Bot gets a stronger notice if the lines overlap or the changed lines are unknown. With known, separate line ranges, the notice only says that the file is shared.
+- The notice goes to the Bot, not the chat. At most one batch is delivered mid-turn; other recent notices can be included the next time you send a message within two minutes. It never starts a turn or grants permission. Connected services can still ask for your approval, and the notice does not prevent an edit.
+- Separate copies of a project, different computers and different teams are not compared. The notice covers supported file activity during overlapping turns observed by the same server process. Terminal commands or changes made outside those Tasks may not be detected. Use isolated project copies when Bots need to work independently.
+
 ## Ready-to-send request links
 - **Copy request link** appears in the composer when you have a draft, on a task in the Projects area and on a pull request page. It copies a link with the request text and context (title, project or group, repository and pull request number).
 - Opening the link only fills a new task's draft for you to review before pressing Send. Nothing is sent automatically, no permission mode changes and nothing runs on its own.
@@ -133,9 +138,13 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot an
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
 
 ## Creating and editing images (Desktop)
-- In a conversation you own, open the attachment menu and choose **Create or edit images**. Use an OpenAI API key you already connected on this computer. Signing in to ChatGPT alone does not enable image creation or charge anything.
-- Choose **Flare** for quick iterations or **Sunburst** for finer detail, when the connection offers that model. Mexerica checks the models your saved OpenAI key can see without sending your text, sending an image, or generating anything. Review the connection and OpenAI pricing before confirming. The confirmed request uses one square image at low quality; OpenAI bills your API account based on usage. It may charge for work started before a cancellation or interruption.
-- To edit, select an image previously created in this conversation and describe the change. OpenAI receives only that image and the new instructions, not the conversation history. The edit is saved as a separate image.
+- In a conversation you own, open the attachment menu and choose **Create or edit images**. The studio offers only models your saved connection is authorized to use for the selected action. Signing in to ChatGPT alone does not enable image creation or charge anything.
+- Use a supported OpenAI, Gemini, or Grok API connection on this computer. Gemini requires the professional access declaration for that connection. For Meta Image 2, connect a Meta Model API key that you are authorized to use for the billing account you name. That connection is only for images, is saved in this computer's secure storage for your account and team, and can be disconnected from the studio. The studio does not use your voice connection. The Meta billing account name is your declaration; Mexerica does not verify it with Meta. To invalidate the key itself, revoke it in the Meta dashboard.
+- Review the model, the billing account and the price before confirming each request. For Gemini, the amount shown is a conservative estimate, not a prediction of the final bill. Checking availability does not send your prompt or generate an image. The selected provider bills the connected API account directly and may charge for work started before a cancellation or interruption.
+- To edit, select an image previously created in this conversation and describe the change. The selected provider receives only that image and the new instructions, not the conversation history. The edit is saved as a separate image.
+- Under **Connection**, the studio lists only connections offered for the selected action (create or edit). If no Gemini, Grok or Meta Image 2 connection is offered, it keeps working with OpenAI only and shows no other provider. Once you choose a connection, Mexerica never switches to another one on its own; if it stops being offered, choose again.
+- For Gemini, Grok and Meta Image 2, **Review cost** shows **Paid by** with the billing account name and the price in US dollars. **Up to** marks an estimated ceiling, not the expected price; the final charge is usually lower. Only **Accept the charge and send** sends the request, once.
+- Each saved image shows where it came from, for example "Made with Google Gemini" and the model, when the app knows it.
 - Open or delete saved images from the same menu. If the connection drops after an image is ready, reopen the conversation once the connection returns. The app shows the saved image only after checking you still own the conversation. Images are kept on this computer only, not shared with participants, synchronized to other devices or added to the Bot's conversation history. A conversation holds up to 16 images. This feature requires secure storage on the computer and is not available on mobile or the CLI.
 
 ## Long documents map (Desktop)
@@ -145,6 +154,7 @@ Long conversations already use the marks along the right side: each mark is one 
 Select some text inside one message (in a Task or Bot conversation, or in a team channel) and a small **Quote** button appears next to it; with the keyboard, press Tab to reach it. Choosing it puts a **Quoting {name}** strip above the message box with the excerpt (up to 500 characters); Esc or the X cancels it. When you send, your message carries the quote. Clicking a quote in the chat scrolls to the original message and briefly highlights it, loading earlier messages first when needed. The author's name always comes from the original message, and if the quoted words are not in it, the quote shows the start of the original message instead, so a quote cannot put words in someone's mouth. A selection that spans two messages, or text in a button or field, does not offer **Quote**, and read-only conversations (**Can view**) do not either. Whole-message **Reply** works as before. Creating a quote is Desktop only for now.
 
 ## Context Usage & Automatic Pruning
+- **Idle conversations:** the server can reduce memory used by finished replies that are already saved. The conversation stays open, its messages are unchanged, and you can keep chatting without waking it. Work in progress, approvals, and moving a conversation are left alone.
 - When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it.
 - **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic (there is no manual "Compact now" button in the composer).
 
@@ -166,3 +176,9 @@ A team administrator can turn this off in **Settings → General → Visuals in 
 - **Snoozed:** choose **Snooze** and pick when it should come back, up to one year from now. Until then it stays in your Snoozed list; once the time passes, it is active again on its own.
 - **Comes back by itself:** a concluded or snoozed conversation returns to your active list when you send a new message in it, or sooner when the Bot needs you: it asks for approval, asks you a question, or a run fails. In that case the conversation shows why it came back until you open it, act on it or write there.
 - **Loops and routines keep running:** concluding or snoozing a conversation never stops its Loops or scheduled triggers. If you try to archive a conversation that still has active Loops or triggers, Mexerica warns you first and suggests **Concluded for now** instead. Archiving does not delete messages or history either.
+
+### Steps that need your sign-in
+
+- In a Bot conversation on Desktop, a step can show **Needs your sign-in** while the Bot waits for you. Sign in through the usual prompt or the service itself, never by sending a password or code in the conversation.
+- After three actions without an open checklist or plan, the conversation can remind you to organize the next steps. It is only a suggestion and does not approve any action.
+- A Bot stops waking itself to check its to-do notes while one is waiting for sign-in, or after two automatic check-ins in a row without using a tool. You can still send a message to resume. Reminders you explicitly scheduled and responses to approvals still work as before.

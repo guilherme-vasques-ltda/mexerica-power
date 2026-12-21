@@ -12,6 +12,7 @@ const grid = (open: {
   detail?: { slug: string; name: string }
   agendas?: boolean
   otto?: boolean
+  boxAccounts?: boolean
 }) =>
   ({
     official: { detail: open.official ?? null, closeDetail: () => closed.push('official') },
@@ -19,6 +20,7 @@ const grid = (open: {
     closeDetail: () => closed.push('plugins'),
     agendas: { open: open.agendas === true, setOpen: () => closed.push('agendas') },
     otto: { open: open.otto === true, setOpen: () => closed.push('otto') },
+    boxAccounts: { open: open.boxAccounts === true, setOpen: () => closed.push('box-accounts') },
   }) as unknown as CatalogGridState
 
 test('with nothing open, the list stays', () => {
@@ -50,4 +52,13 @@ test('Otto opens as a page and goes back to the list', () => {
   assert.deepEqual([page?.key, page?.title], ['otto', 'Otto'])
   page?.back()
   assert.deepEqual(closed, ['otto'])
+})
+
+test('Computer accounts opens as a page and goes back to the list', () => {
+  closed.length = 0
+  const page = connectorPage(grid({ boxAccounts: true }))
+
+  assert.deepEqual([page?.key, page?.title], ['box-accounts', 'Computer accounts'])
+  page?.back()
+  assert.deepEqual(closed, ['box-accounts'])
 })

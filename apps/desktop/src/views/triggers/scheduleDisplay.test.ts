@@ -134,3 +134,10 @@ test('run lines carry an offset only where it leaves the one named above them', 
     'a run past a daylight saving change says so',
   )
 })
+
+test('run lines honor 24-hour display without changing the local calendar date', () => {
+  assert.equal(
+    formatViewerRun(new Date('2026-01-01T01:00Z'), 'America/Sao_Paulo', 'UTC-3', '24h'),
+    'Dec 31, 2025, 22:00',
+  )
+})

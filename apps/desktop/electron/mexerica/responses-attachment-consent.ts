@@ -6,6 +6,7 @@ import { onPageGone } from '../page-owner.ts'
 import { engineWindow } from './app-window.ts'
 
 import type { Selection } from '../main/mexerica/engine/responses-attachments.ts'
+import type { OriginalPdfDestination } from '../main/mexerica/engine/original-pdf-engine.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 const pages = new WeakMap<WebContents, AbortSignal>()
@@ -65,17 +66,19 @@ export function confirmAttachmentSend(
   prompt: string,
   files: readonly { name: string; range: Selection['range'] }[],
   signal: AbortSignal,
+  destination?: OriginalPdfDestination,
 ) {
-  const title = t('Send attachments to {provider}?', { provider: 'OpenAI' })
+  const provider = destination ? providerName(destination.provider) : 'OpenAI'
+  const title = t('Send attachments to {provider}?', { provider })
 
   return requireMainProcessConsent(
     sender,
     {
       title,
       message: title,
-      detail: t(
-        'Review the exact message and files before sending. OpenAI may charge for processing.',
-      ),
+      detail: destination
+        ? payerNotice(destination)
+        : t('Review the exact message and files before sending. OpenAI may charge for processing.'),
       confirmLabel: t('Send attachments'),
       review: {
         filesLabel: t('Attachments'),
@@ -93,6 +96,46 @@ export function confirmAttachmentSend(
                 }),
         })),
         prompt: { label: t('Message'), text: prompt },
+      },
+    },
+    signal,
+  )
+}
+
+function providerName(provider: OriginalPdfDestination['provider']) {
+  return provider === 'anthropic' ? 'Anthropic' : 'Google'
+}
+
+function payerNotice(destination: OriginalPdfDestination) {
+  return t(
+    'They go only with this reply, through your {provider} connection ({model}). {provider} may charge your account for this use.',
+    {
+      provider: providerName(destination.provider),
+      model: destination.model,
+    },
+  )
+}
+
+export function confirmOriginalPdfTest(
+  sender: WebContents,
+  destination: OriginalPdfDestination,
+  signal: AbortSignal,
+) {
+  return requireMainProcessConsent(
+    sender,
+    {
+      title: t('Test connection'),
+      message: t('Send attachments to {provider}?', {
+        provider: providerName(destination.provider),
+      }),
+      detail: t(
+        'Mexerica sends a sample PDF it made to check that {provider} ({model}) reads PDFs. Your files and messages are not sent. {provider} may charge your account for this test. A test that passes is not repeated for this conversation for 30 minutes.',
+        { provider: providerName(destination.provider), model: destination.model },
+      ),
+      confirmLabel: t('Run test'),
+      review: {
+        filesLabel: t('Test connection'),
+        files: [{ name: t('Sample PDF made by Mexerica') }],
       },
     },
     signal,

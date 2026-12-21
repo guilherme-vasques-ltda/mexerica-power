@@ -20,6 +20,7 @@ import { MAX_CHAT_IMAGE_BYTES } from './provider.ts'
 
 import type {
   ChatImageAttachment,
+  ChatImageOrigin,
   ChatImageScope,
 } from '../../../../shared/mexerica/chat-images.ts'
 
@@ -34,6 +35,34 @@ const MAX_SEALED = Math.ceil(MAX_CHAT_IMAGE_BYTES / 3) * 4 + 4096
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const fileName = (id: string) => `${id}.sealed`
 const binding = (conversation: string, id: string) => `${conversation}:${id}:`
+const originMarker = '=;image-origin-v1:'
+
+function decodeImage(value: string): { bytes: Buffer; origin?: ChatImageOrigin } | null {
+  const boundary = value.indexOf(originMarker)
+  const data = boundary < 0 ? value : value.slice(0, boundary)
+  const bytes = Buffer.from(data, 'base64')
+
+  if (!bytes.length || bytes.length > MAX_CHAT_IMAGE_BYTES) return null
+  if (boundary < 0) return { bytes }
+  const metadata = value.slice(boundary + originMarker.length)
+
+  if (metadata.length > 512) return { bytes }
+  try {
+    const { provider, model, operation } = JSON.parse(metadata) as Partial<ChatImageOrigin>
+
+    if (
+      (provider === 'gemini' || provider === 'meta' || provider === 'grok') &&
+      typeof model === 'string' &&
+      /^[a-zA-Z0-9_.-]{1,160}$/u.test(model) &&
+      (operation === 'create' || operation === 'edit')
+    )
+      return { bytes, origin: { provider, model, operation } }
+  } catch {
+    return { bytes }
+  }
+
+  return { bytes }
+}
 
 export function imageConversation(owner: ImageOwner, scope: ChatImageScope) {
   return digest([owner.api, owner.userId, scope.teamId, scope.sessionId])
@@ -72,6 +101,36 @@ export function createChatImageStore(root: string, cipher: Cipher) {
       .sort((a, b) => b.createdAt - a.createdAt)
   }
 
+  function read(
+    conversation: string,
+    id: string,
+  ): { bytes: Buffer; origin?: ChatImageOrigin } | null {
+    const dir = directory(conversation)
+
+    if (!dir || !cipher.available() || !imageId(id)) return null
+    const file = path.join(dir, fileName(id))
+    const entry = lstatSync(file, { throwIfNoEntry: false })
+
+    if (!entry?.isFile() || entry.nlink !== 1) return null
+    const flags: { O_NOFOLLOW?: number } = constants
+    const fd = openSync(file, constants.O_RDONLY | (flags.O_NOFOLLOW ?? 0))
+
+    try {
+      const stat = fstatSync(fd)
+
+      if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_SEALED) return null
+      const sealed = Buffer.alloc(stat.size)
+
+      if (readSync(fd, sealed, 0, sealed.length, 0) !== sealed.length) return null
+      const value = cipher.open(sealed)
+      const prefix = binding(conversation, id)
+
+      return value.startsWith(prefix) ? decodeImage(value.slice(prefix.length)) : null
+    } finally {
+      closeSync(fd)
+    }
+  }
+
   return {
     available: cipher.available,
     list,
@@ -83,7 +142,7 @@ export function createChatImageStore(root: string, cipher: Cipher) {
 
       return list(conversation).length < MAX_IMAGES
     },
-    save(conversation: string, bytes: Buffer): ChatImageAttachment {
+    save(conversation: string, bytes: Buffer, origin?: ChatImageOrigin): ChatImageAttachment {
       const dir = directory(conversation, true)
 
       if (!dir || !cipher.available()) throw new Error('Image storage is unavailable')
@@ -92,7 +151,8 @@ export function createChatImageStore(root: string, cipher: Cipher) {
       const temp = path.join(dir, `${id}.pending`)
 
       try {
-        const sealed = cipher.seal(binding(conversation, id) + bytes.toString('base64'))
+        const metadata = origin ? originMarker + JSON.stringify(origin) : ''
+        const sealed = cipher.seal(binding(conversation, id) + bytes.toString('base64') + metadata)
 
         writeFileSync(temp, sealed, { mode: 0o600, flag: 'wx' })
         renameSync(temp, file)
@@ -100,36 +160,13 @@ export function createChatImageStore(root: string, cipher: Cipher) {
         rmSync(temp, { force: true })
       }
 
-      return { id, createdAt: lstatSync(file).mtimeMs }
+      return { id, createdAt: lstatSync(file).mtimeMs, ...(origin && { origin }) }
     },
     read(conversation: string, id: string) {
-      const dir = directory(conversation)
-
-      if (!dir || !cipher.available() || !imageId(id)) return null
-      const file = path.join(dir, fileName(id))
-      const entry = lstatSync(file, { throwIfNoEntry: false })
-
-      if (!entry?.isFile() || entry.nlink !== 1) return null
-      const flags: { O_NOFOLLOW?: number } = constants
-      const fd = openSync(file, constants.O_RDONLY | (flags.O_NOFOLLOW ?? 0))
-
-      try {
-        const stat = fstatSync(fd)
-
-        if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_SEALED) return null
-        const sealed = Buffer.alloc(stat.size)
-
-        if (readSync(fd, sealed, 0, sealed.length, 0) !== sealed.length) return null
-        const value = cipher.open(sealed)
-        const prefix = binding(conversation, id)
-
-        if (!value.startsWith(prefix)) return null
-        const bytes = Buffer.from(value.slice(prefix.length), 'base64')
-
-        return bytes.length > 0 && bytes.length <= MAX_CHAT_IMAGE_BYTES ? bytes : null
-      } finally {
-        closeSync(fd)
-      }
+      return read(conversation, id)?.bytes ?? null
+    },
+    readOrigin(conversation: string, id: string) {
+      return read(conversation, id)?.origin ?? null
     },
     remove(conversation: string, id: string) {
       const dir = directory(conversation)

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { offerFor, PrepareError, prepareConsent } from './consent-flow.ts'
-import { parseCapability, parseInspected, SEND_META_KEY } from './contract.ts'
+import { offerFor, PrepareError, prepareConsent, resetConnectionTests } from './consent-flow.ts'
+import { parseCapability, parseInspected, parseProof, SEND_META_KEY } from './contract.ts'
 import {
   formatClock,
   isCandidatePath,
@@ -156,6 +156,9 @@ function fakeApi(
       'mexericaPrepareResponsesAttachments',
       over.mexericaPrepareResponsesAttachments ?? (() => ({ receipt: 'r-123', expiresAt: 1 })),
     ),
+    ...(over.mexericaProveOriginalPdf && {
+      mexericaProveOriginalPdf: record('mexericaProveOriginalPdf', over.mexericaProveOriginalPdf),
+    }),
   } as ResponsesAttachmentsWindowApi
 
   return { api, calls }
@@ -208,7 +211,7 @@ test('offer: reads only through the host and starts with whole PDF and first 20 
   assert.ok(offer && offer !== 'cancelled')
   assert.deepEqual(calls[0], {
     name: 'mexericaResponsesAttachmentsCapability',
-    args: ['inst-1', 'gpt-6.3-astra'],
+    args: ['inst-1', 'gpt-6.3-astra', { teamId: 'team-1', chatId: 'conv-1' }],
   })
   assert.deepEqual(calls[1], {
     name: 'mexericaInspectResponsesAttachments',
@@ -294,4 +297,186 @@ test('prepare: host refusals become plain issues, never a silent send', async ()
     (err: unknown) => err instanceof PrepareError && err.issue === 'unsupported',
   )
   assert.equal(calls.filter((c) => c.name === 'mexericaPrepareResponsesAttachments').length, 0)
+})
+
+const claude: ConsentContext = {
+  ...context,
+  model: 'claude-opus-5-5',
+  modelLabel: 'Claude Opus 5.5',
+  provider: 'Anthropic',
+}
+const pdfLimits = { count: 1, bytes: 32_000_000, audioMs: 0, pages: 100 }
+const originalPdf = (over: Record<string, unknown> = {}) => ({
+  version: 2,
+  mimeTypes: ['application/pdf'],
+  limits: pdfLimits,
+  destination: { provider: 'anthropic', model: 'claude-opus-5-5', payer: 'connected-account' },
+  ...over,
+})
+
+test('capability v2: one whole PDF to the named provider, model and paying account', () => {
+  assert.deepEqual(parseCapability(originalPdf(), 'claude-opus-5-5'), {
+    version: 2,
+    limits: { ...pdfLimits, bytes: 25_000_000 },
+    destination: { provider: 'anthropic', model: 'claude-opus-5-5', payer: 'connected-account' },
+  })
+  for (const bad of [
+    { mimeTypes: ['application/pdf', 'audio/wav'] },
+    { mimeTypes: undefined },
+    { limits: { ...pdfLimits, count: 2 } },
+    { limits: { ...pdfLimits, audioMs: 1 } },
+    { limits: { ...pdfLimits, pages: 0 } },
+    { limits: { ...pdfLimits, pages: undefined } },
+    { destination: { provider: 'openai', model: 'claude-opus-5-5', payer: 'connected-account' } },
+    { destination: { provider: 'google', model: 'claude-opus-5-5', payer: 'mexerica' } },
+    { destination: undefined },
+  ])
+    assert.equal(parseCapability(originalPdf(bad), 'claude-opus-5-5'), null)
+  assert.equal(parseCapability(originalPdf(), 'gemini-3-pro'), null)
+  assert.deepEqual(
+    ['ok', 'cancelled', 'route', 'unsupported', 'boom'].map((status) => parseProof({ status })),
+    ['ok', 'cancelled', 'route', 'unsupported', 'unsupported'],
+  )
+  assert.equal(parseProof('ok'), 'unsupported')
+})
+
+test('ranges v2: a PDF past the connection page limit stays out', () => {
+  const v2 = { ...pdfLimits, bytes: 25_000_000 }
+
+  assert.equal(rangeIssue({ kind: 'pdf', firstPage: 1, lastPage: 100, pageCount: 100 }, v2), null)
+  assert.equal(
+    rangeIssue({ kind: 'pdf', firstPage: 1, lastPage: 101, pageCount: 101 }, v2),
+    'page_limit',
+  )
+  assert.equal(rangeIssue({ kind: 'pdf', firstPage: 1, lastPage: 9, pageCount: 101 }, v2), 'pages')
+})
+
+function provingApi(statuses: unknown[], afterProof: unknown = originalPdf()) {
+  let proved = false
+  const fake = fakeApi({
+    mexericaResponsesAttachmentsCapability: () => (proved ? afterProof : null),
+    mexericaProveOriginalPdf: () => {
+      const status = statuses.shift()
+
+      proved = status === 'ok'
+
+      return { status }
+    },
+  })
+
+  return { ...fake, proofs: () => fake.calls.filter((c) => c.name === 'mexericaProveOriginalPdf') }
+}
+
+test('offer v2: the test runs once, then the PDF goes to the named connection', async () => {
+  resetConnectionTests()
+  const { api, calls, proofs } = provingApi(['ok'])
+  const offer = await offerFor(['/doc.pdf', '/talk.wav'], claude, api)
+
+  assert.ok(offer && typeof offer === 'object')
+  assert.deepEqual(proofs()[0]?.args, [
+    { instanceId: 'inst-1', model: 'claude-opus-5-5', teamId: 'team-1', chatId: 'conv-1' },
+  ])
+  assert.equal(calls.filter((c) => c.name === 'mexericaResponsesAttachmentsCapability').length, 2)
+  assert.deepEqual(offer.destination, {
+    provider: 'anthropic',
+    model: 'claude-opus-5-5',
+    payer: 'connected-account',
+  })
+  assert.equal(offer.limits.pages, 100)
+  assert.deepEqual(
+    offer.picked.map((p) => p.file.kind),
+    ['pdf'],
+  )
+  assert.deepEqual(offer.skipped, [{ path: '/talk.wav', name: 'reuniao.wav', issue: 'pdf_only' }])
+})
+
+test('offer v2: a declined or failed test keeps the draft and is not asked again', async () => {
+  resetConnectionTests()
+  const declined = provingApi(['cancelled'])
+
+  assert.equal(await offerFor(['/doc.pdf'], claude, declined.api), 'test_declined')
+  assert.equal(await offerFor(['/doc.pdf'], claude, declined.api), null)
+  assert.equal(declined.proofs().length, 1)
+
+  resetConnectionTests()
+  for (const status of ['unsupported', 'boom']) {
+    const failed = provingApi([status])
+
+    assert.equal(await offerFor(['/doc.pdf'], claude, failed.api), 'test_failed')
+    resetConnectionTests()
+  }
+  const thrown = fakeApi({
+    mexericaResponsesAttachmentsCapability: () => null,
+    mexericaProveOriginalPdf: () => {
+      throw new Error('x')
+    },
+  })
+
+  assert.equal(await offerFor(['/doc.pdf'], claude, thrown.api), 'test_failed')
+
+  resetConnectionTests()
+  const noV2 = provingApi(['ok'], null)
+
+  assert.equal(await offerFor(['/doc.pdf'], claude, noV2.api), 'test_failed')
+  resetConnectionTests()
+})
+
+test('offer v2: route and non-PDF sends keep the old flow without a test', async () => {
+  resetConnectionTests()
+  const routed = provingApi(['route', 'route'])
+
+  assert.equal(await offerFor(['/doc.pdf'], claude, routed.api), null)
+  assert.equal(await offerFor(['/doc.pdf'], claude, routed.api), null)
+  assert.equal(routed.proofs().length, 2)
+
+  const audio = provingApi(['ok'])
+
+  assert.equal(await offerFor(['/talk.wav'], claude, audio.api), null)
+  assert.equal(audio.proofs().length, 0)
+
+  const openai = provingApi(['ok'])
+  const v1 = fakeApi({
+    mexericaProveOriginalPdf: openai.api.mexericaProveOriginalPdf as never,
+  })
+  const offer = await offerFor(['/doc.pdf'], context, v1.api)
+
+  assert.ok(offer && typeof offer === 'object')
+  assert.equal(offer.destination, undefined)
+  assert.equal(openai.proofs().length, 0)
+  resetConnectionTests()
+})
+
+test('prepare v2: asks the host for version 2, for one PDF on the same model only', async () => {
+  const { api, calls } = fakeApi()
+  const range = { kind: 'pdf', firstPage: 1, lastPage: 40, pageCount: 40 } as const
+  const destination = {
+    provider: 'anthropic',
+    model: 'claude-opus-5-5',
+    payer: 'connected-account',
+  } as const
+
+  await prepareConsent([pick(pdf, range)], claude, 'Q', api, () => 'turn-2', destination)
+  assert.deepEqual(calls.at(-1)?.args, [
+    {
+      instanceId: 'inst-1',
+      teamId: 'team-1',
+      conversationId: 'conv-1',
+      turnId: 'turn-2',
+      model: 'claude-opus-5-5',
+      prompt: 'Q',
+      selections: [{ id: 'a', version: 'v1', range }],
+      capabilityVersion: 2,
+    },
+  ])
+  const before = calls.length
+
+  await assert.rejects(
+    prepareConsent([pick(pdf, range)], context, 'Q', api, undefined, destination),
+    (err: unknown) => err instanceof PrepareError && err.issue === 'unsupported',
+  )
+  await assert.rejects(
+    prepareConsent([pick(pdf, range), pick(pdf, range)], claude, 'Q', api, undefined, destination),
+    PrepareError,
+  )
+  assert.equal(calls.length, before)
 })

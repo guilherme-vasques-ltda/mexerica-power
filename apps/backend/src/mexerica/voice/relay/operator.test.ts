@@ -5,10 +5,10 @@ import { guarded } from './chat'
 import { WORKING_FIRST_MS, WORKING_REPEAT_MS } from './ending'
 import { LiveOperator, MAX_REFUSALS } from './operator'
 import { ECHO_MARGIN_MS } from './turns'
-import { APP_ONLY_WHAT, UPDATE_PREFIX } from './words'
+import { APP_ONLY_WHAT, SAID, UPDATE_PREFIX } from './words'
 
 import type { CardFacts, ChatBridge } from './chat'
-import type { Proposal, RouterAsk } from './router'
+import type { Proposal, Router, RouterAsk } from './router'
 import type { Clock } from './turns'
 
 const READ: CardFacts = {
@@ -61,6 +61,7 @@ function harness(
     cards?: CardFacts[]
     proposal?: Proposal | null
     wordTimes?: false
+    router?: Router
   } = {},
 ) {
   const { clock, advance } = manualClock()
@@ -142,7 +143,7 @@ function harness(
     router: (ask) => {
       asks.push(ask)
 
-      return Promise.resolve(state.proposal)
+      return options.router ? options.router(ask) : Promise.resolve(state.proposal)
     },
     owner: { userId: 'person', sessionId: 'conv-1' },
     language: options.language ?? 'pt-BR',
@@ -953,6 +954,69 @@ describe('the operator and the Bot', () => {
     answer?.({ name: 'send_to_bot', text: 'say hi' })
     await h.advance(100)
     expect(h.sent).toEqual([])
+  })
+
+  test('a router rejection gives fixed commentary only for a proven delegation', async () => {
+    for (const [proven, rejects, delegation] of [
+      [true, true, true],
+      [false, true, true],
+      [true, false, true],
+      [true, true, false],
+    ]) {
+      const h = harness({
+        router: () =>
+          rejects ? Promise.reject(new Error('private fixture detail')) : Promise.resolve(null),
+      })
+
+      if (delegation)
+        h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+      else {
+        await h.operator.look()
+        await h.announce()
+      }
+      await h.say('manda um oi', proven)
+      expect(h.asks).toHaveLength(1)
+      expect(h.sent).toEqual([])
+      expect(h.allowed).toEqual([])
+      expect(h.denied).toEqual([])
+      const failures = h.told.filter(({ text }) => text === SAID.notSent)
+
+      expect(failures).toEqual(
+        proven && rejects && delegation
+          ? [
+              expect.objectContaining({
+                text: SAID.notSent,
+                how: 'commentary',
+                delegation: 'del-1',
+              }),
+            ]
+          : [],
+      )
+      expect(JSON.stringify(h.told)).not.toContain('private fixture detail')
+    }
+  })
+
+  test('a late router rejection is silent after close, new speech or a newer delegation', async () => {
+    for (const replacedBy of ['close', 'speech', 'delegation']) {
+      let reject!: (error: Error) => void
+      const pending = new Promise<Proposal | null>((_, fail) => {
+        reject = fail
+      })
+      const h = harness({ cards: [], router: () => pending })
+
+      h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+      await h.say('manda um oi')
+      expect(h.asks).toHaveLength(1)
+      if (replacedBy === 'close') h.operator.close()
+      else if (replacedBy === 'delegation')
+        h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
+      else
+        h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'não, espera' }, h.seq())
+      reject(new Error('private fixture detail'))
+      await h.advance(0)
+      expect(h.told.map(({ text }) => text)).not.toContain(SAID.notSent)
+      expect(h.sent).toEqual([])
+    }
   })
 
   test("the person's own goodbye ends the call once its sentence played, and sends nothing", async () => {

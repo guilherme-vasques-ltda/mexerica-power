@@ -12,6 +12,7 @@ import {
   TurnRequeueDeferredError,
 } from '@/mexerica/bot-dispatch/deferred-requeue'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
+import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -47,7 +48,7 @@ type ConversationTurn = {
   deferRequeue?: true
   beforeRun?: () => Promise<void>
   // `answers`: the question this message answers, when it carries a person's answer to one.
-} & Pick<PendingUserMessage, 'answers' | 'speaksIn' | 'scheduledFor'>
+} & Pick<PendingUserMessage, 'answers' | 'speaksIn' | 'scheduledFor' | 'triggerTimeoutSeconds'>
 
 type TurnArgs = [
   data: ConversationTurn,
@@ -81,6 +82,9 @@ export async function startConversationTurn(
     ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
+    ...(data.triggerTimeoutSeconds !== undefined
+      ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
+      : {}),
     ...(data.answers ? { answers: data.answers } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
   }
@@ -140,6 +144,8 @@ export async function runTurn(
     const history = await readTurnHistory(data, pending, source)
 
     if (!history) throw new Error('Target conversation no longer exists.')
+    pending = await filterAutomaticFollowups(history.conversation, history.messages, pending)
+    taken = pending
     const { messages: fresh, markRead } = await withChannelPosts(
       data.targetSessionId,
       data.userId,
@@ -179,6 +185,9 @@ export async function runTurn(
         // 'user' adds no Full Access default: a thread took its parent's mode at creation.
         origin: source === 'agent.resource' ? 'trigger' : 'user',
         scheduledTriggerId,
+        ...(head.triggerTimeoutSeconds !== undefined
+          ? { triggerTimeoutSeconds: head.triggerTimeoutSeconds }
+          : {}),
         // The channels this turn answers, where a question was answered too: they show it typing.
         channelIds: fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),

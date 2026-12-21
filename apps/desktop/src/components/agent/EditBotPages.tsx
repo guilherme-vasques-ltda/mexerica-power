@@ -139,34 +139,25 @@ export function GeneralPage({
   )
 }
 
-/** The Bot's Triggers, each switch applied at once; Edit hands the change to the chat. */
+/** The Bot's Triggers, each switch applied at once. */
 function BotTriggers({
   teamId,
   sessionId,
   name,
-  onEdit,
 }: {
   teamId: string
   sessionId: string
   name: string
-  onEdit?: (message: string) => void
 }) {
-  const { triggers, loaded, error, pending, toggle } = useTriggers(teamId, sessionId)
+  const { triggers, loaded, isPending, pending, toggle } = useTriggers(teamId, sessionId)
   const [openId, setOpenId] = useState<string | null>(null)
 
   return (
     <Group
       label={t('Triggers')}
-      hint={t('Switches apply right away. Ask {name} in chat to add or change a trigger.', {
-        name,
-      })}
+      hint={t('Switches apply right away. Open an automation to edit it.')}
     >
-      {error && (
-        <p role="alert" className="mb-1.5 text-xs text-status-danger">
-          {t('Could not update triggers. Try again.')}
-        </p>
-      )}
-      {!loaded && !error && <p className="text-xs text-tertiary">{t('Loading…')}</p>}
+      {isPending && <p className="text-xs text-tertiary">{t('Loading…')}</p>}
       {loaded && triggers.length === 0 && (
         <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-line-control px-4 py-6 text-center">
           <AlarmClock aria-hidden strokeWidth={1.75} className="mb-1 size-4 text-tertiary" />
@@ -182,11 +173,11 @@ function BotTriggers({
             <div key={trigger.id} className="px-3 py-1">
               <TriggerRow
                 trigger={trigger}
+                teamId={teamId}
                 open={openId === trigger.id}
-                busy={pending.has(trigger.id)}
+                busy={pending.includes(trigger.id)}
                 onToggleOpen={() => setOpenId((open) => (open === trigger.id ? null : trigger.id))}
-                onToggle={(enabled) => void toggle(trigger, enabled)}
-                onEdit={onEdit}
+                onToggle={(enabled) => toggle(trigger, enabled)}
               />
             </div>
           ))}
@@ -203,14 +194,12 @@ export function AdvancedPage({
   name,
   instructions,
   onInstructionsChange,
-  onEditTrigger,
 }: {
   teamId: string
   sessionId: string
   name: string
   instructions: string
   onInstructionsChange: (instructions: string) => void
-  onEditTrigger?: (message: string) => void
 }) {
   return (
     <>
@@ -225,7 +214,7 @@ export function AdvancedPage({
           className={`${inputClasses} block h-[180px] resize-y py-2 font-mono text-[12.5px] leading-5`}
         />
       </Field>
-      <BotTriggers teamId={teamId} sessionId={sessionId} name={name} onEdit={onEditTrigger} />
+      <BotTriggers teamId={teamId} sessionId={sessionId} name={name} />
     </>
   )
 }

@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { OUT_QUEUE_BYTES, RelayCall } from './call'
 
 import type { CallSummary } from './call'
+import type { CallAudioEvidence } from './call-audio'
 import type { CallWatch, Upstream, UpstreamListener } from './upstream/types'
 
 const FRAME = new Uint8Array(1920)
@@ -24,10 +25,13 @@ function harness(
   let shutting = false
   let listener: UpstreamListener | undefined
   const app = { texts: [] as Record<string, unknown>[], binary: 0, closed: 0, buffered: 0 }
+  const accepts = { input: true, output: true }
   const upstream = { audio: 0, endAudio: 0, closes: 0, told: [] as string[] }
   const ends: CallSummary[] = []
+  const audio: CallAudioEvidence[] = []
   const provider: Upstream = {
     sendAudio: () => {
+      if (!accepts.input) return false
       upstream.audio++
 
       return true
@@ -50,7 +54,10 @@ function harness(
     socket: {
       send: (data) => {
         if (typeof data === 'string') app.texts.push(JSON.parse(data) as Record<string, unknown>)
-        else app.binary++
+        else if (accepts.output) app.binary++
+        else return false
+
+        return true
       },
       close: () => {
         app.closed++
@@ -69,7 +76,10 @@ function harness(
       return options.fail ? Promise.reject(new Error('refused')) : Promise.resolve(provider)
     },
     failed: () => Promise.resolve('key'),
-    onEnd: (summary) => ends.push(summary),
+    onEnd: (summary, evidence) => {
+      ends.push(summary)
+      audio.push(evidence)
+    },
     shuttingDown: () => shutting,
     ...(options.allowed ? { allowed: options.allowed } : {}),
     ...(options.watch ? { watch: options.watch } : {}),
@@ -99,6 +109,8 @@ function harness(
     call,
     opening,
     app,
+    accepts,
+    audio,
     upstream,
     ends,
     advance,
@@ -126,6 +138,36 @@ describe('a relay call', () => {
     expect(h.app.binary).toBe(1)
     h.call.receive('{"type":"hangup"}')
     expect(h.ended()).toBe('hangup')
+  })
+
+  test('does not forward a single provider frame larger than the output budget', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.emit({ type: 'audio', pcm: new Uint8Array(OUT_QUEUE_BYTES + 2) })
+    expect(h.app.binary).toBe(0)
+    expect(h.types()).not.toContain('audio')
+    h.emit({ type: 'audio', pcm: new Uint8Array(OUT_QUEUE_BYTES) })
+    expect(h.app.binary).toBe(1)
+    h.call.end('hangup')
+    expect(h.ends[0]).toMatchObject({ droppedOut: 1 })
+  })
+
+  test('failed forwarding and blank transcripts are not counted as successful audio', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.accepts.input = false
+    h.accepts.output = false
+    h.call.receive(FRAME)
+    h.emit({ type: 'audio', pcm: FRAME })
+    h.emit({ type: 'transcript', speaker: 'person', text: ' ' })
+    h.emit({ type: 'transcript', speaker: 'operator', text: 'synthetic speech' })
+    h.call.receive('{"type":"played","seq":1,"ms":40}')
+    h.call.end('hangup')
+    expect(h.audio).toEqual([
+      { inputFrames: 0, outputFrames: 0, playedAcks: 0, hasPersonTranscript: false },
+    ])
   })
 
   test('anything outside the allowlist ends the call with protocol and closes the provider', async () => {

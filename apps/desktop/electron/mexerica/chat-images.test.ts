@@ -9,11 +9,16 @@ let deletionAllowed = true
 const api = {
   list: mock.fn(() => null),
   prepare: mock.fn(() => ({ ok: true, approvalId: 'approval' })),
+  listDirect: mock.fn(() => []),
+  prepareDirect: mock.fn((_window: number, _scope: unknown, _draft: unknown) => ({
+    ok: false,
+    reason: 'unavailable',
+  })),
   run: mock.fn((_window: number, _approvalId: string) => ({ ok: false, reason: 'cancelled' })),
-  cancel: mock.fn((_window: number) => undefined),
+  cancel: mock.fn<(windowId: number) => void>(),
   read: mock.fn(() => null),
   remove: mock.fn(() => true),
-  clear: mock.fn((_owner: unknown, _scope: unknown) => undefined),
+  clear: mock.fn<(owner: unknown, scope: unknown) => void>(),
 }
 const sender = Object.assign(new EventEmitter(), {
   getType: () => 'window',
@@ -46,6 +51,11 @@ test('embedded frames cannot list, prepare, execute, read, cancel or delete imag
     ok: false,
     reason: 'unavailable',
   })
+  assert.deepEqual(channels['mexerica:imageStudioDirectList'](guest, scope), [])
+  assert.deepEqual(channels['mexerica:imageStudioDirectPrepare'](guest, scope, {}), {
+    ok: false,
+    reason: 'unavailable',
+  })
   assert.deepEqual(channels['mexerica:imageStudioRun'](guest, 'approval'), {
     ok: false,
     reason: 'unavailable',
@@ -53,15 +63,26 @@ test('embedded frames cannot list, prepare, execute, read, cancel or delete imag
   assert.equal(channels['mexerica:imageStudioRead'](guest, scope, 'file'), null)
   assert.equal(channels['mexerica:imageStudioDelete'](guest, scope, 'file'), false)
   channels['mexerica:imageStudioCancel'](guest, 'approval')
-  for (const method of [api.list, api.prepare, api.run, api.cancel, api.read, api.remove])
+  for (const method of [
+    api.list,
+    api.prepare,
+    api.listDirect,
+    api.prepareDirect,
+    api.run,
+    api.cancel,
+    api.read,
+    api.remove,
+  ])
     assert.equal(method.mock.callCount(), 0)
 })
 
 test('the invoking window owns the request and navigation cancels it', () => {
   channels['mexerica:imageStudioPrepare'](event, scope, {})
+  channels['mexerica:imageStudioDirectPrepare'](event, scope, {})
   channels['mexerica:imageStudioRun'](event, 'approval')
   sender.emit('will-navigate')
   assert.deepEqual(api.run.mock.calls[0]?.arguments, [sender.id, 'approval'])
+  assert.deepEqual(api.prepareDirect.mock.calls[0]?.arguments, [sender.id, scope, {}])
   assert.deepEqual(api.cancel.mock.calls[0]?.arguments, [sender.id])
 })
 

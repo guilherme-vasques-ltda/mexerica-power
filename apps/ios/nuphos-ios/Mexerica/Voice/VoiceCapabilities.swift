@@ -26,7 +26,7 @@ struct VoiceCapabilities: Equatable, Sendable {
 
     /// Whether a voice key or text read aloud may go to this server: only over HTTPS, or to this
     /// device itself. Anything else would send them in the clear.
-    static func originIsSafe(_ url: URL) -> Bool {
+    nonisolated static func originIsSafe(_ url: URL) -> Bool {
         switch url.scheme?.lowercased() {
         case "https": true
         case "http": ["localhost", "127.0.0.1", "::1", "[::1]"].contains(url.host?.lowercased() ?? "")
