@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
+import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { test, mock } from 'node:test'
 
@@ -73,6 +74,7 @@ mock.module('../project-workspaces/service.ts', {
 
 const { projectWorkspaceSetChannels: channels } =
   await import('./channels-project-workspace-sets.ts')
+const { projectUsageChannels } = await import('../mexerica/worktree-usage/channels.ts')
 
 function event() {
   const page = Object.assign(new EventEmitter(), { isDestroyed: () => false })
@@ -242,6 +244,10 @@ test('set-action confirms once, lists each member and maintains each member', as
   assert.equal(consents[0].detail.split('\n').length, 2)
   assert.match(consents[0].detail, /one: 0 files changed/)
   assert.match(consents[0].detail, /two: 0 files changed/)
+  for (const member of set.members) {
+    assert.match(consents[0].detail, new RegExp(member.worktreeRoot.replaceAll('\\', '\\\\')))
+    assert.match(consents[0].detail, new RegExp(set.branch))
+  }
   assert.deepEqual(maintainCalls.sort(), set.members.map((member) => member.id).sort())
   assert.equal(store.getSet(set.id).closedAt !== undefined, true)
 })
@@ -272,4 +278,44 @@ test('sets lists plain sets and repositories returns an empty list when unauthor
     await channels['project-workspaces:repositories'](ipc, 'team', { path: '/authorized' }),
     [{ name: 'alpha', branch: 'main' }],
   )
+})
+
+test('usage measures a whole set as one number and rejects ambiguous or invalid input', async (t) => {
+  reset()
+  const { ipc } = event()
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const usage = projectUsageChannels['project-workspaces:usage']
+
+  currentStore = store
+  const total = (await usage(ipc, 'team', { setId: set.id })) as { bytes: number | null }
+
+  assert.equal(typeof total.bytes, 'number')
+  assert.ok(total.bytes! > 0)
+  const parts = await Promise.all(
+    set.members.map((member) => usage(ipc, 'team', { id: member.id }) as Promise<{ bytes: number }>),
+  )
+
+  assert.equal(
+    parts.reduce((sum, part) => sum + part.bytes, 0),
+    total.bytes,
+  )
+  await assert.rejects(usage(ipc, 'team', { id: set.members[0].id, setId: set.id } as never))
+  await assert.rejects(usage(ipc, 'team', {} as never))
+  await assert.rejects(usage(ipc, 'team', { id: 'not-a-uuid' }))
+  await assert.rejects(usage(ipc, 'team', { setId: randomUUID() }))
+  await assert.rejects(usage(ipc, 'team', null as never), /Invalid project request/)
+})
+
+test('usage is unavailable, not zero, when a set member folder is gone', async (t) => {
+  reset()
+  const { ipc } = event()
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+
+  currentStore = store
+  await rm(set.members[1].worktreeRoot, { recursive: true, force: true })
+  assert.deepEqual(await projectUsageChannels['project-workspaces:usage'](ipc, 'team', { setId: set.id }), {
+    bytes: null,
+  })
 })

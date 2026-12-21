@@ -558,6 +558,10 @@ Permissão dada antes de dirigir (iPhone, Ajustes → Voz → "Antes de dirigir"
 
 No painel do Live do Skyberga, “Preparando o Live…” não usa selo ao vivo nem sinal de que o microfone já funciona. Enquanto prepara ou está pausado, o cabeçalho ocioso não diz “Pronto para ajudar”. Uma pausa reaproveita o aviso âmbar com `role="alert"`: informa a causa, o que fazer e que nada está sendo enviado; cita só a mídia escolhida. Permissão do microfone, dispositivo indisponível, falha de áudio no Mac e desconexão do provedor são estados diferentes. A pausa não aparece junto com um segundo aviso que repete o mesmo erro.
 
+### Central de pastas isoladas (Ajustes › Este computador)
+
+Lista de medida tardia (`mexerica/project-workspaces/IsolatedCopiesSection.tsx`), logo abaixo do registro de atividade. A lista aparece na hora, com uma linha por pasta (uma cópia de vários repositórios é uma linha só): nome do projeto, branch em `code`, caminho em `text.tertiary` e o estado em palavras. Estado e tamanho chegam depois, linha a linha e sem esperar uma pela outra: enquanto isso a linha diz "Verificando…" e "Calculando tamanho…" (números tabulares). Medida que falhou, estourou o limite ou mudou durante a leitura diz "Tamanho indisponível", nunca "0". Ações por linha: **Abrir pasta**, **Abrir conversa** (só com conversa), **Apagar pasta** (destrutivo, usa o descarte existente com a confirmação do sistema, que nomeia projeto, branch, caminho e o que há de trabalho) e, na cópia já finalizada cuja branch continua, **Apagar branch finalizada** (sem tamanho). Com um Bot trabalhando na pasta, a linha leva o selo "Em uso", **Apagar pasta** fica desabilitado e o motivo aparece em texto. Vazio é uma frase; erro de carga usa `LoadFailed`; falha de ação vira toast (`toast.apiError`). Nunca há limpeza automática.
+
 ### Biblioteca privada do Titanos
 
 Quando o servidor anuncia o recurso, a ação secundária na conta abre o seletor privado em um Modal. Mostre a conta, o Bot autorizado e o arquivo escolhido, nunca o caminho. A confirmação acontece no Titanos; congele a escolha até cancelar ou obter o recibo. Não coloque a imagem nem o nome na conversa.

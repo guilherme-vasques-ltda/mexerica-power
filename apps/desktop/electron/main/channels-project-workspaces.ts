@@ -5,6 +5,8 @@ import { shell } from 'electron'
 
 import { stillCurrent } from '../account-request.ts'
 import { localTerminals } from '../local-terminal.ts'
+import { withKeptBranch } from '../mexerica/worktree-usage/kept-branch.ts'
+import { projectUsageChannels } from '../mexerica/worktree-usage/channels.ts'
 import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
 import { requireUuid } from '../project-workspaces/paths.ts'
 import {
@@ -180,7 +182,7 @@ export const projectWorkspaceChannels = {
         store.invalidateStatus(id)
       }
 
-      return store.status(id)
+      return withKeptBranch(store, await store.status(id))
     },
   ),
   'project-workspaces:changes': handler(
@@ -248,6 +250,7 @@ export const projectWorkspaceChannels = {
       async (status, current, destination) => {
         const branch = current.branch
         const summary = [
+          path.basename(current.sourceRoot),
           `${branch} → ${current.baseBranch}`,
           current.worktreeRoot,
           ...(destination ? [destination] : []),
@@ -281,5 +284,6 @@ export const projectWorkspaceChannels = {
   }),
   ...projectCommandChannels,
   ...projectPublishChannels,
+  ...projectUsageChannels,
   ...projectWorkspaceSetChannels,
 }

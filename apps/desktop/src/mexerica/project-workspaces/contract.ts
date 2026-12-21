@@ -67,6 +67,7 @@ export type WorktreeStatus = {
   operation: 'rebase' | 'other' | null
   locked: boolean
   missing: boolean
+  branchKept?: boolean
 }
 
 export type CommandDraft = {
@@ -174,6 +175,10 @@ export type WorkspaceRequests = {
     result: { sha?: string | null; pullUrl?: string; pullNumber?: number }
   }
   'project-workspaces:publish-cancel': { input: { id: string }; result: boolean }
+  'project-workspaces:usage': {
+    input: { id: string } | { setId: string }
+    result: { bytes: number | null }
+  }
   'project-commands:subscribe': { input: Record<string, never>; result: boolean }
   'project-commands:list': {
     input: CommandContext

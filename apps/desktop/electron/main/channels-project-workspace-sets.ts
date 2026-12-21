@@ -61,7 +61,7 @@ export const projectWorkspaceSetChannels = {
               const name = path.basename(record.sourceRoot)
               const changed = changedSummary(status.staged + status.modified + status.untracked)
 
-              return `${name}: ${changed} · ${aheadSummary(status.ahead)}`
+              return `${name}: ${changed} · ${aheadSummary(status.ahead)} · ${record.branch} · ${record.worktreeRoot}`
             })
             .join('\n')
           const title =

@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { friendlyComputerName } from '../../mexerica/computers/computer-name'
+import { IsolatedCopiesSection } from '../../mexerica/project-workspaces/IsolatedCopiesSection'
 
 import { DeviceActivityList } from './DeviceActivityList'
 import { Field, LoadFailed, SectionHeader } from './shared'
@@ -117,6 +118,12 @@ export function LocalExecSection({
             currentTeamId={currentTeamId}
             onOpenConversation={onOpenConversation}
           />
+          {currentTeamId && (
+            <IsolatedCopiesSection
+              teamId={currentTeamId}
+              onOpenConversation={onOpenConversation}
+            />
+          )}
         </div>
       )}
     </div>
