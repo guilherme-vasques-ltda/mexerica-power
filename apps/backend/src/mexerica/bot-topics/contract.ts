@@ -1,0 +1,71 @@
+import { z } from 'zod'
+
+import type { ApiOperation } from '@/lib/api/registry'
+
+export const topicDecisionCategories = ['preference', 'approval', 'risk_tradeoff'] as const
+
+const path = '/agent/conversations/{sessionId}/topics'
+const pathSchema = z.object({ sessionId: z.string().describe('The Bot’s main session id.') })
+
+export const topicTeamSchema = z.object({ teamId: z.string().trim().min(1) }).strict()
+
+export const topicCapabilities = ['model', 'instructions'] as const
+const allTopicCapabilities = [...topicCapabilities, 'native_model'] as const
+
+export const createTopicSchema = topicTeamSchema.extend({
+  model: z
+    .object({
+      runtimeId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u),
+      modelId: z.string().trim().min(1).max(500),
+    })
+    .strict()
+    .optional(),
+  instructions: z.string().trim().max(2_000).optional(),
+})
+const topicSchema = z.object({
+  sessionId: z.string(),
+  title: z.string().describe('Empty until the new conversation has a title.'),
+})
+const questionSchema = z.object({
+  question: z.string(),
+  options: z.array(z.string()).optional(),
+  multiSelect: z.boolean().optional(),
+})
+const decisionSchema = questionSchema.extend({
+  id: z.string(),
+  category: z.enum(topicDecisionCategories),
+  questions: z.array(questionSchema).optional(),
+})
+
+export const botTopicOperations = [
+  {
+    operationId: 'agent.botTopics.list',
+    method: 'get',
+    path,
+    pathSchema,
+    querySchema: topicTeamSchema,
+    tags: ['Agent conversations'],
+    summary: 'List a private Bot’s topics',
+    description:
+      'Only the owner can list topics of an eligible private Bot. Topics require a provider that supports private topic notes.',
+    auth: 'bearer',
+    responseSchema: z.object({
+      capabilities: z.array(z.enum(allTopicCapabilities)),
+      nativeRuntimeId: z.string().optional(),
+      topics: z.array(topicSchema.extend({ decisions: z.array(decisionSchema).optional() })),
+    }),
+  },
+  {
+    operationId: 'agent.botTopics.create',
+    method: 'post',
+    path,
+    pathSchema,
+    requestSchema: createTopicSchema,
+    tags: ['Agent conversations'],
+    summary: 'Start a blank topic with the same Bot',
+    description: 'Creates an owner-only conversation linked to the Bot, without copying history.',
+    auth: 'bearer',
+    successStatus: 201,
+    responseSchema: topicSchema,
+  },
+] as const satisfies readonly ApiOperation[]

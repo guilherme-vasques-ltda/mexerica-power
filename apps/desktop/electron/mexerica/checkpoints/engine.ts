@@ -6,7 +6,7 @@ import { open, readdir, readFile, rename, rm, stat, statfs } from 'node:fs/promi
 import path from 'node:path'
 
 import { compare, statSame } from './diff.ts'
-import { LIMITS } from './limits.ts'
+import { isSecretName, LIMITS } from './limits.ts'
 import { rootNode, sameAsScanned, sameNode } from './same-file.ts'
 import { copyIn, hasBlob, privateDir } from './store.ts'
 import { walk } from './walk.ts'
@@ -73,12 +73,16 @@ export async function vaultBytes(vault: string): Promise<number> {
   return total
 }
 
+// A rewrite in the same clock tick as the last scan keeps its times (2 s on FAT), so it is read again.
+const SETTLED_MS = 3_000
+
 const loadIndex = async (vault: string) =>
   (await readJson<FolderIndex>(path.join(vault, 'index.json'))) ?? {}
 
-/** The previous copy of a file whose size, times and inode did not move. */
+/** The previous copy of a file whose size, times and inode did not move, once they are settled. */
 async function known(vault: string, previous: IndexEntry | undefined, now: IndexEntry) {
   if (!previous?.hash || previous.kind !== 'file' || !statSame(previous, now)) return
+  if (Date.now() - Math.max(now.mtimeMs, now.ctimeMs) < SETTLED_MS) return
   if (await hasBlob(vault, previous.hash)) return previous.hash
 }
 
@@ -98,6 +102,7 @@ async function keep(
 ): Promise<IndexEntry> {
   const { limits } = copier
 
+  if (isSecretName(path.basename(abs))) return { ...entry, skip: 'secret' }
   if (entry.nlink > 1) return { ...entry, skip: 'hardlink' }
   if (entry.size > limits.fileBytes) return { ...entry, skip: 'too_big' }
   if (
@@ -206,9 +211,13 @@ export async function end(
   if (partial || input.begun.partial) flags.add('partial')
   if (input.begun.incomplete) flags.add('incomplete')
   if (changes.length > limits.filesPerTurn) flags.add('too_many')
-  const files = changes
-    .slice(0, limits.filesPerTurn)
-    .map((file) => (overlapped && !file.skip ? { ...file, skip: 'overlapped' as const } : file))
+  const unseen = input.begun.partial
+  const files = changes.slice(0, limits.filesPerTurn).map((file) => {
+    if (file.skip) return file
+    if (overlapped) return { ...file, skip: 'overlapped' as const }
+
+    return unseen && file.change === 'created' ? { ...file, skip: 'no_copy' as const } : file
+  })
   const dirs: CheckpointRecord['dirs'] = {}
 
   for (const file of files) {

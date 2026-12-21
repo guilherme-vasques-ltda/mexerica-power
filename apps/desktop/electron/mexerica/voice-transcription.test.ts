@@ -50,6 +50,77 @@ test('a take recorded under another account sends nothing', async () => {
   account = { ...account, userId: 'person-a' }
 })
 
+test('Grok refuses a take above the local upload limit before contacting the server', async () => {
+  sent.length = 0
+  const large = { ...take, bytes: new Uint8Array(25 * 1024 * 1024 + 1) }
+
+  await assert.rejects(transcribeWithProvider(A, 'xai', large), /recording_too_large/u)
+  assert.equal(sent.length, 0)
+})
+
+test('personal dictation adds versioned vocabulary hints, but team dictation stays unchanged', async () => {
+  sent.length = 0
+  await transcribeWithProvider(A, 'xai', take, 'Mexerica, Ágata.', undefined, undefined, 'pt-BR')
+  await transcribeOnServer(A, 'team', take, 'Mexerica, Ágata.')
+  const [personal, team] = sent.map(({ init }) => init.body as FormData)
+
+  assert.equal(personal.get('hintsVersion'), '1')
+  assert.equal(personal.get('languageHint'), 'pt-BR')
+  assert.equal(personal.get('prompt'), 'Mexerica, Ágata.')
+  assert.equal(team.get('hintsVersion'), null)
+  assert.equal(team.get('languageHint'), null)
+})
+
+test('catalog dictation sends the exact gateway and model under the new field, never a legacy provider', async () => {
+  sent.length = 0
+  const text = await transcribeWithProvider(
+    A,
+    'vercel',
+    take,
+    'Mexerica',
+    undefined,
+    undefined,
+    undefined,
+    'fixture/stt',
+  )
+  const explicit = sent[0]?.init.body as FormData
+
+  assert.deepEqual(text, { text: 'oi', language: 'pt' })
+  assert.equal(explicit.get('catalogProvider'), 'vercel')
+  assert.equal(explicit.get('model'), 'fixture/stt')
+  assert.equal(explicit.get('provider'), null)
+  assert.equal(explicit.get('reserveVersion'), null)
+  assert.equal(explicit.get('prompt'), 'Mexerica')
+  assert.equal(sent[0]?.init.redirect, 'error')
+  await transcribeWithProvider(A, 'openai', take)
+  const legacy = sent[1]?.init.body as FormData
+
+  assert.equal(legacy.get('provider'), 'openai')
+  assert.equal(legacy.get('catalogProvider'), null)
+  assert.equal(legacy.get('model'), null)
+})
+
+test('an interrupted take returns no late transcript even if the response body ignores the abort', async () => {
+  const stop = new AbortController()
+  const fetch = globalThis.fetch
+  let reply!: (response: Response) => void
+
+  globalThis.fetch = () =>
+    new Promise((resolve) => {
+      reply = resolve
+    })
+  try {
+    const pending = transcribeWithProvider(A, 'xai', take, undefined, undefined, stop.signal)
+
+    await Promise.resolve()
+    stop.abort()
+    reply(Response.json({ text: 'resposta atrasada', language: 'pt' }))
+    await assert.rejects(pending, { name: 'AbortError' })
+  } finally {
+    globalThis.fetch = fetch
+  }
+})
+
 test('the server’s dictation carries the AI sharing notice and refuses redirects', async () => {
   sent.length = 0
   assert.deepEqual(await transcribeOnServer(A, 'team 1', take, 'Mexerica'), {

@@ -46,6 +46,7 @@ export async function sessionConfigRestoreContext(
       userId: conversation.userId,
       teamId,
       sessionId: conversation.sessionId,
+      conversation,
       locale: conversation.metadata?.locale ?? 'en',
       ...conversation.claudeCodePreviewContext,
     }).then(brandSystemPrompt),
@@ -58,7 +59,7 @@ export async function sessionConfigRestoreContext(
     ...sessionMeta(systemPrompt, {
       provider,
       env: access.runtimeEnv,
-      defaults: storedPick(conversation.claudeCodePreview),
+      defaults: storedPick(conversation.claudeCodePreview, provider),
       workingDirectory: workspaceDirectory(conversation, conversation.runtimeId),
     }),
   }

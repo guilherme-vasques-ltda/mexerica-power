@@ -11,7 +11,9 @@ import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
 import { botBridgeChannels } from './bot-bridge'
 import { botStorageChannels } from './bot-storage'
+import { checkpointChannels } from './checkpoints/channels'
 import { chatConnectChannels } from './chat-connect-channels'
+import { clockChannels } from './clock-format'
 import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
@@ -20,6 +22,7 @@ import { readConnectionPolicies, writeConnectionPolicy } from './connection-poli
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
+import { autoCompactionChannels } from './auto-compaction'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -37,6 +40,7 @@ import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
+import { metaPdfChannels } from './meta-pdf-channels.ts'
 import { offlineOutboxChannels } from './offline-outbox-channels'
 import { personalNotesChannels } from './personal-notes'
 import { personalPeopleChannels } from './personal-people'
@@ -66,8 +70,10 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
+  ...clockChannels,
   ...approvalDefaultChannels,
   ...equivalentModelChannels,
+  ...autoCompactionChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,
@@ -119,7 +125,9 @@ export const mexericaAppChannels = {
   ...gmailReviewChannels,
   ...mcpExtrasChannels,
   ...attachmentUploadChannels,
+  ...checkpointChannels,
   ...responsesAttachmentChannels,
+  ...metaPdfChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
   'atlas:connectGoogle': () => connectGoogle(),

@@ -27,7 +27,7 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
         }
 
         /** How each provider is named and where a person gets a key. ElevenLabs fits as a fourth. */
-        val NAMES = mapOf("openai" to "OpenAI", "google" to "Google", "xai" to "Grok (xAI)", "mamute" to "Mamute")
+        val NAMES = mapOf("openai" to "OpenAI", "google" to "Google", "xai" to "Grok (xAI)", "mamute" to "Mamute", "elevenlabs" to "ElevenLabs", "deepgram" to "Deepgram")
         val KEY_PAGES = mapOf(
             "openai" to "https://platform.openai.com/api-keys",
             "google" to "https://aistudio.google.com/apikey",

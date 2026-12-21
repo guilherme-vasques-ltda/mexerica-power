@@ -12,7 +12,7 @@ export function AccessChoice<V extends string>({
   className,
 }: {
   value: V
-  choices: { value: V; label: string }[]
+  choices: { value: V; label: string; disabled?: boolean }[]
   disabled: boolean
   ariaLabel: string
   onChange: (access: V) => void
@@ -33,6 +33,7 @@ export function AccessChoice<V extends string>({
         <Radio.Root
           key={choice.value}
           value={choice.value}
+          {...(choice.disabled ? { disabled: true } : {})}
           className={clsx(
             'cursor-pointer rounded-md px-2.5 py-1 text-[12px] font-medium outline-none transition-colors',
             'focus-visible:ring-2 focus-visible:ring-line-focus data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60',

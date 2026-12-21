@@ -159,6 +159,19 @@ struct AgentSetupView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.body)
                     .multilineTextAlignment(.center)
+                // The sheet stays open until Done, so the note is read before it closes; the choice stays saved.
+                if connected, let missing = login?.unavailableSavedModel(provider: runtime.provider) {
+                    VStack(spacing: 4) {
+                        Text("Saved model unavailable")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.warning)
+                        Text("\(missing) isn’t offered right now. Your choice stays saved. To switch, pick another model in the conversation.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.body)
+                    }
+                    .multilineTextAlignment(.center)
+                    .accessibilityElement(children: .combine)
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
@@ -267,7 +280,7 @@ struct AgentSetupView: View {
                             if let card = ConnectAiCards.option(option.value) { ConnectAiMark(card: card, size: 24) }
                             Text(ConnectAiCards.option(option.value)?.displayName ?? option.label).foregroundStyle(Theme.heading)
                             Spacer()
-                            if let hint = option.hint { Text(hint).font(.footnote).foregroundStyle(Theme.body) }
+                            if let hint = option.hintText { Text(hint).font(.footnote).foregroundStyle(Theme.body) }
                         }
                         .contentShape(Rectangle())
                     }
@@ -275,7 +288,7 @@ struct AgentSetupView: View {
                     .disabled(busy)
                 }
             } header: {
-                Text(step.message ?? String(localized: "Choose"))
+                Text(step.title ?? String(localized: "Choose"))
             }
             // A card's own runtime picks its card by itself; the list stays for a retry.
             .task(id: login.attemptId) {
@@ -298,7 +311,7 @@ struct AgentSetupView: View {
                 .submitLabel(.continue)
                 .onSubmit(submitCode)
             } header: {
-                Text(step.message ?? "")
+                Text(step.title ?? "")
             } footer: {
                 if step.secret == true { Text("Mexerica encrypts it on its way to the runtime, which keeps it; Mexerica does not keep a copy.") }
             }
@@ -337,9 +350,9 @@ struct AgentSetupView: View {
         }
     }
 
-    /// Whose account the sign-in uses; OpenCode and Hermes Agent sign in to whichever model provider you pick.
+    /// Whose account the sign-in uses; OpenCode, Hermes Agent and Pi sign in to whichever model provider you pick.
     private func account(_ provider: RuntimeInstance.Provider) -> String {
-        [.opencode, .hermes].contains(provider) ? "model provider" : vendor(provider)
+        [.opencode, .hermes, .pi].contains(provider) ? String(localized: "model provider") : vendor(provider)
     }
 
     private func vendor(_ provider: RuntimeInstance.Provider) -> String {
@@ -354,7 +367,7 @@ struct AgentSetupView: View {
         case "starting", "awaiting_authorization":
             if login.step != nil, login.url == nil { return String(localized: "Choose how to sign in, then follow the steps.") }
             return login.url == nil ? String(localized: "Getting your sign-in page ready.") : String(localized: "Sign in with your \(account(runtime.provider)) account, then come back here.")
-        default: return login.error ?? String(localized: "Sign-in didn't finish.")
+        default: return login.errorText ?? String(localized: "Sign-in didn't finish.")
         }
     }
 

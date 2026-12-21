@@ -37,6 +37,8 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.activeTurnKey': '',
         'claudeCodePreviewContext.activeTurnOrigin': '',
         'claudeCodePreviewContext.activeTurnHuman': '',
+        'claudeCodePreviewContext.activeTurnCompaction': '',
+        'claudeCodePreviewContext.botTopicAnswerOnly': '',
         'claudeCodePreviewContext.ownerRequestId': '',
         'claudeCodePreviewContext.directTurnNonce': '',
         'claudeCodePreviewContext.notebookSource': '',

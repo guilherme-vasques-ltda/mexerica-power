@@ -3,21 +3,17 @@ import { randomUUID } from 'node:crypto'
 
 import { errorTelemetryProperties, logEvent } from '@/lib/observability'
 
-import { ENGINE, engineRefusal } from '@/mexerica/engine/report'
+import { ENGINE } from '@/mexerica/engine/report'
 
 import { parseLocalRuntimeUrl, purposeFromProtocols } from './address'
 import { hear, sendHere, tunnelBus } from './bus'
 import { runtimePresenceStore } from './presence'
 import { holderChannel, streamChannel } from './protocol'
+import { engineSearchReady, refusal } from './socket-capabilities'
 
 import type { TunnelBus } from './bus'
 import type { LocalRuntimePresence, LocalRuntimePresenceStore } from './presence'
-import type {
-  HolderMessage,
-  LocalAgentProvider,
-  LocalRuntimeStatus,
-  TunnelPurpose,
-} from './protocol'
+import type { HolderMessage, LocalAgentProvider, TunnelPurpose } from './protocol'
 import type { StreamMessage } from './stream-relay'
 
 type SocketEvent = { data?: unknown; code?: number; reason?: string }
@@ -54,38 +50,6 @@ const OFFLINE_REASON = 'The computer running this agent is offline'
 
 /** Closes a stream the computer is online for but cannot take, such as a terminal on a Box. */
 export const UNSUPPORTED_CLOSE_CODE = 4400
-const CAPABILITY: Partial<Record<TunnelPurpose, keyof LocalRuntimeStatus>> = {
-  attachments: 'localAttachments',
-  exec: 'localExec',
-  upload: 'localUpload',
-  download: 'localDownload',
-  terminal: 'localTerminal',
-  cua: 'localCua',
-  browser: 'localBrowser',
-  browserView: 'localBrowserView',
-  instances: 'agentInstances',
-  storage: 'botStorageDevice',
-  private: 'privateRoomHost',
-  whatsapp: 'whatsappBridge',
-}
-
-/** Why a connected computer cannot take this stream; the person still reads "offline". */
-function refusal(status: LocalRuntimeStatus | undefined, target: DeviceStreamTarget) {
-  const capability = CAPABILITY[target.purpose]
-
-  if (capability && status?.[capability] !== true) return 'capability_missing'
-  if (target.provider === ENGINE) return engineRefusal(status?.mexericaEngine, target)
-  if (
-    target.instanceId !== undefined &&
-    !status?.instances?.some(
-      (instance) =>
-        instance.instanceId === target.instanceId && instance.provider === target.provider,
-    )
-  ) {
-    return 'instance_missing'
-  }
-}
-
 /**
  * A WebSocket-shaped ACP stream to a computer's local runtime, carried over the
  * tunnel that computer holds on whichever replica it reached.
@@ -113,6 +77,16 @@ export class DeviceRuntimeSocket {
 
   removeEventListener(type: string, listener: Listener): void {
     this.listeners.get(type)?.delete(listener)
+  }
+
+  async supportsPublicSearch(revision: string): Promise<boolean> {
+    const presence = await this.presence()
+
+    return (
+      this.readyState === OPEN &&
+      Boolean(this.conn && presence?.conn === this.conn) &&
+      engineSearchReady(presence?.status, this.target, revision)
+    )
   }
 
   send(data: string): void {

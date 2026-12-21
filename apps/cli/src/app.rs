@@ -33,6 +33,9 @@ use crate::render::{self, dim, Markdown};
 use crate::shared::{self, current_name, option_of_kind};
 use crate::transcript::{self as tx, is_tool, is_tool_settled, part_type, parts, role, tool_state};
 
+#[path = "mexerica/approval_tui.rs"]
+mod approval_tui;
+
 /// Alternate scroll mode: in the alternate screen, the wheel arrives as ↑/↓.
 const ALTERNATE_SCROLL_ON: &str = "\x1b[?1007h";
 const ALTERNATE_SCROLL_OFF: &str = "\x1b[?1007l";
@@ -62,7 +65,7 @@ const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const SPINNER: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const COMMANDS: [(&str, &str); 9] = [
     ("/model", "choose the model and reasoning effort"),
-    ("/full-access", "allow the agent's actions without asking, or ask again"),
+    ("/full-access", "approve the agent's actions automatically, or ask first"),
     ("/team", "switch to another team"),
     ("/agents", "choose, add or sign in the runtimes this team runs on"),
     ("/new", "start a new task"),
@@ -136,6 +139,7 @@ pub struct App {
     new_pick: Value,
     /// Full Access: the agent's permission requests are allowed without asking.
     full_access: bool,
+    approval: approval_tui::Approval,
 
     session_id: String,
     /// No message sent yet: the conversation does not exist on the server.
@@ -207,7 +211,7 @@ impl App {
     /// welcome screen.
     pub fn new(api: Api, prefs: Prefs) -> Self {
         let (tx, rx) = unbounded_channel();
-        let full_access = prefs.full_access;
+        let full_access = prefs.full_access == Some(true);
         let (apply_tx, apply_rx) = unbounded_channel();
         App {
             api,
@@ -222,6 +226,7 @@ impl App {
             session_id: String::new(),
             is_new: true,
             full_access,
+            approval: Default::default(),
             messages: Vec::new(),
             base_index: 0,
             assistant: None,
@@ -933,6 +938,10 @@ impl App {
                 self.open_conversation_picker();
             };
         }
+        if key.code == KeyCode::Esc && self.cancel_confirming() {
+            self.picker = None;
+            return;
+        }
         if self.picker.is_some() {
             return self.on_picker_key(key).await;
         }
@@ -956,7 +965,7 @@ impl App {
             KeyCode::Esc => {
                 if self.stream.is_some() {
                     self.stop();
-                } else {
+                } else if !self.cancel_confirming() {
                     self.notice = None;
                     self.scroll = 0;
                 }
@@ -1033,6 +1042,10 @@ impl App {
             self.notice = Some("Still connecting to Mexerica…".into());
             return;
         }
+        if self.confirming() && text != "/quit" {
+            self.notice = Some(crate::mexerica::lang::tr(crate::mexerica::lang::WAIT_FOR_REPLY, &[]));
+            return;
+        }
         if text.starts_with('/') {
             let name = text.split_whitespace().next().unwrap_or_default();
             let command = COMMANDS.iter().map(|(n, _)| *n).find(|n| n.starts_with(name));
@@ -1101,7 +1114,8 @@ impl App {
         self.runtime = self.default_runtime();
         self.model_label = None;
         self.new_pick = json!({});
-        self.full_access = self.prefs.full_access;
+        self.forget_confirming();
+        self.full_access = self.default_full_access();
     }
 
     /// `/full-access`: a new conversation starts in the picked mode; an
@@ -1109,20 +1123,14 @@ impl App {
     /// conversations start in, as on the desktop.
     fn toggle_full_access(&mut self) {
         let next = !self.full_access;
-        let done = move |app: &mut App| {
-            app.full_access = next;
-            app.prefs.full_access = next;
-            config::write_prefs(&app.prefs);
-            app.notice = Some(if next { "Full Access is on." } else { "Full Access is off." }.into());
-        };
         if self.is_new {
-            return done(self);
+            return self.pick_full_access(next);
         }
         let (api, session) = (self.api.clone(), self.session_id.clone());
         self.background(true, async move {
             let result = api.set_full_access(&session, next).await;
             Box::new(move |app: &mut App| match result {
-                Ok(_) if app.session_id == session => done(app),
+                Ok(_) if app.session_id == session => app.pick_full_access(next),
                 Ok(_) => {}
                 Err(e) => app.notice = Some(format!("Could not update Full Access: {}", e.message)),
             }) as Apply
@@ -1149,7 +1157,7 @@ impl App {
                 body["initialSessionConfig"] = self.new_pick.clone();
             }
         }
-        self.start_stream(body);
+        self.start_first_stream(body, text);
     }
 
     /// Answers the call waiting for approval and continues the turn. The
@@ -1524,8 +1532,11 @@ impl App {
         let team = self.team_id();
         if self.is_new {
             if let Some(id) = runtime["id"].as_str() {
-                self.prefs.runtime_ids.insert(team, id.to_string());
-                config::write_prefs(&self.prefs);
+                if !crate::mexerica::prefs_file::save(&mut self.prefs, |p| {
+                    p.runtime_ids.insert(team.clone(), id.to_string());
+                }) {
+                    self.notice = Some(crate::mexerica::lang::tr(crate::mexerica::lang::PREFS_SESSION_ONLY, &[]));
+                }
             }
             self.runtime = Some(runtime);
             self.model_label = None;
@@ -1652,6 +1663,7 @@ impl App {
         self.new_conversation();
         self.fetch_sessions();
         self.reload_runtimes();
+        self.load_approval_default();
     }
 
     // MARK: - Resume

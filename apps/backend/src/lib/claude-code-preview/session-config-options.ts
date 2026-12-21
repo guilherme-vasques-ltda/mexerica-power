@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { RuntimeDefaults } from './openab-acp-session'
 import type { RuntimeModelCatalog } from './runtime-models'
+import type { OpenAbProvider } from './runtime-provider'
 
 export type SessionConfigOption = {
   id: string
@@ -111,15 +112,37 @@ export function pickOf(options: SessionConfigOption[]): RuntimeDefaults {
   return Object.fromEntries(options.map((option) => [option.kind, option.currentValue]))
 }
 
-/** A session's settings: those it started with, overridden by any change it confirmed. */
-export function storedPick(attachment?: {
+type StoredAttachment = {
   runtimeDefaults?: RuntimeDefaults
   sessionConfig?: SessionConfigOption[]
   pendingSessionConfig?: RuntimeDefaults
-}): RuntimeDefaults {
+}
+
+/** A session's settings: those it started with, overridden by any change it confirmed. */
+export function storedPick(
+  attachment?: StoredAttachment,
+  provider?: OpenAbProvider,
+): RuntimeDefaults {
+  const reported = pickOf(attachment?.sessionConfig ?? [])
+
+  if (provider === 'pi' && reported.model === '') delete reported.model
+
   return {
     ...attachment?.runtimeDefaults,
-    ...pickOf(attachment?.sessionConfig ?? []),
+    ...reported,
     ...attachment?.pendingSessionConfig,
   }
+}
+
+export function displayedPick(attachment: StoredAttachment, provider?: OpenAbProvider) {
+  const picked = storedPick(attachment)
+
+  if (provider === 'pi') {
+    const active = attachment.sessionConfig?.find(({ kind }) => kind === 'model')?.currentValue
+
+    if (active) picked.model = active
+    else delete picked.model
+  }
+
+  return picked
 }

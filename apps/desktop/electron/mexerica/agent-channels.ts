@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { adminChannels } from './admin'
+import { botTopicsChannels } from './bot-topics'
 import { chatImageChannels } from './chat-images'
 import { connectAiChannels } from './connect-ai'
 import { engineChannels } from './engine-choice'
@@ -8,6 +9,8 @@ import { deviceAppsLocalChannels } from './device-apps-local'
 import { googleAccessChannels } from './google-access-ipc'
 import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
+import { metaImageChannels } from './meta-image-ipc'
+import { publicSearchChannels } from './public-search'
 import { reactionChannels } from './reactions'
 import { sessionRecentsChannels } from './session-recents'
 import { sharedTaskChannels } from './shared-tasks'
@@ -19,6 +22,8 @@ import { visionChannels } from './vision'
 export const mexericaAgentChannels = {
   ...visionChannels,
   ...chatImageChannels,
+  ...metaImageChannels,
+  ...publicSearchChannels,
   ...messageQueueChannels,
   ...machineMemoryChannels,
   ...taskPlanChannels,
@@ -27,6 +32,7 @@ export const mexericaAgentChannels = {
   ...reactionChannels,
   ...supportChannels,
   ...sessionRecentsChannels,
+  ...botTopicsChannels,
   ...connectAiChannels,
   ...engineChannels,
   ...googleAccessChannels,

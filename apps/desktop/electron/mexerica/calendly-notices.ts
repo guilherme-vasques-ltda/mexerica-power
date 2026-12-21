@@ -4,39 +4,48 @@
 import { Notification } from 'electron'
 
 import { parseCalendlyNotices } from '../../shared/mexerica/calendly.ts'
+import { formatClock, systemHourCycle } from '../../shared/mexerica/clock-format.ts'
 import { call } from '../atlas/client'
 import { openAppPath } from '../main/deep-links'
 import { activeLocaleCode, t } from '../main/i18n'
 
+import { clockSettings } from './clock-format'
+
 import type { CalendlyNotice } from '../../shared/mexerica/calendly.ts'
+import type { ClockSettings } from '../../shared/mexerica/clock-format.ts'
 
 const FIRST_MS = 45_000
 const EVERY_MS = 2 * 60_000
 const live = new Set<Notification>()
 
 /** "Fri, Dec 20, 2:00 PM" in the app's language, at the Calendly account's time zone. */
-export function noticeTime(iso: string, locale: string, timezone: string | null): string {
+export function noticeTime(
+  iso: string,
+  locale: string,
+  timezone: string | null,
+  clock: ClockSettings,
+): string {
   const options: Intl.DateTimeFormatOptions = {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
   }
 
   try {
-    return new Intl.DateTimeFormat(locale, { ...options, timeZone: timezone ?? undefined }).format(
-      new Date(iso),
-    )
+    return formatClock(iso, locale, clock, { ...options, timeZone: timezone ?? undefined })
   } catch {
-    return new Intl.DateTimeFormat(locale, options).format(new Date(iso))
+    return formatClock(iso, locale, clock, options)
   }
 }
 
-export function noticeText(notice: CalendlyNotice, locale: string) {
-  const when = noticeTime(notice.start, locale, notice.timezone)
+export function noticeText(
+  notice: CalendlyNotice,
+  locale: string,
+  clock: ClockSettings = { format: 'system', system: systemHourCycle() },
+) {
+  const when = noticeTime(notice.start, locale, notice.timezone, clock)
   const moved = notice.previousStart
-    ? `${noticeTime(notice.previousStart, locale, notice.timezone)} → ${when}`
+    ? `${noticeTime(notice.previousStart, locale, notice.timezone, clock)} → ${when}`
     : when
   const title =
     notice.kind === 'booked'
@@ -48,9 +57,9 @@ export function noticeText(notice: CalendlyNotice, locale: string) {
   return { title, body: [notice.guest, notice.eventName, moved].filter(Boolean).join(' · ') }
 }
 
-function show(notice: CalendlyNotice): boolean {
+function show(notice: CalendlyNotice, clock: ClockSettings): boolean {
   if (!Notification.isSupported()) return false
-  const n = new Notification(noticeText(notice, activeLocaleCode()))
+  const n = new Notification(noticeText(notice, activeLocaleCode(), clock))
 
   live.add(n)
   n.on('close', () => live.delete(n))
@@ -72,7 +81,9 @@ export async function announceCalendlyNotices(): Promise<void> {
     // Signed out, an old server, or Calendly off: nothing to tell.
     return
   }
-  const ids = notices.filter(show).map(({ id }) => id)
+  if (notices.length === 0) return
+  const clock = await clockSettings()
+  const ids = notices.filter((notice) => show(notice, clock)).map(({ id }) => id)
 
   if (ids.length > 0)
     await call('POST', '/mexerica-calendly/notices/seen', { ids }, { retry: false }).catch(() => {})

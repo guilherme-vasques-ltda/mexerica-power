@@ -5,6 +5,7 @@ import { readAnswer, TRANSCRIPTION_TIMEOUT_MS, unreachable } from './transcripti
 
 import type { Recording } from './transcription-upload'
 import type { Upstream } from './keys'
+import type { DictationHints } from './dictation-hints'
 
 /**
  * The providers added to dictation on the person's own key: Deepgram (the key saved for
@@ -39,6 +40,12 @@ export const DICTATION_MODEL: Record<DictationProvider, string> = {
   meta: MUSE_MODEL,
 }
 
+export const DICTATION_MODELS: Readonly<Record<DictationProvider, readonly string[]>> = {
+  deepgram: [DICTATION_MODEL.deepgram, 'nova-2'],
+  elevenlabs: [DICTATION_MODEL.elevenlabs, 'scribe_v2'],
+  meta: [DICTATION_MODEL.meta],
+}
+
 /**
  * The length of a WAV recording in seconds, read from its header, or null when it is not a mono
  * 16-bit PCM WAV at 16 or 24 kHz, the only audio Muse reads.
@@ -48,33 +55,50 @@ export function museWavSeconds(bytes: Uint8Array): number | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const tag = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4))
 
-  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE' || view.getUint32(4, true) !== bytes.byteLength - 8)
+    return null
   let at = 12
   let format: { channels: number; rate: number; bits: number; pcm: boolean } | null = null
+  let seconds: number | null = null
 
   while (at + 8 <= bytes.byteLength) {
     const id = tag(at)
     const size = view.getUint32(at + 4, true)
+    const next = at + 8 + size + (size % 2)
 
-    if (id === 'fmt ' && size >= 16 && at + 24 <= bytes.byteLength) {
+    if (next > bytes.byteLength) return null
+    if (id === 'fmt ') {
+      if (format || size < 16) return null
+      const rate = view.getUint32(at + 12, true)
+
       format = {
-        pcm: view.getUint16(at + 8, true) === 1,
+        pcm:
+          view.getUint16(at + 8, true) === 1 &&
+          view.getUint32(at + 16, true) === rate * 2 &&
+          view.getUint16(at + 20, true) === 2,
         channels: view.getUint16(at + 10, true),
-        rate: view.getUint32(at + 12, true),
+        rate,
         bits: view.getUint16(at + 22, true),
       }
     }
     if (id === 'data') {
-      if (!format?.pcm || format.channels !== 1 || format.bits !== 16) return null
+      if (
+        seconds !== null ||
+        !format?.pcm ||
+        format.channels !== 1 ||
+        format.bits !== 16 ||
+        !size ||
+        size % 2
+      )
+        return null
       if (format.rate !== 16_000 && format.rate !== 24_000) return null
-      const data = Math.min(size, bytes.byteLength - at - 8)
 
-      return data / (format.rate * 2)
+      seconds = size / (format.rate * 2)
     }
-    at += 8 + size + (size % 2)
+    at = next
   }
 
-  return null
+  return at === bytes.byteLength ? seconds : null
 }
 
 const file = (audio: Recording) => new Blob([audio.bytes], { type: audio.type })
@@ -82,22 +106,36 @@ const file = (audio: Recording) => new Blob([audio.bytes], { type: audio.type })
 /** Each provider's request for a finished recording; ids and endpoints from its public docs. */
 export const DICTATION: Record<
   DictationProvider,
-  (key: string, audio: Recording) => { url: string; init: RequestInit }
+  (
+    key: string,
+    audio: Recording,
+    hints?: DictationHints,
+    model?: string,
+  ) => {
+    url: string
+    init: RequestInit
+  }
 > = {
   // Nova-3 with the language found from the audio; opted out of model improvement, so Deepgram
   // keeps the audio only while it processes it.
-  deepgram: (key, audio) => ({
-    url: `${DEEPGRAM_API}${DEEPGRAM_LISTEN}`,
-    init: {
-      method: 'POST',
-      headers: { Authorization: `Token ${key}`, 'Content-Type': audio.type },
-      body: file(audio),
-    },
-  }),
-  elevenlabs: (key, audio) => {
+  deepgram: (key, audio, _hints, model = DICTATION_MODEL.deepgram) => {
+    const url = new URL(DEEPGRAM_LISTEN, DEEPGRAM_API)
+
+    url.searchParams.set('model', model)
+
+    return {
+      url: url.href,
+      init: {
+        method: 'POST',
+        headers: { Authorization: `Token ${key}`, 'Content-Type': audio.type },
+        body: file(audio),
+      },
+    }
+  },
+  elevenlabs: (key, audio, _hints, model = ELEVENLABS_MODEL) => {
     const form = new FormData()
 
-    form.append('model_id', ELEVENLABS_MODEL)
+    form.append('model_id', model)
     form.append('file', file(audio), `dictation.${audio.extension}`)
 
     return {
@@ -105,13 +143,21 @@ export const DICTATION: Record<
       init: { method: 'POST', headers: { 'xi-api-key': key }, body: form },
     }
   },
-  meta: (key, audio) => {
+  meta: (key, audio, hints, model = MUSE_MODEL) => {
     const form = new FormData()
 
     form.append(
       'request',
       new Blob(
-        [JSON.stringify({ mode: 'PUSH_TO_TALK', model: MUSE_MODEL, audioEncoding: 'WAV' })],
+        [
+          JSON.stringify({
+            mode: 'PUSH_TO_TALK',
+            model,
+            audioEncoding: 'WAV',
+            ...(hints?.language && { languageBias: ['Portuguese'] }),
+            ...(hints?.vocabulary.length && { keywords: hints.vocabulary }),
+          }),
+        ],
         { type: 'application/json' },
       ),
     )
@@ -158,10 +204,20 @@ export function dictationTranscriptOf(
 }
 
 /** What a refusal means, from its status alone; the provider's own text is never read. */
-export function dictationRefusal(status: number): AppError {
-  if (status === 401 || status === 403) {
+function dictationRefusal(
+  status: number,
+  provider: DictationProvider,
+  exactModel: boolean,
+): AppError {
+  if (status === 401 || (status === 403 && provider !== 'meta' && !exactModel)) {
     return new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
   }
+  if (status === 403)
+    return new AppError(
+      409,
+      'voice_provider_refused',
+      'The provider refused voice to text for this key',
+    )
   if (status === 402) {
     return new AppError(402, 'voice_provider_no_credit', 'The provider account has no credit left')
   }
@@ -192,7 +248,11 @@ export async function dictate(
   audio: Recording,
   upstream: Upstream,
   signal?: AbortSignal,
+  hints?: DictationHints,
+  model?: string,
 ): Promise<{ text: string; language: string | null }> {
+  if (model !== undefined && !DICTATION_MODELS[provider].includes(model))
+    throw new AppError(422, 'voice_choice_invalid', 'This model or voice is not offered')
   if (provider === 'meta') {
     const seconds = museWavSeconds(audio.bytes)
 
@@ -207,14 +267,16 @@ export async function dictate(
       )
     }
   }
-  const { url, init } = DICTATION[provider](key, audio)
+  const { url, init } = DICTATION[provider](key, audio, hints, model)
   const timeout = AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS)
   const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout
   let response: Response
 
+  deadline.throwIfAborted()
   try {
     response = await upstream(url, { ...init, redirect: 'error', signal: deadline })
   } catch (error) {
+    signal?.throwIfAborted()
     if (timedOut(error, timeout)) {
       throw new AppError(504, 'voice_provider_timeout', 'The voice provider took too long')
     }
@@ -222,10 +284,11 @@ export async function dictate(
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
-    throw dictationRefusal(response.status)
+    throw dictationRefusal(response.status, provider, model !== undefined)
   }
   const transcript = dictationTranscriptOf(provider, await readAnswer(response))
 
+  signal?.throwIfAborted()
   if (!transcript) throw unreachable()
 
   return transcript

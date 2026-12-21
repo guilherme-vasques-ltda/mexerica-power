@@ -147,6 +147,8 @@ export type Tab = {
   credentialAccess: AgentCredentialSelection
   // A Task under a Bot uses that conversation's selection and has no picker of its own.
   credentialSource?: { sessionId: string }
+  // Mexerica (MEP-1539): the Bot whose private topic this is; it keeps the model it was made with.
+  botTopicOf?: string
   // Absolute transcript index of messages[0]. > 0 when the conversation was
   // opened with a paginated tail and earlier messages exist server-side; every
   // send/sync forwards it as `baseIndex` so the backend hydrates the stored

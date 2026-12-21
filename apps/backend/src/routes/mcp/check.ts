@@ -46,7 +46,7 @@ export async function nuphosCheck(
 
   const conversation = await getReadableConversation(sessionId, ctx.userId, ctx.teamId)
 
-  if (!conversation) return toolError(`Session not found: ${sessionId}`)
+  if (!conversation || conversation.botTopicOf) return toolError(`Session not found: ${sessionId}`)
   const includeToolDetails = args.include_tool_details === true
   // Active-run lookup keys on the conversation owner (the creator).
   const running = await hasActiveAgentRunForSession(conversation.userId, sessionId)

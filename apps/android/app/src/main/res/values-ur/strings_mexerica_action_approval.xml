@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">کاموں کی منظوری</string>
+    <string name="mexerica_action_approval_help">اس ڈیوائس پر نئی گفتگو کیسے شروع ہوتی ہے۔ ہر گفتگو اسے اپنے پیغام کے خانے میں بدل سکتی ہے۔</string>
+    <string name="mexerica_approve_automatically">خودکار طور پر منظور کریں</string>
+    <string name="mexerica_approve_automatically_help">Bot پوچھے بغیر کام کرتے ہیں۔ خطرناک کمانڈ اب بھی تصدیق مانگتی ہیں۔</string>
+    <string name="mexerica_ask_first">پہلے پوچھیں</string>
+    <string name="mexerica_ask_first_help">Bot کچھ بدلنے والے کاموں سے پہلے پوچھتے ہیں۔</string>
+    <string name="mexerica_approval_notice_title">اب کام خودکار طور پر منظور ہوتے ہیں</string>
+    <string name="mexerica_approval_notice_body">خطرناک کمانڈ اب بھی تصدیق مانگتی ہیں۔ آپ اسے %1$s میں بدل سکتے ہیں۔</string>
+    <string name="mexerica_open_account">%1$s کھولیں</string>
+</resources>

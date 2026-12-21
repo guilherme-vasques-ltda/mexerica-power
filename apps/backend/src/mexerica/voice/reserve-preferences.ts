@@ -14,7 +14,7 @@ import { onlyReserveFields, reserveInvalid, reserveView, sentReserve } from './v
 
 import type { AccountVoices } from './account-voices'
 import type { VoiceCapabilities, VoiceProvider } from './capabilities'
-import type { VoiceKeyStore } from './keys'
+import type { KeyProvider, VoiceKeyStore } from './keys'
 import type { VoiceApp, VoiceRouteDeps } from './routes'
 import type { ReserveArea, ReserveEntry, ReserveProvider } from './voice-reserve'
 
@@ -84,7 +84,7 @@ export function mongoReservePreferences(
 export async function reserveWorkingKey(
   store: Pick<VoiceKeyStore, 'get'>,
   userId: string,
-  provider: ReserveProvider,
+  provider: KeyProvider,
 ) {
   const stored = await store.get(userId, provider)
 

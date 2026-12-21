@@ -59,6 +59,7 @@ const VIEWER = '642802f4c38340345aa2384d'
 const READABLE = {
   'metadata.source': { $ne: 'agent.berga' },
   $and: [readableByFilter(VIEWER)],
+  botTopicOf: { $exists: false },
   kind: { $ne: 'channel' },
   external: { $exists: false },
 }

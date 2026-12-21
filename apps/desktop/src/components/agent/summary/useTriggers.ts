@@ -1,90 +1,40 @@
-import { useEffect, useRef, useState } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useMutationState, useQuery } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 
-import { api } from '../../../api'
-import { nextOccurrencesAfter } from '../../../views/triggers/calendar/occurrences'
+import { t } from '../../../i18n'
+import { queryKeys } from '../../../lib/query/keys'
+import {
+  conversationTriggersQuery,
+  useUpdateTrigger,
+} from '../../../mexerica/trigger-editor/queries'
+import { toast } from '../../ui/toast'
 
 import type { AgentTrigger } from '../../../api/agent-trigger-types'
 
-/** A conversation's Triggers, refreshed every 30 seconds, and a switch that applies at once. */
+const empty: AgentTrigger[] = []
+
 export function useTriggers(teamId: string, sessionId: string) {
-  const [triggers, setTriggers] = useState<AgentTrigger[]>([])
-  const [loaded, setLoaded] = useState(false)
-  const [error, setError] = useState(false)
-  const [pending, setPending] = useState<Set<string>>(new Set())
-  const mounted = useRef(true)
-  const revision = useRef(0)
-  const updating = useRef(new Set<string>())
+  const { data, error, isPending } = useQuery(conversationTriggersQuery(teamId, sessionId))
+  const mutation = useUpdateTrigger(teamId)
+  const outage = useRef<string | null>(null)
+  const pending = useMutationState({
+    filters: { mutationKey: queryKeys.triggers(teamId), exact: true, status: 'pending' },
+    select: (entry) => (entry.state.variables as { id?: string } | undefined)?.id,
+  })
 
   useEffect(() => {
-    mounted.current = true
-    let active = true
-    let timer: ReturnType<typeof setTimeout>
+    const key = JSON.stringify([teamId, sessionId])
 
-    async function refresh() {
-      try {
-        const requestedRevision = revision.current
-        const rows = await api.agentListTriggers(teamId, sessionId)
+    if (error && outage.current !== key) toast.apiError(t('Could not load automations'), error)
+    outage.current = error ? key : null
+  }, [error, teamId, sessionId])
 
-        if (active && requestedRevision === revision.current && updating.current.size === 0) {
-          setTriggers(rows)
-          setLoaded(true)
-          setError(false)
-        }
-      } catch {
-        if (active) setError(true)
-      } finally {
-        if (active) timer = setTimeout(() => void refresh(), 30_000)
-      }
-    }
-    void refresh()
-
-    return () => {
-      active = false
-      mounted.current = false
-      clearTimeout(timer)
-    }
-  }, [teamId, sessionId])
-
-  async function toggle(trigger: AgentTrigger, enabled: boolean) {
-    if (updating.current.has(trigger.id)) return
-    revision.current++
-    updating.current.add(trigger.id)
-    setPending(new Set(updating.current))
-    try {
-      const updated = await api.agentUpdateTrigger(trigger.id, { enabled }, teamId)
-
-      if (mounted.current) {
-        setTriggers((current) =>
-          current.map((row) =>
-            row.id === trigger.id
-              ? {
-                  ...row,
-                  enabled: updated.enabled,
-                  // A person changed it: no reason Nuphos paused it for still applies.
-                  executionAuthorizationError: undefined,
-                  nextRunAt:
-                    enabled && row.triggerType === 'cron'
-                      ? nextOccurrencesAfter(
-                          row.cronExpression ?? '',
-                          new Date(),
-                          1,
-                          row.timeZone,
-                        )[0]?.toISOString()
-                      : null,
-                }
-              : row,
-          ),
-        )
-        setError(false)
-      }
-    } catch {
-      if (mounted.current) setError(true)
-    } finally {
-      revision.current++
-      updating.current.delete(trigger.id)
-      if (mounted.current) setPending(new Set(updating.current))
+  function toggle(trigger: AgentTrigger, enabled: boolean) {
+    if (trigger.canManage && !pending.includes(trigger.id)) {
+      mutation.mutate({ id: trigger.id, patch: { enabled } })
     }
   }
 
-  return { triggers, loaded, error, pending, toggle }
+  return { triggers: data ?? empty, loaded: data !== undefined, isPending, pending, toggle }
 }

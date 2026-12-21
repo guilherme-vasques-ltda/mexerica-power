@@ -34,20 +34,22 @@ class OfficialMcpTest {
 
     @After fun reset() = OfficialMcpReturns.clear()
 
-    @Test fun theSixProvidersSitInTheirContractCategories() {
-        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout"), OfficialMcpContract.KNOWN.map { it.id })
-        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout"), OfficialMcpContract.KNOWN.map { it.name })
+    @Test fun theProvidersSitInTheirContractCategories() {
+        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo"), OfficialMcpContract.KNOWN.map { it.id })
+        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo"), OfficialMcpContract.KNOWN.map { it.name })
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
         assertEquals(
             listOf(CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.FINANCE, CatalogGridContract.MEDIA,
-                CatalogGridContract.SALES, CatalogGridContract.SALES),
+                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE),
             OfficialMcpContract.cards(providers, "").map { it.category })
         assertEquals(listOf("official-mcp:helium10"), OfficialMcpContract.cards(providers, "helium").map { it.slug })
     }
 
     @Test fun eachLogoIsBundled() {
         val root = listOf(File("../mexerica/assets/official-mcp-logos"), File("apps/android/mexerica/assets/official-mcp-logos")).first { it.isDirectory }
-        OfficialMcpContract.KNOWN.forEach { assertTrue(it.logo, File(root, it.logo).isFile) }
+        val initialInsteadOfLogo = setOf("conty", "himetrica", "dinzo")
+        assertEquals(initialInsteadOfLogo, OfficialMcpContract.KNOWN.filter { it.logo == null }.map { it.id }.toSet())
+        OfficialMcpContract.KNOWN.mapNotNull { it.logo }.forEach { assertTrue(it, File(root, it).isFile) }
         assertTrue(File(root, "ORIGEM.md").isFile)
     }
 
@@ -99,6 +101,10 @@ class OfficialMcpTest {
         assertNull(OfficialMcpReturns.waiting())
         assertFalse(OfficialMcpContract.isAuthorizeLink("titanos", "http://www.titanos.com.br/oauth"))
         assertFalse(OfficialMcpContract.isAuthorizeLink("titanos", "https://user@www.titanos.com.br/oauth"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("conty", "https://mcp.appconty.com/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("himetrica", "https://app.himetrica.com/oauth/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("dinzo", "https://api.dinzo.com.br/oauth/authorize"))
+        assertFalse(OfficialMcpContract.isAuthorizeLink("himetrica", "https://api.dinzo.com.br/oauth/authorize"))
     }
 
     @Test fun theServersRefusalShowsItsLine() = runTest {

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { randomUUID } from 'node:crypto'
 
 import { cleanUpArchived } from '@/lib/agent/archive-cleanup'
@@ -39,6 +40,7 @@ export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentCon
 
   if (
     !source ||
+    source.botTopicOf ||
     source.userId !== actor.userId ||
     source.teamId !== actor.teamId ||
     !(await getTeamMembership(actor.userId, actor.teamId))
@@ -57,6 +59,7 @@ export async function authorizeThreadDelivery(
 
   if (
     !target ||
+    target.botTopicOf ||
     target.sessionId === source.sessionId ||
     target.userId !== data.userId ||
     target.teamId !== data.teamId
@@ -285,7 +288,12 @@ export async function setAgentThreadArchived(
   await authorizeThreadActor(actor)
   const target = await getConversationBySessionId(threadId)
 
-  if (!target || target.userId !== actor.userId || target.teamId !== actor.teamId) {
+  if (
+    !target ||
+    target.botTopicOf ||
+    target.userId !== actor.userId ||
+    target.teamId !== actor.teamId
+  ) {
     throw new Error('Target must be a conversation you own in this team.')
   }
   if (isBerga(target)) throw new Error(bergaProtected('agent_access').message)

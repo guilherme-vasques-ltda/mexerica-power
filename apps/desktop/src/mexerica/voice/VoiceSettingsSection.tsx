@@ -4,13 +4,14 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import { VoiceBlocksScreen } from './blocks/VoiceBlocksScreen'
-import { keysOnlyToRemove } from './contract'
+import { availableVoiceKeyProviders, keysOnlyToRemove } from './contract'
 import { LiveCallSetting } from './LiveCallSetting'
 import { VOICE_PROVIDER_INFO } from './providers'
 import { ReadAloudSetting } from './ReadAloudSetting'
 import { LIVE_CALL_PROVIDERS, saveLiveCallPicks, savedLiveCallPicks } from './realtime-contract'
 import { SettingsCard, SettingsRow } from './SettingsCard'
 import { TranscriptionSettings } from './TranscriptionSettings'
+import { useModelSelection } from './use-model-selection'
 import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { liveVoiceState, saveVoiceEngine, savedVoiceEngine, shownVoiceEngine } from './voice-engine'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
@@ -33,9 +34,7 @@ function VoiceIntro({ voice, compact = false }: { voice: VoiceCapabilities; comp
           compact ? 'mt-1 max-w-prose text-[13px] text-secondary' : 'mt-1 text-[13px] text-tertiary'
         }
       >
-        {compact
-          ? t('Connected services receive the audio or text they use and may charge your account.')
-          : t('Mexerica never stores the audio; only the text joins the conversation.')}{' '}
+        {t('Connected services receive the audio or text they use and may charge your account.')}{' '}
         <button
           type="button"
           className="text-secondary underline hover:text-main"
@@ -49,7 +48,7 @@ function VoiceIntro({ voice, compact = false }: { voice: VoiceCapabilities; comp
         <div className="mt-3 space-y-2 text-[12px] text-tertiary">
           <p>
             {t(
-              'Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.',
+              'In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.',
             )}
           </p>
           <p>
@@ -69,7 +68,7 @@ function VoiceIntro({ voice, compact = false }: { voice: VoiceCapabilities; comp
           </p>
           <p>
             {t(
-              'Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.',
+              'When you dictate with your own key, this server sends the recording to the provider, who may charge you.',
             )}
           </p>
           <p>
@@ -139,11 +138,15 @@ function LiveVoiceRow({
 
 export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamId?: string }) {
   const voice = useVoiceCapabilities(userId, teamId)
-  const keys = useVoiceKeys(userId, Boolean(voice?.keys.length))
-  const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
+  const hasKeys = availableVoiceKeyProviders(voice).length > 0
+  const keys = useVoiceKeys(userId, hasKeys)
+  const saved = useSavedVoiceKeys(userId, !hasKeys)
+  const account = currentVoiceToTextAccount(userId)
+  const explicitDictation = useModelSelection(account, 'stt')
+  const explicitReading = useModelSelection(account, 'tts')
   const [picked, setPicked] = useState(() => savedVoiceEngine(userId))
   const removableKeys = keysOnlyToRemove(voice, saved.keys)
-  const removableOffline = !voice?.keys.length && saved.offline
+  const removableOffline = !hasKeys && saved.offline
   const removable = (removableKeys.length > 0 || removableOffline) && (
     <SavedVoiceKeys
       userId={userId}
@@ -168,17 +171,15 @@ export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamI
 
   // A provider picked earlier keeps the choice reachable, so the person can go back to standard
   // dictation even where the server no longer offers voice to text.
-  const pickedProvider = pickedVoiceProvider(savedVoiceToText(currentVoiceToTextAccount(userId)))
+  const pickedProvider = explicitDictation || pickedVoiceProvider(savedVoiceToText(account))
 
   if (!voice)
-    return pickedProvider ? (
+    return (
       <div>
-        <VoiceToTextSetting userId={userId} voice={null} keys={undefined} />
-        {removable}
-        <TranscriptionSettings userId={userId} />
-      </div>
-    ) : (
-      <div>
+        {pickedProvider && <VoiceToTextSetting userId={userId} voice={null} keys={undefined} />}
+        {explicitReading && (
+          <ReadAloudSetting userId={userId} providers={[]} choices={[]} keys={undefined} />
+        )}
         {removable}
         <TranscriptionSettings userId={userId} />
       </div>
@@ -219,10 +220,10 @@ export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamI
           />
         )}
         <LiveVoiceRow voice={voice} keys={keys} engine={engine} />
-        {(voice.stt.length > 0 || pickedProvider) && (
+        {(voice.stt.length > 0 || voice.modelCatalog?.stt.length || pickedProvider) && (
           <VoiceToTextSetting userId={userId} voice={voice} keys={keys} />
         )}
-        {voice.tts.length > 0 && (
+        {(voice.tts.length > 0 || voice.modelCatalog?.tts.length || explicitReading) && (
           <ReadAloudSetting
             userId={userId}
             providers={voice.tts}

@@ -5,11 +5,12 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { app } from 'electron'
+import { app, shell } from 'electron'
 
-import { TURN_UNDO_ENABLED } from '../../../shared/mexerica/turn-undo.ts'
+import { TURN_UNDO_ENABLED, serverKeepsTurnKeys } from '../../../shared/mexerica/turn-undo.ts'
 import { callJson } from '../../agent/http.ts'
 import { authSession } from '../../auth-session.ts'
+import { taskActivity } from '../../main/local-runtime/sleep-prevention-electron.ts'
 import { isPickedFolders } from '../project-folders-core.ts'
 
 import { ownerOf } from './account.ts'
@@ -19,7 +20,7 @@ import { checkpointService } from './service.ts'
 const userData = app.getPath('userData')
 let announced: { epoch: number; on: boolean } | undefined
 
-/** Asked once per account: the server says it names each round (`turnUndo: 1`). */
+/** Asked once per account: the server says it stores each round's key on its reply (`turnUndo: 2`). */
 function serverAnnounces() {
   const ctx = authSession.context()
 
@@ -30,7 +31,7 @@ function serverAnnounces() {
 
   void callJson<{ turnUndo?: unknown }>('GET', '/agent/bots/capabilities', undefined, 5000)
     .then((features) => {
-      if (announced?.epoch === epoch) announced.on = features?.turnUndo === 1
+      if (announced?.epoch === epoch) announced.on = serverKeepsTurnKeys(features?.turnUndo)
     })
     .catch(() => {})
 
@@ -67,6 +68,8 @@ export const turnCheckpoints = checkpointService({
           execFile('/usr/bin/tmutil', ['addexclusion', dir], () => resolve(undefined)),
         )
       : Promise.resolve(),
+  trash: (file) => shell.trashItem(file),
+  tasksBusy: () => taskActivity.refresh(),
 })
 
 if (TURN_UNDO_ENABLED) turnCheckpoints.start()

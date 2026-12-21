@@ -6,7 +6,8 @@ import { findAgentDeviceByCredentialHash } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { authenticateToken, getNuphosUserForCredential } from '@/lib/identity'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
-import { bergaRouteGuard } from '@/mexerica/berga/guard'
+import { bergaRouteGuard, isAgentCaller } from '@/mexerica/berga/guard'
+import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { requireAuth } from '@/middleware/auth'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
@@ -106,3 +107,10 @@ export const agent = new Hono<{ Variables: AuthVariables }>()
 
 agent.use('*', requireAuthOrDeviceCredential())
 agent.use('*', bergaRouteGuard())
+agent.use('/conversations/:sessionId/*', async (c, next) => {
+  const sessionId = c.req.param('sessionId')
+
+  if (sessionId && isAgentCaller(c) && (await isBotTopicSession(sessionId)))
+    throw new AppError(404, 'not_found', 'Conversation not found')
+  await next()
+})

@@ -10,67 +10,9 @@ import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
-import type { UsageEvent } from '../resource-monitor/worker.ts'
-import type { ManagedGrant } from './managed.ts'
-import type { AttachmentIntent } from './responses-attachment-host.ts'
-import type { ResponsesHistory } from './responses-history.ts'
-import type { ModelCallUsage } from './responses-turn-usage.ts'
+import type { Launch, Reply, Turn, WorkerEvent } from './turn-wire.ts'
 
-export type EngineTool = {
-  name: string
-  description: string
-  parameters: Record<string, unknown>
-  run: (args: unknown, signal: AbortSignal) => Promise<string>
-}
-
-export type Turn = {
-  conversation: string
-  model?: string
-  revision?: string
-  tools?: readonly EngineTool[]
-  systemPrompt?: string
-  prompt: string
-  text: (part: string) => void
-  onModelCall?: (call: ModelCallUsage) => void
-  signal?: AbortSignal
-  monitorStop?: () => void
-  grant?: ManagedGrant
-  attachments?: AttachmentIntent
-  access?: {
-    team: string
-    chat: string
-    instanceId: string
-    token: () => string
-    cancel: () => void
-  }
-}
-
-type Launch = {
-  home: string
-  bytes: Buffer
-  signal: AbortSignal
-  monitorAccount?: AbortSignal
-  protocol: ProviderProtocol
-  model: string
-  history?: unknown[]
-  responses?: Pick<ResponsesHistory, 'key' | 'checkpoint'>
-  claimToolCall?: (callId: string) => boolean
-  responsesInput?: (body: Record<string, unknown>) => void
-  tools: readonly EngineTool[]
-  check: () => void
-  key: () => Promise<string | null>
-}
-
-type Reply = { history: unknown[]; tokens: number; checkpoint?: unknown; operations?: unknown[] }
-type WorkerEvent =
-  | { kind: 'ready'; executable: string; version: string; home: string }
-  | { kind: 'settings'; settings: unknown }
-  | { kind: 'text'; text: string }
-  | { kind: 'modelCallUsage'; call: ModelCallUsage }
-  | { kind: 'tool'; name: string; args: unknown; id?: string }
-  | UsageEvent
-  | ({ kind: 'done' } & Reply)
-  | { kind: 'error' }
+export type { EngineTool, Turn } from './turn-wire.ts'
 
 const IDLE_TIMEOUT_MS = 300_000
 const failed = () => new Error('The AI could not complete this request.')
@@ -264,6 +206,7 @@ export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
     models: [launch.model],
     key: launch.key,
     responsesInput: launch.responsesInput,
+    onModelCall: turn?.onModelCall,
   })
 
   try {

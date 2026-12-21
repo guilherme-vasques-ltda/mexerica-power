@@ -1,18 +1,29 @@
+import {
+  readSummarySettings,
+  summaryPreparationCycle,
+  summaryScope,
+} from './background-summary-settings.ts'
 import { claimToolCall, isManaged, unavailable } from './bindings.ts'
 import { runNativeToolTurn } from './native-tool-turn.ts'
 import { checkedTools } from './policy.ts'
-import { runSelectedTurn } from './responses-attachment-host.ts'
+import { publicSearch, turnPublicSearch } from './public-search.ts'
+import { attachmentError } from './responses-attachment-bytes.ts'
 import { turnHistory } from './responses-history.ts'
+import { runTurn } from './turn.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { Binding, bindingSession } from './bindings.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
+import type { OriginalPdfEngine } from './original-pdf-engine.ts'
+import type { Identity } from './profile.ts'
 import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
 type Ready = {
   account: string
+  identity: Identity
   home: string
+  folder: string
   bytes: Buffer
   connection: {
     protocol: ProviderProtocol
@@ -28,8 +39,24 @@ type Ready = {
 type Hooks = {
   adapter?: NativeToolAdapter
   responsesAttachments?: ResponsesAttachmentHost
+  originalPdf?: OriginalPdfEngine
   currentBinding: () => Promise<{ revision: string }>
   monitorAccount: () => AbortSignal | undefined
+}
+
+async function runSelectedTurn(
+  host: ResponsesAttachmentHost | undefined,
+  profile: Ready,
+  context: Parameters<typeof runTurn>[0],
+  turn: Turn,
+) {
+  if (turn.attachments) {
+    if (!host) throw attachmentError('unsupported')
+
+    return host.run(profile, turn, context)
+  }
+
+  return { ...(await runTurn(context, profile.connection.baseUrl, turn)), coverage: undefined }
 }
 
 export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
@@ -44,6 +71,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
   if (turn.signal) signals.push(turn.signal)
   if (turn.grant) signals.push(turn.grant.signal)
   const signal = AbortSignal.any(signals)
+  const accountSignal = hooks.monitorAccount()
   const current = () => {
     signal.throwIfAborted()
     check()
@@ -64,6 +92,67 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
   session.active.set(slot, controller)
   try {
     current()
+    const search = turnPublicSearch(turn, ready.identity)
+
+    if (search) {
+      if (
+        search.blocked ||
+        adapter ||
+        binding.kind !== undefined ||
+        connection.protocol !== 'anthropic-messages' ||
+        connection.baseUrl !== 'https://api.anthropic.com/v1' ||
+        turn.model !== connection.model
+      )
+        throw unavailable()
+      const post = turn.tools?.find(({ name }) => name === 'channel_post')
+
+      if (!post) throw unavailable()
+      const selected = {
+        model: connection.model,
+        revision: binding.revision,
+      }
+      const result = await publicSearch({
+        ...search,
+        ...selected,
+        key,
+        signal,
+        check: current,
+        claim: () => search.claim(selected, signal),
+      })
+      const receipt: unknown = JSON.parse(
+        await post.run({ channelId: result.channel, text: result.markdown }, signal),
+      )
+
+      if (
+        !receipt ||
+        typeof receipt !== 'object' ||
+        !('posted' in receipt) ||
+        receipt.posted !== true
+      )
+        throw unavailable()
+
+      return { coverage: undefined, usage: undefined }
+    }
+    if (adapter || turn.attachments) session.summaries.cancel(turn.conversation, true)
+    if (
+      !adapter &&
+      turn.attachments &&
+      hooks.originalPdf &&
+      hooks.responsesAttachments?.isOriginal(turn.attachments)
+    ) {
+      const coverage = await hooks.responsesAttachments.runOriginal(
+        hooks.originalPdf,
+        ready,
+        turn,
+        {
+          signal,
+          check: current,
+          key,
+        },
+      )
+
+      return { coverage, usage: undefined }
+    }
     if (adapter) {
       if (turn.attachments || isManaged(binding)) throw unavailable()
       await runNativeToolTurn(
@@ -85,6 +174,44 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
     }
     const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
     const history = turnHistory(ready, turn, allowedTools)
+    const { access, conversation } = turn
+    const scope =
+      accountSignal &&
+      access?.sessionEpoch &&
+      connection.protocol === 'openai-responses' &&
+      (binding.kind === undefined || binding.kind === 'card') &&
+      !turn.attachments
+        ? {
+            team: access.team,
+            chat: access.chat,
+            model: connection.model,
+            revision: binding.revision,
+          }
+        : undefined
+    const background =
+      scope && accountSignal
+        ? session.summaries.turn(
+            conversation,
+            JSON.stringify([summaryScope(scope), access!.sessionEpoch]),
+            readSummarySettings(ready.folder, scope),
+            connection.model,
+            async () => {
+              accountSignal.throwIfAborted()
+              check()
+              const saved = await hooks.currentBinding()
+
+              if (saved.revision !== binding.revision) return null
+              const value = await connection.key()
+
+              check()
+              accountSignal.throwIfAborted()
+
+              return value
+            },
+            accountSignal,
+            summaryPreparationCycle(ready.folder, scope),
+          )
+        : undefined
     const reply = await runSelectedTurn(
       hooks.responsesAttachments,
       ready,
@@ -94,10 +221,18 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
         home,
         bytes,
         signal,
-        monitorAccount: hooks.monitorAccount(),
+        monitorAccount: accountSignal,
         key,
         tools: allowedTools,
         ...history.launch,
+        ...(background &&
+          history.launch.responses && {
+            responses: {
+              ...history.launch.responses,
+              prepared: background.prepared,
+              prepareSummary: background.prepareSummary,
+            },
+          }),
         claimToolCall: (callId) => claimToolCall(session.toolCalls, history.id, callId),
         check: current,
       },
@@ -106,8 +241,14 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
 
     current()
     session.tokens += reply.tokens
+    const usage = history.finish(reply)
 
-    return { coverage: reply.coverage, usage: history.finish(reply) }
+    background?.finish(reply.preparation)
+
+    return { coverage: reply.coverage, usage }
+  } catch (error) {
+    session.summaries.cancel(turn.conversation, true)
+    throw error
   } finally {
     session.active.delete(slot)
     controller.abort()

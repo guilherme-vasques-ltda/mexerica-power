@@ -10,6 +10,9 @@ export const OFFICIAL_MCP_IDS = [
   'higgsfield',
   'helium10',
   'junglescout',
+  'conty',
+  'himetrica',
+  'dinzo',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -27,6 +30,7 @@ export type OfficialMcpConnection = {
 }
 
 export type OfficialMcpProvider = {
+  privateMedia?: true
   id: OfficialMcpId
   name: string
   available: boolean
@@ -49,13 +53,16 @@ const NAMES: Record<OfficialMcpId, string> = {
   higgsfield: 'Higgsfield',
   helium10: 'Helium 10',
   junglescout: 'Jungle Scout',
+  conty: 'Conty',
+  himetrica: 'Himetrica',
+  dinzo: 'Dinzo',
 }
 
 /** The provider's own name, the same in every language. */
 export const officialMcpName = (id: OfficialMcpId): string => NAMES[id]
 
 /** The Connectors grid's category for each card (ids of `catalog-categories.ts`). */
-export type OfficialMcpCategory = 'sales' | 'social' | 'finance' | 'media'
+export type OfficialMcpCategory = 'sales' | 'social' | 'finance' | 'media' | 'research'
 
 const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   titanos: 'sales',
@@ -64,6 +71,9 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   higgsfield: 'media',
   helium10: 'sales',
   junglescout: 'sales',
+  conty: 'social',
+  himetrica: 'research',
+  dinzo: 'finance',
 }
 
 /** Where each card sits in the Connectors grid. */
@@ -147,6 +157,9 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
         id: row.id,
         name: row.name,
         available: row.available,
+        ...(row.id === 'titanos' && row.privateMedia === true && row.available
+          ? { privateMedia: true as const }
+          : {}),
         broadOnly: row.broadOnly,
         ...(connections
           ? { connections, ...(connections[0] ? { connection: connections[0] } : {}) }
@@ -187,6 +200,9 @@ const AUTHORIZE_HOST: Record<OfficialMcpId, string> = {
   higgsfield: 'higgsfield.ai',
   helium10: 'members.helium10.com',
   junglescout: 'ai.junglescout.com',
+  conty: 'mcp.appconty.com',
+  himetrica: 'app.himetrica.com',
+  dinzo: 'api.dinzo.com.br',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */
@@ -200,6 +216,64 @@ export function isAuthorizeUrl(id: OfficialMcpId, value: unknown): value is stri
     url.username === '' &&
     url.password === ''
   )
+}
+
+export type PrivateMedia = {
+  teamId: string
+  connection: string
+  botId: string
+  selection: string
+  step: string
+  bytes: Uint8Array
+}
+export type MediaResult =
+  | { status: 'completed'; assetId: string }
+  | { status: 'awaiting_confirmation' | 'processing'; uploadId: string }
+
+const mediaId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iu
+
+export function mediaRoute(input: PrivateMedia) {
+  const { teamId, connection, botId, selection, step, bytes } = input
+
+  if (
+    !/^[a-z0-9_-]{1,128}$/iu.test(teamId) ||
+    !/^[a-f0-9]{24}$/u.test(connection) ||
+    !/^[a-z0-9_-]{1,128}$/iu.test(botId) ||
+    !mediaId.test(selection) ||
+    (step !== 'prepare' && !mediaId.test(step)) ||
+    !(bytes instanceof Uint8Array) ||
+    !bytes.length ||
+    bytes.length > 5 * 1024 * 1024
+  )
+    throw new Error('Invalid selection')
+
+  return `/teams/${teamId}/official-mcp/titanos/connections/${connection}/bots/${botId}/media/${selection}/${step}`
+}
+
+export function mediaResult(value: unknown, step: string): MediaResult {
+  const row = record(value)
+
+  if (
+    step !== 'prepare' &&
+    row?.status === 'completed' &&
+    typeof row.assetId === 'string' &&
+    mediaId.test(row.assetId)
+  )
+    return { status: 'completed', assetId: row.assetId }
+  if (
+    (row?.status === 'awaiting_confirmation' || row?.status === 'processing') &&
+    typeof row.uploadId === 'string' &&
+    mediaId.test(row.uploadId) &&
+    (step === 'prepare' ? row.status === 'awaiting_confirmation' : step === row.uploadId)
+  )
+    return { status: row.status, uploadId: row.uploadId }
+  throw new Error('Invalid receipt')
+}
+
+export function mediaConfirmation(id: string) {
+  if (!mediaId.test(id)) throw new Error('Invalid selection')
+
+  return `https://${AUTHORIZE_HOST.titanos}/conta/mcp/autorizar?media_upload=${id}`
 }
 
 export type OfficialMcpError =

@@ -41,7 +41,7 @@ export async function verifyProvider(
     as.authorization_endpoint !== provider.authorize ||
     as.token_endpoint !== provider.token ||
     as.registration_endpoint !== provider.register ||
-    as.revocation_endpoint !== provider.revoke ||
+    as.revocation_endpoint !== (provider.revoke ?? undefined) ||
     !includes(as, 'code_challenge_methods_supported', 'S256') ||
     !includes(as, 'response_types_supported', 'code') ||
     !includes(as, 'grant_types_supported', 'authorization_code') ||
@@ -209,7 +209,7 @@ export async function refreshGrant(
     fetchImpl,
   )
 
-  return grantOf(body, provider.scopes, input.grant, now)
+  return grantOf(body, input.grant.scopes, input.grant, now)
 }
 
 /** RFC 7009, best effort: a failure leaves the local deletion standing. */
@@ -218,6 +218,9 @@ export async function revokeGrant(
   input: { clientId: string; grant: OfficialMcpGrant },
   fetchImpl: OAuthFetch = defaultFetch,
 ): Promise<boolean> {
+  const endpoint = provider.revoke
+
+  if (!endpoint) return false
   const tokens: [string, string][] = input.grant.refreshToken
     ? [
         [input.grant.refreshToken, 'refresh_token'],
@@ -228,7 +231,7 @@ export async function revokeGrant(
 
   for (const [token, hint] of tokens) {
     try {
-      const { status } = await send(fetchImpl, provider.revoke, {
+      const { status } = await send(fetchImpl, endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: form({ token, token_type_hint: hint, client_id: input.clientId }),

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">কাজের অনুমোদন</string>
+    <string name="mexerica_action_approval_help">এই ফোনে নতুন কথোপকথন কীভাবে শুরু হয়। প্রতিটি কথোপকথন বার্তার ঘরে এটি বদলাতে পারে।</string>
+    <string name="mexerica_approve_automatically">স্বয়ংক্রিয়ভাবে অনুমোদন</string>
+    <string name="mexerica_approve_automatically_help">Bot জিজ্ঞেস না করে কাজ করে। বিপজ্জনক কমান্ড এখনও নিশ্চিতকরণ চায়।</string>
+    <string name="mexerica_ask_first">আগে জিজ্ঞেস করুন</string>
+    <string name="mexerica_ask_first_help">কিছু বদলায় এমন কাজের আগে Bot জিজ্ঞেস করে।</string>
+    <string name="mexerica_approval_notice_title">এখন কাজগুলো স্বয়ংক্রিয়ভাবে অনুমোদিত হয়</string>
+    <string name="mexerica_approval_notice_body">বিপজ্জনক কমান্ড এখনও নিশ্চিতকরণ চায়। আপনি %1$s স্ক্রিনে এটি বদলাতে পারেন।</string>
+    <string name="mexerica_open_account">%1$s খুলুন</string>
+</resources>

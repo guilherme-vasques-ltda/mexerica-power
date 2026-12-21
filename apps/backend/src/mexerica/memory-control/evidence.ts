@@ -87,7 +87,7 @@ async function quote(row: AgentMessage, userId: string): Promise<Quote | undefin
 export async function collectQuotes(owner: Owner, prefs: Preferences, sources: string[]) {
   const recent = await agentConversations()
     .find(
-      { userId: owner.userId, teamId: owner.teamId },
+      { userId: owner.userId, teamId: owner.teamId, botTopicOf: { $exists: false } },
       { projection: { sessionId: 1 }, maxTimeMS: 500 },
     )
     .sort({ lastActiveAt: -1, _id: -1 })

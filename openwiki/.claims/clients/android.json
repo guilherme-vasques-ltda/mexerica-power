@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/build.gradle.kts",
-          "version": "repo-file-v1:sha256:c88ae183efddf6d7c86916e634335ac63f65027f7c44c706a7cbeb58161c72a4"
+          "version": "repo-file-v1:sha256:52e33b3b015355b50d383553b09db79a07b3689c6052ab9df81fec487c77e793"
         }
       ]
     },
@@ -390,7 +390,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:4948716c2fb48970b3f4fe186100923ceae7f83664ccd3827cb2937b598ba275"
+          "version": "repo-file-v1:sha256:f9e637f2865162315a1f048526171003d61364038deaccda57f05bc4a896cf8d"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt",
@@ -408,7 +408,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:4948716c2fb48970b3f4fe186100923ceae7f83664ccd3827cb2937b598ba275"
+          "version": "repo-file-v1:sha256:f9e637f2865162315a1f048526171003d61364038deaccda57f05bc4a896cf8d"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt",
@@ -450,7 +450,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/build.gradle.kts",
-          "version": "repo-file-v1:sha256:c88ae183efddf6d7c86916e634335ac63f65027f7c44c706a7cbeb58161c72a4"
+          "version": "repo-file-v1:sha256:52e33b3b015355b50d383553b09db79a07b3689c6052ab9df81fec487c77e793"
         }
       ]
     }

@@ -17,6 +17,7 @@ export type ApiOperation = {
   /** Defaults to `application/json`. */
   requestContentType?: 'application/json' | 'application/x-www-form-urlencoded'
   responseSchema: z.ZodTypeAny
+  successStatus?: 200 | 201
   agent?: {
     toolName: string
     readOnly: boolean

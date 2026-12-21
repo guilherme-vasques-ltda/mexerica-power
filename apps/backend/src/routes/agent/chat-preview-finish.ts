@@ -20,7 +20,9 @@ import {
   localTurnDisconnectNotice,
 } from '@/mexerica/local-turn-disconnect'
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
+import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
+import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
 import { traceAgentChatError } from './trace'
@@ -31,6 +33,7 @@ import type { PreviewTurnMemory } from './chat-preview-memory'
 import type { AgentRun } from './types'
 import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcript'
 import type { TurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
+import type { CompletedCompactionTurn } from '@/mexerica/auto-compaction/schedule'
 import type { UIMessage } from 'ai'
 
 /**
@@ -66,6 +69,7 @@ export async function finishPreviewTurn(args: {
   memory: PreviewTurnMemory | null
   emit: (frame: Record<string, unknown>) => void
   onRuntimeComplete?: () => void
+  compaction?: Pick<CompletedCompactionTurn, 'turnId' | 'lastTurnText' | 'synthetic' | 'snapshot'>
 }): Promise<void> {
   const { run, sessionId, teamId, userId } = args
   const fallbackParts = previewAssistantMessageParts({
@@ -88,7 +92,8 @@ export async function finishPreviewTurn(args: {
       ).catch(() => parts),
     },
   ]
-  const transcriptMessages = uiMessagesToTranscript([...args.messages, ...tail])
+  const transcript = uiMessagesToTranscript([...args.messages, ...tail])
+  const transcriptMessages = await withRunTurnKey(run, { sessionId, userId }, transcript)
 
   try {
     const stored = await appendTranscriptMessages({
@@ -104,6 +109,16 @@ export async function finishPreviewTurn(args: {
     })
 
     args.emit(await storedTranscriptTail(sessionId, userId, teamId, stored, tail.length))
+    if (run.idleReplay) run.idleReplay.persisted = true
+    if (args.compaction)
+      scheduleContextCompactionAfterTurn({
+        ...args.compaction,
+        sessionId,
+        userId,
+        teamId,
+        replyId: replyMessageId(run),
+        completedAt: new Date(),
+      })
   } catch (err) {
     traceAgentChatError('agent.chat.preview_transcript_persist.error', err, run.trace, {
       message_count: transcriptMessages.length,

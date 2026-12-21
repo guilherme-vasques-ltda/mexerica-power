@@ -26,4 +26,9 @@
     <string name="mexerica_voice_used_nowhere">このサーバーではまだ使われていません。</string>
     <string name="mexerica_voice_use_dictation">音声入力</string>
     <string name="mexerica_voice_use_bot_voice">Botの声</string>
+    <string name="mexerica_voice_area_speech_title">音声とテキスト</string>
+    <string name="mexerica_voice_area_files_title">文字起こしと翻訳</string>
+    <string name="mexerica_voice_add_provider">プロバイダを追加</string>
+    <string name="mexerica_voice_advanced">詳細設定</string>
+    <string name="mexerica_voice_advanced_settings">詳細設定</string>
 </resources>

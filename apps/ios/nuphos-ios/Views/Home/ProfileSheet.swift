@@ -116,11 +116,15 @@ struct ProfileSheet: View {
                 }
                 .listRowBackground(Theme.surface)
 
+                ClockFormatSection()
+
                 NextPromptSetting(account: session.user?.id)
 
                 ConversationSwipeSettingsSection()
 
                 ComposerSendKeySettingsSection()
+
+                if let store { ActionApprovalSettingsSection(model: store.approvalDefault) }
 
                 #if !NUPHOS_SHARE_EXTENSION
                 LegalConsentAccountSection()

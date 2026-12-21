@@ -1,15 +1,22 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Mic } from 'lucide-react'
+
+import { Button } from '../../../components/ui/button'
+import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
+import { queryClient } from '../../../lib/query/client'
 import { dictationAudioText } from '../dictation-audio'
 import { dictationChoices } from '../dictation-offer'
 import { MuseTermsCard } from '../MuseTerms'
 import { SettingsCard } from '../SettingsCard'
-import { useTranscriptionKeysQuery } from '../use-voice'
+import { useLegacyDictationSelection, useModelSelection } from '../use-model-selection'
+import { useTranscriptionKeysQuery, voiceKey } from '../use-voice'
 import { VoiceToTextSetting } from '../VoiceToTextSetting'
+import { currentVoiceToTextAccount, voiceToTextProvider } from '../voice-to-text'
 
 import { VoiceOptionLines } from './VoiceTag'
 
 import type { VoiceCapabilities, VoiceKey } from '../contract'
-import type { DictationKey } from '../dictation-offer'
 import type { SavedKey } from '../saved-keys'
 
 /** The microphone in the message box: standard dictation works with nothing to set up. */
@@ -26,11 +33,22 @@ export function DictationBlock({
 }) {
   const offered = voice.dictation?.providers ?? []
   // Deepgram dictates with the key saved once for transcription, read from that vault.
-  const saved = useTranscriptionKeysQuery(userId, offered.includes('deepgram')).data
+  const saved = useTranscriptionKeysQuery(
+    userId,
+    offered.includes('deepgram') ||
+      Boolean(voice.modelCatalog?.stt.some((entry) => entry.provider === 'deepgram')),
+  ).data
   const deepgram = (saved ?? []).filter(
     (key): key is SavedKey<'deepgram'> => key.provider === 'deepgram',
   )
-  const all: DictationKey[] | undefined = keys && [...keys, ...deepgram]
+  const all = keys || saved ? [...(keys ?? []), ...deepgram] : undefined
+  const account = currentVoiceToTextAccount(userId)
+  const pick = useModelSelection(account, 'stt')
+  const legacy = useLegacyDictationSelection(account)
+  const selected = pick?.provider ?? legacy ?? voiceToTextProvider(null, voice, all)
+  const museOffered =
+    offered.includes('meta') ||
+    Boolean(voice.modelCatalog?.stt.some(({ provider }) => provider === 'meta'))
 
   const content = (
     <>
@@ -41,21 +59,33 @@ export function DictationBlock({
         label={scoped ? t('Service') : t('Who turns your speech into text')}
         inline={scoped}
         providerNote={(provider) =>
-          dictationAudioText(provider) ??
+          (provider !== 'openrouter' && provider !== 'vercel' && dictationAudioText(provider)) ||
           t(
-            'Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.',
+            'When you dictate with your own key, this server sends the recording to the provider, who may charge you.',
           )
         }
       />
-      <div className={scoped ? 'py-2' : 'px-4 py-3'}>
-        <VoiceOptionLines
-          standard={{ name: t('Standard dictation'), tag: t('Included') }}
-          providers={dictationChoices(voice)}
-          keys={all}
-          note={dictationAudioText}
-        />
-      </div>
-      {offered.includes('meta') && <MuseTermsCard userId={userId} />}
+      {!voice.modelCatalog && (
+        <div className={scoped ? 'py-2' : 'px-4 py-3'}>
+          <VoiceOptionLines
+            standard={{ name: t('Standard dictation'), tag: t('Included') }}
+            providers={dictationChoices(voice)}
+            keys={all}
+            note={(provider) =>
+              provider === 'openrouter' || provider === 'vercel'
+                ? null
+                : dictationAudioText(provider)
+            }
+          />
+        </div>
+      )}
+      {selected === 'meta' && museOffered ? (
+        <MuseTermsCard userId={userId} />
+      ) : (
+        (museOffered || keys?.some((key) => key.provider === 'meta') || selected === 'meta') && (
+          <MuseWithdrawal userId={userId} offered={museOffered} />
+        )
+      )}
     </>
   )
 
@@ -86,4 +116,45 @@ export function DictationBlock({
     </SettingsCard>
   )
 }
-import { Mic } from 'lucide-react'
+
+function MuseWithdrawal({ userId, offered }: { userId: string; offered: boolean }) {
+  const queryKey = [...voiceKey(userId), 'muse-terms']
+  const terms = useQuery(
+    { queryKey, queryFn: () => window.api.mexericaMuseTerms(), enabled: offered, retry: false },
+    queryClient,
+  )
+  const revoke = useMutation(
+    {
+      mutationFn: () => window.api.mexericaRevokeMuseTerms(),
+      networkMode: 'always',
+      onSuccess: (answer) => queryClient.setQueryData(queryKey, answer),
+      onError: (error) =>
+        toast.apiError(t('Could not withdraw acceptance'), error, {
+          fallback: t('Something went wrong'),
+        }),
+    },
+    queryClient,
+  )
+
+  if (!revoke.isSuccess && !terms.data?.accepted && offered && !terms.isError) return null
+
+  return (
+    <div className="space-y-1.5 px-4 pb-3">
+      <p className="text-[12px] text-secondary">{t('Notice about Meta for Muse')}</p>
+      {revoke.isSuccess ? (
+        <p role="status" className="text-[12px] text-secondary">
+          {t('Muse dictation stays off until you accept.')}
+        </p>
+      ) : (
+        <Button
+          size="xs"
+          variant="secondary"
+          disabled={revoke.isPending}
+          onClick={() => revoke.mutate()}
+        >
+          {t('Withdraw acceptance')}
+        </Button>
+      )}
+    </div>
+  )
+}

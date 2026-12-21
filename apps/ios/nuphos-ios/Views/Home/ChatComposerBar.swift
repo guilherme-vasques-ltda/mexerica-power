@@ -588,7 +588,8 @@ struct ChatComposerBar<Controls: View>: View {
         }
         transcription = Task {
             do {
-                let words = try await take.finish(token: scope.token, teamId: scope.teamId)
+                let words = try await take.finish(token: scope.token, teamId: scope.teamId, consent: auth.aiConsentAccepted)
+                if !Task.isCancelled, let note = VoiceReserveStore.shared.takeDictationNote(token: scope.token) { voiceNote = note }
                 if !Task.isCancelled, !words.isEmpty {
                     text = text.isEmpty || text.last?.isWhitespace == true ? text + words : text + " " + words
                     if thenSend { send() }

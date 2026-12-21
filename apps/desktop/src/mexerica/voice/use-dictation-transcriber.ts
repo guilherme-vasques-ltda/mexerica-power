@@ -4,10 +4,11 @@ import { dictationReserveProvider } from '../../../shared/mexerica/voice/voice-r
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { sendTake, TakeDiscarded } from './dictation-take'
+import { modelChoiceHeld, savedModelSelection } from './model-selection'
 import { museWav } from './muse-wav'
 import { speechToTextName } from './providers'
 import { TRANSCRIPTION_KEY_VAULT, useVoiceCapabilities, voiceKey } from './use-voice'
@@ -23,20 +24,15 @@ import {
 } from './voice-to-text'
 
 import type { VoiceCapabilities } from './contract'
-import type { DictationKey, SpeechToText } from './dictation-offer'
 import type { Recording } from './dictation-take'
+import type { ModelKey } from './model-selection'
 import type { SavedKey } from './saved-keys'
 
-async function transcribeTake(
-  account: string,
-  provider: SpeechToText,
-  take: Recording,
-  prompt?: string,
-  reserveRevision?: string,
-  signal?: AbortSignal,
+async function interruptibleTake<T>(
+  invoke: (requestId?: string) => Promise<T>,
+  signal: AbortSignal | undefined,
 ) {
-  if (!reserveRevision || !signal)
-    return window.api.mexericaTranscribe(account, provider, take, prompt)
+  if (!signal) return invoke()
   if (signal.aborted) throw new TakeDiscarded()
   const requestId = crypto.randomUUID()
   const stop = () => {
@@ -45,14 +41,11 @@ async function transcribeTake(
 
   signal.addEventListener('abort', stop, { once: true })
   try {
-    return await window.api.mexericaTranscribe(
-      account,
-      provider,
-      take,
-      prompt,
-      reserveRevision,
-      requestId,
-    )
+    const result = await invoke(requestId)
+
+    if (signal.aborted) throw new TakeDiscarded()
+
+    return result
   } finally {
     signal.removeEventListener('abort', stop)
   }
@@ -64,7 +57,7 @@ async function transcribeTake(
  */
 async function voiceOffer(userId: string): Promise<{
   voice: VoiceCapabilities | null
-  keys: DictationKey[] | undefined
+  keys: ModelKey[] | undefined
   unknown: boolean
 }> {
   let unknown = false
@@ -89,20 +82,26 @@ async function voiceOffer(userId: string): Promise<{
       .catch(() => null),
   ])
   // Deepgram's key is the one saved for transcription, read from that vault only when offered.
-  const deepgram = voice?.dictation?.providers.includes('deepgram')
-    ? await queryClient
-        .fetchQuery({
-          queryKey: TRANSCRIPTION_KEY_VAULT.queryKey(userId),
-          queryFn: () => TRANSCRIPTION_KEY_VAULT.list(),
-          staleTime: 60 * 1000,
-        })
-        .then((saved) =>
-          saved.filter((key): key is SavedKey<'deepgram'> => key.provider === 'deepgram'),
-        )
-        .catch(() => [])
-    : []
+  const deepgram =
+    voice?.dictation?.providers.includes('deepgram') ||
+    voice?.modelCatalog?.stt.some((model) => model.provider === 'deepgram')
+      ? await queryClient
+          .fetchQuery({
+            queryKey: TRANSCRIPTION_KEY_VAULT.queryKey(userId),
+            queryFn: () => TRANSCRIPTION_KEY_VAULT.list(),
+            staleTime: 60 * 1000,
+          })
+          .then((saved) =>
+            saved.filter((key): key is SavedKey<'deepgram'> => key.provider === 'deepgram'),
+          )
+          .catch(() => [])
+      : []
 
-  return { voice, keys: keys ? [...keys, ...deepgram] : undefined, unknown }
+  return {
+    voice,
+    keys: keys || deepgram.length ? [...(keys ?? []), ...deepgram] : undefined,
+    unknown,
+  }
 }
 
 /**
@@ -137,8 +136,21 @@ export function useDictationTranscriber() {
           nuphos: (team, take, words) => api.voiceTranscribe(team, take, words),
           nuphosAs: (as, team, take, words) =>
             window.api.mexericaTranscribeAsNuphos(as, team, take, words),
-          provider: (as, provider, take, words, reserveRevision) =>
-            transcribeTake(as, provider, take, words, reserveRevision, signal),
+          provider: (as, provider, take, words, reserveRevision, hintsVersion, model) =>
+            interruptibleTake(
+              (requestId) =>
+                window.api.mexericaTranscribe(
+                  as,
+                  provider,
+                  take,
+                  words,
+                  reserveRevision,
+                  requestId,
+                  hintsVersion === 1 ? locale : undefined,
+                  ...(model !== undefined ? [model] : []),
+                ),
+              signal,
+            ),
           reserve: signal
             ? (id, offer, provider) => accountReserveFor(id, 'dictation', offer, provider)
             : undefined,
@@ -151,7 +163,11 @@ export function useDictationTranscriber() {
               )
           },
           server: (as, team, take, words) =>
-            window.api.mexericaTranscribeOnServer(as, team, take, words),
+            interruptibleTake(
+              (requestId) =>
+                window.api.mexericaTranscribeOnServer(as, team, take, words, requestId),
+              signal,
+            ),
           toWav: museWav,
         },
         teamId,
@@ -186,6 +202,7 @@ export function useOwnKeyDictation() {
     const expected = currentVoiceToTextAccount(id)
 
     if (!signed || !expected || signed.account !== expected || id !== userId.current) return false
+    if (savedModelSelection(signed.account, 'stt')) return true
     const chosen = savedVoiceToText(signed.account)
 
     // A pick opens the microphone, so the take says what to change instead of the plan.
@@ -204,7 +221,8 @@ export function useOwnKeyDictation() {
 export function usePersonalDictation() {
   const user = useCurrentUser()
   const userId = useRef(user?.id)
-  const offered = Boolean(useVoiceCapabilities(user?.id ?? '')?.stt.length)
+  const voice = useVoiceCapabilities(user?.id ?? '')
+  const offered = Boolean(voice?.stt.length || voice?.modelCatalog?.stt.length)
 
   useEffect(() => {
     userId.current = user?.id
@@ -222,7 +240,12 @@ export function usePersonalDictation() {
     if (!signed || !expected || signed.account !== expected) return null
     if (!signed.safe) return voiceToTextFailure('voice_insecure_server', null)
     const { voice, keys, unknown } = await voiceOffer(id)
-    const code = personalDictationHeld(savedVoiceToText(signed.account), voice, keys, unknown)
+    const model = savedModelSelection(signed.account, 'stt')
+    const code = model
+      ? unknown
+        ? 'voice_provider_unreachable'
+        : modelChoiceHeld('stt', voice?.modelCatalog, model, keys)
+      : personalDictationHeld(savedVoiceToText(signed.account), voice, keys, unknown)
 
     return code ? voiceToTextFailure(code, voice) : null
   }, [])

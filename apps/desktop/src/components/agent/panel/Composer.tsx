@@ -8,6 +8,8 @@ import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { currentContextUsage } from '../../../mexerica/chat/contextUsage'
+import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
 import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
@@ -29,6 +31,7 @@ import { editorEvents } from './composerEditorEvents'
 import { ComposerAttachmentMenu } from './composerMenus'
 import { ComposerOverlays } from './ComposerOverlays'
 import { ComposerPlan } from './ComposerPlan'
+import { currentModel } from './creditNotice'
 import { ModelSelector } from './ModelSelector'
 import { OfflineComposeActions } from './offlineCompose'
 import { runtimeSendRefusal } from './queuedAutoSend'
@@ -73,6 +76,7 @@ export function Composer({
   credentialSelector,
   runtimeControl,
   modelSession,
+  modelLocked,
   newConversationModelControl,
   bypassControl,
   pendingSeed,
@@ -117,6 +121,8 @@ export function Composer({
   credentialSelector?: CredentialSelectorControl
   runtimeControl?: RuntimeControl
   modelSession?: ModelSession
+  /** Mexerica: why the conversation's model cannot be changed here; shown in place of the picker's choices. */
+  modelLocked?: string
   /** Model settings for a conversation that does not exist yet. */
   newConversationModelControl?: ModelControl
   /** Auto Mode ↔ Bypass Permissions picker; absent while the conversation has no session. */
@@ -204,12 +210,17 @@ export function Composer({
     state.ref,
     state.composingRef,
     state.syncEmpty,
-    modelSession && modelControl.data?.status !== 'unsupported'
+    modelSession && !modelLocked && modelControl.data?.status !== 'unsupported'
       ? () => modelControl.setOpen(true)
       : undefined,
     {
       commands: runtimeState?.commands,
-      runtimeId: runtimeControl?.value?.id,
+      runtimeId: runtimeControl?.value?.id ?? modelSession?.runtimeId,
+      model:
+        modelControl.saving || modelControl.queued?.length
+          ? undefined
+          : currentModel(modelControl.data),
+      modelLimit: currentContextUsage(runtimeState, modelControl)?.limitTokens,
       teamId: modelSession?.teamId,
       sessionId: modelSession?.sessionId,
       mcpServerIds: credentialSelector?.value.mcpServerIds,
@@ -349,7 +360,8 @@ export function Composer({
                   <ModelSelector
                     control={withEngine(picker, runtimeControl, setAgentMenuOpen)}
                     provider={runtimeControl?.value?.provider}
-                    disabled={readOnly}
+                    disabled={readOnly || Boolean(modelLocked)}
+                    disabledHint={modelLocked}
                     inComposer
                   />
                 )}
@@ -372,7 +384,10 @@ export function Composer({
                 )}
                 <MachineRamStatus {...machine} />
                 {modelSession && !readOnly && (
-                  <ComposerContext {...{ runtimeState, modelControl }} />
+                  <span className="ml-auto flex items-center gap-1">
+                    <NativeToolsProof session={modelSession} config={modelControl.data} />
+                    <ComposerContext {...{ runtimeState, modelControl }} />
+                  </span>
                 )}
               </>
             }

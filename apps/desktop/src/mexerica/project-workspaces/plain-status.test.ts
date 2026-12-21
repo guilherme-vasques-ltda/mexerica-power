@@ -6,6 +6,7 @@ import {
   conflictPrompt,
   disabledReason,
   fileCountLabel,
+  folderName,
   plainActionError,
   statusSummary,
 } from './plain-status.ts'
@@ -202,4 +203,34 @@ test('the conflict prompt names the copy, branches, files and the limits for the
   assert.match(prompt, /git rebase --continue/)
   assert.match(prompt, /git rebase --abort/)
   assert.match(prompt, /do not merge, push or delete/)
+})
+
+test('names a folder by its last path part on every system', () => {
+  assert.equal(folderName({ sourceRoot: '/projects/api' }), 'api')
+  assert.equal(folderName({ sourceRoot: 'C:\\projects\\site\\' }), 'site')
+})
+
+test('turns multi-repository copy errors into plain sentences', () => {
+  const member = (reason: string) => new Error(`Workspace set member p1 ${reason}`)
+
+  assert.equal(
+    plainActionError(member('has local changes')),
+    'Save or discard the pending changes, then try again.',
+  )
+  assert.equal(
+    plainActionError(member('has unmerged commits')),
+    'This copy still has changes that are not in the main project. Add them first.',
+  )
+  assert.equal(
+    plainActionError(member('is missing its checkout')),
+    'The isolated copy folder is missing. You can discard it.',
+  )
+  assert.equal(
+    plainActionError(member('has a Git operation in progress')),
+    'Another Git action is running in this copy. Finish it in the terminal.',
+  )
+  assert.equal(
+    plainActionError(member('is locked')),
+    'Another Git action is running in this copy. Finish it in the terminal.',
+  )
 })

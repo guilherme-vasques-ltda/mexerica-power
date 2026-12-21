@@ -5,7 +5,7 @@ export const enginePackage = {
   format: 'esm',
   variant: 'node',
   file: 'core.mjs',
-  sha256: 'b94bb1d381eee54856aa0c430e570e24f32ea5608ce849a9979db9337d2e3327',
+  sha256: '1324c1071c3ab084d4c5dff343fd43f1fdbbf594a70e7d0b02765d056a2cb49d',
   notices: 'THIRD-PARTY-NOTICES.txt',
   rolldown: {
     version: '1.1.8',

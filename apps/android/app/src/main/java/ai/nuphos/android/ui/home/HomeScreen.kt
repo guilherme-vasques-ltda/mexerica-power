@@ -180,6 +180,7 @@ fun HomeRoute(
         LocalAgentStore provides agentStore,
         LocalPlansStore provides plansStore,
         LocalConnectorsStore provides connectorsStore,
+        ai.nuphos.android.mexerica.voice.LocalOwnBots provides remember(agentStore) { ai.nuphos.android.mexerica.voice.OwnBots.of(agentStore) },
     ) {
         LaunchedEffect(agentStore.selectedTeam) { connectorsStore.select(agentStore.selectedTeam) }
         LaunchedEffect(connectorsStore, connectorsStore.team?.id) {
@@ -755,6 +756,7 @@ fun HomeScreen(
     }
     if (showInvitations) InvitationsSheet(invitations) { showInvitations = false }
     if (showSetup) WorkspaceSetupSheet(setup, invitations) { showSetup = false }
+    ai.nuphos.android.mexerica.approvaldefault.ApprovalNotice(store.approvalDefault) { showProfile = true }
     if (showProfile) {
         val membersTeam = store.selectedTeam?.takeIf { auth.aiAllowed }
         ProfileSheet(

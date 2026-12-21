@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- upstream permission bridge with the private topic relay hook */
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { refuseExecution } from '@/mexerica/berga/permission'
-import { GUARD_REFUSAL, guardToolCall, unanswered } from '@/mexerica/command-guard/guard'
+import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
+import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
@@ -137,19 +139,21 @@ export async function handleOpenAbPermissionRequest(
 
   const call = permissionCall(request.toolCall, args.knownTool)
   const revealedTool = call.name
-  const guard = guardToolCall(revealedTool, call.input, request.toolCall)
+  const guard = commandGuard.guardToolCall(revealedTool, call.input, request.toolCall)
+
+  commandGuard.recordGuardBlock(guard, 'permission_bridge')
+  const guarded = guard.catastrophic || guard.risk === 'reflect'
   const mustAsk =
+    guarded ||
     isAlwaysAskTool(revealedTool) ||
-    guard.catastrophic ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
-  const rawInput = guard.input
-  const shownInput = shownCuaInput(revealedTool, rawInput)
-  const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(rawInput) : undefined
+  const shownInput = shownCuaInput(revealedTool, guard.input)
+  const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
 
-  if (guard.catastrophic && (guard.refusal || !allowOnce(request.options)))
-    return settleDenied(guard.refusal ?? GUARD_REFUSAL, 'reject')
+  if (guarded && (guard.refusal || !allowOnce(request.options)))
+    return settleDenied(guard.refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
 
   args.handleTool({
     kind: 'tool',
@@ -163,7 +167,6 @@ export async function handleOpenAbPermissionRequest(
   const allow = (layer: string, reason: string): OpenAbPermissionOutcome => {
     const allowed = allowOnce(request.options)
 
-    // Logged so a lost answer can be told apart from a request that never arrived.
     logEvent('info', 'agent.openab_permission.bypassed', {
       conversation_id: args.conversationId,
       tool_call_id: toolCallId,
@@ -186,6 +189,16 @@ export async function handleOpenAbPermissionRequest(
   if (
     !mustAsk &&
     unattended.headless &&
+    args.run?.trace?.route === 'agent.thread' &&
+    revealedTool === ANSWER_TOPIC_QUESTION_TOOL
+  )
+    return allow(
+      'bot_topic_relay',
+      'The server only delivers a short answer to its original private topic.',
+    )
+  if (
+    !mustAsk &&
+    unattended.headless &&
     allowedUnattended(request.toolCall, unattended.wokenChannelIds, args.knownTool)
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
@@ -193,7 +206,7 @@ export async function handleOpenAbPermissionRequest(
   // Headless turns can only ask in the owner's Bot chat.
   if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
     return settleDenied(
-      unanswered(guard, () =>
+      commandGuard.unanswered(guard, () =>
         mustAsk ? alwaysAskDeniedText(call.shown.title) : unattendedDeniedText(call.shown.title),
       ),
       'reject',

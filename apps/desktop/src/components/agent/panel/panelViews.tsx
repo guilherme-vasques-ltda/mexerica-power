@@ -458,6 +458,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         runtimeControl={runtimeControl}
                         agentMenu={agentMenu}
                         modelSession={modelSession}
+                        modelLocked={
+                          shown.botTopicOf
+                            ? t('This topic keeps the model it was started with.')
+                            : undefined
+                        }
                         bypassControl={bypassControl}
                         pendingSeed={prompt.seed}
                         onSeedConsumed={prompt.consumed}
@@ -510,6 +515,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       runtimeControl={runtimeControl}
                       agentMenu={agentMenu}
                       modelSession={modelSession}
+                      modelLocked={
+                        shown.botTopicOf
+                          ? t('This topic keeps the model it was started with.')
+                          : undefined
+                      }
                       bypassControl={bypassControl}
                       pendingSeed={prompt.seed}
                       onSeedConsumed={prompt.consumed}

@@ -1,4 +1,8 @@
 import {
+  restoreBrowserAudio,
+  subscribeBrowserAudioPreferences,
+} from '../../../mexerica/browser-audio/store.ts'
+import {
   readPersistedWorkspaceBySession,
   restorePersistedTab,
   serializeWorkspace,
@@ -45,10 +49,14 @@ function restoreTab(persisted: PersistedWorkspaceTab): WorkspaceTabState | null 
 }
 
 function hydrateBucket(persisted: PersistedWorkspace, isDock: boolean): TabBucket | null {
-  const restored = persisted.tabs
-    .map(restoreTab)
-    .filter((tab): tab is WorkspaceTabState => tab !== null)
-    .filter((tab) => !isDock || !isManagementTab(tab))
+  const restored = persisted.tabs.flatMap((saved) => {
+    const tab = restoreTab(saved)
+
+    if (!tab || (isDock && isManagementTab(tab))) return []
+    restoreBrowserAudio(tab.id, saved.browserAudio)
+
+    return [tab]
+  })
 
   if (restored.length === 0) return null
   const activeIndex = Math.min(Math.max(0, persisted.activeIndex), restored.length - 1)
@@ -128,5 +136,20 @@ export function persistWorkspaceStore(
 
   sync()
 
-  return store.subscribe(sync)
+  const unsubscribe = store.subscribe(sync)
+  const unsubscribeAudio = subscribeBrowserAudioPreferences((tabId) => {
+    if (
+      !Object.values(store.getState().buckets).some(({ tabs }) =>
+        tabs.some(({ id }) => id === tabId),
+      )
+    )
+      return
+    lastBuckets = null
+    sync()
+  })
+
+  return () => {
+    unsubscribeAudio()
+    unsubscribe()
+  }
 }

@@ -24,6 +24,7 @@ export type PhoneNotice = {
   alert: (language: string | null) => NoticeAlert
   /** More fields the Android app reads, besides the title and body. */
   data?: Record<string, string>
+  clock?: (language: string | null) => string | undefined
 }
 
 export type NoticePushDeps = IosSender & {
@@ -50,6 +51,7 @@ export function noticeFcmMessage(
   accountId: string,
   notice: PhoneNotice,
   alert: NoticeAlert,
+  clock?: string,
 ) {
   return {
     message: {
@@ -62,9 +64,24 @@ export function noticeFcmMessage(
         title: alert.title,
         body: alert.body,
         ...notice.data,
+        ...(clock ? { mexericaClock: clock } : {}),
       },
       android: { priority: 'NORMAL', ttl: '86400s', collapse_key: notice.key },
     },
+  }
+}
+
+export function noticeApnsPayload(
+  accountId: string,
+  teamId: string,
+  alert: NoticeAlert,
+  clock?: string,
+) {
+  return {
+    aps: { alert, sound: 'default', ...(clock ? { 'mutable-content': 1 } : {}) },
+    accountId,
+    teamId,
+    ...(clock ? { mexericaClock: clock } : {}),
   }
 }
 
@@ -83,18 +100,20 @@ export function createNoticePush(deps: NoticePushDeps = defaults) {
       : []
 
     if (ios.length + android.length === 0 || !admit(userId, notice.key)) return
-    const alert = notice.alert((await deps.language?.(userId)) ?? null)
+    const language = (await deps.language?.(userId)) ?? null
+    const alert = notice.alert(language)
+    const clock = notice.clock?.(language)
     const iosDelivery = sendIos(
       deps,
       ios,
-      { aps: { alert, sound: 'default' }, accountId: userId, teamId: notice.teamId },
+      noticeApnsPayload(userId, notice.teamId, alert, clock),
       notice.key,
     )
     const androidDelivery = android.map(async (device) => {
       try {
         const result = await deps.sendFcm(
           project!,
-          noticeFcmMessage(device.token, userId, notice, alert),
+          noticeFcmMessage(device.token, userId, notice, alert, clock),
         )
 
         if (result.deadToken) await deps.devices.removeToken(device.token)

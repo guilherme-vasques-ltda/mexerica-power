@@ -76,20 +76,30 @@ export type SessionResource = {
   /** When a read last checked the provider for changes webhooks may have missed. */
   checkedAt?: string
 }
-export type ResourceActor = { userId: string; teamId: string; sessionId: string }
+export type ResourceActor = {
+  userId: string
+  teamId: string
+  sessionId: string
+  resourceReadOptions?: { signal: AbortSignal; maxLinks: number }
+}
 
 export async function resourceConversation(actor: ResourceActor, manage = false) {
-  const conversation = await getConversationBySessionId(actor.sessionId)
+  const { signal } = actor.resourceReadOptions ?? {}
+  const conversation = await getConversationBySessionId(actor.sessionId, actor.resourceReadOptions)
 
+  signal?.throwIfAborted()
   if (
     !conversation ||
     conversation.teamId !== actor.teamId ||
-    !(await getTeamMembership(actor.userId, actor.teamId)) ||
+    !(await getTeamMembership(actor.userId, actor.teamId, signal)) ||
     !(await resolveConversationAccess(conversation, actor.userId))
   ) {
     throw new AppError(404, 'not_found', 'Conversation not found')
   }
-  if (manage && (conversation.userId !== actor.userId || conversation.archivedAt)) {
+  if (
+    manage &&
+    (conversation.botTopicOf || conversation.userId !== actor.userId || conversation.archivedAt)
+  ) {
     throw new AppError(403, 'forbidden', 'Only the conversation owner can change resource bindings')
   }
 

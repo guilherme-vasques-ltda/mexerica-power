@@ -1,20 +1,36 @@
 import { createHash } from 'node:crypto'
 
+import {
+  COMPACTION_CONTEXT_TOKENS,
+  CONTEXT_BYTES_PER_TOKEN,
+  IMAGE_CONTEXT_TOKENS,
+} from '../../../../../packages/context-budget/src/weights.ts'
+
+import { canRetryWithoutImages, projectResponsesImages } from './responses-images.mjs'
+
 const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const instructions = (item) => item.role === 'developer' || item.role === 'system'
 const compactionModels = /^gpt-6\.[123]-(?:astra|sol|terra)(?:-|$)/u
 
 function estimate(body) {
-  let media = false
+  let fixed = 0
+  let file = false
   let video = false
   const text = JSON.stringify(body, (_name, value) => {
     if (value?.type === 'input_video') video = true
-    if (value?.type === 'input_image' || value?.type === 'input_file') {
-      media = true
-
+    if (value?.type === 'input_image') {
+      fixed += IMAGE_CONTEXT_TOKENS
+      return null
+    }
+    if (value?.type === 'input_file') {
+      file = true
       return { type: value.type }
     }
-    if (value?.type === 'reasoning' || value?.type === 'compaction') {
+    if (value?.type === 'compaction') {
+      fixed += COMPACTION_CONTEXT_TOKENS
+      return null
+    }
+    if (value?.type === 'reasoning') {
       const { encrypted_content: _, ...item } = value
 
       return item
@@ -23,7 +39,12 @@ function estimate(body) {
     return value
   })
 
-  return { tokens: Math.ceil(Buffer.byteLength(text) / 3), media, video }
+  return {
+    tokens: Math.ceil(Buffer.byteLength(text) / CONTEXT_BYTES_PER_TOKEN) + fixed,
+    fixed,
+    file,
+    video,
+  }
 }
 
 function countPayload({
@@ -78,80 +99,143 @@ function compactItem(item) {
   return { type: 'compaction', id: item.id, encrypted_content: item.encrypted_content }
 }
 
-export function responsesContext({ window, output, key, checkpoint, count }) {
+function matchesCheckpoint(saved, authority, raw) {
+  return (
+    saved?.authority === authority &&
+    saved.length <= raw.length &&
+    saved.digest === digest(raw.slice(0, saved.length))
+  )
+}
+
+export function responsesContext({
+  window,
+  output,
+  key,
+  checkpoint,
+  prepared,
+  prepareSummary,
+  count,
+  supportsImages,
+}) {
   const inputBudget = window > output ? window - output : 0
   const threshold = Math.floor(inputBudget * 0.8)
   let current
   let saved = checkpoint
+  let lastPayload
+  let lastInput
+  let preparation
+  let omitImages = supportsImages === false
+
+  async function prepare(payload, signal) {
+    signal?.throwIfAborted()
+    preparation = undefined
+    const raw = payload.input
+    let countInstructions = 0
+
+    while (countInstructions < raw.length && instructions(raw[countInstructions]))
+      countInstructions++
+    const prefix = raw.slice(0, countInstructions)
+    const authority = digest([key, countPayload({ ...payload, input: prefix })])
+    if (!(inputBudget > 0 && matchesCheckpoint(saved, authority, raw))) saved = undefined
+    const early =
+      !omitImages &&
+      threshold > 0 &&
+      matchesCheckpoint(prepared, authority, raw) &&
+      prepared.length > (saved?.length ?? 0)
+        ? prepared
+        : undefined
+    const replay = early ?? (saved && { ...saved, items: [saved.item] })
+    const candidate =
+      replay && !omitImages ? [...prefix, ...replay.items, ...raw.slice(replay.length)] : raw
+    const input = projectResponsesImages(candidate, omitImages)
+    const compact =
+      threshold >= 1000 &&
+      compactionModels.test(payload.model) &&
+      (replay || raw.some((item) => item.role === 'assistant')) &&
+      completeTools(input)
+    if (inputBudget > 0) {
+      const measure = countPayload({ ...payload, input })
+      const local = estimate(measure)
+      let tokens = local.tokens
+
+      if (count && !local.video && !local.fixed && (local.file || tokens >= threshold * 0.75)) {
+        const value = await count(measure, signal)
+
+        signal?.throwIfAborted()
+        if (
+          value?.object !== 'response.input_tokens' ||
+          !Number.isSafeInteger(value.input_tokens) ||
+          value.input_tokens < 0
+        )
+          throw new Error('Invalid context count')
+        tokens = value.input_tokens
+      }
+      if (tokens > inputBudget && !compact) throw new Error('Responses context budget exceeded')
+    }
+    current =
+      threshold >= 1000 &&
+      compactionModels.test(payload.model) &&
+      !omitImages &&
+      input === candidate
+        ? { authority, raw, input, prefixLength: prefix.length, early, compact }
+        : undefined
+    lastPayload = payload
+    lastInput = input
+
+    return {
+      ...payload,
+      input,
+      max_output_tokens: output,
+      store: false,
+      truncation: 'disabled',
+      prompt_cache_key: key,
+      context_management: compact
+        ? [{ type: 'compaction', compact_threshold: threshold }]
+        : undefined,
+    }
+  }
 
   return {
-    async prepare(payload, signal) {
-      signal?.throwIfAborted()
-      const raw = payload.input
-      let countInstructions = 0
+    prepare,
+    async retryWithoutImages(signal) {
+      if (omitImages || !lastInput || !canRetryWithoutImages(lastInput)) return
+      if (!canRetryWithoutImages(lastPayload.input)) return
+      omitImages = true
 
-      while (countInstructions < raw.length && instructions(raw[countInstructions]))
-        countInstructions++
-      const prefix = raw.slice(0, countInstructions)
-      const authority = digest([key, countPayload({ ...payload, input: prefix })])
-      const samePrefix =
-        inputBudget > 0 &&
-        saved?.authority === authority &&
-        saved.length <= raw.length &&
-        saved.digest === digest(raw.slice(0, saved.length))
-
-      if (!samePrefix) saved = undefined
-      const input = saved ? [...prefix, saved.item, ...raw.slice(saved.length)] : raw
-      const compact =
-        threshold >= 1000 &&
-        compactionModels.test(payload.model) &&
-        (saved || raw.some((item) => item.role === 'assistant')) &&
-        completeTools(input)
-      if (inputBudget > 0) {
-        const measure = countPayload({ ...payload, input })
-        const local = estimate(measure)
-        let tokens = local.tokens
-
-        if (count && !local.video && (local.media || tokens >= threshold * 0.75)) {
-          const value = await count(measure, signal)
-
-          signal?.throwIfAborted()
-          if (
-            value?.object !== 'response.input_tokens' ||
-            !Number.isSafeInteger(value.input_tokens) ||
-            value.input_tokens < 0
-          )
-            throw new Error('Invalid context count')
-          tokens = value.input_tokens
-        }
-        if (tokens > inputBudget && !compact) throw new Error('Responses context budget exceeded')
-      }
-      current = compact ? { authority, raw } : undefined
-
-      return {
-        ...payload,
-        input,
-        max_output_tokens: output,
-        store: false,
-        truncation: 'disabled',
-        prompt_cache_key: key,
-        context_management: compact
-          ? [{ type: 'compaction', compact_threshold: threshold }]
-          : undefined,
-      }
+      return prepare(lastPayload, signal)
     },
     observe(event) {
       if (!current || event.type !== 'response.completed' || event.response?.status !== 'completed')
         return
-      const item = compactItem(event.response.output?.[0])
+      const { authority, raw, input, prefixLength, early, compact } = current
+      const item = compact && compactItem(event.response.output?.[0])
+      const used = event.response.usage?.input_tokens
 
       if (item) {
-        const { authority, raw } = current
-
         saved = { authority, item, length: raw.length, digest: digest(raw) }
       }
+      if (Number.isSafeInteger(used) && used >= 0)
+        preparation = {
+          used,
+          nativeAt: threshold,
+          nativeCompacted: Boolean(item),
+          usedPrepared: Boolean(early),
+          ...(compact &&
+            !item &&
+            prepareSummary > 0 &&
+            used >= prepareSummary && {
+              source: {
+                authority,
+                length: raw.length,
+                digest: digest(raw),
+                input: input.slice(prefixLength),
+                key,
+              },
+            }),
+        }
       current = undefined
     },
     checkpoint: () => saved,
+    preparation: () => preparation,
   }
 }

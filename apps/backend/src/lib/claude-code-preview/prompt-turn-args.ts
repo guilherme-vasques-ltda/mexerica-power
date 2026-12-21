@@ -3,12 +3,15 @@ import type { AcpHttpMcpServer, PreviewAgentUpdate } from './openab-acp-client'
 import type { OpenAbPermissionHandler, OpenAbSessionRuntime } from './openab-acp-session'
 import type { ProjectMemoryGrant } from './private-task'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
+import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { ComputerWaitDelivery } from '@/mexerica/computer-wait/dispatch'
+import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
 import type { RuntimeAttachment } from './runtime-attachments'
 import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
 import type { renewTurnCredentials } from './turn-credential-renewal'
 
 export type PromptTurnArgs = {
+  publicSearchRevision?: string
   teamId: string
   conversationId: string
   userId: string
@@ -17,6 +20,9 @@ export type PromptTurnArgs = {
   /** Immutable turn key and origin for this turn; carried into handoffs. */
   turnKey?: string
   turnOrigin?: AgentSessionOrigin
+  /** Mexerica: the server's key of the round this turn starts on a person's computer (MEP-1488). */
+  undoKey?: string
+  engineTopicRelay?: EngineTopicRelay
   locale: string
   /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */
   message: string
@@ -34,6 +40,7 @@ export type PromptTurnArgs = {
   /** History preamble, resolved lazily when creating a fresh inner session. */
   freshSessionMessage?: (uncertain?: boolean) => string
   signal: AbortSignal
+  triggerTimeoutMs?: number
   onTextDelta: (
     text: string,
     metadata?: import('./preview-agent-update').PreviewTextMetadata,
@@ -44,6 +51,8 @@ export type PromptTurnArgs = {
   onPromptAccepted?: () => void
   /** Stable execution id (`activeTurnKey`) sent to OpenAB so runtime steering binds to this turn (MEP-900). */
   executionId?: string
+  captureCompletionSnapshot?: boolean
+  compaction?: { target?: CompactionTarget }
   /** Mints this turn's runtime env again; the running session gets it every 10 minutes. */
   renewRuntimeEnv?: Parameters<typeof renewTurnCredentials>[0]['mint']
 }

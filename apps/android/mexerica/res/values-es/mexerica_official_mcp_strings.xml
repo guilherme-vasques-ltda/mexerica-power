@@ -26,4 +26,8 @@
     <string name="mexerica_official_mcp_error_expired">El inicio de sesión caducó o se inició en otro lugar. Inténtalo de nuevo.</string>
     <string name="mexerica_official_mcp_error_cancelled">Se canceló el inicio de sesión.</string>
     <string name="mexerica_official_mcp_error_failed">No se pudo conectar. Inténtalo de nuevo.</string>
+    <string name="mexerica_official_mcp_text_conty">Campañas con creadores y sus resultados en Conty. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_himetrica">Tráfico y resultados de tu sitio web en Himetrica. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_dinzo">Gastos personales y saldos en Dinzo. Solo lectura.</string>
+    <string name="mexerica_official_mcp_disconnect_dinzo">Los Bots pierden el acceso de inmediato. Para retirarlo también en Dinzo, desconecta Mexerica en los ajustes de Dinzo.</string>
 </resources>

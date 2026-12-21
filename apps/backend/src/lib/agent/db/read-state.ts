@@ -175,6 +175,7 @@ export async function countUnreadConversations(userId: string, teamId?: string):
     userId,
     ...(teamId ? { teamId } : {}),
     archivedAt: { $exists: false },
+    botTopicOf: { $exists: false },
     watcherIds: userId,
     $expr: { $gt: [{ $ifNull: ['$activitySeq', 0] }, { $ifNull: ['$readSeq', 0] }] },
   }

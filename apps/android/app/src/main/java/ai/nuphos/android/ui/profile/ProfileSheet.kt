@@ -120,6 +120,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                             })
                     }
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
+                    ai.nuphos.android.mexerica.clock.ClockFormatSetting()
                     ai.nuphos.android.mexerica.nextprompt.NextPromptSetting()
                     ai.nuphos.android.mexerica.compose.ComposerSendKeySetting()
                 },
@@ -279,6 +280,11 @@ internal fun ProfileContent(
                 stringResource(R.string.mexerica_swipe_actions),
                 footer = stringResource(R.string.mexerica_swipe_full_help),
             ) { swipeSettings() }
+            ai.nuphos.android.mexerica.approvaldefault.ApprovalDefaultHub.current?.takeIf { LocalAuthSession.current.aiAllowed }?.let { model ->
+                ProfileGroup(stringResource(R.string.mexerica_action_approval), footer = stringResource(R.string.mexerica_action_approval_help)) {
+                    ai.nuphos.android.mexerica.approvaldefault.ActionApprovalSetting(model)
+                }
+            }
             if (legalSettings != null) ProfileGroup(stringResource(R.string.mexerica_legal_section_title)) { legalSettings() }
             ProfileGroup(
                 stringResource(R.string.profile_group_privacy),

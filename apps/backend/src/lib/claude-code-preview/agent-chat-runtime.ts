@@ -1,12 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { AppError } from '@/lib/errors'
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
-import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
-
+import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
+import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
+import {
+  confirmTopicPromptModel,
+  readTopicModel,
+  topicModelUnavailable,
+} from '@/mexerica/bot-topics/model'
+import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
+import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
+import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 
 import { registry } from './agent-chat-registry'
@@ -14,23 +22,22 @@ import {
   setClaudeCodeAutonomousPermissionHandler,
   setClaudeCodeAutonomousUpdateHandler,
 } from './autonomous-session-observer'
-import { backgroundWorkPrompt, markBackgroundWorkLost } from './background-work'
+import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { pendingTurnDefaults } from './own-session-config'
 import { promptFailure } from './prompt-failure'
+import { promptLead } from './prompt-lead'
 import { redactedPromptUpdates } from './redacted-prompt-updates'
-import { retractedPrompt } from './retracted-notice'
 import { materializeRuntimeAttachments } from './runtime-attachments'
 import { noteTurnSignIn } from './runtime-auth-refusal'
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
 import { refusal } from './runtime-refusal'
-import { settledTurn } from './session-config-record'
 import {
   previewSessionPrincipalChanged,
   sessionContextStale,
   turnDefaults,
 } from './session-context'
-import { pushSessionCredentials } from './session-credential-push'
+import { credentialPushTarget, pushSessionCredentials } from './session-credential-push'
 import { probeExecutionState } from './session-execution-state'
 import { observeSession, resumeSessionOn } from './session-reattach'
 import {
@@ -43,6 +50,7 @@ import { probeFailure } from './turn-diagnostics'
 
 import type { PromptTurnArgs } from './prompt-turn-args'
 import type { TeamSession } from './team-openab-runtime'
+import type { PreviewPromptResult } from '@/mexerica/auto-compaction/runtime'
 
 export {
   previewRuntimeObservability,
@@ -50,7 +58,6 @@ export {
 } from './agent-chat-registry'
 
 export { openConversationSession } from './open-conversation-session'
-
 export { setClaudeCodeAutonomousUpdateHandler, setClaudeCodeAutonomousPermissionHandler }
 export type {
   ClaudeCodeAutonomousContext,
@@ -73,13 +80,26 @@ export {
 export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
   noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
 
-async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; unsent?: true }> {
+async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
     throw new Error('Conversation id is invalid.')
   }
   await assertConversationRuntimeAvailable(args.conversationId)
-  const currentAttachment = await getConversationPreviewAttachment(args.conversationId, args.teamId)
+  const [currentAttachment, topicModel] = await Promise.all([
+    getConversationPreviewAttachment(args.conversationId, args.teamId),
+    readTopicModel({
+      sessionId: args.conversationId,
+      teamId: args.teamId,
+      userId: args.conversationOwnerUserId ?? args.userId,
+    }),
+  ])
 
+  if (topicModel && topicModel.runtimeId !== args.endpoint.runtimeId) throw topicModelUnavailable()
+  const { compaction, captureCompletionSnapshot: capture } = args
+  const compactionTarget = compaction?.target
+
+  if (compactionTarget && currentAttachment?.openabSessionId !== compactionTarget.sessionId)
+    return { stopReason: 'cancelled', unsent: true }
   if (currentAttachment && !sameRuntimeUrl(currentAttachment.runtimeUrl, args.endpoint.url))
     throw new Error('Conversation runtime changed. Retry this message.')
   let fresh = false
@@ -114,7 +134,10 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
   const openabSessionId = currentAttachment?.openabSessionId ?? (await open()).openabSessionId
   const observed = await observe()
 
+  if (compactionTarget && !matchesCompactionTarget(compactionTarget, observed))
+    return { stopReason: 'cancelled', unsent: true }
   if (observed.schemaVersion === 2 && observed.phase === 'resume_disconnected') {
+    if (args.publicSearchRevision) throw publicSearchUnavailable()
     await resumeSessionOn(await open(), await registry.acquire(args.teamId, args.endpoint))
     const reattached = await observe()
 
@@ -162,6 +185,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
   }
 
   let renewal: ReturnType<typeof renewTurnCredentials> | undefined
+  let fileTouch: ReturnType<typeof prepareFileTouchTurn>
 
   args.signal.addEventListener('abort', onAbort, { once: true })
   try {
@@ -172,6 +196,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
     activeTurn.client = client
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     nextContext.runtime.defaults = await pendingTurnDefaults(client, session, currentAttachment)
+    if (topicModel)
+      nextContext.runtime.defaults = { ...nextContext.runtime.defaults, model: topicModel.modelId }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     // Even on the same transport a different actor needs fresh credentials and context.
     const rebind = session.client !== client || principalChanged
@@ -205,27 +231,13 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
     )
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    const update = await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
-    // The lead ends with the current message's header, nearest its words.
-    const lead = [
-      attachments.length
-        ? 'Attached files are already on this runtime. Use your native image/file reading tools to inspect them before answering.'
-        : '',
-      await retractedPrompt(session, fresh),
-      session.endpoint.provider === 'codex' ? '' : update.text,
-      await backgroundWorkPrompt(session, fresh, args),
-    ]
-      .filter(Boolean)
-      .join('\n\n')
-    const target = {
-      teamId: session.teamId,
-      conversationId: session.conversationId,
-      userId: session.conversationOwnerUserId ?? session.userId,
-      provider: session.endpoint.provider ?? 'claude-code',
-      runtimeId: session.endpoint.runtimeId,
-      runtimeUrl: session.endpoint.url,
-      openabSessionId: session.openabSessionId,
-    }
+    const { lead, given, instructions } = await promptLead(
+      session,
+      args,
+      fresh,
+      attachments.length > 0,
+    )
+    const target = credentialPushTarget(session)
     const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target)
 
     if (args.renewRuntimeEnv)
@@ -242,55 +254,58 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const computerWaitDelivery = args.authorizeComputerWait
-      ? await (client.supportsComputerWait
-          ? args.authorizeComputerWait()
-          : Promise.reject(
-              new AppError(
-                409,
-                'computer_wait_unsupported',
-                'Update the target computer to send this message',
-              ),
-            ))
+      ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
       : undefined
 
+    if (compaction && (await compactionBlocksPrompt(args, session.openabSessionId, fresh)))
+      return { stopReason: 'cancelled', unsent: true }
+    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    if (!args.publicSearchRevision)
+      fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
+    const fileTouchLead = await fileTouch?.lead()
+
+    if (topicModel)
+      await confirmTopicPromptModel(client, session.openabSessionId, topicModel.modelId)
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
         session.openabSessionId,
         args.text,
         text.onTextDelta,
-        text.onAgentUpdate,
+        fileTouch?.forwardUpdates(text.onAgentUpdate) ?? text.onAgentUpdate,
         args.onPermissionRequest,
         () => {
           args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
-          void update.given()
+          void given?.()
           session.turnKey = args.turnKey
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
           session.activeTurn = activeTurn
+          fileTouch?.accepted()
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
         },
         {
           ...nextContext,
-          instructionsUpdate: update.text,
+          instructionsUpdate: instructions,
+          engineTopicRelay: args.engineTopicRelay,
           projectMemory,
           computerWaitDelivery,
+          triggerTimeoutMs: args.triggerTimeoutMs,
           ...mexericaPromptContext(args, session),
         },
         attachments,
-        personal ? [personal, lead].filter(Boolean).join('\n\n') : lead,
+        [personal, fileTouchLead, lead].filter(Boolean).join('\n\n'),
       )
       .catch(async (error: unknown) => {
         throw await promptFailure(error, session, nextContext.runtime.defaults)
       })
-      .finally(() => {
-        text.flush()
-      })
+      .finally(() => text.flush())
 
-    return { stopReason: await settledTurn(client, session, result, text.last()) }
+    return await finishRuntimePrompt(client, session, result, text.last(), capture)
   } finally {
+    fileTouch?.stop()
     renewal?.stop()
     args.signal.removeEventListener('abort', onAbort)
     if (session.activeTurn === activeTurn) {

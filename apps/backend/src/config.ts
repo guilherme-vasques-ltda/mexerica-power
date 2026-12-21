@@ -36,6 +36,7 @@ import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import { mexericaWorkflowsEnabled } from './config/mexerica-workflows'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
@@ -54,6 +55,7 @@ import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaXBotConfig } from './config/mexerica-x-bot'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
+import { readBatchConfig } from './config/mexerica-read-batch'
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
 import { mexericaOpenAIAsyncConfig } from './config/mexerica-openai-async'
@@ -65,7 +67,7 @@ import { mexericaLinearConfig } from './config/mexerica-linear'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
-import { mexericaWebsearchConfig } from './config/mexerica-websearch'
+import { mexericaDirectSearchConfig, mexericaWebsearchConfig } from './config/mexerica-websearch'
 import { mexericaWhatsappConfig } from './config/mexerica-whatsapp'
 import { otelConfig } from './config/otel'
 import { platformConfig } from './config/platform'
@@ -79,6 +81,7 @@ const core = coreConfig()
 export const config = {
   ...core,
   botBridge: botBridgeConfig(core),
+  readBatchTest: readBatchConfig(core.nodeEnv),
   ...platformConfig(),
   ...messagingConfig(),
   // Split across two modules purely for size: the cloud half is the federated
@@ -119,6 +122,7 @@ export const config = {
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
+  mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
@@ -154,6 +158,7 @@ export const config = {
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),
   mexericaWebsearch: mexericaWebsearchConfig(),
+  mexericaDirectSearch: mexericaDirectSearchConfig(),
   codingPlugins: {
     // All teams with the credential key by default. Allow an incremental rollout and a per-provider kill switch.
     teams: optionalList('MEXERICA_CODING_PLUGIN_TEAMS'),

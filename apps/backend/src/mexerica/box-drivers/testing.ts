@@ -89,6 +89,11 @@ export function memoryCloudMachineStore(): CloudMachineStore {
 
       return true
     },
+    setSize: async (id, size) => {
+      const row = rows.get(id)
+
+      if (row) row.size = size
+    },
     findByDevice: async (userId, deviceId) =>
       copy([...rows.values()].find((row) => row.userId === userId && row.deviceId === deviceId)),
     listTeam: async (teamId) => [...rows.values()].filter((row) => row.teamId === teamId),

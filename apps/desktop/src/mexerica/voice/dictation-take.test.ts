@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { parseVoiceCapabilities } from './contract.ts'
 import { sendTake, TakeDiscarded } from './dictation-take.ts'
+import { saveModelSelection } from './model-selection.ts'
 import { saveVoiceToText, savedVoiceToText, voiceToTextAccount } from './voice-to-text.ts'
 
 import type { VoiceCapabilities, VoiceKey } from './contract.ts'
@@ -28,6 +30,7 @@ function memory() {
   return {
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => void items.set(key, value),
+    removeItem: (key: string) => void items.delete(key),
   }
 }
 
@@ -91,6 +94,83 @@ test('A, then B with the same user id, then A again: A still sends to the provid
   assert.deepEqual(a.sent, ['google'])
 })
 
+test('explicit dictation uses the saved model, converts the recording and returns its text', async () => {
+  const { deps, storage, sent } = harness('https://a.example')
+  const account = voiceToTextAccount('u1', 'https://a.example')
+  const key = { ...keys[0], provider: 'openrouter' as const }
+  const model = {
+    provider: 'openrouter',
+    model: 'fixture/stt',
+    funding: 'personal',
+    audioFormats: ['wav'],
+  } as const
+  const result = { text: 'É a transcrição escolhida.', language: 'pt' }
+
+  saveModelSelection(account, 'stt', model, storage)
+  assert.deepEqual(
+    await sendTake(
+      {
+        ...deps,
+        offer: async () => ({
+          voice: {
+            ...voice,
+            modelCatalog: { version: 1, tts: [], stt: [{ ...model, audioFormats: ['wav'] }] },
+          },
+          keys: [...keys, key],
+          unknown: false,
+        }),
+        provider: async (as, provider, take, _prompt, reserve, _hints, picked) => {
+          assert.equal(as, account)
+          assert.equal(reserve, undefined)
+          assert.deepEqual(
+            [provider, take.filename, picked],
+            ['openrouter', 'take.wav', 'fixture/stt'],
+          )
+
+          return result
+        },
+      },
+      'team',
+      file,
+      undefined,
+      () => false,
+    ),
+    result,
+  )
+  assert.deepEqual(sent, ['wav take.webm'])
+})
+
+test('a disconnected or unsupported explicit model never falls back to another provider or standard dictation', async () => {
+  const { deps, storage, sent, release } = harness('https://a.example')
+  const account = voiceToTextAccount('u1', 'https://a.example')
+  const model = { provider: 'vercel', model: 'fixture/stt', funding: 'personal' } as const
+
+  saveModelSelection(account, 'stt', model, storage)
+  release()
+  await assert.rejects(
+    sendTake(deps, 'team', file, undefined, () => false),
+    /model or voice/u,
+  )
+  await assert.rejects(
+    sendTake(
+      {
+        ...deps,
+        offer: async () => ({
+          voice: { ...voice, modelCatalog: { version: 1, tts: [], stt: [model] } },
+          keys,
+          unknown: false,
+        }),
+      },
+      'team',
+      file,
+      undefined,
+      () => false,
+    ),
+    /voice key/u,
+  )
+  assert.deepEqual(sent, [])
+})
+
 test('a take discarded while the offer is read sends nothing', async () => {
   const { deps, sent, release } = harness('https://a.example')
   let discarded = false
@@ -103,6 +183,32 @@ test('a take discarded while the offer is read sends nothing', async () => {
 
   await assert.rejects(take, TakeDiscarded)
   assert.deepEqual(sent, [])
+})
+
+test('personal dictation enables hints only when the server offers a known version', async () => {
+  for (const version of [undefined, 1, 2]) {
+    const { deps, release } = harness('https://a.example')
+    const sent: (1 | undefined)[] = []
+
+    release()
+    await sendTake(
+      {
+        ...deps,
+        offer: async () => ({
+          voice: parseVoiceCapabilities({ voice: { ...voice, dictationHints: version } }),
+          keys,
+          unknown: false,
+        }),
+        provider: async (_as, _provider, _file, _prompt, _revision, hints) => void sent.push(hints),
+      },
+      undefined,
+      file,
+      'Mexerica',
+      () => false,
+    )
+
+    assert.deepEqual(sent, [version === 1 ? 1 : undefined])
+  }
 })
 
 test('a window whose account is not the one the app sends under sends nothing', async () => {

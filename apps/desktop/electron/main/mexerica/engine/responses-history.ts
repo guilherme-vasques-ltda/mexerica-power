@@ -17,6 +17,7 @@ type Scope = {
 
 export type ResponsesHistory = {
   authority: string
+  transcriptAuthority: string
   key: string
   messages: unknown[]
   checkpoint?: unknown
@@ -58,7 +59,10 @@ export function turnHistory(
         )
       : undefined
 
-  if ((priorResponses && priorResponses.key !== responses?.key) || (legacy && responses))
+  if (
+    (priorResponses && priorResponses.transcriptAuthority !== responses?.transcriptAuthority) ||
+    (legacy && responses)
+  )
     histories.delete(id)
 
   return {
@@ -88,13 +92,12 @@ export function responsesHistory(
   { account, revision, conversation, model, baseUrl, systemPrompt, tools, access }: Scope,
   previous?: ResponsesHistory,
 ): ResponsesHistory {
-  const authority = createHash('sha256')
+  const transcriptAuthority = createHash('sha256')
     .update(
       JSON.stringify([
         account,
         revision,
         conversation,
-        model,
         baseUrl,
         access?.team,
         access?.chat,
@@ -103,8 +106,16 @@ export function responsesHistory(
       ]),
     )
     .digest('hex')
+  const authority = createHash('sha256')
+    .update(JSON.stringify([transcriptAuthority, model]))
+    .digest('hex')
 
   return previous?.authority === authority
     ? previous
-    : { authority, key: randomUUID(), messages: [] }
+    : {
+        authority,
+        transcriptAuthority,
+        key: randomUUID(),
+        messages: previous?.transcriptAuthority === transcriptAuthority ? previous.messages : [],
+      }
 }

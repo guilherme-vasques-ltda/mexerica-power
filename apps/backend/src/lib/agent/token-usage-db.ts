@@ -10,7 +10,13 @@ export type AgentTokenUsageKind =
 
 export type AgentTokenUsageAccounting = 'upstream_reported'
 
-export type NativeModelCallRoute = 'google-generate-content' | 'xai-responses'
+export const nativeModelCallRoutes = [
+  'google-generate-content',
+  'xai-responses',
+  'anthropic-messages',
+  'meta-responses',
+] as const
+export type NativeModelCallRoute = (typeof nativeModelCallRoutes)[number]
 export type ModelCallRoute = 'openai-responses' | NativeModelCallRoute
 
 export type ModelCallCostRollup = {

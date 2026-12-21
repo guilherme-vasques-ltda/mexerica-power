@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">بیک اپ (اختیاری)</string>
+    <string name="mexerica_voice_reserve_help">اگر مرکزی فراہم کنندہ کچھ بھیجنے سے پہلے ناکام ہو جائے تو آپ کا منتخب کردہ دوسرا فراہم کنندہ درخواست سنبھال سکتا ہے۔ جب تک آپ آن نہ کریں، یہ بند رہتا ہے۔</string>
+    <string name="mexerica_voice_reserve_off">بیک اپ بند</string>
+    <string name="mexerica_voice_reserve_on">بیک اپ آن: اگر %2$s بھیجنے سے پہلے ناکام ہو تو %1$s سنبھالے گا۔</string>
+    <string name="mexerica_voice_reserve_inactive">%1$s والا بیک اپ رکا ہوا ہے: مرکزی آواز یا اطلاع بدل گئی۔ استعمال کے لیے دوبارہ اجازت دیں۔</string>
+    <string name="mexerica_voice_reserve_none">بیک اپ استعمال کرنے کے لیے کسی دوسرے فراہم کنندہ کا اکاؤنٹ جوڑیں۔</string>
+    <string name="mexerica_voice_reserve_setup">بیک اپ ترتیب دیں</string>
+    <string name="mexerica_voice_reserve_change">بیک اپ بدلیں</string>
+    <string name="mexerica_voice_reserve_again">دوبارہ اجازت دیں</string>
+    <string name="mexerica_voice_reserve_turn_off">بیک اپ بند کریں</string>
+    <string name="mexerica_voice_reserve_destination">بیک اپ فراہم کنندہ</string>
+    <string name="mexerica_voice_reserve_activate">بیک اپ آن کریں</string>
+    <string name="mexerica_voice_reserve_save_first">بیک اپ ترتیب دینے سے پہلے مرکزی آواز محفوظ کریں۔</string>
+    <string name="mexerica_voice_reserve_all_help">صرف ان Bots پر لاگو ہوتا ہے جن کی محفوظ مرکزی آواز %1$s ہے؛ باقی الگ الگ ناکام ہوتے ہیں اور جیسے ہیں ویسے رہتے ہیں۔</string>
+    <string name="mexerica_voice_reserve_undo_note">پچھلا بیک اپ خود واپس نہیں آتا: چاہیں تو اسے ترتیب دے کر دوبارہ اجازت دیں۔</string>
+    <string name="mexerica_voice_reserve_notice_title">بیک اپ آن کریں؟</string>
+    <string name="mexerica_voice_reserve_notice_primary">مرکزی فراہم کنندہ: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">ناکامی پر ڈیٹا کسے ملتا ہے: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">کیا بھیجا جاتا ہے: پڑھے جانے والے جواب کا متن۔</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">کیا بھیجا جاتا ہے: مائیکروفون کی ریکارڈنگ اور، استعمال ہونے پر، ڈکٹیشن کے الفاظ کے اشارے۔</string>
+    <string name="mexerica_voice_reserve_notice_cost">استعمال کی فیس آپ کی %1$s کلید پر لگ سکتی ہے۔</string>
+    <string name="mexerica_voice_reserve_notice_when">تبدیلی صرف تب ہوتی ہے جب تصدیق ہو سکے کہ پہلی کوشش میں کوئی ڈیٹا نہیں بھیجا گیا۔ ہر فراہم کنندہ ڈیٹا اپنے قواعد کے مطابق رکھتا ہے۔</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_accept">اجازت دیں اور آن کریں</string>
+    <string name="mexerica_voice_reserve_problem_invalid">یہ بیک اپ مرکزی آواز سے میل نہیں کھاتا۔ دوبارہ منتخب کریں۔</string>
+    <string name="mexerica_voice_reserve_problem_notice">اطلاع کی دوبارہ اجازت دینی ہوگی۔</string>
+    <string name="mexerica_voice_reserve_used_read">بیک اپ نے پڑھا (%1$s)۔</string>
+    <string name="mexerica_voice_reserve_used_dictation">بیک اپ نے ڈکٹیشن کی (%1$s)۔</string>
+</resources>

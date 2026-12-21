@@ -126,6 +126,7 @@ ${reuse}
 data-working="${escape(t('Key working.'))}"
 data-invalid="${escape(t('This key did not work. Check it and try again.'))}"
 data-failed="${escape(t('Could not save the key. Try again.'))}"
+data-storage-unavailable="${escape(t('Could not save the key in this Mac’s Keychain. Close this window.'))}"
 data-reuse-failed="${escape(t('The saved key did not work here. Paste another key.'))}"></p></div>
 <div class="actions">${removable ? `<button type="button" class="btn ghost" id="remove" data-remove="${escape(t('Remove'))}" data-confirm="${escape(t('Confirm removal'))}">${escape(t('Remove'))}</button>` : ''}
 <button type="button" class="btn secondary" id="test" disabled>${escape(t('Test'))}</button>

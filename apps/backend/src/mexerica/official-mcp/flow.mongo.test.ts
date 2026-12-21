@@ -27,6 +27,7 @@ import { OFFICIAL_MCP_PROVIDERS } from './providers'
 import { createOfficialMcpProxyHandler } from './proxy'
 import { officialConversationMcpServers } from './session'
 import { officialMcpClients, officialMcpConnections, officialMcpPending } from './store'
+import { mediaAccess } from './titanos-upload-route'
 import { accessTokenFor } from './tokens'
 
 import type { OfficialMcpPending } from './store'
@@ -34,6 +35,7 @@ import type { AgentRef } from '@/lib/agents/identity'
 
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
+const { conty, himetrica, dinzo } = OFFICIAL_MCP_PROVIDERS
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
@@ -65,12 +67,14 @@ const publicUrl = config.agent.publicBackendUrl
 
 let fake: ReturnType<typeof fakeProvider>
 let titanosFake: ReturnType<typeof fakeProvider>
+let newProviders: Map<string, ReturnType<typeof fakeProvider>>
 
-const fetchAll = (async (url: string, init: never) =>
-  (new URL(url).origin === 'https://www.titanos.com.br' ? titanosFake : fake).fetch(
-    url,
-    init,
-  )) as never
+const fetchAll = (async (url: string, init: never) => {
+  const origin = new URL(url).origin
+  const service = newProviders.get(origin) ?? (origin === titanos.issuer ? titanosFake : fake)
+
+  return service.fetch(url, init)
+}) as never
 const deps = () => ({ fetch: fetchAll })
 
 type Target = OfficialMcpPending['target']
@@ -87,7 +91,9 @@ async function signIn(provider = helium, user = userId, team = teamId, target?: 
     },
     deps(),
   )
-  const back = (provider.id === 'titanos' ? titanosFake : fake).approve(started.authorizeUrl)
+  const service =
+    newProviders.get(provider.issuer) ?? (provider.id === 'titanos' ? titanosFake : fake)
+  const back = service.approve(started.authorizeUrl)
   const callback = await finishCallback(provider.id, back, deps())
 
   if (!('code' in callback)) throw new Error(callback.error)
@@ -134,6 +140,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     config.mexericaOfficialMcp = {
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
+      titanosStudioRead: false,
+      titanosPrivateMedia: false,
+      titanosProof: undefined,
       encryptionKey: '11'.repeat(32),
       encryptionKeyPrevious: undefined,
       encryptionKeyId: 'test',
@@ -141,6 +150,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     config.agent.publicBackendUrl = 'https://api.example.test'
     fake = fakeProvider(helium)
     titanosFake = fakeProvider(titanos)
+    newProviders = new Map(
+      [conty, himetrica, dinzo].map((provider) => [provider.issuer, fakeProvider(provider)]),
+    )
   })
 
   afterEach(async () => {
@@ -154,6 +166,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
   })
 
   describe('availability', () => {
+    test('the new cards are listed without a grant even when sign-in is unavailable', async () => {
+      const catalog = await listForPerson({ teamId, userId })
+
+      expect(catalog.slice(-3)).toEqual(
+        [conty, himetrica, dinzo].map(({ id, name, broadOnly }) => ({
+          id,
+          name,
+          broadOnly,
+          available: false,
+          connections: [],
+        })),
+      )
+    })
+
     test('only listed, classified providers are offered, and only with the flag on', () => {
       expect(officialMcpProviders()).toEqual(['titanos', 'helium10'])
       config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, enabled: false }
@@ -394,7 +420,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(after?.grant).toBeUndefined()
     })
 
-    test('an answer that may have spent the refresh token is not repeated', async () => {
+    test('an ambiguous renewal is not retried or reported as revoked when disconnected', async () => {
       const row = await expired()
 
       fake.state.refreshAnswer = Response.json({}, { status: 503 })
@@ -402,6 +428,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         code: 'official_mcp_reconnect',
       })
       expect(fake.state.refreshCalls).toBe(1)
+      const after = await officialMcpConnections().findOne({ _id: row._id })
+
+      expect(after?.status).toBe('reconnect')
+      expect(after?.grant).toBeUndefined()
+      await expect(
+        disconnectAccount(
+          { teamId, userId, provider: 'helium10', connection: row._id.toHexString() },
+          deps(),
+        ),
+      ).resolves.toEqual({ revoked: false })
+      expect(fake.state.revoked).toEqual([])
+      expect(await officialMcpConnections().findOne({ _id: row._id })).toBeNull()
     })
 
     test('a renewal that ends after a disconnect restores nothing and is revoked', async () => {
@@ -483,6 +521,59 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       method: 'tools/call',
       params: { name, arguments: {} },
     })
+
+    for (const [provider, scope, read, write] of [
+      [conty, 'campaigns:read', 'listar_campanhas', 'criar_campanha'],
+      [himetrica, 'mcp', 'get_analytics', 'create_funnel'],
+      [dinzo, 'dinzo:read', 'saldo_previsto', 'criar_meta'],
+    ] as const) {
+      test(`${provider.name}: browser consent, isolated Bot reads, and disconnect`, async () => {
+        await seed()
+        config.mexericaOfficialMcp.providers = [provider.id]
+        const upstream = newProviders.get(provider.issuer)!
+        const person = { teamId, userId, provider: provider.id }
+        const asBot = app({ userId, sessionId: bot })
+
+        if (provider.broadOnly) {
+          await expect(startSignIn({ ...person, initiator }, deps())).rejects.toMatchObject({
+            code: 'official_mcp_broad_consent',
+          })
+        }
+        const first = await connect(provider)
+        const second = await connect(provider, userId, teamId, { kind: 'add' })
+
+        expect(first).toMatchObject({ provider: provider.id, scopes: [scope], botIds: [] })
+        expect(second.id).not.toBe(first.id)
+        expect(
+          (await listForPerson({ teamId, userId: otherId })).find(({ id }) => id === provider.id)
+            ?.connections,
+        ).toEqual([])
+        expect((await asBot(call(read), `${provider.id}/${first.id}`)).status).toBe(403)
+        await setAccountBot({ ...person, connection: first.id, botId: bot, allowed: true })
+        expect((await asBot(call(read), `${provider.id}/${first.id}`)).status).toBe(200)
+        expect((await asBot(call(read), `${provider.id}/${second.id}`)).status).toBe(403)
+        const refused = await asBot(call(write), `${provider.id}/${first.id}`)
+
+        expect(await refused.json()).toMatchObject({ error: { code: -32001 } })
+        expect(upstream.state.mcpBodies).toHaveLength(1)
+        expect(upstream.state.mcpBodies[0]).toContain(read)
+        await expect(
+          disconnectAccount({ ...person, connection: first.id }, deps()),
+        ).resolves.toEqual({
+          revoked: provider.revoke !== null,
+        })
+        expect(upstream.state.revoked).toHaveLength(provider.revoke ? 2 : 0)
+        expect((await asBot(call(read), `${provider.id}/${first.id}`)).status).toBe(403)
+        expect(
+          (
+            await app({ userId, sessionId: conversation })(
+              call(read),
+              `${provider.id}/${second.id}`,
+            )
+          ).status,
+        ).toBe(200)
+      })
+    }
 
     test('the owner reads in their own conversation; the bearer is added on the server only', async () => {
       await seed()
@@ -636,6 +727,119 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
           })
         ).status
     }
+
+    test('private media requires personal consent, exact account, a live Bot and current membership', async () => {
+      await seed()
+      config.mexericaOfficialMcp.titanosPrivateMedia = true
+      config.mexericaOfficialMcp.titanosProof = 'fixture'.repeat(6)
+      const previous = await connect(titanos)
+
+      expect(previous.scopes).not.toContain('media:library:upload')
+      const person = { teamId, userId, provider: 'titanos', initiator }
+      const started = await startSignIn({ ...person, target: add, privateMedia: true }, deps())
+      const callback = await finishCallback(
+        'titanos',
+        titanosFake.approve(started.authorizeUrl),
+        deps(),
+      )
+
+      if (!('code' in callback)) throw new Error('Approval failed')
+      const current = await completeSignIn(
+        { ...person, state: callback.state, code: callback.code },
+        deps(),
+      )
+      const choice = {
+        teamId,
+        userId,
+        connection: current.id,
+        botId: bot,
+        selection: crypto.randomUUID(),
+      }
+
+      await expect(mediaAccess(choice)).rejects.toMatchObject({ code: 'forbidden' })
+      for (const connection of [previous.id, current.id])
+        await setAccountBot({ ...person, connection, botId: bot, allowed: true })
+      expect(Boolean((await mediaAccess(choice)).bearer)).toBe(true)
+      for (const other of [
+        { connection: previous.id },
+        { teamId: otherTeam },
+        { userId: otherId },
+        { botId: conversation },
+      ]) {
+        await expect(mediaAccess({ ...choice, ...other })).rejects.toMatchObject({
+          code: 'forbidden',
+        })
+      }
+      await setAccountBot({ ...person, connection: current.id, botId: bot, allowed: false })
+      await expect(mediaAccess(choice)).rejects.toMatchObject({ code: 'forbidden' })
+    })
+
+    test('Studio needs a new grant, an explicit account and its allowed Bot', async () => {
+      await seed()
+      const old = await connect(titanos)
+
+      config.mexericaOfficialMcp.titanosStudioRead = true
+      const current = await connect(titanos, userId, teamId, add)
+      const app = new Hono<{ Variables: { agent: AgentRef; teamId: string } }>()
+
+      app.onError(errorHandler)
+      app.use('*', async (c, next) => {
+        c.set('agent', { userId, sessionId: bot })
+        c.set('teamId', teamId)
+        await next()
+      })
+      app.post(
+        '/:provider/:connection',
+        createOfficialMcpProxyHandler({
+          upstream: async (url, init) => {
+            await titanosFake.fetch(url, init as never)
+
+            return Response.json({
+              jsonrpc: '2.0',
+              id: 1,
+              result: { structuredContent: { result: { data: { items: [], next_cursor: null } } } },
+            })
+          },
+          fetch: fetchAll,
+          membership: (async () => ({ role: 'MEMBER' })) as never,
+        }),
+      )
+      const read = (account: string) =>
+        app.request(`/titanos/${account}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: {
+              name: 'titanos_call_tool',
+              arguments: { name: 'list_media_library', arguments: {} },
+            },
+          }),
+        })
+
+      expect((await read(current.id)).status).toBe(403)
+      for (const connection of [old.id, current.id]) {
+        await setAccountBot({
+          teamId,
+          userId,
+          provider: 'titanos',
+          connection,
+          botId: bot,
+          allowed: true,
+        })
+      }
+      await read(old.id)
+      expect(titanosFake.state.mcpBodies).toHaveLength(0)
+      expect(await (await read(current.id)).json()).toMatchObject({
+        result: { structuredContent: { result: { data: { items: [], next_cursor: null } } } },
+      })
+      expect(titanosFake.state.mcpBodies).toHaveLength(1)
+      config.mexericaOfficialMcp.titanosStudioRead = false
+      await read(current.id)
+      expect(titanosFake.state.mcpBodies).toHaveLength(1)
+    })
 
     test('another account is kept beside the first and numbered after the provider', async () => {
       const first = await connect()

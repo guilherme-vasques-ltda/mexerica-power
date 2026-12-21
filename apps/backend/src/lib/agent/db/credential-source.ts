@@ -1,11 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { descendantSessionIds } from './archive'
+import { noConversationCredentials } from './credential-access'
 import { isBot, NOT_A_BOT } from './read-state'
 import { agentConversations, withTeamScope } from './shared'
 
 import type { AgentConversation } from './shared'
 
-type Link = Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId' | 'parentSessionId'>
+type Link = Pick<
+  AgentConversation,
+  'sessionId' | 'userId' | 'teamId' | 'parentSessionId' | 'botTopicOf'
+>
 export type CredentialSource = Link &
   Pick<
     AgentConversation,
@@ -24,6 +28,7 @@ const projection = {
   userId: 1,
   teamId: 1,
   parentSessionId: 1,
+  botTopicOf: 1,
   credentialAccess: 1,
   mexericaGmailGrant: 1,
   createdAt: 1,
@@ -45,6 +50,8 @@ const projection = {
 export async function credentialSource<T extends Link>(
   conversation: T,
 ): Promise<T | CredentialSource> {
+  if (conversation.botTopicOf)
+    return { ...conversation, credentialAccess: noConversationCredentials(conversation.userId) }
   const seen = new Set([conversation.sessionId])
   let source: T | CredentialSource = conversation
 

@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">डेस्कटॉप ने जवाब देना बंद कर दिया। फिर से जुड़ने की कोशिश करें।</string>
     <string name="fixed_desktop_connect_failed">इस डेस्कटॉप से जुड़ नहीं सके। कंप्यूटर जाँचें और फिर प्रयास करें।</string>
     <string name="fixed_desktop_unsupported">असमर्थित डेस्कटॉप स्ट्रीम।</string>
+    <string name="fixed_model_unconfirmed">मॉडल की पुष्टि नहीं हुई</string>
 </resources>

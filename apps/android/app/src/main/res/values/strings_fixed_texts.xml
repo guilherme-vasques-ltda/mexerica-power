@@ -65,4 +65,5 @@
     <string name="fixed_desktop_stalled">The desktop stopped responding. Retry to reconnect.</string>
     <string name="fixed_desktop_connect_failed">Could not connect to this desktop. Check the computer and try again.</string>
     <string name="fixed_desktop_unsupported">Unsupported desktop stream.</string>
+    <string name="fixed_model_unconfirmed">Model not confirmed</string>
 </resources>

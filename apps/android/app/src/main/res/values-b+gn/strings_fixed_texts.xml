@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">Escritorio nombohováivéi. Eha’ã jey.</string>
     <string name="fixed_desktop_connect_failed">Ndaikatúi ojoaju escritorio-pe. Ehecha computadora ha eha’ã jey.</string>
     <string name="fixed_desktop_unsupported">Escritorio stream ndojejokói.</string>
+    <string name="fixed_model_unconfirmed">Modelo noñemoneĩri gueteri</string>
 </resources>

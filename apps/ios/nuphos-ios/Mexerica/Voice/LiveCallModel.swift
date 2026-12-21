@@ -48,13 +48,22 @@ nonisolated enum LiveCallModel {
     }
 
     /// `POST /mexerica-voice/relay/calls`: the chat, the provider and the picks; the key stays on the server.
+    /// `useBotSettings` asks the server to call with the Bot's saved live area; without it the call is as before.
     static func callBody(sessionId: String, provider: String, model: String?, voice: String?, language: String,
-                         silenceSeconds: Int?) -> [String: Any] {
+                         silenceSeconds: Int?, useBotSettings: Bool = false) -> [String: Any] {
         var body: [String: Any] = ["sessionId": sessionId, "provider": provider, "language": language]
+        if useBotSettings { body["useBotSettings"] = true }
         if let model { body["model"] = model }
         if let voice { body["voice"] = voice }
         if let silenceSeconds { body["silenceSeconds"] = silenceSeconds }
         return body
+    }
+
+    static func socketURL(_ url: URL) -> URL? {
+        guard VoiceCapabilities.originIsSafe(url),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        components.scheme = components.scheme?.lowercased() == "https" ? "wss" : "ws"
+        return components.url
     }
 
     /// `{call: {id, protocol, audio, limits}}`: only a call in the protocol and audio this app speaks.
@@ -156,9 +165,11 @@ nonisolated enum LiveCallModel {
     }
 
     /// `POST …/preview`: the voice as heard with the model picked for calls, when there is one.
-    static func previewBody(model: String?, voice: String, language: String) -> [String: String] {
+    static func previewBody(model: String?, voice: String, language: String, tone: String? = nil, pace: String? = nil) -> [String: String] {
         var body = ["voice": voice, "language": language]
         if let model { body["model"] = model }
+        if let tone { body["tone"] = tone }
+        if let pace { body["pace"] = pace }
         return body
     }
 }
@@ -313,5 +324,93 @@ nonisolated enum LiveCallAudioProfile: Equatable, Sendable {
         if speaking { return false }
         guard let msSinceVoice else { return true }
         return msSinceVoice >= Self.carEchoTailMs
+    }
+}
+
+nonisolated struct LiveCallInputStartup {
+    enum Problem { case missingTap, conversion }
+
+    private var sawBuffer = false
+    private var sawPCM = false
+
+    mutating func observedBuffer() { sawBuffer = true }
+    mutating func observedPCM() { sawPCM = true }
+
+    var problem: Problem? { sawPCM ? nil : sawBuffer ? .conversion : .missingTap }
+}
+
+nonisolated enum LiveCallInputSetup: Error {
+    case sampleRate, channelCount, converter
+
+    static func invalidFormat(rate: Double, channels: UInt32) -> Self? {
+        guard rate.isFinite, rate > 0 else { return .sampleRate }
+        guard channels > 0 else { return .channelCount }
+        return nil
+    }
+
+    static func makeConverter<Converter>(rate: Double, channels: UInt32,
+                                         create: () -> Converter?) -> Result<Converter, Self> {
+        if let problem = invalidFormat(rate: rate, channels: channels) { return .failure(problem) }
+        guard let converter = create() else { return .failure(.converter) }
+        return .success(converter)
+    }
+}
+
+nonisolated enum LiveCallAudioSettle {
+    static let window: Duration = .seconds(1)
+    static let interval: Duration = .milliseconds(50)
+
+    @MainActor
+    static func wait<Value, Issue: Error>(
+        check: () throws -> Void,
+        probe: () throws -> Result<Value, Issue>,
+        now: () -> ContinuousClock.Instant = { .now },
+        sleep: (ContinuousClock.Instant) async throws -> Void = { try await Task.sleep(until: $0, clock: .continuous) }
+    ) async throws -> Value {
+        let deadline = now() + window
+        var lastIssue: Issue?
+        while true {
+            try Task.checkCancellation()
+            try check()
+            if let lastIssue, now() >= deadline { throw lastIssue }
+            switch try probe() {
+            case .success(let value): return value
+            case .failure(let issue):
+                lastIssue = issue
+                let current = now()
+                guard current < deadline else { throw issue }
+                try await sleep(min(deadline, current + interval))
+            }
+        }
+    }
+}
+
+nonisolated enum LiveCallPhoneRecovery {
+    enum Action: Equatable { case keep, wait, resume, inactive, carRoute, lostPlayback }
+
+    static func action(active: Bool, carRoute: Bool, routeReady: Bool, engineRunning: Bool,
+                       pending: Bool, queued: Bool) -> Action {
+        guard active else { return .inactive }
+        guard !carRoute else { return .carRoute }
+        if routeReady, engineRunning, !pending { return .keep }
+        guard !queued else { return .lostPlayback }
+        return routeReady ? .resume : .wait
+    }
+}
+
+nonisolated struct LiveCallOutputQueue {
+    private(set) var queued = 0
+    private(set) var voices = 0
+
+    mutating func enqueue(audible: Bool) {
+        queued += 1
+        if audible { voices += 1 }
+    }
+
+    mutating func complete(audible: Bool) -> Bool {
+        queued = max(0, queued - 1)
+        guard audible else { return false }
+        voices = max(0, voices - 1)
+        return voices == 0
     }
 }

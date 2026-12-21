@@ -229,11 +229,32 @@ test('advertises support for role avatars', async () => {
     mexericaResponsesAttachments: 1,
     channelReplyFailures: true,
     equivalentFallbackModels: 1,
+    autoCompaction: 1,
     teamDefaultModel: 1,
     botResourceMonitor: 1,
-    turnUndo: 1,
+    turnUndo: 2,
     catastropheGuard: 1,
   })
+})
+
+test('the automatic summary offer is additive and absent when switched off', async () => {
+  const previous = config.mexericaIdleWarmCompaction
+  const get = () =>
+    app.request('/agent/bots/capabilities', { headers: { authorization: 'Bearer test-token' } })
+
+  try {
+    config.mexericaIdleWarmCompaction = true
+    const { autoCompaction, ...olderAppFields } = (await (await get()).json()) as Record<
+      string,
+      unknown
+    >
+
+    expect(autoCompaction).toBe(1)
+    config.mexericaIdleWarmCompaction = false
+    expect(await (await get()).json()).toEqual(olderAppFields)
+  } finally {
+    config.mexericaIdleWarmCompaction = previous
+  }
 })
 
 test('the local monitor offer is additive for previous apps and absent when switched off', async () => {

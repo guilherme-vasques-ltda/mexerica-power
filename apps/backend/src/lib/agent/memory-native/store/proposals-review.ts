@@ -1,13 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { canonicalReviewText as canonical } from '@/mexerica/memory-control/review-policy'
 import { digest } from '@/mexerica/memory-control/settings'
 
 import type { AgentMemoryRecord } from '../types'
 import type { ReviewItem } from '@/lib/agent/memory-slots/types-records'
 import type { Quote } from '@/mexerica/memory-control/evidence'
 import type { Owner } from '@/mexerica/memory-control/settings'
-
-const canonical = (text: string) =>
-  text.trim().replace(/\s+/gu, ' ').toLowerCase().replace(/[.!]$/u, '')
 
 function keyOf(text: string) {
   const key = /^([\p{L}\p{N} _-]{3,48})\s*[:=]\s*\S/u.exec(canonical(text))?.[1]?.trim()

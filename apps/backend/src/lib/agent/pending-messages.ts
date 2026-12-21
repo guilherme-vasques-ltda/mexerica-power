@@ -121,6 +121,8 @@ export async function enqueuePendingUserMessage(
         for _, raw in ipairs(scan and redis.call('LRANGE', KEYS[1], 0, -1) or {}) do
           local ok, item = pcall(cjson.decode, raw)
           if ok and type(item) == 'table' and ((item.source == 'app' or item.computerWait) and 'app ' .. tostring(item.id)
+            or item.source == 'agent.thread' and type(item.metadata) == 'table'
+            and item.metadata.botTopicRelay and 'bot-topic ' .. tostring(item.id)
             or item.source == 'agent.resource' and type(item.metadata) == 'table'
             and tostring(item.metadata.resourceUrl) .. ' ' .. tostring(item.renderedText)) == ARGV[2] then
             return 1

@@ -6,6 +6,7 @@ import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
 import { forgetConnectionPlacements } from '../projects/area'
 
+import { announced, setAutoRule } from './auto-dispatch'
 import { captainChat, isChatOp } from './captain-chat'
 import { invalid, knownServices, laterProviders, operation } from './contract'
 import { advance, startWorker } from './dispatch'
@@ -36,16 +37,17 @@ export async function perform(
   if (!parsed.success) throw invalid()
   const op: Operation = parsed.data
 
-  if (op.kind === 'list') return snapshot(deps, scope, op.sessionId, known)
+  if (op.kind === 'list') return announced(await snapshot(deps, scope, op.sessionId, known))
   if (op.kind === 'projectOverview' || op.kind === 'projectThread' || isChatOp(op)) throw invalid()
   if (op.kind === 'refresh') await advance(deps, scope, op.id)
   else if (op.kind === 'overview') await grantOverview(deps, scope, op.id, op.bots)
   else if (op.kind === 'linkProject') await linkProject(deps, scope, op.id, op.projectId)
+  else if (op.kind === 'autoDispatch') await setAutoRule(deps, scope, op)
   else await change(deps, scope, op)
   // A connection gone takes its conversations out of the person's project groups (MEP-620).
   if (op.kind === 'disconnect') await forgetConnectionPlacements(scope, op.id)
 
-  return snapshot(deps, scope, undefined, known)
+  return announced(await snapshot(deps, scope, undefined, known))
 }
 
 /** The person's own reads of a whole project; everything else answers with the snapshot. */
