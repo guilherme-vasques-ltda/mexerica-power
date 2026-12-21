@@ -17,6 +17,26 @@ export type AgentTriggerComposio = {
   }
 }
 
+/** A check before waking by reads (MEP-1574); another kind of gate is shown as set, never edited here. */
+export type AgentTriggerReadsStep =
+  | { op: 'conversation_new_messages'; sessionId: string; greaterThan?: number }
+  | { op: 'notes_changed'; category?: string; greaterThan?: number }
+  | {
+      op: 'task_status'
+      taskId: string
+      to?: 'open' | 'completed' | 'archived' | 'missing'
+    }
+
+export type AgentTriggerReadsGateInput = {
+  kind: 'reads'
+  steps: AgentTriggerReadsStep[]
+  combine?: 'any' | 'all'
+  ownerConsent: true
+}
+
+/** What the server keeps of any check before waking; the editor reads only the `reads` kind. */
+export type AgentTriggerScheduledGate = { kind: string; [field: string]: unknown }
+
 // Who created the trigger: absent/'user' = this UI or the API. 'agent' (the
 // removed agent trigger tools) and 'automation' only appear on older rows.
 export type AgentTriggerSource = 'user' | 'agent' | 'automation'
@@ -52,6 +72,8 @@ export type AgentTrigger = {
   // Webhook and email/calendar Triggers: an event that fails these rules starts no turn.
   payloadFilters?: { path: string; in?: string[]; notIn?: string[] }[]
   composio?: AgentTriggerComposio
+  /** The check before waking, when the person set one. Absent from older servers. */
+  scheduledGate?: AgentTriggerScheduledGate
   lastRunAt?: string
   /** A scheduled fire last reached the worker, whatever the turn's outcome. */
   lastFiredAt?: string
@@ -109,6 +131,8 @@ export type UpdateAgentTriggerInput = {
   timeZone?: string
   expiresAt?: string | null
   timeoutSeconds?: number | null
+  /** `null` takes the check away; only sent when a server announced `gateReads`. */
+  scheduledGate?: AgentTriggerReadsGateInput | null
   enabled?: boolean
 }
 

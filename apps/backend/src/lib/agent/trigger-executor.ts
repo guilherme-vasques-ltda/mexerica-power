@@ -89,7 +89,7 @@ export async function fireTrigger(
   const { run } = await deliverToTargetSession(
     trigger,
     target,
-    resolveMessageTemplate(trigger.messageTemplate, context, outside),
+    withGateNote(resolveMessageTemplate(trigger.messageTemplate, context, outside), gateOutcome),
     {
       outside,
       fireId: options.fireId,
@@ -101,6 +101,13 @@ export async function fireTrigger(
   )
 
   return { sessionId: target.sessionId, run }
+}
+
+/** Mexerica (MEP-1574): a reads gate that passed adds one fixed sentence it built itself. */
+function withGateNote(text: string, outcome: { result?: { wakeNote?: string } }): string {
+  const note = outcome.result?.wakeNote
+
+  return note ? `${text}\n\n${note}` : text
 }
 
 /** A fire is the Trigger speaking, never the owner: shown and attributed as such. */

@@ -1,5 +1,7 @@
 // Mexerica (MEP-1207): zero-token gate checks for scheduled Triggers and Loops.
 // A gate runs before waking the LLM; on `skip`, zero tokens are spent.
+import type { ReadsDeps } from './reads/runner'
+import type { ReadsGate } from './reads/types'
 import type { HostLookup, pinnedRequest } from '@/lib/net/safe-outbound'
 
 export const DEFAULT_GATE_TIMEOUT_MS = 60_000
@@ -17,6 +19,8 @@ export const GATE_KILL_GRACE_MS = 2_000
 export type GateOwnerConsent = {
   approvedBy: string
   approvedAt: Date
+  /** Mexerica (MEP-1574): set when the owner takes the consent back; the gate then reads nothing. */
+  revokedAt?: Date
 }
 
 /**
@@ -51,7 +55,9 @@ export type HttpGate = {
   expectBodyContains?: string
 }
 
-export type ScheduledGate = ExecGate | HttpGate
+export type { ReadsGate }
+
+export type ScheduledGate = ExecGate | HttpGate | ReadsGate
 
 export type GateDecision = 'pass' | 'skip'
 
@@ -66,6 +72,8 @@ export type GateEvaluationResult = {
   statusCode?: number
   outputBytes?: number
   truncated?: boolean
+  /** Reads gates only: a fixed sentence we built from counts and statuses, added to a waking message. */
+  wakeNote?: string
 }
 
 export type GateActor = string | { userId: string; sessionId?: string; agentCaller?: boolean }
@@ -82,4 +90,8 @@ export type GateEvaluationContext = {
   childEnv?: Record<string, string>
   lookup?: HostLookup
   request?: typeof pinnedRequest
+  /** Reads gates (MEP-1574): the team of the Trigger or Loop, and the seams tests replace. */
+  teamId?: string
+  readsGatesEnabled?: boolean
+  reads?: Partial<ReadsDeps>
 }

@@ -111,7 +111,7 @@ export async function createTrigger(
         'invalid_scheduled_gate',
         'scheduledGate is only valid for cron triggers',
       )
-    scheduledGate = parseScheduledGate(input.scheduledGate, ctx, ctx.userId)
+    scheduledGate = parseScheduledGate(input.scheduledGate, ctx, ctx.userId, { allowReads: true })
   }
   const { dedupeKey } = input
 

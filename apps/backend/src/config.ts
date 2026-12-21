@@ -39,6 +39,7 @@ import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compac
 import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import { mexericaWorkflowsEnabled } from './config/mexerica-workflows'
+import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
@@ -129,6 +130,7 @@ export const config = {
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
+  mexericaGateReads: mexericaGateReadsConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),

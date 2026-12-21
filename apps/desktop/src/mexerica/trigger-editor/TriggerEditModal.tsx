@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; the check before waking adds a few lines */
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 
@@ -21,6 +22,7 @@ import {
 import { triggerQuery, useUpdateTrigger } from './queries'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerScheduleFields } from './TriggerScheduleFields'
+import { useReadsGateEditor } from './useReadsGateEditor'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
 import type { FormEvent } from 'react'
@@ -102,6 +104,7 @@ function TriggerEditForm({
   const [draft, setDraft] = useState(() => initialTriggerDraft(trigger))
   const [invalid, setInvalid] = useState<keyof typeof invalidMessage>()
   const mutation = useUpdateTrigger(teamId)
+  const gate = useReadsGateEditor(teamId, trigger, mutation.isPending)
   const saving = useRef(false)
   const form = useId()
   const formElement = useRef<HTMLFormElement>(null)
@@ -110,9 +113,11 @@ function TriggerEditForm({
   const timeoutId = useId()
   const latestAnomaly = trigger.runAnomalies?.at(-1)
   const edit = triggerEditPatch(trigger, draft, new Date())
-  const changed = edit.problem
-    ? Object.values(draft).some((value, index) => value !== Object.values(baseline)[index])
-    : Object.keys(edit.patch).length > 0
+  const changed =
+    gate.changed ||
+    (edit.problem
+      ? Object.values(draft).some((value, index) => value !== Object.values(baseline)[index])
+      : Object.keys(edit.patch).length > 0)
 
   useEffect(() => {
     if (invalid) formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
@@ -138,10 +143,12 @@ function TriggerEditForm({
 
       return
     }
-    if (!Object.keys(result.patch).length) return
+    const patch = gate.save(result.patch)
+
+    if (!patch || !Object.keys(patch).length) return
     saving.current = true
     mutation.mutate(
-      { id: trigger.id, patch: result.patch },
+      { id: trigger.id, patch },
       {
         onSuccess: onClose,
         onSettled: () => {
@@ -272,6 +279,7 @@ function TriggerEditForm({
                 </div>
               )}
             </div>
+            {gate.fields}
             <div className="space-y-1 border-t border-line-control pt-3 text-xs text-secondary">
               <p>{t('Past runs are kept.')}</p>
               <p>

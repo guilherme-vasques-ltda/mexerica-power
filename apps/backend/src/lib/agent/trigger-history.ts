@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db, withTransaction } from '@/lib/db'
-import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
+import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate/guards'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 
 import { assertTeamMember, readsTriggerConversation } from './trigger-access'

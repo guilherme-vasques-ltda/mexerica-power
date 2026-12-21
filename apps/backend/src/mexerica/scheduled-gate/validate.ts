@@ -18,6 +18,7 @@ import {
   MAX_GATE_URL_LENGTH,
   MIN_GATE_TIMEOUT_MS,
 } from './types'
+import { parseReadsGate } from './reads/validate'
 
 import type { ExecGate, GateActor, HttpGate, HttpGateMethod, ScheduledGate } from './types'
 
@@ -149,6 +150,9 @@ export type ParseGateOptions = {
   allowInsecureHttp?: boolean
   execCommandAllowlist?: readonly string[]
   httpGatesEnabled?: boolean
+  /** A Trigger or Loop may hold a reads gate (MEP-1574); a workflow stage may not. */
+  allowReads?: boolean
+  readsGatesEnabled?: boolean
 }
 
 function parseHttpGate(raw: Record<string, unknown>, options: ParseGateOptions): HttpGate {
@@ -256,5 +260,7 @@ export function parseScheduledGate(
 
   if (record.kind === 'exec') return parseExecGate(record, actor, ownerUserId, options)
   if (record.kind === 'http') return parseHttpGate(record, options)
+  if (record.kind === 'reads' && options.allowReads)
+    return parseReadsGate(record, actor, ownerUserId, options)
   throw new AppError(400, 'invalid_scheduled_gate', 'scheduledGate.kind must be "exec" or "http"')
 }

@@ -79,6 +79,7 @@ export async function scheduleLoop(
           input.request.scheduledGate,
           { userId: input.requestedBy, ...(input.agentCaller ? { agentCaller: true } : {}) },
           input.userId,
+          { allowReads: true },
         )
       : undefined
   const loop: Loop = {

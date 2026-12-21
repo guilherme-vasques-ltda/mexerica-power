@@ -1,0 +1,54 @@
+// Mexerica (MEP-1574, slice 7): the real reads behind the closed list of steps. Each one goes through
+// a function the product already has for its area, so it keeps that area's own access rules:
+// the conversation must be the owner's own in a team they belong to, and Notes and Tasks answer
+// only for the owner's own account and only while the area is on.
+import { config } from '@/config'
+import { agentMessages } from '@/lib/agent/db'
+import { ownConversation } from '@/lib/agent/reminders'
+
+import { areaOn } from '../../personal-areas-tools/gate'
+import { services } from '../../personal-areas-tools/run-shared'
+
+import type { ReadsOwner, ReadsPort } from './steps'
+import type { TaskStatus } from './types'
+
+const personal = (owner: ReadsOwner) => ({
+  ...owner,
+  server: config.auth.publicBaseUrl,
+})
+
+export const liveReadsPort: ReadsPort = {
+  async conversationNewMessages(owner, sessionId, since, until) {
+    if (!(await ownConversation(owner.userId, sessionId, owner.teamId))) return null
+
+    return agentMessages().countDocuments({
+      sessionId,
+      role: 'user',
+      'metadata.sender.type': { $nin: ['system', 'agent'] },
+      createdAt: { $gt: since, $lte: until },
+    })
+  },
+  async notesChanged(owner, since, category) {
+    const who = personal(owner)
+
+    if (!areaOn(who, 'notes')) return null
+    const notes = await services().notes.list(who)
+
+    return notes.filter(
+      (note) =>
+        new Date(note.updatedAt).getTime() > since.getTime() &&
+        (category === undefined || note.category === category),
+    ).length
+  },
+  async taskStatus(owner, taskId): Promise<TaskStatus | null> {
+    const who = personal(owner)
+
+    if (!areaOn(who, 'tasks')) return null
+    const item = (await services().tasks.snapshot(who)).items.find((row) => row.id === taskId)
+
+    if (!item) return 'missing'
+    if (item.archivedAt) return 'archived'
+
+    return item.completedAt ? 'completed' : 'open'
+  },
+}

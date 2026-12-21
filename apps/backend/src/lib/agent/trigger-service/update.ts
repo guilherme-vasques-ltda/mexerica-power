@@ -5,6 +5,7 @@ import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cr
 import { AppError } from '@/lib/errors'
 
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
+import { discardReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -124,7 +125,7 @@ export async function updateTrigger(
     nextGate =
       patch.scheduledGate === null
         ? undefined
-        : parseScheduledGate(patch.scheduledGate, actor, trigger.userId)
+        : parseScheduledGate(patch.scheduledGate, actor, trigger.userId, { allowReads: true })
   }
   let nextCronExpression = trigger.cronExpression
 
@@ -296,6 +297,10 @@ export async function updateTrigger(
         : 'Trigger not found',
     )
   }
+
+  // Mexerica (MEP-1574): what a reads gate remembered belongs to the gate it was saved with.
+  if (gateChanged && trigger.scheduledGate?.kind === 'reads')
+    await discardReadsGateState('trigger', triggerId).catch(() => undefined)
 
   // Its old instance, when the new config made another, or the one it just stopped using.
   if (previousInstanceId && previousInstanceId !== updated.composio?.triggerInstanceId)
