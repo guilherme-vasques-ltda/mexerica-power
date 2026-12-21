@@ -123,7 +123,7 @@ enum BotStorageTests {
         let catalog = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "Shared/Localizable.xcstrings")))) as? [String: Any]
         let noted = ((catalog?["strings"] as? [String: Any])?[note] as? [String: Any])?["localizations"] as? [String: [String: [String: String]]]
         check(Set(noted?.keys.map { $0 } ?? []) == ["bn", "de", "es", "es-AR", "fr", "gn", "hi", "id", "it", "ja", "ko", "pl", "pt-BR", "pt-PT", "ru", "th", "uk", "ur", "zh-Hans", "zh-Hant"], "the bucket note in every language")
-        check(noted?["pt-BR"]?["stringUnit"]?["value"] == "Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.",
+        check(noted?["pt-BR"]?["stringUnit"]?["value"] == "Se os arquivos estão num espaço de armazenamento próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono desse espaço.",
               "the bucket note in Portuguese")
 
         // Listings, usage, requests.
