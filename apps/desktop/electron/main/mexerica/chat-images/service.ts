@@ -272,6 +272,7 @@ export function createChatImageService({
     refresh() {
       for (const job of active.values()) {
         const valid = job.binding !== undefined ? current(job.owner) : find(job.owner, job.draft)
+
         if (!valid) job.cancel.abort()
       }
     },
