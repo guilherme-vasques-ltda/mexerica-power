@@ -157,13 +157,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::env::set_var("NUPHOS_CLI_CONFIG", dir.path().join("cli.yaml"));
         let mut stale = Prefs { approval_notice: true, ..Prefs::default() };
-        config::write_prefs(&Prefs { full_access: Some(false), approval_notice: true, ..Prefs::default() });
+        config::write_prefs(&Prefs { full_access: Some(false), approval_notice: true, ..Prefs::default() }).unwrap();
         assert!(!decide(&mut stale, true), "the saved ask first is read right before sending");
 
         let mut stale = Prefs::default();
         let mut other = Prefs { full_access: Some(false), ..Prefs::default() };
         other.runtime_ids.insert("t1".into(), "r1".into());
-        config::write_prefs(&other);
+        config::write_prefs(&other).unwrap();
         assert!(!take_notice(&mut stale, true));
         let disk = config::read_prefs();
         assert_eq!(disk.full_access, Some(false), "the other process's pick is not written over");
@@ -171,7 +171,7 @@ mod tests {
 
         let mut other = Prefs::default();
         other.runtime_ids.insert("t1".into(), "r2".into());
-        config::write_prefs(&other);
+        config::write_prefs(&other).unwrap();
         let mut stale = Prefs::default();
         assert!(take_notice(&mut stale, true));
         let disk = config::read_prefs();
@@ -205,7 +205,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::env::set_var("NUPHOS_CLI_CONFIG", dir.path().join("cli.yaml"));
         let mut stale = config::read_prefs();
-        config::write_prefs(&Prefs { full_access: Some(false), approval_notice: true, ..Prefs::default() });
+        config::write_prefs(&Prefs { full_access: Some(false), approval_notice: true, ..Prefs::default() }).unwrap();
         crate::shared::remember_team(&mut stale, &json!({ "id": "t1" }));
         prefs_file::save(&mut stale, |p| {
             p.runtime_ids.insert("t1".into(), "r1".into());
@@ -228,7 +228,7 @@ mod tests {
         let picker = std::thread::spawn(|| prefs_file::save(&mut Prefs::default(), |p| p.full_access = Some(false)));
         std::thread::sleep(std::time::Duration::from_millis(200));
         read.approval_notice = true;
-        config::write_prefs(&read);
+        config::write_prefs(&read).unwrap();
         drop(held);
         picker.join().unwrap();
         let disk = config::read_prefs();

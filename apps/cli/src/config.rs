@@ -574,10 +574,10 @@ pub fn read_prefs() -> Prefs {
     read_checked(&prefs_path()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 
-pub fn write_prefs(prefs: &Prefs) {
-    if let (Ok(path), Ok(text)) = (checked_path(&prefs_path()), serde_json::to_vec_pretty(prefs)) {
-        let _ = write_private(&path, &text);
-    }
+pub fn write_prefs(prefs: &Prefs) -> anyhow::Result<()> {
+    let path = checked_path(&prefs_path())?;
+    let text = serde_json::to_vec_pretty(prefs)?;
+    write_private(&path, &text)
 }
 
 pub fn write_private(path: &Path, data: &[u8]) -> anyhow::Result<()> {

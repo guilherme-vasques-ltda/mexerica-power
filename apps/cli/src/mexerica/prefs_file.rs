@@ -53,23 +53,25 @@ pub fn lock() -> Option<fs::File> {
 }
 
 /// Under the lock: `change` made to what the file holds now, written back. None, writing nothing,
-/// when the file cannot be locked or read.
+/// when the file cannot be locked, read or written.
 pub fn update<T>(change: impl FnOnce(&mut Prefs) -> T) -> Option<T> {
     let _lock = lock()?;
     let mut disk = on_disk()?;
     let out = change(&mut disk);
-    config::write_prefs(&disk);
+    config::write_prefs(&disk).ok()?;
     Some(out)
 }
 
 /// One change, for this run in `prefs` and on disk without writing over what other terminals
-/// saved; `prefs` then holds their picks too.
-pub fn save(prefs: &mut Prefs, change: impl Fn(&mut Prefs)) {
+/// saved; `prefs` then holds their picks too. False means the change was only made in memory.
+pub fn save(prefs: &mut Prefs, change: impl Fn(&mut Prefs)) -> bool {
     change(prefs);
-    if update(&change).is_some() {
-        if let Some(disk) = on_disk() {
-            *prefs = disk;
-            change(prefs);
-        }
+    if update(&change).is_none() {
+        return false;
     }
+    if let Some(disk) = on_disk() {
+        *prefs = disk;
+        change(prefs);
+    }
+    true
 }

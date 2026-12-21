@@ -8,11 +8,57 @@ const LANGS: [&str; 20] = [
 ];
 
 pub const WAIT_FOR_REPLY: &str = "Wait for the reply to start, or press esc to stop it.";
+pub const PREFS_SESSION_ONLY: &str = "Could not save the choice. It applies only in this terminal.";
+pub const PREFS_NOT_SAVED: &str = "Could not save the choice. Try again.";
 
 const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose another model.";
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 131] = [
+static TEXTS: [(&str, [&str; 20]); 133] = [
+    (PREFS_SESSION_ONLY, [
+        "Não foi possível salvar sua escolha. Ela vale só neste terminal.",
+        "Não foi possível guardar a sua escolha. Só se aplica neste terminal.",
+        "No se pudo guardar tu elección. Solo se aplica en este terminal.",
+        "No se pudo guardar tu elección. Solo se aplica en esta terminal.",
+        "Impossible d’enregistrer votre choix. Il ne s’applique que dans ce terminal.",
+        "Pilihan tidak dapat disimpan. Pilihan hanya berlaku di terminal ini.",
+        "選択を保存できませんでした。このターミナルでのみ有効です。",
+        "선택을 저장하지 못했습니다. 이 터미널에서만 적용됩니다.",
+        "บันทึกตัวเลือกไม่ได้ ตัวเลือกนี้มีผลเฉพาะในเทอร์มินัลนี้",
+        "无法保存你的选择。该选择仅在此终端中生效。",
+        "無法儲存你的選擇。這項選擇僅在此終端機中生效。",
+        "आपकी पसंद सहेजी नहीं जा सकी। यह सिर्फ़ इस टर्मिनल में लागू होगी।",
+        "Impossibile salvare la scelta. Vale solo in questo terminale.",
+        "আপনার পছন্দ সংরক্ষণ করা যায়নি। এটি শুধু এই টার্মিনালে কার্যকর হবে।",
+        "Не удалось сохранить выбор. Он действует только в этом терминале.",
+        "آپ کا انتخاب محفوظ نہیں ہو سکا۔ یہ صرف اس ٹرمینل میں لاگو ہوگا۔",
+        "Ndaikatúi oñeñongatu ne poravo. Ko terminal-pe añoite ovale.",
+        "Deine Auswahl konnte nicht gespeichert werden. Sie gilt nur in diesem Terminal.",
+        "Nie udało się zapisać wyboru. Obowiązuje tylko w tym terminalu.",
+        "Не вдалося зберегти ваш вибір. Він діє лише в цьому терміналі.",
+    ]),
+    (PREFS_NOT_SAVED, [
+        "Não foi possível salvar sua escolha. Tente de novo.",
+        "Não foi possível guardar a sua escolha. Tente novamente.",
+        "No se pudo guardar tu elección. Inténtalo de nuevo.",
+        "No se pudo guardar tu elección. Probá de nuevo.",
+        "Impossible d’enregistrer votre choix. Réessayez.",
+        "Pilihan tidak dapat disimpan. Coba lagi.",
+        "選択を保存できませんでした。もう一度お試しください。",
+        "선택을 저장하지 못했습니다. 다시 시도하세요.",
+        "บันทึกตัวเลือกไม่ได้ โปรดลองอีกครั้ง",
+        "无法保存你的选择。请重试。",
+        "無法儲存你的選擇。請再試一次。",
+        "आपकी पसंद सहेजी नहीं जा सकी। फिर से कोशिश करें।",
+        "Impossibile salvare la scelta. Riprova.",
+        "আপনার পছন্দ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+        "Не удалось сохранить выбор. Попробуйте ещё раз.",
+        "آپ کا انتخاب محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+        "Ndaikatúi oñeñongatu ne poravo. Eñeha’ã jey.",
+        "Deine Auswahl konnte nicht gespeichert werden. Versuche es erneut.",
+        "Nie udało się zapisać wyboru. Spróbuj ponownie.",
+        "Не вдалося зберегти ваш вибір. Спробуйте ще раз.",
+    ]),
     (CHAT_MODEL_INCOMPATIBLE, [
         "Este modelo não serve para conversar. Escolha outro modelo.",
         "Este modelo não permite conversar. Escolha outro modelo.",

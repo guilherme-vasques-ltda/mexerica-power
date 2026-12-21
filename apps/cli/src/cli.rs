@@ -99,9 +99,11 @@ pub async fn runtime(ctx: &mut Ctx, name: Option<String>, session: Option<String
         None if !make_default => bail!("pass --session ID to move a task, or --default to pick it for new tasks"),
         None => {
             let team = ctx.team_id();
-            crate::mexerica::prefs_file::save(&mut ctx.prefs, |p| {
+            if !crate::mexerica::prefs_file::save(&mut ctx.prefs, |p| {
                 p.runtime_ids.insert(team.clone(), target_id.clone());
-            });
+            }) {
+                bail!(crate::mexerica::lang::tr(crate::mexerica::lang::PREFS_NOT_SAVED, &[]));
+            }
             if ctx.json {
                 ctx.print_json(&target);
             } else {

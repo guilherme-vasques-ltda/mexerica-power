@@ -5,12 +5,14 @@
 use serde_json::{json, Value};
 
 use super::{App, Apply};
-use crate::mexerica::approval_default::{decide, guarded, reread, take_notice, NOTICE};
-use crate::mexerica::lang::tr;
+use crate::mexerica::approval_default::{guarded, reread, resolve, take_notice, NOTICE};
+use crate::mexerica::lang::{tr, PREFS_NOT_SAVED, PREFS_SESSION_ONLY};
+use crate::mexerica::prefs_file;
 
 #[derive(Default)]
 pub(super) struct Approval {
     guarded: bool,
+    local_pick: Option<bool>,
     /// The first turn waiting for the server: its conversation, its stream id and the text to give back on esc.
     confirming: Option<Confirming>,
 }
@@ -40,7 +42,31 @@ impl App {
     }
 
     pub(super) fn default_full_access(&mut self) -> bool {
-        decide(&mut self.prefs, self.approval.guarded)
+        self.read_approval_pick().unwrap_or_else(|| resolve(&self.prefs, self.approval.guarded))
+    }
+
+    /// A pick in /full-access. Kept for this run when it cannot be saved, though an ask first saved
+    /// in the file still wins over turning it on here.
+    pub(super) fn pick_full_access(&mut self, enabled: bool) {
+        self.approval.local_pick = Some(enabled);
+        let saved = prefs_file::save(&mut self.prefs, |p| p.full_access = Some(enabled));
+        self.full_access = if self.is_new { self.default_full_access() } else { enabled };
+        self.notice = Some(match (saved, self.full_access == enabled) {
+            (true, _) => if enabled { "Full Access is on." } else { "Full Access is off." }.into(),
+            (false, true) => tr(PREFS_SESSION_ONLY, &[]),
+            (false, false) => tr(PREFS_NOT_SAVED, &[]),
+        });
+    }
+
+    /// The mode a new task starts in when one was picked, in this run or in the file. Ask first
+    /// wins from either side, and so does a file that cannot be read.
+    fn read_approval_pick(&mut self) -> Option<bool> {
+        let readable = reread(&mut self.prefs);
+        match (self.approval.local_pick, self.prefs.full_access) {
+            _ if !readable => Some(false),
+            (Some(false), _) | (_, Some(false)) => Some(false),
+            (local, disk) => local.or(disk),
+        }
     }
 
     pub(super) fn confirming(&self) -> bool {
@@ -52,9 +78,9 @@ impl App {
         if body.get("permissionMode").is_none() {
             return self.start_stream(body);
         }
-        let readable = reread(&mut self.prefs);
-        if !readable || self.prefs.full_access.is_some() || body["permissionMode"] != "bypass" {
-            self.full_access = readable && self.prefs.full_access.unwrap_or(self.full_access);
+        let pick = self.read_approval_pick();
+        if pick.is_some() || body["permissionMode"] != "bypass" {
+            self.full_access = pick.unwrap_or(false);
             body["permissionMode"] = json!(if self.full_access { "bypass" } else { "auto" });
             return self.start_stream(body);
         }
@@ -108,7 +134,7 @@ mod tests {
 
     /// The prefs file holds `prefs` too, as it would after a pick or the notice.
     fn app(prefs: Prefs) -> App {
-        config::write_prefs(&prefs);
+        config::write_prefs(&prefs).unwrap();
         let mut app = App::new(Api::new("http://127.0.0.1:9".into(), String::new()), prefs);
         app.team = json!({ "id": "t1" });
         app
@@ -175,12 +201,71 @@ mod tests {
         let _dir = config_dir();
         let mut app = app(Prefs { approval_notice: true, ..Prefs::default() });
         app.full_access = true;
-        config::write_prefs(&Prefs { full_access: Some(false), approval_notice: true, ..Prefs::default() });
+        config::write_prefs(&Prefs { full_access: Some(false), approval_notice: true, ..Prefs::default() }).unwrap();
         app.start_first_stream(json!({ "streamId": "s1", "permissionMode": "bypass" }), "hi");
         assert!(!app.confirming(), "a saved pick needs no second ask");
         assert!(!app.full_access, "the other terminal's ask first wins");
         assert!(app.stream.is_some());
         assert_eq!(config::read_prefs().full_access, Some(false));
+    }
+
+    #[tokio::test]
+    async fn turning_off_with_busy_preferences_still_sends_in_ask_first_mode() {
+        use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
+
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let _dir = config_dir();
+        let mut app = app(Prefs { full_access: Some(true), ..Prefs::default() });
+        let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        app.api = Api::new(format!("http://{}", listener.local_addr().unwrap()), String::new());
+
+        let lock = crate::mexerica::prefs_file::lock().unwrap();
+        let started = std::time::Instant::now();
+        app.toggle_full_access();
+        assert!(started.elapsed() >= std::time::Duration::from_secs(2));
+        assert_eq!(app.notice.as_deref(), Some(super::tr(super::PREFS_SESSION_ONLY, &[]).as_str()));
+        drop(lock);
+        assert_eq!(config::read_prefs().full_access, Some(true));
+
+        app.send("hi");
+        let request = async {
+            let (socket, _) = listener.accept().await.unwrap();
+            let mut reader = BufReader::new(socket);
+            let mut line = String::new();
+            reader.read_line(&mut line).await.unwrap();
+            assert!(line.starts_with("POST /agent/chat "));
+            let mut length = None;
+            loop {
+                line.clear();
+                assert_ne!(reader.read_line(&mut line).await.unwrap(), 0);
+                if line == "\r\n" {
+                    break;
+                }
+                if let Some((name, value)) = line.split_once(':') {
+                    if name.eq_ignore_ascii_case("content-length") {
+                        length = Some(value.trim().parse().unwrap());
+                    }
+                }
+            }
+            let mut body = vec![0; length.unwrap()];
+            reader.read_exact(&mut body).await.unwrap();
+            serde_json::from_slice::<serde_json::Value>(&body).unwrap()
+        };
+        let body = tokio::time::timeout(std::time::Duration::from_secs(3), request).await.unwrap();
+        assert_eq!(body["permissionMode"], "auto");
+    }
+
+    #[test]
+    fn turning_on_with_busy_preferences_keeps_the_saved_ask_first() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let _dir = config_dir();
+        let mut app = app(Prefs { full_access: Some(false), ..Prefs::default() });
+        let lock = crate::mexerica::prefs_file::lock().unwrap();
+        app.toggle_full_access();
+        drop(lock);
+        assert!(!app.full_access);
+        assert_eq!(app.notice.as_deref(), Some(super::tr(super::PREFS_NOT_SAVED, &[]).as_str()));
+        assert!(!app.default_full_access());
     }
 
     #[tokio::test]

@@ -1123,19 +1123,14 @@ impl App {
     /// conversations start in, as on the desktop.
     fn toggle_full_access(&mut self) {
         let next = !self.full_access;
-        let done = move |app: &mut App| {
-            app.full_access = next;
-            crate::mexerica::prefs_file::save(&mut app.prefs, |p| p.full_access = Some(next));
-            app.notice = Some(if next { "Full Access is on." } else { "Full Access is off." }.into());
-        };
         if self.is_new {
-            return done(self);
+            return self.pick_full_access(next);
         }
         let (api, session) = (self.api.clone(), self.session_id.clone());
         self.background(true, async move {
             let result = api.set_full_access(&session, next).await;
             Box::new(move |app: &mut App| match result {
-                Ok(_) if app.session_id == session => done(app),
+                Ok(_) if app.session_id == session => app.pick_full_access(next),
                 Ok(_) => {}
                 Err(e) => app.notice = Some(format!("Could not update Full Access: {}", e.message)),
             }) as Apply
@@ -1537,9 +1532,11 @@ impl App {
         let team = self.team_id();
         if self.is_new {
             if let Some(id) = runtime["id"].as_str() {
-                crate::mexerica::prefs_file::save(&mut self.prefs, |p| {
+                if !crate::mexerica::prefs_file::save(&mut self.prefs, |p| {
                     p.runtime_ids.insert(team.clone(), id.to_string());
-                });
+                }) {
+                    self.notice = Some(crate::mexerica::lang::tr(crate::mexerica::lang::PREFS_SESSION_ONLY, &[]));
+                }
             }
             self.runtime = Some(runtime);
             self.model_label = None;
