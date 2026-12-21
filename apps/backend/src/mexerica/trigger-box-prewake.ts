@@ -14,7 +14,7 @@ import { boxesReachable } from '@/lib/agent/devices/box-instabox-client'
 import { CRON_TIME_ZONE, parseUtcCron, spreadWithinMinute } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
 
-import { wakeTarget } from './trigger-box-prewake-wake'
+import { revisionOf, wakeTarget } from './trigger-box-prewake-wake'
 
 import type { Placement } from './trigger-box-prewake-placement'
 import type { PrewakeOutcome } from './trigger-box-prewake-wake'
@@ -274,7 +274,9 @@ export async function prepareBoxForFire(queue: PrewakeQueue, trigger: AgentTrigg
   }
   // Read again: the Trigger may have changed between the fire's read and now.
   const fresh = await deps.trigger(triggerId).catch(() => null)
-  const due = (again: AgentTrigger | null) => (mayWake(again, deps.now()) ? 'due' : 'not-due')
+  // This fire's slot: the Trigger as the fire read it, not edited, paused or disabled since.
+  const due = (again: AgentTrigger | null) =>
+    mayWake(again, deps.now()) && revisionOf(again) === revisionOf(trigger) ? 'due' : 'not-due'
   const outcome =
     due(fresh) === 'due' && fresh ? await wakeTarget(deps, triggerId, fresh, due) : 'not-due'
 

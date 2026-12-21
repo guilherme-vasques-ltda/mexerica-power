@@ -98,11 +98,13 @@ export function healBox(userId: string, deviceId: string, admit?: StartAdmission
 
   if (now - (lastHeal.get(deviceId) ?? 0) < 60_000) return
   if (!admit) lastHeal.set(deviceId, now)
-  void resumeAdmitted(admit, () => resumeBox(userId, deviceId)).catch((error: unknown) => {
-    if (error instanceof AppError && error.code === 'box_updating') return // starts on its own
-    if (admit && error instanceof AppError && error.code === 'box_start_refused') return
-    logError('agent.box.heal_failed', error, { user_id: userId, device_id: deviceId })
-  })
+  void resumeAdmitted(deviceId, admit, () => resumeBox(userId, deviceId)).catch(
+    (error: unknown) => {
+      if (error instanceof AppError && error.code === 'box_updating') return // starts on its own
+      if (admit && error instanceof AppError && error.code === 'box_start_refused') return
+      logError('agent.box.heal_failed', error, { user_id: userId, device_id: deviceId })
+    },
+  )
 }
 
 export async function pauseBox(userId: string, deviceId: string): Promise<AgentDevice> {
@@ -243,7 +245,8 @@ export async function wakeBox(userId: string, deviceId: string): Promise<boolean
 
   if (!device?.box?.sandboxId) return false
   requireBoxesAvailable(boxesReachable())
-  if (!boxUpdatingSince(device)) await resumeAdmitted(undefined, () => resumeBox(userId, deviceId))
+  if (!boxUpdatingSince(device))
+    await resumeAdmitted(deviceId, undefined, () => resumeBox(userId, deviceId))
 
   return waitForPresence(userId, deviceId, WAKE_TIMEOUT_MS)
 }

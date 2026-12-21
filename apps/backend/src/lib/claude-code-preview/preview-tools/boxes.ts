@@ -238,7 +238,8 @@ export function boxToolModule(
             )
 
           if (action === 'stop') await pauseBox(userId, deviceId)
-          if (action === 'start') await resumeAdmitted(undefined, () => resumeBox(userId, deviceId))
+          if (action === 'start')
+            await resumeAdmitted(deviceId, undefined, () => resumeBox(userId, deviceId))
           if (action !== 'delete') return { deviceId, action, done: true }
           const killed = await deleteBox(userId, deviceId)
 

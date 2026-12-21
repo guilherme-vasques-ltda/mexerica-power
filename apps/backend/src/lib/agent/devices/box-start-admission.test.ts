@@ -119,51 +119,105 @@ test('a refused routine wake does not hold back a person waking the same Box', a
   expect(connect).toHaveBeenCalledTimes(1)
 })
 
-test('a person joining a resume a revoked routine started still gets the Box started once', async () => {
-  // One resume in flight per Box: the second caller joins the first one's promise.
+/** One resume in flight per Box, as the resume of the Box retry flow keeps it: joiners share it. */
+function sharedResume(deviceId: string) {
   let inFlight: Promise<AgentDevice> | undefined
-  const resumeShared = () => {
-    inFlight ??= resumeBox('u1', 'd-join').finally(() => {
+
+  return () => {
+    inFlight ??= resumeBox('u1', deviceId).finally(() => {
       inFlight = undefined
     })
 
     return inFlight
   }
-  const routine = caught(resumeAdmitted(() => Promise.resolve(false), resumeShared))
-  const person = resumeAdmitted(undefined, resumeShared)
+}
+const no = () => Promise.resolve(false)
+const yes = () => Promise.resolve(true)
 
-  expect(await routine).toMatchObject({ code: 'box_start_refused' })
+test('a person joining a resume a revoked routine started gets it started once, refusal not inherited', async () => {
+  const shared = sharedResume('d-join')
+  const routine = caught(resumeAdmitted('d-join', no, shared))
+  const person = resumeAdmitted('d-join', undefined, shared)
+
   await expect(person).resolves.toMatchObject({ deviceId: 'd-join' })
+  expect(await routine).toBeUndefined()
   expect(connect).toHaveBeenCalledTimes(1)
 })
 
-test('another routine still allowed is not refused by a revoked one it joined', async () => {
-  let inFlight: Promise<AgentDevice> | undefined
-  const resumeShared = () => {
-    inFlight ??= resumeBox('u1', 'd-two').finally(() => {
-      inFlight = undefined
-    })
+test('two revoked routines and the Resume button at once: one start, on the person’s authority', async () => {
+  const shared = sharedResume('d-many')
+  const first = caught(resumeAdmitted('d-many', no, shared))
+  const second = caught(resumeAdmitted('d-many', no, shared))
+  const person = resumeAdmitted('d-many', undefined, shared)
 
-    return inFlight
+  await expect(person).resolves.toMatchObject({ deviceId: 'd-many' })
+  await Promise.all([first, second])
+  expect(connect).toHaveBeenCalledTimes(1)
+})
+
+test('revoked routines alone start nothing, and each gets its own refusal', async () => {
+  const shared = sharedResume('d-none')
+  const checks: string[] = []
+  const refusing = (name: string) => () => {
+    checks.push(name)
+
+    return Promise.resolve(false)
   }
-  const revoked = caught(resumeAdmitted(() => Promise.resolve(false), resumeShared))
-  const allowed = resumeAdmitted(() => Promise.resolve(true), resumeShared)
+  const first = caught(resumeAdmitted('d-none', refusing('first'), shared))
+  const second = caught(resumeAdmitted('d-none', refusing('second'), shared))
 
-  expect(await revoked).toMatchObject({ code: 'box_start_refused' })
+  expect(await first).toMatchObject({ code: 'box_start_refused' })
+  expect(await second).toMatchObject({ code: 'box_start_refused' })
+  expect(checks).toEqual(['first', 'second'])
+  expect(connect).not.toHaveBeenCalled()
+})
+
+test('a revoked routine and an allowed one sharing a resume start it once', async () => {
+  const shared = sharedResume('d-two')
+  const revoked = caught(resumeAdmitted('d-two', no, shared))
+  const allowed = resumeAdmitted('d-two', yes, shared)
+
   await expect(allowed).resolves.toMatchObject({ deviceId: 'd-two' })
+  await revoked
   expect(connect).toHaveBeenCalledTimes(1)
 })
 
-test('a revoked routine and a person resuming the same Box at once: only the person’s start runs', async () => {
-  const routine = caught(
-    resumeAdmitted(
-      () => Promise.resolve(false),
-      () => resumeBox('u1', 'd-both'),
-    ),
-  )
-  const person = resumeAdmitted(undefined, () => resumeBox('u1', 'd-both'))
+test('authorized callers at once start the Box once when they share a resume', async () => {
+  const shared = sharedResume('d-auth')
+  const calls = [
+    resumeAdmitted('d-auth', yes, shared),
+    resumeAdmitted('d-auth', undefined, shared),
+    resumeAdmitted('d-auth', yes, shared),
+  ]
 
+  await expect(Promise.all(calls)).resolves.toHaveLength(3)
+  expect(connect).toHaveBeenCalledTimes(1)
+})
+
+test('a person who joins after a refusal was decided asks again on their own authority', async () => {
+  const shared = sharedResume('d-late')
+  const answers: ((allowed: boolean) => void)[] = []
+  const pending = () =>
+    new Promise<boolean>((resolve) => {
+      answers.push(resolve)
+    })
+  const routine = caught(resumeAdmitted('d-late', pending, shared))
+
+  await settle()
+  // The routine's check is being read; the person joins the same resume meanwhile.
+  const person = resumeAdmitted('d-late', undefined, shared)
+
+  for (const answer of answers) answer(false)
   expect(await routine).toMatchObject({ code: 'box_start_refused' })
+  await expect(person).resolves.toMatchObject({ deviceId: 'd-late' })
+  expect(connect).toHaveBeenCalledTimes(1)
+})
+
+test('with the real resume: a revoked routine and a person at once start the Box once', async () => {
+  const routine = caught(resumeAdmitted('d-both', no, () => resumeBox('u1', 'd-both')))
+  const person = resumeAdmitted('d-both', undefined, () => resumeBox('u1', 'd-both'))
+
   await expect(person).resolves.toMatchObject({ deviceId: 'd-both' })
+  await routine
   expect(connect).toHaveBeenCalledTimes(1)
 })
