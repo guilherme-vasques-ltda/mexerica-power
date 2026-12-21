@@ -43,7 +43,11 @@ const person: Entry = {
   fields: { fullName: 'Maria Souza', mainPhone: '+55 11 91234-5678' },
 }
 
-function setup(stored: Entry = site) {
+const EV = { sender: { id: 7 } }
+
+function setup(stored: Entry = site, { allow = true, devices = ['d1'] } = {}) {
+  const asked: [number, string, string][] = []
+  const reads: string[] = []
   const totpCalls: string[] = []
   const saves: { input: Entry; at: unknown }[] = []
   const board = { text: '' }
@@ -52,7 +56,11 @@ function setup(stored: Entry = site) {
   const client = {
     available: async () => true,
     list: async () => [],
-    read: async () => ({ entry: stored, revision: 3, deviceIds: ['d1'] }),
+    read: async (id: string) => {
+      reads.push(id)
+
+      return { entry: stored, revision: 3, deviceIds: devices }
+    },
     save: async (input: unknown, at: unknown = {}) => {
       if ((input as Entry).title === '')
         throw new InvalidEntry([{ field: 'title', code: 'required' }])
@@ -71,6 +79,10 @@ function setup(stored: Entry = site) {
         board.text = text
       },
     },
+    confirm: async (sender, kind, title) => {
+      asked.push([sender, kind, title])
+      if (!allow) throw new Error('mexerica-vault-confirm-declined')
+    },
     legacy: async (name) => `legacy-value-of-${name}`,
     later: (run, ms) => {
       assert.equal(ms, CLIPBOARD_CLEAR_MS)
@@ -84,7 +96,7 @@ function setup(stored: Entry = site) {
     }),
   })
 
-  return { channels, saves, board, timers, rotated: () => rotated, totpCalls }
+  return { channels, saves, board, timers, asked, reads, rotated: () => rotated, totpCalls }
 }
 
 test('opening shows the Bot-visible fields and names the masked ones, never their values', async () => {
@@ -112,27 +124,27 @@ test('opening shows the Bot-visible fields and names the masked ones, never thei
 test('revealing gives one masked field, and nothing else', async () => {
   const { channels } = setup()
 
-  assert.equal(await channels['vaultEntries:reveal'](null, ID, 'password'), SECRET)
-  await assert.rejects(channels['vaultEntries:reveal'](null, ID, 'login'))
-  await assert.rejects(channels['vaultEntries:reveal'](null, ID, 'nope'))
+  assert.equal(await channels['vaultEntries:reveal'](EV, ID, 'password'), SECRET)
+  await assert.rejects(channels['vaultEntries:reveal'](EV, ID, 'login'))
+  await assert.rejects(channels['vaultEntries:reveal'](EV, ID, 'nope'))
 })
 
 test('copying writes the clipboard in main and clears it later, only if unchanged', async () => {
   const { channels, board, timers } = setup()
 
-  assert.equal(await channels['vaultEntries:copy'](null, ID, 'password'), undefined)
+  assert.equal(await channels['vaultEntries:copy'](EV, ID, 'password'), undefined)
   assert.equal(board.text, SECRET)
   timers.shift()!()
   await new Promise((resolve) => setImmediate(resolve))
   assert.equal(board.text, '')
-  await channels['vaultEntries:copy'](null, ID, 'password')
+  await channels['vaultEntries:copy'](EV, ID, 'password')
   board.text = 'something the person copied since'
   timers.shift()!()
   await new Promise((resolve) => setImmediate(resolve))
   assert.equal(board.text, 'something the person copied since')
-  await channels['vaultEntries:copy'](null, ID, 'login')
+  await channels['vaultEntries:copy'](EV, ID, 'login')
   assert.equal(board.text, 'maria')
-  await assert.rejects(channels['vaultEntries:copy'](null, ID, 'nope'))
+  await assert.rejects(channels['vaultEntries:copy'](EV, ID, 'nope'))
 })
 
 test('an edit that leaves a masked field blank keeps it; a typed one replaces it', async () => {
@@ -140,7 +152,7 @@ test('an edit that leaves a masked field blank keeps it; a typed one replaces it
   const at = { id: ID, revision: 3, deviceIds: ['d1'] }
 
   await channels['vaultEntries:save'](
-    null,
+    EV,
     {
       type: 'site',
       title: 'Banco Y',
@@ -153,7 +165,7 @@ test('an edit that leaves a masked field blank keeps it; a typed one replaces it
   assert.equal(saves[0]!.input.alias, undefined)
   assert.deepEqual(saves[0]!.at, at)
   await channels['vaultEntries:save'](
-    null,
+    EV,
     {
       type: 'site',
       title: 'Banco Y',
@@ -171,21 +183,21 @@ test('a blank masked field on a new entry stays blank, and the form errors come 
 
   assert.deepEqual(
     await channels['vaultEntries:save'](
-      null,
+      EV,
       { type: 'api_key', title: 'K', fields: { key: 'k' } },
       {},
     ),
     { ok: true, id: ID, revision: 4 },
   )
   await channels['vaultEntries:save'](
-    null,
+    EV,
     { type: 'api_key', title: 'K', fields: { key: null } },
     {},
   )
   assert.deepEqual(saves[1]!.input.fields, {})
   assert.deepEqual(
     await channels['vaultEntries:save'](
-      null,
+      EV,
       { type: 'api_key', title: '', fields: { key: 'k' } },
       {},
     ),
@@ -225,7 +237,7 @@ test('a document keeps its file on an edit, and takes a newly picked one by its 
   assert.deepEqual(view.file, { name: 'rg.png', mime: 'image/png', size: 10 })
   assert.ok(!JSON.stringify(view).includes('"k"'))
   await channels['vaultEntries:save'](
-    null,
+    EV,
     { type: 'document', title: 'RG', fields: {}, file: null },
     at,
   )
@@ -234,7 +246,7 @@ test('a document keeps its file on an edit, and takes a newly picked one by its 
   const token = picked.add(next)
 
   await channels['vaultEntries:save'](
-    null,
+    EV,
     { type: 'document', title: 'RG', fields: {}, file: { token } },
     at,
   )
@@ -260,12 +272,78 @@ test('no channel reveals or copies a one-time code field (MEP-804)', async () =>
   const { channels, board } = setup(login)
 
   for (const field of ['totpUri', 'totpSecret', 'allowedDomains']) {
-    await assert.rejects(channels['vaultEntries:reveal'](null, ID, field))
-    await assert.rejects(channels['vaultEntries:copy'](null, ID, field))
+    await assert.rejects(channels['vaultEntries:reveal'](EV, ID, field))
+    await assert.rejects(channels['vaultEntries:copy'](EV, ID, field))
   }
   assert.equal(board.text, '')
   const view = await channels['vaultEntries:open'](null, ID)
 
   assert.deepEqual(view.masked, ['password'])
   assert.deepEqual(view.shown, { username: 'ana' })
+})
+
+test('revealing and copying ask first, naming the entry; a refusal reads and writes nothing', async () => {
+  const yes = setup()
+
+  assert.equal(await yes.channels['vaultEntries:reveal'](EV, ID, 'password'), SECRET)
+  await yes.channels['vaultEntries:copy'](EV, ID, 'password')
+  assert.deepEqual(yes.asked, [
+    [7, 'show', 'Banco X'],
+    [7, 'copy', 'Banco X'],
+  ])
+  assert.equal(yes.board.text, SECRET)
+  const no = setup(site, { allow: false })
+
+  await assert.rejects(no.channels['vaultEntries:reveal'](EV, ID, 'password'), /declined/)
+  await assert.rejects(no.channels['vaultEntries:copy'](EV, ID, 'password'), /declined/)
+  assert.equal(no.board.text, '')
+  assert.equal(no.timers.length, 0)
+})
+
+test('a save asks only when it gives the entry to a device it does not reach now', async () => {
+  const form = {
+    type: 'site' as const,
+    title: 'Banco X',
+    fields: { site: 'https://banco.example', login: 'maria', password: null },
+  }
+  const wider = setup(site, { allow: false })
+
+  await assert.rejects(
+    wider.channels['vaultEntries:save'](EV, form, { id: ID, revision: 3, deviceIds: ['d1', 'd2'] }),
+    /declined/,
+  )
+  assert.deepEqual(wider.asked, [[7, 'share', 'Banco X']])
+  assert.equal(wider.saves.length, 0)
+  const stale = setup(site, { allow: false })
+
+  await assert.rejects(
+    stale.channels['vaultEntries:save'](EV, form, { id: ID, revision: 2, deviceIds: ['d1'] }),
+    /declined/,
+  )
+  const same = setup(site, { devices: ['d1', 'd2'] })
+
+  await same.channels['vaultEntries:save'](EV, form, { id: ID, revision: 3, deviceIds: ['d1'] })
+  await same.channels['vaultEntries:save'](EV, form, {
+    id: ID,
+    revision: 3,
+    deviceIds: ['d1', 'd2'],
+  })
+  await same.channels['vaultEntries:save'](EV, form, { id: ID, revision: 3, deviceIds: [] })
+  await same.channels['vaultEntries:save'](EV, form, { id: ID, revision: 3 })
+  assert.equal(same.saves.length, 4)
+  assert.deepEqual(same.asked, [])
+  const fresh = setup(site, { allow: false })
+
+  await fresh.channels['vaultEntries:save'](EV, form, {})
+  await fresh.channels['vaultEntries:save'](EV, form, { deviceIds: ['d1'] })
+  assert.equal(fresh.saves.length, 2)
+  assert.deepEqual(fresh.asked, [])
+})
+
+test('removing and moving a legacy secret never ask', async () => {
+  const { channels, asked } = setup(site, { allow: false })
+
+  await channels['vaultEntries:remove'](EV, ID, 3)
+  await channels['vaultEntries:fromLegacy'](EV, 'github-token', 'GitHub')
+  assert.deepEqual(asked, [])
 })

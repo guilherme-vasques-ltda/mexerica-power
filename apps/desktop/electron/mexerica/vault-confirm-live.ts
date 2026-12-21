@@ -33,3 +33,16 @@ export const vaultConfirmGate = vaultGate({
     share: (name) => t('let more devices use {name}', { name }),
   },
 })
+
+export type EntryConfirmKind = 'show' | 'copy' | 'share'
+
+/** The typed Vault screens' ask (MEP-1568): the entry is named by its title. */
+export const entryConfirm = (sender: number, kind: EntryConfirmKind, name: string) =>
+  vaultConfirmGate.require(
+    sender,
+    kind === 'show'
+      ? t('show the value of {name}', { name })
+      : kind === 'copy'
+        ? t('copy the value of {name}', { name })
+        : t('let more devices use {name}', { name }),
+  )

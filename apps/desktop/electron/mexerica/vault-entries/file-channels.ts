@@ -16,6 +16,7 @@ import { FileRefused } from './files.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 import type { PickedFile } from '../../../src/mexerica/vault-entries/contract'
 import type { FileRef } from './file.ts'
+import type { EntryConfirmKind } from '../vault-confirm-live.ts'
 
 export const PICKED_TTL_MS = 60 * 60_000
 
@@ -50,6 +51,8 @@ export type FileChannelDeps = {
   saveTo: (name: string, sender: WebContents) => Promise<string | null>
   read: (path: string) => Promise<Buffer>
   write: (path: string, bytes: Buffer) => Promise<void>
+  /** Resolves when the person confirmed on this device; rejects with the declined marker. */
+  confirm: (sender: number, kind: EntryConfirmKind, title: string) => Promise<void>
 }
 
 // Under the e2e harness the system dialogs are skipped, as channels-file-transfer.ts does: the
@@ -89,6 +92,8 @@ const liveDeps = (): FileChannelDeps => ({
     return result.canceled ? null : (result.filePath ?? null)
   },
   read: (path) => readFile(path),
+  confirm: async (sender, kind, title) =>
+    (await import('../vault-confirm-live.ts')).entryConfirm(sender, kind, title),
   write: async (path, bytes) => {
     await writeFile(path, bytes, { mode: 0o600 })
     // A file written over keeps its old mode: this one is readable by its owner alone.
@@ -116,6 +121,7 @@ export function vaultFileChannels(deps: Partial<FileChannelDeps> = {}) {
       }
     },
     'vaultEntries:saveFileCopy': async (e: IpcMainInvokeEvent, id: string): Promise<boolean> => {
+      await d.confirm(e.sender.id, 'copy', (await d.client.read(id)).entry.title)
       const { name, bytes } = await d.client.fileOf(id)
       const path = await d.saveTo(name, e.sender)
 

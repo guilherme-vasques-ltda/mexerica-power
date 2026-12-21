@@ -11365,6 +11365,7 @@
   "content hash only": "শুধুমাত্র বিষয়বস্তু হ্যাশ",
   "content hash only (recorded before v2)": "শুধুমাত্র কন্টেন্ট হ্যাশ (v2 এর আগে রেকর্ড করা)",
   "controller attempts": "নিয়ন্ত্রক প্রচেষ্টা",
+  "copy the value of {name}": "{name}-এর মান কপি করা",
   "cordoned": "কর্ডন করা",
   "corrected {count}×": "সংশোধন করা হয়েছে {count}×",
   "costs more": "খরচ বেশি",

@@ -11365,6 +11365,7 @@
   "content hash only": "Nur Inhalts-Hash",
   "content hash only (recorded before v2)": "Nur Inhalts-Hash (aufgezeichnet vor v2)",
   "controller attempts": "Versuche des Controllers",
+  "copy the value of {name}": "den Wert von {name} kopieren",
   "cordoned": "abgesperrt",
   "corrected {count}×": "korrigiert {count}×",
   "costs more": "Kostet mehr",

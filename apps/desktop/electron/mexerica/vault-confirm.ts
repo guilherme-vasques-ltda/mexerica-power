@@ -123,6 +123,9 @@ export function vaultGate(d: VaultGateDeps) {
   const context = async (sender: number) => `${String(sender)}:${await d.account()}`
 
   return {
+    /** Any other sentence the main process wants confirmed, under the same context. */
+    require: async (sender: number, reason: string) =>
+      d.confirm.require(await context(sender), reason),
     beforeShow: async (sender: number, name: string) =>
       d.confirm.require(await context(sender), d.words.show(name)),
     beforeShare: async (sender: number, name: string, ids: string[], seen: string) => {

@@ -11365,6 +11365,7 @@
   "content hash only": "มีเพียงแฮชของเนื้อหา",
   "content hash only (recorded before v2)": "มีเพียงแฮชของเนื้อหา (บันทึกก่อน v2)",
   "controller attempts": "ความพยายามของคอนโทรลเลอร์",
+  "copy the value of {name}": "คัดลอกค่าของ {name}",
   "cordoned": "ถูก cordon",
   "corrected {count}×": "แก้ไข {count} ครั้ง",
   "costs more": "แพงกว่า",

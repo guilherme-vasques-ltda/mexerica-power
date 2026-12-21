@@ -2,6 +2,8 @@
 // for the one field the person reveals; copying writes the clipboard here and clears it after a
 // while, when it still holds that value. An edit that leaves a masked field blank keeps it.
 // A login's one-time code is never a field here: it lives on this device only (vault-totp/).
+// Showing or copying a value, and sharing an entry with more devices, ask the device first
+// (MEP-1568); removing access, removing an entry and moving a legacy secret never do.
 import { clipboard } from 'electron'
 
 import { getItem } from '../../vault/vault.ts'
@@ -11,7 +13,10 @@ import { picked } from './file-channels.ts'
 import { FIELDS } from './schema.ts'
 
 import type { Entry } from './schema.ts'
+import type { EntryConfirmKind } from '../vault-confirm-live.ts'
 import type { EntryForm, EntrySaved, EntryView } from '../../../src/mexerica/vault-entries/contract'
+
+type Sender = { sender: { id: number } }
 
 export const CLIPBOARD_CLEAR_MS = 30_000
 
@@ -24,6 +29,8 @@ export type EntryChannelDeps = {
   legacy: (name: string) => Promise<string>
   later: (run: () => void, ms: number) => void
   totp: () => Promise<LocalTotp>
+  /** Resolves when the person confirmed on this device; rejects with the declined marker. */
+  confirm: (sender: number, kind: EntryConfirmKind, title: string) => Promise<void>
 }
 
 const maskedIds = (entry: Entry) =>
@@ -88,6 +95,8 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
       setTimeout(run, ms).unref()
     },
     totp: async () => (await import('../vault-totp/live.ts')).totpStore,
+    confirm: async (sender, kind, title) =>
+      (await import('../vault-confirm-live.ts')).entryConfirm(sender, kind, title),
     ...deps,
   }
   // Never fails the entry's own call: a code left behind is deleted on a later list.
@@ -109,14 +118,20 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
       return listed
     },
     'vaultEntries:open': async (_e: unknown, id: string) => viewOf(id, await d.client.read(id)),
-    'vaultEntries:reveal': async (_e: unknown, id: string, field: string) =>
-      maskedValue((await d.client.read(id)).entry, field),
-    'vaultEntries:copy': async (_e: unknown, id: string, field: string) => {
+    'vaultEntries:reveal': async (e: Sender, id: string, field: string) => {
+      const { entry } = await d.client.read(id)
+      const value = maskedValue(entry, field)
+
+      await d.confirm(e.sender.id, 'show', entry.title)
+
+      return value
+    },
+    'vaultEntries:copy': async (e: Sender, id: string, field: string) => {
       const { entry } = await d.client.read(id)
       const value = entry.fields[field]
 
       if (value === undefined) throw new Error('This entry has no such field.')
-
+      await d.confirm(e.sender.id, 'copy', entry.title)
       d.clip.writeText(value)
       d.later(() => {
         void Promise.resolve(d.clip.readText()).then((now) => {
@@ -125,12 +140,20 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
       }, CLIPBOARD_CLEAR_MS)
     },
     'vaultEntries:save': (
-      _e: unknown,
+      e: Sender,
       form: EntryForm,
       at: { id?: string; revision?: number; deviceIds?: string[] },
     ) =>
       saved(async () => {
-        const kept = at.id ? (await d.client.read(at.id)).entry : null
+        const read = at.id ? await d.client.read(at.id) : null
+        const kept = read?.entry ?? null
+
+        if (
+          read &&
+          at.deviceIds &&
+          (at.revision !== read.revision || at.deviceIds.some((id) => !read.deviceIds.includes(id)))
+        )
+          await d.confirm(e.sender.id, 'share', read.entry.title)
         const fields: Record<string, string> = {}
 
         for (const [field, value] of Object.entries(form.fields)) {

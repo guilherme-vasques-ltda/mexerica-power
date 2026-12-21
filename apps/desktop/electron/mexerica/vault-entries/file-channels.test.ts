@@ -19,9 +19,17 @@ mock.module('../../atlas/client.ts', { namedExports: { call: async () => null } 
 const { vaultFileChannels, picked } = await import('./file-channels.ts')
 const { FileRefused } = await import('./files.ts')
 
+const EV = { sender: { id: 7 } }
 const REF = { object: 'o1', name: 'rg.png', mime: 'image/png', size: 10, key: 'k' }
 
-function setup({ path = '/home/x/rg.png' as string | null, agree = true, refuse = false } = {}) {
+function setup({
+  path = '/home/x/rg.png' as string | null,
+  agree = true,
+  refuse = false,
+  allow = true,
+} = {}) {
+  const asked: [number, string, string][] = []
+  const opened: string[] = []
   const written: [string, Buffer][] = []
   const channels = vaultFileChannels({
     client: {
@@ -30,15 +38,24 @@ function setup({ path = '/home/x/rg.png' as string | null, agree = true, refuse 
 
         return { ...REF, name }
       },
-      fileOf: async () => ({ name: 'rg.png', bytes: Buffer.from('plain') }),
+      read: async () => ({ entry: { title: 'RG' } }),
+      fileOf: async () => {
+        opened.push('file')
+
+        return { name: 'rg.png', bytes: Buffer.from('plain') }
+      },
     } as never,
     choose: async () => path,
     saveTo: async (name) => (agree ? `/home/x/Downloads/${name}` : null),
     read: async () => Buffer.from('bytes'),
     write: async (p, bytes) => void written.push([p, bytes]),
+    confirm: async (sender, kind, title) => {
+      asked.push([sender, kind, title])
+      if (!allow) throw new Error('mexerica-vault-confirm-declined')
+    },
   })
 
-  return { channels, written }
+  return { channels, written, asked, opened }
 }
 
 test('picking a file hands the window a token and the name, never the key or bytes', async () => {
@@ -65,18 +82,24 @@ test('a cancelled pick is nothing, and a refused file says why', async () => {
 test('a copy is written only when the person agrees', async () => {
   const declined = setup({ agree: false })
 
-  assert.equal(
-    await declined.channels['vaultEntries:saveFileCopy']({ sender: {} } as never, 'e1'),
-    false,
-  )
+  assert.equal(await declined.channels['vaultEntries:saveFileCopy'](EV as never, 'e1'), false)
   assert.deepEqual(declined.written, [])
   const agreed = setup()
 
-  assert.equal(
-    await agreed.channels['vaultEntries:saveFileCopy']({ sender: {} } as never, 'e1'),
-    true,
-  )
+  assert.equal(await agreed.channels['vaultEntries:saveFileCopy'](EV as never, 'e1'), true)
   assert.deepEqual(agreed.written, [['/home/x/Downloads/rg.png', Buffer.from('plain')]])
+})
+
+test('saving a copy asks first; a refusal opens no file and writes nothing', async () => {
+  const no = setup({ allow: false })
+
+  await assert.rejects(no.channels['vaultEntries:saveFileCopy'](EV as never, 'e1'), /declined/)
+  assert.deepEqual(no.opened, [])
+  assert.deepEqual(no.written, [])
+  const yes = setup()
+
+  assert.equal(await yes.channels['vaultEntries:saveFileCopy'](EV as never, 'e1'), true)
+  assert.deepEqual(yes.asked, [[7, 'copy', 'RG']])
 })
 
 test('a picked token unused for an hour is gone', () => {

@@ -11365,6 +11365,7 @@
   "content hash only": "コンテンツハッシュのみ",
   "content hash only (recorded before v2)": "コンテンツハッシュのみ（v2 以前に記録）",
   "controller attempts": "コントローラーの試行回数",
+  "copy the value of {name}": "{name} の値をコピー",
   "cordoned": "cordon 済み",
   "corrected {count}×": "{count} 回修正",
   "costs more": "高め",

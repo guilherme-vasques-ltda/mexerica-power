@@ -11365,6 +11365,7 @@
   "content hash only": "僅有內容雜湊",
   "content hash only (recorded before v2)": "僅有內容雜湊（v2 之前的記錄）",
   "controller attempts": "控制器嘗試次數",
+  "copy the value of {name}": "複製 {name} 的值",
   "cordoned": "已 Cordon",
   "corrected {count}×": "已更正 {count} 次",
   "costs more": "費用較高",

@@ -11365,6 +11365,7 @@
   "content hash only": "콘텐츠 해시만 있음",
   "content hash only (recorded before v2)": "콘텐츠 해시만 있음(v2 이전 기록)",
   "controller attempts": "컨트롤러 시도 횟수",
+  "copy the value of {name}": "{name} 값 복사",
   "cordoned": "cordon됨",
   "corrected {count}×": "{count}회 수정됨",
   "costs more": "비용 높음",
