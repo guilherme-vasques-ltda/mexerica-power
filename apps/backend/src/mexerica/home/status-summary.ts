@@ -101,10 +101,13 @@ const runningNow: StatusReader = async ({ teamId, viewerId }) => {
   for (const run of agentRuns.values()) if (!run.done) sessionIds.add(run.sessionId)
   if (sessionIds.size === 0) return 0
 
-  return agentConversations().countDocuments({
-    ...visibleTo(teamId, viewerId),
-    sessionId: { $in: [...sessionIds] },
-  })
+  return agentConversations().countDocuments(
+    {
+      ...visibleTo(teamId, viewerId),
+      sessionId: { $in: [...sessionIds] },
+    },
+    { maxTimeMS: READER_TIMEOUT_MS },
+  )
 }
 
 // Only open questions in the viewer's own conversations: no sign-in asks, tool approvals or
@@ -120,6 +123,7 @@ const questionsWaitingForYou: StatusReader = async ({ teamId, viewerId, asOf }) 
         ...OPEN_INPUT_REQUEST_FILTER,
       },
       {
+        maxTimeMS: READER_TIMEOUT_MS,
         projection: {
           botOnboarding: 1,
           'inputRequests.id': 1,
@@ -148,11 +152,14 @@ const questionsWaitingForYou: StatusReader = async ({ teamId, viewerId, asOf }) 
 // One definition of "done": the task report. taskCompletion.mergedAt is never added, so a task
 // that is both reported done and merged counts once.
 const tasksDone: StatusReader = ({ teamId, viewerId, windowStart, asOf }) =>
-  agentConversations().countDocuments({
-    ...visibleTo(teamId, viewerId),
-    'taskReport.status': 'done',
-    'taskReport.at': { $gte: windowStart, $lt: asOf },
-  })
+  agentConversations().countDocuments(
+    {
+      ...visibleTo(teamId, viewerId),
+      'taskReport.status': 'done',
+      'taskReport.at': { $gte: windowStart, $lt: asOf },
+    },
+    { maxTimeMS: READER_TIMEOUT_MS },
+  )
 
 const spentUsd: StatusReader = async ({ teamId, viewerId, windowStart, asOf }) => {
   const rows = await queryTeamUsage(teamId, {
