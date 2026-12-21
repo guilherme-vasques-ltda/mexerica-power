@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// Berga on the Bots list (MEP-657), against the offline chats fixture with the server's Berga
 /// routes: the row and its count, the proposals answered from the list, and the conversation.
@@ -40,8 +41,8 @@ final class BergaRowUITests: XCTestCase {
 
     private func mobileShortcuts(style: String) throws {
         let previous = XCUIDevice.shared.appearance
-        XCUIDevice.shared.appearance = style == "Dark" ? .dark : .light
         defer { XCUIDevice.shared.appearance = previous }
+        var mismatchedScreens = [String]()
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: live)) as? [String: Any])
         let tower = try XCTUnwrap(responses.keys.first { $0.hasSuffix("/berga/tower") })
         let team = String(tower.dropFirst(4).dropLast("berga/tower".count))
@@ -67,10 +68,21 @@ final class BergaRowUITests: XCTestCase {
             tap(app.buttons["home.shortcut.\(icon)"])
         }
         func shot(_ name: String) {
-            let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            let screenshot = XCUIScreen.main.screenshot()
+            let image = XCTAttachment(screenshot: screenshot)
             image.name = "\(style)-\(name)"
             image.lifetime = .keepAlways
             add(image)
+            guard let bitmap = screenshot.image.cgImage else { return XCTFail("No image for \(name)") }
+            var samples = [UInt8](repeating: 0, count: 16 * 16)
+            let rendered = samples.withUnsafeMutableBytes { bytes -> Bool in
+                guard let context = CGContext(data: bytes.baseAddress, width: 16, height: 16, bitsPerComponent: 8,
+                                              bytesPerRow: 16, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return false }
+                context.draw(bitmap, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+                return true
+            }
+            let dark = samples.filter { $0 < 128 }.count > samples.count / 2
+            if !rendered || dark != (style == "Dark") { mismatchedScreens.append(name) }
         }
         let note: [String: Any] = ["id": "n1", "rev": 1, "title": "Market", "body": "Fruit and flowers", "category": "Shopping"]
         let person: [String: Any] = ["id": "p1", "rev": 1, "name": "Example contact", "notes": "Confirm location", "relation": "Market team"]
@@ -85,6 +97,7 @@ final class BergaRowUITests: XCTestCase {
         response("\(tower)?cursor=second", ["items": [["sessionId": "berga-chat", "status": "attention", "title": "Check the schedule"]]])
         try update()
         launch(language: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-AppleInterfaceStyle", style])
+        XCUIDevice.shared.appearance = style == "Dark" ? .dark : .light
         open("notes")
         XCTAssertTrue(button("Market").waitForExistence(timeout: 10))
         shot("notes")
@@ -146,6 +159,7 @@ final class BergaRowUITests: XCTestCase {
         tap(button("Check the schedule"))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'separar os horários'")).firstMatch.waitForExistence(timeout: 10))
         shot("tower-task")
+        XCTAssertEqual(mismatchedScreens, [], "Screens did not render in \(style) appearance")
     }
 
     func testTheRowCountsWhatWaitsAndAProposalIsAnsweredFromTheList() throws {
