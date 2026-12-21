@@ -18,6 +18,7 @@ import {
 } from '../../mexerica/bot-bridge/useExternalBots'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
+import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
@@ -228,7 +229,20 @@ export function ChannelPane({
       onMissing: () => openChannelAtPost(channelId, messageId),
     })
   })
-  const send: ComposerSend = (text, filePaths, mentions, options) => {
+  const sidechat = useSidechat({
+    teamId,
+    bot,
+    owned: botOwned,
+    channelId,
+    onOpenSession,
+    restore: (text) => setRestore({ text, filePaths: [], nonce: Date.now() }),
+  })
+  // Mexerica (MEP-1539): /sidechat goes to a new topic of the Bot, never to the Bot.
+  const send: ComposerSend = (text, filePaths, mentions, options) =>
+    sidechat.claims(text)
+      ? sidechat.send(text, filePaths)
+      : sendToChat(text, filePaths, mentions, options)
+  const sendToChat: ComposerSend = (text, filePaths, mentions, options) => {
     const destination = chooseExternalDestination(
       externalBots.links,
       channelId,
@@ -387,6 +401,7 @@ export function ChannelPane({
           onOpen={onOpenSession}
         />
       )}
+      {sidechat.dialog}
       {showConnection ? (
         <ExternalBotPage
           teamId={teamId}

@@ -15,11 +15,18 @@ import { answeringInbox } from '../../views/inbox/useInbox'
 
 import { noteTopicOf } from './topicOf'
 
-import type { BotTopic } from '../../../shared/mexerica/bot-topics'
+import type {
+  BotTopic,
+  BotTopicCapability,
+  BotTopics,
+  NewBotTopic,
+} from '../../../shared/mexerica/bot-topics'
 import type { AgentConversation } from '../../api'
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 
-export type { BotTopic }
+export type { BotTopic, BotTopicCapability }
+
+const NO_CAPABILITIES: BotTopicCapability[] = []
 
 const TOPICS_MS = 60_000
 
@@ -28,14 +35,21 @@ export const botTopicsKey = (teamId: string, bot: string) =>
 
 class UnexpectedAnswer extends Error {}
 
-export async function readBotTopics(teamId: string, bot: string): Promise<BotTopic[]> {
+export async function readBotTopics(teamId: string, bot: string): Promise<BotTopics> {
   const parsed = parseBotTopics(await window.api.mexericaListBotTopics(teamId, bot))
 
   if (!parsed) throw new UnexpectedAnswer('bot topics: unexpected answer')
   // A topic is never a channel: say so before it opens, so no other view flashes first.
   for (const topic of parsed.topics) markChannel(topic.sessionId, false)
 
-  return parsed.topics
+  return parsed
+}
+
+function withTopics(
+  listed: BotTopics | undefined,
+  change: (topics: BotTopic[]) => BotTopic[],
+): BotTopics | undefined {
+  return listed && { ...listed, topics: change(listed.topics) }
 }
 
 /**
@@ -80,23 +94,29 @@ export function useBotTopics(teamId: string, bot: string | undefined, pollMs?: n
 
     return onChatTitleChanged((change) => {
       if (change.teamId !== teamId) return
-      queryClient.setQueryData<BotTopic[]>(botTopicsKey(teamId, bot), (topics) =>
-        topics?.some((topic) => topic.sessionId === change.sessionId)
-          ? topics.map((topic) =>
-              topic.sessionId === change.sessionId ? { ...topic, title: change.title } : topic,
-            )
-          : topics,
+      queryClient.setQueryData<BotTopics>(botTopicsKey(teamId, bot), (listed) =>
+        withTopics(listed, (topics) =>
+          topics.map((topic) =>
+            topic.sessionId === change.sessionId ? { ...topic, title: change.title } : topic,
+          ),
+        ),
       )
     })
   }, [teamId, bot])
 
-  const topics = bot && !query.isError ? query.data : undefined
+  const listed = bot && !query.isError ? query.data : undefined
 
-  return { supported: topics !== undefined, topics: topics ?? [] }
+  return {
+    supported: listed !== undefined,
+    topics: listed?.topics ?? [],
+    capabilities: listed?.capabilities ?? NO_CAPABILITIES,
+    nativeRuntimeId: listed?.nativeRuntimeId,
+  }
 }
 
 /**
- * Opens a new, empty topic of the Bot passed to `mutate`, from the chat `from`. The server copies nothing into it.
+ * Opens a new, empty topic of the Bot passed to `mutate`, from the chat `from`. The server copies nothing into it;
+ * only a chosen model and the topic's own rule go with it, where the server offers them.
  * `onOpened` decides whether to go there: the answer may come after the person moved on.
  */
 export function useCreateBotTopic(
@@ -105,8 +125,17 @@ export function useCreateBotTopic(
 ) {
   return useMutation(
     {
-      mutationFn: async ({ bot }: { bot: string; from: string }) => {
-        const made = parseCreatedBotTopic(await window.api.mexericaCreateBotTopic(teamId, bot))
+      mutationFn: async ({
+        bot,
+        options,
+      }: {
+        bot: string
+        from: string
+        options?: NewBotTopic
+      }) => {
+        const made = parseCreatedBotTopic(
+          await window.api.mexericaCreateBotTopic(teamId, bot, options),
+        )
 
         if (!made) throw new UnexpectedAnswer('bot topic: unexpected answer')
 
@@ -115,8 +144,10 @@ export function useCreateBotTopic(
       onSuccess: (made, { bot, from }) => {
         markChannel(made.sessionId, false)
         noteTopicOf(made.sessionId, bot)
-        queryClient.setQueryData<BotTopic[]>(botTopicsKey(teamId, bot), (topics = []) =>
-          topics.some((topic) => topic.sessionId === made.sessionId) ? topics : [...topics, made],
+        queryClient.setQueryData<BotTopics>(botTopicsKey(teamId, bot), (listed) =>
+          withTopics(listed, (topics) =>
+            topics.some((topic) => topic.sessionId === made.sessionId) ? topics : [...topics, made],
+          ),
         )
         void queryClient.invalidateQueries({ queryKey: botTopicsKey(teamId, bot) })
         onOpened({ bot, from, sessionId: made.sessionId })
@@ -170,6 +201,13 @@ export function useBotTopicName(
 }
 
 /**
+ * Where a topic decision answered here is held hidden: its topic and id together, since two topics
+ * may ask with the same id, and apart from the ids of every other question on this device.
+ */
+export const topicAnswerKey = (topicSessionId: string, requestId: string) =>
+  `mexerica-topic:${topicSessionId}:${requestId}`
+
+/**
  * Hidden at once, and back with the server's words if refused. A listing that no longer has it
  * drops it for good; one taken but not applied yet keeps it hidden a while, as an Inbox answer.
  */
@@ -181,7 +219,7 @@ export function answerTopicDecision(
   answer: DecisionAnswer,
 ): Promise<boolean> {
   return answeringInbox(
-    requestId,
+    topicAnswerKey(topicSessionId, requestId),
     Promise.resolve()
       .then(() =>
         window.api.mexericaAnswerTopicDecision(teamId, topicSessionId, requestId, bot, answer),

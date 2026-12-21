@@ -3,7 +3,7 @@
 // reply or touches a draft; nothing is copied from one to another.
 import clsx from 'clsx'
 import { LoaderCircle, Plus } from 'lucide-react'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
@@ -13,6 +13,7 @@ import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 import { announce } from '../a11y/announce'
 
+import { StartTopicDialog } from './StartTopicDialog'
 import { botOrigin, rememberBotOrigin } from './topicOf'
 import {
   findBotMainChat,
@@ -22,6 +23,10 @@ import {
   useCreateBotTopic,
 } from './topics'
 
+import { TOPIC_MODEL_UNAVAILABLE } from '../../../shared/mexerica/bot-topics'
+import { parseAtlasError } from '../../api/errors'
+
+import type { NewBotTopic } from '../../../shared/mexerica/bot-topics'
 import type { ReactNode } from 'react'
 
 const ITEM = clsx(
@@ -83,8 +88,13 @@ export function BotTopicStrip({
 }) {
   const listed = useAgentSessions(teamId).data
   const row = bot ? listed?.find((session) => session.sessionId === bot) : undefined
-  const { supported, topics } = useBotTopics(teamId, mayHaveTopics(row) ? bot : undefined)
+  const { supported, topics, capabilities, nativeRuntimeId } = useBotTopics(
+    teamId,
+    mayHaveTopics(row) ? bot : undefined,
+  )
   const describedBy = useId()
+  // The server takes a model or a rule for the topic: + asks for them first.
+  const [choosing, setChoosing] = useState(false)
   // Where the person is now; an answer that arrives after they moved on must not pull them back.
   const here = useRef<{ bot: string | undefined; current: string } | null>(null)
 
@@ -101,6 +111,7 @@ export function BotTopicStrip({
     here.current?.bot === from.bot && here.current.current === from.current
 
   const create = useCreateBotTopic(teamId, (made) => {
+    setChoosing(false)
     if (!stillHere({ bot: made.bot, current: made.from })) return
     onOpen(made.sessionId)
     announce(t('Blank conversation opened'))
@@ -109,6 +120,19 @@ export function BotTopicStrip({
   if (!bot || !supported) return null
   const name = [row?.title, botName].map((text) => text?.trim()).find(Boolean) ?? t('Bot')
   const onMain = current === mainChatId || !topics.some((topic) => topic.sessionId === current)
+
+  const start = (options?: NewBotTopic) =>
+    create.mutate(
+      { bot, from: current, options },
+      {
+        onError: (error) => {
+          // A refused model leaves the choice open for another pick.
+          if (parseAtlasError(error).code === TOPIC_MODEL_UNAVAILABLE)
+            toast.error(t('That model can no longer be used here. Choose another.'))
+          else toast.apiError(t('Could not open the blank conversation'), error)
+        },
+      },
+    )
 
   const openMain = () => {
     const origin = mainChatId ?? botOrigin(bot)
@@ -169,14 +193,21 @@ export function BotTopicStrip({
           )
         }
         onClick={() =>
-          create.mutate(
-            { bot, from: current },
-            {
-              onError: (error) => toast.apiError(t('Could not open the blank conversation'), error),
-            },
-          )
+          capabilities.includes('model') || capabilities.includes('instructions')
+            ? setChoosing(true)
+            : start()
         }
       />
+      {choosing && (
+        <StartTopicDialog
+          teamId={teamId}
+          capabilities={capabilities}
+          nativeRuntimeId={nativeRuntimeId}
+          busy={create.isPending}
+          onStart={start}
+          onClose={() => setChoosing(false)}
+        />
+      )}
       <span id={describedBy} className="sr-only">
         {t(
           'Opens an empty conversation with the same Bot and its instructions, without copying other conversations.',

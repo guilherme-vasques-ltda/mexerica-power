@@ -30,6 +30,7 @@ export function BotChatQuestion({
   onAnswer,
   fullBody,
   source: namedSource,
+  answerKey,
 }: {
   request: Pick<
     SessionInputRequest,
@@ -48,13 +49,15 @@ export function BotChatQuestion({
   fullBody?: boolean
   /** Mexerica: names where it was asked in place of a conversation opened from here. */
   source?: ReactNode
+  /** Mexerica: where an answer sent from here is held, for a question whose id is not unique on its own. */
+  answerKey?: string
 }) {
   const hasCredentials = credentials !== undefined
   const { part, questions, answerable, replyTo } = useMemo(
     () => botChatQuestion(request.inputRequest, hasCredentials),
     [request.inputRequest, hasCredentials],
   )
-  const failure = useAnswerFailure(request.inputRequest.id)
+  const failure = useAnswerFailure(answerKey ?? request.inputRequest.id)
   const conversation = useMemo(
     () => ({ teamId, sessionId: request.sessionId, name: request.title }),
     [teamId, request.sessionId, request.title],

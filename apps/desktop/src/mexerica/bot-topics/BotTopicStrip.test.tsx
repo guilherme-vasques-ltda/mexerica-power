@@ -192,7 +192,7 @@ test('+ opens an empty topic of the same Bot and goes there', async () => {
 
   assert.deepEqual(
     calls.filter(([kind]) => kind === 'create'),
-    [['create', 'equipe', 'bot-1']],
+    [['create', 'equipe', 'bot-1', undefined]],
   )
   assert.deepEqual(opened, ['topic-new'])
   assert.deepEqual(labels(container).slice(1, 2), ['Topic 1'])
@@ -216,10 +216,14 @@ test('a late answer does not pull the person back after they moved to another Bo
   await settle()
 
   assert.deepEqual(opened, [])
-  assert.deepEqual(queryClient.getQueryData(['team', 'equipe', 'mexerica-bot-topics', 'bot-1']), [
-    { sessionId: 'topic-late', title: '' },
-  ])
-  assert.deepEqual(queryClient.getQueryData(['team', 'equipe', 'mexerica-bot-topics', 'bot-2']), [])
+  assert.deepEqual(queryClient.getQueryData(['team', 'equipe', 'mexerica-bot-topics', 'bot-1']), {
+    topics: [{ sessionId: 'topic-late', title: '' }],
+    capabilities: [],
+  })
+  assert.deepEqual(queryClient.getQueryData(['team', 'equipe', 'mexerica-bot-topics', 'bot-2']), {
+    topics: [],
+    capabilities: [],
+  })
   await act(() => root.unmount())
 })
 

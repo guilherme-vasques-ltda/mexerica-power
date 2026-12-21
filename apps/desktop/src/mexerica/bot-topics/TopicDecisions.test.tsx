@@ -40,6 +40,7 @@ Object.assign(dom, {
 
 const { useTopicDecisionRows } = await import('./TopicDecisions')
 const { queryClient } = await import('../../lib/query/client')
+const { answeringInbox } = await import('../../views/inbox/useInbox')
 const { createRoot } = await import('react-dom/client')
 
 function Rows({ bot }: { bot?: string }) {
@@ -178,6 +179,59 @@ test('two alike questions answered out of order each go to their own topic and i
     { choices: ['Formal'] },
   ])
   assert.deepEqual(rowKeys(container), [])
+  await act(() => root.unmount())
+})
+
+test('the same id in two topics: answering one, in reverse order, hides only that one', async () => {
+  listed = {
+    topics: [
+      { sessionId: 'topic-0', title: '', decisions: [tone('choice')] },
+      { sessionId: 'topic-1', title: '', decisions: [tone('choice')] },
+    ],
+  }
+  const { container, root } = await mount()
+  const card = (topic: string) =>
+    container.querySelector(`[data-topic-question="${topic}"]`) as unknown as never
+
+  await act(async () => button(card('topic-1'), 'Leve').click())
+  await settle()
+  assert.deepEqual(rowKeys(container), ['topic-question-topic-0:choice'])
+  await act(async () => pending[0].reject(new Error('Recusada no assunto 2.')))
+  await settle()
+  assert.deepEqual(rowKeys(container), [
+    'topic-question-topic-0:choice',
+    'topic-question-topic-1:choice',
+  ])
+  assert.doesNotMatch((card('topic-0') as Element).textContent ?? '', /Recusada/)
+  assert.match((card('topic-1') as Element).textContent ?? '', /Recusada no assunto 2\./)
+
+  await act(async () => button(card('topic-1'), 'Leve').click())
+  await settle()
+  assert.deepEqual(rowKeys(container), ['topic-question-topic-0:choice'])
+  await act(async () => button(card('topic-0'), 'Formal').click())
+  await settle()
+  assert.deepEqual(rowKeys(container), [])
+  assert.deepEqual(
+    calls.filter(([kind]) => kind === 'answer').map(([, , topic, id]) => [topic, id]),
+    [
+      ['topic-1', 'choice'],
+      ['topic-1', 'choice'],
+      ['topic-0', 'choice'],
+    ],
+  )
+  for (const answer of pending.slice(1)) await act(async () => answer.resolve())
+  await act(() => root.unmount())
+})
+
+test('another question answered here with the same id hides no topic card', async () => {
+  listed = { topics: [{ sessionId: 'topic-a', title: '', decisions: [tone('shared-id')] }] }
+  const { container, root } = await mount()
+  const elsewhere = Promise.withResolvers<null>()
+
+  await act(async () => void answeringInbox('shared-id', elsewhere.promise))
+  await settle()
+  assert.deepEqual(rowKeys(container), ['topic-question-topic-a:shared-id'])
+  await act(async () => elsewhere.resolve(null))
   await act(() => root.unmount())
 })
 

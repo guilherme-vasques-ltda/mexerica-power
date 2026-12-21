@@ -16,6 +16,7 @@ mock.module('../agent/http.ts', {
 
 const {
   BOT_TOPICS_TIMEOUT_MS,
+  BOT_TOPIC_WITH_MODEL_TIMEOUT_MS,
   answerTopicDecision,
   botTopicsChannels,
   createBotTopic,
@@ -50,6 +51,34 @@ test('opens a blank topic with only the team in the body: nothing is copied', as
   ])
 })
 
+test('a topic with a model waits long enough for the probe; its rule goes trimmed, no prompt', async () => {
+  await createBotTopic('team-1', 'bot-1', {
+    model: { runtimeId: 'claude-cloud', modelId: 'claude-opus-5-5' },
+    instructions: '  Responda em tópicos.  ',
+    prompt: 'never sent',
+  } as Parameters<typeof createBotTopic>[2])
+  await createBotTopic('team-1', 'bot-1', { instructions: '   ' })
+  assert.deepEqual(calls, [
+    {
+      method: 'POST',
+      route: '/agent/conversations/bot-1/topics',
+      body: {
+        teamId: 'team-1',
+        model: { runtimeId: 'claude-cloud', modelId: 'claude-opus-5-5' },
+        instructions: 'Responda em tópicos.',
+      },
+      timeoutMs: BOT_TOPIC_WITH_MODEL_TIMEOUT_MS,
+    },
+    {
+      method: 'POST',
+      route: '/agent/conversations/bot-1/topics',
+      body: { teamId: 'team-1' },
+      timeoutMs: BOT_TOPICS_TIMEOUT_MS,
+    },
+  ])
+  assert.ok(BOT_TOPIC_WITH_MODEL_TIMEOUT_MS > 35_000, 'longer than the server model probe')
+})
+
 test('the IPC channels pass the team and the Bot through, in that order', async () => {
   await botTopicsChannels['agent:mexericaListBotTopics'](null, 'team-1', 'bot-1')
   await botTopicsChannels['agent:mexericaCreateBotTopic'](null, 'team-1', 'bot-1')
@@ -68,7 +97,28 @@ test('the app accepts only the agreed shape: anything else means the server lack
 
   assert.deepEqual(parseBotTopics({ topics: [{ sessionId: 't-1', title: '' }] }), {
     topics: [{ sessionId: 't-1', title: '' }],
+    capabilities: [],
   })
+  assert.deepEqual(
+    parseBotTopics({
+      topics: [],
+      capabilities: ['native_model', 'prompt', 'instructions', 'model', 7],
+    })?.capabilities,
+    ['model', 'instructions'],
+    'the built-in AI needs the connection it was proven on',
+  )
+  assert.deepEqual(
+    parseBotTopics({
+      topics: [],
+      capabilities: ['model', 'native_model'],
+      nativeRuntimeId: 'native-1',
+    }),
+    { topics: [], capabilities: ['model', 'native_model'], nativeRuntimeId: 'native-1' },
+  )
+  assert.deepEqual(
+    parseBotTopics({ topics: [], capabilities: ['model'], nativeRuntimeId: 'native-1' }),
+    { topics: [], capabilities: ['model'] },
+  )
   for (const older of [null, 'Not found', {}, { topics: null }, { conversations: [] }])
     assert.equal(parseBotTopics(older), null)
   assert.equal(parseBotTopics({ topics: [{ sessionId: 't-1' }] }), null)
@@ -162,6 +212,7 @@ test("a topic keeps only a person's decisions, each once, and a bad one never hi
         },
         { sessionId: 't-2', title: 'B' },
       ],
+      capabilities: [],
     },
   )
 })

@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { useAnsweredOnDevice } from '../../views/inbox/useInbox'
 
 import { TopicDecision } from './TopicDecisionCard'
-import { topicTitle, useBotTopics } from './topics'
+import { topicAnswerKey, topicTitle, useBotTopics } from './topics'
 
 import type { TimelineRow } from '../../components/channels/ChannelMessages'
 
@@ -20,15 +20,16 @@ export function useTopicDecisionRows(teamId: string, bot: string | undefined): T
   const { topics } = useBotTopics(teamId, bot, TOPIC_DECISIONS_POLL_MS)
   const answered = useAnsweredOnDevice()
   // `answered` is one map changed in place: which of these it holds is what changes.
-  const hiddenIds = topics
-    .flatMap((topic) => topic.decisions ?? [])
-    .filter((decision) => answered.has(decision.id))
-    .map((decision) => decision.id)
+  const hiddenKeys = topics
+    .flatMap((topic) =>
+      (topic.decisions ?? []).map((decision) => topicAnswerKey(topic.sessionId, decision.id)),
+    )
+    .filter((key) => answered.has(key))
     .join('\n')
 
   return useMemo(() => {
     if (!bot) return []
-    const hidden = new Set(hiddenIds.split('\n'))
+    const hidden = new Set(hiddenKeys.split('\n'))
 
     return topics
       .flatMap((topic, index) =>
@@ -38,7 +39,7 @@ export function useTopicDecisionRows(teamId: string, bot: string | undefined): T
           decision,
         })),
       )
-      .filter(({ decision }) => !hidden.has(decision.id))
+      .filter(({ topic, decision }) => !hidden.has(topicAnswerKey(topic.sessionId, decision.id)))
       .map(({ topic, name, decision }, order) => ({
         at: LAST_AT + order,
         key: `topic-question-${topic.sessionId}:${decision.id}`,
@@ -55,5 +56,5 @@ export function useTopicDecisionRows(teamId: string, bot: string | undefined): T
           </div>
         ),
       }))
-  }, [teamId, bot, topics, hiddenIds])
+  }, [teamId, bot, topics, hiddenKeys])
 }

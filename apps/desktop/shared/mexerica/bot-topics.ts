@@ -5,6 +5,11 @@
 // carries `botTopicOf`: the Bot's session. It never shows in the global list.
 // A listed topic may carry `decisions`: the questions it waits on a person for, shown in the
 // Bot's own chat and answered on the topic's session with `botTopicOf` naming the Bot.
+// `capabilities` says what else the POST takes: `model` ({ runtimeId, modelId }, the real
+// connection and one of its models) and `instructions` (a rule for that topic alone). A model
+// the connection does not offer is refused with 409 `model_unavailable`, and nothing is opened.
+// `native_model` says the server proved the built-in AI can run this Bot's topics, on the one
+// connection named by the root `nativeRuntimeId`; without both, none of its models is offered.
 import { oneOf, record, strings, text } from './json-shape.ts'
 
 export const TOPIC_DECISION_CATEGORIES = ['preference', 'approval', 'risk_tradeoff'] as const
@@ -18,7 +23,17 @@ export type BotTopicDecision = {
   questions?: { question: string; options?: string[]; multiSelect?: boolean }[]
 }
 export type BotTopic = { sessionId: string; title: string; decisions?: BotTopicDecision[] }
-export type BotTopics = { topics: BotTopic[] }
+export type BotTopicCapability = 'model' | 'instructions' | 'native_model'
+export type BotTopics = {
+  topics: BotTopic[]
+  capabilities: BotTopicCapability[]
+  /** The built-in AI's connection proven to run this Bot's topics; set only with `native_model`. */
+  nativeRuntimeId?: string
+}
+export type TopicModel = { runtimeId: string; modelId: string }
+export type NewBotTopic = { model?: TopicModel; instructions?: string }
+
+export const TOPIC_MODEL_UNAVAILABLE = 'model_unavailable'
 
 /** The same JSON as any decision's answer. */
 export type TopicDecisionAnswer = {
@@ -103,8 +118,20 @@ export function parseBotTopics(value: unknown): BotTopics | null {
 
   if (!body || !Array.isArray(body.topics)) return null
   const topics = body.topics.map(topicOf)
+  // A name this app does not know, or not a name at all, is skipped; the known ones still count.
+  const offered: unknown[] = Array.isArray(body.capabilities) ? body.capabilities : []
+  const named =
+    text(body.nativeRuntimeId) && body.nativeRuntimeId.trim() ? body.nativeRuntimeId : null
+  // The built-in AI counts only with both the capability and the exact connection it was proven on.
+  const capabilities = (['model', 'instructions', 'native_model'] as const).filter(
+    (name) => offered.includes(name) && (name !== 'native_model' || named !== null),
+  )
 
-  return topics.every((topic) => topic !== null) ? { topics: topics as BotTopic[] } : null
+  if (!topics.every((topic) => topic !== null)) return null
+
+  return named && capabilities.includes('native_model')
+    ? { topics: topics as BotTopic[], capabilities, nativeRuntimeId: named }
+    : { topics: topics as BotTopic[], capabilities }
 }
 
 /** The topic the server just opened, or null when the answer is not the agreed shape. */
@@ -121,7 +148,11 @@ export function botTopicOf(detail: unknown): string | undefined {
 
 export type BotTopicsWindowApi = {
   mexericaListBotTopics(teamId: string, botSessionId: string): Promise<unknown>
-  mexericaCreateBotTopic(teamId: string, botSessionId: string): Promise<unknown>
+  mexericaCreateBotTopic(
+    teamId: string,
+    botSessionId: string,
+    options?: NewBotTopic,
+  ): Promise<unknown>
   mexericaAnswerTopicDecision(
     teamId: string,
     topicSessionId: string,

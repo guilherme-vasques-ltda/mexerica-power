@@ -74,6 +74,7 @@ export function Composer({
   credentialSelector,
   runtimeControl,
   modelSession,
+  modelLocked,
   newConversationModelControl,
   bypassControl,
   pendingSeed,
@@ -118,6 +119,8 @@ export function Composer({
   credentialSelector?: CredentialSelectorControl
   runtimeControl?: RuntimeControl
   modelSession?: ModelSession
+  /** Mexerica: why the conversation's model cannot be changed here; shown in place of the picker's choices. */
+  modelLocked?: string
   /** Model settings for a conversation that does not exist yet. */
   newConversationModelControl?: ModelControl
   /** Auto Mode ↔ Bypass Permissions picker; absent while the conversation has no session. */
@@ -205,7 +208,7 @@ export function Composer({
     state.ref,
     state.composingRef,
     state.syncEmpty,
-    modelSession && modelControl.data?.status !== 'unsupported'
+    modelSession && !modelLocked && modelControl.data?.status !== 'unsupported'
       ? () => modelControl.setOpen(true)
       : undefined,
     {
@@ -350,7 +353,8 @@ export function Composer({
                   <ModelSelector
                     control={withEngine(picker, runtimeControl, setAgentMenuOpen)}
                     provider={runtimeControl?.value?.provider}
-                    disabled={readOnly}
+                    disabled={readOnly || Boolean(modelLocked)}
+                    disabledHint={modelLocked}
                     inComposer
                   />
                 )}
