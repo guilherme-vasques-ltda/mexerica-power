@@ -134,8 +134,14 @@ enum BergaContract {
                 ?? text(raw, "originSessionId") else { return nil }
             return BergaAttention(id: "request:\(id)", title: text(raw, "title") ?? "", sessionId: open)
         }
+        let interruptedSteps = requests.flatMap { rows($0["steps"]) }.compactMap { raw -> BergaAttention? in
+            guard let canOpen = raw["canOpenInterruptedTask"] as? NSNumber,
+                  CFGetTypeID(canOpen) == CFBooleanGetTypeID(), canOpen.boolValue,
+                  let sessionId = text(raw, "sessionId"), validId(sessionId), sessionId != ".", sessionId != ".." else { return nil }
+            return BergaAttention(id: "task:\(sessionId)", title: text(raw, "title") ?? "", sessionId: sessionId)
+        }
         let controlled = allowPause && count(json["requestPause"]) == 1 ? requests.compactMap(request) : []
-        return BergaWaiting(proposals: proposals, attention: items + waitingRequests, requests: controlled)
+        return BergaWaiting(proposals: proposals, attention: items + waitingRequests + interruptedSteps, requests: controlled)
     }
 
     static func sessionId(_ data: Data) -> String? {

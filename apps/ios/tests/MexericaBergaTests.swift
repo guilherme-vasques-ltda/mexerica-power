@@ -30,6 +30,7 @@ struct MexericaBergaTests {
     static func main() async {
         capabilities()
         count()
+        interruptedSteps()
         await requests()
         await store()
         print("MexericaBergaTests passed")
@@ -54,6 +55,30 @@ struct MexericaBergaTests {
         check(waiting.attention.map(\.sessionId) == ["t1", "step1", "b1"], "a request opens the step that asks, else where it began")
         check((try? BergaContract.waiting(Data(#"{"proposals":[]}"#.utf8))) == nil, "a tower without items is refused")
         check(BergaContract.sessionId(Data(#"{"sessionId":"s1"}"#.utf8)) == "s1", "the chat's session is read")
+    }
+
+    static func interruptedSteps() {
+        let data = """
+        {"items":[{"sessionId":"original-task","title":"Some item","status":"attention"},
+                  {"sessionId":"approval-task","title":"Approval","status":"attention"}],
+         "requests":[
+           {"id":"r1","status":"running","originSessionId":"origin-chat","steps":[
+             {"status":"failed","reasonCode":"run_crashed","canOpenInterruptedTask":true,"sessionId":"original-task","title":"Review the outline"},
+             {"status":"failed","reasonCode":"run_crashed","canOpenInterruptedTask":true},
+             {"status":"failed","reasonCode":"run_crashed","canOpenInterruptedTask":true,"sessionId":".."},
+             {"status":"failed","reasonCode":"run_crashed","canOpenInterruptedTask":1,"sessionId":"invalid-marker"},
+             {"status":"failed","reasonCode":"run_crashed","sessionId":"older-server"},
+             {"status":"failed","reasonCode":"stalled_after_retry","sessionId":"stalled-task"},
+             {"status":"running","reasonCode":"run_crashed","sessionId":"already-running"}]},
+           {"id":"r2","status":"stopped","steps":[{"status":"failed","reasonCode":"run_crashed","sessionId":"stopped-task"}]},
+           {"id":"r3","status":"running","pause":{"state":"paused"},
+            "steps":[{"status":"failed","reasonCode":"run_crashed","sessionId":"paused-task"}]}]}
+        """
+        let waiting = try! BergaContract.waiting(Data(data.utf8))
+        check(waiting.attention.count == 2, "only an open interrupted step and existing approval need attention")
+        check(waiting.attention.filter { $0.sessionId == "original-task" }.map(\.title) == ["Review the outline"],
+              "the link points to the original task once, never its origin or a guessed session")
+        check(waiting.attention.contains { $0.sessionId == "approval-task" }, "an existing approval retains its link")
     }
 
     final class Fake: BergaSource, @unchecked Sendable {
