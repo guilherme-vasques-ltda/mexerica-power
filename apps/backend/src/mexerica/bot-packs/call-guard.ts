@@ -1,5 +1,6 @@
 import { config } from '@/config'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
+import { AppError } from '@/lib/errors'
 
 import { packId, resolvePacks } from './model'
 import { mongoPackStore } from './store'
@@ -83,4 +84,17 @@ export async function withoutHiddenMcp<T extends { mcpServerIds?: string[] }>(
     ...access,
     mcpServerIds: access.mcpServerIds.filter((id) => !hidden.has(id.toLowerCase())),
   }
+}
+
+/** Refuses a send to a server the Bot's packs no longer allow, checked as late as the send itself. */
+export async function assertPackAllowed(
+  agent: { sessionId: string; turnKey?: string },
+  teamId: string,
+  serverId: string,
+  deps?: GuardDeps,
+) {
+  const hidden = await hiddenMcpAtCall(agent.sessionId, teamId, agent.turnKey, deps)
+
+  if (hidden.has(serverId))
+    throw new AppError(403, 'forbidden', 'MCP server is not available for this conversation.')
 }

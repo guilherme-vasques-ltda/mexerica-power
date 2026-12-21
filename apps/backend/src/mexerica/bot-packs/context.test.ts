@@ -24,7 +24,10 @@ describe('botPacksForTurn', () => {
     const deps = fakePackDeps({ states: { [BOT]: { [mcpA]: 'off', [skill]: 'catalog' } } })
     const turn = await botPacksForTurn(input(), deps)
 
-    expect([...(turn?.hiddenMcpIds ?? [])].toSorted()).toEqual([SERVER_A, SERVER_C])
+    expect([...(turn?.hiddenMcpIds ?? [])].toSorted((x, y) => x.localeCompare(y))).toEqual([
+      SERVER_A,
+      SERVER_C,
+    ])
     expect(turn?.catalogBlock).toContain('mcp:deploy-checklist')
     expect(turn?.catalogBlock).not.toContain('crm')
     expect(turn?.catalogBlock).not.toContain('billing')
