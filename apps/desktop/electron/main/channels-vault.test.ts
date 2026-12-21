@@ -51,9 +51,9 @@ mock.module('../mexerica/vault-confirm-live.ts', {
           asked.push(reason)
           if (device.answer === 'no') throw new Error(VAULT_CONFIRM_DECLINED)
 
-          return device.generation
+          return { generation: device.generation, until: Infinity }
         },
-        unlockedSince: (at) => at === device.generation,
+        holds: (grant) => grant.generation === device.generation,
       },
       account: async () => device.account,
       items: async () => [

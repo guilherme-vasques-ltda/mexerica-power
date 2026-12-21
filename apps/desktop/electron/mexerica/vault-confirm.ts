@@ -16,6 +16,9 @@ export const APPROVAL_MS = 5 * 60_000
 
 /** yes: confirmed now or within the window; no: refused, cancelled or failed; noCheck: the
  *  device has no way to ask; cantAsk: it could ask before and cannot now. */
+/** A yes as given: the lock period it belongs to, and when it ends. */
+export type Grant = { generation: number; until: number }
+
 export type DeviceAnswer = 'yes' | 'no' | 'noCheck' | 'cantAsk'
 
 export type ConfirmDeps = {
@@ -94,21 +97,21 @@ export function deviceConfirm(deps: ConfirmDeps) {
   }
 
   /** Goes on for yes and noCheck; rejects with the declined marker otherwise. Resolves with the
-   *  lock generation it was given under, for `unlockedSince`. */
-  async function require(context: string, reason: string): Promise<number> {
+   *  grant `holds` checks right before the value or access is handed over. */
+  async function require(context: string, reason: string): Promise<Grant> {
     const started = generation
     const answer = await check(context, reason)
 
     if (answer === 'no' || answer === 'cantAsk' || started !== generation)
       throw new Error(VAULT_CONFIRM_DECLINED)
 
-    return started
+    return { generation: started, until: deps.now() + APPROVAL_MS }
   }
 
-  /** Whether the screen has not locked, nor the device slept, since `require` gave `at`. */
-  const unlockedSince = (at: number) => at === generation
+  /** Whether the screen has not locked, nor the device slept, and five minutes have not passed. */
+  const holds = (grant: Grant) => grant.generation === generation && deps.now() < grant.until
 
-  return { check, require, forget, unlockedSince }
+  return { check, require, forget, holds }
 }
 
 /** Whether saving `name` for exactly `ids` gives it to a device it does not reach now. A new
@@ -127,7 +130,7 @@ export function widensAccess(
 }
 
 export type VaultGateDeps = {
-  confirm: Pick<ReturnType<typeof deviceConfirm>, 'require' | 'unlockedSince'>
+  confirm: Pick<ReturnType<typeof deviceConfirm>, 'require' | 'holds'>
   /** Who is signed in, so a yes never carries over to another account. */
   account: () => Promise<string>
   items: () => Promise<VaultItemSummary[]>
@@ -149,10 +152,10 @@ const nothingAsked: Still = async () => {}
 export function vaultGate(d: VaultGateDeps) {
   async function require(sender: number, reason: string): Promise<Still> {
     const account = await d.account()
-    const at = await d.confirm.require(`${String(sender)}:${account}`, reason)
+    const grant = await d.confirm.require(`${String(sender)}:${account}`, reason)
 
     return async () => {
-      if (!d.confirm.unlockedSince(at) || (await d.account()) !== account)
+      if (!d.confirm.holds(grant) || (await d.account()) !== account)
         throw new Error(VAULT_CONFIRM_DECLINED)
     }
   }
