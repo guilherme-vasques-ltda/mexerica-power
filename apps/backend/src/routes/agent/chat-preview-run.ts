@@ -40,6 +40,8 @@ export type PreviewChatTurnArgs = {
   actorUserId?: string
   origin: AgentSessionOrigin
   scheduledTriggerId?: string
+  isolatedAutomation?: boolean
+  triggerTimeoutMs?: number
   turnSource?: string
   compactionTarget?: CompactionTarget
   triggerKind?: ConversationTriggerRunKind

@@ -46,6 +46,7 @@ import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { IDLE_COMPACTION_SOURCE, isCompactCommandText } from '@/mexerica/idle-compaction/policy'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
@@ -218,6 +219,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationOwnerUserId: userId,
       turnKey: requestId,
       turnOrigin: args.origin,
+      triggerTimeoutMs: args.triggerTimeoutMs,
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,
@@ -298,6 +300,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         steer.observe(update)
         if (update.kind === 'steering') {
           repeats.stopFailures()
+          if (update.quiet) {
+            orderedParts.breakForSteering()
+
+            return
+          }
           // Placed in order now, attributed once its sender is read back by id.
           const placed = steeringReceipt(update.id, update.text)
 
@@ -401,8 +408,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       return toolLog.list().length ? 'connection-lost-after-tools' : 'connection-lost'
     }
     await noteOutdated(err, args.endpoint.local)
+    const timedOut = err instanceof TriggerTimedOut
     const resent =
       !compact &&
+      !timedOut &&
       !isolated &&
       !receipt.deliveryId &&
       (Boolean(
@@ -417,10 +426,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
     state.unbind()
     await clearActiveTurn()
-    if (!compact && !isolated && !wait && !state.handedOff())
+    if (!compact && !timedOut && !isolated && !wait && !state.handedOff())
       await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
-    if (!state.handedOff()) throw queuedRefusal(err, requeued)
+    if (timedOut || !state.handedOff()) throw queuedRefusal(err, requeued)
     appendAgentRunError(state.current(), queuedRefusal(err, requeued))
     state.finish()
 

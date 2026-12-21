@@ -15,6 +15,7 @@ import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
+import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
 import { isHeadlessPublicSearch, runClaudeCodePreviewChatTurn } from './chat-preview-turn'
@@ -72,8 +73,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   if (compact && (!stored || stored.archivedAt))
     return { status: 'failed', finishReason: 'compaction_session_unavailable' }
 
-  const isPotentialNewConversation =
-    !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
+  const maybeNew = !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
   const existingConversation =
     publicSearch || compact ? stored : await fallBackBeforeTurn(stored, userId, true)
   const chatRuntime = await resolveConversationChatRuntime(teamId, existingConversation, {
@@ -106,13 +106,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       locale,
       provider: chatRuntime.runtime,
       modelId: chatRuntime.runtime,
-      isNewConversation: isPotentialNewConversation,
+      isNewConversation: maybeNew,
       messageCount: messages.length,
     },
   })
 
-  // The live run belongs to the same durable conversation/session that the
-  // desktop observes, even when a teammate is the actor for this turn.
+  // Desktop observes the same durable run even when a teammate acts.
   const runTrace: AgentRunTrace = {
     requestId,
     userId,
@@ -133,7 +132,9 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   run.deadlineAt = Date.now() + HEADLESS_TURN_DEADLINE_MS
   acceptAgentRun(run, compact ? [] : messages)
 
+  let activeRun = run
   const attachFrameSink = (target: AgentRun) => {
+    activeRun = target
     if (!params.frameSink) return
     attachAgentRunFrameSink(target, params.frameSink, 'agent.trigger.frame_sink.error', {
       request_id: requestId,
@@ -170,7 +171,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
             ...(params.webhookId ? { webhookId: params.webhookId } : {}),
           })
     )
-      .then((acceptedTurn) => acceptedTurn?.isNew ?? (!compact && isPotentialNewConversation))
+      .then((acceptedTurn) => acceptedTurn?.isNew ?? (!compact && maybeNew))
       .catch((err: unknown) => {
         logError('agent.trigger.accepted_turn_persist.error', err, {
           request_id: requestId,
@@ -219,6 +220,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       actorUserId: userId,
       origin: params.origin ?? 'user',
       scheduledTriggerId: params.scheduledTriggerId,
+      ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,
       compactionTarget: params.compactionTarget,
       ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
@@ -249,32 +251,30 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       ...(params.turnContext ? { turnContext: params.turnContext } : {}),
       ...(params.clientResendsRefusal ? { clientResendsRefusal: true } : {}),
       ...(params.waitsOutUsage ? { waitsOutUsage: true } : {}),
-      ...(slackThread
-        ? {
-            slackThread: {
-              teamId: slackThread.slackWorkspaceId,
-              channelId: slackThread.slackChannelId,
-              threadTs: slackThread.slackThreadTs,
-            },
-          }
-        : {}),
+      ...(slackThread && {
+        slackThread: {
+          teamId: slackThread.slackWorkspaceId,
+          channelId: slackThread.slackChannelId,
+          threadTs: slackThread.slackThreadTs,
+        },
+      }),
     })
 
     chatSpan.end()
     if (source === 'agent.resource') {
-      await run.activityRecorded
-      const aborted = run.abortController.signal.aborted
+      await activeRun.activityRecorded
+      const aborted = activeRun.abortController.signal.aborted
       const outcome = classifyTurn({
-        frames: run.frames,
+        frames: activeRun.frames,
         aborted,
-        awaitingAuthorization: run.awaitingAuthorization,
-        awaitingDecision: run.awaitingDecision,
+        awaitingAuthorization: activeRun.awaitingAuthorization,
+        awaitingDecision: activeRun.awaitingDecision,
       })
 
       if (!ended && (aborted || outcome?.kind !== 'finished'))
         return { status: 'completed', finishReason: 'incomplete' }
 
-      return { status: 'completed', finishReason: ended ?? run.lastFinishReason ?? 'stop' }
+      return { status: 'completed', finishReason: ended ?? activeRun.lastFinishReason ?? 'stop' }
     }
 
     return { status: compact && ended ? 'failed' : 'completed', finishReason: ended ?? 'stop' }
@@ -288,11 +288,13 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     )
 
     chatSpan.end()
-    if (!run.abortController.signal.aborted) {
-      if (failed) appendAgentRunError(run, err)
-      appendAgentRunDone(run)
+    if (!activeRun.done) {
+      if (!activeRun.abortController.signal.aborted) {
+        if (failed) appendAgentRunError(activeRun, err)
+        appendAgentRunDone(activeRun)
+      }
+      finishAgentRun(activeRun)
     }
-    finishAgentRun(run)
     throw err
   }
 }

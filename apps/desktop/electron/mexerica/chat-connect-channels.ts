@@ -4,6 +4,7 @@ import { BrowserWindow } from 'electron'
 import { call } from '../atlas/client'
 import { openExternal } from '../main/open-external'
 
+import { boxAccountChannels } from './box-accounts'
 import { calendlyChannels } from './calendly'
 import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
@@ -40,6 +41,7 @@ export const chatConnectChannels = {
   ...googleCalendarChannels,
   ...googleCalendarDataChannels,
   ...ottoChannels,
+  ...boxAccountChannels,
   ...calendlyChannels,
   ...linearChannels,
   'mexerica:googleCalendarStart': (_e: unknown, teamId: string) =>

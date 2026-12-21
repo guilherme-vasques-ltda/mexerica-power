@@ -1,38 +1,12 @@
 import { callJson, teamQuery } from './http'
 
-export type AgentTriggerType = 'cron' | 'webhook' | 'composio'
+import type {
+  AgentTrigger,
+  DeleteAgentTriggerResult,
+  UpdateAgentTriggerInput as TriggerPatch,
+} from '../../src/api/agent-trigger-types'
 
-export type AgentTrigger = {
-  id: string
-  userId: string
-  createdByUserId?: string
-  executionPrincipalUserId?: string
-  executionAuthorizationStatus?: 'unchecked' | 'valid' | 'invalid'
-  executionAuthorizationCheckedAt?: string
-  executionAuthorizationError?: string
-  teamId?: string
-  name: string
-  triggerType: AgentTriggerType
-  cronExpression?: string
-  messageTemplate: string
-  enabled: boolean
-  lastRunAt?: string
-  createdAt: string
-  updatedAt: string
-  // Only populated on the single-trigger GET and the create POST. Stripped
-  // from list responses to avoid shipping 100 secrets on every refresh.
-  webhookSecret?: string
-}
-
-export type UpdateAgentTriggerInput = {
-  name?: string
-  messageTemplate?: string
-  cronExpression?: string
-  targetSessionId?: string
-  enabled?: boolean
-}
-
-export type DeleteAgentTriggerResult = { ok: true; deleted: true }
+export type UpdateAgentTriggerInput = TriggerPatch
 
 export async function listAgentTriggers(
   teamId?: string,

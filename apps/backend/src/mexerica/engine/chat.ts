@@ -11,19 +11,28 @@ import { chatSettingsToolModule, PROPOSE_TOOL } from '@/mexerica/chat-settings/t
 import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
+import { ownDirectTurn } from './direct-turn'
 import { authorizePublicSearch } from './public-search'
 import { checkTurn } from './turn-check'
 
+import type { ChatGrant } from './actions'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
 import type { AuthVariables } from '@/middleware/auth'
-import type { ChatGrant } from './actions'
 
 export type ChatAuth = AuthVariables & { engineGrant?: ChatGrant }
 
-export function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
-  if (grant || ctx.agentRuntime === 'mexerica-engine')
-    return engineChat(ctx, grant, calledToolName(payload))
+export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
+  if (grant || ctx.agentRuntime === 'mexerica-engine') {
+    const call = calledToolName(payload)
+
+    if (ctx.bergaRole !== 'specialist') return engineChat(ctx, grant, call)
+
+    const ownerTurn =
+      call && grant && config.mexericaEngineEnabled && (await ownDirectTurn(ctx, grant))
+
+    return engineChat(ctx, grant, call, Boolean(ownerTurn))
+  }
 
   return usesTools(payload)
     ? nuphosToolsMcp(ctx)
@@ -47,6 +56,7 @@ export function engineChat(
   ctx: PreviewToolContext,
   grant: ChatGrant | undefined,
   call?: string,
+  direct = false,
 ): { surface: McpSurface; tools: Record<string, ToolHandler> } {
   const surface = {
     serverName: 'mexerica-engine',
@@ -59,7 +69,7 @@ export function engineChat(
     !grant ||
     ctx.agentRuntime !== 'mexerica-engine' ||
     ctx.turnKey !== grant.turn ||
-    ctx.bergaRole
+    (ctx.bergaRole && !direct)
   )
     return { surface, tools: {} }
   // Only the host asks about the active turn. Keep it out of the model's four actions.

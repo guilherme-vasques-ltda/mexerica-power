@@ -1672,5 +1672,9 @@
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/trash": "member",
   "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/restore": "member",
-  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore": "member"
+  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore": "member",
+  "GET /teams/:teamId/box-accounts": "member",
+  "POST /teams/:teamId/box-accounts": "admin",
+  "PATCH /teams/:teamId/box-accounts/:accountId": "admin",
+  "DELETE /teams/:teamId/box-accounts/:accountId": "admin"
 }

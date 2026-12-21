@@ -21,6 +21,7 @@ import {
 } from './composio-instance'
 import { assertTriggerCreationQuota } from './quota'
 import {
+  assertTriggerTimeoutTarget,
   findManagedTrigger,
   parseTriggerId,
   serializeTrigger,
@@ -56,6 +57,7 @@ export async function updateTrigger(
 
   await assertTriggerAccess(trigger, actor, 'manage')
   assertAgentMayArm(actor, patch)
+  await assertTriggerTimeoutTarget(patch.timeoutSeconds, trigger.targetSessionId)
 
   const nextName =
     typeof patch.name === 'string' && patch.name.trim()
@@ -156,12 +158,16 @@ export async function updateTrigger(
   const enabledChanged = nextEnabled !== trigger.enabled
   const expiresAtChanged =
     patch.expiresAt !== undefined && patch.expiresAt?.getTime() !== trigger.expiresAt?.getTime()
+  const timeoutChanged =
+    patch.timeoutSeconds !== undefined &&
+    (patch.timeoutSeconds ?? undefined) !== trigger.timeoutSeconds
   const substantiveChanged =
     messageTemplateChanged ||
     cronChanged ||
     timeZoneChanged ||
     minIntervalChanged ||
     expiresAtChanged ||
+    timeoutChanged ||
     filtersChanged ||
     webhookAuthModeChanged ||
     webhookSigningSecretChanged ||
@@ -208,6 +214,7 @@ export async function updateTrigger(
       ...(precheckChanged && nextPrecheck ? { precheck: nextPrecheck } : {}),
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
+      ...(timeoutChanged && patch.timeoutSeconds ? { timeoutSeconds: patch.timeoutSeconds } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
       ...(webhookAuthModeChanged && nextWebhookAuthMode
         ? { webhookAuthMode: nextWebhookAuthMode }
@@ -224,6 +231,7 @@ export async function updateTrigger(
     }
 
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
+    if (timeoutChanged && patch.timeoutSeconds === null) delete updated.timeoutSeconds
     if (webhookSigningSecretCleared) delete updated.webhookSigningSecret
     if (gateChanged && !nextGate) delete updated.scheduledGate
     if (precheckChanged && !nextPrecheck) delete updated.precheck
@@ -243,6 +251,7 @@ export async function updateTrigger(
     Object.assign($set, armed.$set)
     Object.assign($unset, armed.$unset)
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
+    if (timeoutChanged && patch.timeoutSeconds === null) $unset.timeoutSeconds = true
     if (precheckChanged && !nextPrecheck) $unset.precheck = true
     if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
@@ -269,9 +278,9 @@ export async function updateTrigger(
     if (!written && startsInstance && nextComposio?.triggerInstanceId !== previousInstanceId)
       await releaseComposioInstanceLocked(nextComposio)
 
-    return { written, updated }
+    return { written, updated, update }
   }
-  const { written, updated } =
+  const { written, updated, update } =
     startsInstance && nextComposio
       ? await withComposioInstanceLock(nextComposio, persist)
       : await persist()
@@ -302,6 +311,7 @@ export async function updateTrigger(
     updated,
     currentConfigRevision,
     reconcileCron,
+    update,
   })
 
   return serializeTrigger(updated, { exposePrecheckUrl: true })

@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { archivedConversations } from '@/lib/agent/db'
 import { logEvent } from '@/lib/observability'
+import { fileTouchIndex } from '@/mexerica/file-touch'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { sessionWorking } from './team-openab-runtime'
@@ -58,6 +60,7 @@ export function releaseSession(session: TeamSession): boolean {
   if (sessionsByConversation.get(key) !== session || sessionWorking(session)) return false
   session.stopObserving?.()
   sessionsByConversation.delete(key)
+  fileTouchIndex.release(session.teamId, session.conversationId, session.openabSessionId)
   // The runtime frees its own state; a failure leaves nothing behind here to retry.
   void session.client.closeSession(session.openabSessionId).catch(() => {})
   logEvent('info', 'agent.openab_session.released', {
