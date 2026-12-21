@@ -9,6 +9,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { vaultItemsQuery } from '../../lib/query/vault'
 import { vaultSaveTarget } from '../vault-card/vaultSecretModel'
+import { isVaultConfirmDeclined } from '../vault-confirm-contract'
 
 import { detectPastedSecrets, isValidSecretName } from './detectPastedSecrets'
 import { detectSecret, replaceInEditor } from './detectSecret'
@@ -103,7 +104,9 @@ export function usePastedSecretGuard(
       save.reset()
       void invalidateVault()
     },
-    onError: (err) => toast.apiError(t('Could not save it to the Vault'), err),
+    onError: (err) => {
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save it to the Vault'), err)
+    },
   })
 
   const saveBatch = useMutation({
@@ -145,13 +148,17 @@ export function usePastedSecretGuard(
             : undefined,
         )
       }
-      if (failed.length > 0) toast.apiError(t('Could not save it to the Vault'), failed[0].error)
+      const real = failed.filter((f) => !isVaultConfirmDeclined(f.error))
+
+      if (real.length > 0) toast.apiError(t('Could not save it to the Vault'), real[0].error)
     },
     onSettled: () => {
       saveBatch.reset()
       void invalidateVault()
     },
-    onError: (err) => toast.apiError(t('Could not save it to the Vault'), err),
+    onError: (err) => {
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save it to the Vault'), err)
+    },
   })
 
   const clearPending = useCallback(() => {
