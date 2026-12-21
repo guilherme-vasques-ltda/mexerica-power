@@ -108,7 +108,9 @@ export function choiceList(choices: SessionConfigOption['options']) {
 
 /** The values a session confirmed, by kind, as the runtime takes them on creation. */
 export function pickOf(options: SessionConfigOption[]): RuntimeDefaults {
-  return Object.fromEntries(options.map((option) => [option.kind, option.currentValue]))
+  return Object.fromEntries(
+    options.flatMap(({ kind, currentValue }) => (currentValue ? [[kind, currentValue]] : [])),
+  )
 }
 
 /** A session's settings: those it started with, overridden by any change it confirmed. */
@@ -122,4 +124,13 @@ export function storedPick(attachment?: {
     ...pickOf(attachment?.sessionConfig ?? []),
     ...attachment?.pendingSessionConfig,
   }
+}
+
+export function displayedPick(attachment: NonNullable<Parameters<typeof storedPick>[0]>) {
+  const picked = storedPick(attachment)
+
+  if (attachment.sessionConfig?.some(({ kind, currentValue }) => kind === 'model' && !currentValue))
+    delete picked.model
+
+  return picked
 }

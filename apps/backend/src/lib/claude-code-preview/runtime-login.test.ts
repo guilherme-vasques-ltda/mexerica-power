@@ -144,6 +144,30 @@ test('the newest sign-in replaces the one before it, whoever started it', async 
   expect(runtimeLoginKey('team-a', 'runtime-a')).not.toBe(runtimeLoginKey('team-b', 'runtime-a'))
 })
 
+test('Pi model availability is published only for the connected attempt and is cleared on a new login', async () => {
+  const modelState = { savedModel: 'gemini-fixture', availability: 'unavailable' } as const
+  const first = await claimRuntimeLogin('team-a', 'runtime-a', 'admin')
+  const { deps } = dependencies()
+
+  await performRuntimeLogin(first, {
+    ...deps,
+    exec: (_target, emit) => {
+      emit({ type: 'authenticated', modelState })
+      return Promise.resolve()
+    },
+  })
+  const connected = await readRuntimeLogin('team-a', 'runtime-a', 'admin')
+
+  expect(publicLogin(connected)).toMatchObject({ state: 'connected', modelState })
+  expect(publicLogin({ ...connected, state: 'failed' })).not.toHaveProperty('modelState')
+  const second = await claimRuntimeLogin('team-a', 'runtime-a', 'admin')
+
+  await performRuntimeLogin(second, deps)
+  expect(publicLogin(await readRuntimeLogin('team-a', 'runtime-a', 'admin'))).not.toHaveProperty(
+    'modelState',
+  )
+})
+
 test('parallel logins each connect only their selected instance', async () => {
   const a = await claimRuntimeLogin('team-a', 'codex-work', 'admin')
   const b = await claimRuntimeLogin('team-a', 'codex-personal', 'admin')

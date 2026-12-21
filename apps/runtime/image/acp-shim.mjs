@@ -43,7 +43,13 @@ import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
-import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
+import {
+  piAgentDir,
+  piModelOption,
+  piReportedConfiguration,
+  piTurnError,
+  writePiMcpServers,
+} from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
 import { nuphosApplyRuntimeDefaults, nuphosSyncRuntimeSkills } from './runtime-defaults.mjs'
 import { nuphosSessionHomeEnv } from './session-home.mjs'
@@ -560,11 +566,15 @@ export function runShim({
   // The throwaway session that warms it: true until the agent names it. Its updates are dropped.
   let warmSession
   let warming
+  const piConfirmed = new Map()
+  const piSettingModel = new Map()
 
   const start = async (env, withoutStatus = false, cwd = process.cwd()) => {
     const previous = agent
 
     agent = undefined
+    piConfirmed.clear()
+    piSettingModel.clear()
     previous?.kill('SIGTERM')
     let endpoint
     const originalEnv = env
@@ -753,6 +763,23 @@ export function runShim({
       activityVersion.set(sessionId, (activityVersion.get(sessionId) ?? 0) + 1)
     }
     const kind = message.params?.update?.sessionUpdate
+    if (provider === 'pi' && kind === 'config_option_update') {
+      const pending = piSettingModel.get(sessionId)
+      if (pending) {
+        pending.update = message
+        return
+      }
+      const update = message.params.update
+      const current = update.configOptions?.find(piModelOption)?.currentValue
+      if (current !== piConfirmed.get(sessionId)) piConfirmed.delete(sessionId)
+      message = {
+        ...message,
+        params: {
+          ...message.params,
+          update: piReportedConfiguration(update, piConfirmed.get(sessionId)),
+        },
+      }
+    }
     if (kind === 'usage_update' && givenInstructions.has(sessionId) && !opening.has(sessionId)) {
       const used = message.params.update.used
       if (Number.isFinite(used) && used >= 0) {
@@ -968,10 +995,40 @@ export function runShim({
     new Promise((resolve, reject) => {
       const id = `nuphos-shim-${String(++nextId)}`
       internal.set(id, (message) =>
-        message.error ? reject(new Error(message.error.message)) : resolve(message.result),
+        message.error
+          ? reject(Object.assign(new Error(message.error.message), { rpc: message.error }))
+          : resolve(message.result),
       )
       send({ jsonrpc: '2.0', id, method, params })
     })
+  const setSessionConfigOption = async (options) => {
+    if (provider !== 'pi') return request('session/set_config_option', options)
+    const { sessionId, configId, value } = options
+    if (!piModelOption({ id: configId })) {
+      const result = await request('session/set_config_option', options)
+      return piReportedConfiguration(result, piConfirmed.get(sessionId))
+    }
+    while (piSettingModel.has(sessionId)) await piSettingModel.get(sessionId).done
+    const { promise: done, resolve } = Promise.withResolvers()
+    const pending = { done }
+    piSettingModel.set(sessionId, pending)
+    try {
+      const result = await request('session/set_config_option', options)
+      const current = result?.configOptions?.find(piModelOption)?.currentValue
+      if (piSettingModel.get(sessionId) === pending) {
+        if (current === value && typeof value === 'string' && value.includes('/'))
+          piConfirmed.set(sessionId, value)
+        else piConfirmed.delete(sessionId)
+      }
+      return piReportedConfiguration(result, piConfirmed.get(sessionId))
+    } finally {
+      if (piSettingModel.get(sessionId) === pending) {
+        piSettingModel.delete(sessionId)
+        if (pending.update) fromAgent(pending.update)
+      }
+      resolve()
+    }
+  }
 
   const ensureAgent = async (
     env = agentEnv(provider, undefined, runtimeEnv),
@@ -1048,6 +1105,10 @@ export function runShim({
         },
       })
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
+    if (provider === 'pi' && params.sessionId) {
+      piConfirmed.delete(params.sessionId)
+      piSettingModel.delete(params.sessionId)
+    }
     if (params.sessionId) opening.add(params.sessionId)
     transforms.set(message.id, async (reply) => {
       opening.delete(params.sessionId)
@@ -1064,9 +1125,7 @@ export function runShim({
           else map.delete(sessionId)
         }
       }
-      const agentApi = {
-        setSessionConfigOption: (options) => request('session/set_config_option', options),
-      }
+      const agentApi = { setSessionConfigOption }
       const result = await nuphosApplyRuntimeDefaults(
         agentApi,
         { ...params, sessionId },
@@ -1077,7 +1136,11 @@ export function runShim({
         if (needsModelChoice(params, result)) awaitingModel.add(sessionId)
         else awaitingModel.delete(sessionId)
       }
-      return { ...reply, result }
+      return {
+        ...reply,
+        result:
+          provider === 'pi' ? piReportedConfiguration(result, piConfirmed.get(sessionId)) : result,
+      }
     })
     send({ ...message, params })
   }
@@ -1182,6 +1245,26 @@ export function runShim({
           })
     }
     if (provider === 'opencode' && choosesModel(message)) awaitingModel.delete(sessionId)
+    if (provider === 'pi' && ['session/close', 'session/delete'].includes(message.method)) {
+      piConfirmed.delete(sessionId)
+      piSettingModel.delete(sessionId)
+    }
+    if (
+      provider === 'pi' &&
+      message.method === 'session/set_config_option' &&
+      message.id !== undefined
+    ) {
+      try {
+        const result = await setSessionConfigOption(message.params)
+        return write({ jsonrpc: '2.0', id: message.id, result })
+      } catch (error) {
+        return write({
+          jsonrpc: '2.0',
+          id: message.id,
+          error: error.rpc ?? { code: -32603, message: error.message },
+        })
+      }
+    }
     if (message.method !== 'session/prompt') return send(message)
     if (awaitingModel.has(sessionId))
       return write({

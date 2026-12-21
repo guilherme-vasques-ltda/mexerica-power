@@ -25,10 +25,21 @@ data class RuntimeBinding(val runtimeId: String, val agentRuntime: String, val d
 data class RuntimeLogin(val attemptId: String, val state: String, val expiresAt: Long,
     val verificationUri: String? = null, val userCode: String? = null,
     val authorizationUrl: String? = null, val codeSubmitted: Boolean = false, val step: RuntimeLoginStep? = null,
-    val error: String? = null) {
+    val error: String? = null, val modelState: RuntimeLoginModelState? = null) {
     val pending get() = state in setOf("starting", "awaiting_authorization")
     fun valid(now: Long) = now < expiresAt
     val browserUrl get() = (step?.url ?: authorizationUrl ?: verificationUri)?.takeIf(::runtimeHttpsUrl)
+}
+data class RuntimeLoginModelState(val savedModel: String, val availability: String) {
+    companion object {
+        fun decode(value: JsonElement?): RuntimeLoginModelState? {
+            val obj = value as? JsonObject ?: return null
+            fun text(name: String) = (obj[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val savedModel = text("savedModel")?.takeIf { it.matches(Regex("""[\w.:/@\[\]-]{1,200}""")) } ?: return null
+            val availability = text("availability")?.takeIf { it in setOf("available", "unavailable", "unknown") } ?: return null
+            return RuntimeLoginModelState(savedModel, availability)
+        }
+    }
 }
 data class RuntimeLoginOption(val value: String, val label: String, val hint: String? = null)
 data class RuntimeLoginStep(val kind: String, val message: String? = null, val options: List<RuntimeLoginOption> = emptyList(),
@@ -194,7 +205,8 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
             if (state == "awaiting_authorization") field("authorizationUrl") else null,
             state == "awaiting_authorization" && obj["codeSubmitted"]?.jsonPrimitive?.booleanOrNull == true,
             if (state == "awaiting_authorization") decodeStep(obj["step"]) else null,
-            if (state == "failed") field("error") else null)
+            if (state == "failed") field("error") else null,
+            if (state == "connected") RuntimeLoginModelState.decode(obj["modelState"]) else null)
     } catch (_: Exception) { throw NuphosApi.Failure.InvalidResponse }
     private fun decodeStep(value: JsonElement?): RuntimeLoginStep? {
         if (value == null || value is JsonNull) return null
