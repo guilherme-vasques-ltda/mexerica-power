@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { useInstructions } from '../../hooks/useInstructions'
 import { t } from '../../i18n'
+import { ResponseStyleCard } from '../../mexerica/response-style/ResponseStyleCard'
 
 import { InstructionCard } from './InstructionCard'
 import { InstructionEditorDialog } from './InstructionEditorDialog'
@@ -101,6 +102,14 @@ export function InstructionsSection({
       )}
       {failed && !listing && (
         <LoadFailed message={t('Couldn’t load instructions.')} onRetry={refresh} />
+      )}
+      {team && listing?.responseStyle && scope === 'team' && (
+        <ResponseStyleCard
+          teamId={team.id}
+          style={listing.responseStyle}
+          canEdit={listing.canManageTeam}
+          onSaved={refresh}
+        />
       )}
       {team && listing && (
         <InstructionGroup

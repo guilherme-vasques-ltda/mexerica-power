@@ -31,6 +31,9 @@ In **Settings → Appearance**:
 - **Bot reactions and emoji** (when enabled on the server): per-person toggle (on by default) for Bot emoji reactions; human reactions are always on.
 - **Swipe actions (iPhone and Android):** local to each phone, in Account on the phone app. Choose what **Swipe right** and **Swipe left** do on the Bots list — **Pin**, **Archive**, or **None** — and turn on **Full swipe** to act without tapping the button. By default, the start edge pins and the end edge archives, with full swipe off. Archiving a Bot still asks for confirmation first.
 
+## Team response style
+At the top of **Settings → Team → Instructions** there is a **Response style** card: a short, editable text that sets the base tone of every reply in the team. It starts filled with a default (short, factual answers, short sentences, no exclamation marks, no invented data) and shows **Using the default** until someone edits it; **Edited** afterwards. Up to 1,200 characters. **Restore default** brings the default back. Administrators and editors can edit it; everyone else sees it read-only. Team and personal instructions win over it on tone and format. A change reaches an open conversation on its next message, without restarting it. If the server is older and does not offer it, the card does not appear.
+
 ## Personal instructions
 In **Settings → Personal instructions**, write standing preferences that apply only to **your** Bots and Tasks in the current team (injected after team instructions; nobody else sees them).
 - **Limits:** up to 20 snippets per scope, 120 chars title, 8,000 chars per snippet, 24,000 chars total per scope. Each snippet can be toggled on or off individually.
