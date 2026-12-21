@@ -13,6 +13,10 @@ name: Mexerica envio Desktop
 #   blockmaps). It saves the live feeds first, for a rollback, and never changes
 #   them: the feeds carry the release key, which stays on the Mac that publishes
 #   and switches them with publicar-downloads.mjs desktop on this same folder.
+# - The release tools (scripts/mexerica) always come from the revision of this
+#   workflow (github.workflow_sha), never from the commit being built: a release
+#   cut keeps the tools it was cut with, and the checks that gate it are the ones
+#   reviewed on main. The Mac jobs hold both trees; the later jobs read no product code.
 # - enviar=false is the rehearsal: build, sign and notarize, nothing is uploaded.
 
 on:
@@ -88,12 +92,24 @@ jobs:
         with:
           ref: ${{ needs.fonte.outputs.sha }}
           persist-credentials: false
+      - name: Check out the release tools of this workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ferramentas
+          sparse-checkout: apps/desktop
+          persist-credentials: false
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
         with:
           version: 10
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
+      - name: Install the release tools (no install scripts)
+        working-directory: .ferramentas/apps/desktop
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
@@ -127,8 +143,17 @@ jobs:
         run: pnpm exec electron-builder --mac zip dmg --"$ARCH" --publish never --config.forceCodeSigning=true --config.dmg.sign=true
       # electron-builder notarizes only the app; the DMG a person downloads must be notarized and
       # stapled too, or Gatekeeper refuses to open it. Its feed entry is restated from the final bytes.
+      - name: Check the release tools
+        working-directory: .ferramentas
+        env:
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$WORKFLOW_SHA" ] || { echo '::error::the release tools are not at the workflow revision'; exit 1; }
+          [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo '::error::the release tools changed after checkout'; exit 1; }
       - name: Notarize and staple the DMG
         env:
+          FERRAMENTAS: ${{ github.workspace }}/.ferramentas/apps/desktop
           ARCH: ${{ matrix.arch }}
           VERSION: ${{ needs.fonte.outputs.version }}
           APPLE_API_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -156,7 +181,7 @@ jobs:
           codesign --verify --strict "$dmg"
           verdict=$(spctl --assess --type open --context context:primary-signature -vv "$dmg" 2>&1) || { echo "$verdict"; echo "::error::Gatekeeper refuses $dmg"; exit 1; }
           grep -qx 'source=Notarized Developer ID' <<< "$verdict" || { echo "$verdict"; echo "::error::Gatekeeper does not see $dmg as notarized"; exit 1; }
-          node scripts/mexerica/publicar-downloads.mjs feed-refresh release/latest-mac.yml "$dmg"
+          node "$FERRAMENTAS/scripts/mexerica/publicar-downloads.mjs" feed-refresh release/latest-mac.yml "$dmg"
           echo "Signed, notarized and stapled: $(basename "$dmg") (submission $id)"
       - name: Remove the notarization key
         if: always()
@@ -164,6 +189,7 @@ jobs:
       - name: Check signatures, notarization and rtc-host
         env:
           ARCH: ${{ matrix.arch }}
+          FERRAMENTAS: ${{ github.workspace }}/.ferramentas/apps/desktop
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
@@ -180,11 +206,13 @@ jobs:
           grep -q 'url: https://download.mexerica.app/desktop/stable' "$app/Contents/Resources/app-update.yml"
           # Checks the ZIP and the DMG the feed names, against their size and sha512 there: each DMG
           # signed, stapled and accepted by Gatekeeper, and the app inside each signed.
-          node --input-type=module -e "const m = await import('./scripts/mexerica/publicar-downloads.mjs'); m.checkMacSignature(m.desktopPlan('release'))"
+          node --input-type=module -e "const m = await import('file://' + process.env.FERRAMENTAS + '/scripts/mexerica/publicar-downloads.mjs'); m.checkMacSignature(m.desktopPlan('release'))"
           echo "Signed, notarized and stapled: Mexerica $ARCH, DMG and rtc-host included"
       - name: Open the app
         if: matrix.arch == 'arm64'
-        run: node scripts/mexerica/abrir-app.mjs release/mac-arm64/Mexerica.app
+        env:
+          FERRAMENTAS: ${{ github.workspace }}/.ferramentas/apps/desktop
+        run: node "$FERRAMENTAS/scripts/mexerica/abrir-app.mjs" release/mac-arm64/Mexerica.app
       - name: Keep the feed of this arch
         env:
           ARCH: ${{ matrix.arch }}
@@ -301,9 +329,10 @@ jobs:
         shell: bash
         working-directory: apps/desktop
     steps:
+      # Only the release tools run here, from the revision of this workflow; the release folder is the product.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.fonte.outputs.sha }}
+          ref: ${{ github.workflow_sha }}
           persist-credentials: false
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
         with:
@@ -360,6 +389,7 @@ jobs:
             echo "### Desktop $VERSION"
             echo
             echo "- Commit: \`$SOURCE_SHA\`"
+            echo "- Release tools: \`$GITHUB_WORKFLOW_SHA\` (this workflow)"
             if [ "$ENVIAR" = true ]; then echo '- Next: upload the files after approval; the feeds stay as they are'; else echo '- Rehearsal: nothing is uploaded'; fi
             echo
             echo '\`\`\`'
@@ -387,9 +417,10 @@ jobs:
         shell: bash
         working-directory: apps/desktop
     steps:
+      # Only the release tools run here, from the revision of this workflow; the release folder is the product.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.fonte.outputs.sha }}
+          ref: ${{ github.workflow_sha }}
           persist-credentials: false
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
         with:
@@ -441,9 +472,10 @@ jobs:
             echo "### Desktop $VERSION: files uploaded, feeds unchanged"
             echo
             echo "Previous feeds saved as \`desktop-reversao-$LIVE_VERSION-$GITHUB_RUN_ID\`."
-            echo "To switch the feeds, on the Mac with the release key, from apps/desktop at the same commit:"
+            echo "To switch the feeds, on the Mac with the release key, from apps/desktop at the commit of this workflow ($GITHUB_WORKFLOW_SHA, whose checks gated these files), with its dependencies installed:"
             echo
             echo '\`\`\`'
+            echo "git rev-parse HEAD   # must print $GITHUB_WORKFLOW_SHA"
             echo "gh run download $GITHUB_RUN_ID -R $GITHUB_REPOSITORY -n desktop-release-$VERSION-$GITHUB_RUN_ID -D release"
             echo 'node scripts/mexerica/publicar-downloads.mjs desktop release'
             echo '\`\`\`'
