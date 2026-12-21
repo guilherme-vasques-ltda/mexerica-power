@@ -5,17 +5,24 @@ import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
-import { display, resolveRoots, summarize, track, verdict } from './measure-idle-calc.mjs'
-import { platformReader } from './measure-idle-read.mjs'
+import {
+  display,
+  resolveRoots,
+  selectMembers,
+  summarize,
+  track,
+  verdict,
+} from './measure-idle-calc.mjs'
+import { cgroupReader, platformReader } from './measure-idle-read.mjs'
 
 const BUDGET_FILE = new URL('./measure-idle.budget.json', import.meta.url)
 const USAGE =
-  'usage: measure-idle (--pid <root> ... | --match <name>) [--window 300] [--interval 5] [--json]'
+  'usage: measure-idle (--cgroup <dir> | --pid <root> ... | --match <name>) [--window 300] [--interval 5] [--json]'
 const EXIT = { pass: 0, fail: 1, inconclusive: 2, error: 3 }
 
 /** Command-line options; throws on anything it does not understand. */
 export function parseArgs(argv) {
-  const opts = { pids: [], match: null, window: null, interval: 5, json: false }
+  const opts = { pids: [], match: null, cgroup: null, window: null, interval: 5, json: false }
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -29,11 +36,14 @@ export function parseArgs(argv) {
     if (arg === '--json') opts.json = true
     else if (arg === '--pid') opts.pids.push(positiveInt(value(), arg))
     else if (arg === '--match') opts.match = value()
+    else if (arg === '--cgroup') opts.cgroup = value()
     else if (arg === '--window') opts.window = positiveInt(value(), arg)
     else if (arg === '--interval') opts.interval = positiveInt(value(), arg)
     else throw new Error(`unknown option ${arg}`)
   }
-  if (opts.pids.length === 0 && !opts.match) throw new Error('pass --pid <root> or --match <name>')
+  if (opts.pids.length === 0 && !opts.match && !opts.cgroup) {
+    throw new Error('pass --cgroup <dir>, --pid <root> or --match <name>')
+  }
 
   return opts
 }
@@ -68,7 +78,18 @@ export async function measure({
 
     if (ahead > 0) await wait(ahead * 1000)
     const t = elapsed()
-    const rows = reader.read()
+    const read = reader.read()
+
+    if (!Array.isArray(read)) {
+      samples.push({
+        t,
+        lag: elapsed() - deadline,
+        cgroupCpuSeconds: read.cgroupCpuSeconds,
+        ...selectMembers(read.rows),
+      })
+      continue
+    }
+    const rows = read
 
     if (!roots) {
       const found = resolveRoots(rows, { pids: opts.pids, match: opts.match })
@@ -118,7 +139,7 @@ function readable(r) {
   return [
     `Idle footprint over ${r.elapsedSeconds} s (${r.samples} samples, ${r.platform})`,
     `  memory (${r.memoryMetric.toUpperCase()}, ${r.memoryStatus}): avg ${r.memoryAvgMiB} MiB, peak ${r.memoryPeakMiB} MiB / budget ${r.budget.memoryMiB} MiB`,
-    `  CPU: at least ${r.cpuLowerBoundPercentOfCore}% of one core / budget ${r.budget.cpuPercentOfCore}%`,
+    `  CPU (${r.cpuCoverage}, ${r.cpuStatus}): ${r.cpuPercentOfCore}% of one core / budget ${r.budget.cpuPercentOfCore}%`,
     `  processes: ${r.processesAtEnd} at the end, ${r.processesSeen} seen`,
     ...r.byName.map(({ name, count }) => `    ${count} × ${name}`),
     `${r.status.toUpperCase()}${r.reasons.length > 0 ? ': ' : ''}${r.reasons.join('; ')}`,
@@ -150,7 +171,7 @@ async function main() {
   let report
 
   try {
-    const reader = platformReader()
+    const reader = opts.cgroup ? cgroupReader(opts.cgroup) : platformReader()
     const budget = JSON.parse(readFileSync(BUDGET_FILE, 'utf8'))
     const windowSeconds = opts.window ?? budget.windowSeconds
     const samples = await measure({ reader, opts, windowSeconds, selfPid: process.pid })

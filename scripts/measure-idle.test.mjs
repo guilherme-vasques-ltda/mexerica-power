@@ -3,8 +3,11 @@ import { execFile, spawn } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { resolveRoots, summarize, track, verdict } from './measure-idle-calc.mjs'
+import { resolveRoots, selectMembers, summarize, track, verdict } from './measure-idle-calc.mjs'
 import {
+  cgroupContains,
+  cgroupReader,
+  parseCgroupCpu,
   parseProcStat,
   parsePsLine,
   parsePsTime,
@@ -142,7 +145,7 @@ test('CPU is the time samples saw inside the window over the wall time, born pro
     sample(100, [proc(1, 0, 'a', 0, 106), proc(2, 1, 'b', 0, 43), proc(3, 1, 'born', 0, 2)]),
   ])
 
-  assert.equal(s.cpuLowerBoundPercentOfCore, 11)
+  assert.equal(s.cpuPercentOfCore, 11)
 })
 
 test('a pid reused inside the window does not subtract the old process time', () => {
@@ -151,7 +154,7 @@ test('a pid reused inside the window does not subtract the old process time', ()
     sample(100, [{ ...proc(7, 0, 'new', 0, 2), start: 'late' }]),
   ])
 
-  assert.equal(s.cpuLowerBoundPercentOfCore, 2)
+  assert.equal(s.cpuPercentOfCore, 2)
 })
 
 test('CPU under the budget is never a pass: unseen descendants may have used more', () => {
@@ -160,7 +163,7 @@ test('CPU under the budget is never a pass: unseen descendants may have used mor
   const s = summarize([sample(0, rows), sample(300, rows)])
   const result = verdict(s, BUDGET, PSS)
 
-  assert.equal(s.cpuLowerBoundPercentOfCore, 0)
+  assert.equal(s.cpuPercentOfCore, 0)
   assert.equal(result.memory, 'pass')
   assert.equal(result.cpu, 'inconclusive')
   assert.equal(result.status, 'inconclusive')
@@ -228,7 +231,7 @@ test('memory passes at the limit only on a clean, on-time window', () => {
     memoryGapSamples: 0,
     memoryUnreadable: 0,
     memoryAvgMiB: 300,
-    cpuLowerBoundPercentOfCore: 0,
+    cpuPercentOfCore: 0,
   }
   const memory = (change) => verdict({ ...clean, ...change }, BUDGET, PSS).memory
 
@@ -239,6 +242,78 @@ test('memory passes at the limit only on a clean, on-time window', () => {
   assert.equal(memory({ elapsedSeconds: 120 }), 'inconclusive')
   assert.equal(memory({ elapsedSeconds: 304 }), 'inconclusive')
   assert.equal(memory({ maxLagSeconds: 2 }), 'inconclusive')
+})
+
+const member = (t, rows, cpu) => ({ t, lag: 0, cgroupCpuSeconds: cpu, ...selectMembers(rows) })
+
+test('in a cgroup, CPU of processes that already exited counts and can fail the budget', () => {
+  // The cgroup charged 0.6 s while no sampled process showed any: a child born and gone between samples.
+  const rows = [proc(1, 0, 'app', 10 * MiB, 0)]
+  const s = summarize([member(0, rows, 0), member(5, rows, 0.3), member(10, rows, 0.6)])
+  const result = verdict(s, BUDGET, { ...PSS, windowSeconds: 10 })
+
+  assert.equal(s.cpuCoverage, 'cgroup')
+  assert.equal(s.cpuPercentOfCore, 6)
+  assert.equal(result.cpu, 'fail')
+  assert.deepEqual(result.reasons, ['CPU 6% > 5% of a core'])
+})
+
+test('in a cgroup, a clean window under budget passes both parts', () => {
+  const rows = [proc(1, 0, 'app', 200 * MiB, 0), proc(2, 1, 'helper', 50 * MiB, 0)]
+  const s = summarize([member(0, rows, 50), member(150, rows, 51), member(300, rows, 52)])
+
+  assert.deepEqual(verdict(s, BUDGET, PSS), {
+    status: 'pass',
+    reasons: [],
+    memory: 'pass',
+    cpu: 'pass',
+  })
+})
+
+test('in a cgroup, a member whose stat cannot be read keeps memory inconclusive, and lateness CPU too', () => {
+  const rows = [proc(1, 0, 'app', 10 * MiB, 0), { pid: 9, ppid: null }]
+  const gap = summarize([member(0, rows, 0), member(300, rows, 0)])
+
+  assert.equal(gap.memoryGapSamples, 2)
+  assert.equal(verdict(gap, BUDGET, PSS).memory, 'inconclusive')
+  assert.equal(verdict(gap, BUDGET, PSS).cpu, 'pass')
+  const late = summarize([
+    member(0, rows.slice(0, 1), 0),
+    { ...member(304, rows.slice(0, 1), 0), lag: 4 },
+  ])
+
+  assert.equal(verdict(late, BUDGET, PSS).cpu, 'inconclusive')
+})
+
+test('refuses to sample from inside the cgroup it measures', () => {
+  assert.equal(cgroupContains('/sys/fs/cgroup/a/b', '/sys/fs/cgroup/a/b'), true)
+  assert.equal(cgroupContains('/sys/fs/cgroup/a', '/sys/fs/cgroup/a/b/c'), true)
+  assert.equal(cgroupContains('/sys/fs/cgroup/a/b', '/sys/fs/cgroup/a/bc'), false)
+  assert.throws(() => cgroupReader('/sys/fs/cgroup/a', '0::/a/b\n'), /outside the measured cgroup/)
+  assert.equal(parseCgroupCpu('usage_usec 1500000\nuser_usec 1\n'), 1.5)
+  assert.throws(() => parseCgroupCpu('user_usec 1\n'), /usage_usec/)
+})
+
+test('samples a cgroup reader on the same deadlines', async () => {
+  const clock = fakeClock(() => 0)
+  let cpu = 0
+  const reader = {
+    read: () => {
+      cpu += 0.01
+
+      return { rows: [proc(1, 0, 'app', MiB, 0)], cgroupCpuSeconds: cpu }
+    },
+  }
+  const samples = await measure({
+    ...clock,
+    reader,
+    opts: { pids: [], match: null, cgroup: '/x', interval: 5 },
+    windowSeconds: 10,
+    selfPid: 999,
+  })
+
+  assert.equal(summarize(samples).cpuCoverage, 'cgroup')
+  assert.ok(Math.abs(summarize(samples).cpuPercentOfCore - 0.2) < 1e-9)
 })
 
 function fakeClock(readMs) {
@@ -367,7 +442,7 @@ test('a missing clock tick rate is an error, never a guess', () => {
 })
 
 test('needs a root or a name and rejects bad numbers', () => {
-  assert.throws(() => parseArgs([]), /--pid <root> or --match/)
+  assert.throws(() => parseArgs([]), /--cgroup <dir>, --pid <root> or --match/)
   assert.throws(() => parseArgs(['--pid', '0']), /positive integer/)
   assert.throws(() => parseArgs(['--pid']), /needs a value/)
   assert.throws(() => parseArgs(['--bogus']), /unknown option/)

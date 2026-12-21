@@ -64,6 +64,15 @@ export function track(rows, { tracked, roots, exclude = [] }) {
   return { rows: selected, statGaps, rootsLost: roots.some((id) => !living.has(id)) }
 }
 
+/** One sample in cgroup mode: the members the kernel lists; a member whose stat could not be read is a gap. */
+export function selectMembers(rows) {
+  return {
+    rows: rows.filter((r) => r.ppid !== null),
+    statGaps: rows.filter((r) => r.ppid === null).length,
+    rootsLost: false,
+  }
+}
+
 function observedCpuSeconds(samples) {
   const first = new Map()
   const last = new Map()
@@ -110,6 +119,10 @@ export function summarize(samples) {
     return sum
   })
   const cpu = observedCpuSeconds(samples)
+  const cgroup = samples[0].cgroupCpuSeconds !== undefined
+  const cpuSeconds = cgroup
+    ? samples.at(-1).cgroupCpuSeconds - samples[0].cgroupCpuSeconds
+    : cpu.seconds
 
   return {
     elapsedSeconds: elapsed,
@@ -122,7 +135,8 @@ export function summarize(samples) {
     memoryUnreadable: unreadable.size,
     memoryAvgMiB: memory.reduce((a, b) => a + b, 0) / memory.length / KIB_PER_MIB,
     memoryPeakMiB: Math.max(...memory) / KIB_PER_MIB,
-    cpuLowerBoundPercentOfCore: elapsed > 0 ? (cpu.seconds / elapsed) * 100 : 0,
+    cpuPercentOfCore: elapsed > 0 ? (cpuSeconds / elapsed) * 100 : 0,
+    cpuCoverage: cgroup ? 'cgroup' : 'sampled-processes',
     byName: [...names]
       .map(([name, ids]) => ({ name, count: ids.size }))
       .sort((a, b) => b.count - a.count),
@@ -130,15 +144,22 @@ export function summarize(samples) {
 }
 
 /** What keeps the samples from standing for the whole window. */
-function windowGaps(summary, { windowSeconds, intervalSeconds }) {
+function timingGaps(summary, { windowSeconds, intervalSeconds }) {
   const slack = Math.min(1, intervalSeconds * 0.2)
   const out = []
 
   if (summary.processesAtEnd === 0) out.push('no measured process alive at the end of the window')
-  if (summary.rootsLost) out.push('a root process exited or was replaced during the window')
   if (summary.elapsedSeconds < windowSeconds - slack) out.push('window ended early')
   if (summary.elapsedSeconds > windowSeconds + slack) out.push('window overran its length')
   if (summary.maxLagSeconds > slack) out.push('a sample ran late')
+
+  return out
+}
+
+function windowGaps(summary, opts) {
+  const out = timingGaps(summary, opts)
+
+  if (summary.rootsLost) out.push('a root process exited or was replaced during the window')
   if (summary.memoryGapSamples > 0) {
     out.push(`process data unreadable in ${summary.memoryGapSamples} samples`)
   }
@@ -163,27 +184,38 @@ function memoryVerdict(summary, budget, opts) {
   return reasons.length > 0 ? { status: 'inconclusive', reasons } : { status: 'pass', reasons }
 }
 
-/** Reading process tables cannot prove every descendant's CPU reached a counter, so CPU can only fail. */
-function cpuVerdict(summary, budget) {
-  if (summary.cpuLowerBoundPercentOfCore > budget.cpuPercentOfCore) {
+/** The cgroup counts every member's CPU, exited ones included; reading process tables cannot, so there CPU can only fail. */
+function cpuVerdict(summary, budget, opts) {
+  if (summary.cpuPercentOfCore > budget.cpuPercentOfCore) {
+    const bound = summary.cpuCoverage === 'cgroup' ? '' : 'at least '
+
     return {
       status: 'fail',
       reasons: [
-        `CPU at least ${precise(summary.cpuLowerBoundPercentOfCore)}% > ${budget.cpuPercentOfCore}% of a core`,
+        `CPU ${bound}${precise(summary.cpuPercentOfCore)}% > ${budget.cpuPercentOfCore}% of a core`,
       ],
     }
   }
+  if (summary.cpuCoverage !== 'cgroup') {
+    return { status: 'inconclusive', reasons: ['CPU is a lower bound and cannot prove the budget'] }
+  }
 
-  return { status: 'inconclusive', reasons: ['CPU is a lower bound and cannot prove the budget'] }
+  const reasons = timingGaps(summary, opts)
+
+  return reasons.length > 0 ? { status: 'inconclusive', reasons } : { status: 'pass', reasons }
 }
 
-/** Fail on any proven excess; otherwise inconclusive, since CPU cannot pass. Each part keeps its own status. */
+/** Fail on any proven excess, pass only when both parts pass, otherwise inconclusive. */
 export function verdict(summary, budget, opts) {
   const memory = memoryVerdict(summary, budget, opts)
-  const cpu = cpuVerdict(summary, budget)
-  const failed = [memory, cpu].filter((part) => part.status === 'fail')
-  const status = failed.length > 0 ? 'fail' : 'inconclusive'
-  const reasons = (failed.length > 0 ? failed : [memory, cpu]).flatMap((part) => part.reasons)
+  const cpu = cpuVerdict(summary, budget, opts)
+  const parts = [memory, cpu]
+  const failed = parts.filter((part) => part.status === 'fail')
+  let status = 'inconclusive'
+
+  if (failed.length > 0) status = 'fail'
+  else if (parts.every((part) => part.status === 'pass')) status = 'pass'
+  const reasons = [...new Set((failed.length > 0 ? failed : parts).flatMap((part) => part.reasons))]
 
   return { status, reasons, memory: memory.status, cpu: cpu.status }
 }

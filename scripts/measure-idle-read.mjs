@@ -1,7 +1,7 @@
 // How measure-idle.mjs (MEP-1571) reads processes: /proc on Linux, ps on macOS. Read-only.
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
-import { basename } from 'node:path'
+import { basename, join, relative } from 'node:path'
 
 /** Parses one `/proc/<pid>/stat` line: the name sits in parentheses and may itself contain spaces. */
 export function parseProcStat(text, ticksPerSecond) {
@@ -71,11 +71,11 @@ function readPss(pid) {
   }
 }
 
-function readLinux(ticks) {
+function readLinux(ticks, only = null) {
   const rows = []
+  const entries = only ? [...only].map(String) : readdirSync('/proc').filter((e) => /^\d+$/.test(e))
 
-  for (const entry of readdirSync('/proc')) {
-    if (!/^\d+$/.test(entry)) continue
+  for (const entry of entries) {
     let stat
 
     try {
@@ -98,6 +98,54 @@ function readPs() {
   })
 
   return out.split('\n').flatMap((line) => parsePsLine(line) ?? [])
+}
+
+/** `cpu.stat` usage in seconds: every member's CPU, including processes that already exited. */
+export function parseCgroupCpu(text) {
+  const line = /^usage_usec (\d+)$/m.exec(text)
+
+  if (!line) throw new Error('cgroup cpu.stat has no usage_usec')
+
+  return Number(line[1]) / 1e6
+}
+
+/** Pids in a cgroup and every cgroup below it. */
+function cgroupMembers(dir) {
+  const pids = readFileSync(join(dir, 'cgroup.procs'), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map(Number)
+
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) pids.push(...cgroupMembers(join(dir, entry.name)))
+  }
+
+  return pids
+}
+
+/** True when `inner` is `outer` or below it: the sampler must not be counted in what it measures. */
+export function cgroupContains(outer, inner) {
+  const rel = relative(outer, inner)
+
+  return rel === '' || (!rel.startsWith('..') && !rel.startsWith('/'))
+}
+
+/** A cgroup v2 reader: members from `cgroup.procs`, CPU from `cpu.stat`. Linux only, read-only. */
+export function cgroupReader(dir, self = readFileSync('/proc/self/cgroup', 'utf8')) {
+  const own = join('/sys/fs/cgroup', self.trim().split('::').at(-1) ?? '')
+
+  if (cgroupContains(dir, own)) throw new Error('run the sampler outside the measured cgroup')
+  const ticks = ticksPerSecond()
+
+  return {
+    metric: 'pss',
+    read: () => {
+      const cpu = parseCgroupCpu(readFileSync(join(dir, 'cpu.stat'), 'utf8'))
+      const rows = readLinux(ticks, cgroupMembers(dir))
+
+      return { rows, cgroupCpuSeconds: cpu }
+    },
+  }
 }
 
 /** The reader for this platform; throws when it cannot measure here. */
