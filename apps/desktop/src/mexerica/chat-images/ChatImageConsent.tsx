@@ -37,6 +37,7 @@ export function ChatImageConsent({
           advanced.referenceCount
             ? t('OpenAI receives your text and the selected reference images.')
             : t('Sent to OpenAI: your text.'),
+          t('Low quality'),
           t('More references and larger images may cost more.'),
           ...(advanced.preview ? [t('A preview during generation may cost extra.')] : []),
         ]

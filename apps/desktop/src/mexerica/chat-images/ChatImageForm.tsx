@@ -201,7 +201,9 @@ export function ChatImageForm({
           />
         </Field>
         <p className="flex justify-between gap-3 text-[12px] text-tertiary">
-          <span>{!provider?.direct && !caps && t('1024×1024 · Low quality')}</span>
+          <span>
+            {!provider?.direct && (caps ? t('Low quality') : t('1024×1024 · Low quality'))}
+          </span>
           <span className="tabular-nums">
             {form.prompt.length}/{CHAT_IMAGE_PROMPT_LIMIT}
           </span>

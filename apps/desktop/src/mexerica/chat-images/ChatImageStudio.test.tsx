@@ -321,6 +321,7 @@ test('advanced form applies the provider limit and exact order, confirms the cos
   assert.match(body.textContent ?? '', /15 of 16 images/)
   await pick('Aspect ratio', '16:9')
   await pick('Resolution', '4K')
+  assert.match(body.textContent ?? '', /Low quality/)
   const toggle = body.querySelector('[role="switch"]')
 
   assert.ok(toggle instanceof dom.HTMLElement)
@@ -340,6 +341,8 @@ test('advanced form applies the provider limit and exact order, confirms the cos
     ],
   })
   assert.match(body.textContent ?? '', /3840×2160/)
+  assert.match(body.textContent ?? '', /Low quality/)
+  assert.doesNotMatch(body.textContent ?? '', /Size 1024×1024/)
   assert.match(body.textContent ?? '', /More references and larger images may cost more/)
   assert.match(body.textContent ?? '', /A preview during generation may cost extra/)
   await click('Accept the charge and send')
