@@ -121,6 +121,7 @@ export async function conversationSessionConfig(
 
   if (!selection) {
     if (shouldPrewarm(conversation, viewerUserId)) prewarmSession(conversation, attachment)
+
     return namedModel(
       await sessionConfigView(displayedPick(attachment, conversation.agentRuntime), catalogFor),
       attachment,

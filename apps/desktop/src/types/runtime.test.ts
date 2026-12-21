@@ -20,6 +20,7 @@ test('runtime login decodes optional Pi model state without invalidating old or 
     ...status,
     state: 'starting',
   })
+
   for (const bad of [
     null,
     [],
@@ -29,6 +30,7 @@ test('runtime login decodes optional Pi model state without invalidating old or 
     const received = JSON.parse(
       JSON.stringify({ ...status, modelState: bad }),
     ) as RuntimeLoginStatus
+
     assert.deepEqual(decodeRuntimeLogin(received), status)
   }
 })
