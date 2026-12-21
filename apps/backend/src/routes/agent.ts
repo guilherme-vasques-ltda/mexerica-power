@@ -30,6 +30,7 @@ import './agent/routes-device-runtime'
 import './agent/routes-group-photo'
 
 import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'
+import { createBotChatPlanRoutes } from '@/mexerica/bot-chat-plan/routes'
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createComputerWaitRoutes } from '@/mexerica/computer-wait/routes'
 import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
@@ -64,6 +65,7 @@ agent.route('/', sessionConfigRoutes)
 agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
+agent.route('/', createBotChatPlanRoutes())
 agent.route('/', publicSearchRoutes)
 agent.route('/', createMessageQueueRoutes())
 agent.route('/', createComputerWaitRoutes())

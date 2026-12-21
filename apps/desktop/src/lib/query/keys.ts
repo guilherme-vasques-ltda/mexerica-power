@@ -57,6 +57,9 @@ export const queryKeys = {
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
+  /** The Bot's checklist in its owner's private chat. */
+  botChatPlan: (teamId: string, channelId: string) =>
+    [...queryKeys.team(teamId), 'bot-chat-plan', channelId] as const,
   /** What the objects posts point to are now (#6602), each read once for every post naming it. */
   entityRefs: (teamId: string) => [...queryKeys.team(teamId), 'entity-ref'] as const,
   entityRef: (teamId: string, kind: string, id: string) =>
