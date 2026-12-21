@@ -38,6 +38,7 @@ export type PolicyDeps = {
 
 const allow: Decision = { allow: true, reason: 'allowed' }
 const deny = (reason: Reason): Decision => ({ allow: false, reason })
+
 export const permissionKey = ({ operation, resource }: Action) => `${operation}:${resource}`
 
 function canonical(value: unknown): unknown {

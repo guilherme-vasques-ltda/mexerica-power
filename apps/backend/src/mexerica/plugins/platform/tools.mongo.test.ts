@@ -144,7 +144,9 @@ describe('discovery', () => {
     expect(none.stats.invoked).toEqual([])
     const some = await setup()
 
-    expect((await some.tools.discover(some.auth)).map((o) => o.name).sort()).toEqual(
+    expect(
+      (await some.tools.discover(some.auth)).map((o) => o.name).sort((a, b) => a.localeCompare(b)),
+    ).toEqual(
       ['lookup', 'mystery', 'write']
         .map((x) => exposedName(T(x)))
         .sort((a, b) => a.localeCompare(b)),

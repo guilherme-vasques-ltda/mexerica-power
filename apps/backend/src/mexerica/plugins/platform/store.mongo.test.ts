@@ -117,7 +117,7 @@ describe('plugin instance store', () => {
     ])
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
-    const lost = results.find((r) => r.status === 'rejected') as PromiseRejectedResult
+    const lost = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')!
 
     expect(lost.reason).toBeInstanceOf(PluginStoreConflict)
     expect(await pluginStore.get(k)).toMatchObject({ found: true, row: { revision: 2 } })
