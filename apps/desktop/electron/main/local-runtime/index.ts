@@ -57,6 +57,11 @@ import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { readBundle } from './config.ts'
 import { withCustomAgentLaunch, withCustomAgentStatus } from './custom-agent.ts'
 import { localProviders, withProviderKey, withProviderStatus } from './custom-provider-local.ts'
+import {
+  createAgentCredentials,
+  withAgentCredentials,
+} from '../../mexerica/agent-credentials/launch.ts'
+import { createHelperWrapper, helperScriptPath } from '../../mexerica/agent-credentials/helper.ts'
 import { PROVIDER_KEYCHAIN_SERVICE } from './custom-provider.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { desktopVault } from './desktop-vault-tokens.ts'
@@ -123,6 +128,9 @@ export const localProviderCredentials = {
   has: (account: string) => Promise.resolve(devKeys.has(account)),
 }
 const providers = localProviders(dataDir, providerKeys, () => controller)
+
+// Credentials the person authorized for one destination, served to local agents (MEP-1564).
+export const agentCredentials = createAgentCredentials(dataDir, providerKeys)
 
 function imageSession() {
   const { userId, token, signal, epoch, api } = authSession.context()
@@ -214,7 +222,19 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   registerDevice: () => syncDeviceRegistration(),
   createProcess: () =>
     withCustomAgentLaunch(
-      withProviderKey(withMexericaAi(new OpenabProcess(), mexericaAi), providerKeys),
+      withProviderKey(
+        withAgentCredentials(
+          withMexericaAi(new OpenabProcess(), mexericaAi),
+          agentCredentials.broker,
+          () =>
+            createHelperWrapper(
+              dataDir(),
+              process.execPath,
+              helperScriptPath(app.isPackaged, process.resourcesPath, app.getAppPath()),
+            ),
+        ),
+        providerKeys,
+      ),
     ),
   probeModels: bundledModelProbe(findBundle, providerKeys, mexericaAi.probe),
   providerKeys,

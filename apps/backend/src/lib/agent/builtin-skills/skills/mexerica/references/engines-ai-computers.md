@@ -82,6 +82,16 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
   - **Open terminal links in the conversation (Linux and macOS, on by default):** when a command in a local terminal opens a web page, like a sign-in page, it opens as a tab in that conversation's browser instead of your computer's default browser. Turn it off in Computer settings; terminals you open after changing it use the new setting. A `BROWSER` you set yourself is left alone.
   - **Workspace folder** and **Local ports** (refreshes every 10 s, shows PID and allows stopping allowed processes).
 
+### Credentials for Integrations (Desktop, this computer)
+
+- In the **Credentials for integrations** card, save a key for an outside service: a name, the key, one fixed `https://` address, the allowed methods (such as GET and POST) and the path the key may be used on.
+- A Bot never sees the key. To use the service, the Bot asks Mexerica to call that address. The path of the helper is in the `MEXERICA_CREDENTIAL_HELPER` environment variable, and it runs without Node installed: `"$MEXERICA_CREDENTIAL_HELPER" list` shows the names it may use, and `"$MEXERICA_CREDENTIAL_HELPER" call NAME METHOD PATH [--data @file|-] [--header Name:Value]` makes the call (on Windows, `%MEXERICA_CREDENTIAL_HELPER%`). The key is sent only to the address you saved. If an answer contains the key in any form Mexerica can recognize, the whole answer is refused and nothing is returned.
+- A Bot's access ends when its process ends, or after 12 hours, whichever comes first; the Bot gets a new one when it starts again.
+- Replacing or revoking a key takes effect on the next call, without restarting anything.
+- The card works only in Mexerica Desktop, on a computer you own (this computer), not on a remote computer Mexerica provides.
+- A key for an AI provider that the command-line agent reads when it starts still needs a restart of that agent after you change it.
+- Integrations that accept the key only from an environment variable or a file are not supported.
+
 ### Watching a Computer's Screen Live
 
 - In Mexerica Desktop, a Mac or Linux computer's screen (including Boxes) can arrive over a faster direct connection when the server is set up for it; if that connection can't be made, the app quietly keeps the usual one. Nothing to turn on, and taking or handing back control works the same way.

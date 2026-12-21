@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
@@ -137,6 +138,7 @@ export type MexericaWindowApi = SealedWindowApi &
   EquivalentModelsWindowApi &
   AutoCompactionWindowApi &
   ApprovalDefaultWindowApi &
+  AgentCredentialsWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
 
