@@ -17,7 +17,7 @@ import {
 import { requireMuseTerms } from './muse-terms'
 import { indicateReserve, meteredVoiceUpstream, runReserveOperation } from './reserve-operation'
 import { reserveWorkingKey } from './reserve-preferences'
-import { TRANSCRIPTION, transcribe } from './transcription'
+import { TRANSCRIPTION, TRANSCRIPTION_TIMEOUT_MS, transcribe } from './transcription'
 import {
   recordingChecked,
   recordingOf,
@@ -179,7 +179,7 @@ export function mountTranscriptionRoute(
                 audio: prepared,
                 upstream,
                 prompt,
-                signal,
+                signal: AbortSignal.any([signal, AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS)]),
                 hints,
               })
 

@@ -7,7 +7,7 @@ import { voiceProvider } from './keys'
 import { catalogVoiceAdapter, modelChoiceInvalid } from './model-catalog'
 import { meteredVoiceUpstream } from './reserve-operation'
 import { reserveWorkingKey } from './reserve-preferences'
-import { cappedSpeech, SPEECH_MAX_AUDIO_BYTES, synthesize } from './speech'
+import { cappedSpeech, SPEECH_MAX_AUDIO_BYTES, SPEECH_TIMEOUT_MS, synthesize } from './speech'
 import { speechAccess } from './speech-access'
 
 import type { StoredVoiceKey } from './keys'
@@ -76,7 +76,14 @@ export function speechOperation(
         const { model, voice } = choice
 
         if (adapter && model && adapter.models.some((option) => option.model === model)) {
-          const result = await adapter.synthesize({ key, model, voice, text, upstream, signal })
+          const result = await adapter.synthesize({
+            key,
+            model,
+            voice,
+            text,
+            upstream,
+            signal: AbortSignal.any([signal, AbortSignal.timeout(SPEECH_TIMEOUT_MS)]),
+          })
 
           return boundedSpeech(result, limit)
         }
