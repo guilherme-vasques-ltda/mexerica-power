@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
+import { mediaConfirmation, mediaResult, mediaRoute } from '../../shared/mexerica/official-mcp'
 import { call } from '../atlas/client'
 import { openExternal } from '../main/open-external'
 
@@ -18,6 +19,7 @@ import { linearChannels } from './linear'
 import { officialMcpChannels, startOfficialMcp } from './official-mcp'
 import { ottoChannels } from './otto'
 
+import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 import type { OfficialMcpSignInTarget } from './official-mcp'
@@ -32,6 +34,21 @@ export const chatConnectChannels = {
   ...chatSettingsChannels,
   ...teamConnectionChannels,
   ...officialMcpChannels,
+  'mexerica:titanosMedia': async (_e: unknown, input: PrivateMedia) => {
+    const result = mediaResult(
+      await call('POST', mediaRoute(input), input.bytes, {
+        noRedirect: true,
+        retry: false,
+        timeoutMs: 60000,
+      }),
+      input.step,
+    )
+
+    if (input.step === 'prepare' && result.status === 'awaiting_confirmation')
+      await openExternal(mediaConfirmation(result.uploadId))
+
+    return result
+  },
   'mexerica:officialMcpStart': (
     _e: unknown,
     teamId: string,

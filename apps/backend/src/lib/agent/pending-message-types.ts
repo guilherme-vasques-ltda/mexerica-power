@@ -64,6 +64,7 @@ export type PendingUserMessage = {
   usageHold?: { until?: string }
   /** The question this notice answers: open again when the notice never runs. */
   answers?: InputRequest
+  answerSessionId?: string
   /** A chat the turn speaks in though no post woke it there, such as a new Bot's first words: it shows the Bot typing. */
   speaksIn?: string
   /**
@@ -85,6 +86,8 @@ export type PendingUserMessage = {
 // message keeps its client id, so a resent copy of one already waiting is the same.
 export function wakeUpKey(message: PendingUserMessage): string {
   if (message.source === 'app' || message.computerWait) return `app ${message.id}`
+  if (message.source === 'agent.thread' && message.metadata?.botTopicRelay)
+    return `bot-topic ${message.id}`
   const url = message.source === 'agent.resource' ? message.metadata?.resourceUrl : undefined
 
   return url ? `${url} ${message.renderedText}` : ''
@@ -125,6 +128,7 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
 export const requiresOwnTurn = (message: PendingUserMessage) =>
   Boolean(
     message.chat ||
+    message.metadata?.botTopicRelay ||
     (message.source === 'agent.resource' &&
       (message.triggerTimeoutSeconds !== undefined ||
         message.metadata?.sender.id === 'mexerica:plugins')),

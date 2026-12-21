@@ -131,7 +131,7 @@ export async function performRuntimeLogin<Target>(
 
     if (controller.signal.aborted) throw new Error('Sign-in cancelled')
     // `signedOut`: the runtime removed its API key, as asked.
-    let finished: 'authenticated' | 'signedOut' | undefined
+    let finished: Extract<RuntimeLoginFrame, { type: 'authenticated' | 'signedOut' }> | undefined
     let signedInAt = new Date()
     let updates = Promise.resolve()
     let updateFailed = false
@@ -140,7 +140,7 @@ export async function performRuntimeLogin<Target>(
       target,
       (frame) => {
         if (frame.type === 'authenticated') signedInAt = new Date()
-        if (frame.type === 'authenticated' || frame.type === 'signedOut') finished = frame.type
+        if (frame.type === 'authenticated' || frame.type === 'signedOut') finished = frame
         else if (frame.type === 'error')
           throw new AppError(422, 'runtime_login_failed', frame.message)
         else {
@@ -181,7 +181,8 @@ export async function performRuntimeLogin<Target>(
     await updates
     if (!finished || updateFailed || controller.signal.aborted)
       throw new Error('Sign-in did not complete')
-    const signedOut = finished === 'signedOut'
+    const signedOut = finished.type === 'signedOut'
+    const modelState = finished.type === 'authenticated' ? finished.modelState : undefined
 
     // The runtime has installed the account by now, so who signed it in is kept even if this
     // attempt is cancelled or fails to keep the agent below.
@@ -195,7 +196,13 @@ export async function performRuntimeLogin<Target>(
         state: { $in: ['starting', 'awaiting_authorization'] },
         expiresAt: { $gt: new Date() },
       },
-      { $set: { state: signedOut ? 'signed_out' : 'connected' }, $unset: AUTHORIZATION_FIELDS },
+      {
+        $set: {
+          state: signedOut ? 'signed_out' : 'connected',
+          ...(modelState ? { modelState } : {}),
+        },
+        $unset: AUTHORIZATION_FIELDS,
+      },
     )
 
     // Whoever asked for this sign-in gets their held message run.

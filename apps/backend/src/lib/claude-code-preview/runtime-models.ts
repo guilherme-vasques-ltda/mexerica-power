@@ -113,7 +113,7 @@ async function observedModels(
         description: option.description,
       })),
       controls: {
-        modelId: model.currentValue,
+        modelId: instance.provider === 'pi' && !model.currentValue ? undefined : model.currentValue,
         defaultEffort: effort?.currentValue,
         defaultFast: speeds?.currentValue,
         effort:
@@ -175,6 +175,16 @@ export function requireModelRuntimeInstance(
 
 export const runtimeModelCatalog = createRuntimeModelCatalog({
   requireInstance: requireModelRuntimeInstance,
-  discover: async (teamId, instance, model) =>
-    resolveDefaultModel(await discoverModels(teamId, instance, model)),
+  discover: async (teamId, instance, model) => {
+    const catalog = await discoverModels(teamId, instance, model)
+
+    // A probe shows what Pi offers, not what a particular conversation is running.
+    if (instance.provider === 'pi' && catalog.models.length)
+      return {
+        ...catalog,
+        controls: { effort: [], fast: [], ...catalog.controls, modelId: '' },
+      }
+
+    return resolveDefaultModel(catalog)
+  },
 })

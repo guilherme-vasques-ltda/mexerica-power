@@ -213,7 +213,10 @@ export async function awaitQueuedTurn(
             args.userId,
             args.sessionId,
             ready.filter(
-              (entry) => !entry.computerWait && (entry.actorUserId ?? args.userId) === actor,
+              (entry) =>
+                !entry.computerWait &&
+                !entry.metadata?.botTopicRelay &&
+                (entry.actorUserId ?? args.userId) === actor,
             ),
           )
 

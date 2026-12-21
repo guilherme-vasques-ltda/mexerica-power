@@ -250,9 +250,14 @@ export async function readableSessionIds(
 
   if (unique.length === 0) return new Set()
   const rows = await agentConversations()
-    .find(readableConversationScope({ sessionId: { $in: unique } }, userId, teamId), {
-      projection: { _id: 0, sessionId: 1 },
-    })
+    .find(
+      readableConversationScope(
+        { sessionId: { $in: unique }, botTopicOf: { $exists: false } },
+        userId,
+        teamId,
+      ),
+      { projection: { _id: 0, sessionId: 1 } },
+    )
     .toArray()
 
   return new Set(rows.map((row) => row.sessionId))

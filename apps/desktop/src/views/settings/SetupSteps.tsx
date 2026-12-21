@@ -7,7 +7,7 @@ import { t } from '../../i18n'
 import { installFailureReason, setupErrorText } from '../../mexerica/runtime-login/setupErrors'
 import { agentProvider } from '../../types/runtime'
 
-import { timeLeft } from './runtimeLogin'
+import { signInAccount, timeLeft } from './runtimeLogin'
 import { Bar, InstallFailed, Installing } from './SetupInstall'
 
 import type { RuntimeLogin } from './useRuntimeLogin'
@@ -110,7 +110,8 @@ export function SetupSteps({
   children: ReactNode
 }) {
   const { login, error, failed, awaiting, reachable } = state
-  const { label: name, account } = agentProvider(instance.provider)
+  const { label: name } = agentProvider(instance.provider)
+  const account = signInAccount(instance.provider)
   const computer = instance.local?.deviceLabel ?? ''
   const phase = phaseOf(login)
   const running = failed ? null : phase
@@ -166,12 +167,19 @@ export function SetupSteps({
   const reason = setupErrorText(login?.error, name) ?? error ?? t('Sign-in was cancelled.')
 
   const title: Record<Phase, Record<Status, string>> = {
-    start: {
-      pending: t('Start the runtime on {computer}', { computer }),
-      active: t('Starting the runtime on {computer}', { computer }),
-      done: t('Runtime started on {computer}', { computer }),
-      failed: t('The runtime did not start on {computer}', { computer }),
-    },
+    start: computer
+      ? {
+          pending: t('Start the runtime on {computer}', { computer }),
+          active: t('Starting the runtime on {computer}', { computer }),
+          done: t('Runtime started on {computer}', { computer }),
+          failed: t('The runtime did not start on {computer}', { computer }),
+        }
+      : {
+          pending: t("The runtime isn't ready yet"),
+          active: t('Starting…'),
+          done: t('Ready'),
+          failed: t('The runtime couldn’t start'),
+        },
     install: {
       pending: t('Install {name}', { name }),
       active: t('Installing {name}', { name }),

@@ -12,6 +12,7 @@ import type {
   LinearTaskConfirmInput,
   LinearTaskPreviewInput,
 } from '../../shared/mexerica/linear-task'
+import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -36,13 +37,14 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
   atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
     ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
+  mexericaTitanosMedia: (input: PrivateMedia) => ipcRenderer.invoke('mexerica:titanosMedia', input),
   mexericaOfficialMcpList: (teamId: string) =>
     ipcRenderer.invoke('mexerica:officialMcpList', teamId),
   mexericaStartOfficialMcp: (
     teamId: string,
     provider: string,
     acceptBroad?: boolean,
-    target?: { add: true } | { connection: string },
+    target?: { add: true } | { connection: string; privateMedia?: true },
   ) => ipcRenderer.invoke('mexerica:officialMcpStart', teamId, provider, acceptBroad, target),
   mexericaDisconnectOfficialMcp: (teamId: string, provider: string) =>
     ipcRenderer.invoke('mexerica:officialMcpDisconnect', teamId, provider),

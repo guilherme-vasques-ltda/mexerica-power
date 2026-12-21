@@ -136,6 +136,39 @@ test('editing the account reserve uses the account that opened the settings and 
   assert.deepEqual(requests, [{ value: null, ifRevision: 'old' }])
 })
 
+test('catalog reading and preview send the same selected model and voice without widening Bot choices', async () => {
+  const requests: unknown[] = []
+  const account = 'fixture-user@https://example.test'
+  const choice = { provider: 'openrouter', model: 'qwen/fixture-tts', voice: 'Cherry' } as const
+
+  globalThis.fetch = (_url, init) => {
+    requests.push(JSON.parse(String(init?.body)))
+
+    return Promise.resolve(
+      new Response(Uint8Array.of(1), { headers: { 'content-type': 'audio/wav' } }),
+    )
+  }
+  await voiceChannels['mexerica:speak'](
+    undefined,
+    'reading',
+    choice.provider,
+    'Olá.',
+    choice,
+    undefined,
+    account,
+    1,
+  )
+  await voiceChannels['mexerica:readModelPreview'](undefined, 'preview', choice, 'pt-BR', account)
+  assert.throws(
+    () => voiceChannels['mexerica:readVoicePreview'](undefined, 'bot-preview', choice, 'pt-BR'),
+    /voice_choice_invalid/u,
+  )
+  assert.deepEqual(requests, [
+    { ...choice, text: 'Olá.', catalogVersion: 1 },
+    { catalogVersion: 1, choice, language: 'pt-BR' },
+  ])
+})
+
 test('the conversation sends only the saved Bot and text; previews use the caller’s choice and language only', async () => {
   globalThis.fetch = (_url, init) => {
     seen.push({ url: String(_url), init: init ?? {} })

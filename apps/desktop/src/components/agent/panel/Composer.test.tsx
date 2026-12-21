@@ -528,6 +528,37 @@ test('the composer picker dispatches effort and model selections', async () => {
   }
 })
 
+test("a topic's fixed model shows why and takes no other choice", async () => {
+  const select = mock(noop)
+
+  function Topic() {
+    const [open, setOpen] = useState(false)
+
+    return (
+      <Composer
+        {...common}
+        newChat
+        newConversationModelControl={{ ...picker, select, open, setOpen }}
+        modelLocked="This topic keeps the model it was started with."
+      />
+    )
+  }
+  const { host, close } = await mount(<Topic />)
+
+  try {
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-model-chip]')?.click())
+    assert.match(document.body.textContent, /This topic keeps the model it was started with\./)
+    const small = [...document.querySelectorAll<HTMLElement>('[role=option]')].find((item) =>
+      item.textContent.includes('Small'),
+    )
+
+    if (small) await act(async () => small.click())
+    assert.deepEqual(select.mock.calls, [])
+  } finally {
+    await close()
+  }
+})
+
 test('a channel can report a runtime without exposing its move menu', async () => {
   const { host, close } = await mount(
     <Composer {...common} runtimeControl={{ ...control, statusOnly: true }} />,

@@ -1,3 +1,4 @@
+import type { ChatImageDirectQuality } from '../../../../shared/mexerica/chat-images.ts'
 import type { DirectImageProvider, ImageOperation, ImagePrice } from './provider-contract.ts'
 
 const date = '2026-12-20'
@@ -9,11 +10,15 @@ const tariffs = {
 export function directImagePrice(
   provider: DirectImageProvider,
   operation: ImageOperation,
+  quality: ChatImageDirectQuality = 'low',
 ): ImagePrice | undefined {
-  if (provider === 'gemini') return
+  if (provider === 'gemini' || (provider !== 'grok' && quality !== 'low')) return
   const { reference, [operation]: usdMicros } = tariffs[provider]
 
-  return { revision: `${reference}@${date}`, usdMicros }
+  return {
+    revision: `${reference}@${date}`,
+    usdMicros: usdMicros + (quality === 'medium' ? 20_000 : 0),
+  }
 }
 
 export function geminiImageEstimate(input: unknown, output: unknown): ImagePrice | undefined {

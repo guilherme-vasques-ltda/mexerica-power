@@ -4,6 +4,7 @@ import path from 'node:path'
 import { isOfficialOpenAi } from '../compatible-provider-bridge.ts'
 
 import { engineProvider } from './inventory.ts'
+import { originalTopicRelayTool } from './topic-relay.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { EngineTool } from './turn.ts'
@@ -60,7 +61,8 @@ export function checkedTools(tools: readonly EngineTool[]) {
 
   if (
     !fixture &&
-    (new Set(names).size !== names.length || names.some((name) => !chatTools.has(name)))
+    (new Set(names).size !== names.length ||
+      tools.some((tool) => !chatTools.has(tool.name) && !originalTopicRelayTool(tool)))
   )
     throw invalid()
 

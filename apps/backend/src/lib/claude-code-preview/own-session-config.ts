@@ -31,7 +31,9 @@ export async function ownSessionConfigUpdate(
 }> {
   if (!pick.model && !pick.effort && !pick.fast) return {}
   const attachment = liveAttachment(conversation)
-  const stored = attachment ? storedPick(attachment) : (conversation.initialSessionConfig ?? {})
+  const stored = attachment
+    ? storedPick(attachment, conversation.agentRuntime)
+    : (conversation.initialSessionConfig ?? {})
   const { status, options, kept } = await catalogState(
     { ...stored, ...pick },
     runtimeCatalog(conversation, viewerUserId),

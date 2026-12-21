@@ -3,7 +3,15 @@ import { bool, boundedInt, optional } from './env'
 export const DEFAULT_REALTIME_PROVIDERS = ['openai'] as const
 
 /** The providers that may read replies aloud, all of them unless the switch list says otherwise. */
-export const DEFAULT_READ_ALOUD_PROVIDERS = ['google', 'xai', 'elevenlabs'] as const
+export const DEFAULT_READ_ALOUD_PROVIDERS = [
+  'google',
+  'xai',
+  'elevenlabs',
+  'openai',
+  'deepgram',
+  'openrouter',
+  'vercel',
+] as const
 
 /** The providers a person may pick to transcribe audio and video: Mamute, the default, and Deepgram. */
 export const DEFAULT_TRANSCRIPTION_PROVIDERS = ['mamute', 'deepgram'] as const
@@ -19,6 +27,8 @@ export const DEFAULT_DICTATION_PROVIDERS = [
   'deepgram',
   'elevenlabs',
   'meta',
+  'openrouter',
+  'vercel',
 ] as const
 
 /** A comma-separated list of providers, or the default when the variable is not set. */
@@ -44,8 +54,8 @@ export type MexericaVoiceSettings = {
   realtime: boolean
   realtimeProviders?: readonly string[]
   /**
-   * The providers that may read replies aloud while read aloud is on: Google, Grok and ElevenLabs
-   * by default. An empty list keeps only the computer's own voice.
+   * The providers that may read replies aloud while read aloud is on. An empty list keeps only
+   * the computer's own voice.
    */
   readAloudProviders?: readonly string[]
   /**

@@ -5,10 +5,14 @@ import { useEffect, useState } from 'react'
 import { AppSelect } from '../../components/ui/select.tsx'
 import { t } from '../../i18n/index.ts'
 
+import { useMultiRepoEnabled } from './multi-repo-preference.ts'
+import { RepoChecklist } from './RepoChecklist.tsx'
+import { needsMoreRepos, newCopySelection, setRepos } from './repo-selection.ts'
 import { useProjectWorkspaces } from './useProjectWorkspaces.ts'
 import { workspaceRequest } from './projectWorkspaceClient.ts'
 
 import type { ProjectWorkspace, WorkspaceSelection } from './contract.ts'
+import type { ProjectRepository } from './repo-selection.ts'
 
 const slug = /^[a-z0-9_][a-z0-9_-]{0,47}$/i
 
@@ -35,6 +39,8 @@ export function WorktreeSelector({
   const [project, setProject] = useState<ProjectWorkspace | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const [repositories, setRepositories] = useState<ProjectRepository[]>([])
+  const multiEnabled = useMultiRepoEnabled()
 
   useEffect(() => {
     let current = true
@@ -52,6 +58,22 @@ export function WorktreeSelector({
     }
   }, [teamId, folder])
   const projectId = project?.id
+
+  useEffect(() => {
+    if (!projectId) return
+    let current = true
+
+    void workspaceRequest('project-workspaces:repositories', teamId, { path: folder })
+      .then((result) => {
+        if (current) setRepositories(result)
+      })
+      .catch(() => {})
+
+    return () => {
+      current = false
+    }
+  }, [teamId, folder, projectId])
+  const multi = multiEnabled && repositories.length >= 2
   const folderSelected = !selection || selection.mode === 'folder'
 
   useEffect(() => {
@@ -66,6 +88,7 @@ export function WorktreeSelector({
   const selected =
     selection?.mode === 'existing' ? selection.worktreeId : (selection?.mode ?? 'folder')
   const invalid = selection?.mode === 'worktree' && !slug.test(selection.branchSlug)
+  const wholeFolder = !selection || !setRepos(selection, multiEnabled)
 
   async function authorize() {
     setBusy(true)
@@ -88,17 +111,20 @@ export function WorktreeSelector({
             size="sm"
             ariaLabel={t('Conversation workspace')}
             disabled={
-              disabled || (selected === 'folder' && !project.baseBranch && !existing.length)
+              disabled ||
+              (selected === 'folder' && !project.baseBranch && !multi && !existing.length)
             }
             value={selected}
             options={[
               { value: 'folder', label: t('Current folder') },
-              ...(project.baseBranch ? [{ value: 'worktree', label: t('New isolated copy') }] : []),
+              ...(project.baseBranch || multi
+                ? [{ value: 'worktree', label: t('New isolated copy') }]
+                : []),
               ...existing.map((record) => ({ value: record.id, label: record.branch })),
             ]}
             onValueChange={(value) => {
               if (value === 'folder') onSelect({ mode: 'folder' })
-              else if (value === 'worktree') onSelect({ mode: 'worktree', branchSlug: 'task' })
+              else if (value === 'worktree') onSelect(newCopySelection(repositories, multi))
               else if (existing.some((record) => record.id === value))
                 onSelect({ mode: 'existing', worktreeId: value })
             }}
@@ -113,11 +139,31 @@ export function WorktreeSelector({
                 maxLength={48}
                 value={selection.branchSlug}
                 onChange={(event) =>
-                  onSelect({ mode: 'worktree', branchSlug: event.currentTarget.value })
+                  onSelect({ ...selection, branchSlug: event.currentTarget.value })
                 }
               />
-              {project.baseBranch && (
+              {project.baseBranch && wholeFolder && (
                 <span>{t('From {branch}', { branch: project.baseBranch })}</span>
+              )}
+              {multi && (
+                <RepoChecklist
+                  repositories={repositories}
+                  selection={selection}
+                  disabled={disabled}
+                  onSelect={onSelect}
+                />
+              )}
+              {multi && project.baseBranch && wholeFolder && (
+                <span role="status">
+                  {t(
+                    'With fewer than 2 folders checked, the copy covers the whole project folder.',
+                  )}
+                </span>
+              )}
+              {needsMoreRepos(project, selection, multiEnabled) && (
+                <span role="alert">
+                  {t('Check at least 2 folders to create the isolated copy.')}
+                </span>
               )}
             </>
           )}

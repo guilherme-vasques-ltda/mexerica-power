@@ -10,7 +10,7 @@ export const grokImageSpec = {
 export const GROK_IMAGE_BASE = 'https://api.grok.com/v1'
 
 export const grokImageWire: ImageWire = {
-  request: ({ key, model, prompt }, source) => ({
+  request: ({ key, model, prompt, evidence }, source) => ({
     url: `${GROK_IMAGE_BASE}/images/${source ? 'edits' : 'generations'}`,
     headers: { authorization: `Bearer ${key}` },
     body: {
@@ -20,7 +20,7 @@ export const grokImageWire: ImageWire = {
       response_format: 'b64_json',
       resolution: '1k',
       aspect_ratio: '1:1',
-      quality: 'low',
+      quality: evidence.access.quality ?? 'low',
       ...(source
         ? {
             images: [

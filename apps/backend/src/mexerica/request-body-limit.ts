@@ -54,6 +54,11 @@ async function deferBodyLimit(
 }
 
 const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
+  {
+    method: 'POST',
+    path: /^\/teams\/[^/]+\/official-mcp\/titanos\/connections\/[a-f0-9]{24}\/bots\/[^/]+\/media\/[a-f0-9-]{36}\/(?:prepare|[a-f0-9-]{36})$/,
+    maxMiB: 5,
+  },
   { method: 'POST', path: /^\/agent\/chat$/, maxMiB: 40 },
   { method: 'POST', path: /^\/mexerica-ai\/v1\/chat\/completions$/, maxMiB: 16 },
   {

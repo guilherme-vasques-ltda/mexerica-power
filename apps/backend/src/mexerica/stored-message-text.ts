@@ -1,5 +1,6 @@
 import { parseMessageMetadata, renderAttributedMessage } from '@/lib/agent/message-metadata'
 
+import { relayBody } from './bot-topics/relay-types'
 import { outsideSpansBody, settledOutsideSpans, splitsPair } from './outside-content'
 
 import type { OutsideSpan } from './outside-content'
@@ -97,6 +98,9 @@ export function storedMessageBody(
   view: StoredTextView = {},
 ): string {
   const shown = shownForModel(stored, metadata, view)
+  const attribution = parseMessageMetadata(shown.metadata)
 
-  return outsideSpansBody(parseMessageMetadata(shown.metadata), shown.text)
+  return attribution?.botTopicRelay
+    ? relayBody(shown.text)
+    : outsideSpansBody(attribution, shown.text)
 }

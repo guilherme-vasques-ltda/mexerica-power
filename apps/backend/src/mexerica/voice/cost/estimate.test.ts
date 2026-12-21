@@ -75,6 +75,38 @@ describe('the estimate', () => {
     expect(costSummary('2026-12', []).estimateUsd).toBeNull()
   })
 
+  test('prices by the selected gateway and model, leaving unknown units unestimated', () => {
+    const result = costSummary('2026-12', [
+      {
+        block: 'readAloud',
+        provider: 'openrouter',
+        model: 'qwen/qwen-audio-3.1-tts-plus',
+        amount: 1000,
+        uses: 1,
+      },
+      {
+        block: 'readAloud',
+        provider: 'vercel',
+        model: 'google/gemini-3.8-flash-tts',
+        amount: 1000,
+        uses: 1,
+      },
+      { block: 'readAloud', provider: 'deepgram', model: 'flux-tts', amount: 1000, uses: 1 },
+      {
+        block: 'dictation',
+        provider: 'vercel',
+        model: 'microsoft/mai-transcribe-2',
+        amount: 360,
+        uses: 1,
+      },
+      { block: 'dictation', provider: 'openrouter', model: 'deepgram/nova-3', amount: 0, uses: 1 },
+    ])
+
+    expect(result.blocks.readAloud).toMatchObject({ estimateUsd: 0.075, partial: true })
+    expect(result.blocks.dictation).toMatchObject({ estimateUsd: 0.01, partial: true })
+    expect(result.estimateUsd).toBeCloseTo(0.085)
+  })
+
   test.each([
     ['gemini-3.8-flash-tts', 0.0095, 0.019],
     ['gemini-3.8-flash-lite-tts', 0.0065, 0.013],

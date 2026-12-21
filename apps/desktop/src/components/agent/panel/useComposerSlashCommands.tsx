@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 
 import { useMcpSlashPrompts } from '../../../mexerica/mcp-extras/useMcpSlashPrompts'
+import { useAutoCompactionSlash } from '../../../mexerica/auto-compaction/useAutoCompactionSlash'
 import { t } from '../../../i18n'
 
 import {
@@ -45,6 +46,8 @@ export function useComposerSlashCommands(
   agent: {
     commands?: readonly AgentCommand[]
     runtimeId?: string
+    model?: string
+    modelLimit?: number
     teamId?: string
     sessionId?: string
     mcpServerIds?: readonly string[]
@@ -62,7 +65,11 @@ export function useComposerSlashCommands(
   })
   const panelCommands = useContext(SlashCommandsContext)
   const [remembered, setRemembered] = useState(() => readAgentCommands(runtimeId))
-  const agentCommands = listedCommands ?? remembered
+  const autoCompaction = useAutoCompactionSlash(agent, editorRef)
+  const available = listedCommands ?? remembered
+  const agentCommands = autoCompaction.command
+    ? available.filter(({ name }) => name.toLowerCase() !== autoCompaction.command?.id)
+    : available
   const [token, setToken] = useState<SlashToken | null>(null)
   // The text node and caret offset the token was read from, for the replacement.
   const where = useRef<{ node: Text; end: number } | null>(null)
@@ -75,12 +82,13 @@ export function useComposerSlashCommands(
     getBoundingClientRect: () => DOMRect
     contextElement: HTMLElement
   } | null>(null)
-  const commands: SlashCommand[] = openModel
-    ? [
-        ...panelCommands,
-        { id: 'model', title: t('Model'), description: t('Change the model'), run: openModel },
-      ]
-    : panelCommands
+  const commands: SlashCommand[] = [
+    ...panelCommands,
+    ...(autoCompaction.command ? [autoCompaction.command] : []),
+    ...(openModel
+      ? [{ id: 'model', title: t('Model'), description: t('Change the model'), run: openModel }]
+      : []),
+  ]
   const matches =
     token === null || dismissed
       ? []
@@ -217,6 +225,7 @@ export function useComposerSlashCommands(
         onClose={() => setDismissed(true)}
       />
       {mcp.dialog}
+      {autoCompaction.dialog}
     </>
   )
 

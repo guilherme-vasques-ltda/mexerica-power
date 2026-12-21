@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
@@ -242,7 +243,13 @@ agent.post('/conversations/:sessionId/bot', async (c) => {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
   const conversation = await getReadableConversation(sessionId, userId, teamId)
 
-  if (!conversation || conversation.userId !== userId || conversation.kind === 'channel' || !teamId)
+  if (
+    !conversation ||
+    conversation.botTopicOf ||
+    conversation.userId !== userId ||
+    conversation.kind === 'channel' ||
+    !teamId
+  )
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (conversation.avatar) return c.json({ avatar: conversation.avatar })
   // A sub-task stays its parent's: as a Bot it would show both there and in Bots.

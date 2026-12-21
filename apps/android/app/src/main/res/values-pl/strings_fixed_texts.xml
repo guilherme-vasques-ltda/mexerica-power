@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">Pulpit przestał odpowiadać. Spróbuj połączyć ponownie.</string>
     <string name="fixed_desktop_connect_failed">Nie udało się połączyć z tym pulpitem. Sprawdź komputer i spróbuj ponownie.</string>
     <string name="fixed_desktop_unsupported">Nieobsługiwany strumień pulpitu.</string>
+    <string name="fixed_model_unconfirmed">Model niepotwierdzony</string>
 </resources>

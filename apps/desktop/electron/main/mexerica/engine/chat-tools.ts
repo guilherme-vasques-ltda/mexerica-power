@@ -1,7 +1,9 @@
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import { unavailable } from './bindings.ts'
+import { bindTopicTool, scopedTopicTools, validTopicArguments } from './topic-relay.ts'
 
+import type { ToolDefinition, TopicRelayScope } from './topic-relay.ts'
 import type { EngineTool } from './turn.ts'
 
 const declined = 'Action declined. Check the request or choose another available action.'
@@ -107,14 +109,19 @@ export function chatTools(
   env: Fields,
   token: () => string,
   posted?: (text: string) => void,
+  topicScope?: TopicRelayScope,
 ): EngineTool[] {
   const { NUPHOS_TEAM_ID: team, NUPHOS_SESSION_ID: chat } = env
 
   if (!validId(team) || !validId(chat)) throw unavailable()
   const url = `${compatibleBaseUrl(server)}/agent-sessions/${chat}/teams/${team}/mcp-tools`
+  const topic = topicScope ? scopedTopicTools(topicScope) : {}
+  const tools: Record<string, ToolDefinition> =
+    topicScope === 'topic' || topicScope === 'answer' ? topic : { ...definitions, ...topic }
 
-  return Object.entries(definitions).map(([name, { description, properties }]) => {
-    const required = Object.keys(properties)
+  return Object.entries(tools).map(([name, { description, properties, optional = [] }]) => {
+    const isTopicTool = Object.hasOwn(topic, name)
+    const required = Object.keys(properties).filter((key) => !optional.includes(key))
 
     const tool: EngineTool = {
       name,
@@ -126,8 +133,11 @@ export function chatTools(
 
         if (
           !isFields(input) ||
-          Object.keys(input).length !== required.length ||
-          !required.every((key) => Object.hasOwn(input, key) && validate(key, input[key]))
+          Object.keys(input).some((key) => !Object.hasOwn(properties, key)) ||
+          !required.every((key) => Object.hasOwn(input, key)) ||
+          (isTopicTool
+            ? !validTopicArguments(name, input)
+            : !required.every((key) => validate(key, input[key])))
         )
           return declined
 
@@ -165,6 +175,7 @@ export function chatTools(
     }
 
     original.add(tool.run)
+    if (isTopicTool) bindTopicTool(tool)
 
     return tool
   })

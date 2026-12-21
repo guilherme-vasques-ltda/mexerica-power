@@ -202,3 +202,25 @@ test('a Task opened while its prefetch is on the way joins that read instead of 
   assert.deepEqual(reads, ['s1'])
   assert.match(text(), /fresh/)
 })
+
+test("a Bot's topic opens on the Bot's access and mode, with no picker of its own", async () => {
+  const { ownsPermissionMode } = await import('./permissionModeMenu.ts')
+
+  listed('r1')
+  served = detail('fresh', 'r1', { botTopicOf: 'bot-1' })
+  const topic = panel()
+
+  await runOpenConversation(topic.ctx, 's1')
+  assert.equal(topic.tab()?.botTopicOf, 'bot-1')
+  assert.deepEqual(topic.tab()?.credentialSource, { sessionId: 'bot-1' })
+  assert.equal(ownsPermissionMode(topic.tab()!), false)
+
+  queryClient.clear()
+  listed('r2')
+  served = detail('fresh', 'r2')
+  const task = panel()
+
+  await runOpenConversation(task.ctx, 's1')
+  assert.equal(task.tab()?.botTopicOf, undefined)
+  assert.equal(task.tab()?.credentialSource, undefined)
+})

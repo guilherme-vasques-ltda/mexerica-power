@@ -3,6 +3,7 @@ import { rmSync } from 'node:fs'
 
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
+import { backgroundSummaryControl } from './background-summary-config.ts'
 import {
   bindingSession,
   encode,
@@ -49,6 +50,7 @@ export class EngineHost {
   private readonly changing = new Set<string>()
   private readonly originalPdf: OriginalPdfEngine
   private epoch = 0
+  readonly backgroundSummary = backgroundSummaryControl((id, turn) => this.ready(id, turn))
   readonly attachmentIngress = attachmentIngress(
     () => this.options.responsesAttachments,
     (id, model, conversation = '', revision) =>
@@ -168,7 +170,7 @@ export class EngineHost {
   ) {
     if (this.changing.has(account)) throw unavailable()
     this.changing.add(account)
-    for (const controller of this.sessions.get(account)?.active.values() ?? []) controller.abort()
+    this.sessions.get(account)?.cancelActive()
     this.sessions.delete(account)
     try {
       await operation(account)
@@ -228,7 +230,7 @@ export class EngineHost {
   async restart(id: string) {
     const { account } = this.resolve(id)
 
-    for (const controller of this.sessions.get(account)?.active.values() ?? []) controller.abort()
+    this.sessions.get(account)?.cancelActive()
 
     return this.probe(id)
   }
@@ -287,8 +289,7 @@ export class EngineHost {
     this.epoch++
     this.options.responsesAttachments?.clear()
     this.originalPdf.clear()
-    for (const { active } of this.sessions.values())
-      for (const controller of active.values()) controller.abort()
+    for (const session of this.sessions.values()) session.cancelActive()
     this.sessions.clear()
   }
 }

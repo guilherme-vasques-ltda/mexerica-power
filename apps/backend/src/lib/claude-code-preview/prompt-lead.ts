@@ -12,7 +12,7 @@ export async function promptLead(
   fresh: boolean,
   hasAttachments: boolean,
 ) {
-  if (args.publicSearchRevision) return { lead: '' }
+  if (args.publicSearchRevision || args.engineTopicRelay?.scope === 'answer') return { lead: '' }
   const update = await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
   // The lead ends with the current message's header, nearest its words.
   const lead = [

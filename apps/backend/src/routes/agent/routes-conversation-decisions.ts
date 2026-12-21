@@ -12,6 +12,9 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { isAgentCaller } from '@/mexerica/berga/guard'
+import { answerableTopicDecision, openTopicDecisionFilter } from '@/mexerica/bot-topics/decisions'
+import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
 import { resolveByReply } from '@/mexerica/chat-connect-reply'
 
@@ -124,8 +127,20 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
   const requestId = c.req.param('requestId')
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
   const conversation = await getReadableConversation(sessionId, userId, teamId)
+  const botTopicOf = c.req.query('botTopicOf')
 
   if (!conversation?.teamId) throw new AppError(404, 'not_found', 'Conversation not found')
+  if (
+    botTopicOf !== undefined &&
+    (!botTopicOf ||
+      isAgentCaller(c) ||
+      conversation.botTopicOf !== botTopicOf ||
+      conversation.archivedAt ||
+      conversation.userId !== userId ||
+      conversation.teamId !== teamId ||
+      !(await resolveBotTopicRoot(conversation)))
+  )
+    throw new AppError(404, 'not_found', 'Conversation not found')
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
   const answer = answerBody.safeParse(await c.req.json().catch(() => null))
@@ -134,13 +149,29 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
     throw new AppError(400, 'invalid_request', 'An answer needs choices, text or questions')
   const { sender } = await createMessageMetadata(userId, 'nuphos')
 
-  await answerWithSameScreen({
+  const args = {
     conversation,
     requestId,
     answer: answer.data,
     actor: { id: userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
     teamId: conversation.teamId,
-  })
+  }
+
+  if (botTopicOf !== undefined) {
+    const request = await answerableTopicDecision(conversation, requestId)
+
+    if (!request)
+      throw new AppError(
+        409,
+        'decision_not_answerable',
+        'This question is no longer available here',
+      )
+    await answerDecision({
+      ...args,
+      expectedRevision: request.revision ?? 0,
+      activeTopic: { botTopicOf, teamId: conversation.teamId, request: openTopicDecisionFilter() },
+    })
+  } else await answerWithSameScreen(args)
   logEvent('info', 'agent.pending_decision.answered', {
     user_id: userId,
     session_id: sessionId,

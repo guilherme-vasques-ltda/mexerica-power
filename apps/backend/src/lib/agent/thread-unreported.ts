@@ -47,7 +47,12 @@ export async function remindUnreportedThreads(
   // One reminder per sender, however many of its messages woke the turn.
   const bySender = new Map(
     woke
-      .filter((m) => m.source === 'agent.thread' && !m.id.startsWith('task-report-'))
+      .filter(
+        (m) =>
+          m.source === 'agent.thread' &&
+          !m.metadata?.botTopicRelay &&
+          !m.id.startsWith('task-report-'),
+      )
       .map((m) => [m.metadata?.sourceSessionId, m] as const)
       .reverse(),
   )
@@ -91,7 +96,12 @@ function threadReminderOf(
 }
 
 function agentSenderOf(message: WokeMessage) {
-  if (message.source !== 'agent.thread' || message.metadata?.sender.type !== 'agent') return
+  if (
+    message.source !== 'agent.thread' ||
+    message.metadata?.sender.type !== 'agent' ||
+    message.metadata.botTopicRelay
+  )
+    return
   if (message.id.startsWith('task-report-')) return
 
   return message.metadata.sourceSessionId

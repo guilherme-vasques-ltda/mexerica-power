@@ -47,6 +47,7 @@ import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 
 import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
 import { agent } from './agent/router'
+import { createBotTopicRoutes } from './agent/routes-bot-topics'
 import { channelRoutes } from './agent/routes-channels'
 import { conversationParticipantsRoutes } from './agent/routes-conversation-participants'
 import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-audit'
@@ -58,6 +59,7 @@ import { readTeamIdCandidate, resolveVerifiedTeamId } from './agent/team-scope'
 import type { AuthVariables } from '@/middleware/auth'
 
 agent.route('/', conversationParticipantsRoutes)
+agent.route('/', createBotTopicRoutes())
 agent.route('/', sessionConfigRoutes)
 agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())

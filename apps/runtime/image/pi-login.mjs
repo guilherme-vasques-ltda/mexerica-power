@@ -4,8 +4,8 @@
 //
 // Pi signs in to a model provider with `pi auth login`, which only runs in a terminal. An
 // API key needs none: it is the entry Pi documents for its auth.json, so this writes that
-// entry, asks Pi whether the provider is ready, and starts every conversation on Pi's
-// default model for that provider (pi-session.mjs), as Pi's own login does: a conversation's
+// entry, asks Pi whether the provider is ready, and sets a starting model for that
+// provider (pi-session.mjs) when needed: a conversation's
 // model menu changes it. Without it, Pi starts on the first provider in its own order that has
 // any credential on the computer, not the one just signed in to. An account is Pi's own
 // `pi auth login <provider> --no-browser`, run in a terminal of its own (`script`), whose
@@ -20,7 +20,7 @@ import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
-import { MODEL_SETTINGS, readJson, writeJson } from './pi-session.mjs'
+import { MODEL_SETTINGS, readJson, redactKeys, writeJson } from './pi-session.mjs'
 import { networkEnv } from './network-env.mjs'
 
 const PI = process.env.NUPHOS_AGENT_EXECUTABLE || 'pi'
@@ -33,7 +33,7 @@ const HOME = process.env.NUPHOS_AGENT_HOME || process.env.HOME || '/home/node'
 const PROVIDERS = [
   { value: 'anthropic', label: 'Anthropic', model: 'claude-opus-5-5' },
   { value: 'openai', label: 'OpenAI', model: 'gpt-6.1-sol' },
-  { value: 'google', label: 'Google Gemini', model: 'gemini-4-argon' },
+  { value: 'google', label: 'Google Gemini' },
   { value: 'openrouter', label: 'OpenRouter', model: 'moonshotai/kimi-k2.7-code' },
   { value: 'deepseek', label: 'DeepSeek', model: 'deepseek-v4-pro' },
   { value: 'xai', label: 'xAI', model: 'grok-4.7' },
@@ -76,8 +76,46 @@ const ACCOUNTS =
 
 // The computer itself: a key sent there over plain http never crosses the network.
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
+const EXCLUDED_STARTING_MODELS = new Map([
+  ['google', new Set(['gemini-4-argon', 'gemini-4-carbon'])],
+  ['anthropic', new Set(['claude-opus-4-5', 'claude-opus-4-5-20251101'])],
+  [
+    'xai',
+    new Set([
+      'grok-4-1-fast-reasoning',
+      'grok-4-1-fast-non-reasoning',
+      'grok-4-fast-reasoning',
+      'grok-4-fast-non-reasoning',
+      'grok-4-0709',
+      'grok-code-fast-1',
+      'grok-3',
+      'grok-build-0.1',
+      'grok-4.7-fast',
+      'grok-imagine-image',
+      'grok-imagine-image-quality',
+      'grok-imagine-image-pro',
+      'grok-imagine-image-2.0-low',
+      'grok-imagine-image-2.0',
+      'grok-imagine-video',
+      'grok-imagine-video-1.5',
+      'grok-imagine-video-1.5-lite',
+      'grok-voice-transcribe-1.0',
+      'grok-voice-transcribe-2.0',
+      'grok-voice-2.0',
+      'grok-voice-3.0',
+      'grok-voice-latest',
+    ]),
+  ],
+])
 
 class LoginError extends Error {}
+
+const MODEL_ID = /^[\w.:/@[\]-]{1,200}$/u
+const CATALOG_HEADER = /^provider\s+model\s+context\s+max-out\s+thinking\s+images$/u
+const CATALOG_ROW =
+  /^([\w.-]+)\s+(\S+)\s+\d+(?:\.\d)?[KM]?\s+\d+(?:\.\d)?[KM]?\s+(?:yes|no)\s+(?:yes|no)$/u
+const NO_MODELS =
+  /^No models available\. Use \/login to log into a provider via OAuth or API key\. See:\r?\n +[^\r\n]+[/\\]providers\.md\r?\n +[^\r\n]+[/\\]models\.md$/u
 
 // The sign-in ends here when nobody finishes it; a test shortens it.
 // The backend's `timeout` sign-in message (runtime-login-frames.ts) says 15 minutes; keep the two in step.
@@ -100,7 +138,7 @@ const piEnv = (agentDir) => ({
 })
 
 /** Runs a Pi command in the agent's home and resolves with what it printed. */
-export function runPi(args, agentDir) {
+export function runPi(args, agentDir, { requireQuiet = false } = {}) {
   return new Promise((resolve, reject) => {
     const command = cmdShell(PI, args)
 
@@ -110,9 +148,13 @@ export function runPi(args, agentDir) {
       {
         ...cmdLaunchOptions(command, piEnv(agentDir)),
         timeout: 60_000,
+        maxBuffer: 1024 * 1024,
         windowsHide: true,
       },
-      (error, stdout) => (error ? reject(new LoginError('pi failed')) : resolve(stdout)),
+      (error, stdout, stderr) =>
+        error || (requireQuiet && stderr.trim())
+          ? reject(new LoginError('pi failed'))
+          : resolve(stdout),
     )
   })
 }
@@ -124,6 +166,21 @@ export function listedModels(output, provider) {
     .map((line) => line.trim().split(/\s+/u))
     .filter(([name, model]) => name === provider && model)
     .map(([, model]) => model)
+}
+
+function catalogAvailability(output, provider, savedModel) {
+  const text = output?.trim()
+  if (!text) return 'unknown'
+  if (NO_MODELS.test(text)) return 'unavailable'
+  const [header, ...rows] = text.split(/\r?\n/u)
+  if (!CATALOG_HEADER.test(header) || !rows.length) return 'unknown'
+  let found = false
+  for (const row of rows) {
+    const match = CATALOG_ROW.exec(row.trim())
+    if (!match || !MODEL_ID.test(match[2])) return 'unknown'
+    if (match[1] === provider && match[2] === savedModel) found = true
+  }
+  return found ? 'available' : 'unavailable'
 }
 
 /**
@@ -233,11 +290,13 @@ export async function runPiLogin({
   const agentDir = join(home, '.pi', 'agent')
   const authFile = join(agentDir, 'auth.json')
   const modelsFile = join(agentDir, 'models.json')
+  const settingsFile = join(agentDir, 'settings.json')
   const before = readJson(authFile)
   const beforeModels = readJson(modelsFile)
   mkdirSync(agentDir, { recursive: true, mode: 0o700 })
   // In the file, never on a command line, where every process on the computer could read it.
-  if (key) writeJson(authFile, { ...before, [provider]: { type: 'api_key', key } })
+  const saveKey = () => writeJson(authFile, { ...before, [provider]: { type: 'api_key', key } })
+  if (key) saveKey()
   if (endpoint)
     writeJson(modelsFile, {
       ...beforeModels,
@@ -251,29 +310,73 @@ export async function runPiLogin({
         },
       },
     })
+  let modelState
   try {
     if (account) await piAccountLogin(provider, agentDir, { emit, answer })
     const check = JSON.parse(
       await run(['auth', 'check', '--provider', provider, '--json'], agentDir),
     )
     if (check.status !== 'ready') throw new LoginError('Not ready')
-    const models = listedModels(await run(['--list-models'], agentDir), provider)
-    if (!models.length) throw new LoginError('No models')
-    // A Pi whose default has since changed starts where its list does.
-    const chosen = models.includes(preferred) ? preferred : models[0]
     const [defaultProvider, defaultModel] = MODEL_SETTINGS
-    writeJson(join(agentDir, 'settings.json'), {
-      ...readJson(join(agentDir, 'settings.json')),
-      [defaultProvider]: provider,
-      [defaultModel]: chosen,
-    })
+    const settings = readJson(settingsFile)
+    const excluded = account ? undefined : EXCLUDED_STARTING_MODELS.get(provider)
+    const keepSelection =
+      excluded &&
+      settings[defaultProvider] === provider &&
+      typeof settings[defaultModel] === 'string' &&
+      settings[defaultModel] !== ''
+    if (keepSelection) {
+      const savedModel = settings[defaultModel]
+      const credentials = [
+        key,
+        ...Object.values(before).flatMap((entry) => [entry?.key, entry?.access, entry?.refresh]),
+      ]
+      if (
+        MODEL_ID.test(savedModel) &&
+        redactKeys(savedModel) === savedModel &&
+        !credentials.some(
+          (value) => typeof value === 'string' && value && savedModel.includes(value),
+        )
+      ) {
+        const output = await run(['--list-models'], agentDir, { requireQuiet: true }).catch(
+          () => undefined,
+        )
+        modelState = { savedModel, availability: catalogAvailability(output, provider, savedModel) }
+      }
+    } else {
+      const listed = listedModels(await run(['--list-models'], agentDir), provider)
+      const models = excluded ? [...new Set(listed)].filter((id) => !excluded.has(id)) : listed
+      if (!models.length) throw new LoginError('No models')
+      let chosen = models.includes(preferred) ? preferred : models[0]
+      if (
+        provider === 'xai' &&
+        chosen === 'grok-4.20' &&
+        models.includes('grok-4.20-0309-reasoning')
+      )
+        chosen = 'grok-4.20-0309-reasoning'
+      if (provider === 'google') {
+        const options = models
+          .filter((id) => MODEL_ID.test(id) && !id.includes(key))
+          .slice(0, 100)
+          .map((id) => ({ value: id, label: id }))
+        if (!options.length) throw new LoginError('No models')
+        restore(authFile, before)
+        chosen = await choose('Choose a model', options)
+        saveKey()
+      }
+      writeJson(settingsFile, {
+        ...readJson(settingsFile),
+        [defaultProvider]: provider,
+        [defaultModel]: chosen,
+      })
+    }
   } catch (error) {
     // A sign-in that did not finish leaves the login as it was: none, when there was none.
     restore(authFile, before)
     if (endpoint) restore(modelsFile, beforeModels)
     throw error
   }
-  emit({ type: 'authenticated' })
+  emit({ type: 'authenticated', ...(modelState ? { modelState } : {}) })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

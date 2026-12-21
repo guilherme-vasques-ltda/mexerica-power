@@ -58,6 +58,7 @@ export async function ensurePreviewChannelCredentials(
 
   if (
     !conversation ||
+    conversation.botTopicOf ||
     !isEmptyCredentialAccess(conversation.credentialAccess) ||
     !hasCredentialOptions(options)
   ) {
