@@ -49,6 +49,8 @@ export function voiceToTextAccount(userId: string | undefined, api: string): str
 
 /** The account in use in this window, or null when signed out. */
 export function currentVoiceToTextAccount(userId: string | undefined): string | null {
+  if (!userId || typeof window === 'undefined' || !window.api?.apiUrlSync) return null
+
   return voiceToTextAccount(userId, window.api.apiUrlSync())
 }
 
