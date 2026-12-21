@@ -21,6 +21,7 @@ export type SelectedVideoCallback = () => {
   check: () => void
   dispatched?: () => void
 }
+type OnSave = (discard: () => Promise<void>) => void
 const notSent = '[Video kept on this device; it was not sent to the selected model.]'
 
 export const videoInstructions =
@@ -56,6 +57,7 @@ async function videoBytes(
   options: AttachmentAdmission,
   identity: Identity,
   check: () => void,
+  onSave?: OnSave,
 ) {
   const { range } = item
 
@@ -93,12 +95,15 @@ async function videoBytes(
         )
       )
         throw attachmentError('invalid_media')
-      await selectedVideoArchive().save(
+      const archive = selectedVideoArchive()
+
+      await archive.save(
         scope,
         { name: source.name, mime: range.mime, bytes, durationMs: range.durationMs },
         check,
         options.scope.turn,
       )
+      onSave?.(() => archive.remove(scope, options.scope.turn, () => {}))
       check()
 
       return {
@@ -127,6 +132,7 @@ export async function admitSelectedVideo<T>(
     gemini: SelectedVideoCallback
     check: () => void
   }) => Promise<T>,
+  onSave?: OnSave,
 ) {
   return withAttachmentAdmission(
     options,
@@ -146,7 +152,7 @@ export async function admitSelectedVideo<T>(
             continue
           }
           const review = reviews[item.id]
-          const data = await videoBytes(sources[i], item, review, options, identity, check)
+          const data = await videoBytes(sources[i], item, review, options, identity, check, onSave)
 
           if (review.mode === 'omitted') parts.push({ text: notSent })
           if (data.original)

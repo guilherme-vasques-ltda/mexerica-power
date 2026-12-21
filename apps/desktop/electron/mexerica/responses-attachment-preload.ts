@@ -45,7 +45,10 @@ export const responsesAttachmentApi = {
     instanceId: string,
     model: string,
     scope: { teamId: string; chatId: string },
-  ) => invoke('mexerica:videoAttachmentCapability', instanceId, model, scope),
+    botId?: string,
+  ) => invoke('mexerica:videoAttachmentCapability', instanceId, model, scope, botId),
+  mexericaPostChannelVideo: (post: Parameters<Channels['mexerica:postChannelVideo']>[1]) =>
+    invoke('mexerica:postChannelVideo', post),
   mexericaInspectResponsesAttachments: async (paths: string[]) => {
     await selected
 

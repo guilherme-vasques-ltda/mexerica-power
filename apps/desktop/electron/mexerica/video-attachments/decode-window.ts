@@ -1,5 +1,3 @@
-import { BrowserWindow } from 'electron'
-
 import { VIDEO_LIMITS } from '../../../shared/mexerica/video-attachments.ts'
 import {
   loadClip,
@@ -24,6 +22,9 @@ export async function decodeSelectedVideo(
   cancelled: AbortSignal,
 ) {
   const signal = AbortSignal.any([cancelled, AbortSignal.timeout(maxMs)])
+
+  signal.throwIfAborted()
+  const { BrowserWindow } = await import('electron')
 
   signal.throwIfAborted()
   const window = new BrowserWindow({

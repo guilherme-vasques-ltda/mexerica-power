@@ -33,6 +33,7 @@ export type ResponsesAttachmentsTarget = {
   teamId?: string
   runtimeId?: string
   options?: readonly SessionConfigOption[]
+  videoDestination?: 'turn' | 'blocked' | { channelId: string }
 }
 
 function consentContext(target: ResponsesAttachmentsTarget): ConsentContext | null {
@@ -75,7 +76,13 @@ export function useResponsesAttachmentsSend(target: ResponsesAttachmentsTarget) 
 
       const video = paths.some(videoPath)
 
-      if (video && (!context || !text.trim() || options?.mode === 'computerWait')) {
+      if (
+        video &&
+        (!context ||
+          target.videoDestination === 'blocked' ||
+          !text.trim() ||
+          options?.mode === 'computerWait')
+      ) {
         toast.error(
           t('Video attachments are not available here.'),
           t('Remove the video to send your message.'),
@@ -84,11 +91,26 @@ export function useResponsesAttachmentsSend(target: ResponsesAttachmentsTarget) 
         return false
       }
       if (!context || (!video && !offered(paths))) return send(text, paths, people, options)
+      const channelId =
+        video && typeof target.videoDestination === 'object'
+          ? target.videoDestination.channelId
+          : undefined
+      const selected = channelId
+        ? { ...context, conversationId: channelId, channelBot: context.conversationId }
+        : context
 
-      return consent.request(paths, context, text.trim()).then(async (outcome) => {
+      return consent.request(paths, selected, text.trim()).then(async (outcome) => {
         if (outcome.kind === 'cancelled') return false
         if (outcome.kind === 'legacy') return video ? false : send(text, paths, people, options)
-        armResponsesAttachments(context.conversationId, paths, outcome.meta, outcome.names)
+        armResponsesAttachments(
+          selected.conversationId,
+          paths,
+          outcome.meta,
+          outcome.names,
+          selected.channelBot
+            ? { instanceId: context.instanceId, model: context.model, botId: selected.channelBot }
+            : undefined,
+        )
         try {
           // A steer would upload the files the old way; a queued turn takes the receipt instead.
           const mode = options?.mode === 'computerWait' ? 'computerWait' : 'queue'

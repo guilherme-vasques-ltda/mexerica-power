@@ -24,6 +24,16 @@ test('the preload and main negotiate support before inspecting and staging a pic
   const receipt = { receipt: randomUUID(), expiresAt: Date.now() + 300_000 }
   const install = t.mock.fn()
   const stage = t.mock.fn(async () => receipt)
+  let accepted = false
+  type Ingress = ReturnType<
+    typeof import('../main/mexerica/engine/responses-attachment-ingress.ts').attachmentIngress
+  >
+  const keepChannelVideo = t.mock.fn(async (...args: Parameters<Ingress['keepChannelVideo']>) => {
+    if (!accepted)
+      throw Object.assign(new Error('Fixture consent was refused'), { code: 'consent_required' })
+    await args[6]()
+  })
+  const postChannelMessage = t.mock.fn(async (..._args: unknown[]) => ({ id: 'posted' }))
   const instanceId = `engine-${randomUUID()}`
   const model = 'gpt-6.3-astra'
   const originalModel = 'claude-opus-5-5'
@@ -59,9 +69,18 @@ test('the preload and main negotiate support before inspecting and staging a pic
   t.mock.module('../agent/http.ts', {
     namedExports: {
       agentAccount: async () => ({ signal: account.signal }),
-      callJson: async () => offer,
+      callJson: async (_method: string, route: string) =>
+        route.startsWith('/agent/conversations/')
+          ? {
+              sessionId: 'conversation',
+              kind: 'channel',
+              isOwner: true,
+              faces: [{ id: 'bot-task', agent: true }],
+            }
+          : offer,
     },
   })
+  t.mock.module('../agent/channels.ts', { namedExports: { postChannelMessage } })
   t.mock.module('../main/local-runtime/index.ts', {
     namedExports: {
       originalPdfTarget: async (_id: string, team: string, chat: string) => ({
@@ -85,6 +104,7 @@ test('the preload and main negotiate support before inspecting and staging a pic
               : { version: 1, count: 4, bytes: 25_000_000, audioMs: 1_200_000 },
           stage,
           videoCapability: async () => videoOffer,
+          keepChannelVideo,
         },
       },
     },
@@ -208,5 +228,29 @@ test('the preload and main negotiate support before inspecting and staging a pic
   assert.deepEqual(
     await api.mexericaVideoAttachmentCapability(instanceId, model, selection),
     videoOffer,
+  )
+  const channelPost = {
+    ...selection,
+    instanceId,
+    model,
+    botId: 'bot-task',
+    text: 'Question',
+    receipt: { version: 1 as const, receipt: receipt.receipt, turnId: request.turnId },
+  }
+
+  assert.deepEqual(await api.mexericaPostChannelVideo(channelPost), {
+    ok: false,
+    issue: 'consent_required',
+  })
+  assert.equal(postChannelMessage.mock.callCount(), 0)
+
+  accepted = true
+  assert.deepEqual(await api.mexericaPostChannelVideo(channelPost), { ok: true })
+  const [chat, team, text, id, upload] = postChannelMessage.mock.calls.at(-1)?.arguments ?? []
+
+  assert.equal(keepChannelVideo.mock.callCount(), 2)
+  assert.deepEqual(
+    [chat, team, text, id, upload],
+    [selection.chatId, selection.teamId, channelPost.text, request.turnId, undefined],
   )
 })

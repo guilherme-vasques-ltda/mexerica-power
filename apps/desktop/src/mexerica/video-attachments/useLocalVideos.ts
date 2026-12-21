@@ -3,11 +3,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { windowApi } from '../responses-attachments/contract.ts'
 
-export function useLocalVideos(team: string | undefined, conversation: string, streaming: boolean) {
+export function useLocalVideos(
+  team: string | undefined,
+  conversation: string,
+  revision: boolean | string | undefined,
+  viewer?: string,
+) {
   const owner = useCurrentUser()?.id
+  const account = viewer ?? owner
   const scope = useMemo(
-    () => (team && owner ? { team, conversation, owner } : null),
-    [team, conversation, owner],
+    () => (team && account ? { team, conversation, owner: account } : null),
+    [team, conversation, account],
   )
   const key = JSON.stringify(scope)
   const [snapshot, setSnapshot] = useState<{ key: string; ids: Set<string> }>()
@@ -30,7 +36,7 @@ export function useLocalVideos(team: string | undefined, conversation: string, s
     return () => {
       current = false
     }
-  }, [key, scope, streaming])
+  }, [key, scope, revision])
 
   return { scope, ids: snapshot?.key === key ? snapshot.ids : undefined }
 }

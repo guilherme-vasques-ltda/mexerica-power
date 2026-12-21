@@ -15,6 +15,7 @@ import {
   withResponsesAttachments,
 } from './responses-attachments.ts'
 import { containsResponsesMedia } from './responses-request.ts'
+import { admitSelectedVideo } from './selected-video-admission.ts'
 import {
   nativeVideoAvailable,
   selectedVideoPolicy,
@@ -50,9 +51,10 @@ export type StageAttachmentRequest = {
   selections: readonly Selection[]
   capabilityVersion?: 2
   videoVersion?: 1
+  channelBot?: string
 }
 type Original = { engine: OriginalPdfEngine; context: OriginalPdfContext }
-type Video = { context: OriginalPdfContext; source?: NativeProviderSource }
+type Video = { context: OriginalPdfContext; source?: NativeProviderSource; channel?: string }
 type VideoReady = Ready & { session: ReturnType<typeof bindingSession> }
 type Pending = {
   scope: AttachmentScope
@@ -63,6 +65,7 @@ type Pending = {
   destination?: OriginalPdfDestination
   video?: {
     context: OriginalPdfContext
+    channel?: string
     policy: NonNullable<Awaited<ReturnType<typeof selectedVideoPolicy>>>
     reviews: Record<string, VideoReview>
   }
@@ -125,7 +128,11 @@ export class ResponsesAttachmentHost {
       video.source,
     )
 
-    if (!policy || (policy.via === 'gemini' && !nativeVideoAvailable(profile, video.context)))
+    if (
+      !policy ||
+      (video.channel && policy.via !== 'text') ||
+      (policy.via === 'gemini' && !nativeVideoAvailable(profile, video.context))
+    )
       return null
 
     return {
@@ -138,7 +145,10 @@ export class ResponsesAttachmentHost {
 
   private async videoStage(profile: VideoReady, request: StageAttachmentRequest, video?: Video) {
     if (request.videoVersion !== 1) return
-    if (video?.context.team !== request.teamId || video.context.chat !== request.conversationId)
+    if (
+      video?.context.team !== request.teamId ||
+      (video.channel ?? video.context.chat) !== request.conversationId
+    )
       throw attachmentError('unsupported')
     const policy = await selectedVideoPolicy(
       profile,
@@ -147,11 +157,16 @@ export class ResponsesAttachmentHost {
       video.source,
     )
 
-    if (!policy || (policy.via === 'gemini' && !nativeVideoAvailable(profile, video.context)))
+    if (
+      !policy ||
+      (video.channel && policy.via !== 'text') ||
+      (policy.via === 'gemini' && !nativeVideoAvailable(profile, video.context))
+    )
       throw attachmentError('unsupported')
 
     return {
       context: video.context,
+      channel: video.channel,
       policy,
       reviews: selectedVideoReviews(request.selections, policy),
     }
@@ -177,6 +192,11 @@ export class ResponsesAttachmentHost {
     if ((request.capabilityVersion === 2) !== Boolean(selectedRoute))
       throw attachmentError('unsupported')
     if (typeof authorize !== 'function') throw attachmentError('consent_required')
+    if (
+      request.channelBot !== undefined &&
+      (!validAttachmentId(request.channelBot) || request.videoVersion !== 1)
+    )
+      throw attachmentError('unsupported')
     if (
       !validAttachmentId(teamId) ||
       !validAttachmentId(conversationId) ||
@@ -269,7 +289,7 @@ export class ResponsesAttachmentHost {
 
   private async claim(
     profile: Ready,
-    turn: Turn,
+    turn: Pick<Turn, 'attachments' | 'prompt'> & { access?: { team: string; chat: string } },
     context: Pick<Context, 'signal' | 'check'>,
     route: AttachmentRoute,
     original?: OriginalPdfContext,
@@ -351,7 +371,7 @@ export class ResponsesAttachmentHost {
     const { attachments, access, conversation } = turn
     const video = attachments && this.pending.get(attachments.receipt)?.video
 
-    if (!video || !access?.sessionEpoch) throw attachmentError('consent_required')
+    if (!video || video.channel || !access?.sessionEpoch) throw attachmentError('consent_required')
     const current = {
       instanceId: access.instanceId,
       team: access.team,
@@ -371,6 +391,50 @@ export class ResponsesAttachmentHost {
     const options = await this.claim(profile, turn, context, video.policy.route)
 
     return { options, ...video }
+  }
+
+  async keepChannelVideo(
+    profile: VideoReady,
+    target: OriginalPdfContext,
+    channel: string,
+    attachments: AttachmentIntent,
+    prompt: string,
+    context: Pick<Context, 'signal' | 'check'>,
+    post: () => Promise<void>,
+  ) {
+    const video = this.pending.get(attachments.receipt)?.video
+
+    if (video?.channel !== channel || !isDeepStrictEqual(video.context, target))
+      throw attachmentError('consent_required')
+    const policy = await selectedVideoPolicy(profile, target, this.route(profile))
+
+    if (policy?.via !== 'text' || !isDeepStrictEqual(policy, video.policy))
+      throw attachmentError('consent_required')
+    const options = await this.claim(
+      profile,
+      { attachments, access: { team: target.team, chat: channel }, prompt },
+      context,
+      policy.route,
+    )
+
+    let discard: (() => Promise<void>) | undefined
+
+    try {
+      await admitSelectedVideo(
+        options,
+        policy,
+        video.reviews,
+        profile.identity,
+        async ({ check }) => check(),
+        (remove) => {
+          discard = remove
+        },
+      )
+      await post()
+    } catch (error) {
+      await discard?.()
+      throw error
+    }
   }
 
   async runOriginal(

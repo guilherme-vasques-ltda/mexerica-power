@@ -74,6 +74,7 @@ export function Composer({
   credentialSelector,
   runtimeControl,
   modelSession,
+  videoDestination = 'blocked',
   newConversationModelControl,
   bypassControl,
   pendingSeed,
@@ -118,6 +119,7 @@ export function Composer({
   credentialSelector?: CredentialSelectorControl
   runtimeControl?: RuntimeControl
   modelSession?: ModelSession
+  videoDestination?: 'turn' | 'blocked' | { channelId: string }
   /** Model settings for a conversation that does not exist yet. */
   newConversationModelControl?: ModelControl
   /** Auto Mode ↔ Bypass Permissions picker; absent while the conversation has no session. */
@@ -222,6 +224,7 @@ export function Composer({
   const attachments = useResponsesAttachmentsSend({
     ...modelSession,
     options: modelControl.data?.options,
+    videoDestination,
   })
   const send: ComposerSend = (text, paths, people, options) =>
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })

@@ -1,3 +1,4 @@
+import type { ChannelReplyPayload } from './chat-quote.ts'
 import type { Modality } from './model-profile/types.ts'
 
 export const VIDEO_LIMITS = Object.freeze({ bytes: 16_000_000, durationMs: 60_000, frames: 12 })
@@ -6,6 +7,17 @@ export type VideoClip = { mime: VideoMime; size: number }
 export type VideoRange = VideoClip & { kind: 'video'; durationMs: number }
 export type VideoMode = 'native' | 'frames' | 'omitted'
 export type VideoReview = { mode: VideoMode; durationMs: number; atMs: readonly number[] }
+export type ChannelVideoPost = {
+  teamId: string
+  chatId: string
+  botId: string
+  instanceId: string
+  model: string
+  text: string
+  receipt: { version: 1; receipt: string; turnId: string }
+  mentions?: string[]
+  replyTo?: ChannelReplyPayload
+}
 export const videoPath = (path: string) => /\.(?:mp4|mov|webm)$/iu.test(path)
 export const isVideoMime = (mime: unknown): mime is VideoMime =>
   mime === 'video/mp4' || mime === 'video/quicktime' || mime === 'video/webm'

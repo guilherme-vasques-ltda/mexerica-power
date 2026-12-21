@@ -1,9 +1,10 @@
 import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
-import { embeddedEngine, originalPdfTarget } from '../main/local-runtime/index.ts'
+import { embeddedEngine } from '../main/local-runtime/index.ts'
 import { ResponsesAttachmentHost } from '../main/mexerica/engine/responses-attachment-host.ts'
 
 import { engineWindow } from './app-window.ts'
+import { channelTarget, postChannelVideo } from './channel-video.ts'
 import {
   attachmentPage,
   confirmAttachmentInspection,
@@ -11,8 +12,17 @@ import {
   confirmOriginalPdfTest,
 } from './responses-attachment-consent.ts'
 import { ResponsesAttachmentFiles } from './responses-attachment-files.ts'
+import {
+  documentContext,
+  documentTarget,
+  guarded,
+  issue,
+  validEngine,
+  validId,
+} from './responses-attachment-target.ts'
 
 import type { StageAttachmentRequest } from '../main/mexerica/engine/responses-attachment-host.ts'
+import type { DocumentScope } from './responses-attachment-target.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 const files = new ResponsesAttachmentFiles()
@@ -20,35 +30,7 @@ const transport = new ResponsesAttachmentHost()
 const enabled = new WeakSet<AbortSignal>()
 const videoEnabled = new WeakSet<AbortSignal>()
 
-type DocumentScope = { teamId: string; chatId: string }
 type Trial = DocumentScope & { instanceId: string; model: string }
-const validId = (value: unknown): value is string =>
-  typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/u.test(value)
-const validEngine = (value: unknown): value is string =>
-  typeof value === 'string' && /^engine-[a-f0-9-]{36}$/u.test(value)
-
-function documentTarget(instanceId: string, model: string, scope?: DocumentScope) {
-  if (validId(scope?.teamId) && validId(scope.chatId))
-    return originalPdfTarget(instanceId, scope.teamId, scope.chatId, model)
-}
-
-function documentContext(target: NonNullable<Awaited<ReturnType<typeof originalPdfTarget>>>) {
-  const { instanceId, team, chat, conversation, sessionEpoch } = target
-
-  return { instanceId, team, chat, conversation, sessionEpoch }
-}
-
-function guarded(page: AbortSignal, account: Awaited<ReturnType<typeof agentAccount>>) {
-  const signal = AbortSignal.any([page, account.signal])
-
-  return {
-    signal,
-    check() {
-      signal.throwIfAborted()
-      stillCurrent(account)
-    },
-  }
-}
 
 async function backendSupportsAttachments(account: Awaited<ReturnType<typeof agentAccount>>) {
   const offer = await callJson<{ mexericaResponsesAttachments?: unknown }>(
@@ -104,6 +86,7 @@ async function videoCapability(
   id: string,
   model: string,
   scope?: DocumentScope,
+  botId?: string,
 ) {
   if (!engineWindow(event) || !embeddedEngine || !validEngine(id)) return null
   const { selectedVideoStorageAvailable } = await import('./video-attachments/archive-electron.ts')
@@ -121,7 +104,10 @@ async function videoCapability(
 
     return null
   }
-  const target = await documentTarget(id, model, scope)
+  const target =
+    botId === undefined
+      ? await documentTarget(id, model, scope)
+      : await channelTarget(id, model, scope, botId, account)
 
   if (!target) return null
   embeddedEngine.installResponsesAttachments(transport)
@@ -129,6 +115,7 @@ async function videoCapability(
     id,
     model,
     documentContext(target),
+    botId === undefined ? undefined : scope?.chatId,
   )
 
   stillCurrent(account)
@@ -147,17 +134,6 @@ export async function rememberResponsesAttachmentPaths(event: IpcMainInvokeEvent
   const account = await agentAccount().catch(() => null)
 
   if (account && !page.aborted && !account.signal.aborted) files.allow(page, paths, account.signal)
-}
-
-function issue(error: unknown) {
-  const code = (error as { code?: unknown } | null)?.code
-
-  return code === 'unsupported' ||
-    code === 'invalid_media' ||
-    code === 'limit' ||
-    code === 'consent_required'
-    ? code
-    : 'unavailable'
 }
 
 export const responsesAttachmentChannels = {
@@ -232,16 +208,18 @@ export const responsesAttachmentChannels = {
       const scope = { teamId: request.teamId, chatId: request.conversationId }
       const video = request.videoVersion === 1
       const available = video
-        ? await videoCapability(event, instanceId, request.model, scope)
+        ? await videoCapability(event, instanceId, request.model, scope, request.channelBot)
         : await capability(event, instanceId, request.model, scope)
 
       if (!available) return { ok: false, issue: 'unsupported' } as const
       if ((available.version === 2) !== (request.capabilityVersion === 2))
         return { ok: false, issue: 'unsupported' } as const
       const target =
-        video || available.version === 2
-          ? await documentTarget(instanceId, request.model, scope)
-          : undefined
+        request.channelBot !== undefined
+          ? await channelTarget(instanceId, request.model, scope, request.channelBot, account)
+          : video || available.version === 2
+            ? await documentTarget(instanceId, request.model, scope)
+            : undefined
 
       if ((video || available.version === 2) && !target)
         return { ok: false, issue: 'unsupported' } as const
@@ -269,4 +247,5 @@ export const responsesAttachmentChannels = {
       return { ok: false, issue: issue(error) } as const
     }
   },
+  'mexerica:postChannelVideo': postChannelVideo,
 }

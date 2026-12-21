@@ -12,6 +12,7 @@ import {
   parseProof,
   parseReceipt,
   prepareIssue,
+  readVideoCapability,
   record,
   sendMeta,
   whole,
@@ -40,6 +41,7 @@ export type ConsentContext = {
   model: string
   modelLabel: string
   provider: string
+  channelBot?: string
 }
 export type SkipIssue = InspectIssue | 'pdf_only'
 export type Skipped = { path: string; name: string; issue: SkipIssue }
@@ -123,27 +125,19 @@ async function offerVideo(
   context: ConsentContext,
   api: ResponsesAttachmentsWindowApi | null,
 ): Promise<Offer | 'video_unavailable' | 'cancelled'> {
-  const capability = api?.mexericaVideoAttachmentCapability
   const inspect = api?.mexericaInspectResponsesAttachments
 
-  if (!capability || !inspect || !api.mexericaPrepareResponsesAttachments)
-    return 'video_unavailable'
-  const body = record(
-    await capability(context.instanceId, context.model, {
-      teamId: context.teamId,
-      chatId: context.conversationId,
-    }).catch(() => null),
+  if (!api || !inspect || !api.mexericaPrepareResponsesAttachments) return 'video_unavailable'
+  const body = await readVideoCapability(
+    api,
+    context.instanceId,
+    context.model,
+    { teamId: context.teamId, chatId: context.conversationId },
+    context.channelBot,
   )
-  const transport = record(body?.transport)
-  const via = body?.via
 
-  if (
-    body?.version !== 1 ||
-    !transport ||
-    !Array.isArray(body.inputs) ||
-    (via !== 'responses' && via !== 'gemini' && via !== 'text')
-  )
-    return 'video_unavailable'
+  if (!body) return 'video_unavailable'
+  const { transport, via } = body
   const raw = record(transport.video)
   const video: VideoTransport = { image: transport.image === true }
 
@@ -287,6 +281,7 @@ export async function prepareConsent(
       selections: toSelections(picked),
       ...(destination && { capabilityVersion: 2 as const }),
       ...(video && { videoVersion: 1 as const }),
+      ...(video && context.channelBot && { channelBot: context.channelBot }),
     })
   } catch (err) {
     throw new PrepareError(prepareIssue(err))

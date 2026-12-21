@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { offerFor, prepareConsent } from './consent-flow.ts'
 import { parseCoverage, parseVideoCoverage } from './coverage.ts'
-import { armResponsesAttachments, receiptTurn } from './handoff.ts'
+import { armResponsesAttachments, receiptTurn, takeChannelVideo } from './handoff.ts'
 
 const context = {
   instanceId: 'instance',
@@ -93,4 +93,29 @@ test('video coverage is safe to ignore by older renderers and does not imply suc
   assert.deepEqual(parseCoverage([report]), [])
   assert.deepEqual(parseVideoCoverage([report]), [{ id, review: video }])
   assert.deepEqual(parseVideoCoverage([{ ...report, status: 'full' }]), [])
+})
+
+test('a Bot chat cannot offer original or frames or use a normal turn receipt', async () => {
+  const target = { ...context, channelBot: 'bot-task' }
+  const api = {
+    mexericaVideoAttachmentCapability: async () => ({
+      version: 1,
+      via: 'gemini',
+      inputs: ['video'],
+      transport: { image: true },
+    }),
+    mexericaInspectResponsesAttachments: async () => assert.fail('must not inspect'),
+    mexericaPrepareResponsesAttachments: async () => assert.fail('must not prepare'),
+    mexericaPostChannelVideo: async () => assert.fail('must not post'),
+  }
+
+  assert.equal(await offerFor([path], target, api), 'video_unavailable')
+  const meta = { version: 1 as const, receipt: 'receipt', turnId: id }
+  const route = { instanceId: target.instanceId, model: target.model, botId: target.channelBot }
+
+  armResponsesAttachments(target.conversationId, [path], meta, {}, route)
+  assert.equal(receiptTurn(target.conversationId, [path]).blocked, true)
+  assert.equal(takeChannelVideo(target.channelBot, [path]), null)
+  assert.deepEqual(takeChannelVideo(target.conversationId, [path]), { ...route, receipt: meta })
+  assert.equal(takeChannelVideo(target.conversationId, [path]), null)
 })

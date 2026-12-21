@@ -458,6 +458,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         runtimeControl={runtimeControl}
                         agentMenu={agentMenu}
                         modelSession={modelSession}
+                        videoDestination="turn"
                         bypassControl={bypassControl}
                         pendingSeed={prompt.seed}
                         onSeedConsumed={prompt.consumed}
@@ -510,6 +511,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       runtimeControl={runtimeControl}
                       agentMenu={agentMenu}
                       modelSession={modelSession}
+                      videoDestination="turn"
                       bypassControl={bypassControl}
                       pendingSeed={prompt.seed}
                       onSeedConsumed={prompt.consumed}

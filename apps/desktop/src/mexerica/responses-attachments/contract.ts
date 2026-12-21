@@ -1,6 +1,10 @@
 import { isVideoMime, validVideoRange } from '../../../shared/mexerica/video-attachments.ts'
 
-import type { VideoRange, VideoMime } from '../../../shared/mexerica/video-attachments.ts'
+import type {
+  ChannelVideoPost,
+  VideoRange,
+  VideoMime,
+} from '../../../shared/mexerica/video-attachments.ts'
 
 /**
  * Renderer side of selected PDF and WAV analysis (MEP-1447). The host owns the bytes, the
@@ -48,6 +52,7 @@ export type PrepareRequest = {
   selections: Selection[]
   capabilityVersion?: 2
   videoVersion?: 1
+  channelBot?: string
 }
 export type PrepareIssue = 'consent_required' | InspectIssue
 
@@ -84,7 +89,11 @@ export type ResponsesAttachmentsWindowApi = {
     instanceId: string,
     model: string,
     scope: DocumentScope,
+    botId?: string,
   ) => Promise<unknown>
+  mexericaPostChannelVideo?: (
+    post: ChannelVideoPost,
+  ) => Promise<{ ok: true } | { ok: false; issue: PrepareIssue }>
   mexericaInspectResponsesAttachments?: (paths: string[]) => Promise<unknown>
   mexericaPrepareResponsesAttachments?: (request: PrepareRequest) => Promise<unknown>
 }
@@ -102,6 +111,32 @@ export const record = (value: unknown): Record<string, unknown> | null =>
 
 export const whole = (n: unknown): n is number =>
   typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
+
+export async function readVideoCapability(
+  api: ResponsesAttachmentsWindowApi,
+  instanceId: string,
+  model: string,
+  scope: DocumentScope,
+  botId?: string,
+) {
+  const capability = api.mexericaVideoAttachmentCapability
+
+  if (!capability || (botId && !api.mexericaPostChannelVideo)) return null
+  const body = record(await capability(instanceId, model, scope, botId).catch(() => null))
+  const transport = record(body?.transport)
+  const via = body?.via
+
+  if (
+    body?.version !== 1 ||
+    !transport ||
+    !Array.isArray(body.inputs) ||
+    (botId && via !== 'text') ||
+    (via !== 'responses' && via !== 'gemini' && via !== 'text')
+  )
+    return null
+
+  return { inputs: body.inputs as unknown[], transport, via }
+}
 
 const text = (value: unknown): value is string => typeof value === 'string' && value.length > 0
 
