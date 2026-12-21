@@ -1,0 +1,170 @@
+import { useInfiniteQuery } from '@tanstack/react-query'
+import clsx from 'clsx'
+import { useEffect, useMemo } from 'react'
+
+import { Age } from '../../components/Age'
+import { Table } from '../../components/Table'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { queryKeys } from '../../lib/query/keys'
+import { useTabPollMs } from '../../lib/query/tabQuery'
+import { nativeToolLabel } from '../../mexerica/tool-labels'
+
+import { LoadMore } from './AuditListChrome'
+import { rangeFrom } from './shared'
+
+import type { Range } from './shared'
+import type {
+  McpCallRow,
+  McpCallsIpcResponse,
+  McpCallsPage,
+} from '../../../shared/mexerica/mcp-call-audit'
+
+const ERROR_LABEL: Record<string, () => string> = {
+  timeout: () => t('Timed out'),
+  'tool-reported': () => t('Reported by the tool'),
+  internal: () => t('Internal error'),
+}
+
+const STATUS_LABEL = {
+  ok: () => t('OK'),
+  'tool-error': () => t('Tool error'),
+  failed: () => t('Failed'),
+}
+
+const toolLabel = nativeToolLabel
+const serverName = () => t('Mexerica tools')
+
+function unwrap<T>(response: McpCallsIpcResponse<T>): T {
+  if (!response.ok) throw new Error(response.message)
+
+  return response.value
+}
+
+export function McpCallsTab({
+  teamId,
+  range,
+  serverId,
+  failuresOnly,
+  needle,
+  onServers,
+  onCount,
+}: {
+  teamId: string
+  range: Range
+  serverId: string
+  failuresOnly: boolean
+  needle: string
+  onServers: (servers: { id: string; label: string }[]) => void
+  onCount?: (n: number) => void
+}) {
+  const pollMs = useTabPollMs()
+  const filters = ['mcp', range, failuresOnly, serverId] as const
+  const pages = useInfiniteQuery({
+    queryKey: queryKeys.audit(teamId, ...filters),
+    queryFn: async ({ pageParam }) =>
+      unwrap<McpCallsPage>(
+        await window.api.mexericaMcpCalls(teamId, {
+          serverId: serverId || undefined,
+          failuresOnly: failuresOnly || undefined,
+          since: rangeFrom(range),
+          afterId: pageParam,
+        }),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    refetchInterval: (query) => ((query.state.data?.pages.length ?? 0) > 1 ? false : pollMs),
+  })
+  const all = useMemo(() => pages.data?.pages.flatMap((page) => page.calls) ?? [], [pages.data])
+  const rows = useMemo(
+    () =>
+      needle
+        ? all.filter((row) =>
+            `${toolLabel(row.toolName)} ${serverName()}`.toLowerCase().includes(needle),
+          )
+        : all,
+    [all, needle],
+  )
+
+  useEffect(() => {
+    const first = all[0]
+
+    onServers(first ? [{ id: first.serverId, label: serverName() }] : [])
+  }, [all, onServers])
+  useEffect(() => onCount?.(rows.length), [rows.length, onCount])
+  useEffect(() => {
+    if (pages.error && !pages.data) toast.apiError(t('Failed to load MCP calls'), pages.error)
+  }, [pages.error, pages.data])
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <Table<McpCallRow>
+        loading={pages.isPending}
+        rows={rows}
+        rowKey={(row) => row.id}
+        storageKey="team-audit-mcp-calls"
+        empty={
+          <div className="flex flex-col items-center gap-1.5 py-14 text-center">
+            <div className="text-[13px] text-secondary">{t('No MCP calls in this window.')}</div>
+            <div className="max-w-[420px] text-[11.5px] leading-4 text-tertiary">
+              {t('Calls to MCP tools appear here with their status, never their content.')}
+            </div>
+          </div>
+        }
+        columns={[
+          {
+            key: 'tool',
+            header: t('Tool'),
+            width: 260,
+            sortAccessor: (row) => toolLabel(row.toolName),
+            render: (row) => (
+              <span className="block truncate text-main">{toolLabel(row.toolName)}</span>
+            ),
+          },
+          {
+            key: 'server',
+            header: t('Server'),
+            width: 180,
+            sortAccessor: () => serverName(),
+            render: () => <span className="block truncate text-secondary">{serverName()}</span>,
+          },
+          {
+            key: 'status',
+            header: t('Status'),
+            width: 190,
+            sortAccessor: (row) => row.status,
+            render: (row) => (
+              <span
+                className={clsx(
+                  'text-[12px]',
+                  row.status === 'ok' ? 'text-status-success' : 'text-status-danger',
+                )}
+              >
+                {STATUS_LABEL[row.status]()}
+                {row.errorClass
+                  ? ` · ${(ERROR_LABEL[row.errorClass] ?? ERROR_LABEL.internal!)()}`
+                  : ''}
+              </span>
+            ),
+          },
+          {
+            key: 'started',
+            header: t('Started'),
+            width: 110,
+            sortAccessor: (row) => row.startedAt,
+            render: (row) => (
+              <span className="font-mono text-[12px] text-tertiary">
+                <Age value={row.startedAt} />
+              </span>
+            ),
+          },
+        ]}
+      />
+      <LoadMore
+        visible={pages.hasNextPage}
+        loading={pages.isFetchingNextPage}
+        onClick={() => void pages.fetchNextPage()}
+      />
+    </div>
+  )
+}
