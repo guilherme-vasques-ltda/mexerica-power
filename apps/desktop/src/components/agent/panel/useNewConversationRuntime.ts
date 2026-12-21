@@ -1,25 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useQuery } from '@tanstack/react-query'
 import { useMemo, useReducer } from 'react'
 
 import { useAccountLabelledInstances } from '../../../hooks/useAccountLabelledInstances'
-import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useLocalRuntimeState } from '../../../hooks/useLocalRuntimeState'
 import { useRuntimeInstances } from '../../../hooks/useRuntimeInstances'
 import { useRuntimeQuotas } from '../../../hooks/useRuntimeQuotas'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { newChatAgent } from '../../../lib/agentName'
-import { queryClient } from '../../../lib/query/client'
 import { useLegacyAiLinks } from '../../../mexerica/connect-ai/state'
-import { teamDefaultModelQuery } from '../../../mexerica/connect-ai/teamDefaultModelQuery'
 import { pickedOfflineAgent } from '../../../mexerica/computer-wait/sendFields'
 import { botConnectionOptions } from '../../../mexerica/engine/legacyChoices'
-import {
-  creationRuntimes,
-  preferredBotRuntimes,
-  teamDefaultBotRuntime,
-} from '../../../mexerica/engine/newBot'
-import { useEngineCapability } from '../../../mexerica/engine/useEngineEnabled'
+import { creationRuntimes, preferredBotRuntimes } from '../../../mexerica/engine/newBot'
+import { useEngineEnabled } from '../../../mexerica/engine/useEngineEnabled'
 import { useEngineOffer } from '../../../mexerica/engine/useEngineOffer'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
 
@@ -44,13 +36,7 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
   // A computer that holds several accounts for one provider tells its agents apart by account.
   const labelled = useAccountLabelledInstances(catalog.instances)
   const choice = readNewChatChoice(newChatChoiceKey(teamId, mode))
-  const userId = useCurrentUser()?.id
-  const readTeamDefault = mode === 'bot' && Boolean(teamId && userId) && !choice
-  const teamDefault = useQuery(
-    { ...teamDefaultModelQuery(teamId ?? '', userId), enabled: readTeamDefault },
-    queryClient,
-  )
-  const { available: engineEnabled, checking: engineChecking } = useEngineCapability()
+  const engineEnabled = useEngineEnabled()
   const offer = useEngineOffer()
   const { data: links } = useLegacyAiLinks(mode === 'bot')
   const openCodeInstalled = useLocalRuntimeState()?.agents.opencode?.cli?.installed === true
@@ -86,25 +72,11 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
       ? preferredBotRuntimes(candidates, selectedChoice.saved, owner)
       : candidates
   const { computerWait } = useQueueCapabilities()
-  const teamRuntimeId =
-    readTeamDefault && !teamDefault.isError && teamDefault.data?.supported
-      ? teamDefault.data.value?.runtimeId
-      : undefined
-  const teamRuntime = teamDefaultBotRuntime(
-    candidates,
-    teamRuntimeId,
-    'primary' in selectedChoice ? selectedChoice.primary : undefined,
-  )
-  const waitingForTeamDefault =
-    readTeamDefault &&
-    (teamDefault.isPending ||
-      (teamRuntimeId?.includes('_mexerica-engine_') && (engineChecking || offer.isLoading)))
   // The saved agent stands while it is usable; otherwise the nearest eligible one.
   // So an agent connected from the home composer is picked the moment it lists.
   // Mexerica (MEP-796): one whose computer is only offline stands too, when sends can wait for it.
   const selected =
     pickedOfflineAgent(candidates, selectedChoice.saved, computerWait) ??
-    teamRuntime ??
     newChatAgent(preferred, selectedChoice.saved, owner, (instance) => {
       const windows = runtimeQuotas.get(instance.id)?.windows ?? []
 
@@ -134,8 +106,7 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
     newConversationSessionConfig: (chosen && choice?.pick) ?? NO_PICK,
     pickNewConversationSessionConfig,
     runtimeInstances: instances,
-    runtimeInstancesLoading:
-      (catalog.loading && instances.length === 0) || waitingForTeamDefault === true,
+    runtimeInstancesLoading: catalog.loading && instances.length === 0,
     runtimeInstancesError: catalog.error,
     selectConversationRuntime,
     runtimeQuotas,

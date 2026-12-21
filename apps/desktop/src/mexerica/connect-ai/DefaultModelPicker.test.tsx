@@ -22,12 +22,14 @@ for (const [key, value] of Object.entries({
   Object.defineProperty(globalThis, key, { configurable: true, value })
 
 let role = 'ADMINISTRATOR'
+let userId = 'ana'
 let stored: unknown = { defaultModel: null }
+let pendingRead: Promise<unknown> | undefined
 const saves: unknown[] = []
 const reads: string[] = []
-let catalog: 'models' | 'empty' | 'error' = 'models'
+let catalog: 'models' | 'empty' | 'error' | 'replacement' = 'models'
 
-mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'ana' }) }))
+mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: userId }) }))
 mock.module('../../components/ui/select', () => ({
   AppSelect: (props: {
     value: string
@@ -58,9 +60,12 @@ mock.module('../../components/ui/select', () => ({
 }))
 Object.assign(dom, {
   api: {
-    atlasListTeamMembers: async () => [{ id: 'ana', role }],
+    atlasListTeamMembers: async () => [
+      { id: 'ana', role },
+      { id: 'bia', role: 'EDITOR' },
+    ],
     mexericaTeamDefaultModel: async (team: string) =>
-      team === 'team' ? stored : { defaultModel: null },
+      team === 'team' ? (pendingRead ?? stored) : { defaultModel: null },
     mexericaSaveTeamDefaultModel: async (team: string, value: unknown) => {
       assert.equal(team, 'team')
       saves.push(value)
@@ -80,9 +85,11 @@ Object.assign(dom, {
             name: 'Model',
             currentValue: '',
             options:
-              runtimeId === 'rt-codex'
-                ? [{ value: 'gpt-6.3', name: 'GPT-6.3' }]
-                : [{ value: 'sonnet', name: 'Claude Sonnet 5.5' }],
+              runtimeId === 'rt-codex' && catalog === 'replacement'
+                ? [{ value: 'replacement', name: 'Replacement model' }]
+                : runtimeId === 'rt-codex'
+                  ? [{ value: 'gpt-6.3', name: 'GPT-6.3' }]
+                  : [{ value: 'sonnet', name: 'Claude Sonnet 5.5' }],
           },
         ],
       }
@@ -92,6 +99,7 @@ Object.assign(dom, {
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
+const { queryKeys } = await import('../../lib/query/keys')
 const { DefaultModelPicker } = await import('./DefaultModelPicker')
 
 const rows = [
@@ -103,24 +111,29 @@ const unavailable = rows.map((row) => ({ ...row, eligibility: 'unavailable' as c
 const mixed = [{ ...rows[0]!, eligibility: 'unavailable' as const }, rows[1]!]
 
 async function show(
-  run: (node: HTMLElement) => Promise<void>,
+  run: (node: HTMLElement, render: () => Promise<void>) => Promise<void>,
   displayRows: Parameters<typeof DefaultModelPicker>[0]['rows'] = rows,
   teamId = 'team',
 ) {
   const node = dom.document.createElement('div') as unknown as HTMLElement
   const root = createRoot(node)
+  const render = async () => {
+    await act(async () => root.render(<DefaultModelPicker teamId={teamId} rows={displayRows} />))
+    await tick()
+  }
 
   dom.document.body.append(node as never)
   try {
-    await act(async () => root.render(<DefaultModelPicker teamId={teamId} rows={displayRows} />))
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
-    await run(node)
+    await render()
+    await run(node, render)
   } finally {
     await act(async () => root.unmount())
     node.remove()
     queryClient.clear()
   }
 }
+
+const tick = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 
 const select = (node: HTMLElement) =>
   node.querySelector<HTMLSelectElement>('select[aria-label="Default model for new Bots"]')
@@ -144,7 +157,7 @@ test('an administrator picks a connection and one of its models, or clears it', 
       [...picker.options].map((option) => option.textContent),
       ['No default', 'Claude Code · Claude Sonnet 5.5', 'Codex · GPT-6.3'],
     )
-    assert.match(node.textContent ?? '', /applies to the whole team/u)
+    assert.match(node.textContent ?? '', /created on that connection, for the whole team/u)
     picker.value = picker.options[2]!.value
     await act(async () => picker.dispatchEvent(new dom.Event('change', { bubbles: true }) as never))
     await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
@@ -236,4 +249,100 @@ test('a saved default is read again after remount, isolated to its own team and 
     await act(async () => clear?.click())
     assert.deepEqual(saves, [{ runtimeId: 'rt-codex', model: 'gpt-6.3' }, null])
   }, unavailable)
+})
+
+test('a changed or cleared default cannot be edited from cached data while refreshing', async () => {
+  const original = { runtimeId: 'rt-codex', model: 'gpt-6.3' }
+  const changed = { runtimeId: 'rt-claude', model: 'sonnet' }
+
+  saves.length = 0
+  try {
+    for (const next of [changed, null]) {
+      stored = { defaultModel: original }
+      await show(async (node) => {
+        const read = Promise.withResolvers<unknown>()
+
+        assert.equal(select(node)?.selectedOptions[0]?.textContent, 'Codex · GPT-6.3')
+        pendingRead = read.promise
+        await act(async () => {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.teamDefaultModels('team') })
+        })
+        await tick()
+        assert.equal(select(node), null)
+        assert.equal(node.querySelector('button'), null)
+        assert.match(node.querySelector('[role="status"]')?.textContent ?? '', /Loading/u)
+        stored = { defaultModel: next }
+        await act(async () => read.resolve(stored))
+        await tick()
+        assert.equal(
+          select(node)?.selectedOptions[0]?.textContent,
+          next ? 'Claude Code · Claude Sonnet 5.5' : 'No default',
+        )
+        pendingRead = undefined
+      })
+    }
+    assert.deepEqual(saves, [])
+  } finally {
+    stored = { defaultModel: null }
+    pendingRead = undefined
+  }
+})
+
+test('a missing saved model is shown as unconfirmed and never replaced by another offer', async () => {
+  saves.length = 0
+  stored = { defaultModel: { runtimeId: 'rt-codex', model: 'gpt-6.3' } }
+  catalog = 'replacement'
+  try {
+    await show(async (node) => {
+      const picker = select(node)
+
+      assert.ok(picker)
+      assert.equal(picker.selectedOptions[0]?.textContent, 'gpt-6.3')
+      assert.equal(picker.selectedOptions[0]?.disabled, true)
+      assert.match(node.querySelector('[role="status"]')?.textContent ?? '', /Model not confirmed/u)
+      assert.deepEqual(
+        [...picker.options]
+          .filter((option) => !option.disabled)
+          .map((option) => option.textContent),
+        ['No default', 'Codex · Replacement model'],
+      )
+      assert.deepEqual(saves, [])
+    }, mixed)
+  } finally {
+    stored = { defaultModel: null }
+    catalog = 'models'
+  }
+})
+
+test('switching accounts on the same team ignores the old account’s pending setting response', async () => {
+  const oldRead = Promise.withResolvers<unknown>()
+  const currentRead = Promise.withResolvers<unknown>()
+
+  stored = { defaultModel: { runtimeId: 'rt-codex', model: 'gpt-6.3' } }
+  try {
+    await show(async (node, render) => {
+      assert.equal(select(node)?.selectedOptions[0]?.textContent, 'Codex · GPT-6.3')
+      pendingRead = oldRead.promise
+      await act(async () => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.teamDefaultModels('team') })
+      })
+      await tick()
+      userId = 'bia'
+      pendingRead = currentRead.promise
+      await render()
+      assert.doesNotMatch(node.textContent ?? '', /GPT-6\.3|gpt-6\.3/u)
+      await act(async () => oldRead.resolve(stored))
+      await tick()
+      assert.doesNotMatch(node.textContent ?? '', /GPT-6\.3|gpt-6\.3/u)
+      await act(async () => currentRead.resolve({ defaultModel: null }))
+      await tick()
+      assert.match(node.textContent ?? '', /No default/u)
+      assert.match(node.textContent ?? '', /Only a team administrator/u)
+      assert.equal(select(node), null)
+    })
+  } finally {
+    userId = 'ana'
+    stored = { defaultModel: null }
+    pendingRead = undefined
+  }
 })

@@ -11,8 +11,7 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { teamMembersQuery } from '../../lib/query/team'
 
-import { choiceOf, choiceValue } from './teamDefaultModel'
-import { teamDefaultModelQuery } from './teamDefaultModelQuery'
+import { choiceOf, choiceValue, parseTeamDefaultModel } from './teamDefaultModel'
 
 import type { ConnectionRow } from './ConnectionList'
 import type { TeamDefaultModel } from './teamDefaultModel'
@@ -22,21 +21,43 @@ const NONE = 'none'
 /** The model a new Bot starts with when nobody picks one; set by a team administrator. */
 export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: ConnectionRow[] }) {
   const me = useCurrentUser()
+
+  return me?.id ? (
+    <TeamDefaultModelSetting key={me.id} teamId={teamId} rows={rows} userId={me.id} />
+  ) : null
+}
+
+function TeamDefaultModelSetting({
+  teamId,
+  rows,
+  userId,
+}: {
+  teamId: string
+  rows: ConnectionRow[]
+  userId: string
+}) {
   const members = useQuery(teamMembersQuery(teamId), queryClient)
   const admin =
     !members.isError &&
     members.data?.some(
-      (member) => member.id === me?.id && !member.removedAt && member.role === 'ADMINISTRATOR',
+      (member) => member.id === userId && !member.removedAt && member.role === 'ADMINISTRATOR',
     )
   const [saving, setSaving] = useState(false)
-  const presetQuery = teamDefaultModelQuery(teamId, me?.id)
-  const preset = useQuery(presetQuery, queryClient)
+  const preset = useQuery(
+    {
+      queryKey: queryKeys.teamDefaultModel(teamId, userId),
+      queryFn: async () => parseTeamDefaultModel(await window.api.mexericaTeamDefaultModel(teamId)),
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+    },
+    queryClient,
+  )
   const eligible = rows.filter((row) => row.eligibility === 'ready')
   const models = useQueries(
     {
       queries: preset.data?.supported
         ? eligible.map((row) => ({
-            queryKey: queryKeys.teamDefaultModelChoices(teamId, me?.id, row.runtimeId),
+            queryKey: queryKeys.teamDefaultModelChoices(teamId, userId, row.runtimeId),
             queryFn: () => api.atlasGetRuntimeModelConfig(teamId, row.runtimeId, {}),
             gcTime: 0,
             refetchInterval: 60_000,
@@ -70,6 +91,7 @@ export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: Con
   const label = selected?.label ?? saved?.model ?? t('No default')
   const loading =
     preset.isPending ||
+    preset.isFetching ||
     members.isPending ||
     rows.some((row) => row.eligibility === 'loading') ||
     models.some((report) => report.isPending)
@@ -81,7 +103,8 @@ export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: Con
     (report) =>
       report.isSuccess && report.data.status !== 'offline' && report.data.reason !== 'signed-out',
   )
-  const canChoose = admin && !preset.isError && options.length > 0
+  const canEdit = admin && !preset.isError && !preset.isFetching
+  const canChoose = canEdit && options.length > 0
   const readError = preset.isError || members.isError
   let status: string | undefined
 
@@ -97,7 +120,7 @@ export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: Con
   }
 
   const save = async (value: TeamDefaultModel | null) => {
-    if (!admin || saving || preset.isError) return
+    if (!canEdit || saving) return
     setSaving(true)
     try {
       await window.api.mexericaSaveTeamDefaultModel(teamId, value)
@@ -106,7 +129,7 @@ export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: Con
         fallback: t('Try again in a moment.'),
       })
     } finally {
-      await queryClient.invalidateQueries({ queryKey: presetQuery.queryKey, exact: true })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.teamDefaultModels(teamId) })
       setSaving(false)
     }
   }
@@ -115,7 +138,7 @@ export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: Con
     <section className="space-y-2" aria-label={t('Default model for new Bots')}>
       <h3 className="text-[13px] font-medium text-main">{t('Default model for new Bots')}</h3>
       <p className="text-xs text-secondary">
-        {t('A new Bot starts with it when nobody picks a model. It applies to the whole team.')}
+        {t('This choice applies to new Bots created on that connection, for the whole team.')}
       </p>
       {canChoose ? (
         <AppSelect
@@ -135,7 +158,7 @@ export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: Con
       <p role="status" className="text-xs text-secondary">
         {status ?? (saved && !selected ? t('Model not confirmed') : undefined)}
       </p>
-      {admin && saved && !canChoose && !saving && !preset.isError && (
+      {canEdit && saved && !canChoose && !saving && (
         <Button size="sm" variant="secondary" onClick={() => void save(null)}>
           {t('Clear default')}
         </Button>

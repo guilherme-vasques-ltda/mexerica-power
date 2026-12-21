@@ -72,27 +72,6 @@ export function preferredBotRuntimes(
   return embedded.length ? embedded : candidates
 }
 
-export function teamDefaultBotRuntime(
-  candidates: RuntimeInstance[],
-  presetId: string | undefined,
-  primary: ReadonlySet<string> | undefined,
-) {
-  if (!presetId) return undefined
-
-  return candidates.find((row) => {
-    if (row.id !== presetId || row.deletion || !usable(row) || row.local?.probeError) return false
-    if (row.provider !== ENGINE) return true
-
-    return Boolean(
-      primary?.has(row.id) &&
-      row.local?.online === true &&
-      row.local.signedIn === true &&
-      row.local.engine?.kind &&
-      row.local.engine.model,
-    )
-  })
-}
-
 const resolveDefault = (teamId: string, sourceId: string, model?: string) =>
   window.api.engineDefault(teamId, sourceId, model)
 

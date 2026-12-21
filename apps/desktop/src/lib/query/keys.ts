@@ -7,10 +7,11 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
-  teamDefaultModel: (teamId: string, userId?: string) =>
-    [...queryKeys.team(teamId), 'default-model', userId] as const,
-  teamDefaultModelChoices: (teamId: string, userId: string | undefined, runtimeId: string) =>
-    [...queryKeys.teamDefaultModel(teamId, userId), 'choices', runtimeId] as const,
+  teamDefaultModels: (teamId: string) => [...queryKeys.team(teamId), 'default-model'] as const,
+  teamDefaultModel: (teamId: string, userId: string) =>
+    [...queryKeys.teamDefaultModels(teamId), userId] as const,
+  teamDefaultModelChoices: (teamId: string, userId: string, runtimeId: string) =>
+    [...queryKeys.team(teamId), 'default-model-choices', userId, runtimeId] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
   triggers: (teamId: string) => [...queryKeys.team(teamId), 'triggers'] as const,

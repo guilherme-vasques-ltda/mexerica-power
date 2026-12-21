@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import {
-  creationRuntimes,
-  newBotBinding,
-  preferredBotRuntimes,
-  teamDefaultBotRuntime,
-} from './newBot.ts'
+import { creationRuntimes, newBotBinding, preferredBotRuntimes } from './newBot.ts'
 
 import type { RuntimeInstance } from '../../types/runtime.ts'
 
@@ -80,37 +75,6 @@ test('another connection remains an explicit option without silently replacing a
   assert.deepEqual(creationRuntimes([direct, alternate], owner, true, alternate.id).candidates, [
     alternate,
   ])
-})
-
-test('a team default only chooses a live Bot connection when no other connection was picked', () => {
-  const ready = {
-    ...direct,
-    local: {
-      ...profile,
-      engine: { ...profile.engine, model: 'team-model', kind: 'card' as const },
-    },
-  }
-  const primary = new Set([ready.id])
-  const find = (rows: RuntimeInstance[], saved?: string) =>
-    teamDefaultBotRuntime(
-      creationRuntimes(rows, owner, true, saved, primary).candidates,
-      ready.id,
-      primary,
-    )
-
-  assert.equal(find([card, ready]), ready)
-  assert.equal(find([card, ready], card.id), undefined)
-  assert.equal(find([card]), undefined)
-  assert.equal(
-    find([card, { ...ready, deletion: { requestedAt: 'fixture' } } as RuntimeInstance]),
-    undefined,
-  )
-  assert.equal(find([card, { ...ready, local: { ...ready.local, online: false } }]), undefined)
-  assert.equal(
-    find([card, { ...ready, local: { ...ready.local, probeError: 'fixture' } }]),
-    undefined,
-  )
-  assert.equal(teamDefaultBotRuntime([ready], ready.id, new Set()), undefined)
 })
 
 const skip = async () => assert.fail('Unexpected engine lookup')

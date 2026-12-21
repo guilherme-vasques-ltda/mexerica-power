@@ -349,18 +349,11 @@ function NewBotForm({
 
   // The AI is ready as soon as it is connected; its runtime lists a moment later.
   useEffect(() => {
-    if (
-      resumed.current === connected ||
-      loading ||
-      !runtime ||
-      !usable(runtime) ||
-      runtime.deletion
-    )
-      return
+    if (resumed.current === connected || !runtime || !usable(runtime) || runtime.deletion) return
     resumed.current = connected
     if (engine && coordinate) return
     resume()
-  }, [connected, runtime, resume, engine, coordinate, loading])
+  }, [connected, runtime, resume, engine, coordinate])
 
   async function create() {
     const title = name.trim()
