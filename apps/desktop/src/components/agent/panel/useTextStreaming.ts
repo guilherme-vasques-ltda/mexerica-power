@@ -1,7 +1,9 @@
 import { useCallback } from 'react'
 
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { reportFrontendError } from '../../../lib/frontendErrorReporter'
 import { FRAME_MS, isWindowHidden, readyText } from '../../../mexerica/chat/streamPacing'
+import { currentVoiceToTextAccount } from '../../../mexerica/voice/voice-to-text'
 
 import { registerTextDrainCompletion } from './streamBuffer'
 import { foldTextDeltaIntoTab } from './streamText'
@@ -19,6 +21,7 @@ type Acc = Pick<
 
 export function useTextStreaming(acc: Acc) {
   const { queueTranscriptSync, setTabs, tabsRef, teamIdRef, textBuffersRef } = acc
+  const userId = useCurrentUser()?.id
 
   const appendTextToStream = useCallback(
     (streamId: string, delta: string) => {
@@ -154,7 +157,12 @@ export function useTextStreaming(acc: Acc) {
       sessionId: string,
     ) => {
       void window.api
-        .agentNotifyStopped({ ...notification, sessionId, teamId: teamIdRef.current })
+        .agentNotifyStopped({
+          ...notification,
+          sessionId,
+          teamId: teamIdRef.current,
+          owner: currentVoiceToTextAccount(userId) ?? undefined,
+        })
         .catch((cause: unknown) => {
           reportFrontendError(
             {
@@ -167,7 +175,7 @@ export function useTextStreaming(acc: Acc) {
           )
         })
     },
-    [],
+    [teamIdRef, userId],
   )
 
   return {

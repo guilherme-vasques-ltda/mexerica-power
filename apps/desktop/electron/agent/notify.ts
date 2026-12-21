@@ -52,6 +52,7 @@ export function notifyMention(args: {
   body: string
   sessionId: string
   teamId?: string
+  owner?: unknown
   parentWindow?: BrowserWindow | null
 }): void {
   if (announcedMentions.has(args.messageId)) return
@@ -76,13 +77,17 @@ export function notifyAgentStopped(args: {
   sessionId: string
   teamId?: string
   target?: unknown
+  /** The account the asking window is in; only believed when it is the one in use now. */
+  owner?: unknown
   parentWindow?: BrowserWindow | null
 }): void {
   const { title, body, sessionId, teamId, parentWindow } = args
   // Written by the renderer: only a target this app could have written is carried on.
   const target = parseNotificationTarget(args.target)
-  // Raised for the account in use now; clicked maybe after a switch.
-  const owner = accountOf(authSession.context())
+  const current = accountOf(authSession.context())
+  // Raised for the account its window is in, which must be the one in use now: any other has
+  // no provenance, and its click is not followed.
+  const owner = current !== null && args.owner === current ? current : null
 
   if (!Notification.isSupported()) return
   if (BrowserWindow.getAllWindows().some((w) => w.isFocused())) return
@@ -92,13 +97,9 @@ export function notifyAgentStopped(args: {
   n.on('close', release)
   n.on('click', () => {
     release()
-    // Since raised, the app moved to another account: back to this one first,
-    // then open the conversation in its reloaded workspace.
-    if (owner && teamId && accountOf(authSession.context()) !== owner) {
-      void openAsAccount(owner, () => openAppPath(`/teams/${teamId}/agent/${sessionId}`))
-
-      return
-    }
+    // A click is only followed in the account it was raised for, in the window that raised it:
+    // after a switch, or with no window left, nothing opens and nothing is kept.
+    if (!owner || accountOf(authSession.context()) !== owner) return
     if (!parentWindow || !raiseWindow(parentWindow)) return
     // Counted here, as the clicks are made: the workspace follows the newest, whatever order they arrive in.
     send(parentWindow.webContents, 'agent:focus-session', {

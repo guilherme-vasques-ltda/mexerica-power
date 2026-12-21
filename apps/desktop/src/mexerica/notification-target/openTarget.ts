@@ -27,13 +27,12 @@ import type { Timers } from './timers'
 export type OpenTargetDeps = {
   teams: readonly { id: string }[]
   currentTeamId: () => string | undefined
-  enterTeam: (teamId: string) => void
   /** Brings the conversation (or channel) up, where it is already open or in a tab. */
   openConversation: (sessionId: string, teamId?: string) => void
   openInbox: (teamId: string) => void
   /** A fresh answer from the server: this account can still open that conversation. */
   confirmAccess: (sessionId: string, teamId: string) => Promise<boolean>
-  /** Read again after a wait: this window is still in the click's account, and that has the team. */
+  /** This window is still in the click's account, and that account still has the team. */
   stillAllowed: (teamId: string) => boolean
   setLocate: (locate: NotificationLocate | null) => void
   openChannelAtPost: (channelId: string, postId: string, onMissing: () => void) => void
@@ -54,6 +53,26 @@ export type FocusPayload = {
 
 const CHANNEL_RECHECK_MS = 1500
 
+type Verdict = 'go' | 'foreign' | 'stale'
+
+/**
+ * The one gate, read after the last wait or read and right before anything shows: the click is
+ * still the newest, this window is still in its account, and the team on screen is its team. A
+ * click that moved to another team is refused with a neutral note; any other change is a no-op.
+ */
+function verdictOf(click: number, teamId: string, deps: OpenTargetDeps): Verdict {
+  if (!isLatestClick(click) || !deps.stillAllowed(teamId)) return 'stale'
+
+  return deps.currentTeamId() === teamId ? 'go' : 'foreign'
+}
+
+function throughGate(click: number, teamId: string, deps: OpenTargetDeps, effect: () => void) {
+  const verdict = verdictOf(click, teamId, deps)
+
+  if (verdict === 'go') effect()
+  else if (verdict === 'foreign') toast.info(foreignTeamText())
+}
+
 function openInboxTarget(
   click: number,
   teamId: string,
@@ -63,18 +82,18 @@ function openInboxTarget(
 ) {
   const gone = target.kind === 'approval' ? approvalGoneText() : questionGoneText()
 
-  const show = (outcome: Exclude<InboxResolution, { kind: 'waiting' }>) => {
-    if (!isLatestClick(click)) return
-    if (outcome.kind === 'inbox') {
-      openInboxQuestion(teamId, outcome.row, () => deps.openInbox(teamId))
-      revealInboxQuestion(outcome.row.request.id, click, deps.timers)
-      if (outcome.expired) toast.info(gone)
+  const show = (outcome: Exclude<InboxResolution, { kind: 'waiting' }>) =>
+    throughGate(click, teamId, deps, () => {
+      if (outcome.kind === 'inbox') {
+        openInboxQuestion(teamId, outcome.row, () => deps.openInbox(teamId))
+        revealInboxQuestion(outcome.row.request.id, click, deps.timers)
+        if (outcome.expired) toast.info(gone)
 
-      return
-    }
-    // The card is not in the Inbox: only said so. The conversation is not opened in its place.
-    toast.info(gone)
-  }
+        return
+      }
+      // The card is not in the Inbox: only said so. The conversation is not opened in its place.
+      toast.info(gone)
+    })
 
   setPendingInboxTarget({
     click,
@@ -88,16 +107,10 @@ function openInboxTarget(
 
         return
       }
-      // Access may have changed while the Inbox was awaited: asked again before anything shows.
-      if (!deps.stillAllowed(teamId)) {
-        toast.info(foreignTeamText())
-
-        return
-      }
+      // Access may have changed while the Inbox was awaited: asked again, and the gate comes after.
       void deps.confirmAccess(sessionId, teamId).then((allowed) => {
-        if (!isLatestClick(click)) return
         if (allowed) show(outcome)
-        else toast.info(foreignTeamText())
+        else throughGate(click, teamId, deps, () => toast.info(foreignTeamText()))
       })
     },
   })
@@ -116,7 +129,7 @@ function openChannelMention(
   deps.openChannelAtPost(sessionId, messageId, () => {
     // The channel may still be drawing its posts: one more look before saying it is gone.
     timers.setTimeout(() => {
-      if (!isLatestClick(click) || deps.jumpToPost(messageId)) return
+      if (verdictOf(click, teamId, deps) !== 'go' || deps.jumpToPost(messageId)) return
       toast.info(messageGoneInChannelText())
     }, CHANNEL_RECHECK_MS)
   })
@@ -129,7 +142,6 @@ function followTarget(
   target: NotificationTarget | null,
   deps: OpenTargetDeps,
 ) {
-  if (teamId !== deps.currentTeamId()) deps.enterTeam(teamId)
   if (!target) {
     deps.openConversation(sessionId, teamId)
   } else if (target.kind === 'mention') {
@@ -199,14 +211,17 @@ export function openNotificationTarget(payload: FocusPayload, deps: OpenTargetDe
   }
   const { sessionId } = payload
 
-  void deps.confirmAccess(sessionId, teamId).then((allowed) => {
-    if (!isLatestClick(click)) return
-    if (!allowed) {
-      toast.info(foreignTeamText())
+  // The team on screen is the click's team: no team is entered for it.
+  if (teamId !== deps.currentTeamId()) {
+    toast.info(foreignTeamText())
 
-      return
-    }
-    followTarget(click, sessionId, teamId, target, deps)
+    return true
+  }
+  void deps.confirmAccess(sessionId, teamId).then((allowed) => {
+    throughGate(click, teamId, deps, () => {
+      if (allowed) followTarget(click, sessionId, teamId, target, deps)
+      else toast.info(foreignTeamText())
+    })
   })
 
   return true

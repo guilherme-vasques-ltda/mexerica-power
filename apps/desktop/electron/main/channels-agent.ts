@@ -67,7 +67,14 @@ export const agentChannels = {
   },
   'agent:notifyStopped': (
     e: IpcMainInvokeEvent,
-    args: { title: string; body: string; sessionId: string; teamId?: string; target?: unknown },
+    args: {
+      title: string
+      body: string
+      sessionId: string
+      teamId?: string
+      target?: unknown
+      owner?: unknown
+    },
   ) => agent.notifyAgentStopped({ ...args, parentWindow: BrowserWindow.fromWebContents(e.sender) }),
   'agent:abort': (_e: unknown, streamId: string) => agent.abortChat(streamId),
   'agent:followChanges': (_e: unknown, teamId: string) => agent.followAgentChanges(teamId),

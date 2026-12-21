@@ -15,14 +15,26 @@ class FakeNotification extends EventEmitter {
   }
 }
 const sent: { channel: string; payload: unknown }[] = []
-const win = (focused: boolean) => ({
-  isFocused: () => focused,
-  webContents: {
-    isDestroyed: () => false,
-    send: (channel: string, payload: unknown) => void sent.push({ channel, payload }),
-  },
-})
-let raised = true
+const win = (focused: boolean) => {
+  const state = { destroyed: false }
+
+  return {
+    isFocused: () => focused,
+    isDestroyed: () => state.destroyed,
+    destroy: () => {
+      state.destroyed = true
+    },
+    isMinimized: () => false,
+    restore: () => {},
+    isVisible: () => true,
+    show: () => {},
+    focus: () => {},
+    webContents: {
+      isDestroyed: () => state.destroyed,
+      send: (channel: string, payload: unknown) => void sent.push({ channel, payload }),
+    },
+  }
+}
 const windows: ReturnType<typeof win>[] = []
 let account = 'jeun'
 let switching = true
@@ -55,7 +67,6 @@ before(async () => {
       openAppPath: async (path: string) => void opened.push(path),
     },
   })
-  mock.module('../window-raise.ts', { namedExports: { raiseWindow: () => raised } })
   ;({ notifyComputerShared, notifyAgentStopped, notifyMention } = await import('./notify.ts'))
 })
 beforeEach(() => {
@@ -66,7 +77,6 @@ beforeEach(() => {
   switching = true
   windows.length = 0
   sent.length = 0
-  raised = true
 })
 
 const share = (
@@ -126,13 +136,14 @@ test('only the latest 500 notices are remembered', () => {
   assert.equal(share('jeun:team-b:first:use', here), 'in-app')
 })
 
-const stopped = (parent: ReturnType<typeof win>, target?: unknown) =>
+const stopped = (parent: ReturnType<typeof win>, target?: unknown, ...asAccount: unknown[]) =>
   notifyAgentStopped({
     title: 'Done',
     body: 'All set',
     sessionId: 'sess-1',
     teamId: 'team-a',
     target,
+    owner: asAccount.length ? asAccount[0] : 'jeun',
     parentWindow: parent as never,
   })
 const click = async () => {
@@ -177,6 +188,7 @@ test('a mention carries its message as the target', async () => {
     body: 'hi',
     sessionId: 'chan-1',
     teamId: 'team-a',
+    owner: 'jeun',
     parentWindow: parent as never,
   })
   await click()
@@ -203,41 +215,78 @@ test('a target the app could not have written is dropped from the click', async 
   }
 })
 
-test('after an account switch the conversation opens as the account it was raised for, as before', async () => {
+test('after an account switch the click does nothing: no account is switched back to, nothing is opened or sent', async () => {
   const parent = win(false)
 
   windows.push(parent)
   stopped(parent, { kind: 'question', toolCallId: 'call_2' })
   account = 'other'
   await click()
-  assert.deepEqual(switchedTo, ['jeun'])
-  assert.deepEqual(opened, ['/teams/team-a/agent/sess-1'])
+  assert.deepEqual(switchedTo, [])
+  assert.deepEqual(opened, [])
   assert.deepEqual(sent, [])
 })
 
-test('with no team to name, a click after a switch still names the account it was raised for', async () => {
+test('a notification raised with no account of its own, or one that is not the one in use, has no provenance and its click does nothing', async () => {
   const parent = win(false)
 
   windows.push(parent)
-  notifyAgentStopped({ title: 'a', body: 'b', sessionId: 's', parentWindow: parent as never })
-  account = 'other'
+  for (const owner of [undefined, null, '', 7, 'other']) {
+    stopped(parent, { kind: 'reply', messageId: 'm1' }, owner)
+    await click()
+  }
+  account = ''
+  stopped(parent, { kind: 'reply', messageId: 'm1' }, 'jeun')
   await click()
+  assert.deepEqual(sent, [])
   assert.deepEqual(switchedTo, [])
+  assert.deepEqual(opened, [])
+})
+
+test('a click goes only to the window that raised the notification, and only while it lives', async () => {
+  const parent = win(false)
+  const other = win(false)
+
+  windows.push(parent, other)
+  stopped(parent, { kind: 'reply', messageId: 'm1' })
+  await click()
+  assert.equal(focused().length, 1)
+  parent.destroy()
+  await click()
+  assert.equal(focused().length, 1)
+  notifyAgentStopped({ title: 'a', body: 'b', sessionId: 's', teamId: 'team-a', owner: 'jeun' })
+  await click()
+  assert.equal(focused().length, 1)
+  assert.deepEqual(switchedTo, [])
+  assert.deepEqual(opened, [])
+})
+
+test('a click with no team to name still names the account it was raised for', async () => {
+  const parent = win(false)
+
+  windows.push(parent)
+  notifyAgentStopped({
+    title: 'a',
+    body: 'b',
+    sessionId: 's',
+    owner: 'jeun',
+    parentWindow: parent as never,
+  })
+  await click()
   assert.equal((focused()[0].payload as { owner: unknown }).owner, 'jeun')
 })
 
-test('a window that is gone or does not come up gets nothing, and nothing is kept', async () => {
+test('a window that is gone gets nothing, and nothing is kept', async () => {
   const target = { kind: 'reply', messageId: 'm9' }
+  const parent = win(false)
 
-  windows.push(win(false))
-  stopped(win(false), target)
-  raised = false
-  await click()
-  assert.deepEqual(sent, [])
-  notifyAgentStopped({ title: 'a', body: 'b', sessionId: 's', teamId: 'team-a', target })
+  windows.push(parent)
+  stopped(parent, target)
+  parent.destroy()
   await click()
   assert.deepEqual(sent, [])
   assert.deepEqual(opened, [])
+  assert.deepEqual(switchedTo, [])
 })
 
 test('a focused window still suppresses the notification', () => {

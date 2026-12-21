@@ -110,7 +110,6 @@ function deps(over: Partial<OpenTargetDeps> = {}) {
   const value: OpenTargetDeps = {
     teams: [{ id: TEAM }, { id: 'team-b' }],
     currentTeamId: () => TEAM,
-    enterTeam: (id) => void log.push(`enter:${id}`),
     openConversation: (sessionId, teamId) => void log.push(`open:${sessionId}:${String(teamId)}`),
     openInbox: (teamId) => void log.push(`inbox:${teamId}`),
     confirmAccess: async () => true,
@@ -261,21 +260,94 @@ test('a team that is not this account’s opens nothing and says so', () => {
   assert.deepEqual(toasts, ["This notification is from a team that isn't open in this account."])
 })
 
-test('another team of the account is entered first', async () => {
+test('another team of the account than the open one is refused: no team is entered, no access is asked', async () => {
   reset()
-  const { value, log, locates } = deps()
+  const asked: string[] = []
+  const { value, log, locates } = deps({
+    confirmAccess: async (sessionId, teamId) => {
+      asked.push(`${sessionId}:${teamId}`)
+
+      return true
+    },
+  })
+
+  assert.equal(
+    openNotificationTarget(
+      { sessionId: 's', teamId: 'team-b', target: { kind: 'reply', messageId: 'm1' } },
+      value,
+    ),
+    true,
+  )
+  await flush()
+  assert.deepEqual(asked, [])
+  assert.deepEqual(log, [])
+  assert.deepEqual(locates, [null])
+  assert.deepEqual(toasts, [FOREIGN])
+})
+
+test('the open team changing while access is read refuses the click, with the neutral note', async () => {
+  reset()
+  let open = TEAM
+  const { value, log, locates } = deps({
+    currentTeamId: () => open,
+    confirmAccess: async () => {
+      open = 'team-b'
+
+      return true
+    },
+  })
 
   openNotificationTarget(
-    { sessionId: 's', teamId: 'team-b', target: { kind: 'reply', messageId: 'm1' } },
+    { sessionId: 's', teamId: TEAM, target: { kind: 'reply', messageId: 'm1' } },
     value,
   )
   await flush()
-  assert.deepEqual(log, ['enter:team-b', 'open:s:team-b'])
-  assert.deepEqual(locates.at(-1), {
-    sessionId: 's',
-    target: { messageId: 'm1' },
-    missingNotice: "We couldn't find that message anymore, so we opened the conversation.",
+  assert.deepEqual(log, [])
+  assert.deepEqual(locates, [null])
+  assert.deepEqual(toasts, [FOREIGN])
+})
+
+test('the window changing account while access is read: nothing opens, nothing shows', async () => {
+  reset()
+  let same = true
+  const { value, log, locates } = deps({
+    stillAllowed: () => same,
+    confirmAccess: async () => {
+      same = false
+
+      return true
+    },
   })
+
+  for (const target of [
+    { kind: 'reply', messageId: 'm1' },
+    { kind: 'mention', messageId: 'p1' },
+    { kind: 'approval', toolCallId: 'c1' },
+    undefined,
+  ]) {
+    same = true
+    openNotificationTarget({ sessionId: 's', teamId: TEAM, target }, value)
+    await flush()
+  }
+  assert.deepEqual(log, [])
+  assert.ok(locates.every((locate) => locate === null))
+  assert.deepEqual(toasts, [])
+})
+
+test('a mention whose team or account changed before the second look is not judged on screen', async () => {
+  reset()
+  let open = TEAM
+  const { timers, fire } = fakeTimers()
+  const { value } = deps({ timers, currentTeamId: () => open })
+
+  openNotificationTarget(
+    { sessionId: 'chan', teamId: TEAM, target: { kind: 'mention', messageId: 'p1' } },
+    value,
+  )
+  await flush()
+  open = 'team-b'
+  await fire(1500)
+  assert.deepEqual(toasts, [])
 })
 
 test('a failure with a card locates the card', async () => {
@@ -597,12 +669,12 @@ test('access is asked of the conversation and team the click names, before anyth
   })
 
   openNotificationTarget(
-    { sessionId: 's9', teamId: 'team-b', target: { kind: 'reply', messageId: 'm1' } },
+    { sessionId: 's9', teamId: TEAM, target: { kind: 'reply', messageId: 'm1' } },
     value,
   )
   await flush()
-  assert.deepEqual(asked, ['s9:team-b'])
-  assert.deepEqual(log, ['enter:team-b', 'open:s9:team-b'])
+  assert.deepEqual(asked, ['s9:team-a'])
+  assert.deepEqual(log, ['open:s9:team-a'])
 })
 
 test('a click answered after a newer one is dropped, even when its access is confirmed', async () => {
@@ -745,16 +817,67 @@ test('the card is missing and access still holds after the wait: only the notice
   assert.deepEqual(toasts, [QUESTION_GONE])
 })
 
-test('the account or team changed while the Inbox was awaited: nothing shows', async () => {
+async function awaitedInbox(over: Partial<OpenTargetDeps>, change: () => void) {
   reset()
   rows = []
   const { timers, fire } = fakeTimers()
   const access = accessAnswers()
-  let allowed = true
+  const { value, log } = deps({ timers, confirmAccess: access.confirmAccess, ...over })
+
+  await mountHost(timers)
+  await act(async () => {
+    openNotificationTarget(
+      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'question', toolCallId: 'q1' } },
+      value,
+    )
+  })
+  change()
+  await act(async () => {})
+  await fire(0)
+  await act(async () => {})
+
+  return { access, log }
+}
+
+test('the account changed while the Inbox was awaited: the second ask is read, and nothing shows', async () => {
+  let same = true
+  const { access, log } = await awaitedInbox({ stillAllowed: () => same }, () => {
+    same = false
+  })
+
+  assert.equal(access.asked.length, 2)
+  assert.deepEqual(log, [])
+  assert.deepEqual(opened, [])
+  assert.deepEqual(toasts, [])
+})
+
+test('the open team changed while the Inbox was awaited: only the neutral note shows', async () => {
+  let open = TEAM
+  const { access, log } = await awaitedInbox({ currentTeamId: () => open }, () => {
+    open = 'team-b'
+  })
+
+  assert.equal(access.asked.length, 2)
+  assert.deepEqual(log, [])
+  assert.deepEqual(opened, [])
+  assert.deepEqual(toasts, [FOREIGN])
+})
+
+test('the account changing during the second ask drops the card notice too', async () => {
+  reset()
+  rows = []
+  const { timers, fire } = fakeTimers()
+  let same = true
+  let calls = 0
   const { value, log } = deps({
     timers,
-    confirmAccess: access.confirmAccess,
-    stillAllowed: () => allowed,
+    stillAllowed: () => same,
+    confirmAccess: async () => {
+      calls += 1
+      if (calls === 2) same = false
+
+      return true
+    },
   })
 
   await mountHost(timers)
@@ -764,13 +887,12 @@ test('the account or team changed while the Inbox was awaited: nothing shows', a
       value,
     )
   })
-  allowed = false
   await act(async () => {})
   await fire(0)
   await act(async () => {})
-  assert.equal(access.asked.length, 1)
+  assert.equal(calls, 2)
   assert.deepEqual(log, [])
-  assert.deepEqual(toasts, [FOREIGN])
+  assert.deepEqual(toasts, [])
 })
 
 test('a newer click during the second ask drops the older one', async () => {

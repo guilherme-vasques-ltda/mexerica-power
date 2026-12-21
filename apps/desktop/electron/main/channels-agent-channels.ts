@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
 import * as agent from '../agent'
@@ -52,7 +53,14 @@ export const agentChannelChannels = {
   'agent:listChannelMentions': (_e: unknown, teamId: string) => agent.listChannelMentions(teamId),
   'agent:notifyMention': (
     e: IpcMainInvokeEvent,
-    args: { messageId: string; title: string; body: string; sessionId: string; teamId?: string },
+    args: {
+      messageId: string
+      title: string
+      body: string
+      sessionId: string
+      teamId?: string
+      owner?: string
+    },
   ) => agent.notifyMention({ ...args, parentWindow: BrowserWindow.fromWebContents(e.sender) }),
   'agent:listChannelAgents': (_e: unknown, channelId: string, teamId: string) =>
     agent.listChannelAgents(channelId, teamId),

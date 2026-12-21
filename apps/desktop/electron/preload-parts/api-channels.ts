@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import type {
@@ -71,6 +72,7 @@ export const channelsApi = {
     body: string
     sessionId: string
     teamId?: string
+    owner?: string
   }) => ipcRenderer.invoke('agent:notifyMention', args),
   agentPostChannelMessage: (
     channelId: string,

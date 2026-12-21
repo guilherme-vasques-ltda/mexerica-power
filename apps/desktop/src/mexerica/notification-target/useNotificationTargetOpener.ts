@@ -42,7 +42,6 @@ export function useNotificationTargetOpener(args: Args): (payload: FocusPayload)
       openNotificationTarget(payload, {
         teams: latest.current.teams,
         currentTeamId: () => selectScope(workspaceStore.getState())?.teamId,
-        enterTeam: (teamId) => workspaceStore.actions.enterTeam(teamId),
         openConversation: (sessionId, teamId) => latest.current.openConversation(sessionId, teamId),
         // As the sidebar opens it: on the main page, which a chat, a dock or an empty workspace has.
         openInbox: (teamId) => openInboxPage(workspaceStore, teamId),

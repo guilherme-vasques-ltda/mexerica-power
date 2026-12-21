@@ -97,6 +97,7 @@ export type WindowAgentApi = AgentDecisionApi & {
     sessionId: string
     teamId?: string
     target?: NotificationTarget
+    owner?: string
   }): Promise<void>
   agentAbort(streamId: string): Promise<{
     status: 'local' | 'forwarded' | 'not_found' | 'unauthenticated' | 'failed'

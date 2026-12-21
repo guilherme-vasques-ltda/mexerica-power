@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { mock, test } from 'bun:test'
 import { createElement } from 'react'
+
+import {
+  currentNotificationLocate as peek,
+  setNotificationLocate,
+} from '../../mexerica/notification-target/locateStore'
 
 import type { AgentChatDeepLinkPayload, AgentFocusSessionPayload } from '../../api'
 import type { AgentPromptSeed } from '../../app/workspaceTabState'
@@ -143,6 +148,155 @@ async function makeStore() {
     teamScope: { kind: 'team', teamId: TEAM },
   })
 }
+
+/**
+ * The real main-process notification, with a fake Notification and window, to the real handler
+ * the pane registers for `agent:focus-session`. The payload makes the trip as the main process
+ * sent it, copied the way IPC copies it.
+ */
+async function throughTheChannel() {
+  const { EventEmitter } = await import('node:events')
+  const shown: InstanceType<typeof EventEmitter>[] = []
+  const sent: { channel: string; payload: unknown }[] = []
+  let account = 'u1@https://api.example.test'
+  const parent = {
+    isFocused: () => false,
+    isDestroyed: () => false,
+    isMinimized: () => false,
+    isVisible: () => true,
+    restore: () => {},
+    show: () => {},
+    focus: () => {},
+    webContents: {
+      isDestroyed: () => false,
+      send: (channel: string, payload: unknown) =>
+        void sent.push({ channel, payload: structuredClone(payload) }),
+    },
+  }
+
+  class FakeNotification extends EventEmitter {
+    static readonly isSupported = () => true
+    show() {
+      shown.push(this)
+    }
+  }
+  mock.module('electron', () => ({
+    BrowserWindow: { getAllWindows: () => [parent] },
+    Notification: FakeNotification,
+  }))
+  mock.module('../../../electron/auth-session.ts', () => ({
+    authSession: {
+      context: () => ({
+        token: 't',
+        userId: account.split('@')[0],
+        api: 'https://api.example.test',
+      }),
+    },
+  }))
+  mock.module('../../../electron/main/account-for-link.ts', () => ({
+    openAsAccount: async () => {},
+  }))
+  mock.module('../../../electron/main/deep-links.ts', () => ({ openAppPath: async () => {} }))
+  const { notifyAgentStopped, notifyMention } = await import('../../../electron/agent/notify.ts')
+
+  return {
+    stopped: (target: unknown, owner: unknown = 'u1@https://api.example.test') =>
+      notifyAgentStopped({
+        title: 'Done',
+        body: 'ok',
+        sessionId: 'sess-1',
+        teamId: TEAM,
+        target,
+        owner,
+        parentWindow: parent as never,
+      }),
+    mention: (messageId: string) =>
+      notifyMention({
+        messageId,
+        title: 'Ana mentioned you',
+        body: 'hi',
+        sessionId: 'chan-1',
+        teamId: TEAM,
+        owner: 'u1@https://api.example.test',
+        parentWindow: parent as never,
+      }),
+    click: () => {
+      shown.at(-1)?.emit('click')
+    },
+    switchTo: (next: string) => {
+      account = next
+    },
+    sent,
+  }
+}
+
+test('a notification the main process raised reaches the pane with its target, account and click order', async () => {
+  const { stopped, mention, click, sent } = await throughTheChannel()
+
+  await withDeepLink(async ({ focus, opened }) => {
+    const deliver = async () => {
+      const payload = sent.at(-1)?.payload as AgentFocusSessionPayload
+
+      assert.equal(sent.at(-1)?.channel, 'agent:focus-session')
+      assert.equal(payload.owner, OWNER)
+      assert.ok(typeof payload.clickSeq === 'number')
+      await focus(payload)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      return payload
+    }
+
+    stopped({ kind: 'reply', messageId: 'm1' })
+    click()
+    const reply = await deliver()
+
+    assert.deepEqual(reply.target, { kind: 'reply', messageId: 'm1' })
+    assert.deepEqual(opened, ['sess-1'])
+    assert.deepEqual(peek()?.target, { messageId: 'm1' })
+
+    mention('post-9')
+    click()
+    const mentioned = await deliver()
+
+    assert.deepEqual(mentioned.target, { kind: 'mention', messageId: 'post-9' })
+    assert.ok(Number(mentioned.clickSeq) > Number(reply.clickSeq))
+
+    stopped(undefined)
+    click()
+    await deliver()
+    assert.deepEqual(opened, ['sess-1', 'chan-1', 'sess-1'])
+    setNotificationLocate(null)
+  })
+})
+
+test('a notification raised for another account never reaches the pane, nor opens anything', async () => {
+  const { stopped, click, switchTo, sent } = await throughTheChannel()
+
+  await withDeepLink(async ({ focus, opened }) => {
+    stopped({ kind: 'reply', messageId: 'm1' }, 'u2@https://api.example.test')
+    click()
+    stopped({ kind: 'reply', messageId: 'm1' })
+    switchTo('u2@https://api.example.test')
+    click()
+    assert.deepEqual(sent, [])
+    for (const item of sent) await focus(item.payload as AgentFocusSessionPayload)
+    assert.deepEqual(opened, [])
+  })
+})
+
+test('a click that reaches a pane in another account than the one it names opens nothing', async () => {
+  const { stopped, click, sent } = await throughTheChannel()
+
+  await withDeepLink(async ({ focus, opened }) => {
+    stopped({ kind: 'reply', messageId: 'm1' })
+    click()
+    const payload = sent.at(-1)?.payload as AgentFocusSessionPayload
+
+    await focus({ ...payload, owner: 'u2@https://api.example.test' })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.deepEqual(opened, [])
+  })
+})
 
 // #3012: a deep link that opens a new task with a prompt, arriving while the
 // sidebar is on the Bots page, left the prompt behind the New Bot screen.
@@ -293,11 +447,6 @@ test('warns discreetly when invisible characters were removed', async () => {
     toast.info = original
   }
 })
-
-import {
-  currentNotificationLocate as peek,
-  setNotificationLocate,
-} from '../../mexerica/notification-target/locateStore'
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
