@@ -124,6 +124,8 @@ struct ProfileSheet: View {
 
                 ComposerSendKeySettingsSection()
 
+                if let store { ActionApprovalSettingsSection(model: store.approvalDefault) }
+
                 #if !NUPHOS_SHARE_EXTENSION
                 LegalConsentAccountSection()
                 #endif

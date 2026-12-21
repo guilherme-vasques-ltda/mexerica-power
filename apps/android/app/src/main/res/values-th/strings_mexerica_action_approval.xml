@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">การอนุมัติการทำงาน</string>
+    <string name="mexerica_action_approval_help">วิธีเริ่มบทสนทนาใหม่บนอุปกรณ์นี้ แต่ละบทสนทนายังเปลี่ยนได้ในช่องข้อความ</string>
+    <string name="mexerica_approve_automatically">อนุมัติอัตโนมัติ</string>
+    <string name="mexerica_approve_automatically_help">Bot ทำงานโดยไม่ถาม คำสั่งอันตรายยังขอการยืนยันเสมอ</string>
+    <string name="mexerica_ask_first">ถามก่อน</string>
+    <string name="mexerica_ask_first_help">Bot จะถามก่อนทำสิ่งที่เปลี่ยนแปลงข้อมูล</string>
+    <string name="mexerica_approval_notice_title">ตอนนี้การทำงานได้รับการอนุมัติอัตโนมัติแล้ว</string>
+    <string name="mexerica_approval_notice_body">คำสั่งอันตรายยังขอการยืนยันเสมอ คุณเปลี่ยนได้ในหน้า %1$s</string>
+    <string name="mexerica_open_account">เปิด%1$s</string>
+</resources>
