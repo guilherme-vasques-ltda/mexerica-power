@@ -1,7 +1,7 @@
 // The state of one incognito chat (MEP-1172): opening the room, the one
 // confirmation a Bot on another computer needs, reading, sending and waiting
 // for the Bot's answer. Rooms live in memory while the app runs, never on disk.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { announce } from '../a11y/announce'
 
 import { hostUnavailableText, privateFailureText } from './failure'
+import { incognitoOpening, incognitoPanel, setIncognitoPanel } from './incognito-panel'
 
 import type { PrivateHost, PrivateMessage } from './contract'
 
@@ -20,13 +21,16 @@ const ANSWER_MS = 6 * 60 * 1000
 const rooms = new Map<string, string>()
 
 type Stage =
-  { kind: 'starting' } | { kind: 'confirm'; host: PrivateHost; again?: true } | { kind: 'ready' }
+  | { kind: 'starting' | 'interrupted' }
+  | { kind: 'confirm'; host: PrivateHost; again?: true }
+  | { kind: 'ready' }
 
 /** `runtimeId`: undefined while the Bot is still loading, null when it has no computer. */
 export function useIncognitoRoom(
   bot: string,
   known: string | null | undefined,
-  failed: (err: unknown) => void,
+  scope: string,
+  active: boolean,
 ) {
   const runtimeId = known ?? undefined
   const [room, setRoom] = useState<string | null>(() => rooms.get(bot) ?? null)
@@ -36,6 +40,16 @@ export function useIncognitoRoom(
   const [messages, setMessages] = useState<PrivateMessage[]>([])
   const [waiting, setWaiting] = useState<number | null>(null)
   const after = useRef(0)
+  const current = useRef<symbol | null>(null)
+  const context = useMemo(() => ({ active, known, scope }), [active, known, scope])
+  const [startedIn, setStartedIn] = useState<typeof context | null>(null)
+
+  useLayoutEffect(
+    () => () => {
+      current.current = null
+    },
+    [context],
+  )
 
   const opened = useCallback(
     (next: string) => {
@@ -55,41 +69,57 @@ export function useIncognitoRoom(
    */
   const begin = useCallback(
     async (confirmed?: { deviceId: string; fingerprint: string }) => {
+      if (!context.active || incognitoPanel().bot !== bot) return
+      const attempt = Symbol('incognito opening')
+      const opening = incognitoOpening()
+      const stillCurrent = () => current.current === attempt && incognitoOpening() === opening
+      const failed = (err: unknown) => {
+        if (!stillCurrent()) return
+        toast.apiError(t('Incognito did not open'), err, { safeDescription: privateFailureText })
+        setIncognitoPanel({ bot: null })
+      }
+
+      current.current = attempt
+      setStartedIn(context)
       try {
         const host = confirmed ? null : await window.api.mexericaPrivateHost(runtimeId)
 
+        if (!stillCurrent()) return
         if (host?.needsConfirmation) {
           setStage({ kind: 'confirm', host })
 
           return
         }
-        opened((await window.api.mexericaPrivateCreate(bot, runtimeId, confirmed)).room)
+        const result = await window.api.mexericaPrivateCreate(bot, runtimeId, confirmed)
+
+        if (stillCurrent()) opened(result.room)
       } catch (err) {
+        if (!stillCurrent()) return
         if (confirmed && parseAtlasError(err).code === 'private_needs_confirmation')
-          await window.api
-            .mexericaPrivateHost(runtimeId)
-            .then((host) => setStage({ kind: 'confirm', host, again: true }), failed)
+          await window.api.mexericaPrivateHost(runtimeId).then((host) => {
+            if (stillCurrent()) setStage({ kind: 'confirm', host, again: true })
+          }, failed)
         else failed(err)
       }
     },
-    [bot, runtimeId, opened, failed],
+    [context, bot, runtimeId, opened],
   )
 
   const confirm = (host: PrivateHost) =>
-    void begin({ deviceId: host.deviceId, fingerprint: host.fingerprint })
+    startedIn === context && void begin({ deviceId: host.deviceId, fingerprint: host.fingerprint })
 
   // Starts once per Bot, after the panel shows; a new chat starts again by its own button.
   const started = useRef(rooms.has(bot))
 
   useEffect(() => {
-    if (started.current || known === undefined) return
+    if (!active || started.current || known === undefined) return
     const timer = setTimeout(() => {
       started.current = true
       void begin()
     }, 0)
 
     return () => clearTimeout(timer)
-  }, [begin, known])
+  }, [active, begin, known])
 
   const read = useCallback(async () => {
     if (!room) return
@@ -150,5 +180,8 @@ export function useIncognitoRoom(
     void begin()
   }
 
-  return { stage, messages, waiting: waiting !== null, send, confirm, restart }
+  const visibleStage: Stage =
+    stage.kind !== 'ready' && startedIn && startedIn !== context ? { kind: 'interrupted' } : stage
+
+  return { stage: visibleStage, messages, waiting: waiting !== null, send, confirm, restart }
 }

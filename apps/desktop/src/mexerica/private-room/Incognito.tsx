@@ -8,13 +8,14 @@ import clsx from 'clsx'
 import { HatGlasses, Maximize2, Minimize2, SquarePen, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { useWorkspacePane } from '../../app/workspace/WorkspacePaneContext'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { IconButton } from '../../components/ui/icon-button'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
-import { setIncognitoPanel, useIncognitoPanel } from './incognito-panel'
+import { incognitoOpening, setIncognitoPanel, useIncognitoPanel } from './incognito-panel'
 import { ConfirmHost, IncognitoComposer, Transcript } from './IncognitoParts'
-import { useIncognitoFailure } from './use-incognito-failure'
 import { useIncognitoRoom } from './use-incognito-room'
 import { usePrivateCapabilities } from './use-private-room'
 
@@ -41,10 +42,22 @@ export function IncognitoToggle({ bot }: { bot: string }) {
 }
 
 /** Incognito beside the Bot's chat: resizable by its left edge, closable, and expandable over the chat. */
-export function IncognitoSidePanel({ teamId, bot }: { teamId: string; bot: string }) {
+export function IncognitoSidePanel({
+  teamId,
+  bot,
+  conversationId,
+  foreground,
+}: {
+  teamId: string
+  bot: string
+  conversationId: string
+  foreground: boolean
+}) {
   const { privateRooms } = usePrivateCapabilities()
   const { bot: openFor, expanded, width } = useIncognitoPanel()
-  const failed = useIncognitoFailure(teamId, bot)
+  const userId = useCurrentUser()?.id
+  const pane = useWorkspacePane()
+  const active = foreground && (pane?.active ?? true)
   const [dragging, setDragging] = useState(false)
   const start = useRef<{ x: number; width: number } | null>(null)
   const sessions = useAgentSessions(teamId).data
@@ -105,11 +118,12 @@ export function IncognitoSidePanel({ teamId, bot }: { teamId: string; bot: strin
         </div>
       )}
       <IncognitoRoom
-        key={bot}
+        key={JSON.stringify([bot, incognitoOpening()])}
         bot={bot}
         runtimeId={runtimeId}
         expanded={expanded}
-        failed={failed}
+        scope={JSON.stringify([userId, teamId, conversationId])}
+        active={Boolean(userId) && active}
       />
     </aside>
   )
@@ -119,15 +133,18 @@ function IncognitoRoom({
   bot,
   runtimeId,
   expanded,
-  failed,
+  scope,
+  active,
 }: {
   bot: string
   runtimeId: string | null | undefined
   expanded: boolean
-  failed: (err: unknown) => void
+  scope: string
+  active: boolean
 }) {
-  const room = useIncognitoRoom(bot, runtimeId, failed)
+  const room = useIncognitoRoom(bot, runtimeId, scope, active)
   const ready = room.stage.kind === 'ready'
+  const interrupted = room.stage.kind === 'interrupted'
 
   return (
     <>
@@ -140,7 +157,7 @@ function IncognitoRoom({
           size="sm"
           label={t('New incognito chat')}
           icon={<SquarePen aria-hidden />}
-          disabled={!ready}
+          disabled={!ready && !interrupted}
           onClick={room.restart}
         />
         <IconButton
@@ -167,6 +184,7 @@ function IncognitoRoom({
           messages={room.messages}
           waiting={room.waiting}
           starting={room.stage.kind === 'starting'}
+          interrupted={interrupted}
         />
       )}
       <IncognitoComposer disabled={!ready} onSend={room.send} />

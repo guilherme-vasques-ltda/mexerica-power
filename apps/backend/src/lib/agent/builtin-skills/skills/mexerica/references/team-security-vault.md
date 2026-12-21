@@ -76,7 +76,7 @@ End-to-end encrypted store for API keys, tokens, and passwords — the server st
 ## Incognito (Private E2E Conversation)
 Parallel side chat between you and one Bot (**New incognito conversation**, also `mexerica private` in CLI).
 - End-to-end encrypted with **HPKE** between your device and the Bot's computer (requires verifying the Vault fingerprint the first time).
-- On Desktop, if Incognito cannot verify the Bot's computer, check **Where it runs** in the Bot's details, then use **Open Computers** to check that device. This message does not prove the computer is offline or that it needs to be added. For an eligible computer running the Desktop app, sign in to the same account there and check its enrollment in **Settings → Privacy and security → Vault**. If the current computer needs setup, **Open Vault settings** opens that page on the current computer. Neither shortcut enrolls a device, switches the Bot's computer, or makes a Box a supported Incognito host.
+- On Desktop, if Incognito cannot verify the Bot's computer, check **Where it runs** in the Bot's details. The message does not prove the computer is offline or that it needs to be added. If the current computer needs Vault setup, go to **Settings → Privacy and security → Vault** on that computer. Incognito does not open Settings, enroll or switch devices, or make a Box a supported host.
 - **Text-only, zero tools, outside history:** the server never opens it, nothing enters Memory, and the Bot runs no tools.
 
 ## Privacy, Audit Log, Billing & Server Administration

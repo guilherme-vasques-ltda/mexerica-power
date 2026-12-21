@@ -121,7 +121,7 @@ createRoot(document.getElementById('root')!).render(
                   equipe?
                 </p>
               </div>
-              <IncognitoSidePanel teamId="t1" bot="bot-1" />
+              <IncognitoSidePanel teamId="t1" bot="bot-1" conversationId="chat-1" foreground />
             </div>
           </main>
         </div>

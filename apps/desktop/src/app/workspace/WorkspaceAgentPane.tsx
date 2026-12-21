@@ -304,7 +304,14 @@ export function WorkspaceAgentPane({
               />
             </ProjectCommandsDock.Provider>
           </div>
-          {berga && savedSessionId && <IncognitoSidePanel teamId={teamId} bot={savedSessionId} />}
+          {berga && savedSessionId && (
+            <IncognitoSidePanel
+              teamId={teamId}
+              bot={savedSessionId}
+              conversationId={savedSessionId}
+              foreground={paneInFront && !workspaceExpanded && !ws.settingsOpen}
+            />
+          )}
           {berga && (
             <TowerSidePanel
               teamId={teamId}

@@ -8,8 +8,8 @@ import type { ToastAction } from '../../components/ui/toast'
 import type { UserInfo } from '../../types'
 
 let offered = true
+let runtimeId = 'local_u1_mac-1'
 const toasts: string[] = []
-const closed: string[] = []
 let action: ToastAction | undefined
 
 mock.module('./use-private-room', () => ({
@@ -19,12 +19,11 @@ mock.module('../../components/sidebar/agentSessions', () => ({
   useAgentSessions: () => ({
     data: ['bot-1', 'bot-unopened'].map((sessionId) => ({
       sessionId,
-      runtimeId: 'local_u1_mac-1',
+      runtimeId,
     })),
   }),
 }))
 mock.module('../../components/ui/toast', () => ({
-  toastManager: { close: (id: string) => closed.push(id) },
   toast: {
     apiError: (title: string, _err: unknown, options?: { action?: ToastAction }) => {
       toasts.push(title)
@@ -119,7 +118,12 @@ async function mount(bot = 'bot-1') {
 
     return null
   }
-  const render = (user: string | null, teamId: string) =>
+  const render = (
+    user: string | null,
+    teamId: string,
+    foreground = true,
+    conversationId = 'chat-1',
+  ) =>
     act(async () => {
       root.render(
         createElement(
@@ -127,10 +131,11 @@ async function mount(bot = 'bot-1') {
           { value: user ? ({ id: user } as UserInfo) : null },
           createElement(SettingsListener),
           createElement(IncognitoToggle, { bot }),
-          createElement(IncognitoSidePanel, { teamId, bot }),
+          createElement(IncognitoSidePanel, { teamId, bot, foreground, conversationId }),
         ),
       )
     })
+
   await render('u1', 't1')
 
   return { container, root, render, settings }
@@ -278,17 +283,17 @@ test('a key swapped after the code was shown asks again with the new code, never
   fingerprint = 'AB12'
 })
 
-test('refusals stay closed; only confirmed setup issues get a navigation shortcut', async () => {
+test('refusals show text without starting a room or opening settings', async () => {
   const { container, root, settings } = await mount('bot-unopened')
   const toggle = container.querySelector('[data-incognito-toggle]') as unknown as HTMLElement
 
-  for (const [code, section] of [
-    ['private_no_vault_device', 'account.vault'],
-    ['private_no_host', 'workspace.computers'],
-    ['private_host_changed', undefined],
-    ['private_bot_unavailable', undefined],
-    ['private_failed', undefined],
-  ] as const) {
+  for (const code of [
+    'private_no_vault_device',
+    'private_no_host',
+    'private_host_changed',
+    'private_bot_unavailable',
+    'private_failed',
+  ]) {
     calls.length = 0
     settings.length = 0
     checkHost = async () => {
@@ -298,56 +303,88 @@ test('refusals stay closed; only confirmed setup issues get a navigation shortcu
     await settle()
     assert.equal(container.querySelector('[data-incognito-panel]'), null)
     assert.deepEqual(calls, [['host', 'local_u1_mac-1']])
-    assert.equal(Boolean(action), Boolean(section))
-    action?.onClick()
-    assert.deepEqual(settings, section ? [section] : [])
+    assert.equal(action, undefined)
+    assert.deepEqual(settings, [])
   }
 
   checkHost = undefined
   await act(() => root.unmount())
 })
 
-test('switching teams, accounts or leaving the account invalidates pending or visible shortcuts', async () => {
+test('a changed computer, account, team or foreground conversation discards a pending refusal', async () => {
   const { container, root, render, settings } = await mount('bot-unopened')
   const toggle = container.querySelector('[data-incognito-toggle]') as unknown as HTMLElement
-  const failHost = async () => {
-    throw failure('private_no_host')
-  }
 
-  for (const [user, team] of [
-    ['u1', 't2'],
-    ['u2', 't1'],
-    [null, 't1'],
-  ] as const) {
+  for (const change of [
+    () => render('u1', 't2'),
+    () => render('u2', 't1'),
+    () => render(null, 't1'),
+    () => render('u1', 't1', false),
+    () => render('u1', 't1', true, 'chat-2'),
+    () => {
+      runtimeId = 'local_u1_mac-2'
+
+      return render('u1', 't1')
+    },
+  ]) {
+    runtimeId = 'local_u1_mac-1'
+    calls.length = 0
     await render('u1', 't1')
-    checkHost = failHost
+    let reject!: (reason: unknown) => void
+    const pending = new Promise<never>((_resolve, fail) => {
+      reject = fail
+    })
+
+    checkHost = () => pending
     await act(async () => toggle.click())
     await settle()
-    const expired = action
-    const before = closed.length
+    const before = toasts.length
 
-    assert.ok(expired)
-    await render(user, team)
-    expired.onClick()
-    assert.equal(closed.length, before + 1)
+    assert.deepEqual(calls, [['host', 'local_u1_mac-1']])
+    await change()
+    runtimeId = 'local_u1_mac-1'
+    await render('u1', 't1')
+    await act(async () => reject(failure('private_no_host')))
+    assert.equal(toasts.length, before)
+    assert.ok(container.querySelector('[data-incognito-panel]'))
+    assert.deepEqual(calls, [['host', 'local_u1_mac-1']])
     assert.deepEqual(settings, [])
+    await act(async () => setIncognitoPanel({ bot: null }))
   }
+  runtimeId = 'local_u1_mac-1'
+  checkHost = undefined
+  await act(() => root.unmount())
+})
 
-  let reject!: (err: unknown) => void
+test('a refusal from a closed opening cannot interrupt reopening the same Bot', async () => {
+  const { container, root, settings } = await mount('bot-unopened')
+  let reject!: (reason: unknown) => void
   const pending = new Promise<never>((_resolve, fail) => {
     reject = fail
   })
+
+  calls.length = 0
   checkHost = () => pending
-  await render('u1', 't1')
-  await act(async () => toggle.click())
+  await act(async () => setIncognitoPanel({ bot: 'bot-unopened' }))
   await settle()
-  await render('u1', 't2')
   const before = toasts.length
-  await act(async () => reject(failure('private_no_host')))
+
+  assert.deepEqual(calls, [['host', 'local_u1_mac-1']])
+  checkHost = undefined
+  await act(async () => {
+    setIncognitoPanel({ bot: null })
+    setIncognitoPanel({ bot: 'bot-unopened' })
+    reject(failure('private_no_vault_device'))
+  })
+  await settle()
   assert.equal(toasts.length, before)
   assert.deepEqual(settings, [])
-
-  checkHost = undefined
+  assert.deepEqual(calls, [
+    ['host', 'local_u1_mac-1'],
+    ['host', 'local_u1_mac-1'],
+    ['create', 'bot-unopened', 'local_u1_mac-1', undefined],
+  ])
+  assert.ok(container.querySelector('[data-incognito-panel]'))
   await act(async () => setIncognitoPanel({ bot: null }))
   await act(() => root.unmount())
 })
