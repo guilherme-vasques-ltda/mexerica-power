@@ -8,7 +8,7 @@ import {
 } from '../../shared/mexerica/official-mcp.ts'
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
-import { atlasErrorInfo } from '../atlas/error.ts'
+import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
 
 import { appCallbackUrl } from './app-callback.ts'
 
@@ -95,6 +95,9 @@ export async function startOfficialMcp(
   target?: OfficialMcpSignInTarget,
 ): Promise<string> {
   const id = known(provider)
+
+  if (id === 'keepa')
+    throw buildAtlasError('This connector is not available', 'official_mcp_unavailable')
   const account = await signedIn()
   const initiator = newInitiator()
   const started = await call<{ authorizeUrl?: unknown }>(

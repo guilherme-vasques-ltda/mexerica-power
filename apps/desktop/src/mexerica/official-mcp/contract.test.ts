@@ -68,6 +68,7 @@ test('the cards, ids and categories match the server contract', () => {
       'conty',
       'himetrica',
       'dinzo',
+      'keepa',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -80,7 +81,24 @@ test('the cards, ids and categories match the server contract', () => {
     'social',
     'research',
     'finance',
+    'research',
   ])
+})
+
+test('Keepa is hidden unless the server offers it, without changing other cards', () => {
+  const keepa = { id: 'keepa', name: 'Keepa', broadOnly: false, connections: [] }
+  const dinzo = { id: 'dinzo', name: 'Dinzo', available: false, broadOnly: false }
+  const fromServer = (available: boolean) =>
+    parseOfficialMcpList({ version: 1, providers: [{ ...keepa, available }, dinzo] })
+
+  assert.deepEqual(
+    fromServer(false)?.map(({ id }) => id),
+    ['dinzo'],
+  )
+  assert.deepEqual(
+    fromServer(true)?.map(({ id }) => id),
+    ['dinzo', 'keepa'],
+  )
 })
 
 test('the list keeps known providers in the app order, with their connection', () => {
