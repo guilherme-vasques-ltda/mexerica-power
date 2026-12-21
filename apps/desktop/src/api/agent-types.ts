@@ -318,4 +318,5 @@ export type AgentConversationsPage = {
   conversations: AgentConversation[]
   nextCursor: string | null
   hasMore: boolean
+  archivedStorage?: Record<string, { bytes: number; partial: boolean }>
 }

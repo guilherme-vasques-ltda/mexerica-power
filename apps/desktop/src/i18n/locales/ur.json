@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ کم از کم",
   "≥ {pct}% of Limit": "≥ حد کا {pct}%",
-  "✓ used": "استعمال"
+  "✓ used": "استعمال",
+  "Storage unavailable": "اسٹوریج کا حجم دستیاب نہیں",
+  "Known subtotal for listed items: {size}": "فہرست میں موجود اشیا کا معلوم ذیلی مجموعہ: {size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "صرف آپ کے Bot کی ذاتی اسٹوریج میں درج فائلیں شمار ہوتی ہیں۔ کاموں اور مشترکہ اشیا کا حجم نہیں ناپا جاتا۔",
+  "Deleting archived items isn’t available.": "محفوظ شدہ اشیا حذف نہیں کی جا سکتیں۔",
+  "Partial: {size}": "جزوی حجم: {size}",
+  "Delete…": "حذف کریں…"
 }

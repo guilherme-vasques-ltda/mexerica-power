@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
 
@@ -7,6 +7,36 @@ import { queryKeys } from './keys.ts'
 import type { TeamMember } from '../../types/team.ts'
 
 type ReadMembers = (teamId: string, includeRemoved?: boolean) => Promise<TeamMember[]>
+
+export const archivedChatsQuery = (
+  teamId: string,
+  userId: string,
+  search: string,
+  refreshKey: number,
+  includeStorage: boolean,
+) =>
+  infiniteQueryOptions({
+    queryKey: [
+      ...queryKeys.archivedChats(teamId, userId),
+      search,
+      refreshKey,
+      includeStorage,
+    ] as const,
+    enabled: Boolean(teamId && userId),
+    queryFn: ({ pageParam }) =>
+      api.agentListConversations(teamId, {
+        scope: 'mine',
+        sort: 'archived',
+        archivedStorage: includeStorage,
+        limit: 30,
+        search: search || undefined,
+        cursor: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => (page.hasMore ? (page.nextCursor ?? undefined) : undefined),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  })
 
 export const architectureDiagramsQuery = (teamId: string) =>
   queryOptions({

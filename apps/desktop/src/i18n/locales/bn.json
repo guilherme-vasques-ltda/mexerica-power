@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত"
+  "✓ used": "✓ ব্যবহৃত",
+  "Storage unavailable": "স্টোরেজের পরিমাণ জানা যায়নি",
+  "Known subtotal for listed items: {size}": "তালিকায় থাকা আইটেমগুলোর জানা উপমোট: {size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "শুধু আপনার Bot-এর ব্যক্তিগত স্টোরেজে নথিভুক্ত ফাইল গোনা হয়। কাজ ও শেয়ার করা আইটেমের আকার মাপা হয় না।",
+  "Deleting archived items isn’t available.": "আর্কাইভ করা আইটেম মুছে ফেলা যায় না।",
+  "Partial: {size}": "আংশিক: {size}",
+  "Delete…": "মুছুন…"
 }

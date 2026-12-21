@@ -13,6 +13,7 @@ import {
   getReadableConversation,
   updateConversationCredentialAccess,
 } from '@/lib/agent/db'
+import { config } from '@/config'
 import { channelFacesField } from '@/lib/agent/channel-faces'
 import { questionsBotField } from '@/lib/agent/decision-channel-reply'
 import { runChannels } from '@/lib/agent/run-admission'
@@ -28,6 +29,8 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
+import { isAgentCaller } from '@/mexerica/berga/guard'
+import { ARCHIVE_USAGE_PAGE_LIMIT, archivedBotUsage } from '@/mexerica/bot-storage/archived-usage'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
@@ -139,11 +142,20 @@ agent.get('/conversations', async (c) => {
     teamId,
     taskCompletion,
   )
+  const archivedStorage = await (sort === 'archived' &&
+  scope === 'mine' &&
+  c.req.query('archivedStorage') === 'true' &&
+  (limit ?? 20) <= ARCHIVE_USAGE_PAGE_LIMIT &&
+  config.mexericaBotStorage.enabled &&
+  !isAgentCaller(c)
+    ? archivedBotUsage(result.conversations, teamId, userId).catch(() => undefined)
+    : undefined)
 
   // `parents`: the page's threads' parents that sit on another page, so a
   // client that pages can nest them now. Clients that load every page ignore it.
   return c.json({
     ...result,
+    ...(archivedStorage ? { archivedStorage } : {}),
     conversations: rows.slice(0, result.conversations.length),
     parents: rows.slice(result.conversations.length),
   })

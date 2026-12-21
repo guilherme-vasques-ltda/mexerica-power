@@ -113,6 +113,7 @@ export function SettingsPage({
     'workspace.archived': (
       <ArchivedChatsSection
         teamId={team?.id}
+        userId={user.id}
         onOpenConversation={(sessionId) => onOpenConversation?.(sessionId)}
       />
     ),

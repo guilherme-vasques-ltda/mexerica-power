@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ au moins",
   "≥ {pct}% of Limit": "≥ {pct} % de la limite",
-  "✓ used": "✓ utilisée"
+  "✓ used": "✓ utilisée",
+  "Storage unavailable": "Stockage indisponible",
+  "Known subtotal for listed items: {size}": "Sous-total connu des éléments affichés : {size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "Seuls les fichiers enregistrés dans l’espace privé de vos Bots sont comptés. La taille des tâches et des éléments partagés n’est pas mesurée.",
+  "Deleting archived items isn’t available.": "La suppression des éléments archivés n’est pas disponible.",
+  "Partial: {size}": "Partiel : {size}",
+  "Delete…": "Supprimer…"
 }

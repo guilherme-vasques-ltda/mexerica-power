@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "Storage unavailable": "Ukuran penyimpanan tidak tersedia",
+  "Known subtotal for listed items: {size}": "Subtotal yang diketahui untuk item dalam daftar: {size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "Hanya berkas yang tercatat dalam penyimpanan pribadi Bot Anda yang dihitung. Tugas dan item bersama tidak diukur.",
+  "Deleting archived items isn’t available.": "Item yang diarsipkan tidak dapat dihapus.",
+  "Partial: {size}": "Sebagian: {size}",
+  "Delete…": "Hapus…"
 }

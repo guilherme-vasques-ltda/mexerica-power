@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ michĩvéramo",
   "≥ {pct}% of Limit": "≥ {pct}% límite-gui",
-  "✓ used": "✓ ojeipuru"
+  "✓ used": "✓ ojeipuru",
+  "Storage unavailable": "Ndojekuaái mboýpa ojepuru ñongatuha",
+  "Known subtotal for listed items: {size}": "Ko lista pegua jeipuru ojekuaáva: {size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "Ojeipapa umi archivo oĩva ne Bot ñongatuha nde añoitévape. Tembiapo ha mba’e oñemboja’óva ndojemedíri.",
+  "Deleting archived items isn’t available.": "Ndaikatúi embogue mba’e oñeñongatu va’ekue.",
+  "Partial: {size}": "Peteĩ pehẽngue: {size}",
+  "Delete…": "Embogue…"
 }

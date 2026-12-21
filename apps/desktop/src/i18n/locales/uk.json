@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "Storage unavailable": "Дані про сховище недоступні",
+  "Known subtotal for listed items: {size}": "Відома проміжна сума для елементів списку: {size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "Враховуються лише файли, зареєстровані в приватному сховищі ваших Bot. Розмір завдань і спільних елементів не вимірюється.",
+  "Deleting archived items isn’t available.": "Видалити архівовані елементи неможливо.",
+  "Partial: {size}": "Частковий розмір: {size}",
+  "Delete…": "Видалити…"
 }

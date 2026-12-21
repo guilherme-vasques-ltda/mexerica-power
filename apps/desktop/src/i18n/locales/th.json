@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "Storage unavailable": "ไม่มีข้อมูลขนาดพื้นที่จัดเก็บ",
+  "Known subtotal for listed items: {size}": "รวมเฉพาะขนาดที่ทราบของรายการที่แสดง: {size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "นับเฉพาะไฟล์ที่บันทึกไว้ในพื้นที่ส่วนตัวของ Bot ของคุณ ไม่วัดขนาดงานหรือรายการที่แชร์",
+  "Deleting archived items isn’t available.": "ไม่สามารถลบรายการที่เก็บถาวรได้",
+  "Partial: {size}": "วัดได้บางส่วน: {size}",
+  "Delete…": "ลบ…"
 }

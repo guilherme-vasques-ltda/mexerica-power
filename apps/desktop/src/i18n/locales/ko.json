@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "Storage unavailable": "저장 공간 크기를 확인할 수 없음",
+  "Known subtotal for listed items: {size}": "목록에서 확인된 크기의 소계: {size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "내 Bot의 비공개 저장 공간에 기록된 파일만 집계합니다. 작업과 공유 항목의 크기는 측정하지 않습니다.",
+  "Deleting archived items isn’t available.": "보관된 항목은 삭제할 수 없습니다.",
+  "Partial: {size}": "부분 측정: {size}",
+  "Delete…": "삭제…"
 }

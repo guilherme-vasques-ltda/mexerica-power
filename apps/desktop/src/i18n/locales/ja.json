@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "Storage unavailable": "ストレージ容量は不明です",
+  "Known subtotal for listed items: {size}": "表示中の項目のうち確認できた容量の小計：{size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "ご自身の Bot の専用ストレージに記録されたファイルだけを集計します。タスクや共有項目の容量は計測しません。",
+  "Deleting archived items isn’t available.": "アーカイブ済みの項目は削除できません。",
+  "Partial: {size}": "一部のみ：{size}",
+  "Delete…": "削除…"
 }

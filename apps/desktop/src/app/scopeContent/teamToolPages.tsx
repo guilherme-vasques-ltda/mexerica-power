@@ -164,7 +164,9 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
       t('Archived'),
       <Archive className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
       <ArchivedChatsView
+        key={JSON.stringify([scope.teamId, currentUserId])}
         teamId={scope.teamId}
+        userId={currentUserId}
         filter={filter}
         refreshKey={refreshKey}
         onCount={onCount}

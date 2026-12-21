@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ по крайней мере",
   "≥ {pct}% of Limit": "≥ {pct}% от предела",
-  "✓ used": "✓ использованный"
+  "✓ used": "✓ использованный",
+  "Storage unavailable": "Данные о хранилище недоступны",
+  "Known subtotal for listed items: {size}": "Известный подытог для элементов списка: {size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "Учитываются только файлы, зарегистрированные в личном хранилище ваших Bot. Размер задач и общих элементов не измеряется.",
+  "Deleting archived items isn’t available.": "Удаление архивных элементов недоступно.",
+  "Partial: {size}": "Частичный размер: {size}",
+  "Delete…": "Удалить…"
 }

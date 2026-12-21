@@ -12298,5 +12298,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "Storage unavailable": "無法取得儲存空間用量",
+  "Known subtotal for listed items: {size}": "清單項目的已知小計：{size}",
+  "Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.": "只統計記錄在你自己的 Bot 私人儲存空間中的檔案。不計量任務或共用項目。",
+  "Deleting archived items isn’t available.": "無法刪除已封存的項目。",
+  "Partial: {size}": "部分用量：{size}",
+  "Delete…": "刪除…"
 }
