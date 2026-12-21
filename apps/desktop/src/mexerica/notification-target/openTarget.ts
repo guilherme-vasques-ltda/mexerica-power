@@ -20,7 +20,7 @@ import { realTimers } from './timers'
 
 import type { NotificationTarget } from '../../../shared/mexerica/notification-target.ts'
 import type { JournalChatTarget } from '../../components/agent/JournalPanel'
-import type { InboxTarget } from './inboxResolve'
+import type { InboxResolution, InboxTarget } from './inboxResolve'
 import type { NotificationLocate } from './locateStore'
 import type { Timers } from './timers'
 
@@ -33,6 +33,8 @@ export type OpenTargetDeps = {
   openInbox: (teamId: string) => void
   /** A fresh answer from the server: this account can still open that conversation. */
   confirmAccess: (sessionId: string, teamId: string) => Promise<boolean>
+  /** Read again after a wait: this window is still in the click's account, and that has the team. */
+  stillAllowed: (teamId: string) => boolean
   setLocate: (locate: NotificationLocate | null) => void
   openChannelAtPost: (channelId: string, postId: string, onMissing: () => void) => void
   /** Whether the post is on screen after one more look, scrolling to it when it is. */
@@ -61,26 +63,46 @@ function openInboxTarget(
 ) {
   const gone = target.kind === 'approval' ? approvalGoneText() : questionGoneText()
 
+  const show = (outcome: Exclude<InboxResolution, { kind: 'waiting' }>) => {
+    if (!isLatestClick(click)) return
+    if (outcome.kind === 'inbox') {
+      openInboxQuestion(teamId, outcome.row, () => deps.openInbox(teamId))
+      revealInboxQuestion(outcome.row.request.id, click, deps.timers)
+      if (outcome.expired) toast.info(gone)
+
+      return
+    }
+    deps.openConversation(sessionId, teamId)
+    deps.setLocate({
+      click,
+      sessionId,
+      target: { toolCallId: target.toolCallId },
+      missingNotice: gone,
+    })
+  }
+
   setPendingInboxTarget({
     click,
     teamId,
     sessionId,
     target,
-    done: (outcome) => {
+    done: (outcome, waited) => {
       if (!isLatestClick(click)) return
-      if (outcome.kind === 'inbox') {
-        openInboxQuestion(teamId, outcome.row, () => deps.openInbox(teamId))
-        revealInboxQuestion(outcome.row.request.id, click, deps.timers)
-        if (outcome.expired) toast.info(gone)
+      if (!waited) {
+        show(outcome)
 
         return
       }
-      deps.openConversation(sessionId, teamId)
-      deps.setLocate({
-        click,
-        sessionId,
-        target: { toolCallId: target.toolCallId },
-        missingNotice: gone,
+      // Access may have changed while the Inbox was awaited: asked again before anything shows.
+      if (!deps.stillAllowed(teamId)) {
+        toast.info(foreignTeamText())
+
+        return
+      }
+      void deps.confirmAccess(sessionId, teamId).then((allowed) => {
+        if (!isLatestClick(click)) return
+        if (allowed) show(outcome)
+        else toast.info(foreignTeamText())
       })
     },
   })

@@ -30,6 +30,7 @@ function Resolver({
   const finished = useRef(false)
   const refetched = useRef(false)
   const alive = useRef(true)
+  const firstLook = useRef(true)
   const outcome = resolveInboxTarget(rows, target, sessionId)
   const found = outcome.kind === 'inbox'
   const needsRefetch = outcome.kind !== 'waiting' || timedOut
@@ -51,6 +52,9 @@ function Resolver({
   }, [timers])
 
   useEffect(() => {
+    const waited = !firstLook.current
+
+    firstLook.current = false
     if (finished.current) return
     if (!isLatestClick(click)) {
       finished.current = true
@@ -61,11 +65,11 @@ function Resolver({
     if (outcome.kind === 'inbox') {
       finished.current = true
       clearPendingInboxTarget(click)
-      done(outcome)
+      done(outcome, waited)
     } else if (settled) {
       finished.current = true
       clearPendingInboxTarget(click)
-      done({ kind: 'transcript' })
+      done({ kind: 'transcript' }, true)
     }
   }, [click, done, found, outcome, settled])
 

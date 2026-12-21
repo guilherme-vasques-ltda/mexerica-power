@@ -48,6 +48,9 @@ export function useNotificationTargetOpener(args: Args): (payload: FocusPayload)
         // As the sidebar opens it: on the main page, which a chat, a dock or an empty workspace has.
         openInbox: (teamId) => openInboxPage(workspaceStore, teamId),
         confirmAccess: confirmConversationAccess,
+        stillAllowed: (teamId) =>
+          isForThisAccount(payload, latest.current.account()) &&
+          latest.current.teams.some((team) => team.id === teamId),
         setLocate: (locate) => {
           latest.current.setAuditChatLocate(null)
           setNotificationLocate(locate)

@@ -9,7 +9,8 @@ export type PendingInboxTarget = {
   teamId: string
   sessionId: string
   target: InboxTarget
-  done: (outcome: Exclude<InboxResolution, { kind: 'waiting' }>) => void
+  /** `waited`: the rows were not there at once, so the answer comes after a wait. */
+  done: (outcome: Exclude<InboxResolution, { kind: 'waiting' }>, waited: boolean) => void
 }
 
 let pending: PendingInboxTarget | null = null

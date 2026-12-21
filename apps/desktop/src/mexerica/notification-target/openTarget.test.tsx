@@ -114,6 +114,7 @@ function deps(over: Partial<OpenTargetDeps> = {}) {
     openConversation: (sessionId, teamId) => void log.push(`open:${sessionId}:${String(teamId)}`),
     openInbox: (teamId) => void log.push(`inbox:${teamId}`),
     confirmAccess: async () => true,
+    stillAllowed: () => true,
     setLocate: (locate) =>
       void locates.push(
         locate && {
@@ -621,4 +622,168 @@ test('a click is for this window only when raised for its own account', () => {
   assert.equal(isForThisAccount({ ...click, owner: 7 }, 'u1@https://api.example.test'), false)
   // The dock names no click order and is not judged.
   assert.equal(isForThisAccount({ sessionId: 's' }, null), true)
+})
+
+/** Allowed on the first ask, then the answers given in order: access that changes mid-wait. */
+function accessAnswers(...later: boolean[]) {
+  const asked: string[] = []
+  const confirmAccess = async (sessionId: string, teamId: string) => {
+    asked.push(`${sessionId}:${teamId}`)
+
+    return asked.length === 1 ? true : (later[asked.length - 2] ?? true)
+  }
+
+  return { asked, confirmAccess }
+}
+
+test('a row there at once is shown on the first answer, with no second ask', async () => {
+  reset()
+  rows = [approvalRow('c1')]
+  const { timers } = fakeTimers()
+  const access = accessAnswers()
+  const { value } = deps({ timers, confirmAccess: access.confirmAccess })
+
+  await mountHost(timers)
+  await act(async () => {
+    openNotificationTarget(
+      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'approval', toolCallId: 'c1' } },
+      value,
+    )
+  })
+  await act(async () => {})
+  assert.deepEqual(opened, [{ teamId: TEAM, id: 'tool-approval:w-c1' }])
+  assert.deepEqual(access.asked, ['sess-1:team-a'])
+})
+
+test('access revoked while the Inbox was awaited: the late row is not shown', async () => {
+  reset()
+  rows = null
+  const { timers, fire } = fakeTimers()
+  const access = accessAnswers(false)
+  const { value, log } = deps({ timers, confirmAccess: access.confirmAccess })
+  const { root } = await mountHost(timers)
+
+  await act(async () => {
+    openNotificationTarget(
+      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'approval', toolCallId: 'c1' } },
+      value,
+    )
+  })
+  rows = [approvalRow('c1')]
+  await act(() => root.render(createElement(NotificationTargetHost, { timers })))
+  await act(async () => {})
+  assert.deepEqual(access.asked, ['sess-1:team-a', 'sess-1:team-a'])
+  assert.deepEqual(opened, [])
+  assert.deepEqual(log, [])
+  assert.deepEqual(toasts, [FOREIGN])
+  await fire(6000)
+  assert.deepEqual(opened, [])
+})
+
+test('access revoked while the Inbox was awaited: the conversation is not the fallback', async () => {
+  reset()
+  rows = []
+  const { timers, fire } = fakeTimers()
+  const access = accessAnswers(false)
+  const { value, log, locates } = deps({ timers, confirmAccess: access.confirmAccess })
+
+  await mountHost(timers)
+  await act(async () => {
+    openNotificationTarget(
+      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'approval', toolCallId: 'c1' } },
+      value,
+    )
+  })
+  await act(async () => {})
+  await fire(0)
+  await act(async () => {})
+  assert.equal(access.asked.length, 2)
+  assert.deepEqual(log, [])
+  assert.deepEqual(locates, [null])
+  assert.deepEqual(toasts, [FOREIGN])
+})
+
+test('the card is missing and access still holds after the wait: the conversation opens', async () => {
+  reset()
+  rows = []
+  const { timers, fire } = fakeTimers()
+  const access = accessAnswers(true)
+  const { value, log } = deps({ timers, confirmAccess: access.confirmAccess })
+
+  await mountHost(timers)
+  await act(async () => {
+    openNotificationTarget(
+      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'question', toolCallId: 'q1' } },
+      value,
+    )
+  })
+  await act(async () => {})
+  await fire(0)
+  await act(async () => {})
+  assert.equal(access.asked.length, 2)
+  assert.deepEqual(log, ['open:sess-1:team-a'])
+  assert.deepEqual(toasts, [])
+})
+
+test('the account or team changed while the Inbox was awaited: nothing shows', async () => {
+  reset()
+  rows = []
+  const { timers, fire } = fakeTimers()
+  const access = accessAnswers()
+  let allowed = true
+  const { value, log } = deps({
+    timers,
+    confirmAccess: access.confirmAccess,
+    stillAllowed: () => allowed,
+  })
+
+  await mountHost(timers)
+  await act(async () => {
+    openNotificationTarget(
+      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'question', toolCallId: 'q1' } },
+      value,
+    )
+  })
+  allowed = false
+  await act(async () => {})
+  await fire(0)
+  await act(async () => {})
+  assert.equal(access.asked.length, 1)
+  assert.deepEqual(log, [])
+  assert.deepEqual(toasts, [FOREIGN])
+})
+
+test('a newer click during the second ask drops the older one', async () => {
+  reset()
+  rows = []
+  const { timers, fire } = fakeTimers()
+  let release: (ok: boolean) => void = () => {}
+  const asked: string[] = []
+  const { value, log } = deps({
+    timers,
+    confirmAccess: (sessionId) => {
+      asked.push(sessionId)
+      if (asked.length === 2)
+        return new Promise<boolean>((resolve) => {
+          release = resolve
+        })
+
+      return Promise.resolve(sessionId !== 'other')
+    },
+  })
+
+  await mountHost(timers)
+  await act(async () => {
+    openNotificationTarget(
+      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'question', toolCallId: 'q1' } },
+      value,
+    )
+  })
+  await act(async () => {})
+  await fire(0)
+  await act(async () => {
+    openNotificationTarget({ sessionId: 'other', teamId: TEAM }, value)
+  })
+  await act(async () => release(true))
+  assert.deepEqual(log, [])
 })
