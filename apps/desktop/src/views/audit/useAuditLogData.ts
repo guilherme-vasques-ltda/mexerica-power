@@ -66,7 +66,7 @@ export function useAuditLogData({
     enabled: tab === 'events',
     ...paged,
   })
-  const active = tab === 'conversations' ? conversationPages : eventPages
+  const active = tab === 'events' ? eventPages : conversationPages
   const conversations = useMemo(
     () => conversationsState(conversationPages),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- derived from these alone
@@ -78,7 +78,7 @@ export function useAuditLogData({
     [eventPages.data, eventPages.error],
   )
   const count =
-    tab === 'conversations'
+    tab !== 'events'
       ? conversations.kind === 'ready' && conversations.rows.length
       : events.kind === 'ready' && events.events.length
 

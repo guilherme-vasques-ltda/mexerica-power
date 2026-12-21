@@ -5,6 +5,7 @@ import { logEvent } from '@/lib/observability'
 
 import { runExecGate } from './exec-runner'
 import { runHttpGate } from './http-runner'
+import { liveReadsDeps, runReadsGate } from './reads/runner'
 
 import type { GateEvaluationContext, GateEvaluationResult, ScheduledGate } from './types'
 
@@ -56,10 +57,19 @@ export async function evaluateScheduledGate(
             errored: true,
             durationMs: Date.now() - startedAt,
           }
+    } else if (gate.kind === 'reads') {
+      result = await runReadsGate({
+        gate,
+        ownerUserId: ctx.ownerUserId,
+        source: ctx.source,
+        sourceId: ctx.sourceId,
+        enabled: ctx.readsGatesEnabled ?? config.mexericaGateReads.enabled,
+        deps: { ...liveReadsDeps(), ...ctx.reads },
+      })
     } else {
       result = {
         decision: 'skip',
-        kind: (gate as { kind?: string }).kind === 'exec' ? 'exec' : 'http',
+        kind: 'http',
         reason: 'unsupported_gate_kind',
         errored: true,
         durationMs: Date.now() - startedAt,
@@ -68,7 +78,7 @@ export async function evaluateScheduledGate(
   } catch {
     result = {
       decision: 'skip',
-      kind: gate.kind === 'exec' ? 'exec' : 'http',
+      kind: gate.kind,
       reason: 'evaluation_error',
       errored: true,
       durationMs: Date.now() - startedAt,

@@ -5,6 +5,13 @@ import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cr
 import { AppError } from '@/lib/errors'
 
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
+import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
+import {
+  consentAtOf,
+  floorReadsGateState,
+  revokeReadsGateState,
+} from '@/mexerica/scheduled-gate/reads/state'
+import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -48,6 +55,7 @@ export async function updateTrigger(
 ): Promise<SerializedTrigger> {
   const _id = parseTriggerId(triggerId)
   const trigger = await findManagedTrigger(_id)
+  const actorId = typeof actor === 'string' ? actor : actor.userId
 
   if (
     patch.timeZone !== undefined &&
@@ -121,10 +129,19 @@ export async function updateTrigger(
         'invalid_scheduled_gate',
         'scheduledGate is only valid for cron triggers',
       )
-    nextGate =
-      patch.scheduledGate === null
-        ? undefined
-        : parseScheduledGate(patch.scheduledGate, actor, trigger.userId)
+    assertReadsHolder(trigger.scheduledGate, actor, trigger.userId)
+    // Mexerica (MEP-1574): taking the consent back keeps the check and stops it, until its owner decides.
+    const revoked = revokeReadsConsent(patch.scheduledGate, trigger.scheduledGate)
+
+    if (revoked) nextGate = revoked
+    else {
+      nextGate =
+        patch.scheduledGate === null
+          ? undefined
+          : parseScheduledGate(patch.scheduledGate, actor, trigger.userId, { allowReads: true })
+      if (nextGate?.kind === 'reads' && trigger.teamId)
+        await assertReadsDestinationPrivate(trigger.userId, trigger.teamId, trigger.targetSessionId)
+    }
   }
   let nextCronExpression = trigger.cronExpression
 
@@ -178,7 +195,10 @@ export async function updateTrigger(
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
 
   if (!nameChanged && !enabledChanged && !substantiveChanged) {
-    return serializeTrigger(trigger, { exposePrecheckUrl: true })
+    return serializeTrigger(trigger, {
+      exposePrecheckUrl: true,
+      exposeReadsGate: trigger.userId === actorId,
+    })
   }
 
   const currentConfigRevision = trigger.configRevision ?? 0
@@ -297,6 +317,19 @@ export async function updateTrigger(
     )
   }
 
+  // Mexerica (MEP-1574): what a reads gate remembered belongs to the gate it was saved with. A new
+  // consent starts from an empty row of its own; a gate that was taken back or away closes the row.
+  if (gateChanged && (trigger.scheduledGate?.kind === 'reads' || nextGate?.kind === 'reads')) {
+    const owner = trigger.teamId ? { userId: trigger.userId, teamId: trigger.teamId } : undefined
+    const saved = nextGate?.kind === 'reads' && !nextGate.ownerConsent.revokedAt ? nextGate : null
+
+    await (
+      saved
+        ? floorReadsGateState('trigger', triggerId, consentAtOf(saved), owner)
+        : revokeReadsGateState('trigger', triggerId, owner)
+    ).catch(() => undefined)
+  }
+
   // Its old instance, when the new config made another, or the one it just stopped using.
   if (previousInstanceId && previousInstanceId !== updated.composio?.triggerInstanceId)
     await releaseComposioInstance(trigger.composio, _id)
@@ -314,5 +347,8 @@ export async function updateTrigger(
     update,
   })
 
-  return serializeTrigger(updated, { exposePrecheckUrl: true })
+  return serializeTrigger(updated, {
+    exposePrecheckUrl: true,
+    exposeReadsGate: updated.userId === actorId,
+  })
 }

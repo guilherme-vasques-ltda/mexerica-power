@@ -110,7 +110,10 @@ export function canEnableReuse(
 
 export type MutableSettings = Omit<
   SkybergaSettingsState,
-  keyof JevKeyStatus | 'mandatoryApps' | (typeof liveKeyFields)[number]
+  | keyof JevKeyStatus
+  | 'mandatoryApps'
+  | 'openaiLiveVoiceConnection'
+  | (typeof liveKeyFields)[number]
 >
 
 export const SETTINGS_IPC = {

@@ -75,11 +75,14 @@ export function valid(v: unknown): v is DecisionRequest {
     new Set(v.candidates.map((c) => c.id)).size === v.candidates.length
   )
 }
-export async function read(request: Request): Promise<unknown> {
+export async function read(
+  request: Pick<Request, 'headers' | 'body'>,
+  maxBytes = MAX_BYTES,
+): Promise<unknown> {
   const size = request.headers.get('content-length')
 
-  if (size !== null && Number(size) > MAX_BYTES) throw new RangeError('Jev payload too large')
-  if (!request.body) throw new SyntaxError('Missing Jev payload')
+  if (size !== null && Number(size) > maxBytes) throw new RangeError('JSON payload too large')
+  if (!request.body) throw new SyntaxError('Missing JSON payload')
   const reader = request.body.getReader()
   const pieces: Uint8Array[] = []
   let bytes = 0
@@ -89,9 +92,9 @@ export async function read(request: Request): Promise<unknown> {
       const { done, value } = await reader.read()
 
       if (done) break
-      if (!(value instanceof Uint8Array)) throw new TypeError('Invalid Jev payload chunk')
+      if (!(value instanceof Uint8Array)) throw new TypeError('Invalid JSON payload chunk')
       bytes += value.byteLength
-      if (bytes > MAX_BYTES) throw new RangeError('Jev payload too large')
+      if (bytes > maxBytes) throw new RangeError('JSON payload too large')
       pieces.push(value)
     }
 

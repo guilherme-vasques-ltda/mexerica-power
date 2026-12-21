@@ -27,6 +27,7 @@ import {
   mexericaDeliverableCommentsEnabled,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
+import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
@@ -39,6 +40,7 @@ import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compac
 import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import { mexericaWorkflowsEnabled } from './config/mexerica-workflows'
+import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
@@ -126,9 +128,11 @@ export const config = {
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
+  mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
+  mexericaGateReads: mexericaGateReadsConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),

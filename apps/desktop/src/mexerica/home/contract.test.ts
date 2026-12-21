@@ -73,3 +73,34 @@ test('nothing but what the contract allows crosses to a route', () => {
   )
   assert.throws(() => save('no'))
 })
+
+test('the check before waking: its status and a dry test, on the routes the server mounts', () => {
+  const id = 'b'.repeat(24)
+  const gate = { steps: [{ op: 'notes_changed' }] }
+
+  assert.deepEqual(homeRequest('team1', { kind: 'gateReadsStatus', triggerId: id }), {
+    method: 'GET',
+    path: `/teams/team1/mexerica-home/trigger-gate-reads/${id}`,
+  })
+  assert.deepEqual(
+    homeRequest('team1', { kind: 'gateReadsTest', triggerId: id, scheduledGate: gate }),
+    {
+      method: 'POST',
+      path: `/teams/team1/mexerica-home/trigger-gate-reads/${id}/test`,
+      body: { scheduledGate: gate },
+    },
+  )
+  for (const triggerId of ['../x', 'b'.repeat(23), 7])
+    assert.throws(() => homeRequest('t', { kind: 'gateReadsStatus', triggerId } as never))
+  for (const scheduledGate of [null, [], {}, { steps: [] }, { steps: new Array(5).fill({}) }])
+    assert.throws(() =>
+      homeRequest('t', { kind: 'gateReadsTest', triggerId: id, scheduledGate } as never),
+    )
+  assert.throws(() =>
+    homeRequest('t', {
+      kind: 'gateReadsTest',
+      triggerId: id,
+      scheduledGate: { steps: [{ op: 'x'.repeat(5000) }] },
+    }),
+  )
+})

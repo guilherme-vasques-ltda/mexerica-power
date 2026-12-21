@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hook */
 // Messages sent while a session turn is running. Redis makes the queue visible
 // to the replica owning the run; the local map serves single-process setups.
 import { randomUUID } from 'node:crypto'
@@ -93,6 +94,8 @@ export async function enqueuePendingUserMessage(
   sessionId: string,
   message: PendingUserMessage,
 ): Promise<boolean> {
+  // Mexerica (MEP-1574): a fire a reads check let through is never parked for another consumer.
+  if (message.gateConsent) return false
   const key = pendingKey(userId, sessionId)
   const wakeUp = wakeUpKey(message)
 

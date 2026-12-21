@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/pending-messages.ts#L1-L40",
-          "version": "repo-lines-v1:sha256:c8e50082335038f4a11f74ddf071755c8a9d790f4d58c716393b525c5986a62d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxYzgyYzVmZjhkOGYzMzg5Yzg4NGE1OWYxMGU3ZTY1ZjJmMDEyMDNjYWM0NzcwM2YwNjhmMDJjMjczM2JjMGIifQ"
+          "version": "repo-lines-v1:sha256:401dec2bece06df2a75b45d628f7098c18f434ac0698e3087d230113af1df906:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjODkzNjAyNTllMDEwY2RhYzIyMGM2NTM5MzUwYWY2OTUyYzM3OWM4YzUzMDBhODc3MmY2OTJlNWQ2ZDE3ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2ZmY1ZWU2Y2MzODY4MDMxMzIzYWNiNTA3NzJmZDYzMmYzMDViMGVhOTMzMGVjYWFjNDE4ZThjOWZmMjJjNDEifQ"
         }
       ]
     },
@@ -136,7 +136,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/chat.test.ts",
-          "version": "repo-file-v1:sha256:a65762eac13e40f4679a46f1eb203d3e7d47717e572c4122b027f0a8194f1e28"
+          "version": "repo-file-v1:sha256:7ed92ad5da6098bf2a20ccc097d53bc8baa027e2209630bfe51ae59e88fa0c62"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/actions.test.ts",
@@ -498,7 +498,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:8738fccf7e5da2371995dfc1f7b2b8f9e44ace9c27a72c57070d318bcb370aae"
+          "version": "repo-file-v1:sha256:29bcfbf6b89f24139a2b843d036c5873dd1239bc5389bcf3955d43adaabd8f7d"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/deliver-waiting-answers.ts",
@@ -906,7 +906,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/pending-messages.ts#L1-L40",
-          "version": "repo-lines-v1:sha256:c8e50082335038f4a11f74ddf071755c8a9d790f4d58c716393b525c5986a62d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxYzgyYzVmZjhkOGYzMzg5Yzg4NGE1OWYxMGU3ZTY1ZjJmMDEyMDNjYWM0NzcwM2YwNjhmMDJjMjczM2JjMGIifQ"
+          "version": "repo-lines-v1:sha256:401dec2bece06df2a75b45d628f7098c18f434ac0698e3087d230113af1df906:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjODkzNjAyNTllMDEwY2RhYzIyMGM2NTM5MzUwYWY2OTUyYzM3OWM4YzUzMDBhODc3MmY2OTJlNWQ2ZDE3ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2ZmY1ZWU2Y2MzODY4MDMxMzIzYWNiNTA3NzJmZDYzMmYzMDViMGVhOTMzMGVjYWFjNDE4ZThjOWZmMjJjNDEifQ"
         }
       ]
     }

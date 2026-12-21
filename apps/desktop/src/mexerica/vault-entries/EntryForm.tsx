@@ -5,6 +5,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 import { vaultCard } from '../../views/settings/VaultDevices'
+import { isVaultConfirmDeclined } from '../vault-confirm-contract'
 
 import { ENTRY_FIELDS, errorText, fieldLabel, typeLabel } from './entryTypes'
 
@@ -49,7 +50,7 @@ export function EntryForm({ type, editing, onSaved, onCancel }: Props) {
         setErrors(({ file: _, ...rest }) => rest)
       }
     } catch (err) {
-      toast.apiError(t('Could not save the item'), err)
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save the item'), err)
     } finally {
       setBusy(false)
     }
@@ -81,7 +82,7 @@ export function EntryForm({ type, editing, onSaved, onCancel }: Props) {
         onSaved(result.id)
       } else setErrors(Object.fromEntries(result.errors.map((e) => [e.field, errorText(e.code)])))
     } catch (err) {
-      toast.apiError(t('Could not save the item'), err)
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save the item'), err)
     } finally {
       setBusy(false)
     }

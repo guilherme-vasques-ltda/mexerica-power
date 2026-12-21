@@ -7,6 +7,8 @@ import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { queryKeys } from '../lib/query/keys'
 
+import { isVaultConfirmDeclined } from './vault-confirm-contract'
+
 import type { VaultDevice } from '../types/vault'
 
 const badge =
@@ -39,7 +41,9 @@ export function ConfirmVaultDevice({
   const confirm = useMutation({
     mutationFn: () => window.api.vaultConfirmDevice(device.id, device.fingerprint),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.vault(userId) }),
-    onError: (err) => toast.apiError(t('Could not confirm the device'), err),
+    onError: (err) => {
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not confirm the device'), err)
+    },
   })
 
   if (!asked || !confirmed.data || confirmed.data.includes(device.id)) return null
