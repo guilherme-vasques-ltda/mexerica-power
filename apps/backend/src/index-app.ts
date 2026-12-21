@@ -231,7 +231,10 @@ app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 app.route('/mexerica-calendly-hooks', calendlyHookRoutes)
 app.route('/mexerica-calendly', createCalendlyNoticeRoutes(requireAuth))
-app.route('/mexerica-mcp-calls', createMcpCallAuditRoutes())
+app.route(
+  '/mexerica-mcp-calls',
+  createMcpCallAuditRoutes({ authenticate: requireAuth, verifyTeamId: resolveVerifiedTeamId }),
+)
 app.route('/mexerica-search', createMessageSearchRoutes({ verifyTeamId: resolveVerifiedTeamId }))
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)

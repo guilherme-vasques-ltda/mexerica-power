@@ -4,15 +4,13 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db'
 import { ACCESS_PROJECTION, readsConversation } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
-import { requireAuth } from '@/middleware/auth'
-import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { mcpCallView } from './record'
 import { mcpCallAudit } from './store'
 
 import type { McpCallDoc } from './record'
 import type { AuthVariables } from '@/lib/identity/request-variables'
-import type { Context } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 
 export const MCP_CALL_MAX_LIMIT = 100
 const DEFAULT_LIMIT = 50
@@ -49,7 +47,9 @@ const mongoGroups = (match: Record<string, unknown>) =>
     .toArray()
 
 export type McpCallReaderDeps = {
-  verifyTeamId?: (
+  /** Signs the caller in (`requireAuth`). */
+  authenticate: MiddlewareHandler
+  verifyTeamId: (
     c: Context<{ Variables: AuthVariables }>,
     candidate: string | undefined,
   ) => Promise<string | undefined>
@@ -86,14 +86,14 @@ function parseLimit(raw: string | undefined) {
   return Math.min(value, MCP_CALL_MAX_LIMIT)
 }
 
-export function createMcpCallAuditRoutes(deps: McpCallReaderDeps = {}) {
+export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
   const app = new Hono<{ Variables: AuthVariables }>()
-  const verify = deps.verifyTeamId ?? resolveVerifiedTeamId
+  const verify = deps.verifyTeamId
   const findCalls = deps.findCalls ?? mongoFind
   const groupSessions = deps.groupSessions ?? mongoGroups
   const visible = deps.visibleSessions ?? visibleSessionIds
 
-  app.use('*', requireAuth)
+  app.use('*', deps.authenticate)
 
   app.get('/calls', async (c) => {
     const viewerId = c.get('userId')

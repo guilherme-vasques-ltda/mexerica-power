@@ -23,6 +23,8 @@ useIdentity({
     teamId === TEAM ? ({ teamId, role: 'member' } as never) : null,
 })
 const { createMcpCallAuditRoutes, MCP_CALL_MAX_LIMIT } = await import('./routes')
+const { requireAuth } = await import('@/middleware/auth')
+const { resolveVerifiedTeamId } = await import('@/routes/agent/team-scope')
 
 function doc(n: number, over: Partial<McpCallDoc> = {}): McpCallDoc {
   return {
@@ -47,6 +49,8 @@ function build(rows: McpCallDoc[], visibleIds = ['visible']) {
   app.route(
     '/m',
     createMcpCallAuditRoutes({
+      authenticate: requireAuth,
+      verifyTeamId: resolveVerifiedTeamId,
       findCalls: async (filter, batch) => {
         filters.push(filter)
         const cut = (filter._id as { $lt?: ObjectId } | undefined)?.$lt
