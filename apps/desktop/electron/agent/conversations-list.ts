@@ -1,10 +1,12 @@
-import { callJson } from './http'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { callJson } from './http.ts'
 
 import type { ConversationsPage } from './types'
 
 export type ConversationsScope = 'mine' | 'team' | 'shared'
 export type ConversationsArchivedFilter = 'exclude' | 'only'
 export type ConversationsSort = 'activity' | 'created' | 'archived'
+export type ConversationsLifecycleFilter = 'active' | 'settled' | 'snoozed'
 
 export type ListConversationsOptions = {
   cursor?: string
@@ -16,6 +18,9 @@ export type ListConversationsOptions = {
   search?: string
   // Omitted = archived conversations list too (history); 'exclude' = sidebar.
   archived?: ConversationsArchivedFilter
+  /** Per-viewer lifecycle filter (MEP-1385); omitted keeps every unarchived conversation. */
+  lifecycle?: ConversationsLifecycleFilter
+  taskCompletion?: boolean
   sort?: ConversationsSort
   /** The Inbox: only conversations waiting on the owner's decision, trigger runs included. */
   pendingDecision?: boolean
@@ -40,6 +45,8 @@ export async function listConversations(
   if (options?.ownerId) params.set('ownerId', options.ownerId)
   if (options?.search) params.set('search', options.search)
   if (options?.archived) params.set('archived', options.archived)
+  if (options?.lifecycle) params.set('lifecycle', options.lifecycle)
+  if (options?.lifecycle && options.taskCompletion === true) params.set('taskCompletion', 'true')
   if (options?.sort) params.set('sort', options.sort)
   if (options?.pendingDecision) params.set('pendingDecision', 'true')
   if (options?.includeOnboarding) params.set('includeOnboarding', 'true')

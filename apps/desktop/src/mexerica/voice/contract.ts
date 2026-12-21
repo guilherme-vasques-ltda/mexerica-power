@@ -1,18 +1,24 @@
+import { VOICE_PROVIDERS } from '../../../shared/mexerica/voice/providers.ts'
+import { parseReserveOffer } from '../../../shared/mexerica/voice/voice-reserve.ts'
+
 import { parseAudioToolsOffer } from './audio-tools-offer.ts'
+import { parseBotVoiceAreas } from './bot-voice-area-offer.ts'
 import { parseDictationOffer } from './dictation-offer.ts'
 import { parseRelayOffer } from './relay-contract.ts'
 import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
 
+import type { VoiceProvider } from '../../../shared/mexerica/voice/providers.ts'
+import type { VoiceReserve } from '../../../shared/mexerica/voice/voice-reserve.ts'
 import type { AudioToolsOffer } from './audio-tools-offer.ts'
+import type { BotVoiceAreasOffer } from './bot-voice-area-offer.ts'
 import type { DictationOffer } from './dictation-offer.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 
 export { MUSE_TERMS_VERSION, parseMuseTerms } from './dictation-offer.ts'
 export type { SpeechToText } from './dictation-offer.ts'
-
-export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs', 'meta'] as const
-export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
+export { VOICE_PROVIDERS }
+export type { VoiceProvider }
 export const VOICE_ENGINES = ['speech', 'realtime'] as const
 export type VoiceEngine = (typeof VOICE_ENGINES)[number]
 
@@ -36,10 +42,13 @@ export type VoiceCapabilities = {
   settingsV2?: true
   /** Each Bot's own voice, under /voice/bots; without it no voice per Bot shows. */
   botVoice?: 1
+  botVoiceAreas?: BotVoiceAreasOffer
+  reserve?: VoiceReserve
   /** Audio tools for Bots, under /audio-tools; without it the block stays "coming soon". */
   audioTools?: AudioToolsOffer<VoiceProvider>
   /** Dictation providers added later; without it only \`stt\` dictates. */
   dictation?: DictationOffer
+  dictationHints?: 1
   /** The month's use and approximate cost, under /cost; without it no cost shows. */
   cost?: 1
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
@@ -62,7 +71,7 @@ export async function readUpTo(res: Response, max: number): Promise<Uint8Array<A
   const declared = Number(res.headers.get('content-length') ?? '')
 
   if (Number.isFinite(declared) && declared > max) {
-    await res.body?.cancel().catch(() => undefined)
+    await res.body?.cancel().catch(() => {})
     throw new VoiceAnswerTooLarge()
   }
   if (!res.body) return new Uint8Array()
@@ -76,7 +85,7 @@ export async function readUpTo(res: Response, max: number): Promise<Uint8Array<A
     if (done) break
     size += value.byteLength
     if (size > max) {
-      await reader.cancel().catch(() => undefined)
+      await reader.cancel().catch(() => {})
       throw new VoiceAnswerTooLarge()
     }
     parts.push(value)
@@ -190,7 +199,14 @@ export function offerForOrigin(
 
   const none = { call: [], keys: [], realtime: [], tts: [], stt: [], speechVoices: [] }
   // A live call and the added dictation providers are dropped too: nothing is usable here.
-  const { relay: _relay, dictation: _dictation, ...rest } = offer
+  const {
+    relay: _relay,
+    dictation: _dictation,
+    dictationHints: _dictationHints,
+    botVoiceAreas: _botVoiceAreas,
+    reserve: _reserve,
+    ...rest
+  } = offer
 
   return { ...rest, ...none, insecureServer: true }
 }
@@ -218,6 +234,8 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
   const relay = parseRelayOffer(voice.relay)
   const audioTools = parseAudioToolsOffer(voice.audioTools, VOICE_PROVIDERS)
   const dictation = parseDictationOffer(voice.dictation)
+  const botVoiceAreas = parseBotVoiceAreas(voice.botVoiceAreas)
+  const reserve = parseReserveOffer(voice.reserve)
 
   return {
     version: 1,
@@ -231,8 +249,11 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     ...(relay ? { relay } : {}),
     ...(voice.settingsV2 === true ? { settingsV2: true as const } : {}),
     ...(voice.botVoice === 1 ? { botVoice: 1 as const } : {}),
+    ...(botVoiceAreas && { botVoiceAreas }),
+    ...(reserve && { reserve }),
     ...(audioTools ? { audioTools } : {}),
     ...(dictation ? { dictation } : {}),
+    ...(voice.dictationHints === 1 ? { dictationHints: 1 as const } : {}),
     ...(voice.cost === 1 ? { cost: 1 as const } : {}),
   }
 }
@@ -248,11 +269,7 @@ function listsAreWhole(body: unknown): boolean {
   return lists.every((field) => whole(voice?.[field]))
 }
 
-/**
- * The capabilities answer read by its HTTP status first: 404 is a server that predates voice and
- * 403 a sign-in that cannot use it from here, whatever the body says (a proxy may send HTML).
- * Both leave voice hidden; any other failure is an error worth retrying.
- */
+/** Hide voice on 404 (older server) or 403 (access denied), regardless of body. Retry other errors. */
 export function capabilitiesFromResponse(status: number, text: string): VoiceCapabilities | null {
   if (status === 404 || status === 403) return null
   if (status < 200 || status > 299) throw new Error(`HTTP ${String(status)}`)

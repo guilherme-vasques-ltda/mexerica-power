@@ -1,0 +1,76 @@
+import { attachmentError } from './responses-attachment-bytes.ts'
+
+import type { bindingSession } from './bindings.ts'
+import type {
+  OriginalPdfEngine,
+  OriginalPdfContext,
+  OriginalPdfDestination,
+} from './original-pdf-engine.ts'
+import type { Ready } from './original-pdf-profile.ts'
+import type {
+  AuthorizeResponsesAttachment,
+  ResponsesAttachmentHost,
+  StageAttachmentRequest,
+} from './responses-attachment-host.ts'
+
+export function attachmentIngress(
+  configured: () => ResponsesAttachmentHost | undefined,
+  profile: (
+    id: string,
+    model: string,
+    conversation?: string,
+    revision?: string,
+  ) => Promise<Ready & { session: ReturnType<typeof bindingSession> }>,
+  engine: () => OriginalPdfEngine,
+) {
+  return {
+    async prove(
+      context: OriginalPdfContext & { bindingRevision: string },
+      model: string,
+      signal: AbortSignal,
+      check: () => void,
+      confirm: (destination: OriginalPdfDestination) => Promise<boolean>,
+    ) {
+      const { bindingRevision, ...selected } = context
+      const ready = await profile(
+        selected.instanceId,
+        model,
+        selected.conversation,
+        bindingRevision,
+      )
+      const guard = () => {
+        check()
+        if (ready.session.active.has(selected.conversation)) throw attachmentError('unavailable')
+      }
+
+      return engine().prove(ready, selected, signal, guard, confirm)
+    },
+    async capability(id: string, model: string, context?: OriginalPdfContext) {
+      const host = configured()
+
+      return host
+        ? profile(id, model).then(
+            (found) => host.capability(found, context ? { engine: engine(), context } : undefined),
+            () => null,
+          )
+        : null
+    },
+    async stage(
+      id: string,
+      request: StageAttachmentRequest,
+      authorize: AuthorizeResponsesAttachment,
+      context?: OriginalPdfContext,
+    ) {
+      const host = configured()
+
+      if (!host) throw attachmentError('unsupported')
+
+      return host.stage(
+        await profile(id, request.model),
+        request,
+        authorize,
+        context ? { engine: engine(), context } : undefined,
+      )
+    },
+  }
+}

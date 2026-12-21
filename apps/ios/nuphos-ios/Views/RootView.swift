@@ -21,8 +21,15 @@ struct RootView: View {
                 LoginView().id(session.generation)
                 #endif
             case .signedIn(let user):
-                if session.aiConsentAccepted {
-                    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+                #if !NUPHOS_SHARE_EXTENSION
+                if session.legalConsentError != nil {
+                    LegalConsentView(user: user).id(session.generation)
+                } else if !session.legalConsentLoaded {
+                    SplashView()
+                } else if !session.legalConsentAccepted {
+                    LegalConsentView(user: user).id(session.generation)
+                } else if session.aiConsentAccepted {
+                    #if os(iOS)
                     // A new Nuphos Cloud account is shown the cloud tour first.
                     MobileOnboardingEntry(user: user, token: session.token).id(session.generation)
                     #else
@@ -31,6 +38,13 @@ struct RootView: View {
                 } else {
                     AIConsentView(user: user).id(session.generation)
                 }
+                #else
+                if session.aiConsentAccepted {
+                    HomeView(user: user).id(session.generation)
+                } else {
+                    AIConsentView(user: user).id(session.generation)
+                }
+                #endif
             }
         }
         .background(Theme.canvas.ignoresSafeArea())

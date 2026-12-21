@@ -1,4 +1,5 @@
 import { identify } from '@/lib/posthog'
+import { isOpenAIAsyncPath } from '@/mexerica/openai-async/privacy'
 
 import type { MiddlewareHandler } from 'hono'
 
@@ -30,6 +31,6 @@ export const analyticsMiddleware: MiddlewareHandler = async (c, next) => {
     await next()
   } finally {
     // Runs after next() so route-level auth has populated userId.
-    identifyOnce(c)
+    if (!isOpenAIAsyncPath(c.req.path)) identifyOnce(c)
   }
 }

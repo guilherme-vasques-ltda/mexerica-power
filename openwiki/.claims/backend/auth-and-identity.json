@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:bf787344e4a8a06ee046411e232127e506f39931a16d67b064124d1ad6f5bcc6"
+          "version": "repo-file-v1:sha256:a4ca777ac1a2156df6f6a017200016c0303436af406d791a935134ebcbf58845"
         }
       ]
     },
@@ -62,7 +62,7 @@
         },
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:bf787344e4a8a06ee046411e232127e506f39931a16d67b064124d1ad6f5bcc6"
+          "version": "repo-file-v1:sha256:a4ca777ac1a2156df6f6a017200016c0303436af406d791a935134ebcbf58845"
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
@@ -93,7 +93,7 @@
           "version": "repo-lines-v1:sha256:66d38cca4a3b4bc3f35e4417242f70bb2fa27a32c59fdb72c5f280d311130646:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkODNkMWJkY2E1MjNkYmU0NWViMTE4NjA2NDM0Nzg0OGFhMDgyYTFhYjVhYTdhMDM3NTc0MDY0NmVjOWZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZkMTBjMjliZWUzMTVkZWQ0NjhkOWUxYjVhYzRlOWJmNDY0ZDE0MTYyZmYxNDE2ODc0ZWQ0ZjFkNTI1YjU5ZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L97-L138",
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L118-L159",
           "version": "repo-lines-v1:sha256:53df5c72ab5b8672f8d8a4c2b0d42125e900b72fc7dcb86f2342599a875933a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0OTRlZWZlZmFlYWM4YWFlYTAxYzhjNTNlMzUyN2E3OGU0MDE1YzNlNzk5ZDUxMzg3OTZlNWJjYzkxODM4NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlMmNmODNmMjU1NDIwODc3NTQ2MDAwZTdiOGQwODY2Y2ZkZjhiYWI4ODBjYWM5M2M0NjY1Y2EwZTUxNTRiYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyOWYzYzM0ZDk2NWFkNTVhYTQxNWQyYTI4NGMwMTZjNGRlZDNjMmZhZjNlYzdjOWE3NDNhODcwYzE1ZDhmMTYifQ"
         }
       ]
@@ -168,7 +168,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/identity/teams.ts",
-          "version": "repo-file-v1:sha256:fc0ee343a5c9498bee679bf1b1f65f7cd16110037bf9babe796dd759c29d1ce1"
+          "version": "repo-file-v1:sha256:1bfa7386e1e7d9953dfe2ddfb499c46e491baaa1d61a2674e642137fc2c58bc1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts",
@@ -209,6 +209,48 @@
         {
           "resource": "repo://apps/backend/src/lib/download-handoff-rate-limit.ts",
           "version": "repo-file-v1:sha256:5e1ae11bb54ec989d01c5e444aadec7286a48854d4b19ce1eea1121f33128763"
+        }
+      ]
+    },
+    {
+      "id": "claim_1b82ed4802c21e57b29d65a33f10ba9d",
+      "statement": "requireAuth checks bearer credentials, the per-route limits on CLI and agent-run credentials, the step-up policy, and AI consent before setting the user and token details on the request context. Registering or editing a team MCP server requires a human session.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts",
+          "version": "repo-file-v1:sha256:a4ca777ac1a2156df6f6a017200016c0303436af406d791a935134ebcbf58845"
+        }
+      ]
+    },
+    {
+      "id": "claim_42b1773a12a0097472283ecf4143222a",
+      "statement": "For team MCP registration and edits, MFA uses the existing 10-minute verification window and reauth_required MFA response. A human session without MFA follows the existing connector policy and receives no additional challenge; CLI and agent-run tokens may not register or edit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/step-up.ts",
+          "version": "repo-file-v1:sha256:d9a222eab00de5d866392e68deb42884d1e13c7e49bb91110f0cd7f5d44c4497"
+        },
+        {
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts",
+          "version": "repo-file-v1:sha256:a4ca777ac1a2156df6f6a017200016c0303436af406d791a935134ebcbf58845"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
+          "version": "repo-file-v1:sha256:5a75e5cdb016323a0a8f14c4593b5815e570749dc1eb03a3890dac11c65adb62"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e2b9294dcda61beb78d03dfc6e77e19",
+      "statement": "Team roles are ADMINISTRATOR, EDITOR and VIEWER; requireTeamMember loads membership for the :teamId param and requireTeamRole admits only listed roles, exposing them for a route-table test.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/types.ts#L15-L15",
+          "version": "repo-lines-v1:sha256:66d38cca4a3b4bc3f35e4417242f70bb2fa27a32c59fdb72c5f280d311130646:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkODNkMWJkY2E1MjNkYmU0NWViMTE4NjA2NDM0Nzg0OGFhMDgyYTFhYjVhYTdhMDM3NTc0MDY0NmVjOWZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZkMTBjMjliZWUzMTVkZWQ0NjhkOWUxYjVhYzRlOWJmNDY0ZDE0MTYyZmYxNDE2ODc0ZWQ0ZjFkNTI1YjU5ZiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L118-L159",
+          "version": "repo-lines-v1:sha256:53df5c72ab5b8672f8d8a4c2b0d42125e900b72fc7dcb86f2342599a875933a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0OTRlZWZlZmFlYWM4YWFlYTAxYzhjNTNlMzUyN2E3OGU0MDE1YzNlNzk5ZDUxMzg3OTZlNWJjYzkxODM4NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlMmNmODNmMjU1NDIwODc3NTQ2MDAwZTdiOGQwODY2Y2ZkZjhiYWI4ODBjYWM5M2M0NjY1Y2EwZTUxNTRiYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyOWYzYzM0ZDk2NWFkNTVhYTQxNWQyYTI4NGMwMTZjNGRlZDNjMmZhZjNlYzdjOWE3NDNhODcwYzE1ZDhmMTYifQ"
         }
       ]
     }

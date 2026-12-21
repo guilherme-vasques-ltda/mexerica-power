@@ -427,10 +427,6 @@ struct ConversationView: View {
     /// The composer, with what waits on the owner of a shared computer and any queued messages above it.
     private var composer: some View {
         VStack(spacing: 0) {
-            if let suggestion = session.promptSuggestion, draft.isEmpty, !session.isStreaming,
-               session.canSubmit, session.failedSubmission == nil {
-                SuggestionChip(text: suggestion) { draft = suggestion }
-            }
             if !session.queued.isEmpty || !session.serverQueued.isEmpty || session.queueHold != nil {
                 QueuedStrip(
                     items: session.queued.enumerated().map { .init(id: "local.\($0.offset)", text: $0.element, steering: false) }
@@ -458,6 +454,11 @@ struct ConversationView: View {
                 canSteer: session.steersOnSend,
                 allowsAttachments: !session.steersOnSend,
                 editRequest: $session.editingSubmission,
+                nextPromptScope: "\(session.teamId):\(session.sessionId)",
+                nextPrompt: { session.nextPromptOffer },
+                dismissNextPrompt: session.dismissNextPrompt,
+                nextPromptCapability: { session.nextPrompt },
+                setNextPromptGeneration: session.setNextPromptGeneration,
                 mentions: MentionSource(
                     teamId: session.teamId,
                     // Only someone who may change the session's devices can bring one in,
@@ -588,6 +589,11 @@ struct ConversationView: View {
         }
     }
 
+    /// The Bot that wrote the replies of this chat, when it is the person's own; nil reads with their own choice.
+    private var readAloudBot: (id: String, teamId: String)? {
+        session.isBot && session.ownsChat ? (session.sessionId, session.teamId) : nil
+    }
+
     @ViewBuilder
     private func rowView(_ row: ChatRow) -> some View {
         switch row {
@@ -615,7 +621,7 @@ struct ConversationView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 BotStickerView(sticker: closing.sticker)
-                if !streaming && !closing.text.isEmpty { ReadAloudButton(id: id, text: closing.text) }
+                if !streaming && !closing.text.isEmpty { ReadAloudButton(id: id, text: closing.text, bot: readAloudBot) }
                 if done, isLastText(id, of: messageId) { reactions(on: messageId, trailing: false) }
             }
         case .assistantText(let id, let messageId, let text, let streaming):
@@ -626,7 +632,7 @@ struct ConversationView: View {
                     .environment(\.visualizePrompt, { draft = $0 })
                     .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if !streaming { ReadAloudButton(id: id, text: text) }
+                if !streaming { ReadAloudButton(id: id, text: text, bot: readAloudBot) }
                 // Once, under the answer's last text, as Desktop puts them under the message.
                 if done, isLastText(id, of: messageId) { reactions(on: messageId, trailing: false) }
             }
@@ -975,7 +981,7 @@ struct TimestampLabel: View {
             .foregroundStyle(Theme.muted)
             .frame(maxWidth: .infinity)
             .padding(.top, 4)
-            .accessibilityLabel(date.formatted(date: .abbreviated, time: .shortened))
+            .accessibilityLabel(ChatTime.exactLabel(for: date))
     }
 }
 

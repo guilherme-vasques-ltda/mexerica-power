@@ -2,6 +2,8 @@
 import { UiBlockToolPart } from '../../../mexerica/chat-ui/UiBlockToolPart'
 import { DeviceAppToolPart } from '../../../mexerica/device-apps/DeviceAppCard'
 import { isDeviceAppCardPart } from '../../../mexerica/device-apps/model'
+import { EntityList } from '../../../mexerica/entity-refs/EntityList'
+import { todoToolRefs } from '../../../mexerica/entity-refs/todo-tool'
 import { isSupportReportCardPart } from '../../../../shared/mexerica/support'
 import { SupportReportToolPart } from '../../../mexerica/support/SupportReportCard'
 import { ArtifactToolPart } from '../artifacts/ArtifactCard'
@@ -38,6 +40,9 @@ export function renderCardToolPart(
   key: string,
   { teamId, sessionId, onOpen, now, canReply, canApprove }: CardContext,
 ): ReactElement | null {
+  const todoRefs = todoToolRefs(part)
+
+  if (teamId && todoRefs.length > 0) return <EntityList key={key} teamId={teamId} refs={todoRefs} />
   if (isThreadBadgePart(part)) {
     return <ThreadBadge key={key} part={part} teamId={teamId} onOpen={onOpen} />
   }

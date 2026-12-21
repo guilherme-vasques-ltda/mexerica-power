@@ -4,7 +4,7 @@
     <string name="mexerica_voice_voice">音声</string>
     <string name="mexerica_voice_preview">試聴する</string>
     <string name="mexerica_voice_preview_stop">試聴を停止</string>
-    <string name="mexerica_voice_preview_text">こんにちは。これが返信を読み上げる声です。</string>
+    <string name="mexerica_voice_preview_text">こんにちは、Mexerica です！一日の予定を整理して、アイデアを形にするお手伝いをします。</string>
     <string name="mexerica_voice_choice_failed">音声を保存できませんでした</string>
     <string name="mexerica_voice_choices_failed">音声を読み込めませんでした</string>
     <string name="mexerica_voice_choices_retry">再試行</string>

@@ -130,7 +130,7 @@ export function createDesktopSession(state: PanelState) {
     connected() &&
     values().enabled &&
     (grant.mode === 'show' || hasExecutionGrant(live, grant, values().allowAct))
-  const decision = (): DecisionConfig => ownDecision(values().decision, desktopFeatures.jev)
+  const decision = (): DecisionConfig => ownDecision(values(), desktopFeatures.jev)
 
   async function available(b: Binding) {
     const response = await cloudRequest(b, connected())
@@ -195,6 +195,13 @@ export function createDesktopSession(state: PanelState) {
     describeSensitiveAction,
   })
   const { sink: liveInput, attach } = createLiveInput()
+  // Seeing needs only the screen switch; acting in Act or Background also needs the apps one.
+  const sightSurface = (target?: Parameters<typeof driver.surface>[0]) => {
+    const sample = access('screen') ? driver.surface(target) : null
+    const excluded = [...exclusions, state.hud?.captureExclusion()]
+
+    return sample && !excluded.includes(sample.windowId) ? sample : null
+  }
   const runtime: ReturnType<typeof createSkybergaRuntime> = createSkybergaRuntime({
     enabled: () =>
       !captureHeld() && skybergaEnabled() && !state.closed && (!state.binding || values().enabled),
@@ -212,16 +219,9 @@ export function createDesktopSession(state: PanelState) {
     prepareQuickInput: (input, target, signal) => driver.prepareQuickInput(input, target, signal),
     ...runner,
     show: overlay.show,
-    surface: (target) => {
-      if (!access('screen') || (isExecutionMode(live?.mode) && !access('apps'))) return null
-      const sample = driver.surface(target)
-
-      return sample &&
-        !exclusions.includes(sample.windowId) &&
-        sample.windowId !== state.hud?.captureExclusion()
-        ? sample
-        : null
-    },
+    surface: (target) =>
+      isExecutionMode(live?.mode) && !access('apps') ? null : sightSurface(target),
+    sightSurface,
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
     browserPage: (surface) => driver.browser.pageOf(surface.appPid, surface.windowId),
     userForbiddenApps: () => values().userApps.map((a) => a.bundleId),
@@ -295,6 +295,7 @@ export function createDesktopSession(state: PanelState) {
     capture,
     liveInput,
     screenAllowed: () => access('screen'),
+    appsAllowed: () => access('apps'),
     values,
     prefs,
     account,

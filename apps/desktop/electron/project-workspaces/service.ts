@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdirSync, realpathSync } from 'node:fs'
-import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 
 import { app } from 'electron'
@@ -9,10 +8,12 @@ import { stillCurrent } from '../account-request.ts'
 import { callJson } from '../agent/http.ts'
 import { localTerminals } from '../local-terminal.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
+import { waitForClones } from '../mexerica/project-clone/clone.ts'
 import { digest } from '../project-memory/sources-git.ts'
 
 import { processes } from './command-processes.ts'
 import { isInside, requireUuid } from './paths.ts'
+import { assertUnboundRequest, validateSetTurn } from './set-turn.ts'
 import { object } from './store.ts'
 import { validateWorkspaceTurns, workspaceTurnActive } from './turns.ts'
 import { Worktrees } from './worktrees.ts'
@@ -102,7 +103,10 @@ export async function requireNewConversation(account: SignedIn, teamId: string, 
 }
 
 export function registerWorkspaceTurnGuard() {
-  validateWorkspaceTurns(validateConversationWorktree)
+  validateWorkspaceTurns(async (turn) => {
+    await waitForClones(turn)
+    await validateConversationWorktree(turn)
+  })
 }
 
 export async function validateConversationWorktree({
@@ -117,16 +121,16 @@ export async function validateConversationWorktree({
   const record = store.binding(sessionId)
 
   if (!record) {
-    // A managed directory cannot be supplied under a different or unreserved conversation ID.
-    const managed = path.dirname(store.directory)
+    const set = store.setBinding(sessionId)
 
-    if (requested) {
-      const resolved = path.resolve(requested)
-      const canonical = await realpath(resolved).catch(() => resolved)
+    if (set) {
+      await validateSetTurn(store, set, requested, runtimeId, maintenance)
+      stillCurrent(account)
 
-      if (isInside(managed, resolved) || isInside(managed, canonical))
-        throw new Error('Unbound worktree')
+      return
     }
+    // A managed directory cannot be supplied under a different or unreserved conversation ID.
+    await assertUnboundRequest(store.directory, requested)
 
     return
   }

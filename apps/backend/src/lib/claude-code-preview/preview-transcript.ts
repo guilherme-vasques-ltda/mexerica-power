@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Durable-transcript helpers for Claude Code preview turns: assistant messages
 // that carry their tool steps. The history preamble lives in
 // preview-history-preamble.ts (this file sits at the max-lines limit).
 
 import { getCompactionSummary } from '@/lib/agent/db'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import { CodexTurnFailedError } from './codex-turn-failure'
 import { outdatedHint } from './host-minimum-version'
@@ -77,6 +79,7 @@ export function classifyPreviewInterruption(
 }
 
 function interruptionOf(error: unknown, aborted: boolean): PreviewTurnInterruption {
+  if (error instanceof TriggerTimedOut) return { reason: 'timeout', message: error.message }
   // A product state names the action, whichever agent hit it, as the stream error does.
   const productState = aborted ? undefined : plainTurnFailure(error)
 
@@ -181,6 +184,7 @@ type PreviewPartOrderEntry =
   | ({ type: 'text'; text: string } & PreviewTextMetadata)
   | { type: 'reasoning'; text: string }
   | { type: 'tool'; toolCallId: string }
+  | { type: 'steer-boundary' }
   | SteeringEntry
 
 /**
@@ -221,12 +225,14 @@ export function createPreviewAssistantPartAccumulator() {
       Boolean(
         metadata?.messageId ||
         metadata?.phase ||
+        previous?.type === 'steer-boundary' ||
         (previous?.type === 'text' && (previous.messageId || previous.phase)),
       )
     )
   }
 
   return {
+    breakForSteering: () => entries.push({ type: 'steer-boundary' }),
     /** A receipt seen again, now with its sender, keeps its place and takes the sender. */
     appendSteering: (receipt: SteeringReceipt) => {
       const placed = entries.find(
@@ -252,6 +258,7 @@ export function createPreviewAssistantPartAccumulator() {
       const tools = new Map(toolSteps.map((step) => [step.toolCallId, step]))
 
       return entries.flatMap((entry) => {
+        if (entry.type === 'steer-boundary') return []
         if (entry.type === 'data-steering')
           return [{ type: 'data-steering', data: { ...entry.data } }]
         if (entry.type !== 'tool') return [{ ...entry }]

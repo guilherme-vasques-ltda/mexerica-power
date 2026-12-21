@@ -40,4 +40,5 @@
     <string name="reply_failed_opencode_config">このコンピューターの Mexerica はこのボットには古すぎます。アプリを更新してください。</string>
     <string name="reply_failed_no_model">モデルが選ばれていません。AIを接続するか、このボットのモデルを選んでから、もう一度メッセージを送ってください。</string>
     <string name="reply_failed_unknown">ボットは返信できませんでした。</string>
+    <string name="reply_failed_chat_model_incompatible">このモデルはチャットに対応していません。別のモデルを選んでください。</string>
 </resources>

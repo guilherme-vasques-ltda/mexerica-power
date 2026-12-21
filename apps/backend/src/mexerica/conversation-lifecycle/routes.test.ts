@@ -58,7 +58,21 @@ beforeEach(() => {
   kind = undefined
   participantIds = [caller]
   readable = true
-  conversations = fakeCollection([{ sessionId: 's1', rank: 1 }])
+  conversations = fakeCollection([
+    {
+      sessionId: 's1',
+      rank: 1,
+      get userId() {
+        return owner
+      },
+      get participantIds() {
+        return participantIds
+      },
+      get kind() {
+        return kind
+      },
+    },
+  ])
   loops = fakeCollection([
     { sessionId: 's1', status: 'active' },
     { sessionId: 's1', status: 'paused' },

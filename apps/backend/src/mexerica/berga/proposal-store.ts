@@ -106,11 +106,14 @@ export function card(proposal: Proposal) {
 }
 
 export function sanitizeAction(action: Action): Action {
-  if (action.kind !== 'bot' || action.avatar === undefined || isBotAvatar(action.avatar))
-    return action
-  const { avatar: _ignored, ...rest } = action
+  if (action.kind !== 'bot') return action
+  const { avatar, summary, ...rest } = action
 
-  return rest
+  return {
+    ...rest,
+    ...(avatar !== undefined && isBotAvatar(avatar) ? { avatar } : {}),
+    ...(summary !== undefined ? { summary } : {}),
+  }
 }
 
 export function loopTargetDigest(

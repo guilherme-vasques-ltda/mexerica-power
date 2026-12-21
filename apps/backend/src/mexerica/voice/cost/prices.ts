@@ -1,8 +1,7 @@
 // The providers' public list prices for the voice uses Mexerica counts, each with the page it was
 // read on and the day. Only third-party list prices, in USD as published: never a price of ours.
-// A use whose unit the provider does not publish (OpenAI and Gemini reading aloud, billed per token;
-// an audio tool call, billed per character or minute of what it makes) has no row and shows no
-// estimate.
+// The calculator table only covers seconds and characters. Google reading aloud can be
+// estimated separately with the token counts reported for the actual request.
 
 /** The blocks of Settings > Voice that spend on the person's own key. */
 export const COST_BLOCKS = [
@@ -145,6 +144,25 @@ const PER: Record<PriceUnit, number> = { minute: 60, hour: 3600, kchars: 1000, m
 
 /** USD for one second or one character, the units the record counts. */
 export const pricePerUnit = (price: Pick<VoicePrice, 'usd' | 'unit'>) => price.usd / PER[price.unit]
+
+const GOOGLE_SPEECH_AUDIO_USD = new Map([
+  ['gemini-3.8-flash-tts', 9],
+  ['gemini-3.8-flash-lite-tts', 6],
+])
+
+/** Standard rates per million tokens: https://aistudio.google.com/docs/pricing. */
+export function googleSpeechCostUsd(
+  month: string,
+  model: string | null,
+  { input, output }: { input: number; output: number },
+): number | null {
+  const audio = GOOGLE_SPEECH_AUDIO_USD.get(model ?? '')
+
+  if (audio === undefined) return null
+  const scale = month >= '2027-01' ? 2 : 1
+
+  return ((input * 0.5 + output * audio) * scale) / 1_000_000
+}
 
 /** The row that prices a use, or null when the provider publishes none for it. */
 export function priceFor(

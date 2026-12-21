@@ -1,4 +1,4 @@
-import { BrowserWindow } from 'electron'
+import * as electron from 'electron'
 
 import { appDialogHtml } from './app-dialog-html.ts'
 
@@ -9,17 +9,28 @@ import type { AppDialogOptions } from './app-dialog-html.ts'
  * gets its own isolated document and result, including concurrent requests.
  */
 export function showAppDialog(
-  parent: BrowserWindow | null,
+  parent: electron.BrowserWindow | null,
   options: AppDialogOptions,
+  signal?: AbortSignal,
 ): Promise<boolean> {
-  if (parent?.isDestroyed()) return Promise.resolve(false)
+  if (signal?.aborted || parent?.isDestroyed()) return Promise.resolve(false)
+  const height = options.review
+    ? Math.min(
+        500,
+        (parent
+          ? electron.screen.getDisplayMatching(parent.getBounds())
+          : electron.screen.getPrimaryDisplay()
+        ).workAreaSize.height,
+      )
+    : 330
+  const url = `data:text/html;charset=utf-8,${encodeURIComponent(appDialogHtml(options))}`
 
   return new Promise((resolve) => {
-    const win = new BrowserWindow({
+    const win = new electron.BrowserWindow({
       ...(parent ? { parent, modal: true } : {}),
       title: options.title,
       width: 500,
-      height: 330,
+      height,
       show: false,
       frame: false,
       resizable: false,
@@ -39,12 +50,14 @@ export function showAppDialog(
       if (settled) return
       settled = true
       parent?.removeListener('closed', cancel)
+      signal?.removeEventListener('abort', cancel)
       resolve(confirmed)
       if (!win.isDestroyed()) win.destroy()
     }
     const cancel = () => finish(false)
 
     parent?.once('closed', cancel)
+    signal?.addEventListener('abort', cancel, { once: true })
     win.once('closed', cancel)
     win.webContents.once('render-process-gone', cancel)
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -69,8 +82,6 @@ export function showAppDialog(
     win.once('ready-to-show', () => {
       if (!settled) win.show()
     })
-    void win
-      .loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(appDialogHtml(options))}`)
-      .catch(cancel)
+    void win.loadURL(url).catch(cancel)
   })
 }

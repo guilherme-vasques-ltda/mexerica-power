@@ -11,9 +11,11 @@ enum ComposerReturn: Equatable {
     /// typed is lost.
     case textView
 
-    /// Only Shift keeps Return from sending, so Caps Lock or the numeric
-    /// keypad's Enter still send.
-    static func on(_ modifiers: EventModifiers, composing: Bool) -> ComposerReturn {
-        composing || modifiers.contains(.shift) ? .textView : .send
+    static func on(
+        _ modifiers: EventModifiers, composing: Bool, mode: ComposerSendKeyMode = .enterToSend
+    ) -> ComposerReturn {
+        if composing || modifiers.contains(.shift) { return .textView }
+        if mode == .enterToSend { return .send }
+        return modifiers.intersection([.command, .control, .option]) == .command ? .send : .textView
     }
 }

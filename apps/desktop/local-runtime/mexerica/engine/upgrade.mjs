@@ -52,6 +52,7 @@ function contracts(suite) {
     ...flags,
     'electron/main/mexerica/engine/*.test.ts',
     'electron/mexerica/engine*.test.ts',
+    'electron/main/mexerica/compatible-provider-bridge.test.ts',
     'electron/main/mexerica/provider-key-proof.test.ts',
     'local-runtime/engine-*.test.mjs',
   ])

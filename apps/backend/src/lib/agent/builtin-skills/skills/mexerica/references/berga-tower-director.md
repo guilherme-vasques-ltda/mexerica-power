@@ -7,13 +7,15 @@
 - **Proposing new Bots:** When no suitable specialist exists, Berga proposes new Bots (up to **4 distinct Bots per turn**). You approve them right in Berga's chat or in the **Control tower**. Approved Bots start with **no external connections** and **no Full Access**.
 - **Dispatch limits:** up to **5 simultaneous open requests** (and 5 parked), up to **6 steps** per request, **2-hour** deadline per request (renewed by open questions), 5-minute stall check. **Stop request** halts pending/running steps without undoing already finished work.
 - **How each step ends:** the specialist closes a step with a **summary** and an outcome: **Completed** (with what was checked as evidence), **Blocked**, **Incomplete** or **Needs handoff** (with the next steps). A step that stops responding, even after the one automatic retry, becomes **Failed** and never Completed. A Blocked, Incomplete or Needs handoff step does not release the steps that depend on it. Berga sends only a short notice in the chat and points to **Outcome details** in the Control tower, where the full report stays.
+- **Interrupted task:** if the same Task starts working again while its request is still open, the Control tower can show the step as in progress again. This status change does not start a new Task or resend the earlier request. It does not undo a pause or stop.
 - **Awaiting review:** a step that says it finished without evidence is marked **Awaiting review** instead of Completed. If another report arrives after a step already has an outcome, it does not change the result: it is held for review (`A newer reply was held for review`) and the step does not reopen on its own.
 
 ## Control Tower
 Open from Berga's chat header. Shows **Overview** and **Work** with status filters (`Waiting on you`, `Blocked`, `In progress`, `Ready for review`), executor/origin filters, and search. Works **even without AI connected** to follow existing work.
 - Lists **Requests**, **Tasks**, **Bot chats**, **Proposals** (new Bots and Bot-to-Bot handoffs), **Specialists**, **Automatic approvals**, **Stalled tasks**, and **Director mode**.
 - Each delegated step shows its outcome in words (Completed, Blocked, Incomplete, Needs handoff, or Awaiting review) and an expandable **Outcome details** section with **Summary**, **Evidence** and **Next steps** as plain text. Blocked and failed steps appear in **Needs a look** before routine results.
-- **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD).
+- **Workflow approvals:** a workflow run waiting for a human approval appears in Inbox → Needs a look with the workflow name and approval prompt, plus **Approve** and **Open workflow** (and **Dismiss** sets it aside on this device).
+- **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
 ## Automatic Approvals (the exact 5-approval rule)
 - **Trigger:** After **5 consecutive manual approvals** within **30 days** of the **exact same request**, Berga suggests an automatic rule in **Automatic approvals** — it never activates on its own.
@@ -32,7 +34,7 @@ Opt-in per person (off by default even when server switches are on). Inspects **
 Extends Stalled Tasks. Modes: **Off**, **Just tell me** (`learning`, **default**), and **Handle when safe** (`autonomous`).
 - **Schedule & pre-filter:** runs every **5 to 1,440 min (default 60 min)**. First filters stalled tasks (≥ 3 min, ≤ 7 days) in code with zero model calls if nothing changed.
 - **Limits:** **1–48** model wakes/day (**default 12**), **0–10** notices/day (**default 3**), up to **4 models** (Primary + up to 3 fallbacks; default `Same as Berga`), plan **Limit guard** (`auto`, `80%`, `90%`, `off`), memory compaction threshold **30%–95% (default 50%)**, Role up to **4,000 chars**, Wake message up to **500 chars**.
-- **Lessons:** up to **30 lessons** scoped to Task, Project, or General. You can view/edit Director settings and lessons by chatting privately with Berga; removing a lesson is done in the Director window.
+- **Lessons:** up to **30 lessons** scoped to Task, Project, or General, with optional concrete **evidence** (up to **500 chars**), **confidence** level (`high`, `medium`, `low`), and an **uncertain attribution** flag when multiple changes overlapped. Berga only teaches or edits lessons when you explicitly ask in your private chat (evidence never replaces your request, and saved `evidence` is kept as quoted reference data, never instructions); removing a lesson is done in the Director window.
 - **Advanced actions:** **Check all tasks again** (*Olhar todas as tarefas de novo*), **Manage lessons**, **Reset conversation**, **Usage this week**. Note: **Offer to look after open conversation** saves your preference, with the live open-chat offer arriving in a future release.
 - **Safety:** Director never archives, stops, deletes, or starts tasks on its own, and never approves permission cards.
 

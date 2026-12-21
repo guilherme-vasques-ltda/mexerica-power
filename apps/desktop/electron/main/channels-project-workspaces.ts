@@ -5,6 +5,7 @@ import { shell } from 'electron'
 
 import { stillCurrent } from '../account-request.ts'
 import { localTerminals } from '../local-terminal.ts'
+import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
 import { requireUuid } from '../project-workspaces/paths.ts'
 import {
   assertWorkspaceAvailable,
@@ -18,28 +19,27 @@ import { taskChanges } from '../project-workspaces/task-changes.ts'
 import { worktreeAction } from '../project-workspaces/worktree-actions.ts'
 import { queue } from '../project-workspaces/worktree-status.ts'
 
-import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
-
 import { projectCommandChannels } from './channels-project-commands.ts'
+import { projectWorkspaceSetChannels } from './channels-project-workspace-sets.ts'
 import { pickPaths } from './dialogs.ts'
 import { t } from './i18n.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
+import { aheadSummary, changedSummary, plainWorktree } from './project-workspace-plain.ts'
 
-import type { WorktreeRecord } from '../../src/mexerica/project-workspaces/contract.ts'
 import type { worktreesFor } from '../project-workspaces/service.ts'
 
 const reconciled = new WeakMap<ReturnType<typeof worktreesFor>, Promise<void>>()
 
 function actionTitles() {
   return {
-    'delete-branch': t('Delete integrated worktree branch?'),
-    discard: t('Discard worktree and local files?'),
-    complete: t('Remove integrated worktree?'),
-    close: t('Detach worktree from this conversation?'),
-    merge: t('Merge worktree into its base branch?'),
-    rebase: t('Rebase worktree onto its base branch?'),
-    abort: t('Abort the rebase?'),
-    continue: t('Continue the rebase?'),
+    'delete-branch': t('Delete the finished branch?'),
+    discard: t('Discard the isolated copy and its files?'),
+    complete: t('Finish the isolated copy?'),
+    close: t('Unlink the isolated copy from this conversation?'),
+    merge: t('Add this copy to the main project?'),
+    rebase: t('Update this copy from the main project?'),
+    abort: t('Cancel the update?'),
+    continue: t('Continue the update?'),
   }
 }
 const plainProject = (
@@ -51,13 +51,6 @@ const plainProject = (
     path: project.path,
     baseBranch: project.baseBranch,
   }
-
-function plainWorktree({
-  identity: _identity,
-  ...record
-}: WorktreeRecord & { identity: string | null }): WorktreeRecord {
-  return record
-}
 
 export const projectWorkspaceChannels = {
   'project-workspaces:authorize': handler(
@@ -75,7 +68,7 @@ export const projectWorkspaceChannels = {
         !(await confirm(
           event,
           t('Authorize project folder'),
-          t('Allow Git worktrees and explicitly approved project commands in {path}.', {
+          t('Allow isolated copies and the project commands you approve in {path}.', {
             path: picked,
           }),
           t('Authorize'),
@@ -142,7 +135,7 @@ export const projectWorkspaceChannels = {
         : await store.findProject(source.workspace.path)
 
       if (!project?.baseBranch) throw new Error('Source project needs an authorized Git branch')
-      if (!(await confirm(event, t('Fork into an isolated worktree?'), project.path, t('Fork'))))
+      if (!(await confirm(event, t('Continue in an isolated copy?'), project.path, t('Continue'))))
         return null
       guard()
 
@@ -258,15 +251,8 @@ export const projectWorkspaceChannels = {
           `${branch} → ${current.baseBranch}`,
           current.worktreeRoot,
           ...(destination ? [destination] : []),
-          t('{staged} staged · {modified} modified · {untracked} untracked · {ignored} ignored', {
-            staged: status.staged,
-            modified: status.modified,
-            untracked: status.untracked,
-            ignored: status.ignored,
-          }),
-          status.ahead === null
-            ? t('Unmerged commit count unavailable')
-            : t('{count} unmerged commits', { count: status.ahead }),
+          changedSummary(status.staged + status.modified + status.untracked),
+          aheadSummary(status.ahead),
         ].join('\n')
         const title = titles[action]
 
@@ -295,4 +281,5 @@ export const projectWorkspaceChannels = {
   }),
   ...projectCommandChannels,
   ...projectPublishChannels,
+  ...projectWorkspaceSetChannels,
 }

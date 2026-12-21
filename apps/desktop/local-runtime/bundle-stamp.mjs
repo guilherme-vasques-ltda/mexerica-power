@@ -154,12 +154,16 @@ export function openabRevision(dir = OPENAB_DIR) {
 }
 
 export const ENGINE_SOURCES = [
+  '../../../packages/context-budget/src/weights.ts',
   '../electron/main/mexerica/engine/inventory.ts',
   'mexerica/engine/archives.mjs',
   'mexerica/engine/agent.mjs',
   'mexerica/engine/mac.mjs',
   'mexerica/engine/prepare.mjs',
   'mexerica/engine/query.mjs',
+  'mexerica/engine/responses-context.mjs',
+  'mexerica/engine/responses-images.mjs',
+  'mexerica/engine/responses-usage.mjs',
   'mexerica/engine/worker.mjs',
 ]
 

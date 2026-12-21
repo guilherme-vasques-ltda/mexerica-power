@@ -39,6 +39,9 @@ export const addressOnlyProviderIds: readonly BridgeProvider[] = ['dots']
 export const linkProvider = (link: { provider?: ExternalBotProvider }): ExternalBotProvider =>
   link.provider ?? 'grok'
 
+export const supportsDelivery = (provider: ExternalBotProvider) =>
+  provider === 'grok' || provider === 'muse'
+
 /** What this server announces, so a newer app knows which providers it may offer. */
 /**
  * Providers this server offers: those not switched off and, with the private address off, not
@@ -60,6 +63,7 @@ export function bridgeCapabilities(off: readonly BridgeProvider[] = [], privateA
     privateAddress: privateAddress ? privateAddressProviderIds.filter((id) => on.includes(id)) : [],
     /** Owners may store when a Bot that comes by on its own checks in. */
     schedule: true as const,
+    delivery: 1 as const,
     agents: Object.entries(externalBotProviders)
       .filter(([, provider]) => !provider.bridge)
       .map(([id]) => id),

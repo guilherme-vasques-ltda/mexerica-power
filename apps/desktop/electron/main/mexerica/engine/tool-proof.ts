@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
+import { modelLimit } from '../../../../shared/mexerica/model-limits.ts'
 import { compatibleHeaders, startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 
 import { fields } from './chat-tools.ts'
@@ -19,7 +20,22 @@ const parameters = {
   additionalProperties: false,
 }
 
-function request({ protocol, baseUrl, model }: Input, code: string) {
+export function nativeToolSample() {
+  const code = randomBytes(8).toString('hex')
+  const text = `test-ok-${code}`
+
+  return {
+    name,
+    description,
+    parameters,
+    args: { code },
+    text,
+    prompt: `Write exactly "${text}" as plain text, then call ${name} once with code "${code}". Do not call anything else.`,
+  }
+}
+
+function request(input: Input, code: string) {
+  const { protocol, baseUrl, model } = input
   const messages = [
     { role: 'user', content: `Call ${name} once with code "${code}" and nothing else.` },
   ]
@@ -36,6 +52,7 @@ function request({ protocol, baseUrl, model }: Input, code: string) {
   return {
     ...body,
     ...limit,
+    ...(modelLimit(input, model) === 'no-reasoning' ? { reasoning_effort: 'none' } : {}),
     tools: [{ type: 'function', function: { name, description, parameters } }],
   }
 }
@@ -104,6 +121,7 @@ export async function proveTool(input: Input, signal: AbortSignal): Promise<Outc
     bridge = await startCompatibleProviderBridge({
       baseUrl,
       protocol,
+      operation: 'tools',
       models: [model],
       key: () => {
         if (used || deadline.aborted) return Promise.resolve(null)

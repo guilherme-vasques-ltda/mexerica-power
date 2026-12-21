@@ -148,16 +148,18 @@ test('a start reply cannot change source, provider, media permissions, rate, sco
   }
 })
 
-test('all eight pause reasons disable mic, screen, playback and actions together', () => {
+test('all ten pause reasons disable mic, screen, playback and actions together', () => {
   expect(sky.LIVE_PAUSE_REASONS).toEqual([
     'protected_app',
     'secure_input',
     'user_interrupted',
     'mic_muted',
     'window_lost',
+    'screen_permission',
     'provider_disconnected',
     'consent_revoked',
     'cost_cap',
+    'usage_unavailable',
   ])
   for (const pausedReason of sky.LIVE_PAUSE_REASONS) {
     const broadcast = { ...protected_app.broadcast, pausedReason }

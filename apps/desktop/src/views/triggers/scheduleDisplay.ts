@@ -3,12 +3,14 @@ import {
   triggerSchedule,
 } from '../../components/agent/panel/triggerSchedule.ts'
 import { locale, t } from '../../i18n/index.ts'
+import { clockLabel } from '../../mexerica/clock-format/preference.ts'
 
 import { nextOccurrencesAfter } from './calendar/occurrences.ts'
 import { scheduleSummary } from './cron.ts'
 import { utcOffsetLabel, viewerTimeZone } from './cronTime.ts'
 
 import type { AgentTriggerComposio, AgentTriggerType } from '../../api/agent-trigger-types.ts'
+import type { ClockFormat } from '../../mexerica/clock-format/preference.ts'
 
 export type DisplaySchedule = {
   triggerType?: AgentTriggerType
@@ -30,15 +32,18 @@ export function formatViewerRun(
   instant: Date,
   timeZone = viewerTimeZone(),
   zoneOffset?: string,
+  format?: ClockFormat,
 ): string {
-  const at = instant.toLocaleString(locale, {
-    timeZone,
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  const at = format
+    ? clockLabel(instant, { timeZone, dateStyle: 'medium', timeStyle: 'short' }, format)
+    : instant.toLocaleString(locale, {
+        timeZone,
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
   const offset = utcOffsetLabel(instant, timeZone)
 
   return zoneOffset && offset !== zoneOffset ? `${at} (${offset})` : at

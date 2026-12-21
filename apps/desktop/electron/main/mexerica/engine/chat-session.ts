@@ -3,9 +3,11 @@ import { randomUUID } from 'node:crypto'
 import { unavailable } from './bindings.ts'
 import { fields } from './chat-tools.ts'
 import { chatTurn } from './chat-turn.ts'
+import { responsesAttachmentMeta } from './responses-attachment-host.ts'
 
 import type { Runtime } from './chat-turn.ts'
 import type { EngineHost } from './host.ts'
+import type { ModelCallUsage } from './responses-turn-usage.ts'
 
 type Fields = Record<string, unknown>
 export type Session = {
@@ -21,6 +23,35 @@ export type Session = {
 
 export function startSession(id: string, scope: string): Session {
   return { id, scope, epoch: randomUUID(), revision: 0 }
+}
+
+export function idleNativeSession(
+  sessions: ReadonlyMap<string, Session>,
+  scope: string,
+  model: string,
+) {
+  const matches = [...sessions.values()].filter(
+    (session) => session.scope === scope && session.model === model && session.owner,
+  )
+  const session = matches.at(0)
+
+  if (!session || matches.length !== 1 || session.active) return
+  const { revision, owner } = session
+
+  return {
+    conversation: session.id,
+    sessionEpoch: session.epoch,
+    check: () => {
+      if (
+        sessions.get(session.id) !== session ||
+        session.owner !== owner ||
+        session.model !== model ||
+        session.revision !== revision ||
+        session.active
+      )
+        throw unavailable()
+    },
+  }
 }
 
 export function snapshot(session: Session) {
@@ -82,20 +113,46 @@ export async function prompt({
 
   session.active = turn
   session.lastOutcome = undefined
+  const modelCalls: ModelCallUsage[] = []
+  let usage: Fields | undefined
+  let stopReason = 'error'
+
   try {
     if (fields(params._meta)['ai.nuphos/acknowledgePrompt'] === true)
       notify('_openab/session/prompt_accepted', { sessionId, requestId })
     pushState()
-    await host.turn(instanceId, { ...turn.request, text })
+    const { coverage, usage: turnUsage } = await host.turn(instanceId, {
+      ...turn.request,
+      text,
+      onModelCall: (call) => {
+        modelCalls.push(call)
+      },
+    })
 
-    return finish('end_turn')
+    usage = turnUsage
+    stopReason = 'end_turn'
+    const result = finish(stopReason)
+
+    return coverage
+      ? { ...result, _meta: { [responsesAttachmentMeta]: { version: 1, coverage } } }
+      : result
   } catch {
-    if (turn.request.signal.aborted) return finish('cancelled')
+    if (turn.request.signal.aborted) {
+      stopReason = 'cancelled'
+
+      return finish(stopReason)
+    }
     session.lastOutcome = { error: { message: 'Request failed' } }
     throw unavailable()
   } finally {
     turn.cancel()
     if (session.active === turn) session.active = undefined
+    if (usage || modelCalls.length)
+      send({
+        sessionUpdate: 'turn_usage',
+        usage: { ...usage, ...(modelCalls.length > 0 && { modelCalls }) },
+        stopReason,
+      })
     pushState()
   }
 }

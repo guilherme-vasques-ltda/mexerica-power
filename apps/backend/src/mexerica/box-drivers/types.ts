@@ -5,7 +5,17 @@
 export type CloudMachineState = 'running' | 'paused' | 'gone'
 
 /** Optional actions a driver may declare; the Bot is offered only the ones its driver has. */
-export type BoxDriverAction = 'pause' | 'resume' | 'snapshot' | 'restore' | 'resize' | 'extend'
+export type BoxDriverAction =
+  | 'pause'
+  | 'resume'
+  | 'snapshot'
+  | 'list_snapshots'
+  | 'delete_snapshot'
+  | 'restore'
+  | 'resize'
+  | 'extend'
+  | 'fork'
+  | 'expose_port'
 
 /** Which machine, on which of the team's accounts with the provider. */
 export type CloudMachineRef = { machineId: string; accountId?: string }
@@ -21,8 +31,27 @@ export type CreateCloudMachine = {
   size?: string
 }
 
+export type BoxSnapshot = { snapshotId: string; name?: string; createdAt?: string }
+
+/** What the team's account with the provider has left, when the provider says. */
+export type BoxBalance = { amount: number; currency: string }
+
+/** How a team connects its own account with the provider (E0b). */
+export type BoxAccountSupport = {
+  /** A read that costs nothing; refuses a key the provider does not take with a 400. */
+  verifyKey: (apiKey: string) => Promise<void>
+  /** What may cost the team money without anyone asking, said on the screen before the key. */
+  costNotice?: 'auto_recharge'
+  /** What the account spent today in dollars, where the provider says; the account may cap it. */
+  spentTodayUsd?: (accountId: string) => Promise<number>
+  /** What a machine of `size` costs an hour in dollars, so a dollar cap can weigh it first. */
+  priceUsdPerHour?: (size: string) => Promise<number | undefined>
+}
+
 export type BoxDriver = {
   provider: string
+  /** Only a provider with this takes the team's own accounts. */
+  account?: BoxAccountSupport
   /** The machine ends on its own after a while, so its record carries an expiry. */
   ephemeral: boolean
   macos: boolean
@@ -35,10 +64,19 @@ export type BoxDriver = {
   /** True once the machine is gone, also when it already was; false when it may still run. */
   destroy: (machine: CloudMachineRef) => Promise<boolean>
   state: (machine: CloudMachineRef) => Promise<CloudMachineState>
-  snapshot?: (machine: CloudMachineRef) => Promise<{ snapshotId: string }>
+  snapshot?: (machine: CloudMachineRef, name?: string) => Promise<{ snapshotId: string }>
+  /** Only this machine's snapshots. */
+  listSnapshots?: (machine: CloudMachineRef) => Promise<BoxSnapshot[]>
+  /** Refuses a snapshot that is not this machine's. */
+  deleteSnapshot?: (machine: CloudMachineRef, snapshotId: string) => Promise<void>
+  /** Puts the machine's disks back to one of its own snapshots; what changed since is lost. */
   restore?: (machine: CloudMachineRef, snapshotId: string) => Promise<void>
   resize?: (machine: CloudMachineRef, size: string) => Promise<void>
   extend?: (machine: CloudMachineRef, until: Date) => Promise<void>
+  /** A copy of the machine that joins as a new computer, like a created one. */
+  fork?: (machine: CloudMachineRef, input: CreateCloudMachine) => Promise<CloudMachineRef>
+  exposePort?: (machine: CloudMachineRef, port: number) => Promise<{ url: string }>
+  balance?: (accountId?: string) => Promise<BoxBalance | undefined>
 }
 
 /** What the device list may tell an app about a provider. */

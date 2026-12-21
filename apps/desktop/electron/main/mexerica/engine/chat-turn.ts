@@ -3,6 +3,7 @@ import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { unavailable } from './bindings.ts'
 import { chatTools, fields } from './chat-tools.ts'
 import { managedPermission, managedTurn } from './grant.ts'
+import { readAttachmentIntent, responsesAttachmentMeta } from './responses-attachment-host.ts'
 
 import type { EngineHost } from './host.ts'
 
@@ -78,10 +79,12 @@ function promptText(value: unknown) {
 export function chatTurn(
   runtime: Runtime,
   instanceId: string,
-  session: { id: string; scope: string; model?: string },
+  session: { id: string; scope: string; epoch?: string; model?: string },
   params: Fields,
 ) {
-  const meta = fields(fields(params._meta)['dev.openab/sessionMeta'])
+  const frameMeta = fields(params._meta)
+  const meta = fields(frameMeta['dev.openab/sessionMeta'])
+  const attachments = readAttachmentIntent(frameMeta[responsesAttachmentMeta])
   const { scope, team, chat, env, systemPrompt, model } = chatContext(
     meta,
     session.model ?? runtime.model,
@@ -89,6 +92,9 @@ export function chatTurn(
   )
 
   if (scope !== session.scope) throw unavailable()
+  if (attachments && (!Array.isArray(params.prompt) || params.prompt.length !== 1))
+    throw unavailable()
+  runtime.checkChatModel(model)
 
   const prompt = promptText(params.prompt)
   const { identity, revision, check } = runtime
@@ -103,7 +109,8 @@ export function chatTurn(
 
     return current
   }
-  const tools = chatTools(identity.server, env, token)
+  const posted: string[] = []
+  const tools = chatTools(identity.server, env, token, (text) => posted.push(text))
   const grant = runtime.managed ? managedTurn(identity, instanceId, session.id, meta) : undefined
 
   const cancel = () => {
@@ -120,6 +127,7 @@ export function chatTurn(
         team,
         chat,
         instanceId,
+        sessionEpoch: session.epoch,
         token,
         cancel: () => {
           if (!stop.signal.aborted) runtime.discard(session.id)
@@ -127,11 +135,14 @@ export function chatTurn(
         },
       },
       signal: stop.signal,
+      monitorStop: cancel,
       revision,
       prompt,
+      postedText: () => posted,
       systemPrompt: instructions(systemPrompt),
       tools,
       grant,
+      attachments,
     },
     cancel,
     refresh(expected: unknown, next: unknown) {

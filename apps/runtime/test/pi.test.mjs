@@ -200,11 +200,18 @@ const UNSUITABLE_GROK_MODELS = [
   'grok-3',
   'grok-build-0.1',
   'grok-4.7-fast',
+  'grok-imagine-image',
   'grok-imagine-image-quality',
   'grok-imagine-image-pro',
   'grok-imagine-image-2.0-low',
   'grok-imagine-image-2.0',
+  'grok-imagine-video',
+  'grok-imagine-video-1.5',
+  'grok-imagine-video-1.5-lite',
   'grok-voice-transcribe-1.0',
+  'grok-voice-transcribe-2.0',
+  'grok-voice-2.0',
+  'grok-voice-3.0',
   'grok-voice-latest',
 ]
 const xaiListing = (models) => models.map((model) => `xai ${model}`).join('\n')
@@ -239,6 +246,8 @@ test('an xAI default uses the canonical chat ID only when both names are listed'
   const canonical = 'grok-4.20-0309-reasoning'
   for (const [models, expected] of [
     [[alias, canonical, canonical], canonical],
+    [[alias, 'grok-4.6', canonical], canonical],
+    [['grok-4.6', alias, canonical], 'grok-4.6'],
     [[alias], alias],
   ]) {
     const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
@@ -350,6 +359,7 @@ test('signing in again does not rewrite a previously saved model, even when it i
   for (const [defaultProvider, defaultModel] of [
     ['google', 'gemini-4-argon'],
     ['xai', 'grok-3'],
+    ['xai', 'grok-4.20'],
     ['anthropic', 'claude-opus-4-5'],
     ['anthropic', 'claude-opus-4-5-20251101'],
   ]) {
@@ -359,13 +369,39 @@ test('signing in again does not rewrite a previously saved model, even when it i
     mkdirSync(dir, { recursive: true })
     const settings = JSON.stringify({ defaultProvider, defaultModel, theme: 'fixture' })
     writeFileSync(join(dir, 'settings.json'), settings)
-    const { calls, result } = await signIn([defaultProvider, 'fixture-key'], { home, listing: '' })
+    const auth = { [defaultProvider]: { type: 'api_key', key: 'old-fixture' } }
+    writeFileSync(join(dir, 'auth.json'), JSON.stringify(auth))
+    const runtimeEnv = { HOME: home }
+    const session = { env: { NUPHOS_SESSION_ID: 'existing-conversation', NUPHOS_TOKEN: 'fixture' } }
+    const previous = agentEnv('pi', session, runtimeEnv)
+
+    const { calls, frames, result } = await signIn([defaultProvider, 'new-fixture'], {
+      home,
+      listing: '',
+    })
     await result
     assert.deepEqual(
       calls.map(({ args }) => args[0]),
       ['auth'],
     )
+    assert.deepEqual(
+      frames.map(({ type }) => type),
+      ['choose', 'input', 'authenticated'],
+    )
     assert.equal(readFileSync(join(dir, 'settings.json'), 'utf8'), settings)
+    const reopened = agentEnv('pi', session, runtimeEnv)
+    assert.equal(reopened.PI_CODING_AGENT_DIR, previous.PI_CODING_AGENT_DIR)
+    assert.equal(
+      readJson(join(reopened.PI_CODING_AGENT_DIR, 'settings.json')).defaultProvider,
+      defaultProvider,
+    )
+    assert.equal(
+      readJson(join(reopened.PI_CODING_AGENT_DIR, 'settings.json')).defaultModel,
+      defaultModel,
+    )
+    assert.deepEqual(readJson(join(reopened.PI_CODING_AGENT_DIR, 'auth.json')), {
+      [defaultProvider]: { type: 'api_key', key: 'new-fixture' },
+    })
   }
 })
 

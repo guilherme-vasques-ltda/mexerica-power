@@ -3,6 +3,12 @@ package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.camera.CameraShot
+import ai.nuphos.android.mexerica.compose.ComposerSendKeyMode
+import ai.nuphos.android.mexerica.compose.ComposerSendKeyPreference
+import ai.nuphos.android.mexerica.nextprompt.NextPrompt
+import ai.nuphos.android.mexerica.nextprompt.NextPromptControls
+import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
+import ai.nuphos.android.mexerica.nextprompt.NextPromptPreference
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
@@ -203,6 +209,10 @@ fun ChatComposer(
     draftingEnabled: Boolean = true,
     rejectedSubmission: ComposerSubmission? = null,
     promptSuggestion: () -> String? = { null },
+    nextPromptOffer: (() -> NextPromptOffer?)? = null,
+    dismissNextPrompt: (NextPromptOffer) -> Boolean = { false },
+    nextPromptCapability: () -> ai.nuphos.android.mexerica.nextprompt.NextPromptCapability? = { null },
+    setNextPromptGeneration: suspend (Boolean) -> Boolean = { false },
     onRejectedRestored: () -> Unit = {},
     /** A share sent here: taken in once, above any draft, as iOS does. */
     sharedSubmission: ComposerSubmission? = null,
@@ -254,7 +264,9 @@ fun ChatComposer(
     val effectiveDraftingEnabled = draftingEnabled && shareReady && (draft == null || incomingShares.isBound(draft.key.accountId))
     // A turn is ahead of what is typed: one is running, or the send would wait in the queue.
     val turnAhead = effectiveDraftingEnabled && (isStreaming || runtimeTurnActive || sendQueues)
-    val prompt = ComposerPrompt.current(turnAhead, sendsDuringTurn)
+    val sendKeyMode = ComposerSendKeyPreference.shared(context).mode
+    val sendsDuringCurrentTurn = sendsDuringTurn && !(canSteer && sendKeyMode.queueOnly)
+    val prompt = ComposerPrompt.current(turnAhead, sendsDuringCurrentTurn)
     var savingSend by remember { mutableStateOf(false) }
     val latestSendAllowed by rememberUpdatedState(effectiveDraftingEnabled && canSubmit)
     val latestDraftingEnabled by rememberUpdatedState(effectiveDraftingEnabled)
@@ -615,7 +627,7 @@ fun ChatComposer(
                 if (!(if (request == null) latestSendAllowed else latestDraftingEnabled) || latestSendKey != key || incomingShares.state.value != null ||
                     (key != null && (!incomingShares.isBound(key.accountId) || store.selectedTeam?.id != key.teamId)) ||
                     fieldState.text.toString() != submittedText || attachments.map { it.id } != submittedFiles.map { it.id }) return@launch
-                val submission = ComposerSubmission(SessionMention.expand(submittedText, mentionLinks).trim(), submittedFiles)
+                val submission = ComposerSubmission(SessionMention.expand(submittedText, mentionLinks).trim(), submittedFiles, request == null && sendKeyMode.queueOnly)
                 accepted = request?.send?.invoke(submission) ?: latestOnSend(submission)
                 if (accepted) {
                     if (key != null) incomingShares.sent(key, submittedFiles) else incomingShares.handoff(submittedFiles)
@@ -681,60 +693,41 @@ fun ChatComposer(
         ai.nuphos.android.session.AiAccess.revision == voiceConsentRevision &&
         ai.nuphos.android.session.AiAccess.allows(voiceToken) &&
         (draft == null || draft.key.accountId == voiceAccount)
-    fun canFillPrompt() = effectiveDraftingEnabled && latestSendAllowed && !isStreaming &&
-        fieldState.text.isEmpty() && attachments.isEmpty() && recalledFiles.isEmpty() &&
-        !savingSend && !picking && !voice.active && voice.pendingText == null && voice.error == null &&
-        rejectedSubmission == null && storageError == null && pickerError == null && ownsPromptDraft()
-    val suggestion = promptSuggestion()?.takeIf {
-        it.isNotBlank() && it.length <= ai.nuphos.android.data.IncomingShareIntents.MAX_TEXT && canFillPrompt()
+    fun canFillPrompt() = NextPrompt.canInsert(
+        fieldState.text, attachments.size + recalledFiles.size,
+        !effectiveDraftingEnabled || !latestSendAllowed || isStreaming || runtimeTurnActive ||
+            savingSend || picking || voice.active || voice.pendingText != null || voice.error != null ||
+            rejectedSubmission != null || sharedSubmission != null || storageError != null ||
+            pickerError != null || !ownsPromptDraft() || !NextPromptPreference.shows(context, voiceAccount),
+        fieldState.composition != null,
+    )
+    fun liveOffer() = if (nextPromptOffer != null) nextPromptOffer() else
+        NextPrompt.offer("$voiceTeam:$selectionScope", null, promptSuggestion(), null)
+    val suggestion = liveOffer()?.takeIf { canFillPrompt() }
+    fun actOnNextPrompt(offer: NextPromptOffer, insert: Boolean): Boolean {
+        if (!canFillPrompt() || liveOffer() != offer) return false
+        if (!insert) return dismissNextPrompt(offer)
+        return try {
+            updateText(offer.text)
+            if (fieldState.text.toString() != offer.text) return false
+            dismissNextPrompt(offer)
+            fieldFocus.requestFocus()
+            true
+        } catch (_: Exception) {
+            pickerError = resources.getString(R.string.composer_draft_save_failed)
+            false
+        }
     }
-    val suggestedNextLabel = stringResource(R.string.composer_suggested_next)
     // What the corner does with a draft; Stop keeps its own button beside it, as on iOS.
     val sendAction = ComposerAction.current(isStreaming = turnAhead, hasPayload = hasPayload,
-        canSteer = canSteer && canSubmit, sendsDuringTurn = sendsDuringTurn, canStop = false)
+        canSteer = canSteer && canSubmit && !sendKeyMode.queueOnly, sendsDuringTurn = sendsDuringCurrentTurn, canStop = false)
     val fieldLabel = if (prompt == ComposerPrompt.Ask) placeholder ?: stringResource(prompt.label) else stringResource(prompt.label)
     val muted = LocalMuted.current
     val dark = LocalDarkTheme.current
     val showExpandedChrome = expanded && (!taskComposer || !voice.active)
     Column(modifier.fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(if (taskComposer) 6.dp else 8.dp)) {
-    if (suggestion != null) {
-        // iOS `SuggestionChip` (ConversationView.swift:1245-1269): start-aligned pill, sunken fill, 12x7 padding.
-        Surface(
-            onClick = {
-                // Check the live session and ownership again; tapping a stale chip never submits anything.
-                if (canFillPrompt() && promptSuggestion() == suggestion) {
-                    try { updateText(suggestion) }
-                    catch (_: Exception) { pickerError = resources.getString(R.string.composer_draft_save_failed) }
-                }
-            },
-            shape = CircleShape,
-            color = colors.surfaceContainerHigh,
-            modifier = Modifier
-                .testTag("composer-suggestion-chip")
-                .semantics { contentDescription = suggestedNextLabel },
-        ) {
-            Row(
-                Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    painterResource(R.drawable.composer_lucide_sparkles),
-                    contentDescription = null,
-                    modifier = Modifier.size(12.dp),
-                    tint = colors.secondary,
-                )
-                Text(
-                    suggestion,
-                    style = IosText.footnote,
-                    color = colors.secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    NextPromptControls(suggestion, nextPromptCapability(), canFillPrompt(), ::actOnNextPrompt, setNextPromptGeneration)
     // iOS `ChatComposerBar` (ChatComposerBar.swift:158-162, Theme.swift:16, 42): 24pt continuous card on raised surface with hairline ring.
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("chat-composer-surface")
@@ -925,14 +918,20 @@ fun ChatComposer(
                         .then(if (expanded) Modifier.heightIn(max = 192.dp) else Modifier)
                         .padding(vertical = if (expanded) 4.dp else 8.dp)
                         .focusRequester(fieldFocus)
-                        // A hardware Return sends and Shift-Return breaks the line, as on iOS (ComposerReturn.swift:13-15);
-                        // the on-screen keyboard keeps its own Return.
                         .onPreviewKeyEvent { event ->
-                            val hardware = event.nativeKeyEvent.device?.isVirtual == false
-                            if (!composerReturnSends(event.key, event.isShiftPressed, hardware, fieldState.composition != null)) false
+                            val native = event.nativeKeyEvent
+                            val hardware = native.device?.isVirtual == false
+                            if (hardware && event.type == KeyEventType.KeyDown &&
+                                native.repeatCount == 0 && native.hasNoModifiers() &&
+                                (event.key == Key.Tab || event.key == Key.Escape) &&
+                                liveOffer()?.let { actOnNextPrompt(it, insert = event.key == Key.Tab) } == true
+                            ) return@onPreviewKeyEvent true
+                            if (!composerReturnSends(event.key, event.isShiftPressed, hardware,
+                                    fieldState.composition != null || voice.pendingText != null,
+                                    sendKeyMode, native.isCtrlPressed, native.isAltPressed, native.isMetaPressed)) false
                             else {
                                 // A held Return sends once, not once per key repeat.
-                                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) send()
+                                if (event.type == KeyEventType.KeyDown && native.repeatCount == 0) send()
                                 true
                             }
                         }
@@ -1122,8 +1121,10 @@ fun ChatComposer(
  * outside an IME composition (iOS ComposerReturn.swift:13-15). Shift-Return and the on-screen
  * keyboard's Return still break the line.
  */
-internal fun composerReturnSends(key: Key, shift: Boolean, hardware: Boolean, composing: Boolean): Boolean =
-    (key == Key.Enter || key == Key.NumPadEnter) && hardware && !shift && !composing
+internal fun composerReturnSends(key: Key, shift: Boolean, hardware: Boolean, composing: Boolean,
+                                 mode: ComposerSendKeyMode = ComposerSendKeyMode.EnterToSend,
+                                 ctrl: Boolean = false, alt: Boolean = false, meta: Boolean = false): Boolean =
+    mode.sends(key == Key.Enter || key == Key.NumPadEnter, shift, hardware, composing, ctrl, alt, meta)
 
 /** iOS `mentionRow` (ChatComposerBar.swift:363-378): the icon, then the title in `.subheadline`, 16 by 8 in. */
 @Composable

@@ -14,8 +14,10 @@ enum LiveCallAPI {
     }
 
     /// A short sample of `voice` (MP3, or WAV when a model is given), kept in memory only.
-    static func preview(provider: String, model: String?, voice: String, language: String, token: String) async throws -> Data {
-        let body = try JSONSerialization.data(withJSONObject: LiveCallModel.previewBody(model: model, voice: voice, language: language))
+    static func preview(provider: String, model: String?, voice: String, language: String, token: String,
+                        tone: String? = nil, pace: String? = nil) async throws -> Data {
+        let body = try JSONSerialization.data(withJSONObject: LiveCallModel.previewBody(model: model, voice: voice, language: language,
+                                                                                        tone: tone, pace: pace))
         return try await checked("POST", "mexerica-voice/realtime/\(provider)/preview", token: token, body: body, timeout: 60, audio: true)
     }
 
@@ -28,12 +30,16 @@ enum LiveCallAPI {
     }
 
     /// The call's socket on our server, with the session's token; the provider and its key are never reached from here.
-    static func socket(callId: String, teamId: String, token: String) throws -> (URLSession, URLSessionWebSocketTask) {
+    static func socket(callId: String, teamId: String, token: String,
+                       onOpen: (@Sendable () -> Void)? = nil) throws -> (URLSession, URLSessionWebSocketTask) {
         var request = try Self.request("GET", "mexerica-voice/relay/calls/\(callId)/socket", token: token, teamId: teamId)
+        guard let url = request.url.flatMap(LiveCallModel.socketURL) else { throw NuphosAPI.Failure.invalidResponse }
+        request.url = url
         request.timeoutInterval = 20
-        let session = URLSession(configuration: .ephemeral, delegate: LiveCallNoRedirect.shared, delegateQueue: nil)
+        let delegate = onOpen.map { LiveCallNoRedirect(onOpen: $0) } ?? .shared
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
         let task = session.webSocketTask(with: request)
-        task.maximumMessageSize = 64 * 1024
+        task.maximumMessageSize = LiveCallServerMessage.maximumMessageBytes
         return (session, task)
     }
 
@@ -147,8 +153,15 @@ enum LiveCallAPI {
 }
 
 /// Live voice requests carry the person's session: a redirect is refused, never followed.
-final class LiveCallNoRedirect: NSObject, URLSessionTaskDelegate {
+nonisolated final class LiveCallNoRedirect: NSObject, URLSessionWebSocketDelegate {
     static let shared = LiveCallNoRedirect()
+    private let onOpen: (@Sendable () -> Void)?
+
+    init(onOpen: (@Sendable () -> Void)? = nil) { self.onOpen = onOpen }
+
+    func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didOpenWithProtocol protocol: String?) {
+        onOpen?()
+    }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {

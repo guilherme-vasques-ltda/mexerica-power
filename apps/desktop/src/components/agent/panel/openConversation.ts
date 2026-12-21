@@ -149,6 +149,7 @@ export async function runOpenConversation(
       signInRequest: detail.signInRequest,
       timelineEvents: detail.timelineEvents,
       promptSuggestion: detail.promptSuggestion,
+      nextPrompt: detail.nextPrompt,
       waitingAnswers: detail.waitingAnswers,
       answeredInChat: detail.answeredInChat,
       approvalCards: detail.approvalCards,

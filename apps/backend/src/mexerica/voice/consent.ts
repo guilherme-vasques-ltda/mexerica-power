@@ -10,6 +10,22 @@ import {
 
 import type { AuthVariables } from '@/middleware/auth'
 
+/** Only a person signed in to an app; a CLI token, a Bot or a task's run token cannot. */
+export const requireVoicePerson = createMiddleware<{ Variables: AuthVariables }>(
+  async (c, next) => {
+    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
+      throw new AppError(403, 'session_required', 'Open the app to use voice')
+    }
+    await next()
+  },
+)
+
+export const requireVoiceOn = (settings: { enabled: boolean }) =>
+  createMiddleware(async (_c, next) => {
+    if (!settings.enabled) throw new AppError(404, 'not_found', 'Voice is not available')
+    await next()
+  })
+
 /** Whether the person agreed to the AI data sharing notice their client shows, or the first one. */
 export type VoiceConsent = (userId: string, sent: string | undefined) => Promise<boolean>
 

@@ -7,6 +7,8 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { SectionHeader } from '../../views/settings/shared'
+import { EquivalentModelsSection } from '../ai-fallback/EquivalentModelsSection'
+import { AutoCompactionSection } from '../auto-compaction/AutoCompactionSection'
 import { bergaCapabilitiesQuery } from '../berga/queries'
 import { cardName } from '../connect-ai/cardName'
 import { ConnectAiSection } from '../connect-ai/ConnectAiSection'
@@ -18,23 +20,8 @@ import { useEngineEnabled } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
 
 import { AutoUpdatesRow } from './AutoUpdatesRow'
+import { AiSettingsPart as Part } from './AiSettingsPart'
 import { nowStatus } from './model'
-
-import type { ReactNode } from 'react'
-
-function Part({ step, title, children }: { step?: string; title: string; children: ReactNode }) {
-  return (
-    <section className="rounded-lg border border-line-control bg-surface p-4">
-      {step && (
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-tertiary">
-          {step}
-        </div>
-      )}
-      <h3 className={`${step ? 'mt-1 ' : ''}text-[14px] font-medium text-main`}>{title}</h3>
-      <div className="mt-2">{children}</div>
-    </section>
-  )
-}
 
 function Now({ teamId }: { teamId: string | undefined }) {
   const engineEnabled = useEngineEnabled()
@@ -193,6 +180,10 @@ export function AiForBotsSection({ teamId }: { teamId: string | undefined }) {
           <PlanRuntimeCards teamId={teamId} />
           <AutoUpdatesRow />
         </Part>
+        {teamId && userId && <EquivalentModelsSection teamId={teamId} userId={userId} />}
+        {teamId && userId && (
+          <AutoCompactionSection key={`${teamId}:${userId}`} teamId={teamId} userId={userId} />
+        )}
         {guideOffered && (
           <Part title={t('Guide for choosing an AI')}>
             <p className="text-[12px] text-secondary">

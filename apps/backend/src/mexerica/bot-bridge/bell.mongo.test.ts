@@ -20,8 +20,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     await connectDb()
     const calls: { url: string; headers: Headers; body: string }[] = []
     let status = 200
+    let offline = false
+    let beforeAnswer: (() => Promise<unknown>) | undefined
     const fetch = spyOn(outbound, 'pinnedFetch').mockImplementation(async (url, init) => {
       calls.push({ url, headers: new Headers(init?.headers), body: String(init?.body) })
+      await beforeAnswer?.()
+      if (offline) throw new Error('simulated offline')
 
       return new Response(null, { status })
     })
@@ -29,6 +33,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     const secret = 'gk_' + 'Z9y8'.repeat(8)
     const ids = [randomUUID(), randomUUID(), randomUUID(), randomUUID()]
     const later = new Date(Date.now() + 86_400_000)
+    const channel = randomUUID()
     const link = (id: string, extra: Partial<Link> = {}): Link => ({
       _id: id,
       teamId: team,
@@ -37,12 +42,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       account: 'Grok',
       bearer: randomUUID(),
       expiresAt: later,
-      grants: [{ channel: randomUUID(), epoch: 'x', kind: 'direct' }],
+      grants: [{ channel, epoch: 'x', kind: 'direct' }],
       turns: [
         {
           id: randomUUID(),
           request: randomUUID(),
-          channel: randomUUID(),
+          channel,
           epoch: 'x',
           text: 'MARCA PRIVADA',
           expiresAt: later,
@@ -69,7 +74,23 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       ])
       for (const id of ids) await ringFor(id)
       await Promise.all(ids.map(due))
+      const original = (await get(main)).turns[0]!
+      const newer = { ...original, id: randomUUID(), request: randomUUID() }
+      const paused = { ...newer, id: randomUUID(), channel: randomUUID(), epoch: 'paused' }
+
+      await bridgeLinks().updateOne(
+        { _id: main },
+        {
+          $push: {
+            grants: { channel: paused.channel, epoch: paused.epoch, kind: 'room', paused: true },
+            turns: paused,
+          },
+        },
+      )
+
+      beforeAnswer = () => bridgeLinks().updateOne({ _id: main }, { $push: { turns: newer } })
       await sweep()
+      beforeAnswer = undefined
       expect(calls).toHaveLength(1)
       expect(calls[0]!.url).toBe('https://grok.com/r/abc')
       expect(calls[0]!.headers.get('authorization')).toBe(`Bearer ${secret}`)
@@ -79,6 +100,13 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
       expect(saved.bell).toMatchObject({ attempts: 1 })
       expect(saved.bell?.notifiedAt).toBeInstanceOf(Date)
+      expect(saved.turns[0]?.noticeAcceptedAt).toBeInstanceOf(Date)
+      expect(saved.turns[1]?.noticeAcceptedAt).toBeUndefined()
+      expect(saved.turns[2]?.noticeAcceptedAt).toBeUndefined()
+      expect(saved.turns[0]?.fetchedAt).toBeUndefined()
+
+      const accepted = saved.turns[0]?.noticeAcceptedAt
+
       expect(saved.bell?.dueAt!.getTime()).toBeGreaterThan(Date.now() + 2 * 60_000)
       expect(saved.bell?.claim).toBeUndefined()
 
@@ -89,6 +117,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
       // Grok never comes: one ring per check, then "did not come".
       for (let n = 1; n < RING_CHECKS.length; n++) {
+        await bridgeLinks().updateOne({ _id: main }, { $set: { seenAt: new Date() } })
         await due(main)
         await sweep()
       }
@@ -99,6 +128,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(calls).toHaveLength(RING_CHECKS.length)
       expect(saved.bell?.missedAt).toBeInstanceOf(Date)
       expect(saved.bell?.dueAt).toBeUndefined()
+      expect(saved.turns[0]?.noticeAcceptedAt).toEqual(accepted)
+      expect(saved.turns[1]?.noticeAcceptedAt).toBeUndefined()
+      expect(saved.turns[2]?.noticeAcceptedAt).toBeInstanceOf(Date)
 
       // A new message rings again, and a refused ring is recorded without its answer.
       status = 401
@@ -109,15 +141,34 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(calls).toHaveLength(RING_CHECKS.length + 1)
       expect(saved.bell).toMatchObject({ failed: 'rejected', attempts: 1 })
       expect(saved.bell?.missedAt).toBeUndefined()
+      expect(saved.turns[0]?.noticeAcceptedAt).toEqual(accepted)
+
+      // A network failure marks no request accepted; a later successful retry can mark it.
+      const unnotified = { ...newer, id: randomUUID(), request: randomUUID() }
+
+      await bridgeLinks().updateOne({ _id: main }, { $set: { turns: [unnotified] } })
+      offline = true
+      await due(main)
+      await sweep()
+      saved = await get(main)
+      expect(saved.bell).toMatchObject({ failed: 'unreachable', attempts: 1 })
+      expect(saved.turns[0]?.noticeAcceptedAt).toBeUndefined()
+      offline = false
+      status = 200
+      await due(main)
+      await sweep()
+      saved = await get(main)
+      expect(saved.bell?.failed).toBeUndefined()
+      expect(saved.turns[0]?.noticeAcceptedAt).toBeInstanceOf(Date)
 
       // Nothing waits any more: the bell goes quiet without ringing.
       await bridgeLinks().updateOne({ _id: main }, { $set: { turns: [] } })
       await due(main)
       await sweep()
       saved = await get(main)
-      expect(calls).toHaveLength(RING_CHECKS.length + 1)
+      expect(calls).toHaveLength(RING_CHECKS.length + 3)
       expect(saved.bell?.dueAt).toBeUndefined()
-      expect(fetch).toHaveBeenCalledTimes(RING_CHECKS.length + 1)
+      expect(fetch).toHaveBeenCalledTimes(RING_CHECKS.length + 3)
     } finally {
       fetch.mockRestore()
       await bridgeLinks().deleteMany({ _id: { $in: ids } })

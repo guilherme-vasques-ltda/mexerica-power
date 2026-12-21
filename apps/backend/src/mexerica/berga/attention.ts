@@ -2,10 +2,14 @@ import { config } from '@/config'
 import { NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { projects } from '@/mexerica/projects/store'
+import { canDecideOnRun } from '@/mexerica/workflows/management'
+import { workflowRuns, workflows } from '@/mexerica/workflows/store'
 
 import { bergaRequests, clip } from './dispatch-store'
 
 import type { BergaReasonCode, BergaScope } from './dispatch-store'
+import type { NuphosTeamRole } from '@/lib/identity/types'
 
 const DAY = 24 * 60 * 60_000
 const WINDOW_MS = 7 * DAY
@@ -16,12 +20,16 @@ const DETAIL = 300
 export type BergaAttentionItem = {
   /** Stable for the case and its round: a Task that fails again, or a routine paused again, is a new item. */
   key: string
-  kind: 'task_failed' | 'step_blocked' | 'routine_paused'
+  kind: 'task_failed' | 'step_blocked' | 'routine_paused' | 'workflow_waiting'
   title: string
   detail?: string
   reasonCode?: BergaReasonCode
   /** The conversation that holds the case: the failed Task, or where the routine posts. */
   sessionId?: string
+  /** The project of a workflow waiting for approval. */
+  projectId?: string
+  /** The workflow run waiting for approval. */
+  runId?: string
   at: string
 }
 
@@ -112,16 +120,79 @@ async function pausedRoutines(scope: BergaScope): Promise<BergaAttentionItem[]> 
   })
 }
 
+/** Workflow runs waiting for approval in projects this person can decide on; none without a team role. */
+async function waitingWorkflowRuns(
+  scope: BergaScope,
+  role?: NuphosTeamRole,
+): Promise<BergaAttentionItem[]> {
+  if (!config.mexericaWorkflows || role === undefined) return []
+  const projectIds = await workflowRuns().distinct('projectId', {
+    teamId: scope.teamId,
+    status: 'waiting_approval',
+  })
+
+  if (projectIds.length === 0) return []
+  const allowed = (
+    await projects()
+      .find({ teamId: scope.teamId, _id: { $in: projectIds } })
+      .toArray()
+  )
+    .filter((project) => canDecideOnRun(project, scope.userId, role))
+    .map((project) => project._id)
+
+  if (allowed.length === 0) return []
+  const relevant = await workflowRuns()
+    .find({ teamId: scope.teamId, status: 'waiting_approval', projectId: { $in: allowed } })
+    .sort({ stageStartedAt: -1, _id: -1 })
+    .limit(KEPT)
+    .toArray()
+
+  if (relevant.length === 0) return []
+  const definitions = await workflows()
+    .find({
+      teamId: scope.teamId,
+      _id: { $in: [...new Set(relevant.map((run) => run.workflowId))] },
+    })
+    .toArray()
+  const byId = new Map(definitions.map((definition) => [String(definition._id), definition]))
+
+  return relevant.flatMap((run) => {
+    const definition = byId.get(String(run.workflowId))
+
+    if (!definition) return []
+    const stage = run.definitionSnapshot.stages[run.stageIndex]
+    const prompt = stage?.kind === 'human_approval' ? stage.prompt : undefined
+
+    return [
+      {
+        key: `workflow:${run._id.toHexString()}:${String(run.stageIndex)}:${String(run.attempt)}`,
+        kind: 'workflow_waiting' as const,
+        title: definition.name,
+        ...(prompt ? { detail: clip(prompt, DETAIL) } : {}),
+        sessionId: definition.sessionId,
+        projectId: run.projectId,
+        runId: run._id.toHexString(),
+        at: run.stageStartedAt.toISOString(),
+      },
+    ]
+  })
+}
+
 /**
- * What waits on the person because it failed or was paused, newest first. Nothing is stored:
- * a Task leaves it when it reports again or is archived, and a routine when it is resumed or deleted.
+ * What waits on the person because it failed, was paused or needs approval, newest first.
+ * Nothing is stored: a Task leaves it when it reports again or is archived, and a routine when it
+ * is resumed or deleted.
  */
-export async function listBergaAttention(scope: BergaScope): Promise<BergaAttentionItem[]> {
+export async function listBergaAttention(
+  scope: BergaScope,
+  role?: NuphosTeamRole,
+): Promise<BergaAttentionItem[]> {
   const since = new Date(Date.now() - WINDOW_MS)
-  const [steps, reports, routines] = await Promise.all([
+  const [steps, reports, routines, waiting] = await Promise.all([
     failedSteps(scope, since),
     failedReports(scope, since),
     pausedRoutines(scope),
+    waitingWorkflowRuns(scope, role),
   ])
   const inRequests = new Set(steps.map((item) => item.sessionId))
   const sessionIds = [...new Set(steps.flatMap((item) => item.sessionId ?? []))]
@@ -137,7 +208,7 @@ export async function listBergaAttention(scope: BergaScope): Promise<BergaAttent
   )
 
   const priority = (item: BergaAttentionItem) => {
-    if (item.kind === 'step_blocked') return 0
+    if (item.kind === 'step_blocked' || item.kind === 'workflow_waiting') return 0
     if (item.kind === 'task_failed') return 1
 
     return 2
@@ -147,6 +218,7 @@ export async function listBergaAttention(scope: BergaScope): Promise<BergaAttent
     ...steps.filter((item) => !archived.has(item.sessionId ?? '')),
     ...reports.filter((item) => !inRequests.has(item.sessionId)),
     ...routines,
+    ...waiting,
   ]
     .sort((a, b) => b.at.localeCompare(a.at) || priority(a) - priority(b))
     .slice(0, KEPT)

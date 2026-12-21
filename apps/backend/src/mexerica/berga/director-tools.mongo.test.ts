@@ -68,17 +68,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Director tools on MongoDB', () =
   test('lessons are taught and edited with their before, each logged; removing stays in the window', async () => {
     const taught = (await call('berga_director_lessons', {
       action: 'teach',
-      lesson: { scope: 'general', words: 'sobe isso', meaning: 'publicar a versão no site' },
-    })) as { lesson: { id: string } }
+      lesson: {
+        scope: 'general',
+        words: 'sobe isso',
+        meaning: 'publicar a versão no site',
+        evidence: 'Dono corrigiu no deploy #12',
+        confidence: 'medium',
+        confounded: true,
+      },
+    })) as {
+      lesson: { id: string; evidence?: string; confidence?: string; confounded?: boolean }
+    }
     const { id } = taught.lesson
+
+    expect(taught.lesson).toMatchObject({
+      evidence: 'Dono corrigiu no deploy #12',
+      confidence: 'medium',
+      confounded: true,
+    })
     const edited = (await call('berga_director_lessons', {
       action: 'edit',
       id,
-      lesson: { meaning: 'publicar a versão nova no site' },
-    })) as { before: { meaning: string }; lesson: { meaning: string } }
+      lesson: {
+        meaning: 'publicar a versão nova no site',
+        evidence: null,
+        confidence: null,
+        confounded: null,
+      },
+    })) as {
+      before: { meaning: string; evidence?: string; confidence?: string; confounded?: boolean }
+      lesson: { meaning: string; evidence?: string; confidence?: string; confounded?: boolean }
+    }
 
     expect(edited.before.meaning).toBe('publicar a versão no site')
+    expect(edited.before.evidence).toBe('Dono corrigiu no deploy #12')
     expect(edited.lesson.meaning).toBe('publicar a versão nova no site')
+    expect(edited.lesson.evidence).toBeUndefined()
+    expect(edited.lesson.confidence).toBeUndefined()
+    expect(edited.lesson.confounded).toBeUndefined()
     expect(directorLessonsInput.safeParse({ action: 'remove', id }).success).toBe(false)
     const listed = (await call('berga_director_lessons', { action: 'list' })) as {
       lessons: { id: string }[]

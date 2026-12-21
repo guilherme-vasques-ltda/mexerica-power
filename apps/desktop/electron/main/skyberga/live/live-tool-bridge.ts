@@ -23,6 +23,8 @@ import type { ToolCall, ToolOutcome } from './live-transport.ts'
 type Context = {
   grant: SkybergaGrant
   allowAct: boolean
+  /** Act or Background with this computer's "Open and use apps" switch off: Live only sees. */
+  appsOff?: boolean
   target: OverlayTarget
 }
 type Options = {
@@ -104,6 +106,7 @@ export function createLiveToolBridge(options: Options) {
     const fresh = options.context(grant)
 
     if (!fresh) return refused('screen_unavailable')
+    if (fresh.appsOff) return refused('apps_off')
     if (!readTool(call.tool)) {
       if (!fresh.allowAct) return refused('actions_disabled')
       if (fresh.grant.mode !== call.tool) return refused('show_mode')

@@ -36,6 +36,7 @@ import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import { mexericaWorkflowsEnabled } from './config/mexerica-workflows'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
@@ -54,8 +55,10 @@ import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaXBotConfig } from './config/mexerica-x-bot'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
+import { readBatchConfig } from './config/mexerica-read-batch'
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
+import { mexericaOpenAIAsyncConfig } from './config/mexerica-openai-async'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
@@ -78,6 +81,7 @@ const core = coreConfig()
 export const config = {
   ...core,
   botBridge: botBridgeConfig(core),
+  readBatchTest: readBatchConfig(core.nodeEnv),
   ...platformConfig(),
   ...messagingConfig(),
   // Split across two modules purely for size: the cloud half is the federated
@@ -111,12 +115,14 @@ export const config = {
   mexericaFollowUpEndNote: bool('MEXERICA_FOLLOW_UP_END_NOTE', true),
   mexericaLeanToolsCodex: bool('MEXERICA_LEAN_TOOLS_CODEX', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
+  mexericaBotResourceMonitor: bool('MEXERICA_BOT_RESOURCE_MONITOR', true),
   mexericaEngineImpossibl: bool('MEXERICA_ENGINE_IMPOSSIBL', true),
   mexericaEngineConcentrate: bool('MEXERICA_ENGINE_CONCENTRATE', true),
   mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
+  mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
@@ -142,6 +148,7 @@ export const config = {
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
   mexericaCalendly: mexericaCalendlyConfig(),
+  mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),

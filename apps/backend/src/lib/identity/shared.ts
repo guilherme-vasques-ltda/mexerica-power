@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 
 import type { UserMfa, UserMfaPending } from '@/lib/identity/mfa'
 import type { SignupSource } from '@/lib/identity/signup-source'
+import type { TaskCompletionSetting } from '@/mexerica/task-completion/account'
 import type {
   NuphosTeam,
   NuphosTeamRole,
@@ -10,6 +11,7 @@ import type {
   TeamBilling,
   TeamBillingSummary,
 } from '@/lib/identity/types'
+import type { StoredLegalConsent } from '@/mexerica/legal-consent/store'
 import type { Collection, ObjectId } from 'mongodb'
 
 export type NuphosUserDoc = {
@@ -20,6 +22,8 @@ export type NuphosUserDoc = {
   avatarURL: string
   language: string
   aiConsent?: { version: string; accepted: boolean; updatedAt: Date }
+  legalConsent?: StoredLegalConsent
+  taskCompletion?: TaskCompletionSetting
   passwordHash?: string
   sessionsInvalidBefore?: number
   profileEdited?: boolean

@@ -64,6 +64,7 @@ export function lifecycleFixture(options: FixtureOptions = {}) {
 
       return true
     },
+    settle: async () => {},
     hostEnv: () => ({ NUPHOS_API_URL: 'https://backend.example.test' }),
     log: (event) => {
       logged.push(event)

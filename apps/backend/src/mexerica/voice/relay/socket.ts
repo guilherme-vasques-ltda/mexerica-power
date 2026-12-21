@@ -2,25 +2,27 @@ import { upgradeWebSocket } from 'hono/bun'
 import { createMiddleware } from 'hono/factory'
 
 import { AppError } from '@/lib/errors'
+import { consentVersionHeader } from '@/lib/identity/ai-consent'
 
 import { voiceCapabilities } from '../capabilities'
 import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
+import { withDelivery } from '../voice-tuning'
 
 import { withDelegateCard } from './berga-delegate-voice'
 import { bergaDriveOfCall } from './berga-drive-call'
+import { botCallSettings } from './bot-call-settings'
 import { RelayCall } from './call'
+import { guarded } from './chat'
+import { silenceFor, watchAll } from './ending'
 import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
 import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
-import { silenceFor, watchAll } from './ending'
 import { RelaySlots } from './limits'
-import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
-import { guarded } from './chat'
 import { LiveOperator } from './operator'
+import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
 import { defaultRelayDeps, watchSignIn } from './relay-deps'
 import {
   callBodyLimit,
-  callRequest,
   endReasonOf,
   geminiOperatorInstructions,
   instructions,
@@ -37,9 +39,9 @@ import type { VoiceRouteDeps } from '../routes'
 import type { CallTicket } from './limits'
 import type { RelayDeps } from './relay-deps'
 import type { Upstream, UpstreamListener } from './upstream/types'
-import { consentVersionHeader } from '@/lib/identity/ai-consent'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
+import type { ServerWebSocket } from 'bun'
 import type { Hono } from 'hono'
 import type { WSContext } from 'hono/ws'
 
@@ -83,7 +85,7 @@ export function mountRelayRoutes(
   }
 
   const providers = () => voiceCapabilities(settings, deps.implemented)?.relay?.providers ?? []
-
+  const botSettings = botCallSettings(settings, deps, providers)
   const geminiOn = relayProviderGate('google', providers, relayOn)
 
   mountGeminiTerms(app, geminiOn, relay.terms)
@@ -92,10 +94,7 @@ export function mountRelayRoutes(
     if (relay.shuttingDown())
       throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')
     const userId = c.get('userId')
-    const choice = callRequest(await c.req.json().catch(() => null), providers(), {
-      seconds: settings.silenceSeconds,
-      maxSeconds: settings.silenceMaxSeconds,
-    })
+    const choice = await botSettings.request(c)
 
     if (choice.provider === 'google') await requireGeminiTerms(relay.terms, userId)
     const teamId = await relay.conversation(c, choice.sessionId)
@@ -136,6 +135,7 @@ export function mountRelayRoutes(
     try {
       relayProvider(ticket.provider, providers())
       await relay.conversation(c, ticket.sessionId, ticket)
+      await botSettings.confirm(c, ticket)
       const stored = await savedKey(userId, ticket.provider)
       const key = deps.sealer.open(stored.secret)
       const markInvalid = async (error: unknown) => {
@@ -230,7 +230,7 @@ export function mountRelayRoutes(
             key,
             model: ticket.model,
             voice: ticket.voice,
-            instructions: operatorInstructions(ticket.language),
+            instructions: withDelivery(operatorInstructions(ticket.language), ticket.delivery),
             onEvent,
             open: deps.openProviderSocket,
             signal,
@@ -238,12 +238,13 @@ export function mountRelayRoutes(
 
     return {
       onOpen: (_event: Event, ws: WSContext) => {
+        const raw = ws.raw as ServerWebSocket<unknown>
+
         call = new RelayCall({
           socket: {
-            send: (data) => {
-              ws.send(data as string | Uint8Array<ArrayBuffer>)
-            },
+            send: (data) => raw.send(data) !== 0,
             close: (code, reason) => {
+              operator?.close()
               ws.close(code, reason)
             },
             bufferedAmount: () =>
@@ -253,15 +254,15 @@ export function mountRelayRoutes(
           maxCallSeconds: settings.maxCallSeconds,
           connect,
           failed: (error) => endReasonOf(error, check),
-          onEnd: (summary) => {
+          onEnd: (summary, audio) => {
             over = true
             releaseSignIn()
             releaseLive()
-            operator?.close()
             void drive.end()
             slots.release(ticket.id)
             relay.log({
               ...summary,
+              ...audio,
               callId: ticket.id,
               provider: ticket.provider,
               model: ticket.model,

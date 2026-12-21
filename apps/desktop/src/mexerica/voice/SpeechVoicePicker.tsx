@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { stopReading } from './read-aloud'
+import { SettingsSubRow } from './SettingsCard'
 import { voiceLabel } from './speech-voices'
 import { voiceKey } from './use-voice'
 import { VoiceSampleButton } from './VoiceSample'
@@ -15,6 +16,10 @@ import type { VoiceProvider } from './contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './speech-voices'
 
 type Offers = Partial<Record<VoiceProvider, SpeechVoiceOffer>>
+const modelNames: Readonly<Record<string, string>> = {
+  eleven_v4_turbo: 'Eleven v4 Turbo',
+  eleven_v4: 'Eleven v4',
+}
 
 /**
  * The model and voice a provider reads with, saved for the person on the server, and a short
@@ -23,9 +28,11 @@ type Offers = Partial<Record<VoiceProvider, SpeechVoiceOffer>>
 export function SpeechVoicePicker({
   userId,
   provider,
+  showSample = false,
 }: {
   userId: string
   provider: VoiceProvider
+  showSample?: boolean
 }) {
   const queryKey = [...voiceKey(userId), 'speech-voices']
   const query = useQuery(
@@ -67,30 +74,66 @@ export function SpeechVoicePicker({
     stopReading()
     save.mutate({ provider, choice: { ...shown, ...change } })
   }
+  const models = offer.models.map((model) => ({
+    value: model,
+    label: showSample ? (modelNames[model] ?? model) : model,
+  }))
+  const voicePicker = (
+    <AppSelect
+      className={showSample ? 'w-64' : 'flex-1'}
+      value={shown.voice}
+      options={offer.voices.map((voice) => ({
+        value: voice,
+        label: voiceLabel(voice, offer.labels),
+      }))}
+      onValueChange={(voice) => pick({ voice })}
+      ariaLabel={t('Voice')}
+      disabled={pending}
+    />
+  )
+  const modelPicker = models.length > 1 && (
+    <AppSelect
+      className={showSample ? 'w-64' : undefined}
+      value={shown.model ?? ''}
+      options={models}
+      onValueChange={(model) => pick({ model })}
+      ariaLabel={t('Model')}
+      disabled={pending}
+    />
+  )
+
+  if (showSample) {
+    const sample = t(
+      "Hi, I'm Mexerica! I'm here to help you organize your day and bring your ideas to life.",
+    )
+
+    return (
+      <div className="space-y-2">
+        {models.length > 0 && (
+          <SettingsSubRow label={t('Model')}>
+            {modelPicker || <span className="text-[13px] text-primary">{models[0]?.label}</span>}
+          </SettingsSubRow>
+        )}
+        <SettingsSubRow label={t('Voice')}>{voicePicker}</SettingsSubRow>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-muted p-3">
+          <div className="min-w-0 max-w-prose">
+            <p className="text-[13px] font-semibold text-primary">{t('Voice preview')}</p>
+            <p className="mt-1 text-[13px] text-secondary">{sample}</p>
+            <p className="mt-1 text-[12px] text-secondary">
+              {t('The preview is a short sentence in this voice, billed to your key.')}
+            </p>
+          </div>
+          <VoiceSampleButton provider={provider} choice={shown} sample={sample} />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-2">
-      {offer.models.length > 1 && (
-        <AppSelect
-          value={shown.model ?? ''}
-          options={offer.models.map((model) => ({ value: model, label: model }))}
-          onValueChange={(model) => pick({ model })}
-          ariaLabel={t('Model')}
-          disabled={pending}
-        />
-      )}
+      {modelPicker}
       <div className="flex items-center gap-2">
-        <AppSelect
-          className="flex-1"
-          value={shown.voice}
-          options={offer.voices.map((voice) => ({
-            value: voice,
-            label: voiceLabel(voice, offer.labels),
-          }))}
-          onValueChange={(voice) => pick({ voice })}
-          ariaLabel={t('Voice')}
-          disabled={pending}
-        />
+        {voicePicker}
         <VoiceSampleButton provider={provider} choice={shown} />
       </div>
     </div>

@@ -155,6 +155,9 @@ async function deliverToTargetSession(
         messageId,
         locale: target.metadata?.locale ?? 'en-US',
         trigger: delivery.trigger,
+        ...(trigger.timeoutSeconds !== undefined
+          ? { triggerTimeoutSeconds: trigger.timeoutSeconds }
+          : {}),
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
       },
       target,

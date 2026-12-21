@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 
 import type { VoiceProvider } from '../capabilities'
+import type { Delivery } from '../voice-tuning'
 import type { AppMessage } from './protocol'
 
 /** A call asked for and not yet connected keeps its place this long, once, for its person only. */
@@ -23,6 +24,8 @@ export type CallTicket = {
   silenceSeconds: number
   /** A Gemini call the person let reach their Bot, checked when it was asked for. */
   bot?: true
+  botSettingsRevision?: string
+  delivery?: Delivery
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }

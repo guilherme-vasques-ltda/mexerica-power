@@ -21,6 +21,8 @@ export type CloudMachine = {
   joinTokenRef?: string
   /** Set once its end began; from then on no computer may join through it. */
   endingAt?: Date
+  /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
+  size?: string
   ephemeral: boolean
   /** When the machine and its computer are removed; none for a machine that lasts. */
   expiresAt?: Date
@@ -35,6 +37,9 @@ export type CloudMachineStore = {
   markEnding: (id: string, now: Date) => Promise<CloudMachine | null>
   findByDevice: (userId: string, deviceId: string) => Promise<CloudMachine | null>
   listTeam: (teamId: string) => Promise<CloudMachine[]>
+  /** Moves the expiry of a machine that is not ending; false when it is ending or gone. */
+  setExpiresAt: (id: string, expiresAt: Date) => Promise<boolean>
+  setSize: (id: string, size: string) => Promise<void>
   /** Expired or ending machines, by id, after `afterId`. */
   listDue: (now: Date, limit: number, afterId?: string) => Promise<CloudMachine[]>
   remove: (id: string) => Promise<void>
@@ -80,6 +85,16 @@ export function mongoCloudMachineStore(): CloudMachineStore {
         [{ $set: { endingAt: { $ifNull: ['$endingAt', now] } } }],
         { returnDocument: 'after' },
       ),
+    setExpiresAt: async (id, expiresAt) =>
+      (
+        await cloudMachines().updateOne(
+          { _id: id, endingAt: { $exists: false } },
+          { $set: { expiresAt } },
+        )
+      ).matchedCount > 0,
+    setSize: async (id, size) => {
+      await cloudMachines().updateOne({ _id: id }, { $set: { size } })
+    },
     findByDevice: (userId, deviceId) => cloudMachines().findOne({ userId, deviceId }),
     listTeam: (teamId) => cloudMachines().find({ teamId }).toArray(),
     listDue: (now, limit, afterId) =>

@@ -1,0 +1,89 @@
+import { nextOccurrencesAfter } from '../../views/triggers/calendar/occurrences.ts'
+import { datetimeLocalValue } from '../conversation-lifecycle/snooze.ts'
+
+import type { AgentTrigger, UpdateAgentTriggerInput } from '../../api/agent-trigger-types'
+
+export const MIN_TIMEOUT = 30
+export const MAX_TIMEOUT = 1800
+export const TIMEOUT_PRESETS = [120, 300, 900, 1800]
+
+export const canEditTimeout = (trigger: AgentTrigger) =>
+  trigger.timeoutSeconds !== undefined && trigger.timeoutEditable !== false
+
+export function initialTriggerDraft(trigger: AgentTrigger) {
+  const seconds = trigger.timeoutSeconds
+
+  return {
+    name: trigger.name,
+    instructions: trigger.messageTemplate,
+    expression: trigger.cronExpression ?? '',
+    zone: trigger.timeZone ?? 'UTC',
+    expiry: trigger.expiresAt ? datetimeLocalValue(new Date(trigger.expiresAt)) : '',
+    timeout:
+      seconds == null ? 'default' : TIMEOUT_PRESETS.includes(seconds) ? String(seconds) : 'custom',
+    customSeconds: seconds == null ? '' : String(seconds),
+  }
+}
+
+export type TriggerDraft = ReturnType<typeof initialTriggerDraft>
+
+export function previewRuns(expression: string, zone: string, now: Date, expiry?: Date) {
+  if (expression.trim().split(/\s+/u).length !== 5) return []
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone })
+  } catch {
+    return []
+  }
+
+  return nextOccurrencesAfter(expression, now, 3, zone).filter((run) => !expiry || run < expiry)
+}
+
+type Problem = 'name' | 'instructions' | 'schedule' | 'expiry' | 'timeout'
+
+export function triggerEditPatch(
+  trigger: AgentTrigger,
+  draft: TriggerDraft,
+  now: Date,
+): { patch: UpdateAgentTriggerInput; problem?: never } | { patch?: never; problem: Problem } {
+  const before = initialTriggerDraft(trigger)
+  const name = draft.name.trim()
+  const instructions = draft.instructions.trim()
+  const expression = draft.expression.trim()
+
+  if (!name || name.length > 100) return { problem: 'name' }
+  if (!instructions) return { problem: 'instructions' }
+  const patch: UpdateAgentTriggerInput = {}
+
+  if (name !== before.name.trim()) patch.name = name
+  if (instructions !== before.instructions.trim()) patch.messageTemplate = instructions
+  if (
+    trigger.triggerType === 'cron' &&
+    (expression !== before.expression.trim() || draft.zone !== before.zone)
+  ) {
+    if (!previewRuns(expression, draft.zone, now).length) return { problem: 'schedule' }
+    patch.cronExpression = expression
+    patch.timeZone = draft.zone
+  }
+  if (draft.expiry !== before.expiry) {
+    const expiry = draft.expiry ? new Date(draft.expiry) : null
+
+    if (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= now.getTime()))
+      return { problem: 'expiry' }
+    patch.expiresAt = expiry?.toISOString() ?? null
+  }
+  if (canEditTimeout(trigger)) {
+    const seconds =
+      draft.timeout === 'default'
+        ? null
+        : Number(draft.timeout === 'custom' ? draft.customSeconds : draft.timeout)
+
+    if (
+      seconds !== null &&
+      (!Number.isInteger(seconds) || seconds < MIN_TIMEOUT || seconds > MAX_TIMEOUT)
+    )
+      return { problem: 'timeout' }
+    if (seconds !== (trigger.timeoutSeconds ?? null)) patch.timeoutSeconds = seconds
+  }
+
+  return { patch }
+}

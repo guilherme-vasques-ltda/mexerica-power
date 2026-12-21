@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_next_prompt_use">Gunakan</string>
+    <string name="mexerica_next_prompt_dismiss">Tutup</string>
+    <string name="mexerica_next_prompt_options">Opsi saran</string>
+    <string name="mexerica_next_prompt_show_here">Tampilkan di perangkat ini</string>
+    <string name="mexerica_next_prompt_generate_here">Buat di Tugas ini</string>
+    <string name="mexerica_next_prompt_hide_hint">Menyembunyikan hanya berlaku untuk Anda di perangkat ini. Ini tidak mengubah apa yang dilihat orang lain dan tidak mengurangi penggunaan AI.</string>
+    <string name="mexerica_next_prompt_off_hint">Mematikan pembuatan menghentikan saran baru untuk semua orang di Tugas ini.</string>
+    <string name="mexerica_next_prompt_off">Saran pesan berikutnya dimatikan di Tugas ini.</string>
+    <string name="mexerica_next_prompt_turn_on">Aktifkan</string>
+    <string name="mexerica_next_prompt_saving">Menyimpan…</string>
+    <string name="mexerica_next_prompt_dismissed">Saran ditutup.</string>
+    <string name="mexerica_next_prompt_hidden">Saran disembunyikan di perangkat ini. Anda bisa menampilkannya lagi di Pengaturan.</string>
+    <string name="mexerica_next_prompt_turned_on">Saran dinyalakan untuk Tugas ini.</string>
+    <string name="mexerica_next_prompt_turned_off">Saran dimatikan untuk Tugas ini.</string>
+    <string name="mexerica_next_prompt_failed">Tidak dapat mengubah saran untuk Tugas ini. Coba lagi.</string>
+    <string name="mexerica_next_prompt_setting">Tampilkan pesan berikutnya yang disarankan di Tugas pada perangkat ini.</string>
+</resources>

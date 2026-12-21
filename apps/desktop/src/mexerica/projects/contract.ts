@@ -1,12 +1,12 @@
-// Projects (MEP-500), mounted by the server at /teams/:teamId/mexerica-projects: GitHub
-// repositories, one branch each, with instructions and who sees them. The renderer names an
-// operation; only main turns it into a path (`projectRequest`), so no free path crosses IPC.
+// Projects (MEP-500) at /teams/:teamId/mexerica-projects: repositories, branch, instructions, access.
+// The renderer names an operation; only main builds the path (`projectRequest`), so none crosses IPC.
+import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
+
 import { repoEntries, repoEntry } from './repo-entry.ts'
 
 import type { RoutedElsewhere } from './area-contract.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
-
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
 
 export type ServerProject = {
@@ -58,7 +58,8 @@ export type ProjectNote = NoteDraft & {
 export const NOTE_LIMITS = { note: 800, decision: 500, perKind: 24 } as const
 
 export type ProjectResponse =
-  { ok: true; value: unknown } | { ok: false; status: number; message: string }
+  | { ok: true; value: unknown }
+  | { ok: false; status: number; message: string; code?: string; files?: string[] }
 
 export type ProjectHttpRequest = {
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
@@ -71,7 +72,6 @@ export const PROJECT_LIMITS = { name: 80, repos: 20, instructions: 8_000, member
 const SEGMENT = /^[\w.:-]{1,128}$/u
 const PROJECT_ID = /^[a-f0-9-]{36}$/u
 const MEMBER = /^[A-Za-z0-9_-]{1,64}$/u
-const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$/u
 
 export const PROJECT_FOLDER = /^Mexerica\/[a-z0-9]+(?:-[a-z0-9]+)*$/u
 
@@ -91,7 +91,7 @@ export function isBranchName(value: string): boolean {
   )
 }
 
-export const isRepoName = (value: string) => REPO.test(value)
+export { isRepoName }
 
 function checkedDraft(value: unknown): ProjectDraft {
   const draft = value as Partial<ProjectDraft> | null

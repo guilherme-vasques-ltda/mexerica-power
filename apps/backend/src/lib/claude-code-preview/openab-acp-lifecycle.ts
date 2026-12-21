@@ -56,6 +56,7 @@ export abstract class OpenAbAcpLifecycle {
     attachments: PromptAttachment[] = [],
     lead = '',
     executionId?: string,
+    options?: { quiet?: boolean },
   ): Promise<Record<string, unknown>> {
     return this.call(
       '_openab/session/steer',
@@ -63,6 +64,7 @@ export abstract class OpenAbAcpLifecycle {
         ...attachmentPrompt(sessionId, text, attachments, {}, lead),
         messageId,
         ...(executionId ? { executionId } : {}),
+        ...(options?.quiet ? { quiet: true } : {}),
       },
       {},
       undefined,
@@ -245,11 +247,15 @@ export function attachmentPrompt(
   meta: Record<string, unknown>,
   lead = '',
 ) {
+  const current = (meta._meta as Record<string, unknown> | undefined)?.[
+    'mexerica/responsesAttachments'
+  ]
+
   return {
     sessionId,
     prompt: [
-      ...(lead ? [{ type: 'text', text: lead }] : []),
-      ...attachments.flatMap(({ description, ...link }) =>
+      ...(lead && !current ? [{ type: 'text', text: lead }] : []),
+      ...(current ? [] : attachments).flatMap(({ description, ...link }) =>
         description ? [link, { type: 'text', text: `${link.uri}: ${description}` }] : [link],
       ),
       ...(text ? [{ type: 'text', text }] : []),

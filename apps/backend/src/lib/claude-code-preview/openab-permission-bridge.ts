@@ -4,6 +4,7 @@ import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
@@ -136,14 +137,21 @@ export async function handleOpenAbPermissionRequest(
 
   const call = permissionCall(request.toolCall, args.knownTool)
   const revealedTool = call.name
+  const guard = commandGuard.guardToolCall(revealedTool, call.input, request.toolCall)
+
+  commandGuard.recordGuardBlock(guard, 'permission_bridge')
+  const guarded = guard.catastrophic || guard.risk === 'reflect'
   const mustAsk =
+    guarded ||
     isAlwaysAskTool(revealedTool) ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
-  const rawInput = call.input
-  const shownInput = shownCuaInput(revealedTool, rawInput)
-  const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(rawInput) : undefined
+  const shownInput = shownCuaInput(revealedTool, guard.input)
+  const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
+
+  if (guarded && (guard.refusal || !allowOnce(request.options)))
+    return settleDenied(guard.refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
 
   args.handleTool({
     kind: 'tool',
@@ -157,7 +165,6 @@ export async function handleOpenAbPermissionRequest(
   const allow = (layer: string, reason: string): OpenAbPermissionOutcome => {
     const allowed = allowOnce(request.options)
 
-    // Logged so a lost answer can be told apart from a request that never arrived.
     logEvent('info', 'agent.openab_permission.bypassed', {
       conversation_id: args.conversationId,
       tool_call_id: toolCallId,
@@ -187,7 +194,9 @@ export async function handleOpenAbPermissionRequest(
   // Headless turns can only ask in the owner's Bot chat.
   if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
     return settleDenied(
-      mustAsk ? alwaysAskDeniedText(call.shown.title) : unattendedDeniedText(call.shown.title),
+      commandGuard.unanswered(guard, () =>
+        mustAsk ? alwaysAskDeniedText(call.shown.title) : unattendedDeniedText(call.shown.title),
+      ),
       'reject',
     )
 

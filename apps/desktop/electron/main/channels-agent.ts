@@ -3,6 +3,7 @@ import { BrowserWindow, dialog } from 'electron'
 
 import * as agent from '../agent'
 import { writeComplianceExportZip } from '../complianceExport'
+import { deleteConversationWithImages } from '../mexerica/chat-images'
 import { catalogApproval } from '../mexerica/mcp-catalog'
 
 import { agentTriggerChannels } from './channels-agent-triggers'
@@ -38,6 +39,7 @@ export const agentChannels = {
       decisionReplyTo?: string
       offlineComputerPolicy?: 'ask'
       attachmentScope?: string
+      responsesAttachments?: { version: 1; receipt: string; turnId: string }
       noFreshReplay?: boolean
       baseIndex?: number
       locale?: string
@@ -92,6 +94,7 @@ export const agentChannels = {
       ownerId?: string
       search?: string
       archived?: agent.ConversationsArchivedFilter
+      lifecycle?: agent.ConversationsLifecycleFilter
       sort?: agent.ConversationsSort
       pendingDecision?: boolean
     },
@@ -114,6 +117,18 @@ export const agentChannels = {
     archived: boolean,
     teamId?: string,
   ) => agent.setConversationArchived(sessionId, archived, teamId),
+  'agent:setConversationLifecycle': (
+    _e: unknown,
+    sessionId: string,
+    change: import('../../shared/mexerica/conversation-lifecycle.ts').ConversationLifecycleChange,
+    teamId?: string,
+  ) => agent.setConversationLifecycle(sessionId, change, teamId),
+  'agent:getConversationLifecycle': (
+    _e: unknown,
+    sessionId: string,
+    teamId?: string,
+    taskCompletion?: boolean,
+  ) => agent.getConversationLifecycle(sessionId, teamId, taskCompletion),
   'agent:setConversationWatched': (
     _e: unknown,
     sessionId: string,
@@ -198,7 +213,7 @@ export const agentChannels = {
     args: Parameters<typeof agent.syncConversationTranscript>[0],
   ) => agent.syncConversationTranscript(args),
   'agent:deleteConversation': (_e: unknown, sessionId: string, teamId?: string) =>
-    agent.deleteConversation(sessionId, teamId),
+    deleteConversationWithImages(sessionId, teamId),
   'agent:sendMessageFeedback': (
     _e: unknown,
     args: {

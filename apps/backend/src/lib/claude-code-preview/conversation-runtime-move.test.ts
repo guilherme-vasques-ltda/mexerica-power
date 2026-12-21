@@ -332,6 +332,55 @@ test('history moves to the other agent type and leaves no session behind', async
   expect(conversation.initialSessionConfig).toEqual({})
 })
 
+test('an equivalent move saves the exact destination model even across providers', async () => {
+  conversation.claudeCodePreview!.runtimeDefaults = { model: 'old-agent-model' }
+  target.provider = 'codex'
+
+  await moveConversationRuntime({ ...conversation }, 'new', 'owner', {
+    reason: 'quota',
+    equivalentModel: { from: 'old-agent-model', to: 'chosen-model' },
+  })
+
+  expect(conversation.runtimeId).toBe('new')
+  expect(conversation.initialSessionConfig?.model).toBe('chosen-model')
+})
+
+test.each([{ readCatalog: true }, { readCatalog: false }])(
+  'an equivalent move does not silently use a default when the catalog cannot verify the model (%o)',
+  async ({ readCatalog }) => {
+    conversation.claudeCodePreview!.runtimeDefaults = { model: 'old-agent-model' }
+    destinationModels = readCatalog ? [] : null
+
+    await expect(
+      moveConversationRuntime({ ...conversation }, 'new', 'owner', {
+        reason: 'quota',
+        equivalentModel: { from: 'old-agent-model', to: 'chosen-model' },
+      }),
+    ).rejects.toMatchObject({ code: 'model_not_offered' })
+    expect(conversation.runtimeId).toBe('old')
+    expect(conversation.runtimeOperation).toBeUndefined()
+  },
+)
+
+test('an equivalent move does not overwrite an intervening model change', async () => {
+  conversation.claudeCodePreview!.runtimeDefaults = { model: 'old-agent-model' }
+
+  await expect(
+    moveConversationRuntime({ ...conversation }, 'new', 'owner', {
+      reason: 'quota',
+      equivalentModel: { from: 'old-agent-model', to: 'chosen-model' },
+      beforeCommit: () => {
+        conversation.settingsRevision = 1
+        conversation.claudeCodePreview!.runtimeDefaults = { model: 'latest-model' }
+
+        return Promise.resolve()
+      },
+    }),
+  ).rejects.toMatchObject({ code: 'runtime_move_conflict' })
+  expect(conversation.runtimeId).toBe('old')
+  expect(conversation.runtimeOperation).toBeUndefined()
+})
+
 test('a move retains the old runtime without needing an online source', async () => {
   await moveConversationRuntime({ ...conversation }, 'new', 'owner')
   expect(conversation.previousRuntimeUrls).toEqual(['wss://old/acp'])

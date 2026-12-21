@@ -45,7 +45,7 @@ export function handler<K extends WorkspaceChannel>(
     teamId: string,
     input: WorkspaceRequests[K]['input'],
   ) => {
-    if (name !== 'project-workspaces:list' && !object(input))
+    if (name !== 'project-workspaces:list' && name !== 'project-workspaces:sets' && !object(input))
       throw new Error('Invalid project request')
     const contents = owner(event)
     let gone = false

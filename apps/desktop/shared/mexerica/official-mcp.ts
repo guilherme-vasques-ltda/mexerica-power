@@ -10,6 +10,9 @@ export const OFFICIAL_MCP_IDS = [
   'higgsfield',
   'helium10',
   'junglescout',
+  'conty',
+  'himetrica',
+  'dinzo',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -49,13 +52,16 @@ const NAMES: Record<OfficialMcpId, string> = {
   higgsfield: 'Higgsfield',
   helium10: 'Helium 10',
   junglescout: 'Jungle Scout',
+  conty: 'Conty',
+  himetrica: 'Himetrica',
+  dinzo: 'Dinzo',
 }
 
 /** The provider's own name, the same in every language. */
 export const officialMcpName = (id: OfficialMcpId): string => NAMES[id]
 
 /** The Connectors grid's category for each card (ids of `catalog-categories.ts`). */
-export type OfficialMcpCategory = 'sales' | 'social' | 'finance' | 'media'
+export type OfficialMcpCategory = 'sales' | 'social' | 'finance' | 'media' | 'research'
 
 const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   titanos: 'sales',
@@ -64,6 +70,9 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   higgsfield: 'media',
   helium10: 'sales',
   junglescout: 'sales',
+  conty: 'social',
+  himetrica: 'research',
+  dinzo: 'finance',
 }
 
 /** Where each card sits in the Connectors grid. */
@@ -187,6 +196,9 @@ const AUTHORIZE_HOST: Record<OfficialMcpId, string> = {
   higgsfield: 'higgsfield.ai',
   helium10: 'members.helium10.com',
   junglescout: 'ai.junglescout.com',
+  conty: 'mcp.appconty.com',
+  himetrica: 'app.himetrica.com',
+  dinzo: 'api.dinzo.com.br',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */

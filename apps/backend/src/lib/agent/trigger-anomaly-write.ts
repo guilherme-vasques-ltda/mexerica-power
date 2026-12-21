@@ -37,13 +37,19 @@ export function anomalyOutcome(
 
 const LIST = { $ifNull: ['$runAnomalies', []] }
 
+const losses = (list: unknown) => ({
+  $filter: { input: list, as: 'a', cond: { $ne: ['$$a.reason', 'timed-out'] } },
+})
+
 /** Every time an entry of `list` is linked to: when it was due and when its fire arrived. */
 const linkTimes = (list: unknown) => ({
   $concatArrays: [
-    { $map: { input: list, as: 'a', in: '$$a.at' } },
+    { $map: { input: losses(list), as: 'a', in: '$$a.at' } },
     {
       $map: {
-        input: { $filter: { input: list, as: 'a', cond: { $gt: ['$$a.firedAt', null] } } },
+        input: {
+          $filter: { input: losses(list), as: 'a', cond: { $gt: ['$$a.firedAt', null] } },
+        },
         as: 'a',
         in: '$$a.firedAt',
       },
@@ -66,7 +72,7 @@ const updatedKept = (entry: Entry) => ({
           $mergeObjects: [
             '$$a',
             entry.firedAt ? { firedAt: { $ifNull: ['$$a.firedAt', entry.firedAt] } } : {},
-            entry.reason === 'cut-off-after-tools' ? { reason: entry.reason } : {},
+            entry.reason !== 'did-not-run' ? { reason: entry.reason } : {},
           ],
         },
         '$$a',
@@ -104,10 +110,17 @@ export function writeRunAnomaly(
   markerAt: Date,
   projection?: Record<string, 1>,
 ) {
+  const timedOut = entry.reason === 'timed-out'
+
   return triggers.findOneAndUpdate(
     filter,
     [
-      { $set: { __list: LIST, __cron: { $eq: ['$triggerType', 'cron'] } } },
+      {
+        $set: {
+          __list: LIST,
+          __history: timedOut ? true : { $eq: ['$triggerType', 'cron'] },
+        },
+      },
       {
         $set: {
           __kept: { $in: [entry.id, { $map: { input: '$__list', as: 'a', in: '$$a.id' } }] },
@@ -131,7 +144,7 @@ export function writeRunAnomaly(
       {
         $set: {
           __add: {
-            $and: ['$__cron', { $not: ['$__kept'] }, { $lt: ['$__later', MAX_RUN_ANOMALIES] }],
+            $and: ['$__history', { $not: ['$__kept'] }, { $lt: ['$__later', MAX_RUN_ANOMALIES] }],
           },
         },
       },
@@ -139,18 +152,20 @@ export function writeRunAnomaly(
         $set: {
           runAnomalies: {
             $cond: [
-              { $and: ['$__cron', '$__kept'] },
+              { $and: ['$__history', '$__kept'] },
               updatedKept(entry),
               { $cond: ['$__add', withNew(entry), '$runAnomalies'] },
             ],
           },
-          missedRunAt: {
-            $cond: [
-              '$__cron',
-              { $cond: ['$__add', { $max: ['$missedRunAt', markerAt] }, '$missedRunAt'] },
-              markerAt,
-            ],
-          },
+          missedRunAt: timedOut
+            ? '$missedRunAt'
+            : {
+                $cond: [
+                  '$__history',
+                  { $cond: ['$__add', { $max: ['$missedRunAt', markerAt] }, '$missedRunAt'] },
+                  markerAt,
+                ],
+              },
         },
       },
       {
@@ -159,16 +174,25 @@ export function writeRunAnomaly(
             $cond: [
               { $and: ['$__linked', { $not: [names('$missedRunAt', LIST)] }] },
               {
-                $max: {
-                  $map: { input: LIST, as: 'a', in: { $ifNull: ['$$a.firedAt', '$$a.at'] } },
-                },
+                $ifNull: [
+                  {
+                    $max: {
+                      $map: {
+                        input: losses(LIST),
+                        as: 'a',
+                        in: { $ifNull: ['$$a.firedAt', '$$a.at'] },
+                      },
+                    },
+                  },
+                  '$$REMOVE',
+                ],
               },
               '$missedRunAt',
             ],
           },
         },
       },
-      { $unset: ['__list', '__cron', '__kept', '__linked', '__later', '__add'] },
+      { $unset: ['__list', '__history', '__kept', '__linked', '__later', '__add'] },
     ],
     { returnDocument: 'before', ...(projection ? { projection } : {}) },
   )
@@ -215,7 +239,11 @@ export function writeRunSettled(
           $max: {
             $filter: {
               input: {
-                $map: { input: '$__left', as: 'a', in: { $ifNull: ['$$a.firedAt', '$$a.at'] } },
+                $map: {
+                  input: losses('$__left'),
+                  as: 'a',
+                  in: { $ifNull: ['$$a.firedAt', '$$a.at'] },
+                },
               },
               as: 't',
               cond: { $gt: ['$$t', startedAt] },
@@ -263,6 +291,7 @@ export async function recordDroppedFireOnce(
   const entry = droppedFireAnomaly(fire, reason, legacy)
   const before = await writeRunAnomaly(triggers, { _id, enabled: true }, entry, fire.firedAt)
   const opened =
+    reason !== 'timed-out' &&
     !!before &&
     !before.missedRunAt &&
     (before.triggerType !== 'cron' || anomalyOutcome(before, entry) === 'added')

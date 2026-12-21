@@ -1,6 +1,13 @@
 import AVFoundation
 import Foundation
+import Network
 import Observation
+
+/// What a call with the person's own Bot sends from its live area: the model and voice it saved, if any.
+struct BotLiveCall: Equatable {
+    let model: String?
+    let voice: String?
+}
 
 /// One live call with the Bot of an open chat, carried by our server's relay (MEP-198). The app only talks to
 /// our server: the provider, its key and the call's instructions stay there. Audio and what is said are never
@@ -26,16 +33,26 @@ final class LiveCall: Identifiable {
     private let silenceSeconds: Int?
     /// Whether the choice to let the Bot join is read before the call opens, until it is read or answered.
     private var readsBot: Bool
+    /// The person's own Bot calls with its saved live voice and silence; a refusal ends the call, never retried with other picks.
+    private let botSettings: BotLiveCall?
     private let audio: LiveCallAudio
+    private let fromCar: Bool
+    private var carPlayAttempt: CarPlayAttempt?
+    private var pathMonitor: NWPathMonitor?
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
     private var tasks: [Task<Void, Never>] = []
     private var owedScheduled = false
+    private var readyReceived = false
+    private var openingAudio: LiveCallOpeningBuffer?
     private let clock = ContinuousClock.now
 
     init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?, readsBot: Bool = false,
-         fromCar: Bool = false) {
-        audio = LiveCallAudio(fromCar: fromCar)
+         carPlayAttempt: CarPlayAttempt? = nil, botSettings: BotLiveCall? = nil) {
+        self.carPlayAttempt = carPlayAttempt
+        fromCar = carPlayAttempt != nil
+        audio = LiveCallAudio(fromCar: carPlayAttempt != nil)
+        self.botSettings = carPlayAttempt == nil ? botSettings : nil
         self.readsBot = readsBot
         self.chat = chat
         self.token = token
@@ -49,7 +66,7 @@ final class LiveCall: Identifiable {
         case .connecting: return .connecting
         case .ended: return .ended
         case .live:
-            if state.playback.playing { return .speaking }
+            if state.playback.speaking { return .speaking }
             if cardWaiting { return .approvalWaiting }
             if chat.isStreaming || chat.submitting { return .botWorking }
             return .listening
@@ -60,6 +77,7 @@ final class LiveCall: Identifiable {
     /// The code the call ended with, for a screen that words it itself: a refusal of the server, the reason it
     /// sent, or what failed on this side. nil while the call goes on and when the person hung up.
     private(set) var endCode: String?
+    private(set) var endStatus: Int?
     /// A card the server announced may be allowed by saying so; the chat still shows it.
     var allowByVoice: Bool { shown == .approvalWaiting && state.cardByVoice }
 
@@ -106,21 +124,40 @@ final class LiveCall: Identifiable {
             do {
                 _ = try await LiveCallAPI.chooseGeminiBot(allowed: allowed, token: token)
             } catch {
-                if allowed { return apply(state.fail(String(localized: "Could not save your choice"))) }
+                if allowed {
+                    carPlayAttempt?.finish(.failed(.refused), at: .preflight)
+                    return apply(state.fail(String(localized: "Could not save your choice")))
+                }
             }
             await open()
         }]
     }
 
-    func hangUp() { apply(state.hangUp()) }
+    func hangUp() {
+        carPlayAttempt?.finish(.local, at: .local)
+        apply(state.hangUp())
+    }
 
     private func open() async {
-        guard await AVAudioApplication.requestRecordPermission() else {
+        guard !state.ended, !Task.isCancelled else { return }
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        if carPlayAttempt == nil { carPlayAttempt = LiveCallDiagnostics.begin(for: token, origin: .phone) }
+        #endif
+        carPlayAttempt?.advance(.permission)
+        let permission: Bool
+        if fromCar {
+            permission = AVAudioApplication.shared.recordPermission == .granted
+        } else {
+            permission = await AVAudioApplication.requestRecordPermission()
+        }
+        guard !state.ended, !Task.isCancelled else { return }
+        guard permission else {
+            let denied = AVAudioApplication.shared.recordPermission == .denied
+            carPlayAttempt?.finish(.failed(denied ? .permissionDenied : .permissionNotGranted), at: .permission)
             endCode = "microphone"
             return apply(state.fail(String(localized: "Allow the microphone for Mexerica in the Settings app to call.")))
         }
         let saved = LiveCallChoice(userID: userID, provider: provider)
-        let callId: String
         do {
             // Google's terms are checked here too, not only by the server's 409: no Gemini call opens without them.
             if LiveCallModel.needsGeminiTerms(provider: provider), try await !LiveCallAPI.geminiTerms(token: token).accepted {
@@ -137,72 +174,214 @@ final class LiveCall: Identifiable {
                     return
                 }
             }
-            do {
-                callId = try await openCall(model: saved.model, voice: saved.voice)
-            } catch let refusal as LiveCallRefusal where ["voice_model_unavailable", "voice_voice_unavailable"].contains(refusal.code) {
-                callId = try await openCall(model: nil, voice: nil)
-            }
         } catch {
-            if LiveCallModel.asksForGeminiTerms(error) { needsTerms = true } else { fail(error) }
+            if LiveCallModel.asksForGeminiTerms(error) { needsTerms = true } else { fail(error, at: .preflight) }
             return
         }
         guard !state.ended, !Task.isCancelled else { return }
+        carPlayAttempt?.advance(.post)
+        if let attempt = carPlayAttempt { readPath(for: attempt) }
+        let callId: String
         do {
-            let (session, socket) = try LiveCallAPI.socket(callId: callId, teamId: chat.teamId, token: token)
+            if let botSettings {
+                callId = try await openCall(model: botSettings.model ?? saved.model, voice: botSettings.voice ?? saved.voice)
+            } else {
+                do {
+                    callId = try await openCall(model: saved.model, voice: saved.voice)
+                } catch let refusal as LiveCallRefusal where ["voice_model_unavailable", "voice_voice_unavailable"].contains(refusal.code) {
+                    guard !state.ended, !Task.isCancelled else { return }
+                    callId = try await openCall(model: nil, voice: nil)
+                }
+            }
+        } catch {
+            if LiveCallModel.asksForGeminiTerms(error) { needsTerms = true } else { fail(error, at: .post) }
+            return
+        }
+        guard !state.ended, !Task.isCancelled else { return }
+        carPlayAttempt?.advance(.socket)
+        do {
+            let onOpen: (@Sendable () -> Void)?
+            if let attempt = carPlayAttempt {
+                onOpen = { attempt.advance(.ready) }
+            } else {
+                onOpen = nil
+            }
+            let (session, socket) = try LiveCallAPI.socket(callId: callId, teamId: chat.teamId, token: token, onOpen: onOpen)
             urlSession = session
             self.socket = socket
             socket.resume()
             tasks.append(Task { await receive(socket) })
             tasks.append(Task {
                 try? await Task.sleep(for: .seconds(LiveCallState.readySeconds))
-                if !Task.isCancelled, state.phase == .connecting {
+                if !Task.isCancelled, !readyReceived, state.phase == .connecting {
+                    carPlayAttempt?.finish(.failed(.timeout))
                     endCode = "unreachable"
                     apply(state.fail(LiveCallWords.ended("unreachable")))
                 }
             })
         } catch {
-            fail(error)
+            fail(error, at: .socket)
         }
+    }
+
+    private func readPath(for attempt: LiveCallAttempt) {
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak monitor] path in
+            let paths: [(NWInterface.InterfaceType, LiveCallAttempt.Path)] = [(.wifi, .wifi), (.cellular, .cellular), (.wiredEthernet, .wired)]
+            let used = paths.filter { path.usesInterfaceType($0.0) }
+            attempt.path(path.status != .satisfied ? .unavailable : used.count > 1 ? .multiple : used.first?.1 ?? .other)
+            monitor?.cancel()
+        }
+        pathMonitor = monitor
+        monitor.start(queue: .global(qos: .utility))
     }
 
     private func openCall(model: String?, voice: String?) async throws -> String {
         let body = LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
-                                          language: LiveCallAPI.language, silenceSeconds: silenceSeconds)
+                                          language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
+                                          useBotSettings: botSettings != nil)
         return try await LiveCallAPI.openCall(teamId: chat.teamId, body: body, token: token)
     }
 
-    private func fail(_ error: Error) {
-        endCode = (error as? LiveCallRefusal)?.code ?? "unreachable"
-        apply(state.fail((error as? LiveCallRefusal)?.errorDescription ?? LiveCallWords.ended("unreachable")))
+    private func fail(_ error: Error, at stage: LiveCallAttempt.Stage = .preflight) {
+        guard !state.ended, !Task.isCancelled else { return }
+        let refusal = error as? LiveCallRefusal
+        endCode = refusal == nil ? "unreachable" : refusal?.code ?? "refused"
+        if refusal?.status == 401 {
+            endStatus = 401
+        } else if case NuphosAPI.Failure.unauthorized = error {
+            endStatus = 401
+        } else if case NuphosAPI.Failure.invalidResponse = error {
+            endCode = "protocol"
+        }
+        let reason: LiveCallAttempt.Failure
+        if endStatus == 401 { reason = .signedOut }
+        else {
+            switch endCode {
+            case "protocol", "voice_relay_upgrade", "upgrade_required": reason = .protocolMismatch
+            case "voice_provider_unreachable", "voice_provider_refused", "voice_provider_limited": reason = .provider
+            case "unreachable": reason = .transport
+            default: reason = .refused
+            }
+        }
+        carPlayAttempt?.finish(.failed(reason), at: stage)
+        let words = endStatus == 401 ? NuphosAPI.Failure.unauthorized.errorDescription :
+            refusal?.errorDescription ?? LiveCallWords.ended(endCode)
+        apply(state.fail(words))
     }
 
     // MARK: The server's messages
 
     private func receive(_ socket: URLSessionWebSocketTask) async {
+        var receivedMessage = false
         while !Task.isCancelled {
             let message: URLSessionWebSocketTask.Message
             do { message = try await socket.receive() } catch {
-                if !Task.isCancelled {
+                if !Task.isCancelled, !state.ended {
                     endCode = "dropped"
-                    apply(state.dropped())
+                    let status = (socket.response as? HTTPURLResponse)?.statusCode
+                    let urlError = error as? URLError
+                    let reason: LiveCallAttempt.Failure
+                    if status == 401 || urlError?.code == .userAuthenticationRequired {
+                        endStatus = 401
+                        reason = .signedOut
+                    } else if let status, status != 101 {
+                        endCode = "refused"
+                        reason = .refused
+                    } else if urlError?.code == .badServerResponse {
+                        endCode = "protocol"
+                        reason = .protocolMismatch
+                    } else {
+                        reason = .transport
+                    }
+                    carPlayAttempt?.finish(.failed(reason), at: .socket)
+                    apply(state.dropped(endStatus == 401 ? NuphosAPI.Failure.unauthorized.errorDescription : nil))
                 }
                 return
             }
+            if !receivedMessage {
+                receivedMessage = true
+                carPlayAttempt?.advance(.ready)
+            }
+            let packet: LiveCallOpeningBuffer.Packet
             switch message {
             case .string(let text):
+                guard text.utf8.count <= LiveCallServerMessage.maximumTextBytes else {
+                    endCode = "protocol"
+                    carPlayAttempt?.finish(.failed(.protocolMismatch), at: .socket)
+                    apply(state.dropped())
+                    return
+                }
                 // A message this app does not know is ignored: a newer server may say more.
-                if let parsed = LiveCallServerMessage.parse(text) {
-                    if case .ended(let reason) = parsed, !state.ended { endCode = reason }
-                    apply(state.receive(parsed, nowMs: nowMs()))
+                guard let parsed = LiveCallServerMessage.parse(text) else { continue }
+                if case .ready(let maxCallSeconds, _) = parsed {
+                    guard !readyReceived, !state.ended else { continue }
+                    readyReceived = true
+                    openingAudio = LiveCallOpeningBuffer()
+                    tasks.append(Task { await finishOpening(maxCallSeconds: maxCallSeconds) })
+                    continue
                 }
+                packet = .control(parsed)
             case .data(let pcm):
-                guard let seq = state.playback.frame() else { continue }
-                audio.play(pcm) { [weak self] ms in
-                    Task { @MainActor in self?.heard(seq: seq, ms: ms) }
-                }
+                packet = .audio(pcm)
             @unknown default:
                 continue
             }
+            if openingAudio != nil, !packet.bypassesOpening {
+                guard openingAudio?.append(packet) == true else {
+                    audioFailed(.playback, rejectedPlayback: true)
+                    return
+                }
+            } else {
+                await handle(packet)
+            }
+        }
+    }
+
+    private func finishOpening(maxCallSeconds: Int) async {
+        guard !state.ended, !Task.isCancelled else { return }
+        carPlayAttempt?.advance(.audio)
+        do {
+            try await audio.prepare { [weak self] in
+                Task { @MainActor in self?.audioFailed(.interruption) }
+            }
+        } catch {
+            if !Task.isCancelled { audioFailed(error as? LiveCallAudio.Failure) }
+            return
+        }
+        guard !state.ended, !Task.isCancelled else { return }
+        guard await startAudio(), !state.ended, !Task.isCancelled else { return }
+        state.audioStarted(maxCallSeconds: maxCallSeconds)
+        carPlayAttempt?.advance(.live)
+        if muted { send(LiveCallAppMessage.mute(true)) }
+        while !state.ended, !Task.isCancelled {
+            guard let packet = openingAudio?.take() else {
+                openingAudio = nil
+                return
+            }
+            await handle(packet)
+        }
+    }
+
+    private func handle(_ packet: LiveCallOpeningBuffer.Packet) async {
+        guard !state.ended, !Task.isCancelled else { return }
+        switch packet {
+        case .control(let message):
+            if case .ended(let reason) = message {
+                endCode = reason
+                carPlayAttempt?.finish(.server(.init(code: reason)), at: .server)
+            }
+            apply(state.receive(message, nowMs: nowMs()))
+        case .audio(let pcm):
+            let attempt = carPlayAttempt
+            let audible = pcm.contains { $0 != 0 }
+            guard let seq = state.playback.frame(audible: audible) else { return }
+            if !pcm.isEmpty { attempt?.frame(.received, signal: audible) }
+            let failure = await audio.play(pcm, audible: audible) { [weak self] ms in
+                attempt?.frame(.played, signal: audible)
+                self?.heard(seq: seq, ms: ms)
+            }
+            if let failure { audioFailed(failure, rejectedPlayback: true) }
         }
     }
 
@@ -230,36 +409,72 @@ final class LiveCall: Identifiable {
         for effect in effects {
             switch effect {
             case .send(let text): send(text)
-            case .startAudio: startAudio()
             case .interrupt: audio.interrupt(); sendOwedLater()
             case .close(let hangUp): close(hangUp: hangUp)
             }
         }
     }
 
-    private func startAudio() {
+    private func startAudio() async -> Bool {
+        let attempt = carPlayAttempt
+        audio.setMuted(muted)
         do {
-            try audio.start(onFrame: { [weak socket = self.socket] frame in
-                socket?.send(.data(frame)) { _ in }
-            }, onFailure: { [weak self] in
+            try await audio.start(attempt: attempt, onFrame: { [weak socket = self.socket] frame, suppressed in
+                let signal = !suppressed && attempt?.needsInputSignal == true && frame.contains { $0 != 0 }
+                attempt?.frame(.captured, signal: signal)
+                socket?.send(.data(frame)) { error in
+                    if error == nil { attempt?.frame(suppressed ? .silenceSent : .sent, signal: signal) }
+                }
+            }, onFailure: { [weak self] failure in
                 Task { @MainActor in
-                    guard let self else { return }
-                    self.endCode = "audio"
-                    self.apply(self.state.fail(LiveCallWords.ended("audio")))
+                    if case .playback = failure {
+                        self?.audioFailed(failure, rejectedPlayback: true)
+                    } else {
+                        self?.audioFailed(failure)
+                    }
                 }
             })
             audio.setMuted(muted)
-            if muted { send(LiveCallAppMessage.mute(true)) }
+            return true
         } catch {
-            endCode = "audio"
-            apply(state.fail(LiveCallWords.ended("audio")))
+            if !Task.isCancelled { audioFailed(error as? LiveCallAudio.Failure, observeRoute: false) }
+            return false
         }
+    }
+
+    private func audioFailed(_ failure: LiveCallAudio.Failure?, observeRoute: Bool = true, rejectedPlayback: Bool = false) {
+        guard !state.ended else { return }
+        if let attempt = carPlayAttempt {
+            if observeRoute { audio.recordRoute(for: attempt) }
+            switch failure {
+            case .interruption: attempt.finish(.failed(.interrupted), at: .interruption)
+            case .configuration: attempt.finish(.failed(.configurationChanged), at: .route)
+            case .format: attempt.finish(.failed(.audioFormatChanged), at: .route)
+            case .route: attempt.finish(.failed(.routeChanged), at: .route)
+            case .routeUnavailable: attempt.finish(.failed(.routeUnavailable), at: .route)
+            case .playback: attempt.finish(.failed(.playbackRejected), at: .audio)
+            case .inputSetup(let problem, let recovering):
+                let reason: LiveCallAttempt.Failure = switch problem {
+                case .sampleRate: .inputSampleRate
+                case .channelCount: .inputChannelCount
+                case .converter: .inputConverter
+                }
+                attempt.finish(.failed(reason), at: recovering ? .recovery : .audio)
+            case .input(let problem): attempt.finish(.failed(problem == .missingTap ? .missingTap : .captureConversion), at: .audio)
+            case nil: attempt.finish(.failed(.audioSetup))
+            }
+        }
+        endCode = rejectedPlayback && !fromCar ? "playback" : "audio"
+        apply(rejectedPlayback ? state.rejectPlayback() : state.fail(LiveCallWords.ended("audio")))
     }
 
     /// Closes the microphone and the socket. After `hangup` the socket closes once it went out.
     private func close(hangUp: Bool) {
         for task in tasks { task.cancel() }
         tasks = []
+        openingAudio = nil
+        pathMonitor?.cancel()
+        pathMonitor = nil
         audio.stop()
         let socket = socket, session = urlSession
         self.socket = nil

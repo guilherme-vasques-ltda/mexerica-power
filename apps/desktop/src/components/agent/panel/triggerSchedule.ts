@@ -1,8 +1,10 @@
 import { t } from '../../../i18n/index.ts'
+import { clockLabel } from '../../../mexerica/clock-format/preference.ts'
 import { parseCron, pad2, scheduleSummary, WEEKDAYS } from '../../../views/triggers/cron.ts'
 import { utcOffsetLabel, utcTimeOfDayInZone } from '../../../views/triggers/cronTime.ts'
 
 import type { AgentTriggerComposio, AgentTriggerType } from '../../../api/agent-trigger-types.ts'
+import type { ClockFormat } from '../../../mexerica/clock-format/preference.ts'
 
 const EVERY_N_MINUTES = /^\*\/(\d{1,2}) \* \* \* \*$/
 
@@ -40,18 +42,31 @@ function dayLabel(days: number[]): string {
     .join(', ')
 }
 
-function localClock(hour: number, minute: number, timeZone: string, now: Date): string {
+function localClock(
+  hour: number,
+  minute: number,
+  timeZone: string,
+  now: Date,
+  format?: ClockFormat,
+): string {
   const instant = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hour, minute),
   )
 
-  return new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(
-    instant,
-  )
+  return format
+    ? clockLabel(instant, { timeZone, timeStyle: 'short' }, format)
+    : new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(
+        instant,
+      )
 }
 
 /** A cron schedule as the card says it: your time first, UTC after, e.g. "Weekdays at 9:00 AM your time (16:00 UTC)". */
-export function cardSchedule(expression: string, timeZone: string, now: Date = new Date()): string {
+export function cardSchedule(
+  expression: string,
+  timeZone: string,
+  now: Date = new Date(),
+  format?: ClockFormat,
+): string {
   const expr = expression.trim()
   const minutes = everyNMinutes(expr)
 
@@ -73,9 +88,13 @@ export function cardSchedule(expression: string, timeZone: string, now: Date = n
   const { dayShift } = utcTimeOfDayInZone(mode.hour, mode.minute, timeZone, now)
   const localDays = mode.days.map((day) => (day + dayShift + 7) % 7)
   const utc = `${pad2(mode.hour)}:${pad2(mode.minute)} UTC`
-  const local = localClock(mode.hour, mode.minute, timeZone, now)
+  const local = localClock(mode.hour, mode.minute, timeZone, now, format)
 
-  if (timeZone === 'UTC') return t('{days} at {time}', { days: dayLabel(mode.days), time: utc })
+  if (timeZone === 'UTC')
+    return t('{days} at {time}', {
+      days: dayLabel(mode.days),
+      time: format ? `${local} UTC` : utc,
+    })
 
   return t('{days} at {time} your time ({utc})', { days: dayLabel(localDays), time: local, utc })
 }
@@ -96,26 +115,32 @@ export function triggerSchedule(
   },
   viewerZone: string,
   now: Date = new Date(),
+  format?: ClockFormat,
 ): string {
   if (trigger.triggerType !== 'cron') return scheduleSummary(trigger)
   const zone = trigger.timeZone
   const expression = trigger.cronExpression ?? ''
 
-  if (!zone || zone === 'UTC') return cardSchedule(expression, viewerZone, now)
+  if (!zone || zone === 'UTC') return cardSchedule(expression, viewerZone, now, format)
   const mode = parseCron(expression)
 
-  if (mode.kind === 'at-time')
+  if (mode.kind === 'at-time') {
+    const wall = format
+      ? localClock(mode.hour, mode.minute, 'UTC', now, format)
+      : `${pad2(mode.hour)}:${pad2(mode.minute)}`
+
     return t('{days} at {time}', {
       days: dayLabel(mode.days),
-      time: `${pad2(mode.hour)}:${pad2(mode.minute)} ${utcOffsetLabel(now, zone)}`,
+      time: `${wall} ${utcOffsetLabel(now, zone)}`,
     })
+  }
   // Every N minutes or hours reads the same in any zone.
   if (
     mode.kind === 'every-n-hours' ||
     everyNMinutes(expression) ||
     expression.trim() === '* * * * *'
   )
-    return cardSchedule(expression, viewerZone, now)
+    return cardSchedule(expression, viewerZone, now, format)
 
   return scheduleSummary(trigger)
 }

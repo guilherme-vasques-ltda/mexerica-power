@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_next_prompt_use">使用</string>
+    <string name="mexerica_next_prompt_dismiss">關閉</string>
+    <string name="mexerica_next_prompt_options">建議選項</string>
+    <string name="mexerica_next_prompt_show_here">在此裝置上顯示</string>
+    <string name="mexerica_next_prompt_generate_here">在此任務中產生</string>
+    <string name="mexerica_next_prompt_hide_hint">隱藏只對你在此裝置上生效。不會改變其他人看到的內容，也不會減少 AI 用量。</string>
+    <string name="mexerica_next_prompt_off_hint">關閉產生後，此任務中的所有人都不會再收到新建議。</string>
+    <string name="mexerica_next_prompt_off">此任務已關閉下一則訊息建議。</string>
+    <string name="mexerica_next_prompt_turn_on">開啟</string>
+    <string name="mexerica_next_prompt_saving">正在儲存…</string>
+    <string name="mexerica_next_prompt_dismissed">已關閉建議。</string>
+    <string name="mexerica_next_prompt_hidden">已在此裝置上隱藏建議。你可以在設定中重新顯示。</string>
+    <string name="mexerica_next_prompt_turned_on">已為此任務開啟建議。</string>
+    <string name="mexerica_next_prompt_turned_off">已為此任務關閉建議。</string>
+    <string name="mexerica_next_prompt_failed">無法變更此任務的建議。請再試一次。</string>
+    <string name="mexerica_next_prompt_setting">在此裝置的任務中顯示建議的下一則訊息。</string>
+</resources>

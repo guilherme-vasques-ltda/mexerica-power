@@ -2,7 +2,7 @@
 <resources>
     <string name="mexerica_voice_stt_title">Dalla voce al testo</string>
     <string name="mexerica_voice_stt_server">Dettatura standard</string>
-    <string name="mexerica_voice_stt_help">Utilizzato dal microfono nella finestra di messaggio. Un fornitore paga la tua chiave e riceve la registrazione attraverso questo server, che non conserva nulla.</string>
+    <string name="mexerica_voice_stt_help">Quando detti con la tua chiave, questo server invia la registrazione al fornitore, che può addebitarti il servizio.</string>
     <string name="mexerica_voice_stt_needs_key">Aggiungi una chiave vocale in Account &gt; Voce per usare il microfono.</string>
     <string name="mexerica_voice_stt_key_broken">La tua chiave vocale non funziona più. Controllala in Account &gt; Voce.</string>
     <string name="mexerica_voice_stt_key_lost">La chiave vocale scelta non funziona. Cambiala in Account &gt; Voce.</string>
@@ -10,5 +10,5 @@
     <string name="mexerica_voice_stt_audio_invalid">Questo formato di registrazione non è supportato.</string>
     <string name="mexerica_voice_stt_too_large">La registrazione è troppo lunga per essere trascritta.</string>
     <string name="mexerica_voice_stt_refused">Questa chiave non può trascrivere la voce. Scegline un’altra in Account &gt; Voce.</string>
-    <string name="mexerica_voice_stt_dictation_note">Con una chiave vocale, le registrazioni vanno al fornitore tramite questo server, che non conserva nulla.</string>
+    <string name="mexerica_voice_stt_dictation_note">Quando detti con la tua chiave, questo server invia la registrazione al fornitore, che può addebitarti il servizio.</string>
 </resources>

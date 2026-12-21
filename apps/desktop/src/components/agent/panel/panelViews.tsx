@@ -251,6 +251,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   )
 
   const shown = activeTab && !switchingConversation ? activeTab : null
+  // Mexerica: images only for the chat on screen, never one still being switched to or from.
+  const imageScope = shown && modelSession?.sessionId === shown.sessionId ? modelSession : undefined
   const waiting = shown ? waitingMessages(shown) : []
   const usageHold = shown && usageHoldNotice(shown.queueHeld)
   const hasPendingApproval = Boolean(shown?.approvalCards?.length)
@@ -469,6 +471,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         }
                         recall={{ retract: retractLatest, history: [] }}
                         mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
+                        imageScope={imageScope}
                       />
                     </DelayedPanelReveal>
                   ) : (
@@ -486,10 +489,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       onStop={stopActive}
                       onSendFirstQueued={sendFirstQueued}
                       promptSuggestion={
-                        shown.streaming || runtimeIsExecuting(shown.runtimeState)
+                        shown.isBot || shown.streaming || runtimeIsExecuting(shown.runtimeState)
                           ? null
                           : shown.promptSuggestion
                       }
+                      promptSuggestionId={
+                        shown.nextPrompt?.suggestionId ?? shown.messages.at(-1)?.id
+                      }
+                      nextPrompt={shown.isBot ? undefined : shown.nextPrompt}
                       autoFocus={focusComposerOnOpen}
                       runtimeState={shown.runtimeState}
                       queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
@@ -516,6 +523,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       }
                       recall={{ retract: retractLatest, history }}
                       mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
+                      imageScope={imageScope}
                     />
                   )}
                 </ChatColumn>

@@ -41,4 +41,5 @@
     <string name="reply_failed_opencode_config">Mexerica sur cet ordinateur est trop ancien pour ce bot. Mettez l’app à jour.</string>
     <string name="reply_failed_no_model">Aucun modèle n’est choisi. Connectez une IA ou choisissez un modèle pour ce bot, puis renvoyez le message.</string>
     <string name="reply_failed_unknown">Le bot n’a pas pu répondre.</string>
+    <string name="reply_failed_chat_model_incompatible">Ce modèle ne permet pas de discuter. Choisissez un autre modèle.</string>
 </resources>

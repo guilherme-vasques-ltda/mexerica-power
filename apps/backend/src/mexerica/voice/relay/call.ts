@@ -1,3 +1,4 @@
+import { CallAudio } from './call-audio'
 import { warning } from './ending'
 import { MessageRate } from './limits'
 import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE, parseAppMessage, serverText } from './protocol'
@@ -6,6 +7,7 @@ import type { AppSocket, CallSummary, EndReason, ServerMessage } from './protoco
 import type { CallWatch, Upstream, UpstreamEvent, UpstreamListener } from './upstream/types'
 
 export type { AppSocket, CallSummary } from './protocol'
+export { OUT_QUEUE_BYTES } from './call-audio'
 
 const BYTES_PER_SECOND = RELAY_RATE * 2
 /** An app may send up to 1.5x real time; the excess is dropped, with 1 s of slack. */
@@ -13,10 +15,6 @@ const IN_RATE = BYTES_PER_SECOND * 1.5
 /** Audio frames an app may send a second: 1.5x real time in 20 ms frames, the smallest in use. */
 const IN_FRAMES = 75
 
-/** Audio waiting to reach the app is held up to 30 s; full for over 10 s ends the call. */
-export const OUT_QUEUE_BYTES = BYTES_PER_SECOND * 30
-
-const OUT_STUCK_MS = 10_000
 const TICK_MS = 1_000
 const PING_MS = 10_000
 const PONG_MS = 20_000
@@ -36,7 +34,7 @@ export type RelayCallOptions = {
   /** How a failure to open ends the call: `key`, `busy` or `provider`. */
   failed: (error: unknown) => Promise<EndReason>
   /** Once, when the call is over on both sides. */
-  onEnd: (summary: CallSummary) => void
+  onEnd: (summary: CallSummary, audio: CallAudio['evidence']) => void
   shuttingDown: () => boolean
   /** Whether consent, the account and the sign-in still hold; false or a failure ends the call. */
   allowed?: () => Promise<boolean>
@@ -58,6 +56,7 @@ export class RelayCall {
   private live = false
   private muted = false
   private seq = 0
+  private readonly audio = new CallAudio()
   private pingN = 0
   private pongN = 0
   private lastPong: number
@@ -65,14 +64,12 @@ export class RelayCall {
   private tokens = IN_RATE
   private frames = IN_FRAMES
   private refilled: number
-  private stuckSince: number | undefined
   private limitAt = Infinity
   private warned = false
   private drainAt: number | undefined
   private timer: ReturnType<typeof setInterval> | undefined
   private usageSeconds: number | undefined
   private droppedIn = 0
-  private droppedOut = 0
   private unknown = 0
   private reported = false
   /** How a provider's own close ends the call: a refused key, or any other failure. */
@@ -153,7 +150,10 @@ export class RelayCall {
       this.pongN = message.n
       this.lastPong = this.now()
     } else if (message.type === 'hangup') this.end('hangup')
-    else if (message.type === 'played') this.options.watch?.played(message.seq)
+    else {
+      this.audio.played(message.seq)
+      this.options.watch?.played(message.seq)
+    }
   }
 
   /** The app's socket closed or failed without hanging up. */
@@ -187,11 +187,14 @@ export class RelayCall {
     }
     this.tokens -= pcm.byteLength
     this.frames -= 1
-    if (this.upstream.sendAudio(pcm)) this.options.watch?.sent(pcm.byteLength, pcm)
-    else this.droppedIn++
+    if (this.upstream.sendAudio(pcm)) {
+      this.audio.evidence.inputFrames++
+      this.options.watch?.sent(pcm.byteLength, pcm)
+    } else this.droppedIn++
   }
 
   private onUpstream(event: UpstreamEvent) {
+    if (this.live && !this.ended) this.audio.observed(event)
     if (event.type === 'audio') this.audioOut(event.pcm)
     else if (event.type === 'interrupted') this.send({ type: 'flush', seq: this.seq })
     else if (event.type === 'going')
@@ -214,16 +217,10 @@ export class RelayCall {
 
   private audioOut(pcm: Uint8Array) {
     if (this.ended || !this.live) return
-    if (this.options.socket.bufferedAmount() + pcm.byteLength > OUT_QUEUE_BYTES) {
-      this.droppedOut++
-      this.stuckSince ??= this.now()
-
-      return
-    }
-    this.stuckSince = undefined
+    if (!this.audio.fits(this.options.socket.bufferedAmount() + pcm.byteLength, this.now)) return
     this.seq++
     this.send({ type: 'audio', seq: this.seq })
-    this.raw(pcm)
+    if (this.raw(pcm)) this.audio.sent(this.seq)
   }
 
   /** The server's clock, every second: drain, time limit, an app that stopped answering. */
@@ -243,8 +240,7 @@ export class RelayCall {
     }
     if (this.drainAt !== undefined && now >= this.drainAt) this.end('server')
     else if (this.live && now >= this.limitAt) this.end('limit')
-    else if (this.stuckSince !== undefined && now - this.stuckSince > OUT_STUCK_MS)
-      this.end('dropped')
+    else if (this.audio.stuck(now)) this.end('dropped')
     else if (now - this.lastPong > PONG_MS) this.end('dropped')
     else {
       if (this.live && !this.warned && now >= this.limitAt - WARN_SECONDS * 1000) {
@@ -266,14 +262,16 @@ export class RelayCall {
   private report() {
     if (this.reported || !this.ended) return
     this.reported = true
-    this.options.onEnd({
+    const summary: CallSummary = {
       reason: this.ended,
       seconds: Math.round((this.now() - this.startedAt) / 1000),
       ...(this.usageSeconds === undefined ? {} : { usageSeconds: this.usageSeconds }),
       droppedIn: this.droppedIn,
-      droppedOut: this.droppedOut,
+      droppedOut: this.audio.droppedOut,
       unknown: this.unknown,
-    })
+    }
+
+    this.options.onEnd(summary, this.audio.evidence)
   }
 
   /** One message to the app, from the allowlist the server speaks. */
@@ -286,13 +284,13 @@ export class RelayCall {
   }
 
   private raw(data: string | Uint8Array) {
-    this.attempt(() => this.options.socket.send(data))
+    return this.attempt(() => this.options.socket.send(data))
   }
 
   /** The app may be gone already; its close ends the call. */
-  private attempt(run: () => void) {
+  private attempt<T>(run: () => T) {
     try {
-      run()
+      return run()
     } catch {
       // already closed
     }

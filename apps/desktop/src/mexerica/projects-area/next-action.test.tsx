@@ -39,6 +39,11 @@ mock.module('../projects/client', () => ({
   deleteGroup: async () => undefined,
 }))
 mock.module('../../lib/taskProjects', () => ({ startNextTaskIn: () => undefined }))
+const opened: string[] = []
+
+mock.module('../../app/workspace/openInApp', () => ({
+  openInApp: (href: string) => opened.push(href),
+}))
 
 const { ProjectListView } = await import('./ProjectListView')
 const { GroupView } = await import('./GroupView')
@@ -198,6 +203,28 @@ test('by state, a card does not repeat its column but still says its state', asy
     assert.equal(card.querySelector('.projects-state'), null)
     assert.match(card.getAttribute('aria-label') ?? '', /task:b.*Waiting for you/)
     assert.ok(view.container.querySelector('h3 .projects-state'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('an empty project list says so and offers New project', async () => {
+  opened.length = 0
+  const view = await mount(
+    createElement(ProjectListView, {
+      teamId: 'team',
+      projects: [],
+      tasksOf: () => [],
+      externalFailed: false,
+      onNavigate: () => undefined,
+    }),
+  )
+
+  try {
+    assert.match(view.container.textContent ?? '', /No projects yet\./)
+    assert.doesNotMatch(view.container.textContent ?? '', /Create one in Tasks/)
+    await act(() => button(view.container, 'New project')!.click())
+    assert.deepEqual(opened, ['/teams/team/projects/settings/new'])
   } finally {
     await view.close()
   }

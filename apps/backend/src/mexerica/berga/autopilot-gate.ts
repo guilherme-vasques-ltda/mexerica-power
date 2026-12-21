@@ -3,6 +3,7 @@ import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { todoNeedsLogin } from '@/lib/agent/todos'
 
 import { externalLinks, privateAppTask } from '../internal-audience'
 
@@ -46,6 +47,7 @@ export type GateDeps = {
   findIdleCandidates: (scope: Scope, since: Date, quietBefore: Date) => Promise<AgentConversation[]>
   externalLinks: (ids: string[]) => Promise<Set<string>>
   hasFullAccess: (sessionId: string, userId: string) => Promise<boolean>
+  hasTodoLoginWait: (teamId: string, sessionId: string, userId: string) => Promise<boolean>
   activeRuns: (rows: { userId: string; sessionId: string }[]) => Promise<LiveState[]>
   queueState: (userId: string, sessionId: string) => Promise<LiveState>
   readRecentMessages: (userId: string, sessionId: string) => Promise<AgentMessage[]>
@@ -97,6 +99,7 @@ export const defaultGateDeps: GateDeps = {
   findIdleCandidates: liveFindIdle,
   externalLinks,
   hasFullAccess: getSessionBypass,
+  hasTodoLoginWait: todoNeedsLogin,
   activeRuns: (rows) => inspectActiveRuns(rows),
   queueState: (userId, sessionId) => inspectQueueState(userId, sessionId),
   readRecentMessages: liveRecentMessages,

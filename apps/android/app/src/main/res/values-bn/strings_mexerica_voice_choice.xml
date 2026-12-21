@@ -4,7 +4,7 @@
     <string name="mexerica_voice_voice">ভয়েস</string>
     <string name="mexerica_voice_preview">একটি পূর্বরূপ শুনুন</string>
     <string name="mexerica_voice_preview_stop">প্রিভিউ বন্ধ করুন</string>
-    <string name="mexerica_voice_preview_text">হাই! এই ভয়েস যে আপনার উত্তর পড়া হবে.</string>
+    <string name="mexerica_voice_preview_text">হ্যালো, আমি Mexerica! আপনার দিন গুছিয়ে নিতে আর আপনার ভাবনাগুলো বাস্তবে রূপ দিতে আমি সাহায্য করব।</string>
     <string name="mexerica_voice_choice_failed">ভয়েস বাঁচাতে পারেনি</string>
     <string name="mexerica_voice_choices_failed">ভয়েস লোড করা যায়নি</string>
     <string name="mexerica_voice_choices_retry">আবার চেষ্টা করুন</string>

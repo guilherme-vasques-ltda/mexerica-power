@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_next_prompt_use">사용</string>
+    <string name="mexerica_next_prompt_dismiss">닫기</string>
+    <string name="mexerica_next_prompt_options">제안 옵션</string>
+    <string name="mexerica_next_prompt_show_here">이 기기에 표시</string>
+    <string name="mexerica_next_prompt_generate_here">이 작업에서 생성</string>
+    <string name="mexerica_next_prompt_hide_hint">숨기기는 이 기기의 나에게만 적용됩니다. 다른 사람에게 보이는 것은 바뀌지 않으며 AI 사용량도 줄지 않습니다.</string>
+    <string name="mexerica_next_prompt_off_hint">생성을 끄면 이 작업의 모든 사람에게 새 제안이 더 이상 나오지 않습니다.</string>
+    <string name="mexerica_next_prompt_off">이 작업에서는 다음 메시지 제안이 꺼져 있습니다.</string>
+    <string name="mexerica_next_prompt_turn_on">켜기</string>
+    <string name="mexerica_next_prompt_saving">저장 중…</string>
+    <string name="mexerica_next_prompt_dismissed">제안을 닫았습니다.</string>
+    <string name="mexerica_next_prompt_hidden">이 기기에서 제안을 숨겼습니다. 설정에서 다시 표시할 수 있습니다.</string>
+    <string name="mexerica_next_prompt_turned_on">이 작업의 제안을 켰습니다.</string>
+    <string name="mexerica_next_prompt_turned_off">이 작업의 제안을 껐습니다.</string>
+    <string name="mexerica_next_prompt_failed">이 작업의 제안을 바꾸지 못했습니다. 다시 시도하세요.</string>
+    <string name="mexerica_next_prompt_setting">이 기기의 작업에서 다음 메시지 제안을 표시합니다.</string>
+</resources>
