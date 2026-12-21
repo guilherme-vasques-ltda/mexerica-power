@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { CatalogResult } from './catalog.ts'
+import type { CatalogResult } from '../../../shared/mexerica/plugin-catalog.ts'
 import type {
   ExternalOverview,
   ExternalThread,

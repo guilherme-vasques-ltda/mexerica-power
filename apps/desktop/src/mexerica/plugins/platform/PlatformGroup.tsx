@@ -43,10 +43,6 @@ function Status({ status }: { status: CardStatus }) {
   )
 }
 
-/** How many cards the platform adds to a tab, for the page's tab counts. */
-export const platformCount = (platform: PlatformState, tab: string) =>
-  platform.status === 'ready' ? cardsOnTab(platform.cards, tab).length : 0
-
 /** Read-only detail: no switch here, because the server has no route to change it yet. */
 export function PlatformDetail({
   card,

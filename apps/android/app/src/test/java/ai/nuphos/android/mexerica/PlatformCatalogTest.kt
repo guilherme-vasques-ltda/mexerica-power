@@ -11,7 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** MEP-1586: the Connectors screen's Mexerica Plugins group, by the contract Desktop's `plugins/catalog.ts` and the server share. */
+/** MEP-1586: the Connectors screen's Mexerica Plugins group, by the contract Desktop's `shared/mexerica/plugin-catalog.ts` and the server share. */
 class PlatformCatalogTest {
     private fun json(text: String) = JsonValue.parse(text)!!
 

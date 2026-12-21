@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Mexerica Plugins platform catalog on the Connectors page, as Desktop's `plugins/catalog.ts` and
+/// The Mexerica Plugins platform catalog on the Connectors page, as Desktop's `shared/mexerica/plugin-catalog.ts` and
 /// `plugins/platform/model.ts` read it: the server announces it, this decoder trusts nothing else, and the
 /// page only reads. Nothing here draws or calls, so it builds and is tested without UIKit.
 enum MexericaPlatformCatalog {

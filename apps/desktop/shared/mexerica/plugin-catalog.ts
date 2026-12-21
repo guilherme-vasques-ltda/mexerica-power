@@ -40,25 +40,32 @@ export function platformAnnounced(value: unknown): boolean {
   return platform?.version === SUPPORTED_PLATFORM && platform.apiVersion === SUPPORTED_API
 }
 
-/** `null` is a malformed item; `'unknown'` is a well-formed one this app does not know how to show. */
-function decodePlugin(value: unknown): CatalogPlugin | 'unknown' | null {
+type ItemShape = 'malformed' | 'unknown' | 'known'
+
+/** `malformed` takes the whole answer down; `unknown` is well formed but not something this app shows. */
+function shapeOf(value: unknown): ItemShape {
   const raw = record(value)
 
-  if (!raw) return null
-  const id = text(raw.id, 80)
-  const name = text(raw.name, 120)
-  const version = text(raw.version, 40)
+  if (!raw) return 'malformed'
+  if (!text(raw.id, 80) || !text(raw.name, 120) || !text(raw.version, 40)) return 'malformed'
+  if (typeof raw.description !== 'string') return 'malformed'
+  if (typeof raw.origin !== 'string' || typeof raw.state !== 'string') return 'malformed'
+  if (!Array.isArray(raw.kind) || raw.kind.some((kind) => typeof kind !== 'string')) {
+    return 'malformed'
+  }
 
-  if (!id || !name || !version || typeof raw.description !== 'string') return null
-  if (typeof raw.origin !== 'string' || typeof raw.state !== 'string') return null
-  if (!Array.isArray(raw.kind) || raw.kind.some((kind) => typeof kind !== 'string')) return null
-  if (!ORIGINS.has(raw.origin) || !STATES.has(raw.state)) return 'unknown'
+  return ORIGINS.has(raw.origin) && STATES.has(raw.state) ? 'known' : 'unknown'
+}
+
+/** Only for an item `shapeOf` called `known`. */
+function toPlugin(value: unknown): CatalogPlugin {
+  const raw = record(value) ?? {}
 
   return {
-    id,
-    name,
-    description: raw.description.slice(0, 500),
-    version,
+    id: text(raw.id, 80) ?? '',
+    name: text(raw.name, 120) ?? '',
+    description: String(raw.description).slice(0, 500),
+    version: text(raw.version, 40) ?? '',
     origin: raw.origin as CatalogPlugin['origin'],
     kind: raw.kind as string[],
     state: raw.state as CatalogPlugin['state'],
@@ -74,11 +81,9 @@ export function decodeCatalog(value: unknown): CatalogPlugin[] | null {
 
   if (raw?.version !== SUPPORTED_PLATFORM || !Array.isArray(raw.plugins)) return null
   if (raw.plugins.length > MAX_PLUGINS) return null
-  const plugins = raw.plugins.map(decodePlugin)
+  const shapes = raw.plugins.map(shapeOf)
 
-  if (plugins.includes(null)) return null
+  if (shapes.includes('malformed')) return null
 
-  return plugins.filter(
-    (plugin): plugin is CatalogPlugin => plugin !== null && plugin !== 'unknown',
-  )
+  return raw.plugins.filter((_, index) => shapes[index] === 'known').map(toPlugin)
 }

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { cardsOnTab, originText, platformCards, refusalText, statusText } from './model.ts'
 
-import type { CatalogPlugin } from '../catalog.ts'
+import type { CatalogPlugin } from '../../../../shared/mexerica/plugin-catalog.ts'
 
 const plugin = (over: Partial<CatalogPlugin>): CatalogPlugin => ({
   id: 'mexerica.gmail',

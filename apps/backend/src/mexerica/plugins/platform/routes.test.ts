@@ -138,6 +138,8 @@ describe('platform catalog routes (flag on)', () => {
   })
 })
 
+type Caller = { userId: string; sessionId?: string; cliToken?: unknown; agentRun?: unknown }
+
 describe('platform routes without the real guards', () => {
   const build = (enabled: boolean, caller: object) => {
     const root = new Hono()
@@ -145,21 +147,23 @@ describe('platform routes without the real guards', () => {
     root.onError(errorHandler)
     root.route(
       '/v1',
-      createPlatformRoutes(
-        (auth) => {
-          if (!auth.sessionId || auth.cliToken || auth.agentRun) {
-            throw new AppError(403, 'session_required', 'x')
-          }
-        },
+      createPlatformRoutes<Caller>(
         {
-          enabled: () => enabled,
-          registry: () => buildRegistry([{ id: 'bad' }, ...officialRegistry().entries.slice(0, 1)]),
+          person: (auth) => {
+            if (!auth.sessionId || auth.cliToken || auth.agentRun) {
+              throw new AppError(403, 'session_required', 'x')
+            }
+          },
           guards: [
             async (c, next) => {
               for (const [k, v] of Object.entries({ userId: 'u', ...caller })) c.set(k, v)
               await next()
             },
           ],
+        },
+        {
+          enabled: () => enabled,
+          registry: () => buildRegistry([{ id: 'bad' }, ...officialRegistry().entries.slice(0, 1)]),
         },
       ),
     )

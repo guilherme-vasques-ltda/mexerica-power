@@ -6,14 +6,14 @@ import {
   catalogPath,
   decodeCatalog,
   platformAnnounced,
-} from '../../src/mexerica/plugins/catalog.ts'
+} from '../../shared/mexerica/plugin-catalog.ts'
 import { pluginRequest } from '../../src/mexerica/plugins/request.ts'
 import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 
 import { t3Authorize } from './t3-oauth.ts'
 
-import type { CatalogResult } from '../../src/mexerica/plugins/catalog.ts'
+import type { CatalogResult } from '../../shared/mexerica/plugin-catalog.ts'
 import type { PluginOp, Snapshot } from '../../src/mexerica/plugins/contract.ts'
 
 export async function runPlugin(teamId: string, op: PluginOp): Promise<Snapshot> {

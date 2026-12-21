@@ -41,7 +41,7 @@ data class PlatformCard(
     val status: PlatformStatus,
 )
 
-/** The rules Desktop's `plugins/catalog.ts` and `plugins/platform/model.ts` apply, for the Connectors screen. */
+/** The rules Desktop's `shared/mexerica/plugin-catalog.ts` and `plugins/platform/model.ts` apply, for the Connectors screen. */
 object PlatformCatalogContract {
     const val SUPPORTED_PLATFORM = 1.0
     const val SUPPORTED_API = 1.0

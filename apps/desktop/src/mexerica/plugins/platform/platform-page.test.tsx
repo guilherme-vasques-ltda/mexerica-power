@@ -4,7 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { CatalogPlugin } from '../catalog'
+import type { CatalogPlugin } from '../../../../shared/mexerica/plugin-catalog'
 import type { Snapshot } from '../contract'
 
 const dom = new Window()
@@ -197,7 +197,9 @@ test('an unavailable plugin reads as unavailable, an empty catalog says so, an e
   catalog = {
     isPending: false,
     isError: true,
-    refetch: async () => void (retried += 1),
+    refetch: async () => {
+      retried += 1
+    },
   }
   view = await render()
   try {

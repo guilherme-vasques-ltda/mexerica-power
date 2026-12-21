@@ -1,7 +1,7 @@
 import { t } from '../../../i18n/index.ts'
 import { providerNames } from '../model.ts'
 
-import type { CatalogPlugin } from '../catalog.ts'
+import type { CatalogPlugin } from '../../../../shared/mexerica/plugin-catalog.ts'
 import type { Provider } from '../contract.ts'
 
 export type CardStatus = 'active' | 'off' | 'unavailable'
@@ -128,6 +128,7 @@ export function refusalText(code: string | undefined): string {
     case 'unavailable':
     case 'plugin_permission_denied':
       return t('This plugin cannot do that.')
+    case undefined:
     default:
       return t('This action was not allowed.')
   }

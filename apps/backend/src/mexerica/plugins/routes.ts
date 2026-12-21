@@ -22,6 +22,7 @@ import type { Provider } from './adapter'
 import type { Operation, Scope } from './contract'
 import type { Services } from './service'
 import type { AuthVariables } from '@/middleware/auth'
+import type { MiddlewareHandler } from 'hono'
 
 export function requirePerson(auth: Pick<AuthVariables, 'sessionId' | 'agentRun' | 'cliToken'>) {
   if (!auth.sessionId || auth.cliToken || auth.agentRun)
@@ -90,7 +91,13 @@ export async function respond(
 export function createPluginRoutes(deps: Services = services) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
-  app.route('/v1', createPlatformRoutes(requirePerson))
+  app.route(
+    '/v1',
+    createPlatformRoutes<AuthVariables>({
+      guards: [requireAuth, requireTeamMember() as MiddlewareHandler],
+      person: requirePerson,
+    }),
+  )
   app.post('/:teamId', requireAuth, requireTeamMember(), async (c) => {
     c.header('Cache-Control', 'no-store')
     requirePerson(c.var)

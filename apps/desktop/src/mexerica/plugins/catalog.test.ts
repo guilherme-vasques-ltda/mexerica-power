@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { capabilitiesPath, catalogPath, decodeCatalog, platformAnnounced } from './catalog.ts'
+import {
+  capabilitiesPath,
+  catalogPath,
+  decodeCatalog,
+  platformAnnounced,
+} from '../../../shared/mexerica/plugin-catalog.ts'
 import { pluginRequest } from './request.ts'
 
 const plugin = {

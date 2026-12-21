@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { usePluginCatalog } from '../queries.ts'
 
-import { platformCards } from './model.ts'
+import { cardsOnTab, platformCards } from './model.ts'
 
 import type { Card } from './model.ts'
 
@@ -19,13 +19,16 @@ function useAfter(on: boolean, ms: number) {
   const [late, setLate] = useState(false)
 
   useEffect(() => {
-    if (!on) return setLate(false)
+    if (!on) return
     const timer = setTimeout(() => setLate(true), ms)
 
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      setLate(false)
+    }
   }, [on, ms])
 
-  return late
+  return on && late
 }
 
 /**
@@ -46,3 +49,7 @@ export function usePlatformCards(teamId: string): PlatformState {
     empty: query.data.plugins.length === 0,
   }
 }
+
+/** How many cards the platform adds to a tab, for the page's tab counts. */
+export const platformCount = (platform: PlatformState, tab: string) =>
+  platform.status === 'ready' ? cardsOnTab(platform.cards, tab).length : 0
