@@ -90,13 +90,16 @@ test('a rejected setting or membership cannot return the model from an earlier s
 
 test('in-flight saves and catalogs end with their session and are not replayed', async (t) => {
   const scope = open()
-  const reply = Promise.withResolvers<Response>()
+  let release!: (response: Response) => void
+  const reply = new Promise<Response>((resolve) => {
+    release = resolve
+  })
   const requests: RequestInit[] = []
 
   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
     requests.push(init)
 
-    return reply.promise
+    return reply
   })
   const save = saveTeamDefaultModel(scope, choice)
   const catalog = readDefaultModelCatalog(scope, 'runtime')
@@ -107,7 +110,7 @@ test('in-flight saves and catalogs end with their session and are not replayed',
   authSession.set(crypto.randomUUID(), 'user-b')
   open()
   assert.ok(requests.every((request) => request.signal?.aborted))
-  reply.resolve(Response.json({ defaultModel: choice }))
+  release(Response.json({ defaultModel: choice }))
   assert.deepEqual(await save, { state: 'ended' })
   assert.deepEqual(await catalog, { state: 'ended' })
   assert.equal(requests.length, 2)
