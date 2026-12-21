@@ -7,20 +7,16 @@ import { storageSpaces } from '../bot-storage/store'
 import { objectUrl, signStorageTicket } from '../bot-storage/ticket'
 
 import type { Actor } from './access'
-import type { AuthVariables } from '@/middleware/auth'
-import type { Context, Hono } from 'hono'
+import type { Context, Env, Hono } from 'hono'
 
-type Env = { Variables: AuthVariables }
-type DriveContext = Context<Env>
-
-export function registerDriveBrowser(
-  app: Hono<Env>,
+export function registerDriveBrowser<E extends Env>(
+  app: Hono<E>,
   base: string,
-  actorForRequest: (c: DriveContext) => Promise<Actor>,
+  actorForRequest: (c: Context<E>) => Promise<Actor>,
 ) {
   const browser = `${base}/browser`
 
-  async function existingSpace(c: DriveContext) {
+  async function existingSpace(c: Context<E>) {
     const { userId, teamId } = await actorForRequest(c)
     const scope = c.req.param('scope')
 
