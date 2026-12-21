@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import os from 'node:os'
@@ -7,6 +8,7 @@ import { PassThrough } from 'node:stream'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { createHelperWrapper } from './helper.ts'
 import { withAgentCredentials } from './launch.ts'
 import { ask, destination, FAKE, input, setup } from './fixture.ts'
 
@@ -197,5 +199,59 @@ describe('credential helper', () => {
         readFileSync(helperFile, 'utf8').split('const USAGE')[1]?.split(']')[0] ?? '',
       ),
     )
+  })
+})
+
+describe('the real helper against the real counter', () => {
+  async function runReal(argv: string[], stdin = '') {
+    const dest = await destination()
+    const ctx = setup({}, dest.target)
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'mexerica-cred-e2e-'))
+
+    ctx.dirs.path = tmp
+    await ctx.store.save(input())
+    const grant = ctx.broker.grantAgent({ agent: 'codex' })
+    const wrapper = createHelperWrapper(tmp, process.execPath, helperFile)
+    const env = { ...grant.env, PATH: '/usr/bin:/bin' }
+    const child = spawn(wrapper, argv, { env, stdio: ['pipe', 'pipe', 'pipe'] })
+    let out = ''
+    let err = ''
+
+    child.stdout.on('data', (chunk: Buffer) => {
+      out += chunk.toString()
+    })
+    child.stderr.on('data', (chunk: Buffer) => {
+      err += chunk.toString()
+    })
+    child.stdin.end(stdin)
+    const code = await new Promise<number | null>((resolve) => child.on('close', resolve))
+
+    grant.close()
+    dest.close()
+    rmSync(tmp, { recursive: true, force: true })
+
+    return { code, out, err, argv, seen: dest.seen }
+  }
+
+  it('lists and calls through the wrapper, and no value reaches stdout, stderr or argv', async () => {
+    const listed = await runReal(['list'])
+
+    assert.equal(listed.code, 0)
+    assert.ok(listed.out.includes('BILLING_API'))
+    const called = await runReal(
+      ['call', 'BILLING_API', 'POST', '/v1/echo', '--data', '-'],
+      '{"a":1}',
+    )
+
+    assert.equal(called.code, 0)
+    assert.equal(called.seen[0]?.headers.authorization, `Bearer ${FAKE}`)
+    assert.equal(called.seen[0]?.body, '{"a":1}')
+    assert.ok(called.err.includes('HTTP 200'))
+    const leaked = await runReal(['call', 'BILLING_API', 'GET', '/v1/leak'])
+
+    assert.equal(leaked.code, 2)
+    assert.ok(leaked.err.includes('response_contains_credential'))
+    for (const run of [listed, called, leaked])
+      for (const text of [run.out, run.err, run.argv.join(' ')]) assert.ok(!text.includes(FAKE))
   })
 })

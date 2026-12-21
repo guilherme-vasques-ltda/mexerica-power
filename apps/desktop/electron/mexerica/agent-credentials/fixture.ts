@@ -39,7 +39,7 @@ export const input = (extra: Partial<CredentialInput> = {}): CredentialInput => 
   ...extra,
 })
 
-/** A local server standing in for the destination; it echoes what it received. */
+/** A local server standing in for the destination; it answers plainly, or leaks what it received on the /v1/leak* paths. */
 export async function destination() {
   const seen: { method?: string; url?: string; headers: Record<string, unknown>; body: string }[] =
     []
@@ -58,20 +58,36 @@ export async function destination() {
         return
       }
       const auth = String(request.headers.authorization ?? request.headers['x-api-key'] ?? '')
-
-      response.writeHead(200, {
+      const token = auth.replace(/^Bearer /u, '')
+      const url = request.url ?? ''
+      const plain = {
         'content-type': 'application/json',
-        'x-request-id': auth,
         'set-cookie': 'session=abc',
-        'x-internal': 'hidden-header',
-      })
-      response.end(
-        JSON.stringify({
-          auth,
-          base64: Buffer.from(auth.replace(/^Bearer /u, '')).toString('base64'),
-          body,
-        }),
-      )
+        'x-internal': 'hidden',
+      }
+
+      if (url.startsWith('/v1/leak-header')) {
+        response.writeHead(200, { ...plain, 'x-request-id': auth })
+        response.end('{}')
+      } else if (url.startsWith('/v1/leak-hidden-header')) {
+        response.writeHead(200, { ...plain, 'x-internal': token })
+        response.end('{}')
+      } else if (url.startsWith('/v1/leak-b64url')) {
+        response.writeHead(200, plain)
+        response.end(Buffer.from(token).toString('base64url'))
+      } else if (url.startsWith('/v1/leak-b64')) {
+        response.writeHead(200, plain)
+        response.end(`{"v":"${Buffer.from(token).toString('base64')}"}`)
+      } else if (url.startsWith('/v1/leak-hex')) {
+        response.writeHead(200, plain)
+        response.end(Buffer.from(token).toString('hex'))
+      } else if (url.startsWith('/v1/leak')) {
+        response.writeHead(200, plain)
+        response.end(JSON.stringify({ auth }))
+      } else {
+        response.writeHead(200, { ...plain, 'x-request-id': 'req-1' })
+        response.end(JSON.stringify({ ok: true, body }))
+      }
     })
   })
 

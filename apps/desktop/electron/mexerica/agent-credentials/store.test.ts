@@ -22,7 +22,13 @@ describe('authorized credentials', () => {
     await store.save(input())
     const file = path.join(dirs.path, 'agent-credentials.json')
 
-    assert.equal(keys.items.get(credentialAccount('BILLING_API')), FAKE)
+    const item = JSON.parse(keys.items.get(credentialAccount('BILLING_API')) ?? '{}') as Record<
+      string,
+      unknown
+    >
+
+    assert.equal(item.value, FAKE)
+    assert.equal(item.origin, 'https://api.exemplo.com')
     assert.ok(!readFileSync(file, 'utf8').includes(FAKE))
     assert.ok(!JSON.stringify(store.list()).includes(FAKE))
     if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o077, 0)

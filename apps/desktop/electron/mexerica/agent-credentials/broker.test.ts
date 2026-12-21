@@ -1,5 +1,6 @@
+/* eslint-disable sonarjs/no-hardcoded-ip -- documentation and private-range addresses are the test data */
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
@@ -50,29 +51,40 @@ describe('credential counter', () => {
   }
   const get = { name: 'BILLING_API', method: 'GET', path: '/v1/echo' }
 
-  it('calls the fixed destination with the current value and masks it in the answer', async () => {
+  it('calls the fixed destination with the current value and returns only safe headers', async () => {
     const { call } = await ready()
     const answer = await call(get)
 
     assert.equal(answer?.ok, true)
     assert.equal(answer?.status, 200)
     assert.equal(dest.seen[0]?.headers.authorization, `Bearer ${FAKE}`)
-    const text = JSON.stringify(answer)
-
-    assert.ok(!text.includes(FAKE))
-    assert.ok(!text.includes(Buffer.from(FAKE).toString('base64')))
-    assert.ok(text.includes('[hidden]'))
-    assert.equal(answer?.headers?.['x-request-id']?.includes(FAKE), false)
+    assert.ok(!JSON.stringify(answer).includes(FAKE))
+    assert.equal(answer?.headers?.['x-request-id'], 'req-1')
     assert.equal(answer?.headers?.['set-cookie'], undefined)
     assert.equal(answer?.headers?.['x-internal'], undefined)
   })
 
-  it('masks the value also when it is encoded another way', async () => {
-    const { call } = await ready()
-    const answer = await call({ ...get, method: 'POST', body: '{}' })
+  it('refuses the whole answer when the value shows in it, in any known form', async () => {
+    const { call, audit } = await ready()
 
-    assert.ok(!JSON.stringify(answer).includes(FAKE))
-    assert.ok(!JSON.stringify(answer).includes(Buffer.from(FAKE).toString('base64url')))
+    for (const leak of [
+      'leak',
+      'leak-header',
+      'leak-hidden-header',
+      'leak-b64',
+      'leak-b64url',
+      'leak-hex',
+    ]) {
+      const answer = await call({ ...get, path: `/v1/${leak}` })
+
+      assert.deepEqual(
+        answer,
+        { ok: false, error: 'response_contains_credential', status: 200 },
+        leak,
+      )
+    }
+    assert.ok(audit.some((entry) => entry.result === 'refused: response_contains_credential'))
+    assert.ok(!JSON.stringify(audit).includes(FAKE))
   })
 
   it('sends a header-style value in the named header', async () => {
@@ -233,5 +245,104 @@ describe('credential counter', () => {
     assert.ok(readFileSync(file, 'utf8').includes('BILLING_API'))
     assert.ok(!readFileSync(file, 'utf8').includes(FAKE))
     if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o077, 0)
+  })
+
+  it('trusts only the binding in the credential store, not the file of rules', async () => {
+    const { call, store, keys, grant } = await ready()
+    const file = path.join(tmp, 'agent-credentials.json')
+    const original = readFileSync(file, 'utf8')
+    const edits: ((rules: Record<string, unknown>[]) => unknown)[] = [
+      (rules) => rules.map((rule) => ({ ...rule, origin: 'https://evil.example.com' })),
+      (rules) => rules.map((rule) => ({ ...rule, pathPrefix: '/' })),
+      (rules) => rules.map((rule) => ({ ...rule, methods: ['GET', 'POST', 'DELETE'] })),
+      (rules) => rules.map((rule) => ({ ...rule, delivery: { kind: 'header', name: 'X-Other' } })),
+      () => [],
+    ]
+
+    for (const edit of edits) {
+      writeFileSync(file, JSON.stringify(edit(JSON.parse(original) as Record<string, unknown>[])))
+      assert.deepEqual(await call(get), { ok: false, error: 'credential' })
+    }
+    await store.setActive('BILLING_API', false)
+    writeFileSync(file, original)
+    assert.deepEqual(await call(get), { ok: false, error: 'credential' })
+    const listed = (await ask(grant.env.MEXERICA_CREDENTIAL_SOCKET, {
+      key: grant.env.MEXERICA_CREDENTIAL_KEY,
+      op: 'list',
+    })) as Answer
+
+    assert.deepEqual(listed.credentials, [])
+    assert.equal(dest.seen.length, 0)
+    assert.equal(keys.items.size, 1)
+  })
+
+  it('a revoked credential stays revoked when the file says active', async () => {
+    const { call, store } = await ready()
+    const file = path.join(tmp, 'agent-credentials.json')
+
+    await store.setActive('BILLING_API', false)
+    const rules = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>[]
+
+    writeFileSync(file, JSON.stringify(rules.map((rule) => ({ ...rule, active: true }))))
+    assert.deepEqual(await call(get), { ok: false, error: 'credential' })
+    assert.equal(dest.seen.length, 0)
+  })
+
+  it('keeps the value out of the file and the rules with the value in the credential store', async () => {
+    const { keys } = await ready()
+    const [item] = [...keys.items.values()]
+    const bound = JSON.parse(item ?? '{}') as Record<string, unknown>
+
+    assert.equal(bound.value, FAKE)
+    assert.equal(bound.origin, 'https://api.exemplo.com')
+    assert.equal(bound.active, true)
+    assert.ok(!readFileSync(path.join(tmp, 'agent-credentials.json'), 'utf8').includes(FAKE))
+  })
+
+  it('pins the connection to the address it checked, and refuses a private one', async () => {
+    const sent: unknown[] = []
+    const publicResolve = () => Promise.resolve([{ address: '93.184.216.34', family: 4 }])
+    const transport = (request: unknown) => {
+      sent.push(request)
+
+      return Promise.resolve({
+        status: 204,
+        headers: [] as [string, string][],
+        body: Buffer.alloc(0),
+      })
+    }
+    const make = async (resolveAddresses: typeof publicResolve) => {
+      const ctx = setup({ transport, resolveAddresses, resolveTarget: undefined }, dest.target)
+
+      ctx.dirs.path = tmp
+      await ctx.store.save(input())
+      const grant = ctx.broker.grantAgent({ agent: 'codex' })
+
+      closers.push(grant.close)
+
+      return (request: Record<string, unknown>) =>
+        ask(grant.env.MEXERICA_CREDENTIAL_SOCKET, {
+          key: grant.env.MEXERICA_CREDENTIAL_KEY,
+          op: 'call',
+          ...request,
+        }) as Promise<Answer | null>
+    }
+    const ok = await make(publicResolve)
+
+    assert.equal((await ok(get))?.status, 204)
+    assert.deepEqual((sent[0] as { pin: unknown; url: string }).pin, {
+      address: '93.184.216.34',
+      family: 4,
+    })
+    assert.equal((sent[0] as { url: string }).url, 'https://api.exemplo.com/v1/echo')
+    const bad = await make(() =>
+      Promise.resolve([
+        { address: '93.184.216.34', family: 4 },
+        { address: '10.0.0.5', family: 4 },
+      ]),
+    )
+
+    assert.deepEqual(await bad(get), { ok: false, error: 'destination' })
+    assert.equal(sent.length, 1)
   })
 })

@@ -26,8 +26,8 @@ export const agentCredentialChannels = {
     name: string,
     active: boolean,
   ) =>
-    only(event, () => {
-      agentCredentials.store.setActive(name, active)
+    only(event, async () => {
+      await agentCredentials.store.setActive(name, active)
 
       return agentCredentials.store.list()
     }),

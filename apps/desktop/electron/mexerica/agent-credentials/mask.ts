@@ -15,7 +15,7 @@ function base64Forms(value: Buffer): string[] {
   })
 }
 
-/** Every way the value may come back in a response: raw, quoted, escaped or encoded. */
+/** Every known way the value may show in a response: raw, quoted, escaped or encoded. */
 export function maskForms(value: string): string[] {
   const bytes = Buffer.from(value)
   const forms = [
@@ -29,6 +29,6 @@ export function maskForms(value: string): string[] {
   return [...new Set(forms)].filter((form) => form.length >= 4).sort((a, b) => b.length - a.length)
 }
 
-export function maskValue(text: string, forms: string[]): string {
-  return forms.reduce((out, form) => out.split(form).join('[hidden]'), text)
-}
+/** Whether any known form of the value appears in the text. */
+export const leaks = (text: string, forms: string[]): boolean =>
+  forms.some((form) => text.includes(form))

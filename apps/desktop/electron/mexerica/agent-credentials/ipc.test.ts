@@ -19,7 +19,7 @@ describe('what the app can ask of the credential counter', () => {
       'agentCredentialsSave',
       'agentCredentialsSetActive',
     ])
-    assert.ok(!/\.read\(/u.test(channels), 'a channel never reads the value')
+    assert.ok(!/readBound\(/u.test(channels), 'a channel never reads the value')
     assert.ok(!/broker|grantAgent/u.test(channels), 'a channel never reaches the counter')
     assert.ok(
       !/\b(get|read|raw|reveal|copy|export)\w*\s*[:(]/iu.test(
@@ -30,7 +30,7 @@ describe('what the app can ask of the credential counter', () => {
 
   it('reads the value only inside the counter', () => {
     const readers = ['broker.ts', 'channels.ts', 'launch.ts', 'preload.ts', 'mask.ts'].filter(
-      (file) => /store\.read\(|\.read\(/u.test(source(file)),
+      (file) => /readBound\(/u.test(source(file)),
     )
 
     assert.deepEqual(readers, ['broker.ts'])

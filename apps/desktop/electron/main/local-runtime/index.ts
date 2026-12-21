@@ -61,6 +61,7 @@ import {
   createAgentCredentials,
   withAgentCredentials,
 } from '../../mexerica/agent-credentials/launch.ts'
+import { createHelperWrapper, helperScriptPath } from '../../mexerica/agent-credentials/helper.ts'
 import { PROVIDER_KEYCHAIN_SERVICE } from './custom-provider.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { desktopVault } from './desktop-vault-tokens.ts'
@@ -127,6 +128,7 @@ export const localProviderCredentials = {
   has: (account: string) => Promise.resolve(devKeys.has(account)),
 }
 const providers = localProviders(dataDir, providerKeys, () => controller)
+
 // Credentials the person authorized for one destination, served to local agents (MEP-1564).
 export const agentCredentials = createAgentCredentials(dataDir, providerKeys)
 
@@ -225,10 +227,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           withMexericaAi(new OpenabProcess(), mexericaAi),
           agentCredentials.broker,
           () =>
-            path.join(
-              app.isPackaged ? process.resourcesPath : app.getAppPath(),
-              'resources',
-              'mexerica-credential.cjs',
+            createHelperWrapper(
+              dataDir(),
+              process.execPath,
+              helperScriptPath(app.isPackaged, process.resourcesPath, app.getAppPath()),
             ),
         ),
         providerKeys,

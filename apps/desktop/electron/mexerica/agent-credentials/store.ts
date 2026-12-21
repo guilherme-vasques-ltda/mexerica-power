@@ -14,13 +14,20 @@ import type { KeyStore } from '../../main/mexerica/compatible-connection.ts'
 
 const FILE = 'agent-credentials.json'
 
+type Bound = { meta: CredentialMeta; value: string }
+
 /** The credential store's account for one name: apart from every provider key's. */
 export const credentialAccount = (name: string) => `agent-credential-v1.${name}`
 
+const sameRules = (left: CredentialMeta, right: CredentialMeta) =>
+  JSON.stringify(left) === JSON.stringify(right)
+
 /**
- * The credentials the person authorized: metadata in a file only its owner reads, each value in
- * the computer's credential store. No method here returns a value except `read`, which only the
- * broker calls, at the moment of a request.
+ * The credentials the person authorized. The credential store's item holds the value together
+ * with the rules it was authorized under (destination, scope, state): that binding is what the
+ * counter trusts. The file of rules only feeds the app's list, and a request is refused when
+ * the file and the binding differ. No method here returns a value except `readBound`, which
+ * only the counter calls, at the moment of a request.
  */
 export function createCredentialStore(dir: () => string, keys: KeyStore) {
   const file = () => path.join(dir(), FILE)
@@ -50,32 +57,50 @@ export function createCredentialStore(dir: () => string, keys: KeyStore) {
       rmSync(temp, { force: true })
     }
   }
+  const readItem = async (name: string): Promise<Bound | null> => {
+    if (!CREDENTIAL_NAME.test(name)) return null
+    try {
+      const raw = await keys.get(credentialAccount(name))
+      const { value, ...rules } = JSON.parse(raw ?? '') as Record<string, unknown>
+
+      if (typeof value !== 'string' || !value) return null
+
+      return { meta: parseCredentialMeta(rules), value }
+    } catch {
+      return null
+    }
+  }
+  const writeItem = (meta: CredentialMeta, value: string) =>
+    keys.set(credentialAccount(meta.name), JSON.stringify({ ...meta, value }))
 
   return {
     list,
     find: (name: string) => list().find((item) => item.name === name),
-    /** Saves the rules, and the value first when one is given; a rule change alone keeps it. */
+    /** Saves the rules, and the value when one is given; a rule change alone keeps the value. */
     async save(input: CredentialInput): Promise<void> {
       const items = list()
-      const previous = items.find((item) => item.name === input.name)
-      const meta = parseCredentialMeta(input, previous?.active ?? true)
-      const value = typeof input.value === 'string' ? input.value.trim() : ''
+      const previous = await readItem(input.name)
+      const meta = parseCredentialMeta(input, previous?.meta.active ?? true)
+      const typed = typeof input.value === 'string' ? input.value.trim() : ''
 
-      if (!previous && items.length >= MAX_CREDENTIALS) throw new Error('Too many credentials.')
-      if (value) {
-        if (!/^\S{8,}$/u.test(value) || value.length > MAX_CREDENTIAL_VALUE)
-          throw new Error('Paste the whole key.')
-        await keys.set(credentialAccount(meta.name), value)
-      } else if (!previous || !(await keys.get(credentialAccount(meta.name)).catch(() => null))) {
-        throw new Error('Enter the key.')
-      }
+      if (!items.some((item) => item.name === meta.name) && items.length >= MAX_CREDENTIALS)
+        throw new Error('Too many credentials.')
+      if (typed && (!/^\S{8,}$/u.test(typed) || typed.length > MAX_CREDENTIAL_VALUE))
+        throw new Error('Paste the whole key.')
+      const value = typed || previous?.value
+
+      if (!value) throw new Error('Enter the key.')
+      await writeItem(meta, value)
       write([...items.filter((item) => item.name !== meta.name), meta])
     },
-    setActive(name: string, active: boolean): void {
-      const items = list()
+    async setActive(name: string, active: boolean): Promise<void> {
+      const bound = await readItem(name)
 
-      if (!items.some((item) => item.name === name)) throw new Error('Credential not found.')
-      write(items.map((item) => (item.name === name ? { ...item, active } : item)))
+      if (!bound) throw new Error('Credential not found.')
+      const meta = { ...bound.meta, active }
+
+      await writeItem(meta, bound.value)
+      write([...list().filter((item) => item.name !== name), meta])
     },
     /** Removes the value first: one the store will not delete keeps the entry listed. */
     async remove(name: string): Promise<void> {
@@ -83,8 +108,16 @@ export function createCredentialStore(dir: () => string, keys: KeyStore) {
       await keys.delete(credentialAccount(name))
       write(list().filter((item) => item.name !== name))
     },
-    /** The current value, read afresh each time so a new one counts from the next request. */
-    read: (name: string) => keys.get(credentialAccount(name)),
+    /**
+     * The rules and the current value, read afresh each time so a new one counts from the next
+     * request. Null when there is none, or when the file of rules no longer matches the binding.
+     */
+    async readBound(name: string): Promise<Bound | null> {
+      const bound = await readItem(name)
+      const listed = list().find((item) => item.name === name)
+
+      return bound && listed && sameRules(bound.meta, listed) ? bound : null
+    },
   }
 }
 

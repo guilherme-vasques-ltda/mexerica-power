@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import { lookup } from 'node:dns/promises'
 
-import { fetchTransport } from './transport.ts'
-import { maskForms, maskValue } from './mask.ts'
+import { leaks, maskForms } from './mask.ts'
 import { serveAgent } from './socket.ts'
+import { fetchTransport, resolvePublic } from './transport.ts'
 
 import type { CredentialMeta } from '../../../shared/mexerica/agent-credentials.ts'
 import type { CredentialStore } from './store.ts'
-import type { AuditEntry, Transport } from './transport.ts'
+import type { AuditEntry, Pin, Resolver, Transport } from './transport.ts'
 
 const MAX_BODY = 256_000
 const MAX_QUERY_PATH = 2000
@@ -37,7 +36,14 @@ const RESPONSE_HEADERS = new Set([
 ])
 const RESPONSE_HEADER_PREFIX = /^x-ratelimit-/iu
 
-export class Refused extends Error {}
+export class Refused extends Error {
+  readonly status: number | undefined
+
+  constructor(message: string, status?: number) {
+    super(message)
+    this.status = status
+  }
+}
 
 export type Grant = { agent: string; conversation?: string }
 export type BrokerOptions = {
@@ -46,14 +52,11 @@ export type BrokerOptions = {
   transport?: Transport
   /** For tests: where a request for a fixed origin is actually sent. */
   resolveTarget?: (origin: string) => string
+  /** For tests: how a host name is resolved before the connection is pinned to the answer. */
+  resolveAddresses?: Resolver
   now?: () => number
   lifetimeMs?: number
 }
-
-const isPrivateAddress = (address: string) =>
-  /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/u.test(
-    address,
-  ) || /^(::1?$|f[cd]|fe[89ab]|::ffff:)/iu.test(address)
 
 const auditPath = (value: string) => {
   const clean = value.split(/[?#]/u)[0] ?? ''
@@ -71,17 +74,26 @@ export function createCredentialBroker(options: BrokerOptions) {
   const now = options.now ?? Date.now
   const open = new Set<{ close: () => void }>()
 
-  const safeList = () =>
-    store
-      .list()
-      .filter((item) => item.active)
-      .map(({ name, origin, methods, pathPrefix, delivery }) => ({
-        name,
-        origin,
-        methods,
-        pathPrefix,
-        delivery: delivery.kind === 'bearer' ? 'Authorization: Bearer' : delivery.name,
-      }))
+  const safeList = async () => {
+    const bound = await Promise.all(store.list().map((item) => store.readBound(item.name)))
+
+    return bound.flatMap((item) =>
+      item?.meta.active
+        ? [
+            {
+              name: item.meta.name,
+              origin: item.meta.origin,
+              methods: item.meta.methods,
+              pathPrefix: item.meta.pathPrefix,
+              delivery:
+                item.meta.delivery.kind === 'bearer'
+                  ? 'Authorization: Bearer'
+                  : item.meta.delivery.name,
+            },
+          ]
+        : [],
+    )
+  }
 
   function target(meta: CredentialMeta, method: string, rawPath: string) {
     if (!meta.methods.includes(method as never)) throw new Refused('method')
@@ -126,7 +138,8 @@ export function createCredentialBroker(options: BrokerOptions) {
     const name = typeof request.name === 'string' ? request.name : ''
     const method = typeof request.method === 'string' ? request.method.toUpperCase() : ''
     const rawPath = typeof request.path === 'string' ? request.path : ''
-    const meta = store.find(name)
+    const bound = await store.readBound(name)
+    const meta = bound?.meta
     const entry = (result: string, id = randomUUID()): AuditEntry => ({
       id,
       at: new Date(now()).toISOString(),
@@ -140,7 +153,7 @@ export function createCredentialBroker(options: BrokerOptions) {
     })
 
     // An unknown, a revoked and an invalid name answer alike.
-    if (!meta?.active) {
+    if (!bound || !meta?.active) {
       audit(entry('refused: credential'))
       throw new Refused('credential')
     }
@@ -158,38 +171,37 @@ export function createCredentialBroker(options: BrokerOptions) {
       audit(entry(`refused: ${error instanceof Refused ? error.message : 'request'}`))
       throw error
     }
-    const value = await store.read(name).catch(() => null)
-
-    if (!value || !store.find(name)?.active) {
-      audit(entry('refused: credential'))
-      throw new Refused('credential')
-    }
+    const { value } = bound
     const planned = entry('sent')
 
     const { id } = planned
 
     audit(planned)
     const forms = maskForms(value)
-    const mask = (text: string) => maskValue(text, forms)
 
     try {
-      if (!options.resolveTarget) {
-        const addresses = await lookup(url.hostname, { all: true })
+      let pin: Pin | undefined
 
-        if (addresses.length === 0 || addresses.some(({ address }) => isPrivateAddress(address)))
-          throw new Refused('destination')
+      if (!options.resolveTarget) {
+        pin = (await resolvePublic(url.hostname, options.resolveAddresses)) ?? undefined
+        if (!pin) throw new Refused('destination')
       }
       const sendTo = options.resolveTarget ? options.resolveTarget(meta.origin) : meta.origin
-      const body = request.body as string | undefined
       const response = await transport({
         url: `${sendTo}${url.pathname}${url.search}`,
         method,
         headers: headersFor(meta, value, request.headers),
-        body,
+        body: request.body as string | undefined,
+        pin,
       })
-      const headers = response.headers.flatMap(([key, text]) =>
+      const text = response.body.toString('utf8')
+
+      // The value in an answer, in any form we know, ends the call: no part of it goes back.
+      if (leaks(text, forms) || response.headers.some(([, header]) => leaks(header, forms)))
+        throw new Refused('response_contains_credential', response.status)
+      const headers = response.headers.flatMap(([key, header]) =>
         RESPONSE_HEADERS.has(key.toLowerCase()) || RESPONSE_HEADER_PREFIX.test(key)
-          ? [[key.toLowerCase(), mask(text)] as const]
+          ? [[key.toLowerCase(), header] as const]
           : [],
       )
 
@@ -204,14 +216,14 @@ export function createCredentialBroker(options: BrokerOptions) {
         /* The request was already recorded before it went out. */
       }
 
-      return {
-        status: response.status,
-        headers: Object.fromEntries(headers),
-        body: mask(response.body.toString('utf8')),
-      }
+      return { status: response.status, headers: Object.fromEntries(headers), body: text }
     } catch (error) {
       try {
-        audit({ ...planned, at: new Date(now()).toISOString(), result: 'failed' })
+        audit({
+          ...planned,
+          at: new Date(now()).toISOString(),
+          result: error instanceof Refused ? `refused: ${error.message}` : 'failed',
+        })
       } catch {
         /* Already recorded as sent. */
       }
@@ -222,15 +234,15 @@ export function createCredentialBroker(options: BrokerOptions) {
   function handle(grant: Grant, request: unknown): Promise<unknown> {
     const { op } = (request ?? {}) as { op?: unknown }
 
-    if (op === 'list') return Promise.resolve({ ok: true, credentials: safeList() })
+    if (op === 'list') return safeList().then((credentials) => ({ ok: true, credentials }))
     if (op !== 'call') return Promise.resolve({ ok: false, error: 'request' })
 
     return call(grant, request as Record<string, unknown>).then(
       (result) => ({ ok: true, ...result }),
-      (error: unknown) => ({
-        ok: false,
-        error: error instanceof Refused ? error.message : 'failed',
-      }),
+      (error: unknown) =>
+        error instanceof Refused
+          ? { ok: false, error: error.message, ...(error.status ? { status: error.status } : {}) }
+          : { ok: false, error: 'failed' },
     )
   }
 
