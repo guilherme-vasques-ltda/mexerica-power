@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 
 import { credentialAccount } from './store.ts'
-import { FAKE, input, setup } from './fixture.ts'
+import { FAKE, input, SCOPE_A, setup } from './fixture.ts'
 
 describe('authorized credentials', () => {
   const fresh = () => {
@@ -20,12 +20,14 @@ describe('authorized credentials', () => {
     const { store, keys, dirs } = fresh()
 
     await store.save(input())
-    const file = path.join(dirs.path, 'agent-credentials.json')
+    const file =
+      readdirSync(dirs.path)
+        .map((name) => path.join(dirs.path, name))
+        .find((name) => name.endsWith('.json')) ?? ''
 
-    const item = JSON.parse(keys.items.get(credentialAccount('BILLING_API')) ?? '{}') as Record<
-      string,
-      unknown
-    >
+    const item = JSON.parse(
+      keys.items.get(credentialAccount(SCOPE_A, 'BILLING_API')) ?? '{}',
+    ) as Record<string, unknown>
 
     assert.equal(item.value, FAKE)
     assert.equal(item.origin, 'https://api.exemplo.com')
@@ -136,6 +138,75 @@ describe('authorized credentials', () => {
         ['OTHER_API', true],
       ],
     )
+    rmSync(dirs.path, { recursive: true, force: true })
+  })
+
+  it('shows another account nothing, and lets it change nothing', async () => {
+    const { store, scope, dirs } = fresh()
+
+    await store.save(input())
+    scope.current = 'user-b@https://api.exemplo.test'
+    assert.deepEqual(store.list(), [])
+    assert.equal(await store.readBound('BILLING_API'), null)
+    await assert.rejects(store.setActive('BILLING_API', false))
+    await store.remove('BILLING_API')
+    await assert.rejects(store.save(input({ value: undefined })))
+    await store.save(input({ value: 'another-fake-value-9876543210' }))
+    scope.current = SCOPE_A
+    assert.equal((await store.readBound('BILLING_API'))?.value, FAKE)
+    assert.equal(store.find('BILLING_API')?.active, true)
+    rmSync(dirs.path, { recursive: true, force: true })
+  })
+
+  it('refuses the same account on another server', async () => {
+    const { store, scope, dirs } = fresh()
+
+    await store.save(input())
+    scope.current = 'user-a@https://api.outro.test'
+    assert.deepEqual(store.list(), [])
+    assert.equal(await store.readBound('BILLING_API'), null)
+    await assert.rejects(store.setActive('BILLING_API', false))
+    await store.remove('BILLING_API')
+    scope.current = SCOPE_A
+    assert.equal((await store.readBound('BILLING_API'))?.value, FAKE)
+    rmSync(dirs.path, { recursive: true, force: true })
+  })
+
+  it('refuses everything while no one is signed in', async () => {
+    const { store, scope, dirs } = fresh()
+
+    await store.save(input())
+    scope.current = null
+    assert.deepEqual(store.list(), [])
+    assert.equal(await store.readBound('BILLING_API'), null)
+    await assert.rejects(store.save(input()))
+    await assert.rejects(store.setActive('BILLING_API', false))
+    await assert.rejects(store.remove('BILLING_API'))
+    rmSync(dirs.path, { recursive: true, force: true })
+  })
+
+  it('never adopts an entry made without a binding', async () => {
+    const { store, keys, dirs } = fresh()
+    const { value, ...rules } = { ...input(), active: true }
+
+    writeFileSync(path.join(dirs.path, 'agent-credentials.json'), JSON.stringify([rules]))
+    keys.items.set('agent-credential-v1.BILLING_API', JSON.stringify({ ...rules, value: FAKE }))
+    keys.items.set(
+      credentialAccount(SCOPE_A, 'BILLING_API'),
+      JSON.stringify({ ...rules, value: FAKE }),
+    )
+    assert.ok(value)
+    assert.deepEqual(store.list(), [])
+    assert.equal(await store.readBound('BILLING_API'), null)
+    rmSync(dirs.path, { recursive: true, force: true })
+  })
+
+  it('serves a rotated value on the next read, in the same account and server', async () => {
+    const { store, dirs } = fresh()
+
+    await store.save(input())
+    await store.save(input({ value: 'rotated-fake-value-0987654321' }))
+    assert.equal((await store.readBound('BILLING_API'))?.value, 'rotated-fake-value-0987654321')
     rmSync(dirs.path, { recursive: true, force: true })
   })
 })

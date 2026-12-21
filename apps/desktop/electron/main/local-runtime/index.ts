@@ -61,6 +61,7 @@ import {
   createAgentCredentials,
   withAgentCredentials,
 } from '../../mexerica/agent-credentials/launch.ts'
+import { credentialScope } from '../../mexerica/agent-credentials/scope.ts'
 import { createHelperWrapper, helperScriptPath } from '../../mexerica/agent-credentials/helper.ts'
 import { PROVIDER_KEYCHAIN_SERVICE } from './custom-provider.ts'
 import { LocalRuntimeController } from './controller.ts'
@@ -130,7 +131,9 @@ export const localProviderCredentials = {
 const providers = localProviders(dataDir, providerKeys, () => controller)
 
 // Credentials the person authorized for one destination, served to local agents (MEP-1564).
-export const agentCredentials = createAgentCredentials(dataDir, providerKeys)
+export const agentCredentials = createAgentCredentials(dataDir, providerKeys, () =>
+  credentialScope(authSession.context()),
+)
 
 function imageSession() {
   const { userId, token, signal, epoch, api } = authSession.context()

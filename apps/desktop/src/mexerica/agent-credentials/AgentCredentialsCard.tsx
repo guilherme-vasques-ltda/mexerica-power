@@ -73,7 +73,7 @@ export function AgentCredentialsCard() {
         sub
         title={t('Credentials for integrations')}
         description={t(
-          'Authorize a key for one address. Your Bots can ask Mexerica to call that address with it, but never see the key.',
+          'Authorize a key for one address. Your Bots can ask Mexerica to call that address with it. The key is not handed to the Bots, and Mexerica refuses any answer that carries the key in a form it recognizes.',
         )}
       />
       {failed && !items && (

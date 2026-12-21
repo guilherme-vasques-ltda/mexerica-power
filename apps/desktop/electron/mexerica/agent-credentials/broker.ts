@@ -1,8 +1,6 @@
-import { randomUUID } from 'node:crypto'
-
 import { leaks, maskForms } from './mask.ts'
 import { serveAgent } from './socket.ts'
-import { fetchTransport, resolvePublic } from './transport.ts'
+import { entryFor, fetchTransport, resolvePublic } from './transport.ts'
 
 import type { CredentialMeta } from '../../../shared/mexerica/agent-credentials.ts'
 import type { CredentialStore } from './store.ts'
@@ -48,6 +46,7 @@ export class Refused extends Error {
 }
 
 export type Grant = { agent: string; conversation?: string }
+type Served = Grant & { scope: string | null }
 export type BrokerOptions = {
   store: CredentialStore
   audit: (entry: AuditEntry) => void
@@ -58,13 +57,6 @@ export type BrokerOptions = {
   resolveAddresses?: Resolver
   now?: () => number
   lifetimeMs?: number
-}
-
-const auditPath = (value: string) => {
-  const clean = value.split(/[?#]/u)[0] ?? ''
-
-  // eslint-disable-next-line no-control-regex -- control characters never reach the log
-  return clean.replace(/[\u0000-\u001f\u007f]/gu, '').slice(0, 200)
 }
 
 const within = (prefix: string, pathname: string) =>
@@ -136,21 +128,20 @@ export function createCredentialBroker(options: BrokerOptions) {
     return out
   }
 
-  async function call(grant: Grant, request: Record<string, unknown>) {
+  async function call(grant: Served, request: Record<string, unknown>) {
     const name = typeof request.name === 'string' ? request.name : ''
     const method = typeof request.method === 'string' ? request.method.toUpperCase() : ''
     const rawPath = typeof request.path === 'string' ? request.path : ''
     const bound = await store.readBound(name)
     const meta = bound?.meta
-    const entry = (result: string, id = randomUUID()): AuditEntry => ({
-      id,
-      at: new Date(now()).toISOString(),
-      agent: grant.agent,
-      conversation: grant.conversation ?? null,
-      credential: meta ? name : '(unknown)',
-      destination: meta?.origin ?? '',
-      method: auditPath(method).slice(0, 10),
-      path: auditPath(rawPath),
+    let matched = ''
+    const entry = (result: string): AuditEntry => ({
+      ...entryFor(grant, now(), [
+        meta ? name : '(unknown)',
+        meta?.origin ?? '',
+        meta?.methods.includes(method as never) ? method : '',
+        matched,
+      ]),
       result,
     })
 
@@ -163,6 +154,7 @@ export function createCredentialBroker(options: BrokerOptions) {
 
     try {
       url = target(meta, method, rawPath)
+      matched = meta.pathPrefix
       const body = request.body
 
       if (body !== undefined && (typeof body !== 'string' || Buffer.byteLength(body) > MAX_BODY))
@@ -175,7 +167,6 @@ export function createCredentialBroker(options: BrokerOptions) {
     }
     const { value } = bound
     const planned = entry('sent')
-
     const { id } = planned
 
     audit(planned)
@@ -214,6 +205,7 @@ export function createCredentialBroker(options: BrokerOptions) {
           id,
           at: new Date(now()).toISOString(),
           result: `status ${String(response.status)}`,
+          bytes: response.body.length,
         })
       } catch {
         /* The request was already recorded before it went out. */
@@ -234,8 +226,22 @@ export function createCredentialBroker(options: BrokerOptions) {
     }
   }
 
-  function handle(grant: Grant, request: unknown): Promise<unknown> {
+  function handle(grant: Served, request: unknown): Promise<unknown> {
     const { op } = (request ?? {}) as { op?: unknown }
+
+    // A grant belongs to the account and server it was made for: with another one, or none, it serves nothing.
+    if (!grant.scope || grant.scope !== store.scope()) {
+      try {
+        audit({
+          ...entryFor(grant, now(), ['(unknown)', '', '', '']),
+          result: 'refused: credential',
+        })
+      } catch {
+        /* Nothing was sent. */
+      }
+
+      return Promise.resolve({ ok: false, error: 'credential' })
+    }
 
     if (op === 'list') return safeList().then((credentials) => ({ ok: true, credentials }))
     if (op !== 'call') return Promise.resolve({ ok: false, error: 'request' })
@@ -251,8 +257,9 @@ export function createCredentialBroker(options: BrokerOptions) {
 
   /** A socket for one agent process, shut by `close`, by its lifetime or when the app exits. */
   function grantAgent(grant: Grant) {
+    const scope = store.scope()
     const served = serveAgent(
-      (request) => handle(grant, request),
+      (request) => handle({ ...grant, scope }, request),
       now() + (options.lifetimeMs ?? GRANT_LIFETIME_MS),
       now,
     )

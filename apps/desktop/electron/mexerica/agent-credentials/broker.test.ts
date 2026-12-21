@@ -6,7 +6,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 
 import { fileAudit } from './transport.ts'
-import { ask, destination, FAKE, input, setup } from './fixture.ts'
+import { ask, destination, FAKE, input, rulesFile, SCOPE_A, setup } from './fixture.ts'
 
 type Answer = {
   ok: boolean
@@ -227,12 +227,13 @@ describe('credential counter', () => {
     const text = JSON.stringify(audit)
 
     assert.equal(audit[0]?.result, 'sent')
-    assert.equal(audit[0]?.path, '/v1/echo')
+    assert.equal(audit[0]?.path, '/v1')
     assert.equal(audit[0]?.destination, 'https://api.exemplo.com')
     assert.equal(audit[0]?.credential, 'BILLING_API')
     assert.equal(audit[0]?.agent, 'claude-code')
     assert.ok(audit.some((entry) => entry.result.startsWith('refused')))
-    for (const hidden of [FAKE, 'payload-body', 'secret=1']) assert.ok(!text.includes(hidden))
+    for (const hidden of [FAKE, 'payload-body', 'secret=1', '/v1/echo'])
+      assert.ok(!text.includes(hidden))
   })
 
   it('refuses when the record cannot be written, and sends nothing', async () => {
@@ -258,8 +259,9 @@ describe('credential counter', () => {
 
   it('trusts only the binding in the credential store, not the file of rules', async () => {
     const { call, store, keys, grant } = await ready()
-    const file = path.join(tmp, 'agent-credentials.json')
+    const file = rulesFile(tmp)
     const original = readFileSync(file, 'utf8')
+    const saved = JSON.parse(original) as { scope: string; items: Record<string, unknown>[] }
     const edits: ((rules: Record<string, unknown>[]) => unknown)[] = [
       (rules) => rules.map((rule) => ({ ...rule, origin: 'https://evil.example.com' })),
       (rules) => rules.map((rule) => ({ ...rule, pathPrefix: '/' })),
@@ -269,7 +271,7 @@ describe('credential counter', () => {
     ]
 
     for (const edit of edits) {
-      writeFileSync(file, JSON.stringify(edit(JSON.parse(original) as Record<string, unknown>[])))
+      writeFileSync(file, JSON.stringify({ ...saved, items: edit(saved.items) }))
       assert.deepEqual(await call(get), { ok: false, error: 'credential' })
     }
     await store.setActive('BILLING_API', false)
@@ -287,12 +289,15 @@ describe('credential counter', () => {
 
   it('a revoked credential stays revoked when the file says active', async () => {
     const { call, store } = await ready()
-    const file = path.join(tmp, 'agent-credentials.json')
+    const file = rulesFile(tmp)
 
     await store.setActive('BILLING_API', false)
-    const rules = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>[]
+    const saved = JSON.parse(readFileSync(file, 'utf8')) as { items: Record<string, unknown>[] }
 
-    writeFileSync(file, JSON.stringify(rules.map((rule) => ({ ...rule, active: true }))))
+    writeFileSync(
+      file,
+      JSON.stringify({ ...saved, items: saved.items.map((rule) => ({ ...rule, active: true })) }),
+    )
     assert.deepEqual(await call(get), { ok: false, error: 'credential' })
     assert.equal(dest.seen.length, 0)
   })
@@ -305,7 +310,7 @@ describe('credential counter', () => {
     assert.equal(bound.value, FAKE)
     assert.equal(bound.origin, 'https://api.exemplo.com')
     assert.equal(bound.active, true)
-    assert.ok(!readFileSync(path.join(tmp, 'agent-credentials.json'), 'utf8').includes(FAKE))
+    assert.ok(!readFileSync(rulesFile(tmp), 'utf8').includes(FAKE))
   })
 
   it('pins the connection to the address it checked, and refuses a private one', async () => {
@@ -353,5 +358,51 @@ describe('credential counter', () => {
 
     assert.deepEqual(await bad(get), { ok: false, error: 'destination' })
     assert.equal(sent.length, 1)
+  })
+
+  it('serves nothing to a process once the account or the server is not the one it was granted', async () => {
+    const { call, scope, store, audit } = await ready()
+
+    for (const other of [
+      'user-b@https://api.exemplo.test',
+      'user-a@https://api.outro.test',
+      null,
+    ]) {
+      scope.current = other
+      assert.deepEqual(await call(get), { ok: false, error: 'credential' })
+      assert.deepEqual(await call({ op: 'list' }), { ok: false, error: 'credential' })
+    }
+    assert.equal(dest.seen.length, 0)
+    scope.current = SCOPE_A
+    assert.equal((await call(get))?.ok, true)
+    assert.ok(audit.some((entry) => entry.result === 'refused: credential'))
+    assert.ok(store.find('BILLING_API'))
+  })
+
+  it('serves nothing to a process granted while no one was signed in', async () => {
+    const ctx = setup({}, dest.target)
+
+    ctx.dirs.path = tmp
+    await ctx.store.save(input())
+    ctx.scope.current = null
+    const grant = ctx.broker.grantAgent({ agent: 'claude-code' })
+
+    closers.push(grant.close)
+    ctx.scope.current = SCOPE_A
+    const answer = await ask(grant.env.MEXERICA_CREDENTIAL_SOCKET, {
+      key: grant.env.MEXERICA_CREDENTIAL_KEY,
+      op: 'call',
+      ...get,
+    })
+
+    assert.deepEqual(answer, { ok: false, error: 'credential' })
+  })
+
+  it('uses a rotated value on the next call, in the same account and server', async () => {
+    const { call, store } = await ready()
+
+    await store.save(input({ value: 'rotated-fake-value-0987654321' }))
+    await call(get)
+    assert.equal(dest.seen.at(-1)?.headers.authorization, 'Bearer rotated-fake-value-0987654321')
   })
 })

@@ -970,7 +970,7 @@
   "Authorize Nuphos to read issues, events, and releases from your Sentry account so it can investigate errors. Read-only — it cannot resolve or change issues.": "Eautorisa Nuphos omoñe’ẽ hag̃ua mba’e’oka, mba’e ojehúva ha ñeguenohẽ nde cuenta Sentry-gui ikatu hag̃uáicha oinvestiga jejavy. Moñe’ẽrãnte — ndaikatúi osoluciona térã omoambue umi mba’e’apopy.",
   "Authorize Nuphos to read your Plaud recordings so it can search them and work from their transcripts and summaries.": "Eautorisa Nuphos omoñe’ẽ haĝua nde grabación Plaud-pegua ikatu haĝuáicha oheka ha omba’apo umi transcripción ha resumen-gui.",
   "Authorize T3 Code": "Oautorisa Código T3",
-  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it, but never see the key.": "Emoneí peteĩ llave peteĩ dirección rehe. Nde Bot-kuéra ikatu oipyapy Mexerica-pe oiko hag̃ua upe dirección ha upe llave reheve, ha ndohechái chugui upe llave.",
+  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it. The key is not handed to the Bots, and Mexerica refuses any answer that carries the key in a form it recognizes.": "Eñemoneĩ peteĩ techa peteĩ kundaharape rehe. Nde Bot-kuéra ikatu ojerure Mexerica-pe ohenói hag̃ua upe kundaharape ko techa reheve. Pe techa ndojepassáiri Bot-kuérape, ha Mexerica ndoguerohorýi opa kuaaukaha ndojuhúva pe techa ojekuaáva hague ramo.",
   "Authorize cluster access (optional)": "Ojeautorisa clúster jeike (ojeporavóva).",
   "Authorize project command": "Oautorisa proyecto ñe’ẽmondo",
   "Authorize project folder": "Autorizar carpeta proyecto rehegua",

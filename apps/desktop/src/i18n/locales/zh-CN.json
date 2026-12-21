@@ -970,7 +970,7 @@
   "Authorize Nuphos to read issues, events, and releases from your Sentry account so it can investigate errors. Read-only — it cannot resolve or change issues.": "授权 Nuphos 读取你 Sentry 账号中的议题、事件和版本，让它可以排查错误。仅限只读，无法解决或更改议题。",
   "Authorize Nuphos to read your Plaud recordings so it can search them and work from their transcripts and summaries.": "授权 Nuphos 读取你的 Plaud 录音，让它可以搜索录音，并基于转写和摘要开展工作。",
   "Authorize T3 Code": "授权 T3 Code",
-  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it, but never see the key.": "为一个地址授权一个密钥。你的 Bot 可以请求 Mexerica 用它调用该地址，但 Bot 永远看不到密钥。",
+  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it. The key is not handed to the Bots, and Mexerica refuses any answer that carries the key in a form it recognizes.": "为一个地址授权一个密钥。你的机器人可以请 Mexerica 用它调用该地址。密钥不会交给机器人，Mexerica 会拒绝任何以其能识别的形式包含该密钥的响应。",
   "Authorize cluster access (optional)": "授权集群访问（可选）",
   "Authorize project command": "授权项目命令",
   "Authorize project folder": "授权项目文件夹",

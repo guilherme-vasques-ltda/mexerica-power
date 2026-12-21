@@ -970,7 +970,7 @@
   "Authorize Nuphos to read issues, events, and releases from your Sentry account so it can investigate errors. Read-only — it cannot resolve or change issues.": "আপনার Sentry অ্যাকাউন্ট থেকে সমস্যা, ইভেন্ট এবং রিলিজ পড়ার জন্য Nuphos কে অনুমোদন করুন যাতে এটি ত্রুটিগুলি তদন্ত করতে পারে। শুধুমাত্র-পঠন - এটি সমস্যার সমাধান বা পরিবর্তন করতে পারে না।",
   "Authorize Nuphos to read your Plaud recordings so it can search them and work from their transcripts and summaries.": "আপনার Plaud রেকর্ডিং পড়ার জন্য Nuphos কে অনুমোদন করুন যাতে এটি তাদের অনুসন্ধান করতে পারে এবং তাদের প্রতিলিপি এবং সারাংশ থেকে কাজ করতে পারে।",
   "Authorize T3 Code": "T3 কোড অনুমোদন করুন",
-  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it, but never see the key.": "একটি ঠিকানার জন্য একটি কী অনুমোদন করুন। আপনার Bot-গুলো Mexerica-কে সেই ঠিকানায় এটি দিয়ে কল করতে বলতে পারে, কিন্তু কখনও কী দেখতে পায় না।",
+  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it. The key is not handed to the Bots, and Mexerica refuses any answer that carries the key in a form it recognizes.": "একটি ঠিকানার জন্য একটি কী অনুমোদন করুন। আপনার বটগুলো Mexerica-কে এই কী দিয়ে সেই ঠিকানায় কল করতে বলতে পারে। কী বটগুলোকে দেওয়া হয় না, এবং Mexerica যে রূপ চিনতে পারে সেই রূপে কী থাকা যেকোনো উত্তর প্রত্যাখ্যান করে।",
   "Authorize cluster access (optional)": "ক্লাস্টার অ্যাক্সেস অনুমোদন করুন (ঐচ্ছিক)",
   "Authorize project command": "প্রজেক্ট কমান্ড অনুমোদন করুন",
   "Authorize project folder": "প্রকল্প ফোল্ডার অনুমোদন",

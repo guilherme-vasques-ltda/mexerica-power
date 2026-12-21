@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -98,8 +99,11 @@ export type AuditEntry = {
   credential: string
   destination: string
   method: string
+  /** Only the registered prefix the request matched: never the path asked for, nor its query. */
   path: string
   result: string
+  /** The size of the answer, once there is one. */
+  bytes?: number
 }
 
 /** One JSON line per entry in a file only its owner reads; a write that fails throws. */
@@ -107,3 +111,20 @@ export const fileAudit = (file: () => string) => (entry: AuditEntry) => {
   mkdirSync(path.dirname(file()), { recursive: true, mode: 0o700 })
   appendFileSync(file(), `${JSON.stringify(entry)}\n`, { mode: 0o600 })
 }
+
+/** A new record of a call; the path is only ever the registered prefix that matched. */
+export const entryFor = (
+  grant: { agent: string; conversation?: string },
+  at: number,
+  [credential, destination, method, path]: [string, string, string, string],
+): AuditEntry => ({
+  id: randomUUID(),
+  at: new Date(at).toISOString(),
+  agent: grant.agent,
+  conversation: grant.conversation ?? null,
+  credential,
+  destination,
+  method,
+  path,
+  result: '',
+})

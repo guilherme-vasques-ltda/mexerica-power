@@ -970,7 +970,7 @@
   "Authorize Nuphos to read issues, events, and releases from your Sentry account so it can investigate errors. Read-only — it cannot resolve or change issues.": "अपने Sentry खाते से मुद्दों, घटनाओं और रिलीज़ को पढ़ने के लिए Nuphos को अधिकृत करें ताकि यह त्रुटियों की जांच कर सके। केवल पढ़ने के लिए - यह समस्याओं का समाधान या परिवर्तन नहीं कर सकता।",
   "Authorize Nuphos to read your Plaud recordings so it can search them and work from their transcripts and summaries.": "अपनी प्लेड रिकॉर्डिंग पढ़ने के लिए Nuphos को अधिकृत करें ताकि यह उन्हें खोज सके और उनकी प्रतिलेखों और सारांशों से काम कर सके।",
   "Authorize T3 Code": "T3 कोड अधिकृत करें",
-  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it, but never see the key.": "एक पते के लिए एक कुंजी अधिकृत करें। आपके Bots Mexerica से उसी कुंजी के साथ उस पते को कॉल करने को कह सकते हैं, लेकिन कुंजी कभी नहीं देखते।",
+  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it. The key is not handed to the Bots, and Mexerica refuses any answer that carries the key in a form it recognizes.": "एक पते के लिए एक कुंजी अधिकृत करें। आपके बॉट Mexerica से उस पते को इस कुंजी के साथ कॉल करने को कह सकते हैं। कुंजी बॉट को नहीं सौंपी जाती, और Mexerica ऐसा कोई भी उत्तर अस्वीकार कर देता है जिसमें कुंजी उस रूप में हो जिसे वह पहचानता है।",
   "Authorize cluster access (optional)": "क्लस्टर एक्सेस अधिकृत करें (वैकल्पिक)",
   "Authorize project command": "प्रोजेक्ट कमांड को अधिकृत करें",
   "Authorize project folder": "प्रोजेक्ट फ़ोल्डर अधिकृत करें",

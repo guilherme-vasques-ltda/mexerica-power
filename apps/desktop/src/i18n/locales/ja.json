@@ -970,7 +970,7 @@
   "Authorize Nuphos to read issues, events, and releases from your Sentry account so it can investigate errors. Read-only — it cannot resolve or change issues.": "Sentry アカウントの課題、イベント、リリースの読み取りを Nuphos に許可すると、エラーを調査できるようになります。読み取り専用のため、課題の解決や変更はできません。",
   "Authorize Nuphos to read your Plaud recordings so it can search them and work from their transcripts and summaries.": "Plaud の録音の読み取りを Nuphos に許可すると、録音を検索し、文字起こしや要約をもとに作業できるようになります。",
   "Authorize T3 Code": "T3 Code を認証",
-  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it, but never see the key.": "1つのアドレスに対してキーを許可します。Bot は Mexerica にそのアドレスをそのキーで呼び出すよう頼めますが、キーを見ることはありません。",
+  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it. The key is not handed to the Bots, and Mexerica refuses any answer that carries the key in a form it recognizes.": "1つのアドレスに対してキーを承認します。Bot は Mexerica にそのアドレスをこのキーで呼び出すよう依頼できます。キーは Bot に渡されず、Mexerica は認識できる形でキーを含む応答をすべて拒否します。",
   "Authorize cluster access (optional)": "クラスターへのアクセスを承認（任意）",
   "Authorize project command": "プロジェクトコマンドを承認",
   "Authorize project folder": "プロジェクトフォルダーを承認",

@@ -1,5 +1,7 @@
+import { readdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import net from 'node:net'
+import path from 'node:path'
 
 import { createCredentialBroker } from './broker.ts'
 import { createCredentialStore } from './store.ts'
@@ -12,6 +14,10 @@ import type { KeyStore } from '../../main/mexerica/compatible-connection.ts'
 
 /** A made-up value: every test uses this one and never a real key. */
 export const FAKE = 'fake-credential-value-1234567890'
+export const SCOPE_A = 'user-a@https://api.exemplo.test'
+/** The file of rules the store wrote in a directory. */
+export const rulesFile = (dir: string) =>
+  path.join(dir, readdirSync(dir).find((name) => name.endsWith('.json')) ?? 'missing.json')
 export const ORIGIN = 'https://api.exemplo.com'
 
 export const memoryKeys = (): KeyStore & { items: Map<string, string> } => {
@@ -110,7 +116,12 @@ export async function destination() {
 export function setup(extra: Partial<BrokerOptions> = {}, target = 'http://127.0.0.1:1') {
   const keys = memoryKeys()
   const dirs = { path: '' }
-  const store = createCredentialStore(() => dirs.path, keys)
+  const scope = { current: SCOPE_A as string | null }
+  const store = createCredentialStore(
+    () => dirs.path,
+    keys,
+    () => scope.current,
+  )
   const audit: AuditEntry[] = []
   const broker = createCredentialBroker({
     store,
@@ -121,7 +132,7 @@ export function setup(extra: Partial<BrokerOptions> = {}, target = 'http://127.0
     ...extra,
   })
 
-  return { keys, store, audit, broker, dirs }
+  return { keys, store, audit, broker, dirs, scope }
 }
 
 /** What an agent does: connects to its socket, sends one line, reads one line. */

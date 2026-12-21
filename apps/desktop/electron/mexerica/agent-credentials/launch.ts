@@ -6,6 +6,7 @@ import { createCredentialStore } from './store.ts'
 
 import type { RuntimeProcess } from '../../main/local-runtime/controller-types.ts'
 import type { KeyStore } from '../../main/mexerica/compatible-connection.ts'
+import type { ScopeSource } from './store.ts'
 import type { BrokerOptions, CredentialBroker } from './broker.ts'
 
 export const AUDIT_FILE = 'agent-credentials-audit.log'
@@ -14,11 +15,12 @@ export const AUDIT_FILE = 'agent-credentials-audit.log'
 export function createAgentCredentials(
   dir: () => string,
   keys: KeyStore,
+  scope: ScopeSource,
   overrides: Partial<
     Pick<BrokerOptions, 'audit' | 'transport' | 'resolveTarget' | 'now' | 'lifetimeMs'>
   > = {},
 ) {
-  const store = createCredentialStore(dir, keys)
+  const store = createCredentialStore(dir, keys, scope)
   const broker = createCredentialBroker({
     store,
     audit: fileAudit(() => path.join(dir(), AUDIT_FILE)),

@@ -970,7 +970,7 @@
   "Authorize Nuphos to read issues, events, and releases from your Sentry account so it can investigate errors. Read-only — it cannot resolve or change issues.": "Дозвольте Nuphos читати проблеми, події та випуски з вашого облікового запису Sentry, щоб він міг досліджувати помилки. Лише для читання — не може вирішити чи змінити проблеми.",
   "Authorize Nuphos to read your Plaud recordings so it can search them and work from their transcripts and summaries.": "Дозвольте Nuphos читати ваші записи Plaud, щоб він міг шукати їх і працювати з їхніми стенограмами та резюме.",
   "Authorize T3 Code": "Авторизуйте код T3",
-  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it, but never see the key.": "Дозвольте використання ключа для однієї адреси. Ваші Bot можуть попросити Mexerica звернутися до цієї адреси з ним, але ключ вони ніколи не бачать.",
+  "Authorize a key for one address. Your Bots can ask Mexerica to call that address with it. The key is not handed to the Bots, and Mexerica refuses any answer that carries the key in a form it recognizes.": "Дозвольте ключ для однієї адреси. Ваші боти можуть попросити Mexerica звернутися до цієї адреси з цим ключем. Ключ не передається ботам, а Mexerica відхиляє будь-яку відповідь, що містить ключ у відомій їй формі.",
   "Authorize cluster access (optional)": "Авторизувати доступ до кластера (необов'язково)",
   "Authorize project command": "Авторизувати команду проекту",
   "Authorize project folder": "Авторизувати папку проекту",

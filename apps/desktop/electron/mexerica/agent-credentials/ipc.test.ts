@@ -36,6 +36,13 @@ describe('what the app can ask of the credential counter', () => {
     assert.deepEqual(readers, ['broker.ts'])
   })
 
+  it('takes the account from the session, never from what the window sends', () => {
+    const channels = source('channels.ts')
+
+    assert.ok(!/scope|userId|account/iu.test(channels))
+    assert.ok(source('scope.ts').includes('session.userId'))
+  })
+
   it('answers only the app window', () => {
     assert.ok(source('channels.ts').includes('appWindow(event)'))
   })
