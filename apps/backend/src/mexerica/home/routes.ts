@@ -17,13 +17,19 @@ import { createGateReadsRoutes } from '../scheduled-gate/reads/routes'
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
 import { MAX_SECTIONS_BODY_BYTES, replaceSectionsSchema, serializeSections } from './sections'
 import { mongoBotSectionsStore } from './sections-store'
+import { buildStatusSummary } from './status-summary'
 
 import type { CalendarTrigger } from './automation-runs'
 import type { BotSectionsStore } from './sections-store'
+import type { StatusReaders } from './status-summary'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
 /** What this server supports: an app that finds a key missing hides that part. */
-export const MEXERICA_HOME_CAPABILITIES = { botSections: 1, automationCalendar: 1 } as const
+export const MEXERICA_HOME_CAPABILITIES = {
+  botSections: 1,
+  automationCalendar: 1,
+  statusSummary: 1,
+} as const
 
 /** The capabilities, with `loops` only while Loops are switched on and `gateReads` while checks by reads are. */
 export const homeCapabilities = (loops: boolean, gateReads = false) => ({
@@ -38,6 +44,7 @@ export type MexericaHomeDeps = {
   now: () => Date
   loops: boolean
   gateReads: boolean
+  statusReaders: Partial<StatusReaders>
 }
 
 const liveDeps: MexericaHomeDeps = {
@@ -46,6 +53,7 @@ const liveDeps: MexericaHomeDeps = {
   now: () => new Date(),
   loops: config.mexericaLoops,
   gateReads: config.mexericaGateReads.enabled,
+  statusReaders: {},
 }
 
 const sectionsBodyLimit = bodyLimit({
@@ -68,7 +76,7 @@ const windowSchema = z
   })
 
 export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
-  const { store, triggers, now, loops, gateReads } = { ...liveDeps, ...deps }
+  const { store, triggers, now, loops, gateReads, statusReaders } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.get('/capabilities', (c) => c.json(homeCapabilities(loops, gateReads)))
@@ -111,6 +119,20 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
       automations: rows.map(calendarAutomation),
       runs,
     })
+  })
+
+  // For a person in the app only: an agent run or a CLI token never reads the team's status.
+  app.get('/status-summary', async (c) => {
+    if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
+      throw new AppError(404, 'not_found', 'Not found')
+    c.header('Cache-Control', 'private, no-store')
+
+    return c.json(
+      await buildStatusSummary(
+        { teamId: c.get('teamId'), viewerId: c.get('userId') },
+        { now, readers: statusReaders },
+      ),
+    )
   })
 
   return app

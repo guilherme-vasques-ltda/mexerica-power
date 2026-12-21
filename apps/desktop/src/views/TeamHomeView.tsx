@@ -2,6 +2,7 @@ import { ChartNoAxesColumn } from 'lucide-react'
 
 import { HomeWidgets } from '../components/agent/panel/HomeWidgets'
 import { t } from '../i18n'
+import { TeamStatusLine } from '../mexerica/home/TeamStatusLine'
 
 import { StatsSubscriptions } from './stats/StatsSubscriptions'
 
@@ -29,6 +30,7 @@ export function TeamHomeView({
     <div className="h-full overflow-y-auto px-6 pb-12 pt-5 scrollbar-thin">
       <div className="mx-auto w-full max-w-[820px] space-y-8">
         <h1 className="text-lg font-medium text-main">{t('Stats')}</h1>
+        <TeamStatusLine teamId={teamId} />
         <section
           aria-label={t('Virtual office')}
           className="flex items-center justify-between gap-4 rounded-xl border border-dashed border-line-control px-4 py-4"
