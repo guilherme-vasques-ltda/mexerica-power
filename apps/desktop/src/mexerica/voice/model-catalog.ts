@@ -16,7 +16,12 @@ export type VoiceModel = {
   availableUntil?: string
   funding: 'personal'
 }
-export type VoiceModelCatalog = { version: 1; tts: VoiceModel[]; stt: VoiceModel[] }
+export type VoiceModelCatalog = {
+  version: 1
+  tts: VoiceModel[]
+  stt: VoiceModel[]
+  dictationModels?: Record<string, string>
+}
 
 export function availableVoiceKeyProviders(
   voice: { keys: readonly VoiceKeyProvider[]; modelCatalog?: VoiceModelCatalog } | null,
@@ -39,7 +44,9 @@ export const voiceModelProvider = (value: unknown) =>
   VOICE_MODEL_PROVIDERS.find((provider) => provider === value)
 
 export function parseVoiceModelCatalog(value: unknown): VoiceModelCatalog | undefined {
-  const catalog = value as Partial<Record<'version' | VoiceModelFunction, unknown>> | null
+  const catalog = value as Partial<
+    Record<'version' | 'dictationModels' | VoiceModelFunction, unknown>
+  > | null
 
   if (catalog?.version !== 1 || !Array.isArray(catalog.tts) || !Array.isArray(catalog.stt))
     return undefined
@@ -93,5 +100,21 @@ export function parseVoiceModelCatalog(value: unknown): VoiceModelCatalog | unde
       ]
     })
 
-  return { version: 1, tts: parse(catalog.tts, 'tts'), stt: parse(catalog.stt, 'stt') }
+  const defaults = catalog.dictationModels
+  const dictationModels =
+    defaults && typeof defaults === 'object'
+      ? Object.fromEntries(
+          Object.entries(defaults).filter(
+            ([name, model]) =>
+              (name === 'server' || voiceModelProvider(name)) && voiceModelId(model),
+          ),
+        )
+      : undefined
+
+  return {
+    version: 1,
+    tts: parse(catalog.tts, 'tts'),
+    stt: parse(catalog.stt, 'stt'),
+    ...(dictationModels && { dictationModels }),
+  }
 }

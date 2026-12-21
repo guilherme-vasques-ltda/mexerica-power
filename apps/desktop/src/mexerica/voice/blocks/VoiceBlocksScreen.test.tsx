@@ -220,6 +220,36 @@ test('audio permissions and Bot voices each belong to a single panel', async () 
   }
 })
 
+test('a fixed dictation model is named once without a selector or unrelated Muse notice', async () => {
+  const container = await mount(
+    {
+      ...offer,
+      settingsV2: true,
+      dictation: { providers: ['meta'], museTerms: 2 },
+      modelCatalog: {
+        version: 1,
+        dictationModels: { openai: 'gpt-transcribe' },
+        tts: [],
+        stt: [
+          { provider: 'openai', model: 'gpt-transcribe', funding: 'personal' },
+          { provider: 'meta', model: 'muse-voice-transcribe-1.0', funding: 'personal' },
+        ],
+      },
+    },
+    [key('openai')],
+  )
+
+  assert.equal(activePanel().split('GPT-Transcribe').length, 2)
+  assert.doesNotMatch(activePanel(), /notice about Meta|terms for Muse|accept this notice/i)
+  assert.equal(container.querySelector('[role="combobox"][aria-label="Model"]'), null)
+})
+
+test('the old server does not imply a specific dictation model', async () => {
+  await mount({ ...offer, settingsV2: true }, [key('openai')])
+  assert.match(activePanel(), /Not reported/)
+  assert.doesNotMatch(activePanel(), /GPT-Transcribe|Whisper/)
+})
+
 test('the tools tab does not inherit the team Bot editor or grant access on connection', async () => {
   queryClient.setQueryData(at('audio-tools', 'elevenlabs'), {
     enabled: false,

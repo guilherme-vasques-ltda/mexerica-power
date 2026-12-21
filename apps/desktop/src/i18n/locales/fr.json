@@ -11119,6 +11119,7 @@
   "Your version": "Votre version",
   "Your voice key stopped working. Check it in Settings > Voice.": "Votre clé vocale ne fonctionne plus. Vérifiez-la dans Paramètres > Voix.",
   "Your voice keys": "Vos clés vocales",
+  "Your {gateway} account pays. The service sends your input to the selected model’s provider.": "Votre compte {gateway} est facturé. Le service transmet votre saisie au fournisseur du modèle choisi.",
   "Yours": "À vous",
   "Yours or shared with this computer": "À vous ou partagé avec cet ordinateur",
   "You’re in control": "Vous avez la main",

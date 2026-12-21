@@ -139,9 +139,9 @@ export function VoiceBlocksScreen({
   )
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 @container">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1 basis-72">
           <h1 className="text-[25px] font-bold leading-tight tracking-tight text-primary">
             {t('Voice settings')}
           </h1>
@@ -160,7 +160,7 @@ export function VoiceBlocksScreen({
       >
         <Tabs.List
           aria-label={t('Voice settings')}
-          className="scrollbar-thin flex gap-4 overflow-x-auto border-b border-line-control sm:gap-6"
+          className="flex flex-wrap gap-x-4 border-b border-line-control @[480px]:grid @[480px]:grid-cols-2 @[740px]:flex @[740px]:gap-x-6"
         >
           <Tabs.Tab value="reading" className={tabClass}>
             <AudioLines aria-hidden className="size-4" />

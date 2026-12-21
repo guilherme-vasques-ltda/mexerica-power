@@ -11119,6 +11119,7 @@
   "Your version": "你的版本",
   "Your voice key stopped working. Check it in Settings > Voice.": "你的语音密钥已失效。请在“设置 > 语音”中检查。",
   "Your voice keys": "你的语音密钥",
+  "Your {gateway} account pays. The service sends your input to the selected model’s provider.": "费用由你的 {gateway} 账户支付。服务会将输入内容发送给所选模型的提供商。",
   "Yours": "你的",
   "Yours or shared with this computer": "你的，或共享给这台电脑的",
   "You’re in control": "由你操作中",

@@ -11119,6 +11119,7 @@
   "Your version": "あなたの版",
   "Your voice key stopped working. Check it in Settings > Voice.": "音声キーが使えなくなりました。設定 > 音声 で確認してください。",
   "Your voice keys": "音声用のキー",
+  "Your {gateway} account pays. The service sends your input to the selected model’s provider.": "料金は {gateway} アカウントに請求されます。入力内容はサービスから選択したモデルの提供元に送られます。",
   "Yours": "自分",
   "Yours or shared with this computer": "自分のもの、またはこのコンピューターに共有されたもの",
   "You’re in control": "操作中です",

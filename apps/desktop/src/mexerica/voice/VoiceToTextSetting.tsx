@@ -130,12 +130,9 @@ export function VoiceToTextSetting({
     />
   )
 
-  const model = voice?.botVoiceAreas?.dictationModels?.[shown]
-  const modelDetail = lost
-    ? undefined
-    : model
-      ? speechModelLabel(model)
-      : t('This server does not report the dictation model.')
+  const model =
+    voice?.modelCatalog?.dictationModels?.[shown] ?? voice?.botVoiceAreas?.dictationModels?.[shown]
+  const modelDetail = lost ? undefined : model ? speechModelLabel(model) : t('Not reported')
 
   if (voice?.modelCatalog || explicit)
     return (
@@ -156,8 +153,8 @@ export function VoiceToTextSetting({
           }}
           legacyDetails={
             <>
-              {shown === 'server' && model && (
-                <DictationDetail label={t('Model')} value={speechModelLabel(model)} />
+              {shown === 'server' && modelDetail && (
+                <DictationDetail label={t('Model')} value={modelDetail} />
               )}
               {reserve}
             </>
@@ -179,7 +176,6 @@ export function VoiceToTextSetting({
         {model && <DictationDetail label={t('Language')} value={t('Automatic')} />}
       </div>
       {notes}
-      {modelDetail && <DictationDetail label={t('Model')} value={modelDetail} />}
     </div>
   ) : (
     <SettingsRow
@@ -188,6 +184,7 @@ export function VoiceToTextSetting({
       control={field}
     >
       {notes}
+      {modelDetail && <DictationDetail label={t('Model')} value={modelDetail} />}
       {reserve}
     </SettingsRow>
   )

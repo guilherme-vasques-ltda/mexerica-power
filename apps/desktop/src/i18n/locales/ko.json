@@ -11119,6 +11119,7 @@
   "Your version": "내 버전",
   "Your voice key stopped working. Check it in Settings > Voice.": "음성 키가 더 이상 작동하지 않습니다. 설정 > 음성에서 확인하세요.",
   "Your voice keys": "내 음성 키",
+  "Your {gateway} account pays. The service sends your input to the selected model’s provider.": "{gateway} 계정으로 요금이 청구됩니다. 서비스에서 선택한 모델의 제공업체로 입력 내용을 보냅니다.",
   "Yours": "내 토큰",
   "Yours or shared with this computer": "내 토큰 또는 이 컴퓨터에 공유된 토큰",
   "You’re in control": "직접 조작 중",

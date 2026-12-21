@@ -107,6 +107,7 @@ test('catalog announces exact dictation models alongside the untouched v1 provid
       tts: ['google', 'xai', 'elevenlabs'],
       modelCatalog: {
         version: 1,
+        dictationModels: { server: 'gpt-transcribe', openai: 'gpt-transcribe' },
         stt: expect.arrayContaining([
           { provider: 'openai', model: 'gpt-transcribe', funding: 'personal', keyStore: 'voice' },
         ]),
@@ -255,7 +256,12 @@ test('disabled providers and a reached personal cap make no new gateway calls', 
     voice: VoiceCapabilities
   }
 
-  expect(capabilities.voice.modelCatalog).toEqual({ version: 1, tts: [], stt: [] })
+  expect(capabilities.voice.modelCatalog).toEqual({
+    version: 1,
+    tts: [],
+    stt: [],
+    dictationModels: { server: 'gpt-transcribe' },
+  })
   expect(
     (await disabled.send('/keys/openrouter', { key: 'fixture-openrouter-key' }, 'PUT')).status,
   ).toBe(404)

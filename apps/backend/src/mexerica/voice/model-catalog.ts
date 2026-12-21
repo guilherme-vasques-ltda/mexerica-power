@@ -3,7 +3,12 @@ import { AppError } from '@/lib/errors'
 
 import { ACCOUNT_VOICE_PROVIDERS } from './account-voices'
 import { STT_PROVIDERS } from './capabilities'
-import { DICTATION_MODELS, dictationProvider, dictationUnavailable } from './dictation'
+import {
+  DICTATION_MODEL,
+  DICTATION_MODELS,
+  dictationProvider,
+  dictationUnavailable,
+} from './dictation'
 import { gatewayVoiceProvider } from './model-adapter-contract'
 import { SPEECH_VOICES } from './speech-voices'
 import { TRANSCRIPTION } from './transcription'
@@ -33,7 +38,21 @@ export type VoiceModel = {
   keyStore: 'voice' | 'transcription'
 }
 
-export type VoiceModelCatalog = { version: 1; tts: VoiceModel[]; stt: VoiceModel[] }
+export type VoiceModelCatalog = {
+  version: 1
+  tts: VoiceModel[]
+  stt: VoiceModel[]
+  dictationModels: Record<string, string>
+}
+
+export const directDictationModels = (voice: VoiceCapabilities): Record<string, string> =>
+  Object.fromEntries([
+    ...STT_PROVIDERS.filter((provider) => voice.stt.includes(provider)).map((provider) => [
+      provider,
+      TRANSCRIPTION[provider].model,
+    ]),
+    ...(voice.dictation?.providers ?? []).map((provider) => [provider, DICTATION_MODEL[provider]]),
+  ])
 
 export const modelChoiceInvalid = () =>
   new AppError(422, 'voice_choice_invalid', 'This model or voice is not offered')
@@ -126,7 +145,12 @@ export function voiceModelCatalog(
     }
   }
 
-  return { version: 1, tts, stt }
+  return {
+    version: 1,
+    tts,
+    stt,
+    dictationModels: { server: TRANSCRIPTION.openai.model, ...directDictationModels(voice) },
+  }
 }
 
 export const hasCatalogVoiceProvider = (catalog: VoiceModelCatalog | undefined, provider: string) =>

@@ -11119,6 +11119,7 @@
   "Your version": "เวอร์ชันของคุณ",
   "Your voice key stopped working. Check it in Settings > Voice.": "คีย์เสียงของคุณใช้งานไม่ได้แล้ว ตรวจสอบใน การตั้งค่า > เสียง",
   "Your voice keys": "คีย์เสียงของคุณ",
+  "Your {gateway} account pays. The service sends your input to the selected model’s provider.": "ระบบเรียกเก็บเงินจากบัญชี {gateway} ของคุณ บริการนี้จะส่งข้อมูลที่คุณป้อนให้ผู้ให้บริการโมเดลที่เลือก",
   "Yours": "ของคุณ",
   "Yours or shared with this computer": "ของคุณหรือที่แชร์กับคอมพิวเตอร์นี้",
   "You’re in control": "คุณกำลังควบคุมอยู่",

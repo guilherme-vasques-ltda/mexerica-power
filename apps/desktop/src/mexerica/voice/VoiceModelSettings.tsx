@@ -185,36 +185,46 @@ export function VoiceModelSettings({
             else if (!models.some((model) => model.provider === id)) save(null, id)
           }}
         />
-        {provider && (shownModels.length > 0 || chosen) && (
-          <VoiceField
-            label={t('Model')}
-            value={model ? modelValue(model.model) : chosen ? modelValue(chosen.model) : ''}
-            disabled={busy}
-            options={[
-              ...(!chosen && !model
-                ? [{ value: '', label: t('Not reported'), disabled: true }]
-                : []),
-              ...(chosen && !model
-                ? [
-                    {
-                      value: modelValue(chosen.model),
-                      label: modelName(chosen.model),
-                      disabled: true,
-                    },
-                  ]
-                : []),
-              ...shownModels.map((entry) => ({
-                value: modelValue(entry.model),
-                label: modelName(entry.model),
-                disabled: area === 'tts' && !voicesFor(entry).length,
-              })),
-            ]}
-            pick={(value) => {
-              const next = shownModels.find((entry) => modelValue(entry.model) === value)
+        {model && shownModels.length === 1 ? (
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[13px] font-semibold text-primary">{t('Model')}</span>
+            <p className="flex min-h-9 items-center break-all text-[13px] text-primary">
+              {modelName(model.model)}
+            </p>
+          </div>
+        ) : (
+          provider &&
+          (shownModels.length > 0 || chosen) && (
+            <VoiceField
+              label={t('Model')}
+              value={model ? modelValue(model.model) : chosen ? modelValue(chosen.model) : ''}
+              disabled={busy}
+              options={[
+                ...(!chosen && !model
+                  ? [{ value: '', label: t('Not reported'), disabled: true }]
+                  : []),
+                ...(chosen && !model
+                  ? [
+                      {
+                        value: modelValue(chosen.model),
+                        label: modelName(chosen.model),
+                        disabled: true,
+                      },
+                    ]
+                  : []),
+                ...shownModels.map((entry) => ({
+                  value: modelValue(entry.model),
+                  label: modelName(entry.model),
+                  disabled: area === 'tts' && !voicesFor(entry).length,
+                })),
+              ]}
+              pick={(value) => {
+                const next = shownModels.find((entry) => modelValue(entry.model) === value)
 
-              if (next) pickModel(next)
-            }}
-          />
+                if (next) pickModel(next)
+              }}
+            />
+          )
         )}
         {area === 'tts' && provider && (voices.length > 0 || chosen?.voice) && (
           <VoiceField
@@ -258,7 +268,18 @@ export function VoiceModelSettings({
         </p>
       )}
       {area === 'tts' && provider && !wasRemoved && <ProviderVoiceNotice provider={provider} />}
-      {note && !wasRemoved && <p className="text-[12px] text-secondary">{note}</p>}
+      {!wasRemoved && (provider === 'openrouter' || provider === 'vercel') ? (
+        <p className="text-[12px] text-secondary">
+          {t(
+            'Your {gateway} account pays. The service sends your input to the selected model’s provider.',
+            {
+              gateway: voiceModelProviderName(provider),
+            },
+          )}
+        </p>
+      ) : (
+        note && !wasRemoved && <p className="text-[12px] text-secondary">{note}</p>
+      )}
       {end && (
         <p className="text-[12px] text-warning">
           {t('Available until {time}.', {

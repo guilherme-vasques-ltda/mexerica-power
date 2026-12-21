@@ -52,6 +52,7 @@ test('the read-aloud voice choice is offered only where the server says, never o
 
 test('the personal model catalog is additive and does not add providers to Live or Bots', () => {
   const modelCatalog = {
+    dictationModels: { server: 'gpt-transcribe', openai: 'gpt-transcribe' },
     version: 1,
     tts: [
       {

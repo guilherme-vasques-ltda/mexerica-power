@@ -11,6 +11,15 @@ On Desktop, use **Add connection** to manage a service once for all the voice fe
 
 If you don't see these tabs, your app or server may still show separate sections for the same features.
 
+### Personal models on Desktop
+
+In **Reading and dictation**, choose the connection for each task separately. A service can be listed but still need a valid connection. Select a model when there are several; a single model is shown by name. Older servers may not report that name. For reading, also pick a voice that supports the language you want. The computer’s own voice does not use a paid service.
+
+Where the server offers them, **OpenRouter** and **Vercel AI Gateway** use their own connections, not your direct accounts with the model makers. Text or recordings go through the selected gateway to the model provider. The gateway account pays. Choosing a gateway for reading does not change dictation, phone calls or Bot permissions. If a saved choice stops working, check the connection or choose another model. A different service is not selected for you.
+
+- **Read aloud:** OpenRouter includes Qwen Audio 3.1 TTS Plus and Flash, Qwen3 TTS, Gemini and ElevenLabs. Vercel AI Gateway includes Gemini and ElevenLabs. The voice lists can differ from a direct account.
+- **Dictation:** OpenRouter includes Qwen ASR, Nova-3, GPT Transcribe and Scribe. Vercel AI Gateway includes GPT Transcribe, Scribe and Microsoft MAI Transcribe. A chat model that accepts audio is not necessarily a dictation model.
+
 ### Choose a voice for one Bot or all your Bots
 
 On Desktop, iPhone and Android, look in **Settings → Voice**. You need a server with per-Bot voice settings turned on. Choose a tab, then a Bot you created in this team. Choose **All** to apply the same settings to the Bots shown in this team. This changes only the current tab, not future Bots or anyone else's Bots. Dictation is always your own setting.
@@ -37,8 +46,8 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
   - **OpenAI:** `gpt-transcribe` (max 25 MiB)
   - **Google:** `gemini-3.5-transcribe` (max **14 MiB** base64)
   - **Grok (xAI):** `grok-voice-transcribe-2.0` (max 25 MiB)
-  - **Deepgram:** Nova-3 with language detection. Uses the same Deepgram key saved for transcription, so one key serves both; **Add connection** shows it is also used for Dictation. Deepgram keeps the audio only while it transcribes, and Mexerica asks it not to use the audio to improve its service.
-  - **ElevenLabs:** Scribe, with the ElevenLabs key saved for voice. ElevenLabs may keep the audio and the text under its own terms.
+  - **Deepgram:** Nova-3 by default, or Nova-2 where offered. Uses the same Deepgram key saved for transcription. Mexerica asks Deepgram not to use the audio to improve its service.
+  - **ElevenLabs:** Scribe v3 by default, or Scribe v2 where offered, with the ElevenLabs key saved for voice. ElevenLabs may keep the audio and the text under its own terms.
   - **Muse (Meta):** use an API access key created in Meta's dashboard, not the key included with a Muse Code subscription. Your audio goes to Meta. Under its standard API terms, Meta does not use that content to train its models, but it may retain it as needed under its terms; there is no general deletion deadline. Dictation is off unless the installation operator has confirmed it is authorized to hold and use the keys and enabled it. This is separate from your own decision: before any audio is sent, you must accept the current notice on that server. Previous acceptances do not count. You may withdraw at any time to stop future sends; withdrawal does not delete audio that already reached Meta. The updated dictation needs both an app and a server that support the current notice. Recordings up to **10 minutes**.
   - Every provider used with your own key is billed to your own account with that provider. The server administrator chooses which of these providers are offered; a provider that is not offered is neither shown nor called. When you dictate with your own key, the server sends the recording to the provider. This does not apply to offline dictation on the device.
 - **Desktop dictation with Google, Grok, or Muse:** on a current server, the app can suggest spellings and, when the app is set to Portuguese, give the service a Portuguese language hint. This does not force the language, change your service, or summarize what you said. Dictation with no recognized speech does not insert a message. Discarding an in-progress take stops it and ignores a late transcript, but cannot undo an upload already received by the service. Muse accepts recordings of up to 10 minutes in mono WAV (16-bit PCM at 16 or 24 kHz). Grok remains limited to 25 MiB in Mexerica.
@@ -51,7 +60,8 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
   - **Google:** `gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts` (30 voices)
   - **Grok (xAI):** 28 voices. The service detects the reply's language and can turn written numbers or abbreviations into spoken words. Seeing a voice listed does not guarantee that your key can read with it.
   - **ElevenLabs:** `eleven_v4_turbo` / `eleven_v4`
-  - **OpenAI TTS (`gpt-4o-mini-tts`):** currently **disabled** in Mexerica.
+  - **Deepgram:** Flux TTS and Aura-2, using the same connection as transcription. Choose a voice for the language you need.
+  - **OpenAI (`gpt-4o-mini-tts`):** supported on updated Desktop and servers only until the January 6, 2027 cutoff. After that, choose another reading service. The app will not start a live call instead.
 
 - **Per-Bot voice (Bot panel → Voice, for the Bot's maker):** on Desktop, choose **Open Voice**, then select this Bot in Settings → Voice. Save a new primary service before activating a backup. A change during a long reply stops the reading instead of sending the remaining text to another service. On older servers, use “This Bot can speak”, “Which voice” and “Takes calls (costs more)” in the Bot panel. Whoever listens or calls uses their own voice key.
 
