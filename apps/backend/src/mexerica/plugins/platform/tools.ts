@@ -120,14 +120,23 @@ export function createPlatformTools(deps: PlatformToolsDeps) {
       (r) => r.subjectKind === 'team' && r.desired === 'active' && r.effective === 'active',
     )
 
-    for (const manifest of deps.manifests(auth.teamId)) {
+    const manifests = deps.manifests(auth.teamId)
+    const owners = new Map<string, Set<string>>()
+
+    for (const manifest of manifests)
+      for (const tool of manifest.tools)
+        owners.set(
+          exposedName(tool.name),
+          (owners.get(exposedName(tool.name)) ?? new Set()).add(tool.name),
+        )
+    for (const manifest of manifests) {
       const row = rows.find((r) => r.pluginId === manifest.id)
 
       if (!row || row.declaration.fingerprint !== fingerprintOf(auth.teamId, manifest)) continue
       for (const tool of manifest.tools) {
         const name = exposedName(tool.name)
 
-        if (name.length > TOOL_LIMITS.nameChars || offers.has(name)) continue
+        if (name.length > TOOL_LIMITS.nameChars || (owners.get(name)?.size ?? 0) > 1) continue
         const decision = await deps.decide(auth, {
           pluginId: manifest.id,
           instanceId: row.instanceId,
