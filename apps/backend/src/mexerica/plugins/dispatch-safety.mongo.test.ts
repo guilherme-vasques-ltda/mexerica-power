@@ -68,8 +68,10 @@ describe.skipIf(!database)('Plugins • stopping and rule changes (MEP-1498)', (
     const { botId } = h.who
 
     await autoStore.setRule(h.owner, c.id, botId, rule)
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- forwarded below with the intercepted receiver.
     const write = Collection.prototype.updateOne
     let interleaved = false
+
     using lock = spyOn(Collection.prototype, 'updateOne').mockImplementation(async function (
       this: Collection,
       ...args: Parameters<typeof write>
