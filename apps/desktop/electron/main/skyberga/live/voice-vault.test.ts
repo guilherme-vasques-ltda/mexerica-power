@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { test } from 'node:test'
 import { VOICE_CONNECTION_PAYER } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { LiveConfig, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import { AI_CONSENT_VERSION } from '../../../../shared/mexerica/ai-consent.ts'
 import { AuthSession } from '../../../auth-session.ts'
 import { routeFetchThroughChromium } from '../../chromium-fetch.ts'
 import { createVoiceVault } from './voice-vault.ts'
@@ -339,8 +340,9 @@ test('suspension destroys active media, invalidates the previous offer, and neve
 test('the native Voice request works with Chromium routing active and no browser headers', async () => {
   const server = createServer((request, response) => {
     const noBrowserHeaders = !request.headers.origin && !request.headers['sec-fetch-site']
+    const currentNotice = request.headers['x-mexerica-ai-consent-version'] === AI_CONSENT_VERSION
 
-    response.statusCode = noBrowserHeaders ? 200 : 403
+    response.statusCode = noBrowserHeaders && currentNotice ? 200 : 403
     response.setHeader('content-type', 'application/json')
     response.end(JSON.stringify({ available: noBrowserHeaders }))
   })

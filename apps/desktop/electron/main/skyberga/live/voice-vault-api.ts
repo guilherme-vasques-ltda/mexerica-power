@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { AI_CONSENT_VERSION } from '../../../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
+import { AI_CONSENT_VERSION } from '../../../../shared/mexerica/ai-consent.ts'
 import {
   isVoiceConnectionId,
   isVoiceConnectionOffer,
