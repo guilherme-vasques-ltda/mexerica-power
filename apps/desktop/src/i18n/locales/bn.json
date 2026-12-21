@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "এই টাস্কের কমান্ডগুলি কীভাবে অনুমোদিত তা চয়ন করুন",
   "Choose how team skills are added and changed": "দলের skill কীভাবে যোগ ও পরিবর্তন হবে তা বেছে নিন",
   "Choose how the app looks on this device.": "এই ডিভাইসে অ্যাপটি কেমন দেখায় তা বেছে নিন।",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "এই Bot যে সংযুক্ত টুল বা দক্ষতা ইতিমধ্যে ব্যবহার করতে পারে, সেগুলো কীভাবে দেখবে তা বেছে নিন। সবসময়: প্রতিবার প্রস্তুত। অনুরোধে: একটি ছোট লাইনে তালিকাভুক্ত এবং দরকার হলেই লোড হয়। বন্ধ: Bot থেকে লুকানো। এটি Bot-কে কখনও নতুন অ্যাক্সেস দেয় না।",
   "Choose how to connect": "কীভাবে সংযোগ করবেন তা বেছে নিন",
   "Choose image": "ইমেজ চয়ন করুন",
   "Choose local text to copy": "অনুলিপি করতে স্থানীয় পাঠ্য চয়ন করুন",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "API সার্ভারের সাথে সংযুক্ত · {version}।",
   "Connected to the API server.": "API সার্ভারের সাথে সংযুক্ত।",
   "Connected to {service}": "{service}-এর সাথে সংযুক্ত",
-  "Connected tool": "সংযুক্ত টুল",
   "Connected {name}": "সংযুক্ত {name}",
   "Connected {name} as {login}": "{name} কে {login} হিসাবে সংযুক্ত করেছে",
   "Connected · Bots allowed: {n}": "সংযুক্ত · Bots অনুমোদিত: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "পিভিসি টেমপ্লেট",
   "PVCs": "পিভিসি",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "প্যাকেজ ক্যাশে, Docker ছবি এবং কথোপকথনের ওয়ার্কস্পেস সময়ের সাথে একটি ডিস্ক পূরণ করে। Bots এবং কাজগুলি একবার পূর্ণ হয়ে গেলে ব্যর্থ হয়৷",
-  "Packs and skills": "প্যাক ও দক্ষতা",
   "Page": "পাতা",
   "Page error": "পৃষ্ঠা ত্রুটি",
   "Page preview: {title}": "পৃষ্ঠা পূর্বরূপ: {title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "নোট অনুসন্ধান করুন",
   "Search only": "শুধুমাত্র অনুসন্ধান করুন",
   "Search or enter URL": "অনুসন্ধান করুন বা URL লিখুন",
-  "Search packs and skills": "প্যাক ও দক্ষতা খুঁজুন",
   "Search parameters": "অনুসন্ধান পরামিতি",
   "Search people": "লোকেদের সন্ধান করুন",
   "Search people and Bots": "মানুষ এবং Bots অনুসন্ধান করুন",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত"
+  "✓ used": "✓ ব্যবহৃত",
+  "Connected servers": "সংযুক্ত সার্ভার",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "এই Bot যে সংযুক্ত সার্ভার ইতিমধ্যে ব্যবহার করতে পারে, সেগুলো কীভাবে দেখবে তা বেছে নিন। সবসময়: প্রতিবার প্রস্তুত। অনুরোধে: একটি ছোট লাইনে তালিকাভুক্ত এবং দরকার হলেই লোড হয়। বন্ধ: Bot থেকে লুকানো। এটি Bot-কে কখনও নতুন অ্যাক্সেস দেয় না।",
+  "Search connected servers": "সংযুক্ত সার্ভার খুঁজুন",
+  "Connected server": "সংযুক্ত সার্ভার"
 }

@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "选择此任务中命令的授权方式",
   "Choose how team skills are added and changed": "选择团队技能如何添加和修改",
   "Choose how the app looks on this device.": "选择应用在此设备上的外观。",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "选择此 Bot 如何看待它已可使用的每个已连接工具或技能。始终：每次都就绪。按需：以简短一行列出，仅在需要时加载。关闭：对 Bot 隐藏。这绝不会给 Bot 新的访问权限。",
   "Choose how to connect": "选择连接方式",
   "Choose image": "选择图片",
   "Choose local text to copy": "选择要复制的本地文本",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "已连接到 API 服务器 · {version}。",
   "Connected to the API server.": "已连接到 API 服务器。",
   "Connected to {service}": "已连接到 {service}",
-  "Connected tool": "已连接工具",
   "Connected {name}": "已连接 {name}",
   "Connected {name} as {login}": "已以 {login} 身份连接 {name}",
   "Connected · Bots allowed: {n}": "已连接 · 已允许的 Bot：{n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "PVC 模板",
   "PVCs": "PVCs",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "软件包缓存、Docker 镜像和对话工作区会逐渐占满磁盘。磁盘一满，Bot 和任务就会失败。",
-  "Packs and skills": "包和技能",
   "Page": "页面",
   "Page error": "页面错误",
   "Page preview: {title}": "页面预览：{title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "搜索笔记",
   "Search only": "仅搜索时",
   "Search or enter URL": "搜索或输入网址",
-  "Search packs and skills": "搜索包和技能",
   "Search parameters": "搜索参数",
   "Search people": "搜索成员",
   "Search people and Bots": "搜索成员和 Bot",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "Connected servers": "已连接的服务器",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "选择此 Bot 如何看待它已可使用的每个已连接服务器。始终：每次都就绪。按需：以简短一行列出，仅在需要时加载。关闭：对 Bot 隐藏。这绝不会给 Bot 新的访问权限。",
+  "Search connected servers": "搜索已连接的服务器",
+  "Connected server": "已连接服务器"
 }

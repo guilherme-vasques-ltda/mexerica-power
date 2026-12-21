@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "이 태스크에서 명령을 승인하는 방식을 선택하세요",
   "Choose how team skills are added and changed": "팀 스킬을 추가하고 변경하는 방식 선택",
   "Choose how the app looks on this device.": "이 기기에서 앱이 표시되는 방식을 선택합니다.",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "이 Bot이 이미 사용할 수 있는 연결된 도구와 스킬을 어떻게 보게 할지 선택하세요. 항상: 매번 준비됨. 요청 시: 짧은 한 줄로 나열되고 필요할 때만 불러옴. 끔: Bot에게 숨김. 이 설정은 Bot에게 새 접근 권한을 주지 않습니다.",
   "Choose how to connect": "연결 방법 선택",
   "Choose image": "이미지 선택",
   "Choose local text to copy": "복사할 로컬 텍스트 선택",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "API 서버에 연결됨 · {version}.",
   "Connected to the API server.": "API 서버에 연결되었습니다.",
   "Connected to {service}": "{service}에 연결됨",
-  "Connected tool": "연결된 도구",
   "Connected {name}": "{name} 연결됨",
   "Connected {name} as {login}": "{name} 계정을 연결했습니다({login})",
   "Connected · Bots allowed: {n}": "연결됨 · 허용된 Bot: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "PVC 템플릿",
   "PVCs": "PVCs",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "패키지 캐시, Docker 이미지, 대화 작업 공간이 시간이 지나면서 디스크를 채웁니다. 가득 차면 봇과 작업이 실패합니다.",
-  "Packs and skills": "팩 및 스킬",
   "Page": "페이지",
   "Page error": "페이지 오류",
   "Page preview: {title}": "페이지 미리보기: {title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "메모 검색",
   "Search only": "검색할 때만",
   "Search or enter URL": "검색하거나 URL 입력",
-  "Search packs and skills": "팩 및 스킬 검색",
   "Search parameters": "매개변수 검색",
   "Search people": "사용자 검색",
   "Search people and Bots": "사용자 및 봇 검색",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "Connected servers": "연결된 서버",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "이 Bot이 이미 사용할 수 있는 연결된 서버을 어떻게 보게 할지 선택하세요. 항상: 매번 준비됨. 요청 시: 짧은 한 줄로 나열되고 필요할 때만 불러옴. 끔: Bot에게 숨김. 이 설정은 Bot에게 새 접근 권한을 주지 않습니다.",
+  "Search connected servers": "연결된 서버 검색",
+  "Connected server": "연결된 서버"
 }

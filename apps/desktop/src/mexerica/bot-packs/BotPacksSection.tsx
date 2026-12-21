@@ -12,7 +12,7 @@ import { useBotPacks, useBotPacksChange, useBotPacksOffer } from './use-bot-pack
 import type { PackState } from './client'
 
 /**
- * The Bot panel's "Packs and skills" card, for the Bot's owner only and only where the server
+ * The Bot panel's "Connected servers" card, for the Bot's owner only and only where the server
  * announces it; an older server, a 404 on the bot's route or someone else's Bot shows nothing.
  */
 export function BotPacksSection({
@@ -66,9 +66,7 @@ export function BotPacksSection({
                   <li key={pack.id} className="flex items-center justify-between gap-3">
                     <div className="min-w-0 space-y-0.5">
                       <div className="truncate text-sm text-primary">{pack.name}</div>
-                      <div className="truncate text-xs text-secondary">
-                        {pack.kind === 'mcp' ? botPacksText.tool() : botPacksText.skill()}
-                      </div>
+                      <div className="truncate text-xs text-secondary">{botPacksText.server()}</div>
                     </div>
                     <AppSelect
                       size="sm"

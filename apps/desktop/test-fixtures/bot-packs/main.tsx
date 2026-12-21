@@ -1,4 +1,4 @@
-// Settings > a Bot's "Packs and skills" with made-up data, for screenshots:
+// Settings > a Bot's "Connected servers" with made-up data, for screenshots:
 // vite --config vite.bot-packs-preview.config.mjs, then ?theme=dark, ?lang=en, ?empty=1, ?old=1 (an older server).
 import '@fontsource-variable/nunito'
 
@@ -32,17 +32,17 @@ const packs = params.get('empty')
         state: 'off',
       },
       {
-        id: 'skill:checklist',
-        kind: 'skill',
-        name: 'checklist-de-entrega',
-        description: 'Passos para entregar',
+        id: 'mcp:d',
+        kind: 'mcp',
+        name: 'agenda',
+        description: 'Compromissos e prazos',
         state: 'catalog',
       },
       {
-        id: 'skill:tom',
-        kind: 'skill',
-        name: 'tom-de-voz',
-        description: 'Como escrevemos',
+        id: 'mcp:e',
+        kind: 'mcp',
+        name: 'contatos',
+        description: 'Clientes e fornecedores',
         state: 'always',
       },
     ]

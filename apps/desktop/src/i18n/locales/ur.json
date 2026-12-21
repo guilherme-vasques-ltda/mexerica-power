@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "منتخب کریں کہ اس کام میں کمانڈز کو کس طرح اختیار دیا جاتا ہے",
   "Choose how team skills are added and changed": "منتخب کریں کہ ٹیم skills کیسے شامل ہوں اور بدلیں",
   "Choose how the app looks on this device.": "منتخب کریں کہ ایپ اس ڈیوائس پر کیسی دکھتی ہے۔",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "منتخب کریں کہ یہ Bot ہر جڑے ہوئے ٹول یا مہارت کو کیسے دیکھے جسے وہ پہلے ہی استعمال کر سکتا ہے۔ ہمیشہ: ہر بار تیار۔ درخواست پر: ایک مختصر سطر میں درج اور صرف ضرورت پر لوڈ۔ بند: Bot سے چھپا ہوا۔ اس سے Bot کو کبھی نئی رسائی نہیں ملتی۔",
   "Choose how to connect": "جوڑنے کا طریقہ منتخب کریں",
   "Choose image": "تصویر کا انتخاب کریں",
   "Choose local text to copy": "کاپی کرنے کے لیے مقامی متن کا انتخاب کریں",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "API سرور سے منسلک ہے۔ {version}۔",
   "Connected to the API server.": "API سرور سے منسلک ہے۔",
   "Connected to {service}": "{service} سے جڑ گیا",
-  "Connected tool": "جڑا ہوا ٹول",
   "Connected {name}": "منسلک {name}",
   "Connected {name} as {login}": "{name} کو {login} کے بطور منسلک کیا گیا",
   "Connected · Bots allowed: {n}": "منسلک · Bots کی اجازت ہے: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "پیویسی ٹیمپلیٹ",
   "PVCs": "پی وی سی",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "پیکیج کیشز، Docker امیجز اور گفتگو کے کام کی جگہیں وقت کے ساتھ ساتھ ایک ڈسک کو بھر دیتی ہیں۔ Bots اور کام مکمل ہونے کے بعد ناکام ہو جاتے ہیں۔",
-  "Packs and skills": "پیکس اور مہارتیں",
   "Page": "صفحہ",
   "Page error": "صفحہ کی خرابی",
   "Page preview: {title}": "صفحہ کا پیش نظارہ: {title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "نوٹس تلاش کریں",
   "Search only": "صرف تلاش کریں",
   "Search or enter URL": "تلاش کریں یا URL درج کریں",
-  "Search packs and skills": "پیکس اور مہارتیں تلاش کریں",
   "Search parameters": "پیرامیٹرز تلاش کریں",
   "Search people": "لوگوں کو تلاش کریں",
   "Search people and Bots": "لوگوں اور Bots کو تلاش کریں",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ کم از کم",
   "≥ {pct}% of Limit": "≥ حد کا {pct}%",
-  "✓ used": "استعمال"
+  "✓ used": "استعمال",
+  "Connected servers": "جڑے ہوئے سرور",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "منتخب کریں کہ یہ Bot ہر جڑے ہوئے سرور کو کیسے دیکھے جسے وہ پہلے ہی استعمال کر سکتا ہے۔ ہمیشہ: ہر بار تیار۔ درخواست پر: ایک مختصر سطر میں درج اور صرف ضرورت پر لوڈ۔ بند: Bot سے چھپا ہوا۔ اس سے Bot کو کبھی نئی رسائی نہیں ملتی۔",
+  "Search connected servers": "جڑے ہوئے سرور تلاش کریں",
+  "Connected server": "جڑا ہوا سرور"
 }

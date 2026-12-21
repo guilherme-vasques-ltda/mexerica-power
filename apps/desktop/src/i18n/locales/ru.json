@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "Выберите способ авторизации команд в этой задаче.",
   "Choose how team skills are added and changed": "Выберите, как Skills команды добавляются и меняются",
   "Choose how the app looks on this device.": "Выберите, как приложение будет выглядеть на этом устройстве.",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Выберите, как этот Бот видит каждый подключённый инструмент или навык, которым он уже может пользоваться. Всегда: готов каждый раз. По запросу: указан в одной короткой строке и загружается только при необходимости. Выкл.: скрыт от Бота. Это никогда не даёт Боту нового доступа.",
   "Choose how to connect": "Выберите способ подключения",
   "Choose image": "Выбрать изображение",
   "Choose local text to copy": "Выберите локальный текст для копирования",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "Подключен к серверу API · {version}.",
   "Connected to the API server.": "Подключен к серверу API.",
   "Connected to {service}": "Подключено к {service}",
-  "Connected tool": "Подключённый инструмент",
   "Connected {name}": "Подключено {name}",
   "Connected {name} as {login}": "Подключен {name} как {login}",
   "Connected · Bots allowed: {n}": "Подключено · Bots разрешено: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "ПВХ шаблон",
   "PVCs": "ПВХ",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "Кэши пакетов, изображения Docker и рабочие области диалогов со временем заполняют диск. Bots и задачи завершаются сбоем, как только он заполняется.",
-  "Packs and skills": "Пакеты и навыки",
   "Page": "Страница",
   "Page error": "Ошибка страницы",
   "Page preview: {title}": "Предварительный просмотр страницы: {title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "Поиск заметок",
   "Search only": "Только поиск",
   "Search or enter URL": "Найдите или введите URL",
-  "Search packs and skills": "Поиск пакетов и навыков",
   "Search parameters": "Параметры поиска",
   "Search people": "Поиск людей",
   "Search people and Bots": "Поиск людей и Bots",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ по крайней мере",
   "≥ {pct}% of Limit": "≥ {pct}% от предела",
-  "✓ used": "✓ использованный"
+  "✓ used": "✓ использованный",
+  "Connected servers": "Подключённые серверы",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Выберите, как этот Бот видит каждый подключённый сервер, которым он уже может пользоваться. Всегда: готов каждый раз. По запросу: указан в одной короткой строке и загружается только при необходимости. Выкл.: скрыт от Бота. Это никогда не даёт Боту нового доступа.",
+  "Search connected servers": "Поиск подключённых серверов",
+  "Connected server": "Подключённый сервер"
 }

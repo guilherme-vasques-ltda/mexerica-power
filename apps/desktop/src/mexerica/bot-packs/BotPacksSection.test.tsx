@@ -55,9 +55,9 @@ const { matchesPack } = await import('./client')
 
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
-const pack = (name: string, state: BotPack['state'], kind: BotPack['kind'] = 'skill'): BotPack => ({
-  id: `${kind}:${name}`,
-  kind,
+const pack = (name: string, state: BotPack['state']): BotPack => ({
+  id: `mcp:${name}`,
+  kind: 'mcp',
   name,
   description: `${name} helps`,
   state,
@@ -119,13 +119,13 @@ test("someone else's Bot and a 404 show nothing", async () => {
 })
 
 test('the owner sees the explanation, a search box and each pack with its state', async () => {
-  stored = [pack('deploy', 'catalog'), pack('crm', 'off', 'mcp')]
+  stored = [pack('deploy', 'catalog'), pack('crm', 'off')]
   const view = await render()
 
   try {
     const text = view.container.textContent ?? ''
 
-    assert.ok(text.includes('Packs and skills'))
+    assert.ok(text.includes('Connected servers'))
     assert.ok(text.includes('This never gives the Bot new access.'))
     assert.ok(text.includes('deploy') && text.includes('crm'))
     assert.ok(text.includes('On request') && text.includes('Off'))

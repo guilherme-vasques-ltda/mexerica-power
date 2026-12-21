@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "選擇此任務中指令的授權方式",
   "Choose how team skills are added and changed": "選擇團隊技能如何新增和修改",
   "Choose how the app looks on this device.": "選擇 App 在這台裝置上的外觀。",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "選擇此 Bot 如何看待它已可使用的每個已連接工具或技能。一律：每次都就緒。依需求：以簡短一行列出，僅在需要時載入。關閉：對 Bot 隱藏。這絕不會給 Bot 新的存取權限。",
   "Choose how to connect": "選擇連線方式",
   "Choose image": "選擇圖片",
   "Choose local text to copy": "選擇要複製的本機文字",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "已連線至 API 伺服器 · {version}。",
   "Connected to the API server.": "已連線至 API 伺服器。",
   "Connected to {service}": "已連線到 {service}",
-  "Connected tool": "已連接工具",
   "Connected {name}": "已連接 {name}",
   "Connected {name} as {login}": "已以 {login} 身分連接 {name}",
   "Connected · Bots allowed: {n}": "已連線 · 已允許的 Bot：{n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "PVC 範本",
   "PVCs": "PVCs",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "套件快取、Docker 映像檔和對話工作區會逐漸佔滿磁碟。磁碟一滿，Bot 與任務就會失敗。",
-  "Packs and skills": "套件與技能",
   "Page": "頁面",
   "Page error": "頁面錯誤",
   "Page preview: {title}": "頁面預覽：{title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "搜尋筆記",
   "Search only": "僅在搜尋時",
   "Search or enter URL": "搜尋或輸入網址",
-  "Search packs and skills": "搜尋套件與技能",
   "Search parameters": "搜尋參數",
   "Search people": "搜尋成員",
   "Search people and Bots": "搜尋成員和 Bot",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "Connected servers": "已連接的伺服器",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "選擇此 Bot 如何看待它已可使用的每個已連接伺服器。一律：每次都就緒。依需求：以簡短一行列出，僅在需要時載入。關閉：對 Bot 隱藏。這絕不會給 Bot 新的存取權限。",
+  "Search connected servers": "搜尋已連接的伺服器",
+  "Connected server": "已連接伺服器"
 }

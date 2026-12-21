@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "このタスクでのコマンドの承認方法を選択",
   "Choose how team skills are added and changed": "チームスキルの追加と変更の扱いを選ぶ",
   "Choose how the app looks on this device.": "このデバイスでのアプリの外観を選択します。",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "このBotがすでに使えるつながったツールやスキルを、どう見せるか選びます。常時：毎回すぐ使える。リクエスト時：短い1行で一覧に出て、必要なときだけ読み込まれる。オフ：Botから見えない。Botに新しいアクセスが与えられることはありません。",
   "Choose how to connect": "接続方法を選ぶ",
   "Choose image": "画像を選択",
   "Choose local text to copy": "コピーするローカルのテキストを選択",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "API サーバーに接続しました · {version}。",
   "Connected to the API server.": "API サーバーに接続しました。",
   "Connected to {service}": "{service} に接続済み",
-  "Connected tool": "接続済みツール",
   "Connected {name}": "{name} を接続しました",
   "Connected {name} as {login}": "{name} に {login} として接続しました",
   "Connected · Bots allowed: {n}": "接続済み · 許可された Bot: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "PVC テンプレート",
   "PVCs": "PVCs",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "パッケージのキャッシュ、Docker イメージ、会話のワークスペースが時間とともにディスクを埋めます。いっぱいになるとボットやタスクは失敗します。",
-  "Packs and skills": "パックとスキル",
   "Page": "ページ",
   "Page error": "ページエラー",
   "Page preview: {title}": "ページのプレビュー：{title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "メモを検索",
   "Search only": "検索時のみ",
   "Search or enter URL": "検索または URL を入力",
-  "Search packs and skills": "パックとスキルを検索",
   "Search parameters": "パラメータを検索",
   "Search people": "ユーザーを検索",
   "Search people and Bots": "ユーザーとボットを検索",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "Connected servers": "接続済みサーバー",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "このBotがすでに使える接続済みサーバーを、どう見せるか選びます。常時：毎回すぐ使える。リクエスト時：短い1行で一覧に出て、必要なときだけ読み込まれる。オフ：Botから見えない。Botに新しいアクセスが与えられることはありません。",
+  "Search connected servers": "接続済みサーバーを検索",
+  "Connected server": "接続済みサーバー"
 }

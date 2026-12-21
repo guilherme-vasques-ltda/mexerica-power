@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "Виберіть спосіб авторизації команд у цьому завданні",
   "Choose how team skills are added and changed": "Виберіть, як Skills команди додаються й змінюються",
   "Choose how the app looks on this device.": "Виберіть, як програма виглядатиме на цьому пристрої.",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Виберіть, як цей Бот бачить кожен підключений інструмент або навичку, якими він уже може користуватися. Завжди: готовий щоразу. На запит: вказаний в одному короткому рядку й завантажується лише за потреби. Вимкнено: приховано від Бота. Це ніколи не дає Боту нового доступу.",
   "Choose how to connect": "Виберіть, як підключити",
   "Choose image": "Виберіть зображення",
   "Choose local text to copy": "Виберіть місцевий текст для копіювання",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "Підключено до сервера API · {version}.",
   "Connected to the API server.": "Підключено до сервера API.",
   "Connected to {service}": "Підключено до {service}",
-  "Connected tool": "Підключений інструмент",
   "Connected {name}": "Підключено {name}",
   "Connected {name} as {login}": "Підключено {name} як {login}",
   "Connected · Bots allowed: {n}": "Підключено · Bots дозволено: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "ПВХ шаблон",
   "PVCs": "ПВХ",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "Кеші пакетів, зображення Docker і робочі області розмов з часом заповнюють диск. Bots і завдання не виконуються, коли він заповнений.",
-  "Packs and skills": "Пакети та навички",
   "Page": "Сторінка",
   "Page error": "Помилка сторінки",
   "Page preview: {title}": "Попередній перегляд сторінки: {title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "Пошук нотаток",
   "Search only": "Тільки пошук",
   "Search or enter URL": "Знайдіть або введіть URL",
-  "Search packs and skills": "Пошук пакетів і навичок",
   "Search parameters": "Параметри пошуку",
   "Search people": "Пошук людей",
   "Search people and Bots": "Пошук людей і Bots",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "Connected servers": "Підключені сервери",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Виберіть, як цей Бот бачить кожен підключений сервер, яким він уже може користуватися. Завжди: готовий щоразу. На запит: вказаний в одному короткому рядку й завантажується лише за потреби. Вимкнено: приховано від Бота. Це ніколи не дає Боту нового доступу.",
+  "Search connected servers": "Пошук підключених серверів",
+  "Connected server": "Підключений сервер"
 }

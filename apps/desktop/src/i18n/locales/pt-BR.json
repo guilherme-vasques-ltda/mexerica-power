@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "Escolha como os comandos desta tarefa são autorizados",
   "Choose how team skills are added and changed": "Escolha como as skills da equipe entram e mudam",
   "Choose how the app looks on this device.": "Escolha a aparência do app neste dispositivo.",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Escolha como este Bot vê cada ferramenta conectada ou habilidade que ele já pode usar. Sempre: pronta a cada vez. Sob pedido: aparece em uma linha curta e só é carregada quando precisa. Desligado: escondida do Bot. Isto nunca dá ao Bot um acesso novo.",
   "Choose how to connect": "Escolha como conectar",
   "Choose image": "Escolher imagem",
   "Choose local text to copy": "Escolher texto local para copiar",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "Conectado ao servidor de API · {version}.",
   "Connected to the API server.": "Conectado ao servidor de API.",
   "Connected to {service}": "Conectado ao {service}",
-  "Connected tool": "Ferramenta conectada",
   "Connected {name}": "{name} conectado",
   "Connected {name} as {login}": "{name} conectado como {login}",
   "Connected · Bots allowed: {n}": "Conectado · Bots liberados: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "Modelo de PVC",
   "PVCs": "PVCs",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "Caches de pacotes, imagens do Docker e espaços de trabalho de conversas vão enchendo o disco com o tempo. Bots e tarefas falham quando ele fica cheio.",
-  "Packs and skills": "Pacotes e habilidades",
   "Page": "Página",
   "Page error": "Erro de página",
   "Page preview: {title}": "Pré-visualização da página: {title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "Pesquisar notas",
   "Search only": "Somente na busca",
   "Search or enter URL": "Pesquise ou digite uma URL",
-  "Search packs and skills": "Buscar pacotes e habilidades",
   "Search parameters": "Pesquisar parâmetros",
   "Search people": "Pesquisar pessoas",
   "Search people and Bots": "Buscar pessoas e Bots",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ pelo menos",
   "≥ {pct}% of Limit": "≥ {pct}% do limite",
-  "✓ used": "✓ usada"
+  "✓ used": "✓ usada",
+  "Connected servers": "Servidores conectados",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Escolha como este Bot vê cada servidor conectado que ele já pode usar. Sempre: pronta a cada vez. Sob pedido: aparece em uma linha curta e só é carregada quando precisa. Desligado: escondida do Bot. Isto nunca dá ao Bot um acesso novo.",
+  "Search connected servers": "Buscar servidores conectados",
+  "Connected server": "Servidor conectado"
 }

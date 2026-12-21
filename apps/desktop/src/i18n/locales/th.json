@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "เลือกวิธีอนุญาตคำสั่งในงานนี้",
   "Choose how team skills are added and changed": "เลือกวิธีเพิ่มและแก้ไข skill ของทีม",
   "Choose how the app looks on this device.": "เลือกลักษณะของแอปบนอุปกรณ์นี้",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "เลือกว่า Bot นี้จะเห็นเครื่องมือที่เชื่อมต่อหรือทักษะที่ใช้ได้อยู่แล้วอย่างไร เสมอ: พร้อมทุกครั้ง ตามคำขอ: แสดงเป็นบรรทัดสั้น ๆ และโหลดเมื่อจำเป็นเท่านั้น ปิด: ซ่อนจาก Bot การตั้งค่านี้ไม่เคยให้สิทธิ์เข้าถึงใหม่แก่ Bot",
   "Choose how to connect": "เลือกวิธีเชื่อมต่อ",
   "Choose image": "เลือกรูปภาพ",
   "Choose local text to copy": "เลือกข้อความในเครื่องที่จะคัดลอก",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "เชื่อมต่อกับ API server แล้ว · {version}",
   "Connected to the API server.": "เชื่อมต่อกับ API server แล้ว",
   "Connected to {service}": "เชื่อมต่อกับ {service} แล้ว",
-  "Connected tool": "เครื่องมือที่เชื่อมต่อ",
   "Connected {name}": "เชื่อมต่อ {name} แล้ว",
   "Connected {name} as {login}": "เชื่อมต่อ {name} ในชื่อ {login} แล้ว",
   "Connected · Bots allowed: {n}": "เชื่อมต่อแล้ว · Bot ที่อนุญาต: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "เทมเพลต PVC",
   "PVCs": "PVCs",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "แคชของแพ็กเกจ อิมเมจ Docker และเวิร์กสเปซของการสนทนาจะค่อย ๆ ทำให้ดิสก์เต็ม เมื่อเต็มแล้วบอทและงานจะล้มเหลว",
-  "Packs and skills": "แพ็กและทักษะ",
   "Page": "หน้า",
   "Page error": "ข้อผิดพลาดของหน้า",
   "Page preview: {title}": "ตัวอย่างหน้า: {title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "ค้นหาบันทึก",
   "Search only": "เมื่อค้นหาเท่านั้น",
   "Search or enter URL": "ค้นหาหรือป้อน URL",
-  "Search packs and skills": "ค้นหาแพ็กและทักษะ",
   "Search parameters": "ค้นหาพารามิเตอร์",
   "Search people": "ค้นหาบุคคล",
   "Search people and Bots": "ค้นหาบุคคลและบอท",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "Connected servers": "เซิร์ฟเวอร์ที่เชื่อมต่อ",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "เลือกว่า Bot นี้จะเห็นเซิร์ฟเวอร์ที่เชื่อมต่อที่ใช้ได้อยู่แล้วอย่างไร เสมอ: พร้อมทุกครั้ง ตามคำขอ: แสดงเป็นบรรทัดสั้น ๆ และโหลดเมื่อจำเป็นเท่านั้น ปิด: ซ่อนจาก Bot การตั้งค่านี้ไม่เคยให้สิทธิ์เข้าถึงใหม่แก่ Bot",
+  "Search connected servers": "ค้นหาเซิร์ฟเวอร์ที่เชื่อมต่อ",
+  "Connected server": "เซิร์ฟเวอร์ที่เชื่อมต่อ"
 }

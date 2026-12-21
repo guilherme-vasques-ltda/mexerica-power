@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "Pilih cara perintah di tugas ini diotorisasi",
   "Choose how team skills are added and changed": "Pilih cara skill tim ditambahkan dan diubah",
   "Choose how the app looks on this device.": "Pilih tampilan aplikasi di perangkat ini.",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Pilih bagaimana Bot ini melihat setiap alat terhubung atau keahlian yang sudah boleh dipakainya. Selalu: siap setiap saat. Sesuai permintaan: dicantumkan dalam satu baris singkat dan dimuat hanya saat perlu. Mati: disembunyikan dari Bot. Ini tidak pernah memberi Bot akses baru.",
   "Choose how to connect": "Pilih cara menghubungkan",
   "Choose image": "Pilih gambar",
   "Choose local text to copy": "Pilih teks lokal yang ingin disalin",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "Terhubung ke server API · {version}.",
   "Connected to the API server.": "Terhubung ke server API.",
   "Connected to {service}": "Terhubung ke {service}",
-  "Connected tool": "Alat terhubung",
   "Connected {name}": "{name} terhubung",
   "Connected {name} as {login}": "{name} terhubung sebagai {login}",
   "Connected · Bots allowed: {n}": "Terhubung · Bot yang diizinkan: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "Template PVC",
   "PVCs": "PVCs",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "Cache paket, image Docker, dan ruang kerja percakapan memenuhi disk seiring waktu. Bot dan tugas gagal begitu disk penuh.",
-  "Packs and skills": "Paket dan keahlian",
   "Page": "Halaman",
   "Page error": "Kesalahan halaman",
   "Page preview: {title}": "Pratinjau halaman: {title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "Cari catatan",
   "Search only": "Hanya saat mencari",
   "Search or enter URL": "Cari atau masukkan URL",
-  "Search packs and skills": "Cari paket dan keahlian",
   "Search parameters": "Cari parameter",
   "Search people": "Cari orang",
   "Search people and Bots": "Cari orang dan Bot",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "Connected servers": "Server terhubung",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Pilih bagaimana Bot ini melihat setiap server terhubung yang sudah boleh dipakainya. Selalu: siap setiap saat. Sesuai permintaan: dicantumkan dalam satu baris singkat dan dimuat hanya saat perlu. Mati: disembunyikan dari Bot. Ini tidak pernah memberi Bot akses baru.",
+  "Search connected servers": "Cari server terhubung",
+  "Connected server": "Server terhubung"
 }

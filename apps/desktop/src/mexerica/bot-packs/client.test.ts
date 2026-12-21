@@ -14,7 +14,7 @@ import type { WhatsappRequest } from '../whatsapp/client.ts'
 const refusal = (status: number) => Object.assign(new Error('refused'), { status })
 const PACKS = {
   packs: [
-    { id: 'skill:deploy', kind: 'skill', name: 'deploy', description: 'Ship', state: 'catalog' },
+    { id: 'mcp:deploy', kind: 'mcp', name: 'deploy', description: 'Ship', state: 'catalog' },
     {
       id: `mcp:${'a'.repeat(24)}`,
       kind: 'mcp',
@@ -82,7 +82,7 @@ test('save sends catalog and off only, never always', async () => {
   const packs = parseBotPacks(PACKS)
 
   await saveBotPacks(s.request, 'bot', packs)
-  assert.deepEqual(s.calls[0]?.body, { states: { 'skill:deploy': 'catalog' } })
+  assert.deepEqual(s.calls[0]?.body, { states: { 'mcp:deploy': 'catalog' } })
   assert.equal(s.calls[0]?.path, '/agent/mexerica-bot-packs/bots/bot/packs')
 })
 

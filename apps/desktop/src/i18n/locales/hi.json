@@ -1598,7 +1598,6 @@
   "Choose how commands in this task are authorized": "चुनें कि इस कार्य में आदेश कैसे अधिकृत हैं",
   "Choose how team skills are added and changed": "चुनें कि टीम skills कैसे जुड़ें और बदलें",
   "Choose how the app looks on this device.": "चुनें कि ऐप इस डिवाइस पर कैसा दिखेगा.",
-  "Choose how this Bot sees each connected tool or skill it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "चुनें कि यह Bot हर जुड़े टूल या कौशल को कैसे देखे जिसे वह पहले से इस्तेमाल कर सकता है। हमेशा: हर बार तैयार। अनुरोध पर: एक छोटी पंक्ति में सूचीबद्ध और ज़रूरत पड़ने पर ही लोड। बंद: Bot से छिपा। इससे Bot को कभी नई पहुँच नहीं मिलती।",
   "Choose how to connect": "कनेक्ट करने का तरीका चुनें",
   "Choose image": "छवि चुनें",
   "Choose local text to copy": "कॉपी करने के लिए स्थानीय टेक्स्ट चुनें",
@@ -1979,7 +1978,6 @@
   "Connected to the API server · {version}.": "API सर्वर से कनेक्ट · {version}।",
   "Connected to the API server.": "API सर्वर से कनेक्टेड.",
   "Connected to {service}": "{service} से जुड़ा",
-  "Connected tool": "जुड़ा हुआ टूल",
   "Connected {name}": "{name} कनेक्ट किया गया",
   "Connected {name} as {login}": "{name} को {login} के रूप में कनेक्ट किया गया",
   "Connected · Bots allowed: {n}": "कनेक्टेड · Bots की अनुमति: {n}",
@@ -6705,7 +6703,6 @@
   "PVC template": "पीवीसी टेम्पलेट",
   "PVCs": "पीवीसी",
   "Package caches, Docker images and conversation workspaces fill a disk over time. Bots and tasks fail once it is full.": "पैकेज कैश, Docker छवियां और वार्तालाप कार्यस्थान समय के साथ एक डिस्क भरते हैं। Bots और कार्य पूर्ण होने पर विफल हो जाते हैं।",
-  "Packs and skills": "पैक और कौशल",
   "Page": "पेज",
   "Page error": "पृष्ठ त्रुटि",
   "Page preview: {title}": "पृष्ठ पूर्वावलोकन: {title}",
@@ -8170,7 +8167,6 @@
   "Search notes": "नोट्स खोजें",
   "Search only": "केवल खोजें",
   "Search or enter URL": "URL खोजें या दर्ज करें",
-  "Search packs and skills": "पैक और कौशल खोजें",
   "Search parameters": "पैरामीटर खोजें",
   "Search people": "लोगों को खोजें",
   "Search people and Bots": "लोगों और Bots को खोजें",
@@ -12255,5 +12251,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ कम से कम",
   "≥ {pct}% of Limit": "≥ सीमा का {pct}%",
-  "✓ used": "✓ प्रयोग किया गया"
+  "✓ used": "✓ प्रयोग किया गया",
+  "Connected servers": "जुड़े सर्वर",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "चुनें कि यह Bot हर जुड़े सर्वर को कैसे देखे जिसे वह पहले से इस्तेमाल कर सकता है। हमेशा: हर बार तैयार। अनुरोध पर: एक छोटी पंक्ति में सूचीबद्ध और ज़रूरत पड़ने पर ही लोड। बंद: Bot से छिपा। इससे Bot को कभी नई पहुँच नहीं मिलती।",
+  "Search connected servers": "जुड़े सर्वर खोजें",
+  "Connected server": "जुड़ा हुआ सर्वर"
 }

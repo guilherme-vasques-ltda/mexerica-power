@@ -2,12 +2,12 @@ import { record } from '../whatsapp/contract.ts'
 
 import type { WhatsappRequest } from '../whatsapp/client.ts'
 
-/** What an owner sets for each connected server or team skill a Bot may already use (MEP-1574). */
+/** What an owner sets for each connected server a Bot may already use (MEP-1574). */
 export type PackState = 'always' | 'catalog' | 'off'
 
 export type BotPack = {
   id: string
-  kind: 'mcp' | 'skill'
+  kind: 'mcp'
   name: string
   description: string
   state: PackState
@@ -33,7 +33,7 @@ export function parseBotPacks(value: unknown): BotPack[] {
 
     if (
       typeof pack.id !== 'string' ||
-      (pack.kind !== 'mcp' && pack.kind !== 'skill') ||
+      pack.kind !== 'mcp' ||
       typeof pack.name !== 'string' ||
       typeof pack.description !== 'string' ||
       !state
