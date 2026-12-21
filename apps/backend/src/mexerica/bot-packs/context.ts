@@ -128,7 +128,7 @@ export function botPacksForTurn(
   FROZEN.set(deps, frozen)
   frozen.set(key, pending)
   pending.catch(() => frozen.delete(key))
-  if (frozen.size > FROZEN_MAX) frozen.delete(frozen.keys().next().value as string)
+  if (frozen.size > FROZEN_MAX) frozen.delete(frozen.keys().next().value!)
 
   return pending
 }

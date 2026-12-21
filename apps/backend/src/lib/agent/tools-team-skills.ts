@@ -3,8 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
-import { offSkillNames } from '@/mexerica/bot-packs/call-guard'
-import { HELD_EDIT_NOTE, listedSkillManifest } from '@/mexerica/skill-approval/listed'
+import { HELD_EDIT_NOTE } from '@/mexerica/skill-approval/listed'
 import { deleteSkillByName } from '@/mexerica/skill-packs/agent-writes'
 
 import {
@@ -22,6 +21,7 @@ import {
   validateSkillObjectKey,
   validateSkillRelativePath,
 } from './skill-store/service'
+import { createSkillListTool } from './tools-team-skills-list'
 import {
   label,
   requireScopeAccess,
@@ -31,39 +31,7 @@ import {
   skillFileInputSchema,
 } from './tools-team-skills-access'
 
-import type { ScopeNeed, SkillScopeName } from './tools-team-skills-access'
-
-type ScopeAccess = (scope: SkillScopeName, need: ScopeNeed) => ReturnType<typeof requireScopeAccess>
-
-function createSkillListTool(access: ScopeAccess, hidden: () => Promise<ReadonlySet<string>>) {
-  return tool({
-    description:
-      'List the skills stored in one scope: the team store (default) or, with `scope: "personal"`, the conversation owner\'s personal skills. Read-only. ' +
-      'Use before `skill_create` or `skill_upsert` to see what already exists. Builtin skills are not listed.',
-    inputSchema: z.object({ label, scope: scopeInput }),
-    execute: async (input) =>
-      run(async () => {
-        const resolved = await access(input.scope, 'read')
-
-        if (!resolved.ok) return resolved
-        const manifest = await listedSkillManifest(resolved.scope)
-        const off = input.scope === 'personal' ? new Set<string>() : await hidden()
-
-        return {
-          ok: true,
-          scope: resolved.scope,
-          skills: manifest.skills
-            .filter((skill) => !off.has(skill.name))
-            .map((skill) => ({
-              name: skill.name,
-              description: skill.description,
-              fileCount: skill.fileCount,
-            })),
-          truncated: manifest.truncated,
-        }
-      }),
-  })
-}
+import type { ScopeAccess } from './tools-team-skills-list'
 
 /** Team and personal skill authoring, offered to every team conversation; each call checks access. */
 export function createTeamSkillTools(
@@ -300,11 +268,7 @@ export function createTeamSkillTools(
   })
 
   return {
-    skill_list: createSkillListTool(access, async () =>
-      auditContext?.conversationId
-        ? offSkillNames(auditContext.conversationId, teamId)
-        : new Set<string>(),
-    ),
+    skill_list: createSkillListTool(access, teamId, auditContext?.conversationId),
     skill_create,
     skill_upsert,
     skill_delete,
