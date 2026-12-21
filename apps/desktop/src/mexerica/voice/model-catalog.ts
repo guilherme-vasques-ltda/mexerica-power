@@ -13,6 +13,7 @@ export type VoiceModel = {
   keyStore?: 'voice' | 'transcription'
   audioFormats?: string[]
   languages?: string[]
+  maxChars?: number
   availableUntil?: string
   funding: 'personal'
 }
@@ -62,6 +63,7 @@ export function parseVoiceModelCatalog(value: unknown): VoiceModelCatalog | unde
         keyStore,
         audioFormats,
         languages,
+        maxChars,
         availableUntil,
         funding,
       } = entry as Record<string, unknown>
@@ -93,6 +95,9 @@ export function parseVoiceModelCatalog(value: unknown): VoiceModelCatalog | unde
             audioFormats: [...new Set(audioFormats as string[])],
           }),
           ...(languages !== undefined && { languages: [...new Set(languages as string[])] }),
+          ...(typeof maxChars === 'number' &&
+            Number.isSafeInteger(maxChars) &&
+            maxChars > 1 && { maxChars }),
           ...(typeof availableUntil === 'string' &&
             Number.isFinite(Date.parse(availableUntil)) && { availableUntil }),
           funding,

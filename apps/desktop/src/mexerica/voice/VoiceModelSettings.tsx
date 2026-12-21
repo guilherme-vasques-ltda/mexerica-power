@@ -120,7 +120,8 @@ export function VoiceModelSettings({
     }
     const reserveArea = area === 'tts' ? 'readAloud' : 'dictation'
 
-    if (!voice?.reserve?.[reserveArea]) return finish()
+    if ((next?.provider ?? nextLegacy) === provider || !voice?.reserve?.[reserveArea])
+      return finish()
     saving.current = true
     setBusy(true)
     void clearAccountReserveOnPrimaryChange(userId, reserveArea)

@@ -7,6 +7,7 @@ export type ReadingOptions = {
   account?: string
   reserve?: { revision: string; used: () => void }
   catalog?: 'read' | 'preview'
+  maxChars?: number
   strict?: boolean
 }
 

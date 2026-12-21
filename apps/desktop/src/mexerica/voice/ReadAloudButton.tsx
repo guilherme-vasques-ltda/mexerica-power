@@ -7,7 +7,12 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
 import { botReadAloud, botSpeaks } from './bot-voice'
-import { modelChoiceHeld, savedModelSelection, VOICE_MODEL_CHANGED } from './model-selection'
+import {
+  modelChoiceHeld,
+  offeredModel,
+  savedModelSelection,
+  VOICE_MODEL_CHANGED,
+} from './model-selection'
 import { useOwnVoiceBot } from './own-voice-bots'
 import { VOICE_PROVIDER_INFO } from './providers'
 import {
@@ -152,6 +157,7 @@ export function ReadAloudButton({
           {
             catalog: 'read',
             account: accountId,
+            maxChars: offeredModel('tts', voice.modelCatalog, picked)?.maxChars,
           },
         )
       }

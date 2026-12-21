@@ -58,6 +58,7 @@ test('the personal model catalog is additive and does not add providers to Live 
       {
         provider: 'openai',
         model: 'gpt-tts',
+        maxChars: 2000,
         voices: ['alloy'],
         funding: 'personal',
         availableUntil: '2027-01-06T00:00:00.000Z',

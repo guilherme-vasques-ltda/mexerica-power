@@ -198,7 +198,10 @@ export async function readAloud(
   listenForOtherWindows()
   void window.api.mexericaReadingStarted().catch(() => {})
   try {
-    const chunks = speechChunks(speakable)
+    const chunks = speechChunks(
+      speakable,
+      Math.min(options?.maxChars ?? READ_ALOUD_CHUNK, READ_ALOUD_CHUNK),
+    )
     const reserve = chunks.length === 1 ? options?.reserve : undefined
 
     for (let part = 0; part < chunks.length; part++) {

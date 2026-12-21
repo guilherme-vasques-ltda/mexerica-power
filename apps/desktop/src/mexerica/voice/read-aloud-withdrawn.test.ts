@@ -105,4 +105,28 @@ test('a saved model and voice reach playback, and a refusal does not play anothe
   refused = true
   await assert.rejects(play(), /not_found/u)
   assert.equal(played, 1)
+
+  refused = false
+  const long = 'a'.repeat(2500)
+  await readAloud(
+    'long',
+    long,
+    'deepgram',
+    { model: 'flux-tts', voice: 'flux-bianca-pt' },
+    undefined,
+    undefined,
+    {
+      account,
+      catalog: 'read',
+      maxChars: 2000,
+    },
+  )
+  assert.equal(played, 3)
+  assert.deepEqual(
+    requests.slice(-2).map(([service, text]) => [service, String(text).length]),
+    [
+      ['deepgram', 2000],
+      ['deepgram', 500],
+    ],
+  )
 })
