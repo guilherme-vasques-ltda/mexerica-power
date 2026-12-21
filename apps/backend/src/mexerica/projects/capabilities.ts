@@ -4,6 +4,7 @@ export const MEXERICA_PROJECTS_CAPABILITIES = {
   projects: 1,
   botProjects: 1,
   reposForBots: 1,
+  projectCategories: 1,
 } as const
 
 /** What this server announces, with notes and the area only while the operator turns them on.
