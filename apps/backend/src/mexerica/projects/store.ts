@@ -10,7 +10,7 @@ export const projects = () => db().collection<ProjectDoc>('mexerica_projects')
 
 export type ProjectChanges = Partial<
   Pick<ProjectDoc, 'name' | 'repos' | 'instructions' | 'visibility' | 'memberIds'>
->
+> & { category?: ProjectDoc['category'] | null }
 
 export type ProjectStore = {
   list(teamId: string): Promise<ProjectDoc[]>
@@ -59,10 +59,14 @@ export const mongoProjectStore: ProjectStore = {
       throw error
     }
   },
-  update: (teamId, id, expectedRevision, changes, now) =>
+  update: (teamId, id, expectedRevision, { category, ...changes }, now) =>
     projects().findOneAndUpdate(
       { _id: id, teamId, revision: expectedRevision },
-      { $set: { ...changes, updatedAt: now }, $inc: { revision: 1 } },
+      {
+        $set: { ...changes, ...(category != null ? { category } : {}), updatedAt: now },
+        ...(category === null ? { $unset: { category: '' } } : {}),
+        $inc: { revision: 1 },
+      },
       { returnDocument: 'after' },
     ),
   async remove(teamId, id) {

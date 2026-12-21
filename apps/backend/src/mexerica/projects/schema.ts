@@ -12,6 +12,35 @@ export const PROJECT_LIMITS = {
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 
+const category = z.union([
+  z.enum([
+    'development',
+    'content',
+    'ecommerce',
+    'sales',
+    'community',
+    'education',
+    'operations',
+    'business',
+    'research',
+    'support',
+    'personal',
+    'general',
+  ]),
+  z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1)
+        .max(40)
+        .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u),
+    })
+    .strict(),
+])
+
+type ProjectCategory = z.infer<typeof category>
+
 /** `useWithBots: false` keeps a repository linked while its tasks and Bots stop getting it. */
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: false }
 
@@ -20,6 +49,7 @@ export type ProjectDoc = {
   _id: string
   teamId: string
   name: string
+  category?: ProjectCategory
   folder: string
   repos: ProjectRepo[]
   instructions: string
@@ -76,6 +106,7 @@ const instructions = z.string().max(PROJECT_LIMITS.instructions)
 export const createProjectSchema = z
   .object({
     name,
+    category: category.optional(),
     repos: repos.default([]),
     instructions: instructions.default(''),
     visibility: visibility.default('team'),
@@ -87,6 +118,7 @@ export const updateProjectSchema = z
   .object({
     expectedRevision: z.number().int().positive(),
     name: name.optional(),
+    category: category.nullable().optional(),
     repos: repos.optional(),
     instructions: instructions.optional(),
     visibility: visibility.optional(),
