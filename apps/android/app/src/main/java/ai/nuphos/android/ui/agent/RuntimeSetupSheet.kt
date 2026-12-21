@@ -34,6 +34,9 @@ import ai.nuphos.android.data.RuntimeLoginStep
 import ai.nuphos.android.data.runtimeHttpsUrl
 import ai.nuphos.android.data.validRuntimeAnswer
 import ai.nuphos.android.ui.components.RuntimeMark
+import ai.nuphos.android.ui.theme.LocalDarkTheme
+import ai.nuphos.android.ui.theme.WarningDark
+import ai.nuphos.android.ui.theme.WarningLight
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -187,6 +190,17 @@ private fun RuntimeSignIn(store: RuntimeSetupStore, runtime: AgentRuntime, code:
             }, account)
             else -> stringResource(runtimeFailureRes(attempt.error))
         }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        // The sheet stays open until Done, so the note is read before it closes; the choice stays saved.
+        attempt?.takeIf { connected }?.unavailableSavedModel(runtime.provider)?.let { missing ->
+            Column(Modifier.fillMaxWidth().testTag("pi-saved-model-unavailable").semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.agent_signin_saved_model_unavailable), style = MaterialTheme.typography.titleSmall,
+                    color = if (LocalDarkTheme.current) WarningDark else WarningLight,
+                    textAlign = TextAlign.Center)
+                Text(stringResource(R.string.agent_signin_saved_model_unavailable_body, missing), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+        }
     }
     when {
         state.waking -> SignInProgress(stringResource(R.string.agent_signin_starting_runtime))

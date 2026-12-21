@@ -186,4 +186,6 @@
     <string name="agent_signin_select_model_provider">Selecionar provedor de modelos</string>
     <string name="agent_signin_vendor_api_key">Chave de acesso de %1$s</string>
     <string name="agent_signin_pi_failed">A entrada não terminou. Comece de novo e conclua a entrada, ou confira a chave de acesso se você digitou uma.</string>
+    <string name="agent_signin_saved_model_unavailable">Modelo salvo indisponível</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s não está disponível agora. Sua escolha continua salva. Para trocar, escolha outro modelo na conversa.</string>
 </resources>

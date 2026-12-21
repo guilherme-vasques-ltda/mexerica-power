@@ -183,4 +183,6 @@
     <string name="agent_signin_select_model_provider">モデルプロバイダーを選択</string>
     <string name="agent_signin_vendor_api_key">%1$s API キー</string>
     <string name="agent_signin_pi_failed">サインインが完了しませんでした。もう一度始めてサインインを最後まで行うか、API キーを入力した場合はそれを確認してください。</string>
+    <string name="agent_signin_saved_model_unavailable">保存したモデルは利用できません</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s は現在利用できません。選択は保存されたままです。切り替えるには、会話で別のモデルを選んでください。</string>
 </resources>

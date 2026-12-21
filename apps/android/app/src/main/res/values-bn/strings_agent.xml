@@ -186,4 +186,6 @@
     <string name="agent_signin_select_model_provider">মডেল প্রদানকারী নির্বাচন করুন</string>
     <string name="agent_signin_vendor_api_key">%1$s অ্যাক্সেস কী</string>
     <string name="agent_signin_pi_failed">সাইন ইন সম্পূর্ণ হয়নি। আবার শুরু করে সাইন ইন শেষ করুন, অথবা অ্যাক্সেস কী দিয়ে থাকলে সেটি যাচাই করুন।</string>
+    <string name="agent_signin_saved_model_unavailable">সংরক্ষিত মডেল পাওয়া যাচ্ছে না</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s এখন পাওয়া যাচ্ছে না। আপনার পছন্দ সংরক্ষিত আছে। বদলাতে কথোপকথনে অন্য একটি মডেল বেছে নিন।</string>
 </resources>

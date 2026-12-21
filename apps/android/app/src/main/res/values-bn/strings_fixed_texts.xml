@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">ডেস্কটপ সাড়া দেওয়া বন্ধ করেছে। আবার যুক্ত করুন।</string>
     <string name="fixed_desktop_connect_failed">এই ডেস্কটপে যুক্ত হওয়া যায়নি। কম্পিউটার দেখে আবার চেষ্টা করুন।</string>
     <string name="fixed_desktop_unsupported">অসমর্থিত ডেস্কটপ স্ট্রিম।</string>
+    <string name="fixed_model_unconfirmed">মডেল নিশ্চিত হয়নি</string>
 </resources>

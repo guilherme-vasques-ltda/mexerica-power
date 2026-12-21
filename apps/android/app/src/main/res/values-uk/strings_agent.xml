@@ -192,4 +192,6 @@
     <string name="agent_signin_select_model_provider">Виберіть постачальника моделей</string>
     <string name="agent_signin_vendor_api_key">Ключ API %1$s</string>
     <string name="agent_signin_pi_failed">Вхід не завершено. Почни знову й заверши вхід або перевір ключ API, якщо ти його вводив.</string>
+    <string name="agent_signin_saved_model_unavailable">Збережена модель недоступна</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s зараз недоступна. Твій вибір збережено. Щоб змінити, обери іншу модель у розмові.</string>
 </resources>

@@ -186,4 +186,6 @@
     <string name="agent_signin_select_model_provider">Modellanbieter auswählen</string>
     <string name="agent_signin_vendor_api_key">%1$s-API-Schlüssel</string>
     <string name="agent_signin_pi_failed">Die Anmeldung wurde nicht abgeschlossen. Starte neu und schließ die Anmeldung ab, oder prüf den API-Schlüssel, falls du einen eingegeben hast.</string>
+    <string name="agent_signin_saved_model_unavailable">Gespeichertes Modell nicht verfügbar</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s ist gerade nicht verfügbar. Deine Auswahl bleibt gespeichert. Wähl zum Wechseln ein anderes Modell im Gespräch.</string>
 </resources>

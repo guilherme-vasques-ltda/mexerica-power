@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">桌面已停止响应，请重试重新连接。</string>
     <string name="fixed_desktop_connect_failed">无法连接到此桌面。请检查电脑后重试。</string>
     <string name="fixed_desktop_unsupported">不支持的桌面画面流。</string>
+    <string name="fixed_model_unconfirmed">模型未确认</string>
 </resources>

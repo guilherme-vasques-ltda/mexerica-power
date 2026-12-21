@@ -75,6 +75,37 @@ enum AgentSignInTests {
         }
     }
 
+    /// Only a connected Pi sign-in whose list came back without the saved model names it.
+    @Test static func namesAnUnavailableSavedModelOnlyWhenProven() throws {
+        let decode = { (extra: String) in
+            try JSONDecoder().decode(WorkspaceAPI.Login.self, from: Data(#"{"attemptId":"a1","state":"connected"\#(extra)}"#.utf8))
+        }
+        let missing = try decode(#","modelState":{"savedModel":"gemini-exemplo-pro","availability":"unavailable"}"#)
+        #expect(missing.unavailableSavedModel(provider: .pi) == "gemini-exemplo-pro")
+        for provider in ["opencode", "hermes", "claude-code", "codex"] {
+            #expect(missing.unavailableSavedModel(provider: RuntimeInstance.Provider(rawValue: provider)) == nil)
+        }
+        for availability in ["available", "unknown"] {
+            let login = try decode(#","modelState":{"savedModel":"gemini-exemplo-pro","availability":"\#(availability)"}"#)
+            #expect(login.unavailableSavedModel(provider: .pi) == nil)
+        }
+        #expect(try decode("").unavailableSavedModel(provider: .pi) == nil)
+    }
+
+    /// A Pi conversation without a confirmed model says so, never the saved or first listed one.
+    @Test static func aPiConversationNamesNoUnconfirmedModel() {
+        let model = { (current: String) in
+            SessionConfigState(status: .ready, options: [.init(id: "model", name: "Model", kind: .model, description: nil, currentValue: current,
+                options: [.init(value: "gemini-exemplo-pro", name: "Gemini Exemplo Pro", description: nil)])])
+        }
+        #expect(model("").unconfirmedModelTitle(provider: .pi) == String(localized: "Model not confirmed"))
+        #expect(model("gemini-exemplo-pro").unconfirmedModelTitle(provider: .pi) == nil)
+        for provider in ["opencode", "hermes", "claude-code"] {
+            #expect(model("").unconfirmedModelTitle(provider: RuntimeInstance.Provider(rawValue: provider)) == nil)
+        }
+        #expect(model("").unconfirmedModelTitle(provider: nil) == nil)
+    }
+
     private static func attempt(_ state: String) -> WorkspaceAPI.Login {
         WorkspaceAPI.Login(attemptId: "a1", state: state, authorizationUrl: nil, verificationUri: "https://example.com/device",
                            userCode: "ABCD-1234", error: state == "failed" ? "Sign-in ended" : nil, codeSubmitted: nil)

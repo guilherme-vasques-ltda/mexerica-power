@@ -186,4 +186,6 @@
     <string name="agent_signin_select_model_provider">Eiporavo modelo me’ẽhára</string>
     <string name="agent_signin_vendor_api_key">%1$s API llave rehegua</string>
     <string name="agent_signin_pi_failed">Jeike nopahái. Eñepyrũ jey ha emohu’ã jeike, térã ehecha jey API llave rehegua remoingéramo peteĩ.</string>
+    <string name="agent_signin_saved_model_unavailable">Modelo ñongatupyre ndaipóri</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s ndaipóri ko’ágã. Ne jeporavo oñeñongatu gueteri. Remoambue hag̃ua, eiporavo ambue modelo ñomongetáme.</string>
 </resources>

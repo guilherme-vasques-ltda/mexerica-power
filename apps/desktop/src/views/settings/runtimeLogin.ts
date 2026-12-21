@@ -1,7 +1,7 @@
 import { t } from '../../i18n/index.ts'
 import { agentProvider } from '../../types/runtime.ts'
 
-import type { AgentProvider, RuntimeLoginStep } from '../../types/runtime.ts'
+import type { AgentProvider, RuntimeLoginStatus, RuntimeLoginStep } from '../../types/runtime.ts'
 
 /** The pages each agent's sign-in may send the user to, and nothing a runtime could substitute. */
 const AUTHORIZE_PAGES: Partial<Record<AgentProvider, (url: URL) => boolean>> = {
@@ -115,6 +115,24 @@ export function signInAccount(provider: string): string {
   const { account } = agentProvider(provider)
 
   return account === 'a model provider' ? t('a model provider') : account
+}
+
+/**
+ * The model a Pi sign-in kept but the runtime no longer offers. Only a list that came back
+ * without it proves that; an unknown answer says nothing, and the choice is never replaced.
+ */
+export function unavailableSavedModel(
+  provider: string,
+  status: Pick<RuntimeLoginStatus, 'state' | 'modelState'>,
+): string | undefined {
+  const saved = status.modelState?.savedModel.trim()
+
+  return provider === 'pi' &&
+    status.state === 'connected' &&
+    status.modelState?.availability === 'unavailable' &&
+    saved
+    ? saved
+    : undefined
 }
 
 /** How an answer reads back: a picked option's name, and never a secret. */

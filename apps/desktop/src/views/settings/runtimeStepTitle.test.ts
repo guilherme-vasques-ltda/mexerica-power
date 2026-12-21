@@ -10,7 +10,8 @@ Object.assign(globalThis, {
   window: { addEventListener() {} },
   localStorage: { getItem: () => 'pt-BR' },
 })
-const { answered, hintOf, signInAccount, stepTitle } = await import('./runtimeLogin.ts')
+const { answered, hintOf, signInAccount, stepTitle, unavailableSavedModel } =
+  await import('./runtimeLogin.ts')
 
 const apps = new URL('../../../../', import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, apps), 'utf8')
@@ -191,4 +192,27 @@ test('the mobile sign-in sheets only auto-answer for an OpenCode connection card
   assert.match(cards, /ConnectAiCards\.answer\(connectAiCardOf\(runtime\), options\)/u)
   assert.match(cards, /if \(provider != "opencode"\) return null/u)
   assert.match(cards, /options: List<String>\): String\? = card\?\.let/u)
+})
+
+test('only a Pi list that came back without the saved model reports it unavailable', () => {
+  const connected = (
+    availability: 'available' | 'unavailable' | 'unknown',
+    savedModel = 'gemini-exemplo-pro',
+  ) => ({ state: 'connected', modelState: { savedModel, availability } }) as const
+
+  assert.equal(unavailableSavedModel('pi', connected('unavailable')), 'gemini-exemplo-pro')
+  assert.equal(unavailableSavedModel('pi', connected('available')), undefined)
+  assert.equal(
+    unavailableSavedModel('pi', connected('unknown')),
+    undefined,
+    'an error proves nothing',
+  )
+  assert.equal(unavailableSavedModel('pi', connected('unavailable', '  ')), undefined)
+  assert.equal(unavailableSavedModel('pi', { state: 'connected' }), undefined, 'an older server')
+  assert.equal(
+    unavailableSavedModel('pi', { ...connected('unavailable'), state: 'failed' }),
+    undefined,
+  )
+  for (const provider of ['opencode', 'hermes', 'claude-code', 'codex'])
+    assert.equal(unavailableSavedModel(provider, connected('unavailable')), undefined, provider)
 })

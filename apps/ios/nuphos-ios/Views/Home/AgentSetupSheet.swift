@@ -159,6 +159,19 @@ struct AgentSetupView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.body)
                     .multilineTextAlignment(.center)
+                // The sheet stays open until Done, so the note is read before it closes; the choice stays saved.
+                if connected, let missing = login?.unavailableSavedModel(provider: runtime.provider) {
+                    VStack(spacing: 4) {
+                        Text("Saved model unavailable")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.warning)
+                        Text("\(missing) isn’t offered right now. Your choice stays saved. To switch, pick another model in the conversation.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.body)
+                    }
+                    .multilineTextAlignment(.center)
+                    .accessibilityElement(children: .combine)
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)

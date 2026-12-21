@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">Il desktop non risponde più. Riprova a ricollegarti.</string>
     <string name="fixed_desktop_connect_failed">Impossibile collegarsi a questo desktop. Controlla il computer e riprova.</string>
     <string name="fixed_desktop_unsupported">Flusso desktop non supportato.</string>
+    <string name="fixed_model_unconfirmed">Modello non confermato</string>
 </resources>

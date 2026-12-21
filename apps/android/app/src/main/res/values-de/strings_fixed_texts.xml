@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">Der Desktop antwortet nicht mehr. Versuche, die Verbindung wiederherzustellen.</string>
     <string name="fixed_desktop_connect_failed">Keine Verbindung zu diesem Desktop. Prüfe den Computer und versuche es erneut.</string>
     <string name="fixed_desktop_unsupported">Nicht unterstützter Desktop-Stream.</string>
+    <string name="fixed_model_unconfirmed">Modell nicht bestätigt</string>
 </resources>

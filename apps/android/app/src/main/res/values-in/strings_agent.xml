@@ -183,4 +183,6 @@
     <string name="agent_signin_select_model_provider">Pilih penyedia model</string>
     <string name="agent_signin_vendor_api_key">Kunci API %1$s</string>
     <string name="agent_signin_pi_failed">Proses masuk belum selesai. Mulai lagi dan selesaikan proses masuk, atau periksa kunci API jika kamu memasukkannya.</string>
+    <string name="agent_signin_saved_model_unavailable">Model tersimpan tidak tersedia</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s sedang tidak tersedia. Pilihanmu tetap tersimpan. Untuk mengganti, pilih model lain di percakapan.</string>
 </resources>

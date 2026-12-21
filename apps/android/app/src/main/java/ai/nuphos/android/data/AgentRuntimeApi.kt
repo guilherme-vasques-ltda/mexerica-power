@@ -27,6 +27,10 @@ data class RuntimeLogin(val attemptId: String, val state: String, val expiresAt:
     val authorizationUrl: String? = null, val codeSubmitted: Boolean = false, val step: RuntimeLoginStep? = null,
     val error: String? = null, val modelState: RuntimeLoginModelState? = null) {
     val pending get() = state in setOf("starting", "awaiting_authorization")
+    /** The model a Pi sign-in kept that the runtime no longer offers; only a list without it proves that. */
+    fun unavailableSavedModel(provider: String) = modelState
+        ?.takeIf { provider == "pi" && state == "connected" && it.availability == "unavailable" }
+        ?.savedModel
     fun valid(now: Long) = now < expiresAt
     val browserUrl get() = (step?.url ?: authorizationUrl ?: verificationUri)?.takeIf(::runtimeHttpsUrl)
 }

@@ -69,6 +69,11 @@ enum WorkspaceAPI {
         }
 
         var pending: Bool { state == "starting" || state == "awaiting_authorization" }
+        /// The model a Pi sign-in kept that the runtime no longer offers; only a list without it proves that.
+        func unavailableSavedModel(provider: RuntimeInstance.Provider) -> String? {
+            guard provider == .pi, state == "connected", let modelState, modelState.availability == .unavailable else { return nil }
+            return modelState.savedModel
+        }
         /// The failure as the person reads it: the server's fixed words for a Pi sign-in in the app's language.
         var errorText: String? {
             error == "Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one."

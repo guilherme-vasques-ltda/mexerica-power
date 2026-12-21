@@ -183,4 +183,6 @@
     <string name="agent_signin_select_model_provider">เลือกผู้ให้บริการโมเดล</string>
     <string name="agent_signin_vendor_api_key">คีย์ API ของ %1$s</string>
     <string name="agent_signin_pi_failed">การเข้าสู่ระบบยังไม่เสร็จ เริ่มใหม่แล้วเข้าสู่ระบบให้เสร็จ หรือตรวจสอบคีย์ API หากคุณป้อนไว้</string>
+    <string name="agent_signin_saved_model_unavailable">โมเดลที่บันทึกไว้ใช้ไม่ได้</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s ใช้ไม่ได้ในขณะนี้ ตัวเลือกของคุณยังบันทึกไว้ หากต้องการเปลี่ยน ให้เลือกโมเดลอื่นในการสนทนา</string>
 </resources>

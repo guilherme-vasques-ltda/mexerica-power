@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict'
+
+import { mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { RuntimeInstance, RuntimeLoginStatus } from '../../types/runtime'
+
+// Run with: cd apps/desktop && bun test src/views/settings/useRuntimeLogin.test.tsx
+
+const notes: { title: unknown; description: unknown; timeoutMs: number | undefined }[] = []
+
+mock.module('../../components/ui/toast', () => ({
+  toast: {
+    info: (title: unknown, description: unknown, opts?: { timeoutMs?: number }) => {
+      notes.push({ title, description, timeoutMs: opts?.timeoutMs })
+    },
+    success: mock(),
+    error: mock(),
+    apiError: mock(),
+  },
+}))
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+browser.Event = dom.Event
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+let reply: Partial<RuntimeLoginStatus> = {}
+
+Object.assign(dom, {
+  api: {
+    atlasStartRuntimeLogin: async () => ({
+      attemptId: 'a',
+      expiresAt: '2099-01-01T00:00:00Z',
+      state: 'connected',
+      ...reply,
+    }),
+  },
+})
+
+const { useRuntimeLogin } = await import('./useRuntimeLogin')
+const { createRoot } = await import('react-dom/client')
+
+async function signIn(provider: string, modelState?: RuntimeLoginStatus['modelState']) {
+  notes.length = 0
+  reply = modelState ? { modelState } : {}
+  const order: string[] = []
+  const instance = { id: 'rt1', provider, label: 'Pi' } as unknown as RuntimeInstance
+  const Probe = () => {
+    useRuntimeLogin('t1', instance, () => order.push(`connected after ${notes.length}`), true)
+
+    return null
+  }
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(async () => {
+    root.render(createElement(Probe))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  })
+  await act(() => root.unmount())
+
+  return order
+}
+
+test('a Pi sign-in whose saved model is gone leaves a note that outlives the closing dialog', async () => {
+  const order = await signIn('pi', {
+    savedModel: 'gemini-exemplo-pro',
+    availability: 'unavailable',
+  })
+
+  assert.deepEqual(order, ['connected after 1'], 'the note is up before the dialog closes')
+  assert.equal(notes.length, 1)
+  assert.equal(notes[0]?.title, 'Saved model unavailable')
+  assert.match(String(notes[0]?.description), /^gemini-exemplo-pro isn’t offered right now\./u)
+  assert.match(String(notes[0]?.description), /Your choice stays saved\./u)
+  assert.equal(notes[0]?.timeoutMs, 0, 'it stays until the person dismisses it')
+})
+
+test('an available, unknown or absent model state, or another provider, leaves no note', async () => {
+  for (const [provider, state] of [
+    ['pi', { savedModel: 'gemini-exemplo-pro', availability: 'available' }],
+    ['pi', { savedModel: 'gemini-exemplo-pro', availability: 'unknown' }],
+    ['pi', undefined],
+    ['opencode', { savedModel: 'gemini-exemplo-pro', availability: 'unavailable' }],
+  ] as const) {
+    assert.deepEqual(
+      await signIn(provider, state),
+      ['connected after 0'],
+      `${provider} ${state?.availability}`,
+    )
+  }
+})

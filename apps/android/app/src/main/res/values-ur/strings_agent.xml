@@ -186,4 +186,6 @@
     <string name="agent_signin_select_model_provider">ماڈل فراہم کنندہ منتخب کریں</string>
     <string name="agent_signin_vendor_api_key">%1$s رسائی کی کلید</string>
     <string name="agent_signin_pi_failed">سائن اِن مکمل نہیں ہوا۔ دوبارہ شروع کریں اور سائن اِن مکمل کریں، یا اگر آپ نے رسائی کی کلید درج کی ہے تو اسے جانچیں۔</string>
+    <string name="agent_signin_saved_model_unavailable">محفوظ کردہ ماڈل دستیاب نہیں</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s ابھی دستیاب نہیں ہے۔ آپ کا انتخاب محفوظ ہے۔ بدلنے کے لیے گفتگو میں کوئی دوسرا ماڈل چنیں۔</string>
 </resources>

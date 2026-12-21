@@ -192,4 +192,6 @@
     <string name="agent_signin_select_model_provider">Wybierz dostawcę modeli</string>
     <string name="agent_signin_vendor_api_key">Klucz API %1$s</string>
     <string name="agent_signin_pi_failed">Logowanie nie zostało dokończone. Zacznij od nowa i dokończ logowanie albo sprawdź klucz API, jeśli został wpisany.</string>
+    <string name="agent_signin_saved_model_unavailable">Zapisany model jest niedostępny</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s jest teraz niedostępny. Twój wybór pozostaje zapisany. Aby go zmienić, wybierz inny model w rozmowie.</string>
 </resources>

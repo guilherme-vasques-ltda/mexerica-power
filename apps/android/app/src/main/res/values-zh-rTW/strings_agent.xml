@@ -183,4 +183,6 @@
     <string name="agent_signin_select_model_provider">選取模型供應商</string>
     <string name="agent_signin_vendor_api_key">%1$s API 金鑰</string>
     <string name="agent_signin_pi_failed">登入未完成。請重新開始並完成登入；如果輸入了 API 金鑰，請檢查它。</string>
+    <string name="agent_signin_saved_model_unavailable">已儲存的模型無法使用</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s 目前無法使用。你的選擇仍會保留。如需更換，請在對話中選擇其他模型。</string>
 </resources>
