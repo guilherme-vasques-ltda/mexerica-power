@@ -176,7 +176,13 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
         ? {
             reason: broadcast.pausedReason,
             title: say(copy.title, { provider, cap, spent }),
-            line: say(copy.line, { provider, cap, spent }),
+            line: say(
+              config.credentialSource === 'voice_connection' &&
+                broadcast.pausedReason === 'consent_revoked'
+                ? 'Live no longer has permission to use your Voice connection.'
+                : copy.line,
+              { provider, cap, spent },
+            ),
             actions: copy.actions,
           }
         : null,
@@ -185,6 +191,12 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
 
 /** What turning Live on will send, and to whom, said before the click that does it. */
 export function liveQuestion(config: LiveConfig, say: Say): string {
+  if (config.credentialSource === 'voice_connection')
+    return [
+      say('Only audio goes directly between this Mac and OpenAI. Your screen is not shared.'),
+      say('Billed to: the OpenAI account linked to this Voice connection.'),
+      say('If permission is lost, this Mac ends the call.'),
+    ].join(' ')
   const names = {
     provider: say(LIVE_PROVIDER_COPY[config.provider].name),
     source: say(LIVE_CREDENTIAL_COPY[config.credentialSource].via),
