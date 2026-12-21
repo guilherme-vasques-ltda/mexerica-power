@@ -14,6 +14,7 @@ import { usePreviewToolContextResolve } from '@/lib/test/doubles/preview-tool-co
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { agentCorePrompt } from '@/mexerica/agent-prompt'
+import { topicRelayId } from '@/mexerica/bot-topics/relay-types'
 import { agentSessions } from '@/routes/agent-sessions'
 
 import { verifyMexericaAiTurnToken, withMexericaAiTurn } from '../ai-gateway-turn'
@@ -23,6 +24,7 @@ import { ENGINE } from './report'
 import { useEnabledEngine } from './test-enabled'
 
 import type { ToolHandler } from '@/lib/mcp/protocol'
+import type { ChatGrant } from './actions'
 
 const userId = '64b000000000000000000001'
 const teamId = '64b000000000000000000002'
@@ -175,6 +177,39 @@ test('an ordinary conversation credential cannot use the engine chat actions', a
   expect(await call(token, 'channel_read', { channelId })).toMatchObject({
     result: { isError: true },
   })
+})
+
+test('private topic scope is bound to the owner, turn and exact tools endpoint', async () => {
+  const args = {
+    userId,
+    sessionId,
+    teamId,
+    apiOrigin: 'https://test.invalid',
+    turnKey: grant.turn,
+    turnOrigin: 'user' as const,
+  }
+  const engine = {
+    ...grant,
+    channels: [],
+    botTopicRelay: { version: 1, scope: 'answer' },
+    botTopicQuestionIds: [topicRelayId('outbound', 'fixture')],
+  } satisfies ChatGrant
+  const token = await mintPreviewMcpToken({ ...args, engine })
+
+  expect(verifyPreviewMcpToken(token, path)?.engine).toEqual(engine)
+  expect(verifyPreviewMcpToken(token, path.replace('mcp-tools', 'mcp'))).toBeNull()
+  expect(verifyPreviewMcpToken(token, path.replace('bot/', 'other/'))).toBeNull()
+  for (const input of [
+    { ...args, turnKey: 'another-turn', engine },
+    { ...args, conversationOwnerUserId: 'another-actor', engine },
+    { ...args, engine: { ...engine, botTopicQuestionIds: [] } },
+    { ...args, engine: { ...engine, botTopicRelay: undefined } },
+    { ...args, engine: { ...engine, botTopicRelay: { ...engine.botTopicRelay, version: 2 } } },
+  ]) {
+    const legacy = input as Parameters<typeof mintPreviewMcpToken>[0]
+
+    expect(verifyPreviewMcpToken(await mintPreviewMcpToken(legacy), path)).toBeNull()
+  }
 })
 
 test('the engine grant always limits the session to chat actions regardless of plugin access', async () => {
@@ -337,3 +372,36 @@ test('an empty instruction block leaves the embedded chat marker and, when on, t
   config.mexericaAgentCorePrompt = true
   expect(await emptyEnginePrompt()).toBe(`[Mexerica chat v1]\n${agentCorePrompt()}`)
 })
+
+test.each(['topic', 'answer'] as const)(
+  'the %s scope is prompt-only and omits legacy action guidance',
+  async (scope) => {
+    const relay = { version: 1, scope } as const
+    const text = await buildPreviewSystemPrompt({
+      provider: ENGINE,
+      sessionId,
+      teamId: 'without-stored-instructions',
+      userId,
+      locale: 'en',
+      engineTopicRelay: relay,
+    })
+    const runtime = { provider: ENGINE } as const
+
+    expect(text).toContain(scope === 'topic' ? 'send_bot_topic_note' : 'answer_bot_topic_question')
+    for (const tool of ['channel_post', 'channel_read', 'update_self', 'plugin_propose'])
+      expect(text).not.toContain(tool)
+    expect(promptMeta(false, { runtime, mcpServers: [], engineTopicRelay: relay })).toMatchObject({
+      _meta: { 'dev.openab/sessionMeta': { 'ai.mexerica/botTopicRelay': relay } },
+    })
+    expect(JSON.stringify(sessionMeta(text, runtime))).not.toContain('ai.mexerica/botTopicRelay')
+    expect(
+      JSON.stringify(
+        promptMeta(false, {
+          runtime: { provider: 'codex' },
+          mcpServers: [],
+          engineTopicRelay: relay,
+        }),
+      ),
+    ).not.toContain('ai.mexerica/botTopicRelay')
+  },
+)

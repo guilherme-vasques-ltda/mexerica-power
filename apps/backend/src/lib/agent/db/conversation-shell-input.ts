@@ -4,6 +4,9 @@ import type { ReadGrants } from './access'
 import type { AgentClientMeta, AgentConversation, AgentCredentialAccess } from './shared'
 
 export type ConversationShellInput = {
+  botTopicOf?: string
+  botTopicInstructions?: string
+  botTopicModel?: NonNullable<AgentConversation['botTopicModel']>
   sessionId: string
   userId: string
   teamId?: string

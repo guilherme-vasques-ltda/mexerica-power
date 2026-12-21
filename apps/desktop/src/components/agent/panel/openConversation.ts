@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { botTopicOf } from '../../../../shared/mexerica/bot-topics.ts'
 import { t } from '../../../i18n/index.ts'
 import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
@@ -113,6 +114,8 @@ export async function runOpenConversation(
     const streamStartedAt = Number.isFinite(activeStartedAt) ? activeStartedAt : Date.now()
 
     if (detail.runtimeState) publishRuntimeStates([[detail.sessionId, detail.runtimeState]])
+    // Mexerica (MEP-1539): a Bot's topic runs on the Bot's access and mode, like a Task under it.
+    const topicOf = botTopicOf(detail)
     const tab: Tab = {
       id: uid(),
       sessionId: detail.sessionId,
@@ -128,6 +131,7 @@ export async function runOpenConversation(
       historyBaseIndex,
       credentialAccess,
       ...(detail.credentialSource ? { credentialSource: detail.credentialSource } : {}),
+      ...(topicOf && { credentialSource: { sessionId: topicOf }, botTopicOf: topicOf }),
       readOnly: detail.readOnly === true || opts?.forceReadOnly === true,
       auditForcedReadOnly:
         opts?.forceReadOnly === true && detail.readOnly !== true ? true : undefined,

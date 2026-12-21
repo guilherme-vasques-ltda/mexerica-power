@@ -105,6 +105,7 @@ export async function getConversations(
   if (options.bots) query.avatar = { $exists: true }
   // BERGA has its own entry; its open questions still reach the Inbox.
   if (!options.pendingDecision) Object.assign(query, NOT_BERGA)
+  query.botTopicOf = { $exists: false }
   if (!options.pendingDecision)
     query['metadata.trigger.id'] = options.triggerIds
       ? { $in: options.triggerIds }

@@ -52,6 +52,7 @@ type RuntimeTab = Pick<
   | 'readOnly'
   | 'foreign'
   | 'timelineEvents'
+  | 'botTopicOf'
 >
 type SessionRuntimeContext = Pick<
   PanelViewCtx,
@@ -213,7 +214,8 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     if (!sessionId || !teamId || tab?.readOnly) return
     // A teammate's conversation: its agent's state and fixes, nothing to pick, as only its
     // owner can move it.
-    const canMove = !tab?.foreign && !embedded
+    // Mexerica (MEP-1539): a Bot's topic stays on the connection it was made on.
+    const canMove = !tab?.foreign && !embedded && !tab?.botTopicOf
 
     return {
       teamId,

@@ -8,6 +8,7 @@ import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
 import { cancelConversationRuntime } from '@/lib/claude-code-preview/session-execution-state'
 import { leaveMeetingByBotId } from '@/lib/meetings/leave'
 import { logError } from '@/lib/observability'
+import { cancelBotTopicRelays } from '@/mexerica/bot-topics/relay'
 import { cancelApprovalWaits } from '@/mexerica/decision-cards/store'
 
 import { agentRunKey, agentRuns } from './run-registry'
@@ -69,6 +70,16 @@ export async function stopConversationTurn(
     conversation.sessionId,
   )
   const runStopped = await cancelSessionRun(userId, sessionId)
+
+  if (conversation.botTopicOf)
+    await Promise.all([
+      cancelBotTopicRelays(conversation).catch((error: unknown) =>
+        logError('agent.bot_topic.cancel_relays_failed', error),
+      ),
+      import('@/mexerica/bot-topics/decisions')
+        .then(({ withdrawTopicDecisions }) => withdrawTopicDecisions(conversation))
+        .catch((error: unknown) => logError('agent.bot_topic.withdraw_decisions_failed', error)),
+    ])
 
   if (
     conversation.approvalCards?.some(

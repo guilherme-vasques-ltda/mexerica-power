@@ -74,39 +74,41 @@ export async function getAdminFeedback(options?: {
     ? await agentConversations()
         .find(
           { sessionId: { $in: sessionIds } },
-          { projection: { sessionId: 1, title: 1, teamId: 1 } },
+          { projection: { sessionId: 1, title: 1, teamId: 1, botTopicOf: 1 } },
         )
         .toArray()
     : []
   const bySession = new Map(conversations.map((cv) => [cv.sessionId, cv]))
 
-  const feedback = docs.map((doc): AdminFeedbackEntry => {
-    const conversation = bySession.get(doc.sessionId)
-    const excerpt = (doc.textParts ?? [])
-      .map((part) => part.text ?? '')
-      .join('\n')
-      .trim()
+  const feedback = docs
+    .filter((doc) => !bySession.get(doc.sessionId)?.botTopicOf)
+    .map((doc): AdminFeedbackEntry => {
+      const conversation = bySession.get(doc.sessionId)
+      const excerpt = (doc.textParts ?? [])
+        .map((part) => part.text ?? '')
+        .join('\n')
+        .trim()
 
-    return {
-      sessionId: doc.sessionId,
-      messageId: doc.messageId,
-      rating: doc.feedback.rating,
-      ...(doc.feedback.comment ? { comment: doc.feedback.comment } : {}),
-      voterUserId: doc.feedback.userId,
-      votedAt: doc.feedback.updatedAt,
-      ownerUserId: doc.userId,
-      ...(conversation?.teamId ? { teamId: conversation.teamId } : {}),
-      ...(conversation?.title ? { conversationTitle: conversation.title } : {}),
-      messageExcerpt: excerpt.length > 300 ? `${excerpt.slice(0, 300)}…` : excerpt,
-    }
-  })
+      return {
+        sessionId: doc.sessionId,
+        messageId: doc.messageId,
+        rating: doc.feedback.rating,
+        ...(doc.feedback.comment ? { comment: doc.feedback.comment } : {}),
+        voterUserId: doc.feedback.userId,
+        votedAt: doc.feedback.updatedAt,
+        ownerUserId: doc.userId,
+        ...(conversation?.teamId ? { teamId: conversation.teamId } : {}),
+        ...(conversation?.title ? { conversationTitle: conversation.title } : {}),
+        messageExcerpt: excerpt.length > 300 ? `${excerpt.slice(0, 300)}…` : excerpt,
+      }
+    })
 
-  const last = feedback[feedback.length - 1]
+  const last = docs[docs.length - 1]
 
   return {
     feedback,
     counts: { up, down },
-    nextCursor: hasMore && last ? last.votedAt.toISOString() : null,
+    nextCursor: hasMore && last ? last.feedback.updatedAt.toISOString() : null,
     hasMore,
   }
 }
@@ -114,7 +116,10 @@ export async function getAdminFeedback(options?: {
 export async function getAdminConversationWithMessages(
   sessionId: string,
 ): Promise<{ conversation: AgentConversation; messages: AgentMessage[] } | null> {
-  const conversation = await agentConversations().findOne({ sessionId })
+  const conversation = await agentConversations().findOne({
+    sessionId,
+    botTopicOf: { $exists: false },
+  })
 
   if (!conversation) return null
   const messages = await getConversationMessages(sessionId, conversation.userId)

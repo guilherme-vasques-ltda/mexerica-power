@@ -202,6 +202,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     access.notices,
   )
   const captureCompletionSnapshot = !isolated && !args.resume && actorUserId === userId
+  const engineTopicRelay =
+    args.endpoint.provider === 'mexerica-engine'
+      ? prepared.accessOptions.engine?.botTopicRelay
+      : undefined
   const send = (
     turn: Parameters<typeof runClaudeCodePreviewPrompt>[0],
   ): ReturnType<typeof runClaudeCodePreviewPrompt> =>
@@ -221,6 +225,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       turnKey: requestId,
       turnOrigin: args.origin,
       undoKey: runTurnKey(run),
+      engineTopicRelay,
       triggerTimeoutMs: args.triggerTimeoutMs,
       locale: args.locale,
       message: prepared.message,
@@ -229,9 +234,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       captureCompletionSnapshot,
       ...(compact ? { compaction: { target: args.compactionTarget } } : {}),
       personalMemory: prepared.personalMemory,
-      projectMemory: prepared.publicSearchRevision
-        ? undefined
-        : projectGrantForTurn(args, executionId, prepared.carried.length),
+      projectMemory:
+        prepared.publicSearchRevision ||
+        engineTopicRelay?.scope === 'answer' ||
+        engineTopicRelay?.scope === 'topic'
+          ? undefined
+          : projectGrantForTurn(args, executionId, prepared.carried.length),
       attachments: prepared.attachments,
       freshSessionMessage: prepared.freshSessionMessage,
       endpoint: args.endpoint,

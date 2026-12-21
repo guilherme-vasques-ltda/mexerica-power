@@ -10,6 +10,7 @@ import {
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
+import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { checkpointsPreloadApi } from './checkpoints-preload'
@@ -353,6 +354,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
     ...sessionRecentsPreloadApi,
+    ...botTopicsPreloadApi,
     ...computerWaitPreloadApi,
     ...audioToolsPreloadApi,
     ...voiceCostPreloadApi,

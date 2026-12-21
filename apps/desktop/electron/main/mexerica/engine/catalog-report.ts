@@ -1,4 +1,5 @@
 import { modelReportBudget } from './model-visibility.ts'
+import { topicRelayVersion } from './topic-relay.ts'
 
 import type { readBinding } from './bindings.ts'
 import type { LocalEngine } from './catalog-profile.ts'
@@ -35,6 +36,7 @@ export function advertisedProfiles(state?: LocalEngine) {
       profiles: state.profiles.map(
         ({ instanceId, label, kind, model, sourceInstanceId, ready, models }) => ({
           instanceId,
+          botTopicRelay: topicRelayVersion,
           label,
           kind,
           model,

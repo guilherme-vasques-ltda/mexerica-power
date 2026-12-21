@@ -202,7 +202,7 @@ teamScoped.post('/mcp-tools', (c) =>
     const loadTools = (context: typeof current) => chatTools(context, payload, c.get('engineGrant'))
     const base = await loadTools(current)
 
-    if (!config.readBatchTest) return base
+    if (current.botTopicAnswerOnly || !config.readBatchTest) return base
     const { addReadBatch } = await import('@/mexerica/read-batch/tool')
 
     return addReadBatch(base, current, payload, {

@@ -4,11 +4,14 @@ import { bodyField, optionsField, questionField } from '@/lib/agent/tools-skille
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
+import type { EngineTopicRelay } from './topic-host'
 
 export type ChatGrant = {
   turn: string
   runtime: string
   channels: string[]
+  botTopicRelay?: EngineTopicRelay
+  botTopicQuestionIds?: string[]
   publicSearch?: true | 'blocked'
 }
 const id = z.string().uuid()

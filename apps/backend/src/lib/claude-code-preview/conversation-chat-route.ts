@@ -6,6 +6,7 @@ import {
 } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { getTeamAgentRuntime } from '@/lib/identity'
+import { topicModelRuntime, topicModelUnavailable } from '@/mexerica/bot-topics/model'
 import { assertEngineSession } from '@/mexerica/engine/placement'
 
 import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
@@ -59,7 +60,7 @@ async function ownerDefaultRuntimeId(
     listRuntimeInstances(teamId, ownerId),
     agentConversations()
       .find(
-        { userId: ownerId, teamId, runtimeId: { $exists: true } },
+        { userId: ownerId, teamId, runtimeId: { $exists: true }, botTopicOf: { $exists: false } },
         { projection: { runtimeId: 1 } },
       )
       .sort({ lastActiveAt: -1 })
@@ -100,7 +101,12 @@ type RoutedConversation =
       AgentConversation,
       'sessionId' | 'userId' | 'agentRuntime' | 'claudeCodePreview' | 'runtimeId'
     > &
-      Partial<Pick<AgentConversation, 'metadata' | 'kind' | 'avatar' | 'workspace'>>)
+      Partial<
+        Pick<
+          AgentConversation,
+          'metadata' | 'kind' | 'avatar' | 'workspace' | 'botTopicOf' | 'botTopicModel'
+        >
+      >)
   | null
 
 /**
@@ -113,7 +119,28 @@ export async function resolveConversationChatRuntime(
   conversation: RoutedConversation,
   request: ConversationChatRequest = {},
 ): Promise<ConversationChatRuntime> {
-  const resolved = await resolveChatRuntime(teamId, conversation, request)
+  const pick = conversation?.botTopicOf ? conversation.botTopicModel : undefined
+  const transport = request.purpose === undefined || request.purpose === 'transport'
+
+  if (conversation && pick && transport) {
+    if (
+      !teamId ||
+      (request.userId !== undefined && request.userId !== conversation.userId) ||
+      pick.runtimeId !== conversation.runtimeId
+    )
+      throw topicModelUnavailable()
+    const instance = await topicModelRuntime({ teamId, userId: conversation.userId }, pick)
+
+    if (instance.provider !== conversation.agentRuntime) throw topicModelUnavailable()
+  }
+  const resolved = await resolveChatRuntime(teamId, conversation, request).catch(
+    (error: unknown) => {
+      if (pick && transport) throw topicModelUnavailable()
+      throw error
+    },
+  )
+
+  if (pick && transport && resolved.runtimeId !== pick.runtimeId) throw topicModelUnavailable()
 
   if (conversation && !conversation.agentRuntime)
     await stampConversationAgentRuntime(conversation.sessionId, resolved.runtime)

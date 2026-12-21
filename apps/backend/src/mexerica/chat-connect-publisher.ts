@@ -17,7 +17,11 @@ import type { ChatAnswerDeps } from './chat-connect-answer'
 import type * as ConversationTurn from '@/lib/agent/conversation-turn'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
-import type { InputRequest, SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
+import type {
+  InputRequest,
+  ResolveInputRequestOptions,
+  SlackDecisionMessageRef,
+} from '@/lib/agent/db/pending-decision'
 import type { DecisionAnswer } from '@/lib/agent/decision-channel-reply'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
 
@@ -113,6 +117,7 @@ export async function closeAnswer(
     verifiedChatConnect?: VerifiedChatConnect
     expectedRevision?: number
     requireUnarchived?: boolean
+    activeTopic?: NonNullable<ResolveInputRequestOptions['activeTopic']>
     resolution?: DecisionClosureMeta
   },
   asked: InputRequest,
@@ -139,6 +144,7 @@ export async function closeAnswer(
   const closed = await resolveInputRequestRecord(sessionId, userId, args.requestId, {
     expectedRevision: args.expectedRevision,
     requireUnarchived: args.requireUnarchived,
+    activeTopic: args.activeTopic,
     resolution: args.resolution ?? { source: 'mexerica', kind: 'answered' },
     skipSlackReconcile: true,
   })

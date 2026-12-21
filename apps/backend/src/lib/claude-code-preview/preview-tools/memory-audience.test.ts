@@ -141,6 +141,28 @@ async function tool(name = 'memory_get', context = ctx) {
 }
 const options = { toolCallId: 'call', messages: [] }
 
+test('a private Bot topic grants neither memory lookup nor saving, even on a signed-in turn', async () => {
+  const { avatar: _, ...task } = conversation
+
+  conversation = { ...task, metadata: { source: 'app' } }
+  expect(links.privateAppTask(conversation, ctx, new Set())).toBe(true)
+  expect(await memoryAudience(ctx)).toBe('private')
+  conversation.botTopicOf = 'main-bot'
+  expect(links.privateAppTask(conversation, ctx, new Set())).toBe(false)
+  expect(await memoryAudience(ctx)).toBeNull()
+
+  for (const name of ['memory_get', 'save_memory', 'vendor_lookup']) {
+    expect(
+      await (
+        await tool(name)
+      )({ scope: 'personal', query: 'private fact' }, options),
+    ).toMatchObject({ ok: false })
+  }
+  expect(executed).not.toHaveBeenCalled()
+  expect(published).not.toHaveBeenCalled()
+  expect(recorded).not.toHaveBeenCalled()
+})
+
 for (const provider of ['native', 'vendor']) {
   test(`${provider}: group wakes refuse personal get and save before execution`, async () => {
     providerId = provider

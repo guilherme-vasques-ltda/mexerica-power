@@ -9,6 +9,21 @@
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
 
+## Topics with the same Bot (Desktop)
+
+Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
+
+Each topic uses the same Bot’s identity and standing instructions, not a copy of the Bot. Only you can open it. Topics keep their own history and drafts but do not read from or save to **Memories**. The **+** is available only for supported Bots on servers that support topics.
+
+You can choose a model and add instructions just for the new topic. To start work from the main chat, try `/sidechat rode com o Opus 5.5 uma análise XYZ`. The name must match a model on one of your available connections. If the choice is unclear or unavailable, choose a connection and model before sending. Choosing a model here does not switch the main chat or any other topic.
+
+While you stay in the main conversation, a topic can send a short result, ask the Bot for a specific detail or ask you to decide. Check the topic name on each decision before answering. Your answer goes back to that topic, even if you answer a newer question first. The Bot can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
+
+Automatic replies to information questions require a compatible built-in provider or a Claude Code connection that supports answering without tools. If the Bot cannot reply automatically, select **Reply** on the exact question in the main conversation and send a short text answer (up to 600 characters, without attachments). Once saved in the main chat, your reply returns to that topic under your name, without starting a new turn in the main chat. It is information, not permission or approval.
+
+Topics work with Claude Code, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy, MiniMax Code and compatible custom programs that can use the server’s tools. Availability depends on the computer and the connection.
+
+For a built-in provider, both the server and the connected Desktop must support topics. Choose a model available on that connection. In a built-in topic the Bot can send results, ask for information, withdraw an unanswered information request or ask you for a decision. When the main Bot answers an information request, it can only send the reply. This does not enable other actions. If Desktop asks for permission, review the message before allowing it.
 ## Public web search in a private Bot chat
 - Direct search is available by default for an eligible Bot using your direct Anthropic API connection on an up-to-date computer. Your server or team can restrict it. It is not part of a Claude subscription. The Bot owner pays through the connection already selected for that Bot.
 - Where the direct search action is available, enter a public query and set a maximum in USD in your private chat with the Bot. Review the exact query, the connection that pays, and the expected reserve (the total amount set aside if you confirm; it is not a charge) before confirming. Opening the preview or closing it without confirming does not start a search. Don't include private information, quoted messages, or attachments. Anthropic gets only the approved public query, not the rest of your conversation.

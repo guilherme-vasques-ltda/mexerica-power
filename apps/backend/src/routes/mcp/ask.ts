@@ -38,7 +38,7 @@ async function maySendTo(
   teamId: string,
   userId: string,
 ): Promise<boolean> {
-  if ((conversation.teamId ?? undefined) !== teamId) return false
+  if (conversation.botTopicOf || (conversation.teamId ?? undefined) !== teamId) return false
   if (conversation.userId === userId) return true
 
   return (

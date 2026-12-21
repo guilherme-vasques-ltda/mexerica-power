@@ -132,6 +132,7 @@ const projection = {
   userId: 1,
   teamId: 1,
   parentSessionId: 1,
+  botTopicOf: 1,
   credentialAccess: 1,
   'metadata.source': 1,
 }
@@ -160,7 +161,7 @@ async function selectedCredentialAccess(agent: AgentRef, teamId: string) {
       { projection },
     ))
 
-  if (!found) {
+  if (!found || (found.botTopicOf && agent.userId !== conversationOwnerUserId)) {
     throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
   }
   // A Task under a Bot has no selection of its own: it uses the Bot's.

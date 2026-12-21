@@ -19,7 +19,7 @@ import { COMPUTER_OPTIONS, ownBody } from './tools-skilled/decision-tools'
 
 import type { AgentConversation } from './db'
 import type { DecisionClosureMeta } from './db/closed-input-requests'
-import type { InputRequest } from './db/pending-decision'
+import type { InputRequest, ResolveInputRequestOptions } from './db/pending-decision'
 import type { Actor, DecisionAnswer } from './decision-channel-reply'
 
 export type { DecisionAnswer }
@@ -130,6 +130,7 @@ export async function answerDecision(args: {
   expectedRevision?: number
   /** Mexerica: requires the conversation to be unarchived in the atomic close filter. */
   requireUnarchived?: boolean
+  activeTopic?: NonNullable<ResolveInputRequestOptions['activeTopic']>
   /** Mexerica: persisted closure origin/kind for bidirectional Slack reconciliation. */
   resolution?: DecisionClosureMeta
   /** Mexerica: skips Mexerica-origin Slack reconciliation when answered directly from Slack. */
@@ -176,7 +177,8 @@ export async function answerDecision(args: {
 
     await recordInChannel(conversation, asked, visible, actor, teamId)
   }
-  if (!args.verifiedChatConnect) await tellAbout(conversation, asked, answer, who, teamId)
+  if (!args.verifiedChatConnect && !conversation.botTopicOf)
+    await tellAbout(conversation, asked, answer, who, teamId)
   if (!args.skipSlackReconcile && freshSlackMessages?.length) {
     void reconcileSlackDecisionCards(
       {
@@ -300,6 +302,7 @@ async function wakeAsker(
       messageId: randomUUID(),
       locale: conversation.metadata?.locale ?? 'en-US',
       answers: request,
+      answerSessionId: conversation.sessionId,
     },
     conversation,
     notice,

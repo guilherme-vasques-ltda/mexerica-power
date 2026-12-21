@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { tool } from 'ai'
 import { z } from 'zod'
 
 import { isBergaSession } from '@/mexerica/berga/marker'
+import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
 
@@ -82,6 +84,7 @@ export function createSessionTools(
       description: LIST_DESCRIPTION,
       inputSchema: z.object(listShape),
       execute: async ({ limit, search, scope, cursor, children, bots }) => {
+        if (await isBotTopicSession(conversationId)) return { conversations: [], next_cursor: null }
         const { conversations, nextCursor } = await getConversations(userId, {
           teamId,
           limit: limit ?? 15,
@@ -122,11 +125,15 @@ export function createSessionTools(
       inputSchema: z.object(readShape),
       execute: async ({ session_id, from_index, limit, include_tool_details }) => {
         // A person's BERGA chat is theirs alone: no other agent reads it.
-        if (session_id !== conversationId && (await isBergaSession(session_id)))
+        if (
+          session_id !== conversationId &&
+          ((await isBergaSession(session_id)) || (await isBotTopicSession(conversationId)))
+        )
           return { error: 'Conversation not found or not readable in this workspace.' }
         const page = await getConversationTranscriptForAgent(userId, {
           teamId,
           sessionId: session_id,
+          requestingSessionId: conversationId,
           fromIndex: from_index,
           limit: limit ?? 40,
           includeToolDetails: include_tool_details,
@@ -257,6 +264,8 @@ export function createSessionTools(
       description: CREATE_BOT_DESCRIPTION,
       inputSchema: z.object(createBotShape),
       execute: async ({ name, avatar, instructions, public: visible = false }) => {
+        if (await isBotTopicSession(conversationId))
+          return { error: 'A private topic cannot create a Bot.' }
         // Never more access than the caller has, as create_thread does.
         const [bypass, maker] = await Promise.all([
           getSessionBypass(conversationId, userId),

@@ -26,7 +26,7 @@ export async function addConversationParticipants(
   if (ids.length === 0) return null
 
   return await agentConversations().findOneAndUpdate(
-    { sessionId },
+    { sessionId, botTopicOf: { $exists: false } },
     { $addToSet: { participantIds: { $each: ids } } },
     { returnDocument: 'after' },
   )
@@ -73,6 +73,7 @@ export async function inviteConversationParticipants(
         participantIds: { $ne: id },
         externalBotPrivateRoom: { $ne: true },
         externalBotDirectLink: { $exists: false },
+        botTopicOf: { $exists: false },
       },
       {
         $push: {
@@ -112,6 +113,7 @@ export async function setGeneralAccess(
         : {
             externalBotPrivateRoom: { $ne: true },
             externalBotDirectLink: { $exists: false },
+            botTopicOf: { $exists: false },
           }),
     },
     {

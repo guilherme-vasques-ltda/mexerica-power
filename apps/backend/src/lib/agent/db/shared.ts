@@ -72,6 +72,7 @@ export type ConversationPreviewContext = {
   /** Mexerica (MEP-716): that turn is a person's own; absent for delegations and automations. */
   activeTurnHuman?: true
   activeTurnCompaction?: true
+  botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
@@ -135,6 +136,7 @@ export type AgentConversation = ConversationTaskState & {
   // When it was last un-archived by hand. The idle sweep counts from here as well as from
   // lastActiveAt, so a restored conversation is not filed away again an hour later.
   archiveRestoredAt?: Date
+  botTopicRelayStop?: { at: Date; turnKey?: string }
   archiveLog?: ArchiveChange[] // Each archive and restore, oldest first: who, and through what.
   // Teammates beside its owner, by speaking or by invite alike: it lists for them and they may
   // read it; reply follows its computer (access.ts). Older rows also carry unread managerIds.
@@ -158,6 +160,9 @@ export type AgentConversation = ConversationTaskState & {
   compactionSummary?: string
   compactionMessageCount?: number
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
+  botTopicOf?: string
+  botTopicInstructions?: string
+  botTopicModel?: { runtimeId: string; modelId: string }
   webhookId?: string // The team webhook this session and its Tasks report to: nuphos_ask's webhook_id.
   // Native Mongo parent reference. Legacy vendor fields stay stored but unused.
   conversationTraceParent?: string

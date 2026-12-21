@@ -54,6 +54,9 @@ export async function upsertConversationShell(
     ...(data.runtimeId ? { runtimeId: data.runtimeId, runtimeLabel: data.runtimeLabel } : {}),
     ...(data.initialModel ? { initialSessionConfig: { model: data.initialModel } } : {}),
     ...(data.parentSessionId ? { parentSessionId: data.parentSessionId } : {}),
+    ...(data.botTopicOf ? { botTopicOf: data.botTopicOf } : {}),
+    ...(data.botTopicInstructions ? { botTopicInstructions: data.botTopicInstructions } : {}),
+    ...(data.botTopicModel ? { botTopicModel: data.botTopicModel } : {}),
     // Mexerica: opened by a turn started from a live call, kept from its first write.
     ...(await bornMark(data)),
     ...(data.webhookId ? { webhookId: data.webhookId } : {}),
@@ -188,7 +191,7 @@ export async function updateConversationCredentialAccess(
   credentialAccess: AgentCredentialAccess,
 ): Promise<AgentConversation | null> {
   const result = await agentConversations().findOneAndUpdate(
-    withTeamScope({ sessionId, userId }, teamId),
+    withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId),
     {
       $set: {
         credentialAccess,

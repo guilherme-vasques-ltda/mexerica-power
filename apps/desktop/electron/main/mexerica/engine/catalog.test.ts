@@ -264,6 +264,7 @@ test('direct card exposes only its protocol to the local picker, not the runtime
 
   assert.deepEqual(status.mexericaEngine?.profiles[0], {
     instanceId: profile.instanceId,
+    botTopicRelay: 1,
     label: 'Other compatible AI - Connection 1',
     model: config.model,
     kind: 'card',
