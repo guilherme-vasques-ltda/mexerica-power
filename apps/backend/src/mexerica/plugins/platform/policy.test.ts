@@ -37,6 +37,7 @@ function row(key: InstanceKey, over: Partial<InstanceRow> = {}): InstanceRow {
     desired: 'active',
     effective: 'active',
     revision: 1,
+    generation: 0,
     declaration: { version: '1.0.0', fingerprint },
     approved: [permissionKey(action)],
     denied: [],

@@ -42,6 +42,10 @@ export type InstanceRow = InstanceKey & {
   desired: Desired
   effective: Effective
   revision: number
+  /** Raised by the first write of every switch-off; work tagged with an older one is refused. */
+  generation: number
+  /** The last operation id applied, so a repeated one is recognised. */
+  lastOperation?: string
   declaration: { version: string; fingerprint: string }
   /** Operation:resource pairs this subject approved. Empty until someone grants. */
   approved: string[]
@@ -61,7 +65,17 @@ export type InstanceInit = InstanceKey & {
 }
 
 export type InstancePatch = Partial<
-  Pick<InstanceRow, 'desired' | 'effective' | 'declaration' | 'approved' | 'denied' | 'consents'>
+  Pick<
+    InstanceRow,
+    | 'desired'
+    | 'effective'
+    | 'declaration'
+    | 'approved'
+    | 'denied'
+    | 'consents'
+    | 'generation'
+    | 'lastOperation'
+  >
 >
 
 /** A missing row is a fact; a database failure throws and is never turned into one. */
@@ -122,6 +136,9 @@ function valid(row: unknown): row is InstanceRow {
     (EFFECTIVE as readonly string[]).includes(r.effective!) &&
     Number.isSafeInteger(r.revision) &&
     r.revision! >= 1 &&
+    Number.isSafeInteger(r.generation) &&
+    r.generation! >= 0 &&
+    (r.lastOperation === undefined || text(r.lastOperation)) &&
     text(r.declaration?.version) &&
     text(r.declaration?.fingerprint) &&
     strings(r.approved, MAX_ENTRIES) &&
@@ -164,6 +181,7 @@ export const pluginStore = {
       desired: 'inactive',
       effective: 'inactive',
       revision: 1,
+      generation: 0,
       declaration: init.declaration,
       approved: init.approved ?? [],
       denied: init.denied ?? [],
@@ -197,6 +215,14 @@ export const pluginStore = {
     if (!valid(row)) throw new PluginStoreCorrupt()
 
     return row
+  },
+
+  /** Removes the instance row only. Stored values, secrets and the activity log stay. */
+  async remove(key: InstanceKey, revision: number): Promise<void> {
+    await indexes()
+    const { deletedCount } = await instances().deleteOne({ ...keyOf(key), revision })
+
+    if (!deletedCount) throw new PluginStoreConflict()
   },
 
   async forTeam(teamId: string): Promise<InstanceRow[]> {
