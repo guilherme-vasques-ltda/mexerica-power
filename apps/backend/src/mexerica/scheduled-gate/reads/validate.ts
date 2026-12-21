@@ -123,3 +123,19 @@ export function revokeReadsConsent(raw: unknown, current: unknown): ReadsGate | 
     ownerConsent: { ...gate.ownerConsent, revokedAt: gate.ownerConsent?.revokedAt ?? new Date() },
   }
 }
+
+/**
+ * Only the human who holds a saved reads gate can take it away, take its consent back or replace it,
+ * on a running Trigger and on a draft alike. A Bot, an agent token or another member is refused.
+ */
+export function assertReadsHolder(current: unknown, actor: GateActor, ownerUserId: string): void {
+  const actorUserId = typeof actor === 'string' ? actor : actor.userId
+
+  if ((current as ReadsGate | undefined)?.kind !== 'reads') return
+  if (isAgentCaller(actor) || actorUserId !== ownerUserId)
+    throw new AppError(
+      403,
+      'gate_owner_consent_required',
+      'Only the human owner can change or remove a check by reads',
+    )
+}

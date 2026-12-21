@@ -37,7 +37,9 @@ const privateTask = {
   userId: OWNER,
   teamId: TEAM,
   generalAccess: 'none',
+  metadata: { source: 'app' },
 }
+let linked: string[] = []
 let conversation: Record<string, unknown> = privateTask
 
 const rows: Record<string, unknown> = {
@@ -73,6 +75,7 @@ function collection(name: string) {
     deleteOne: () => Promise.resolve({ deletedCount: 0 }),
     deleteMany: () => Promise.resolve({ deletedCount: 0 }),
     find: () => ({ toArray: () => Promise.resolve([]) }),
+    distinct: () => Promise.resolve(linked),
   }
 }
 
@@ -86,7 +89,9 @@ const { updateTrigger } = await import('./update')
 afterEach(() => {
   writes.length = 0
   conversation = privateTask
+  linked = []
   stored.scheduledGate = readsGate
+  stored.enabled = true
   Object.assign(config.mexericaGateReads, { enabled: false })
 })
 
@@ -112,6 +117,55 @@ describe('where a check by reads may wake the Bot', () => {
     conversation = { ...privateTask, ...extra }
     await expect(save(newGate)).rejects.toMatchObject({ code: 'gate_reads_destination_shared' })
     expect(writes).toHaveLength(0)
+  })
+})
+
+describe('an outside link on the conversation, not only its stored type', () => {
+  test('a Task that a Bot channel or a bridge mirrors is refused, and nothing is saved', async () => {
+    Object.assign(config.mexericaGateReads, { enabled: true })
+    linked = ['bound-session']
+    await expect(save(newGate)).rejects.toMatchObject({ code: 'gate_reads_destination_shared' })
+    expect(writes).toHaveLength(0)
+  })
+
+  test('a Task that carries a source of its own is refused', async () => {
+    Object.assign(config.mexericaGateReads, { enabled: true })
+    conversation = { ...privateTask, metadata: { source: 'slack' } }
+    await expect(save(newGate)).rejects.toMatchObject({ code: 'gate_reads_destination_shared' })
+  })
+})
+
+describe('only the human holder changes a saved check by reads', () => {
+  const bot = { userId: OWNER, teamId: TEAM, agentCaller: true as const }
+  const session = { userId: OWNER, teamId: TEAM, sessionId: 'some-task' }
+  const colleague = new ObjectId().toHexString()
+  const change = (actor: unknown, scheduledGate: unknown) =>
+    updateTrigger(triggerId.toHexString(), actor as never, { scheduledGate } as never)
+
+  test.each([
+    ['removing it', null],
+    ['taking its consent back', { kind: 'reads', ownerConsent: false }],
+    ['replacing it with another check', newGate],
+    ['replacing it with a command check', { kind: 'exec', command: 'true', ownerConsent: true }],
+  ])('a Bot token refused %s, on a running Trigger and on a draft', async (_name, body) => {
+    Object.assign(config.mexericaGateReads, { enabled: true })
+    stored.enabled = false
+    Object.assign(stored, { lifecycle: 'draft' })
+    await expect(change(bot, body)).rejects.toMatchObject({ code: 'gate_owner_consent_required' })
+    await expect(change(session, body)).rejects.toMatchObject({
+      code: 'gate_owner_consent_required',
+    })
+    stored.enabled = true
+    Object.assign(stored, { lifecycle: 'armed' })
+    await expect(change(bot, body)).rejects.toMatchObject({ status: 403 })
+    expect(writes).toHaveLength(0)
+  })
+
+  test('another member is refused too, and the owner still can', async () => {
+    await expect(change({ userId: colleague, teamId: TEAM }, null)).rejects.toBeInstanceOf(Error)
+    expect(writes).toHaveLength(0)
+    await change(OWNER, null)
+    expect(writes[0]?.$unset).toMatchObject({ scheduledGate: true })
   })
 })
 

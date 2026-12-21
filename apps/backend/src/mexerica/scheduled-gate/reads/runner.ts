@@ -148,7 +148,7 @@ export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluation
   const now = deps.now()
 
   if (gate.ownerConsent?.revokedAt) {
-    await closeState(deps, key, 'owner_consent_revoked', now)
+    await closeState(deps, ref, 'owner_consent_revoked', now)
 
     return finish(startedAt, 'skip', 'owner_consent_revoked')
   }
@@ -213,7 +213,7 @@ export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluation
   const again = await standing(input, gate)
 
   if ('reason' in again) {
-    await closeState(deps, key, again.reason, now)
+    await closeState(deps, ref, again.reason, now)
 
     return finish(startedAt, 'skip', again.reason)
   }
@@ -230,7 +230,7 @@ export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluation
   const after = await standing(input, gate).catch(() => ({ reason: 'read_failed' as ReadsReason }))
 
   if ('reason' in after) {
-    await closeState(deps, key, after.reason, now)
+    await closeState(deps, ref, after.reason, now)
 
     return finish(startedAt, 'skip', after.reason)
   }
@@ -244,9 +244,13 @@ export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluation
 }
 
 /** A consent taken back closes the row to writes; anything else that ended the gate clears it. */
-async function closeState(deps: ReadsDeps, key: string, reason: ReadsReason, now: Date) {
-  if (reason === 'owner_consent_revoked') await deps.store.revoke(key, now).catch(() => undefined)
-  else if (reason === 'source_inactive') await deps.store.discard(key).catch(() => undefined)
+async function closeState(deps: ReadsDeps, ref: GateOwnerRef, reason: ReadsReason, now: Date) {
+  const key = gateStateKey(ref.source, ref.sourceId)
+
+  if (reason === 'owner_consent_revoked')
+    await deps.store.revoke(key, now, ref.consentAt).catch(() => undefined)
+  else if (reason === 'source_inactive')
+    await deps.store.discard(key, ref.consentAt).catch(() => undefined)
 }
 
 async function countError(ref: GateOwnerRef, deps: ReadsDeps, now: Date, reason: ReadsReason) {

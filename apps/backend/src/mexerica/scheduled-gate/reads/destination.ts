@@ -1,9 +1,11 @@
 // Mexerica (MEP-1574, slice 7): where a reads gate's waking message lands. The gate looks at the
 // owner's private data, so it only works while the Trigger wakes a conversation that is the owner's
-// alone: not a chat, not an outside channel, nobody invited and not open to the team.
+// alone: not a chat, not an outside channel or a bridge linked to it, nobody invited and not open
+// to the team.
 import { generalAccessOf } from '@/lib/agent/db/access'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
+import { externalLinks, privateAppTask } from '@/mexerica/internal-audience'
 
 type Destination = NonNullable<Awaited<ReturnType<typeof getConversationBySessionId>>>
 
@@ -26,14 +28,22 @@ export function isPrivateDestination(
   )
 }
 
+/** The conversation is the owner's private app Task and no outside channel or bridge is linked to it. */
 export async function liveDestinationPrivate(
   userId: string,
   teamId: string | undefined,
   sessionId: string | undefined,
 ): Promise<boolean> {
-  return (
-    Boolean(sessionId) &&
-    isPrivateDestination(await getConversationBySessionId(sessionId ?? ''), userId, teamId)
+  if (!sessionId || !teamId) return false
+  const conversation = await getConversationBySessionId(sessionId)
+
+  if (!isPrivateDestination(conversation, userId, teamId)) return false
+
+  // A failed read of the links is not permission.
+  const links = await externalLinks([sessionId]).catch(() => null)
+
+  return Boolean(
+    conversation && links && privateAppTask(conversation, { userId, teamId, sessionId }, links),
   )
 }
 

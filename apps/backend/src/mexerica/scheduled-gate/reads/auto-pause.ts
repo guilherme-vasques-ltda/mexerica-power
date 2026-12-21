@@ -58,7 +58,7 @@ export async function pauseAfterErrors(
 ): Promise<boolean> {
   const paused = await deps.pause(ref, GATE_PAUSE_REASON, now)
 
-  await store.markPaused(gateStateKey(ref.source, ref.sourceId), now)
+  await store.markPaused(gateStateKey(ref.source, ref.sourceId), now, ref.consentAt)
   if (!paused) return false
   logEvent('warn', 'mexerica.scheduled_gate.reads_auto_paused', {
     source: ref.source,
@@ -66,7 +66,8 @@ export async function pauseAfterErrors(
     team_id: ref.teamId,
   })
   if (!paused.sessionId) return true
-  if (!(await store.claimNotice(gateStateKey(ref.source, ref.sourceId), now))) return true
+  if (!(await store.claimNotice(gateStateKey(ref.source, ref.sourceId), now, ref.consentAt)))
+    return true
   const language = await deps.language(ref.userId)
 
   deps.notify([ref.userId], {

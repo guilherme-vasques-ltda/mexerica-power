@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
 import { discardReadsGateState, revokeReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
-import { revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
+import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -125,6 +125,7 @@ export async function updateTrigger(
         'invalid_scheduled_gate',
         'scheduledGate is only valid for cron triggers',
       )
+    assertReadsHolder(trigger.scheduledGate, actor, trigger.userId)
     // Mexerica (MEP-1574): taking the consent back keeps the check and stops it, until its owner decides.
     const revoked = revokeReadsConsent(patch.scheduledGate, trigger.scheduledGate)
 

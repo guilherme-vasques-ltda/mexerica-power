@@ -74,12 +74,16 @@ export type GateStateStore = {
     now: Date,
   ) => Promise<{ streak: number; notified: boolean }>
   /** After a pause: restarts the count, keeping the mark that the owner was told. */
-  markPaused: (key: string, now: Date) => Promise<void>
+  markPaused: (key: string, now: Date, consentAt: number) => Promise<void>
   /** First claim wins; only the winner tells the owner. */
-  claimNotice: (key: string, now: Date) => Promise<boolean>
-  /** The consent was taken back: the row is emptied and closed to writes until it is discarded. */
-  revoke: (key: string, now: Date) => Promise<void>
-  discard: (key: string) => Promise<void>
+  claimNotice: (key: string, now: Date, consentAt: number) => Promise<boolean>
+  /**
+   * The consent was taken back: the row is emptied and closed to writes until it is discarded.
+   * A run passes the consent it started with and cannot close the row of a newer one.
+   */
+  revoke: (key: string, now: Date, consentAt?: number) => Promise<void>
+  /** Likewise: a run passes its consent and cannot drop the row of a newer one. */
+  discard: (key: string, consentAt?: number) => Promise<void>
 }
 
 export const gateStateKey = (source: GateSource, sourceId: string) => `${source}:${sourceId}`
@@ -131,11 +135,13 @@ export function checkStateSize(steps: ReadsGateStateRecord): boolean {
 const expiry = (now: Date) => new Date(now.getTime() + READS_STATE_TTL_MS)
 
 /** A write is allowed only on a row of the same or an older consent that was not taken back. */
-const writable = (owner: GateOwnerRef) => ({
-  _id: gateStateKey(owner.source, owner.sourceId),
+const writableAt = (key: string, consentAt: number) => ({
+  _id: key,
   revoked: { $ne: true as const },
-  consentAt: { $not: { $gt: owner.consentAt } },
+  consentAt: { $not: { $gt: consentAt } },
 })
+const writable = (owner: GateOwnerRef) =>
+  writableAt(gateStateKey(owner.source, owner.sourceId), owner.consentAt)
 
 const refused = (error: unknown) => (error as { code?: number } | null)?.code === 11000
 
@@ -197,38 +203,47 @@ export const mongoGateStateStore: GateStateStore = {
       throw error
     }
   },
-  async markPaused(key, now) {
-    await gateStateCollection().updateOne(
-      { _id: key },
-      { $set: { errorStreak: 0, pausedAt: now, updatedAt: now } },
-    )
+  async markPaused(key, now, consentAt) {
+    await gateStateCollection().updateOne(writableAt(key, consentAt), {
+      $set: { errorStreak: 0, pausedAt: now, updatedAt: now },
+    })
   },
-  async claimNotice(key, now) {
+  async claimNotice(key, now, consentAt) {
     const claimed = await gateStateCollection().updateOne(
-      { _id: key, notifiedAt: { $exists: false } },
+      { ...writableAt(key, consentAt), notifiedAt: { $exists: false } },
       { $set: { notifiedAt: now } },
     )
 
     return claimed.modifiedCount === 1
   },
-  async revoke(key, now) {
-    await gateStateCollection().replaceOne(
-      { _id: key },
-      {
-        _id: key,
-        revoked: true,
-        consentAt: Number.MAX_SAFE_INTEGER,
-        configHash: '',
-        steps: {},
-        errorStreak: 0,
-        updatedAt: now,
-        expireAt: expiry(now),
-      } as GateReadsStateDoc,
-      { upsert: true },
-    )
+  async revoke(key, now, consentAt) {
+    try {
+      await gateStateCollection().replaceOne(
+        consentAt === undefined
+          ? { _id: key }
+          : { _id: key, consentAt: { $not: { $gt: consentAt } } },
+        {
+          _id: key,
+          revoked: true,
+          consentAt: Number.MAX_SAFE_INTEGER,
+          configHash: '',
+          steps: {},
+          errorStreak: 0,
+          updatedAt: now,
+          expireAt: expiry(now),
+        } as GateReadsStateDoc,
+        { upsert: true },
+      )
+    } catch (error) {
+      if (!refused(error)) throw error
+    }
   },
-  async discard(key) {
-    await gateStateCollection().deleteOne({ _id: key })
+  async discard(key, consentAt) {
+    await gateStateCollection().deleteOne(
+      consentAt === undefined
+        ? { _id: key }
+        : { _id: key, consentAt: { $not: { $gt: consentAt } } },
+    )
   },
 }
 

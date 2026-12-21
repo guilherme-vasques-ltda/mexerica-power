@@ -61,9 +61,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     expect((await store.recordError(ref, result, now)).streak).toBe(1)
     expect((await store.recordError(ref, result, now)).streak).toBe(2)
     expect((await store.recordError(ref, result, now)).streak).toBe(3)
-    expect(await store.claimNotice(key, now)).toBe(true)
-    expect(await store.claimNotice(key, now)).toBe(false)
-    await store.markPaused(key, now)
+    expect(await store.claimNotice(key, now, 1000)).toBe(true)
+    expect(await store.claimNotice(key, now, 1000)).toBe(false)
+    await store.markPaused(key, now, 1000)
     expect(await store.load(key)).toMatchObject({ errorStreak: 0, pausedAt: now })
     expect((await store.recordError(ref, result, now)).notified).toBe(true)
   })
@@ -87,6 +87,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     expect(await store.recordError(ref, result, now)).toEqual({ streak: 0, notified: false })
     expect(await store.load(key)).toMatchObject({ consentAt: 2000, errorStreak: 0 })
     expect((await store.load(key))?.revoked).toBeUndefined()
+  })
+
+  test('a run of an older consent cannot pause, notify, close or drop the row of a newer one', async () => {
+    const clean = { at: now, decision: 'skip' as const, reason: 'no_change' as const }
+    const newer = { ...ref, consentAt: 3000 }
+
+    await store.saveClean(newer, 'h', { s0: { value: 'new' } }, clean, now)
+    await store.recordError(newer, result, now)
+    await store.markPaused(key, now, 1000)
+    expect(await store.claimNotice(key, now, 1000)).toBe(false)
+    await store.revoke(key, now, 1000)
+    await store.discard(key, 1000)
+    expect(await store.load(key)).toMatchObject({
+      consentAt: 3000,
+      errorStreak: 1,
+      steps: { s0: { value: 'new' } },
+    })
+    expect((await store.load(key))?.revoked).toBeUndefined()
+    expect((await store.load(key))?.pausedAt).toBeUndefined()
+    expect(await store.claimNotice(key, now, 3000)).toBe(true)
+    await store.discard(key, 3000)
+    expect(await store.load(key)).toBeNull()
+  })
+
+  test('a run that closes a row after a revocation, or after a removal, creates nothing of its own', async () => {
+    await store.revoke(key, now, 1000)
+    expect(await store.load(key)).toMatchObject({ revoked: true, steps: {} })
+    await store.markPaused(key, now, 1000)
+    expect(await store.claimNotice(key, now, 1000)).toBe(false)
+    await discardReadsGateState('trigger', sourceId)
+    await store.markPaused(key, now, 1000)
+    await store.discard(key, 1000)
+    expect(await store.load(key)).toBeNull()
   })
 
   test('discarding drops the row', async () => {

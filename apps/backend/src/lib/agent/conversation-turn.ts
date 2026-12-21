@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
-import { logError } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 import {
   claimOrDeferTurn,
   throwDeferredRefusal,
@@ -16,6 +16,7 @@ import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorizati
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
+import { claimReadsDelivery } from '@/mexerica/scheduled-gate/reads/delivery'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
@@ -108,6 +109,26 @@ export async function startConversationTurn(
     )
   )
     return queued
+  if (data.gateConsent) {
+    const release = await claimReadsDelivery(
+      data.trigger?.id,
+      data.targetSessionId,
+      data.gateConsent,
+      () => turnRunner.claimAgentRunForSession(data.userId, data.targetSessionId),
+    )
+
+    if (!release) {
+      logEvent('info', 'agent.trigger_fire.dropped', {
+        session_id: data.targetSessionId,
+        trigger_id: data.trigger?.id,
+        reason: 'check_not_standing_or_target_busy',
+      })
+
+      return queued
+    }
+
+    return { status: 'started', run: runTurn(data, target, source, [message]).finally(release) }
+  }
   if (target.botTopicModel) {
     const instance = await topicModelRuntime(data, target.botTopicModel)
 
@@ -286,6 +307,8 @@ export async function runTurn(
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
       .catch(async (error: unknown) => {
+        // A fire a reads check let through is never parked in the shared queue to be tried again.
+        if (head.gateConsent) throw error
         const offline = reconnecting(error, head)
         const draining = error instanceof AppError && error.code === 'server_draining'
         const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)

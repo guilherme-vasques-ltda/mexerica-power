@@ -91,27 +91,29 @@ function fakeStore(failSave = false) {
 
       return Promise.resolve({ streak: row.errorStreak, notified: Boolean(row.notifiedAt) })
     },
-    markPaused(key, now) {
+    markPaused(key, now, consentAt) {
       calls.markPaused += 1
       const row = rows.get(key)
 
-      if (row) {
+      if (row && !refuses(key, consentAt)) {
         row.errorStreak = 0
         row.pausedAt = now
       }
 
       return Promise.resolve()
     },
-    claimNotice(key, now) {
+    claimNotice(key, now, consentAt) {
       const row = rows.get(key)
 
-      if (!row || row.notifiedAt) return Promise.resolve(false)
+      if (!row || row.notifiedAt || refuses(key, consentAt)) return Promise.resolve(false)
       row.notifiedAt = now
 
       return Promise.resolve(true)
     },
-    revoke(key, now) {
+    revoke(key, now, consentAt) {
       calls.revoke += 1
+      if (consentAt !== undefined && (rows.get(key)?.consentAt ?? 0) > consentAt)
+        return Promise.resolve()
       rows.set(key, {
         _id: key,
         revoked: true,
@@ -125,9 +127,9 @@ function fakeStore(failSave = false) {
 
       return Promise.resolve()
     },
-    discard(key) {
+    discard(key, consentAt) {
       calls.discard += 1
-      rows.delete(key)
+      if (consentAt === undefined || (rows.get(key)?.consentAt ?? 0) <= consentAt) rows.delete(key)
 
       return Promise.resolve()
     },

@@ -126,7 +126,7 @@ function triggerMetadata(trigger: AgentTrigger): MessageMetadata {
  * Wakes the bound session the way a GitHub event does. A busy session parks the
  * message until its turn releases, and identical parked fires coalesce.
  */
-async function deliverToTargetSession(
+export async function deliverToTargetSession(
   trigger: AgentTrigger,
   target: AgentConversation,
   text: string,
@@ -145,6 +145,8 @@ async function deliverToTargetSession(
     ? createHash('sha256').update(`${triggerId}:${delivery.fireId}`).digest('hex')
     : randomUUID()
 
+  // A reads check looks at private data: its fire is never published to an outside channel.
+  if (target.kind === 'channel' && delivery.gateConsent) return { run: Promise.resolve() }
   if (target.kind === 'channel') {
     await postChannelMessage(target, { id: messageId, text, metadata: triggerMetadata(trigger) })
     await recordTriggerRan(triggerId, runDeps(), delivery.scheduledFor)

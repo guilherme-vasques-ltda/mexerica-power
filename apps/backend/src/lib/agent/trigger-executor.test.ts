@@ -128,7 +128,7 @@ useTriggerRunExecute({
   },
 })
 
-const { executeTrigger, fireTrigger } = await import('./trigger-executor')
+const { deliverToTargetSession, executeTrigger, fireTrigger } = await import('./trigger-executor')
 const { startQueuedTurn } = await import('./queued-turn')
 const { installQueuedTurnStarter } = await import('./session-released')
 
@@ -463,4 +463,63 @@ test('a bound channel Trigger posts once to the shared chat instead of running t
     conversation = null
     channelPosts.length = 0
   }
+})
+
+describe('a fire a reads check let through', () => {
+  const target = (extra: Record<string, unknown> = {}) =>
+    ({
+      sessionId: 'private-task',
+      userId: PRINCIPAL_ID,
+      teamId: 'team-1',
+      agentSessionIds: [],
+      ...extra,
+    }) as never
+  const delivery = (gateConsent?: string) => ({
+    outside: [],
+    trigger: { id: 'trigger-1', kind: 'scheduled' as const },
+    ...(gateConsent ? { gateConsent } : {}),
+  })
+  const trigger = { ...legacyTrigger, targetSessionId: 'private-task' }
+
+  test('is never published to an outside channel, where an ordinary fire still is', async () => {
+    channelPosts.length = 0
+    await deliverToTargetSession(
+      trigger,
+      target({ kind: 'channel', sessionId: 'shared-chat' }),
+      'text',
+      delivery('owner:1'),
+    )
+    expect(channelPosts).toHaveLength(0)
+    await deliverToTargetSession(
+      trigger,
+      target({ kind: 'channel', sessionId: 'shared-chat' }),
+      'text',
+      delivery(),
+    )
+    expect(channelPosts).toHaveLength(1)
+    channelPosts.length = 0
+  })
+
+  test('starts no turn when its check no longer stands, even on an idle Task', async () => {
+    runs.length = 0
+    conversation = {
+      sessionId: 'private-task',
+      userId: PRINCIPAL_ID,
+      teamId: 'team-1',
+      agentSessionIds: [],
+    }
+    try {
+      const { run } = await deliverToTargetSession(
+        trigger,
+        conversation as never,
+        'text',
+        delivery('owner:1'),
+      )
+
+      await run
+      expect(runs).toHaveLength(0)
+    } finally {
+      conversation = null
+    }
+  })
 })
