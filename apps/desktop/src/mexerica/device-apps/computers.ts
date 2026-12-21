@@ -1,8 +1,4 @@
-import type { DeviceAppGrant, DeviceAppOffer, PersonalComputer, ThisMac } from './contract.ts'
-
-export function otherComputers(devices: PersonalComputer[], localIds: readonly string[]) {
-  return devices.filter(({ deviceId }) => !localIds.includes(deviceId))
-}
+import type { DeviceAppGrant, DeviceAppOffer, ThisMac } from './contract.ts'
 
 export function hasNoAppAccess(grants: DeviceAppGrant[], deviceId: string, botId: string) {
   return !grants.some((grant) => grant.botId === botId && grant.deviceId === deviceId)

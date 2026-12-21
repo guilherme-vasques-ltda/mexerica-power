@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { hasNoAppAccess, otherComputers } from './computers.ts'
+import { hasNoAppAccess } from './computers.ts'
+import { otherComputers } from './contract.ts'
 
 import type { DeviceAppGrant, PersonalComputer } from './contract.ts'
 

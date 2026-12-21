@@ -75,6 +75,10 @@ export function parseDeviceAppsCapabilities(value: unknown): DeviceAppsCapabilit
 
 export type PersonalComputer = { deviceId: string; label: string; online?: boolean }
 
+export function otherComputers(devices: PersonalComputer[], localIds: readonly string[]) {
+  return devices.filter(({ deviceId }) => !localIds.includes(deviceId))
+}
+
 export function parsePersonalComputers(value: unknown): PersonalComputer[] {
   const computers = record(value)?.computers
 

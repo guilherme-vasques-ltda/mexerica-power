@@ -1,8 +1,8 @@
-import { otherComputers } from '../../src/mexerica/device-apps/computers.ts'
 import {
   DEVICE_APP_ACCESS,
   DEVICE_APP_IDS,
   NO_DEVICE_APPS,
+  otherComputers,
   parseDeviceAppGrants,
   parseDeviceAppsCapabilities,
   parsePersonalComputers,
