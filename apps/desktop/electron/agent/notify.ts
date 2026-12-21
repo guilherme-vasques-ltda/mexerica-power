@@ -96,12 +96,12 @@ export function notifyAgentStopped(args: {
     const clickSeq = nextClickSeq()
     // Delivered through the queue, which waits for a window that is gone or still reopening. The
     // account may have changed since raised, and a click is never delivered to another one.
-    const isOwnerAccount = () => !owner || accountOf(authSession.context()) === owner
+    const isOwnerAccount = () => owner !== null && accountOf(authSession.context()) === owner
     const open = () => {
-      if (!isOwnerAccount()) return
+      if (!owner || !isOwnerAccount()) return
       if (parentWindow) raiseWindow(parentWindow)
 
-      return openNotificationTarget({ sessionId, teamId, target, clickSeq }, isOwnerAccount)
+      return openNotificationTarget({ sessionId, teamId, target, clickSeq, owner }, isOwnerAccount)
     }
 
     // Since raised, the app moved to another account: back to this one first,

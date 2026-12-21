@@ -17,6 +17,7 @@ import { askDraftChoice } from '../../mexerica/prompt-link/draftPromptStore'
 import { promptLinkPayload } from '../../mexerica/prompt-link/preference'
 import { useNotificationTargetOpener } from '../../mexerica/notification-target/useNotificationTargetOpener'
 import { publicChatDraft } from '../../mexerica/public-chat-draft'
+import { currentVoiceToTextAccount } from '../../mexerica/voice/voice-to-text'
 
 import { exposeDockBrowserTabs } from './store/dockBrowserTabs'
 import { selectScope } from './store/workspaceState'
@@ -133,6 +134,7 @@ export function useWorkspaceAgentLinks(a: Args) {
   const followTarget = useNotificationTargetOpener({
     teams,
     teamsLoaded,
+    account: () => currentVoiceToTextAccount(user.id),
     workspaceStore,
     openConversation: (sessionId, teamId) => {
       if (!focusSession?.(sessionId, teamId)) openConversationInNewTab(sessionId, teamId)
@@ -140,8 +142,8 @@ export function useWorkspaceAgentLinks(a: Args) {
     setAuditChatLocate,
   })
   const focusAgentSession = useCallback(
-    ({ sessionId, teamId, dockTab, target, clickSeq }: AgentFocusSessionPayload) => {
-      if (!followTarget({ sessionId, teamId, target, clickSeq })) {
+    ({ sessionId, teamId, dockTab, target, clickSeq, owner }: AgentFocusSessionPayload) => {
+      if (!followTarget({ sessionId, teamId, target, clickSeq, owner })) {
         if (!focusSession?.(sessionId, teamId)) openConversationInNewTab(sessionId, teamId)
       }
       if (!dockTab) return

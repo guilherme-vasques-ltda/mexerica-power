@@ -31,6 +31,8 @@ export type OpenTargetDeps = {
   /** Brings the conversation (or channel) up, where it is already open or in a tab. */
   openConversation: (sessionId: string, teamId?: string) => void
   openInbox: (teamId: string) => void
+  /** A fresh answer from the server: this account can still open that conversation. */
+  confirmAccess: (sessionId: string, teamId: string) => Promise<boolean>
   setLocate: (locate: NotificationLocate | null) => void
   openChannelAtPost: (channelId: string, postId: string, onMissing: () => void) => void
   /** Whether the post is on screen after one more look, scrolling to it when it is. */
@@ -44,6 +46,8 @@ export type FocusPayload = {
   target?: unknown
   /** The order the main process counted this click in; a dock request has none. */
   clickSeq?: unknown
+  /** The account the notification was raised for. */
+  owner?: unknown
 }
 
 const CHANNEL_RECHECK_MS = 1500
@@ -101,6 +105,48 @@ function openChannelMention(
   })
 }
 
+function followTarget(
+  click: number,
+  sessionId: string,
+  teamId: string,
+  target: NotificationTarget,
+  deps: OpenTargetDeps,
+) {
+  if (teamId !== deps.currentTeamId()) deps.enterTeam(teamId)
+  if (target.kind === 'mention') {
+    openChannelMention(click, sessionId, teamId, target.messageId, deps)
+  } else if (target.kind === 'approval' || target.kind === 'question') {
+    openInboxTarget(click, teamId, sessionId, target, deps)
+  } else {
+    const toolCallId = target.kind === 'failure' ? target.toolCallId : undefined
+    const locate: JournalChatTarget | null = toolCallId
+      ? { toolCallId }
+      : target.messageId
+        ? { messageId: target.messageId }
+        : null
+
+    deps.openConversation(sessionId, teamId)
+    if (locate)
+      deps.setLocate({
+        click,
+        sessionId,
+        target: locate,
+        missingNotice: messageGoneInChatText(),
+      })
+  }
+}
+
+/**
+ * Whether a notification click was raised for the account this window is in. A click carries the
+ * account it was raised for; one for another account, or naming none, is never followed here. A
+ * request with no click order (the dock) is not a notification click and is not judged.
+ */
+export function isForThisAccount(payload: FocusPayload, account: string | null): boolean {
+  if (parseClickSeq(payload.clickSeq) === undefined) return true
+
+  return account !== null && payload.owner === account
+}
+
 /**
  * Opens what a notification pointed at. The target is untrusted: it only picks among what this
  * session already has (its team's Inbox rows, the open transcript, the channel's posts).
@@ -131,28 +177,16 @@ export function openNotificationTarget(payload: FocusPayload, deps: OpenTargetDe
   }
   const { sessionId } = payload
 
-  if (teamId !== deps.currentTeamId()) deps.enterTeam(teamId)
-  if (target.kind === 'mention') {
-    openChannelMention(click, sessionId, teamId, target.messageId, deps)
-  } else if (target.kind === 'approval' || target.kind === 'question') {
-    openInboxTarget(click, teamId, sessionId, target, deps)
-  } else {
-    const toolCallId = target.kind === 'failure' ? target.toolCallId : undefined
-    const locate: JournalChatTarget | null = toolCallId
-      ? { toolCallId }
-      : target.messageId
-        ? { messageId: target.messageId }
-        : null
+  // Nothing opens, is kept, or waits until the server says this account still has the conversation.
+  void deps.confirmAccess(sessionId, teamId).then((allowed) => {
+    if (!isLatestClick(click)) return
+    if (!allowed) {
+      toast.info(foreignTeamText())
 
-    deps.openConversation(sessionId, teamId)
-    if (locate)
-      deps.setLocate({
-        click,
-        sessionId,
-        target: locate,
-        missingNotice: messageGoneInChatText(),
-      })
-  }
+      return
+    }
+    followTarget(click, sessionId, teamId, target, deps)
+  })
 
   return true
 }

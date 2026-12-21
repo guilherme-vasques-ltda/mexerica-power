@@ -29,7 +29,7 @@ mock.module('./inboxRefetch', () => ({
   refetchInboxSources: async () => {},
 }))
 
-const { openNotificationTarget: openRaw } = await import('./openTarget')
+const { isForThisAccount, openNotificationTarget: openRaw } = await import('./openTarget')
 const { NotificationTargetHost } = await import('./NotificationTargetHost')
 const { setPendingInboxTarget } = await import('./pendingStore')
 const { setNotificationLocate } = await import('./locateStore')
@@ -37,6 +37,7 @@ const { setNotificationLocate } = await import('./locateStore')
 const TEAM = 'team-a'
 
 let counter = 0
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 const nextSeq = (step = 1) => {
   counter += step
 
@@ -112,6 +113,7 @@ function deps(over: Partial<OpenTargetDeps> = {}) {
     enterTeam: (id) => void log.push(`enter:${id}`),
     openConversation: (sessionId, teamId) => void log.push(`open:${sessionId}:${String(teamId)}`),
     openInbox: (teamId) => void log.push(`inbox:${teamId}`),
+    confirmAccess: async () => true,
     setLocate: (locate) =>
       void locates.push(
         locate && {
@@ -170,6 +172,7 @@ test('a request with no click order (the dock) touches nothing that waits', asyn
     { sessionId: 's', teamId: TEAM, target: { kind: 'reply', messageId: 'm1' } },
     value,
   )
+  await flush()
   const before = locates.length
 
   assert.equal(openRaw({ sessionId: 's', teamId: TEAM }, value), false)
@@ -180,7 +183,7 @@ test('a request with no click order (the dock) touches nothing that waits', asyn
   assert.deepEqual(log, ['open:s:team-a'])
 })
 
-test('a click that arrives after a newer one was followed is ignored', () => {
+test('a click that arrives after a newer one was followed is ignored', async () => {
   reset()
   const { value, log } = deps()
   const reply = (id: string) => ({ kind: 'reply', messageId: id })
@@ -202,10 +205,11 @@ test('a click that arrives after a newer one was followed is ignored', () => {
     openNotificationTarget({ sessionId: 'same', teamId: TEAM, target: reply('c') }, value, newest),
     true,
   )
+  await flush()
   assert.deepEqual(log, ['open:new:team-a'])
 })
 
-test('a click with no target ends the locate of the one before it', () => {
+test('a click with no target ends the locate of the one before it', async () => {
   reset()
   const { value, locates } = deps()
 
@@ -213,6 +217,7 @@ test('a click with no target ends the locate of the one before it', () => {
     { sessionId: 's', teamId: TEAM, target: { kind: 'reply', messageId: 'm1' } },
     value,
   )
+  await flush()
   assert.ok(locates.at(-1))
   assert.equal(openNotificationTarget({ sessionId: 's', teamId: TEAM }, value), false)
   assert.equal(locates.at(-1), null)
@@ -233,7 +238,7 @@ test('a team that is not this account’s opens nothing and says so', () => {
   assert.deepEqual(toasts, ["This notification is from a team that isn't open in this account."])
 })
 
-test('another team of the account is entered first', () => {
+test('another team of the account is entered first', async () => {
   reset()
   const { value, log, locates } = deps()
 
@@ -241,6 +246,7 @@ test('another team of the account is entered first', () => {
     { sessionId: 's', teamId: 'team-b', target: { kind: 'reply', messageId: 'm1' } },
     value,
   )
+  await flush()
   assert.deepEqual(log, ['enter:team-b', 'open:s:team-b'])
   assert.deepEqual(locates.at(-1), {
     sessionId: 's',
@@ -249,7 +255,7 @@ test('another team of the account is entered first', () => {
   })
 })
 
-test('a failure with a card locates the card', () => {
+test('a failure with a card locates the card', async () => {
   reset()
   const { value, locates } = deps()
 
@@ -257,6 +263,7 @@ test('a failure with a card locates the card', () => {
     { sessionId: 's', teamId: TEAM, target: { kind: 'failure', toolCallId: 'c9' } },
     value,
   )
+  await flush()
   assert.deepEqual((locates.at(-1) as { target: unknown }).target, { toolCallId: 'c9' })
 })
 
@@ -269,6 +276,7 @@ test('a mention opens the channel at its post, and says so when the post is gone
     { sessionId: 'chan', teamId: TEAM, target: { kind: 'mention', messageId: 'p1' } },
     value,
   )
+  await flush()
   assert.deepEqual(log, ['open:chan:team-a', 'post:chan:p1'])
   await fire(1500)
   assert.deepEqual(toasts, ["We couldn't find that message in the channel anymore."])
@@ -283,6 +291,7 @@ test('a mention whose post shows up on the second look does not warn', async () 
     { sessionId: 'chan', teamId: TEAM, target: { kind: 'mention', messageId: 'p1' } },
     value,
   )
+  await flush()
   await fire(1500)
   assert.deepEqual(toasts, [])
 })
@@ -493,4 +502,123 @@ test('under StrictMode the click is still answered after the reading', async () 
   await act(async () => {})
   await fire(0)
   assert.deepEqual(log, ['open:sess-1:team-a'])
+})
+
+const FOREIGN = "This notification is from a team that isn't open in this account."
+const denied = { confirmAccess: async () => false }
+
+test('access gone with the row still cached: nothing opens, nothing is kept, a neutral notice', async () => {
+  reset()
+  rows = [approvalRow('c1')]
+  const { timers, fire } = fakeTimers()
+  const { value, log, locates } = deps({ timers, ...denied })
+
+  await mountHost(timers)
+  await act(async () => {
+    openNotificationTarget(
+      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'approval', toolCallId: 'c1' } },
+      value,
+    )
+  })
+  await act(async () => {})
+  await fire(0)
+  assert.deepEqual(opened, [])
+  assert.deepEqual(log, [])
+  assert.deepEqual(locates, [null])
+  assert.deepEqual(toasts, [FOREIGN])
+})
+
+test('with no access a transcript target or a mention opens nothing either', async () => {
+  reset()
+  const { value, log, locates } = deps(denied)
+
+  openNotificationTarget(
+    { sessionId: 's', teamId: TEAM, target: { kind: 'reply', messageId: 'm1' } },
+    value,
+  )
+  openNotificationTarget(
+    { sessionId: 'c', teamId: TEAM, target: { kind: 'mention', messageId: 'p1' } },
+    value,
+  )
+  await flush()
+  assert.deepEqual(log, [])
+  assert.ok(locates.every((locate) => locate === null))
+})
+
+test('the card is missing and access is gone: the conversation is not the fallback', async () => {
+  reset()
+  rows = []
+  const { timers, fire } = fakeTimers()
+  const { value, log } = deps({ timers, ...denied })
+
+  await mountHost(timers)
+  await act(async () => {
+    openNotificationTarget(
+      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'question', toolCallId: 'q1' } },
+      value,
+    )
+  })
+  await act(async () => {})
+  await fire(0)
+  assert.deepEqual(log, [])
+})
+
+test('access is asked of the conversation and team the click names, before anything else', async () => {
+  reset()
+  const asked: string[] = []
+  const { value, log } = deps({
+    confirmAccess: async (sessionId, teamId) => {
+      asked.push(`${sessionId}:${teamId}`)
+      assert.deepEqual(log, [])
+
+      return true
+    },
+  })
+
+  openNotificationTarget(
+    { sessionId: 's9', teamId: 'team-b', target: { kind: 'reply', messageId: 'm1' } },
+    value,
+  )
+  await flush()
+  assert.deepEqual(asked, ['s9:team-b'])
+  assert.deepEqual(log, ['enter:team-b', 'open:s9:team-b'])
+})
+
+test('a click answered after a newer one is dropped, even when its access is confirmed', async () => {
+  reset()
+  let release: (allowed: boolean) => void = () => {}
+  const slow = new Promise<boolean>((resolve) => {
+    release = resolve
+  })
+  const { value, log } = deps({
+    confirmAccess: (id) => (id === 'old' ? slow : Promise.resolve(true)),
+  })
+
+  openNotificationTarget(
+    { sessionId: 'old', teamId: TEAM, target: { kind: 'reply', messageId: 'a' } },
+    value,
+  )
+  openNotificationTarget(
+    { sessionId: 'new', teamId: TEAM, target: { kind: 'reply', messageId: 'b' } },
+    value,
+  )
+  release(true)
+  await flush()
+  assert.deepEqual(log, ['open:new:team-a'])
+})
+
+test('a click is for this window only when raised for its own account', () => {
+  const click = { sessionId: 's', clickSeq: 3, owner: 'u1@https://api.example.test' }
+
+  assert.equal(isForThisAccount(click, 'u1@https://api.example.test'), true)
+  assert.equal(isForThisAccount(click, 'u2@https://api.example.test'), false)
+  assert.equal(isForThisAccount(click, 'u1@https://other.example.test'), false)
+  assert.equal(isForThisAccount(click, null), false)
+  assert.equal(
+    isForThisAccount({ ...click, owner: undefined }, 'u1@https://api.example.test'),
+    false,
+  )
+  assert.equal(isForThisAccount({ ...click, owner: 7 }, 'u1@https://api.example.test'), false)
+  // The dock names no click order and is not judged.
+  assert.equal(isForThisAccount({ sessionId: 's' }, null), true)
 })

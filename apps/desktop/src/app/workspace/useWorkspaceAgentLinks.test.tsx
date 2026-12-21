@@ -10,6 +10,8 @@ const TEAM = '0123456789abcdef01234567'
 
 /** The pane's deep-link handler over `store`, with the prompts it queued. */
 let clicks = 5_000_000
+let accessible = true
+const OWNER = 'u1@https://api.example.test'
 
 async function withDeepLink(
   run: (args: {
@@ -43,9 +45,17 @@ async function withDeepLink(
 
                 return () => {}
               }
-            : name.startsWith('on')
-              ? () => () => {}
-              : () => new Promise(() => {}),
+            : name === 'agentGetConversation'
+              ? async (sessionId: string, teamId: string) => {
+                  if (!accessible) throw new Error('forbidden')
+
+                  return { sessionId, teamId, messages: [] }
+                }
+              : name === 'apiUrlSync'
+                ? () => 'https://api.example.test'
+                : name.startsWith('on')
+                  ? () => () => {}
+                  : () => new Promise(() => {}),
     },
   )
 
@@ -103,7 +113,7 @@ async function withDeepLink(
       focus: (payload) =>
         act(async () => {
           clicks += 1
-          focus?.({ clickSeq: clicks, ...payload })
+          focus?.({ clickSeq: clicks, owner: OWNER, ...payload })
         }),
       opened,
       locates,
@@ -283,7 +293,10 @@ test('warns discreetly when invisible characters were removed', async () => {
   }
 })
 
-import { currentNotificationLocate as peek } from '../../mexerica/notification-target/locateStore'
+import {
+  currentNotificationLocate as peek,
+  setNotificationLocate,
+} from '../../mexerica/notification-target/locateStore'
 
 test('a notification click without a target opens the conversation as before', async () => {
   await withDeepLink(async ({ focus, opened }) => {
@@ -313,4 +326,37 @@ test('a click on a transcript target opens the conversation and the dock tab sti
     })
     assert.equal(store.getState().teamScope?.teamId, TEAM)
   })
+})
+
+test('a click raised for another account is ignored, not even the conversation opens', async () => {
+  setNotificationLocate(null)
+  await withDeepLink(async ({ focus, opened, locates }) => {
+    await focus({
+      sessionId: 'sess-1',
+      teamId: TEAM,
+      owner: 'u2@https://api.example.test',
+      target: { kind: 'reply', messageId: 'm1' },
+    })
+    await focus({ sessionId: 'sess-2', teamId: TEAM, owner: undefined })
+
+    assert.deepEqual(opened, [])
+    assert.deepEqual(locates, [])
+    assert.equal(peek(), null)
+  })
+})
+
+test('a click whose conversation this account can no longer read opens and keeps nothing', async () => {
+  setNotificationLocate(null)
+  accessible = false
+  try {
+    await withDeepLink(async ({ focus, opened }) => {
+      await focus({ sessionId: 'sess-1', teamId: TEAM, target: { kind: 'reply', messageId: 'm1' } })
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      assert.deepEqual(opened, [])
+      assert.equal(peek(), null)
+    })
+  } finally {
+    accessible = true
+  }
 })

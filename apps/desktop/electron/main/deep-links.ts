@@ -275,6 +275,8 @@ export function openNotificationTarget(
     teamId?: string
     target?: NotificationTarget
     clickSeq: number
+    /** The account the notification was raised for: the window checks it is its own. */
+    owner: string
   },
   stillValid?: () => boolean,
 ): Promise<void> {

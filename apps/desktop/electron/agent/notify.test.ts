@@ -160,7 +160,13 @@ test('a click always goes through the queue, with the whole target and its order
   // A live window with no listener yet still gets it: the queue holds it until the renderer acks.
   assert.deepEqual(sent, [])
   assert.deepEqual(focusTargets, [
-    { sessionId: 'sess-1', teamId: 'team-a', target, clickSeq: seqOf(focusTargets[0]) },
+    {
+      sessionId: 'sess-1',
+      teamId: 'team-a',
+      target,
+      clickSeq: seqOf(focusTargets[0]),
+      owner: 'jeun',
+    },
   ])
   assert.ok(Number.isInteger(seqOf(focusTargets[0])) && seqOf(focusTargets[0]) > 0)
   await click()
@@ -213,7 +219,13 @@ test('after an account switch the target opens as the account it was raised for'
   await click()
   assert.deepEqual(switchedTo, ['jeun'])
   assert.deepEqual(focusTargets, [
-    { sessionId: 'sess-1', teamId: 'team-a', target, clickSeq: seqOf(focusTargets[0]) },
+    {
+      sessionId: 'sess-1',
+      teamId: 'team-a',
+      target,
+      clickSeq: seqOf(focusTargets[0]),
+      owner: 'jeun',
+    },
   ])
   assert.deepEqual(sent, [])
 })
@@ -238,6 +250,20 @@ test('a click whose account is not back by delivery is dropped, never given to a
   switching = false
   await click()
   assert.deepEqual(switchedTo, ['jeun'])
+  assert.deepEqual(focusTargets, [])
+})
+
+test('a click carries the account it was raised for, and none is delivered without one', async () => {
+  const parent = win(false)
+
+  windows.push(parent)
+  stopped(parent, { kind: 'reply', messageId: 'm9' })
+  await click()
+  assert.equal((focusTargets[0] as { owner: unknown }).owner, 'jeun')
+  focusTargets.length = 0
+  account = null as unknown as string
+  stopped(parent, { kind: 'reply', messageId: 'm9' })
+  await click()
   assert.deepEqual(focusTargets, [])
 })
 

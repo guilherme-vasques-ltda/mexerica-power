@@ -7,8 +7,9 @@ import { openChannelAtPost } from '../../components/channels/postJump'
 import { jumpToMessage } from '../chat-quote/jumpToMessage'
 
 import { setNotificationLocate } from './locateStore'
+import { confirmConversationAccess } from './access'
 import { openInboxPage } from './openInboxPage'
-import { openNotificationTarget } from './openTarget'
+import { isForThisAccount, openNotificationTarget } from './openTarget'
 
 import type { WorkspaceStore } from '../../app/workspace/store/workspaceStore'
 import type { FocusPayload } from './openTarget'
@@ -16,6 +17,8 @@ import type { FocusPayload } from './openTarget'
 type Args = {
   teams: readonly { id: string }[]
   teamsLoaded: boolean
+  /** The account this window is in, `<user>@<server>`; null when signed out. */
+  account: () => string | null
   workspaceStore: WorkspaceStore
   openConversation: (sessionId: string, teamId?: string) => void
   /** The audit log's own locate, which a notification click ends. */
@@ -44,6 +47,7 @@ export function useNotificationTargetOpener(args: Args): (payload: FocusPayload)
         openConversation: (sessionId, teamId) => latest.current.openConversation(sessionId, teamId),
         // As the sidebar opens it: on the main page, which a chat, a dock or an empty workspace has.
         openInbox: (teamId) => openInboxPage(workspaceStore, teamId),
+        confirmAccess: confirmConversationAccess,
         setLocate: (locate) => {
           latest.current.setAuditChatLocate(null)
           setNotificationLocate(locate)
@@ -64,6 +68,8 @@ export function useNotificationTargetOpener(args: Args): (payload: FocusPayload)
 
   return useCallback(
     (payload: FocusPayload) => {
+      // Another account's click is dropped here, whatever window the queue handed it to.
+      if (!isForThisAccount(payload, latest.current.account())) return true
       waiting.current = null
       if (latest.current.teamsLoaded) return follow(payload)
       if (!parseNotificationTarget(payload.target)) return false
