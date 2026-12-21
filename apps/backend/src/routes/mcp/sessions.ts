@@ -4,6 +4,7 @@ import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { setThreadModel } from '@/lib/agent/thread-runtime'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { mcpObserver } from '@/mexerica/reserved-bots/mcp'
 import { hasActiveAgentRunForSession } from '@/routes/agent'
 
 import type { ToolResult } from '@/lib/mcp/protocol'
@@ -29,6 +30,10 @@ export async function nuphosListSessions(
     archived: 'exclude',
     ...(text(args.search) ? { search: text(args.search) } : {}),
     ...(text(args.cursor) ? { cursor: text(args.cursor) } : {}),
+    // Mexerica (MEP-1574): an agent's token lists nothing inside a reserved Bot's boundary.
+    ...(mcpObserver(ctx) !== null
+      ? { reservedFrom: mcpObserver(ctx) ?? '', hideReservedBots: true as const }
+      : {}),
     ...(args.waiting_for_input === true ? { pendingDecision: true } : {}),
     // A Bot's Tasks, or a Task's sub-agents, whoever started them, as far as
     // the caller may read them.

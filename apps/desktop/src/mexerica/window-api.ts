@@ -99,6 +99,7 @@ import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory
 import type { ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
+import type { OIncognitoPreview, Provisioned, ReservedArchived } from './reserved-bots/client'
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
@@ -488,14 +489,19 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
-  mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>
-  mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
-  /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
-  mexericaBotPacksRequest(
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<{ ok: true; body: unknown } | { ok: false; status: number }>
+  /** False on an older server: nothing about reserved Bots shows. */
+  mexericaReservedOffer(): Promise<boolean>
+  /** Null on a 404: the switch is not shown. */
+  mexericaReservedRead(teamId: string, botId: string): Promise<boolean | null>
+  /** `release` needs the owner's explicit confirmation, asked before this call. */
+  mexericaReservedSet(
+    teamId: string,
+    botId: string,
+    release: boolean,
+  ): Promise<{ reserved: boolean }>
+  mexericaReservedArchived(teamId: string): Promise<ReservedArchived[]>
+  mexericaOincognitoPreview(teamId: string, locale: string): Promise<OIncognitoPreview>
+  mexericaOincognitoCreate(teamId: string, locale: string): Promise<Provisioned>
   mexericaSearchMessages(
     teamId: string,
     params: MessageSearchParams,

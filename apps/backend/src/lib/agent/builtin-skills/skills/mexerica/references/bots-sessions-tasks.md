@@ -89,6 +89,16 @@ For a built-in provider, both the server and the connected Desktop must support 
   - **Can view** (read-only)
   - **Can reply** — requires computer access on the machine where the conversation runs (granted via standing computer access or a per-conversation permission card).
 
+## Reserved Bots and OIncognito (Desktop; only where the server offers it)
+- **What it is:** a Bot you mark **Reserved** is kept apart from your other Bots. Other Bots cannot read its chats, memory, files or instructions, and cannot message it or add it to their work. They only see its name and that it is reserved. You, in the app, still see and use it as always.
+- **Turn it on or off:** in the Bot's settings, **Reserved from other Bots**. Turning it on is one click. Turning it off asks you to confirm (**Release**), and nothing is deleted. Only you can change it; a Bot can never turn it on or off for itself or for another Bot.
+- **What stops it:** a Bot that shares a chat with other Bots cannot be reserved until the others are taken out of that chat, and its working folder must not overlap the folder of another Bot. The app says which one in plain words.
+- **Sharing something outside:** a reserved Bot does not send anything to another Bot or place on its own. When it wants to, it asks you first, with the exact text, and sends nothing without your yes. It is offered only a short list of safe tools: its own memory, folder, notebook and tasks, and what it shows you. It has no shell, web access or computer control.
+- **Archived:** archiving a reserved Bot keeps the protection. Under the Bots list, **Reserved Bots in the archive** shows them by name only.
+- **Limit:** this is a line between Bots inside Mexerica. It is not a lock on the computer the Bot runs on: anything on that computer that a program already reaches stays reachable.
+- **OIncognito:** in **Start from a template** there is **OIncognito**, a Bot that is reserved from the start. It shows what will be created (a new Bot, Auto Mode, nothing extra, and its starting instructions) and creates nothing until you confirm **Create OIncognito**. If you already have it, the button says **Open OIncognito** and no second one is made. It is an ordinary Bot that is simply reserved; it is not the same as **Incognito**, the private encrypted room beside a chat.
+- **Availability:** the feature is off by default and appears only where the server turns it on. An older server shows nothing of it.
+
 ## Grok Bot (external Bot)
 
 - **What it is:** the Grok Bot keeps running in Grok; Mexerica only carries the conversation to it. Grok Bot needs a paid Grok plan (a free trial works too).

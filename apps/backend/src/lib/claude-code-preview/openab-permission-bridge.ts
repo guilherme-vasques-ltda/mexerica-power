@@ -6,6 +6,7 @@ import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profil
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
@@ -74,8 +75,9 @@ type PermissionBridgeDeps = {
 
 const defaultDeps: PermissionBridgeDeps = {
   getSessionBypass,
-  refuseExecution,
-  renameAsks,
+  refuseExecution: async (sessionId, call, known) =>
+    (await refuseExecution(sessionId, call, known)) ||
+    (await refuseReservedExecution(sessionId, call, known)),
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
   delegated: inDelegatedTask,

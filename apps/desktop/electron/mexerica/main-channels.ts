@@ -2,9 +2,7 @@ import { botPacksChannels } from './bot-packs'
 import { botToolsChannels } from './bot-tools'
 import { chatPreviewChannels } from './chat-previews'
 import { computerUseChannels } from './computer-use-channels'
-import { outsideCheckChannels } from './outside-check'
-import { imageChannels } from './images'
-import { researchChannels } from './research'
+import { reservedBotChannels } from './reserved-bots'
 import { skillApprovalChannels } from './skill-approval'
 import { skillLinkChannels } from './skill-links'
 import { skillPackChannels } from './skill-packs'
@@ -23,7 +21,7 @@ export const mexericaChannels = {
   ...chatPreviewChannels,
   ...whatsappChannels,
   ...botToolsChannels,
-  ...botPacksChannels,
+  ...reservedBotChannels,
   ...computerUseChannels,
   ...researchChannels,
   ...outsideCheckChannels,

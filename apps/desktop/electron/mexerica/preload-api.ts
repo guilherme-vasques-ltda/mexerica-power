@@ -59,7 +59,7 @@ import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { storagePreloadApi } from './storage-preload'
 import { supportPreloadApi } from './support-preload'
 import { transcriptionPreloadApi } from './transcription-preload'
-import { turnPausePreloadApi } from './turn-pause-preload'
+import { reservedBotsPreloadApi } from './reserved-bots-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
@@ -459,6 +459,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsOpenSettings', app),
     ...deviceAppsPreloadApi,
     ...whatsappPreloadApi(),
+    ...reservedBotsPreloadApi(),
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
     ...pluginComponentsPreloadApi,

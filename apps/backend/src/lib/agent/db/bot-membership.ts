@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { guardBotJoin } from '@/mexerica/plugins/private-bots'
+import { guardReservedJoin } from '@/mexerica/reserved-bots/groups'
 import { assertPublicBotsAllowed } from '@/mexerica/public-bots'
 
 import { isBotChat, withdrawQuestionsAbout } from './archive'
@@ -41,6 +42,8 @@ export async function addChannelAgent(
 
   // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
   await guardBotJoin(channelId, agentSessionId, guest)
+  // Mexerica (MEP-1574): a reserved Bot shares no chat with another Bot.
+  await guardReservedJoin(channelId, agentSessionId)
   const chat = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
 
   if (guest) {

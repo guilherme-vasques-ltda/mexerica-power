@@ -73,6 +73,7 @@ export async function upsertConversationShell(
           ...(data.bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
           ...(data.bot.background ? { avatarBackground: data.bot.background } : {}),
           ...(data.bot.public ? { public: true } : {}),
+          ...(data.bot.reserved ? { reservedFromBots: true as const } : {}),
           titleManuallySet: true,
           timelineEvents: [data.bot.change],
         }

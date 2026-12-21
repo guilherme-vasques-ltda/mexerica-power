@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
+import { isAgentCaller } from '@/mexerica/berga/guard'
 import { resolveConversationAccess } from '@/lib/agent/devices/conversation-computer'
 import './routes-conversation-runtime'
 import './routes-conversation-messages'
@@ -131,6 +133,8 @@ agent.get('/conversations', async (c) => {
     // The Bots page lists every Bot, not only those on a loaded history page (#1741).
     ...(c.req.query('bots') === 'true' ? { bots: true } : {}),
     withParents: true,
+    // Mexerica (MEP-1574): an agent's token lists nothing inside a reserved Bot's boundary.
+    ...(isAgentCaller(c) ? { reservedFrom: '', hideReservedBots: true as const } : {}),
   })
 
   const rows = await serializeConversationList(

@@ -54,6 +54,7 @@ import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
 import { createMailRoutes } from '@/mexerica/mail/routes'
 import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
+import { createReservedBotRoutes } from '@/mexerica/reserved-bots/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
 import { startPdfReading, stopPdfReading } from '@/mexerica/search/pdf-queue'
@@ -238,6 +239,7 @@ app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteD
 app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
+app.route('/mexerica-reserved', createReservedBotRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-silence', createSilenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())

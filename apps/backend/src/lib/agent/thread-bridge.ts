@@ -11,7 +11,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
-import { nestInProject } from '@/mexerica/projects/nesting'
+import { reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
 
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
@@ -29,6 +29,8 @@ export type ThreadTurn = ThreadActor & {
   targetSessionId: string
   messageId: string
   prompt: string
+  /** Mexerica (MEP-1574): the owner approved this message leaving its reserved Bot. Only the server sets it. */
+  shareApproved?: true
 }
 
 export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentConversation> {
@@ -48,7 +50,7 @@ export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentCon
 }
 
 export async function authorizeThreadDelivery(
-  data: ThreadActor & { targetSessionId: string },
+  data: ThreadActor & { targetSessionId: string; shareApproved?: true },
 ): Promise<{ source: AgentConversation; target: AgentConversation }> {
   const source = await authorizeThreadActor(data)
   const target = await getConversationBySessionId(data.targetSessionId)
@@ -64,6 +66,14 @@ export async function authorizeThreadDelivery(
   }
   if (isChannel(target)) throw new Error('A channel has no agent of its own to message.')
   if (isBerga(target)) throw new Error(bergaProtected('agent_access').message)
+  // Mexerica (MEP-1574): nothing reaches into a reserved Bot, and nothing leaves one unasked.
+  const [from, to] = await Promise.all([
+    reservedRootOf(source.sessionId),
+    reservedRootOf(target.sessionId),
+  ])
+
+  if (from !== to && (to || !data.shareApproved))
+    throw new Error('Target must be another conversation you own in this team.')
 
   return { source, target }
 }
@@ -98,8 +108,19 @@ export async function createAgentThread(
   return { ...receipt(actor, messageId, started), sourceThreadId: actor.sessionId }
 }
 
-export async function sendAgentThreadMessage(actor: ThreadActor, threadId: string, prompt: string) {
-  const data = { ...actor, targetSessionId: threadId, messageId: randomUUID(), prompt }
+export async function sendAgentThreadMessage(
+  actor: ThreadActor,
+  threadId: string,
+  prompt: string,
+  shareApproved?: true,
+) {
+  const data = {
+    ...actor,
+    targetSessionId: threadId,
+    messageId: randomUUID(),
+    prompt,
+    ...(shareApproved ? { shareApproved } : {}),
+  }
 
   return receipt(actor, data.messageId, await startThreadTurn(data))
 }
@@ -263,7 +284,12 @@ export async function setAgentThreadParent(
   parentThreadId: string | null,
 ) {
   await authorizeThreadActor(actor)
-  const result = await nestInProject(actor, threadId, parentThreadId)
+  if (
+    !(await sameBoundary(actor.sessionId, threadId)) ||
+    (parentThreadId && !(await sameBoundary(actor.sessionId, parentThreadId)))
+  )
+    throw new Error('Thread must be a conversation you own in this team.')
+  const result = await setConversationParent(threadId, actor.userId, actor.teamId, parentThreadId)
 
   if (result === 'not_found') throw new Error('Thread must be a conversation you own in this team.')
   if (result === 'invalid_parent') {
@@ -293,6 +319,8 @@ export async function setAgentThreadArchived(
     throw new Error('Target must be a conversation you own in this team.')
   }
   if (isBerga(target)) throw new Error(bergaProtected('agent_access').message)
+  if (!(await sameBoundary(actor.sessionId, threadId)))
+    throw new Error('Target must be a conversation you own in this team.')
   await setConversationArchived(threadId, archived, {
     source: 'archive_thread',
     userId: actor.userId,
