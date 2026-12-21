@@ -15,7 +15,7 @@ export function withReactionSettings(
   if (!capabilities.botReactionsSetting) return groups
 
   return groups.map((group) =>
-    group.items.some((item) => item.key === 'preferences.instructions')
+    group.items.some((item) => item.key === 'preferences.localSetup')
       ? {
           ...group,
           items: [

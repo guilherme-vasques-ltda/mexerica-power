@@ -9,7 +9,6 @@ import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
 import { GeneralSection } from './GeneralSection'
-import { InstructionsSection } from './InstructionsSection'
 import { LocalExecSection } from './LocalExecSection'
 import { LocalSetupSection } from './LocalSetupSection'
 import { AppearanceSection } from './personalSections'
@@ -46,9 +45,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
       onTeamRemoved={onTeamRemoved}
     />
   ),
-  'workspace.instructions': ({ team }) => <InstructionsSection team={team} scope="team" />,
   'workspace.webhooks': ({ team }) => <WebhooksSection team={team} />,
-  'preferences.instructions': ({ team }) => <InstructionsSection team={team} scope="personal" />,
   'preferences.localSetup': ({ team }) => <LocalSetupSection team={team} />,
   'preferences.botReactions': ({ user }) => <BotReactionsSection userId={user.id} />,
   'account.profile': ({ user, onSignOut, onUserUpdated }) => (
