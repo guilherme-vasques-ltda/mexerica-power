@@ -21,7 +21,7 @@ test('the Electron main bundle loads PDF attachments from a split chunk', async 
 
   await writeFile(
     entry,
-    `export const loadAttachments = () => import(${JSON.stringify(normalizePath(path.relative(directory, source)))})\n`,
+    "export const loadAttachments = () => import('../electron/mexerica/responses-attachment-files.ts')\n",
   )
   const result = await build(
     withExternalBuiltins(
@@ -51,13 +51,7 @@ test('the Electron main bundle loads PDF attachments from a split chunk', async 
   )
   const urls = chunks.map((chunk) => pathToFileURL(path.join(outDir, chunk.fileName)).href)
 
-  execFileSync(
-    process.execPath,
-    [
-      '--input-type=module',
-      '--eval',
-      `await Promise.all(${JSON.stringify(urls)}.map((url) => import(url)))`,
-    ],
-    { cwd: desktop },
-  )
+  execFileSync(process.execPath, [...urls.flatMap((url) => ['--import', url]), '--eval', ''], {
+    cwd: desktop,
+  })
 })
