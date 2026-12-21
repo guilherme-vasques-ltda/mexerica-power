@@ -107,18 +107,67 @@ describe('capabilities', () => {
     const res = await harness().app.request('/capabilities')
 
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ botSections: 1, automationCalendar: 1 })
-    expect(MEXERICA_HOME_CAPABILITIES).toEqual({ botSections: 1, automationCalendar: 1 })
+    expect(await res.json()).toEqual({ botSections: 1, automationCalendar: 1, statusSummary: 1 })
+    expect(MEXERICA_HOME_CAPABILITIES).toEqual({
+      botSections: 1,
+      automationCalendar: 1,
+      statusSummary: 1,
+    })
   })
 
   test('announces loops only while they are on, and serves them only then', async () => {
     const on = new Hono<{ Variables: TeamAuthVariables }>()
 
     on.route('/', createMexericaHomeRoutes({ loops: true }))
-    expect(homeCapabilities(true)).toEqual({ botSections: 1, automationCalendar: 1, loops: 1 })
-    expect(homeCapabilities(false)).toEqual({ botSections: 1, automationCalendar: 1 })
+    expect(homeCapabilities(true)).toEqual({
+      botSections: 1,
+      automationCalendar: 1,
+      statusSummary: 1,
+      loops: 1,
+    })
+    expect(homeCapabilities(false)).toEqual({
+      botSections: 1,
+      automationCalendar: 1,
+      statusSummary: 1,
+    })
     expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(true))
     expect((await harness().app.request('/loops')).status).toBe(404)
+  })
+})
+
+describe('status-summary', () => {
+  test('answers the contract shape from the injected readers', async () => {
+    const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+    app.onError(errorHandler)
+    app.use('*', async (c, next) => {
+      c.set('teamId', TEAM)
+      c.set('userId', 'user-a')
+      await next()
+    })
+    app.route(
+      '/',
+      createMexericaHomeRoutes({
+        now: () => NOW,
+        loops: false,
+        statusReaders: {
+          runningNow: async () => 0,
+          questionsWaitingForYou: async () => undefined,
+          tasksDone: async () => 3,
+          spentUsd: async () => 1.5,
+        },
+      }),
+    )
+
+    const res = await app.request('/status-summary')
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      asOf: '2026-12-11T13:30:00.000Z',
+      windowStart: '2026-12-04T13:30:00.000Z',
+      windowDays: 7,
+      facts: { runningNow: 0, tasksDone: 3, spentUsd: 1.5 },
+    })
   })
 })
 

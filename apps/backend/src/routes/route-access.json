@@ -810,6 +810,7 @@
   "GET /teams/:teamId/mexerica-home/capabilities": "member",
   "GET /teams/:teamId/mexerica-home/loops": "member",
   "GET /teams/:teamId/mexerica-home/sections": "member",
+  "GET /teams/:teamId/mexerica-home/status-summary": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/comments": "member",

@@ -16,13 +16,19 @@ import { createLoopRoutes } from '../loops/routes'
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
 import { MAX_SECTIONS_BODY_BYTES, replaceSectionsSchema, serializeSections } from './sections'
 import { mongoBotSectionsStore } from './sections-store'
+import { buildStatusSummary } from './status-summary'
 
 import type { CalendarTrigger } from './automation-runs'
 import type { BotSectionsStore } from './sections-store'
+import type { StatusReaders } from './status-summary'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
 /** What this server supports: an app that finds a key missing hides that part. */
-export const MEXERICA_HOME_CAPABILITIES = { botSections: 1, automationCalendar: 1 } as const
+export const MEXERICA_HOME_CAPABILITIES = {
+  botSections: 1,
+  automationCalendar: 1,
+  statusSummary: 1,
+} as const
 
 /** The capabilities, with `loops` only while Loops are switched on. */
 export const homeCapabilities = (loops: boolean) =>
@@ -33,6 +39,7 @@ export type MexericaHomeDeps = {
   triggers: (scope: { userId: string; teamId: string }) => Promise<CalendarTrigger[]>
   now: () => Date
   loops: boolean
+  statusReaders: Partial<StatusReaders>
 }
 
 const liveDeps: MexericaHomeDeps = {
@@ -40,6 +47,7 @@ const liveDeps: MexericaHomeDeps = {
   triggers: (scope) => listTriggers(scope),
   now: () => new Date(),
   loops: config.mexericaLoops,
+  statusReaders: {},
 }
 
 const sectionsBodyLimit = bodyLimit({
@@ -62,7 +70,7 @@ const windowSchema = z
   })
 
 export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
-  const { store, triggers, now, loops } = { ...liveDeps, ...deps }
+  const { store, triggers, now, loops, statusReaders } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.get('/capabilities', (c) => c.json(homeCapabilities(loops)))
@@ -105,6 +113,15 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
       runs,
     })
   })
+
+  app.get('/status-summary', async (c) =>
+    c.json(
+      await buildStatusSummary(
+        { teamId: c.get('teamId'), viewerId: c.get('userId') },
+        { now, readers: statusReaders },
+      ),
+    ),
+  )
 
   return app
 }
