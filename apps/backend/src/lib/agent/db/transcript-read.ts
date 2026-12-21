@@ -2,7 +2,7 @@
 import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
 import { carriesOutsideSpans, renderStoredMessage } from '@/mexerica/stored-message-text'
 
-import { isReportedPlanPart, reportedPlanText } from '../reported-plan'
+import { isReportedPlanId, isReportedPlanPart, reportedPlanText } from '../reported-plan'
 import { steeringHistoryText } from '../steering-history'
 
 import { getReadableConversation } from './conversations'
@@ -96,7 +96,11 @@ export function liveTurnTranscriptLine(
 ) {
   const body = turn.parts
     .map((part) => {
-      if (part.type === 'tool') return toolLine(part, options.includeToolDetails ?? false)
+      if (part.type === 'tool') {
+        if (isReportedPlanId(part.id)) return reportedPlanText(part)
+
+        return toolLine(part, options.includeToolDetails ?? false)
+      }
 
       return part.text.trim()
     })
