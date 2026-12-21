@@ -5,7 +5,6 @@ import { isAgentCaller } from '@/mexerica/berga/guard'
 import { storageFiles, storageSpaces } from './store'
 
 import type { AgentConversation, ConversationsSort } from '@/lib/agent/db'
-import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
 const ARCHIVE_USAGE_PAGE_LIMIT = 30
@@ -86,7 +85,7 @@ export async function archivedBotUsage(
 }
 
 export async function withArchivedStorage<T extends { conversations: AgentConversation[] }>(
-  c: Context<{ Variables: AuthVariables }>,
+  c: Pick<Context, 'req'> & Parameters<typeof isAgentCaller>[0],
   result: T,
   {
     sort,
