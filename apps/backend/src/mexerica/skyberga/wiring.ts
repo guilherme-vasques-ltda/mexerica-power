@@ -25,6 +25,7 @@ import {
 } from './voice-vault-routes'
 
 type Context = PreviewToolContext
+export type SkybergaRouteEnv = { Variables: TeamAuthVariables & ConversationTeamAuthVariables }
 type Link = (
   ctx: Context,
   device: string | undefined,
@@ -34,13 +35,18 @@ type Link = (
 } | null>
 const enabled = () => config.mexericaSkyberga.enabled
 
+async function sendableConversation(conversationId: string, userId: string, teamId: string) {
+  const { assertConversationSendable } = await import('@/routes/agent/team-scope')
+
+  return assertConversationSendable(conversationId, userId, teamId)
+}
+
 // Never accept grants from tool arguments. Resolve the owner's selected computer on each turn.
 const connect: Link = async (ctx, device) => {
   if (!enabled() || (ctx.conversationOwnerUserId && ctx.conversationOwnerUserId !== ctx.userId))
     return null
   const { resolveAvailableLocalExecDevices } =
     await import('@/lib/claude-code-preview/preview-tools/local-exec')
-  const { assertConversationSendable } = await import('@/routes/agent/team-scope')
   const { isActiveTeamMember } = await import('@/lib/agent/devices/store')
   const { requestInstances } = await import('@/lib/agent/devices/local-runtime/instances')
   const { userId, teamId, sessionId: conversationId } = ctx
@@ -58,7 +64,7 @@ const connect: Link = async (ctx, device) => {
       if (
         !enabled() ||
         !(await isActiveTeamMember(userId, teamId)) ||
-        !(await assertConversationSendable(conversationId, userId, teamId)) ||
+        !(await sendableConversation(conversationId, userId, teamId)) ||
         !(await devices()).some((d) => d.deviceId === deviceId)
       )
         throw new Error('Skyberga unavailable')
@@ -94,14 +100,14 @@ async function status(link: Device, expected?: SkybergaGrant) {
       }
     : null
 }
-type App = Hono<{ Variables: TeamAuthVariables & ConversationTeamAuthVariables }>
+type App = Hono<SkybergaRouteEnv>
 export function registerSkybergaRoutes(app: App, on = enabled, open: Link = connect) {
   if (!on()) return
   const liveOn = () => on() && config.mexericaSkyberga.live
 
   registerVoiceVaultRoutes(
     app,
-    skybergaVoiceVault(liveOn, async ({ teamId, userId }, op, proof) => {
+    skybergaVoiceVault(liveOn, sendableConversation, async ({ teamId, userId }, op, proof) => {
       const { grant } = proof
 
       if (grant.userId !== userId) return false

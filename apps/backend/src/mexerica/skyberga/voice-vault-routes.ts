@@ -21,11 +21,10 @@ import { VOICE_VAULT_MODEL } from './voice-vault-openai'
 import { VOICE_VAULT_PATH } from './voice-vault-privacy'
 import { redisVaultLeaseStore } from './voice-vault-store'
 
-import type { TeamAuthVariables } from '@/middleware/auth'
-import type { ConversationTeamAuthVariables } from '@/routes/teams/conversation-auth'
+import type { SkybergaRouteEnv as Env } from './wiring'
+import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { Context, Hono } from 'hono'
 
-type Env = { Variables: TeamAuthVariables & ConversationTeamAuthVariables }
 type Handler = ReturnType<typeof createVoiceVault>
 type Proof = Parameters<typeof createVoiceVault>[0]['prove']
 
@@ -36,7 +35,15 @@ export const voiceVaultEnabled = () =>
   redisEnabled() &&
   !isShuttingDown()
 
-export function skybergaVoiceVault(on: () => boolean, prove: Proof) {
+export function skybergaVoiceVault(
+  on: () => boolean,
+  sendable: (
+    conversationId: string,
+    userId: string,
+    teamId: string,
+  ) => Promise<AgentConversation | null>,
+  prove: Proof,
+) {
   const keys = mongoVoiceKeyStore()
   const costs = mongoVoiceCostDeps()
 
@@ -50,15 +57,12 @@ export function skybergaVoiceVault(on: () => boolean, prove: Proof) {
       )
     },
     async privateConversation({ userId, teamId }, grant) {
-      const { assertConversationSendable } = await import('@/routes/agent/team-scope')
-      const row = await assertConversationSendable(grant.conversationId, userId, teamId).catch(
-        (error: unknown) => {
-          if (error instanceof AppError && (error.status === 403 || error.status === 409)) {
-            return null
-          }
-          throw error
-        },
-      )
+      const row = await sendable(grant.conversationId, userId, teamId).catch((error: unknown) => {
+        if (error instanceof AppError && (error.status === 403 || error.status === 409)) {
+          return null
+        }
+        throw error
+      })
 
       return (
         row !== null &&
