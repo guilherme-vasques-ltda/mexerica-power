@@ -19,6 +19,7 @@ import * as entry from './mexerica/skyberga/entry.ts'
 import { HOST_IPC } from './mexerica/skyberga/host-wire.ts'
 import { HUD_URL } from './mexerica/skyberga/hud-window.ts'
 import { isSettingsState, SETTINGS_IPC } from './mexerica/skyberga/settings-wire.ts'
+import * as liveAudio from './skyberga/live/live-audio.ts'
 
 test('main bootstrap binds one authenticated pane, opens a private passive HUD on start and tears down IPC', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'skyberga-main-'))
@@ -86,6 +87,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     dialog: {},
     clipboard: {},
     screen: {},
+    systemPreferences: { getMediaAccessStatus: () => 'granted' },
     globalShortcut: {
       register: () => {
         shortcut = true
@@ -151,6 +153,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     },
   })
   stub('./skyberga/live/live-audio.ts', {
+    ...liveAudio,
     nativeLiveAudio: () => async () => ({ mute: () => {}, close: () => stopped.push('audio') }),
   })
   const surface = {

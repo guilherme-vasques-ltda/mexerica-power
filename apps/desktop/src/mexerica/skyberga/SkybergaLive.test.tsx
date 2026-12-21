@@ -206,11 +206,15 @@ async function mount(
 // Base UI numbers its fields per mount: that number is not part of what is drawn.
 const drawn = (html: string) => html.replace(/base-ui-[\w-]+/g, 'id')
 const types = (side: ReturnType<typeof main>) => side.sent.map((c) => c.type)
-const paused = (reason: string, more: object = {}): Live =>
+const paused = (reason: string, more: Partial<Live> = {}): Live =>
   ({
     ...snapshots.protected_app,
     ...more,
-    broadcast: { ...snapshots.protected_app.broadcast, pausedReason: reason },
+    broadcast: {
+      ...snapshots.protected_app.broadcast,
+      pausedReason: reason,
+      provider: more.config?.provider ?? snapshots.protected_app.broadcast.provider,
+    },
   }) as Live
 
 test('with no Live bridge the panel is exactly the panel of 1.3', async () => {
@@ -534,7 +538,7 @@ test('the Live button ends Live with one click, and leaves the session alone', a
   assert.deepEqual(hud.notices(), [])
 })
 
-test('each of the nine pauses says its reason and that microphone and screen are paused', async () => {
+test('each pause says its reason and that microphone and screen are paused', async () => {
   for (const reason of LIVE_PAUSE_REASONS) {
     const side = main({ live: paused(reason) })
     const hud = await mount(side)
@@ -544,6 +548,7 @@ test('each of the nine pauses says its reason and that microphone and screen are
     assert.equal(notice?.getAttribute('data-live-pause'), reason)
     assert.equal(hud.one('[data-live-notice="paused"]')?.getAttribute('role'), 'alert')
     assert.match(notice?.textContent ?? '', /^Live paused: /, reason)
+    assert.doesNotMatch(hud.text(), /Ready to help/)
     assert.equal(
       hud.one('[data-live-paused-media]')?.textContent,
       'Microphone and screen are paused. Nothing is being sent.',
@@ -599,6 +604,37 @@ test('a start that a pause stopped shows only the pause, not a second notice', a
   assert.deepEqual(hud.notices(), ['paused'])
   assert.equal(hud.one('[data-live-error]'), null)
   await hud.unmount()
+})
+
+test('GPT-Live shows one local microphone problem, never on-air, failed provider or paused screen', async () => {
+  const voice = {
+    ...configs.gemini,
+    provider: 'openai_live',
+    credentialSource: 'byok',
+    videoEnabled: false,
+    maxFps: 0,
+  } as const
+  const side = main({
+    settings: { liveConfig: voice, liveConsent: true },
+    answer: () => {
+      side.memory.publish(paused('mic_unavailable', { config: voice, revision: 50 }))
+
+      return { ok: false, error: 'live_mic_unavailable' }
+    },
+  })
+  const hud = await mount(side)
+
+  await hud.later(() => hud.entry()?.click())
+  await hud.click('Turn Live on')
+  assert.deepEqual(hud.notices(), ['paused'])
+  assert.match(hud.text(), /Live paused: microphone not available/)
+  assert.doesNotMatch(hud.text(), /Ready to help|disconnected|screen is paused|screen are paused/)
+  assert.equal(
+    hud.one('[data-live-paused-media]')?.textContent,
+    'The microphone is paused. Nothing is being sent.',
+  )
+  assert.ok(hud.button('Continue Live'))
+  assert.ok(hud.button('End Live'))
 })
 
 test('a pause never lifts on its own: going on is a click, and a new start of the same stream', async () => {

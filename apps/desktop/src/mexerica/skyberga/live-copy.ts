@@ -51,10 +51,25 @@ export type LiveAction = 'continue' | 'unmute' | 'openSettings' | 'openScreenSet
 
 const CONTINUE: LiveAction[] = ['continue', 'end']
 
-export const LIVE_PAUSE_COPY: Record<
-  LivePauseReason,
-  { title: SkyKey; line: SkyKey; actions: LiveAction[] }
-> = {
+type PauseCopy = { title: SkyKey; line: SkyKey; actions: LiveAction[] }
+
+const MIC_PERMISSION = {
+  title: 'Live paused: microphone permission',
+  line: 'Check microphone access for Mexerica in System Settings › Privacy & Security.',
+  actions: CONTINUE,
+} satisfies PauseCopy
+const MIC_UNAVAILABLE = {
+  title: 'Live paused: microphone not available',
+  line: 'Check the input device in System Settings › Sound, then try again.',
+  actions: CONTINUE,
+} satisfies PauseCopy
+const AUDIO_FAILED = {
+  title: 'Live paused: audio failed on this Mac',
+  line: 'Try again. If audio still fails, quit and reopen Mexerica.',
+  actions: CONTINUE,
+} satisfies PauseCopy
+
+export const LIVE_PAUSE_COPY: Record<LivePauseReason, PauseCopy> = {
   protected_app: {
     title: 'Live paused: protected app',
     line: 'You are in a protected app. Here I neither listen nor look.',
@@ -75,6 +90,9 @@ export const LIVE_PAUSE_COPY: Record<
     line: 'With the microphone muted and no screen, nothing is live.',
     actions: ['unmute', 'end'],
   },
+  mic_permission: MIC_PERMISSION,
+  mic_unavailable: MIC_UNAVAILABLE,
+  audio_failed: AUDIO_FAILED,
   window_lost: {
     title: 'Live paused: I lost the window',
     line: 'The window I was following closed or changed.',
@@ -194,8 +212,18 @@ export const LIVE_ERROR_COPY: Record<LiveError, ErrorCopy> = {
   openai_live_invalid_key: GPT_LIVE.invalid_key,
   openai_live_disconnected: GPT_LIVE.disconnected,
   live_mic_permission_denied: {
-    title: 'macOS did not allow the microphone',
-    lines: ['Allow the microphone for Mexerica in System Settings › Privacy & Security.'],
+    title: MIC_PERMISSION.title,
+    lines: [MIC_PERMISSION.line],
+    settings: false,
+  },
+  live_mic_unavailable: {
+    title: MIC_UNAVAILABLE.title,
+    lines: [MIC_UNAVAILABLE.line],
+    settings: false,
+  },
+  live_audio_failed: {
+    title: AUDIO_FAILED.title,
+    lines: [AUDIO_FAILED.line],
     settings: false,
   },
   live_screen_unavailable: {

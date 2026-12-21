@@ -87,6 +87,15 @@ recovery once a second. Recovery never sends a command or starts another generat
 
 ## Live veto and local voice groundwork (Phase 3)
 
+For voice-enabled Live, Electron checks microphone authorization and waits for
+the native host to confirm a valid local PCM sample before opening the provider
+connection. The macOS host negotiates a common mono client format for both
+sides of voice processing; its capture sink has no loopback path to playback.
+The probe is discarded while muted. Permission, unavailable input, and other
+local audio errors have separate pauses and never masquerade as provider
+disconnects. The controller closes the previous stream and rechecks its
+current grant and consent before a retry. Screen-only Live does not open audio.
+
 - The Quick setting `voiceLocalOnly` is displayed as **Block Live mode**. Enabling it stops Skyberga Live and prevents new Live sessions; turning it off does not restart a session. It does not change other dictation features.
 - The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. They are not connected to the production HUD or microphone in this phase.
 

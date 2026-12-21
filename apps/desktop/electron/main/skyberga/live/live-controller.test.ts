@@ -17,6 +17,7 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { createLiveController } from './live-controller.ts'
 import { pauseError, startError } from './live-snapshot.ts'
+import { AUDIO_PAUSES, LiveAudioFault } from './live-audio.ts'
 import type { AudioEvents } from './live-audio.ts'
 import { LiveFault } from './live-transport.ts'
 import type { Events } from './live-transport.ts'
@@ -244,6 +245,116 @@ for (const error of LIVE_ERRORS) {
   })
 }
 
+test('local audio failures stop before connecting GPT-Live and diagnose the Mac only', async (t) => {
+  for (const code of Object.keys(AUDIO_PAUSES) as (keyof typeof AUDIO_PAUSES)[]) {
+    const r = rig({
+      connect: async () => assert.fail('provider should not be contacted'),
+      openAudio: async () => {
+        throw new LiveAudioFault(code)
+      },
+    })
+
+    t.after(() => r.live.dispose())
+    const selected = { ...config, provider: 'openai_live', videoEnabled: false, maxFps: 0 }
+
+    assert.deepEqual(await r.live.command({ ...start, config: selected }), {
+      ok: false,
+      error: code,
+    })
+    assert.deepEqual(r.observed, ['live_off', 'live_connecting', 'live_paused'])
+    assert.equal(r.live.snapshot()?.broadcast.pausedReason, AUDIO_PAUSES[code])
+    assert.equal(r.live.snapshot()?.broadcast.micLive, false)
+  }
+})
+
+test('a mic failure closes transport and late media cannot leak when explicitly continuing', async (t) => {
+  const r = rig()
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  assert.ok((await r.live.command({ ...scope, type: 'muteMic' })).ok)
+  const oldMic = r.input()
+  const oldProvider = r.provider()
+
+  oldMic.lost('mic_unavailable')
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'mic_unavailable')
+  assert.equal(r.calls.closed, 2)
+  assert.ok((await r.live.command(start)).ok)
+  assert.equal(r.live.snapshot()?.broadcast.micLive, false)
+  assert.equal(r.live.snapshot()?.broadcast.screenLive, true)
+  assert.ok((await r.live.command({ ...scope, type: 'unmuteMic' })).ok)
+  const lateMic = Uint8Array.of(1, 2)
+  const lateReply = Uint8Array.of(3, 4)
+
+  oldMic.audio(lateMic)
+  oldProvider.audio(lateReply)
+  oldMic.lost('audio_failed')
+  assert.deepEqual([r.calls.chunks, r.calls.played], [0, 0])
+  assert.deepEqual([...lateMic, ...lateReply], [0, 0, 0, 0])
+  assert.equal(r.live.snapshot()?.broadcast.state, 'live_listening')
+  r.input().audio(Uint8Array.of(5, 6))
+  assert.equal(r.calls.chunks, 1)
+})
+
+test('a generic startup failure leaves Live off rather than claiming a dropped provider', async (t) => {
+  let attempts = 0
+  const r = rig({
+    connect: async () => {
+      if (++attempts === 1) throw new Error('test startup failed')
+
+      return { audio: () => true, frame: () => true, mute() {}, interrupt() {}, close() {} }
+    },
+  })
+
+  t.after(() => r.live.dispose())
+  assert.deepEqual(await r.live.command(start), { ok: false, error: 'live_comm_error' })
+  assert.equal(r.live.snapshot()?.broadcast.state, 'live_off')
+  assert.equal(r.calls.closed, 1)
+  assert.ok((await r.live.command(start)).ok)
+  assert.equal(r.live.snapshot()?.broadcast.state, 'live_listening')
+})
+
+test('a voice-only Live paused by mute requires the explicit unmute command', async (t) => {
+  const r = rig()
+  const voice = { ...start, config: { ...config, videoEnabled: false, maxFps: 0 } }
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(voice)).ok)
+  assert.ok((await r.live.command({ ...scope, type: 'muteMic' })).ok)
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'mic_muted')
+  assert.equal((await r.live.command(voice)).ok, false)
+  assert.ok((await r.live.command({ ...scope, type: 'unmuteMic' })).ok)
+  assert.equal(r.live.snapshot()?.broadcast.micLive, true)
+})
+
+test('a failed mute command pauses without touching the closed provider', async (t) => {
+  const r = rig({
+    openAudio: async (_, events) => ({
+      play: () => true,
+      async interrupt() {},
+      mute(value) {
+        if (value) events.lost('audio_failed')
+      },
+      close() {},
+    }),
+    connect: async () => ({
+      audio: () => true,
+      frame: () => true,
+      interrupt() {},
+      mute: () => assert.fail('the provider was already closed'),
+      close() {},
+    }),
+  })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  assert.deepEqual(await r.live.command({ ...scope, type: 'muteMic' }), {
+    ok: false,
+    error: 'live_audio_failed',
+  })
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'audio_failed')
+})
+
 test('revoking consent while muted prevents unmute from restarting a voice-only connection', async (t) => {
   const r = rig()
 
@@ -294,12 +405,17 @@ test('old media, stale scopes and a delayed flush cannot change the next stream'
 })
 
 test('a late handshake is closed on revocation and cannot activate media', async (t) => {
+  let handshaking!: () => void
   let ready!: () => void
+  const handshake = new Promise<void>((resolve) => {
+    handshaking = resolve
+  })
   let closed = 0
   const r = rig({
     connect: async () => {
       await new Promise<void>((resolve) => {
         ready = resolve
+        handshaking()
       })
 
       return {
@@ -317,6 +433,7 @@ test('a late handshake is closed on revocation and cannot activate media', async
   t.after(() => r.live.dispose())
   const pending = r.live.command(start)
 
+  await handshake
   r.block('protected_app')
   r.live.recheck()
   ready()
