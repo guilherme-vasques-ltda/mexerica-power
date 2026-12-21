@@ -59,6 +59,7 @@ test('1.4 root and subpath preserve earlier versions and separate Live from sess
   }
   expect(Object.values(sky.SKYBERGA_LIVE_IPC)).toEqual([
     'skyberga:v2:live:getSnapshot',
+    'skyberga:v2:live:prepareVoiceConnection',
     'skyberga:v2:live:command',
     'skyberga:v2:live:snapshot',
   ])
@@ -86,7 +87,7 @@ test('Live explicitly selects one of four provider and credential combinations',
     'gemini_duplex',
     'openai_live',
   ])
-  expect(sky.LIVE_CREDENTIAL_SOURCES).toEqual(['cloud', 'byok'])
+  expect(sky.LIVE_CREDENTIAL_SOURCES).toEqual(['cloud', 'byok', 'voice_connection'])
   for (const provider of ['gemini_live', 'openai_realtime'] as const) {
     expect(sky.isLiveProvider(provider)).toBe(true)
     for (const credentialSource of sky.LIVE_CREDENTIAL_SOURCES) {
@@ -97,7 +98,9 @@ test('Live explicitly selects one of four provider and credential combinations',
         videoEnabled: true,
         maxFps: 1,
       }
-      expect(sky.resolveLiveConfig(simple)).toEqual({ ...simple, bargeInBudgetMs: 50 })
+      expect(sky.resolveLiveConfig(simple)).toEqual(
+        credentialSource === 'voice_connection' ? null : { ...simple, bargeInBudgetMs: 50 },
+      )
     }
   }
   for (const bad of [
@@ -113,6 +116,36 @@ test('Live explicitly selects one of four provider and credential combinations',
     expect(sky.resolveLiveConfig({ ...gemini, provider: bad })).toBeNull()
     expect(sky.resolveLiveConfig({ ...gemini, credentialSource: bad })).toBeNull()
   }
+})
+
+test('personal Voice connection is audio only and every start needs its explicit payer offer', () => {
+  const config = {
+    provider: 'openai_live',
+    credentialSource: 'voice_connection',
+    voiceEnabled: true,
+    videoEnabled: false,
+    maxFps: 0,
+  } as const
+  const proof = { offerId: 'offer-fixture', payer: sky.VOICE_CONNECTION_PAYER }
+  const start = { ...commands.start, config }
+
+  expect(sky.isVoiceConnectionConfig(config)).toBe(true)
+  expect(sky.isLiveCommand(start)).toBe(false)
+  expect(sky.isLiveCommand({ ...start, voiceConnectionConsent: proof })).toBe(true)
+  expect(sky.isLiveCommand({ ...commands.start, voiceConnectionConsent: proof })).toBe(false)
+  expect(
+    sky.isLiveCommand({ ...start, voiceConnectionConsent: { ...proof, payer: 'cloud' } }),
+  ).toBe(false)
+  expect(sky.isLiveConfig({ ...config, videoEnabled: true, maxFps: 1 })).toBe(false)
+  expect(sky.isLiveConfig({ ...config, maxFps: 1 })).toBe(false)
+  expect(sky.isLiveConfig({ ...config, provider: 'openai_realtime' })).toBe(false)
+  expect(
+    sky.isLiveToolRequest({
+      ...approval,
+      provider: config.provider,
+      credentialSource: config.credentialSource,
+    }),
+  ).toBe(false)
 })
 
 test('invalid media, rate and budget fail closed, including non-finite numbers', () => {

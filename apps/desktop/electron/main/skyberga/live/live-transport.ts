@@ -2,6 +2,7 @@
 import type {
   LiveConfig,
   LiveError,
+  LivePauseReason,
   LiveTool,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { DuplexUsage } from './duplex-usage.ts'
@@ -41,13 +42,15 @@ export type Events = {
   audio(bytes: Uint8Array): void
   done(): void
   voice(): void
-  disconnected(): void
+  disconnected(reason?: LivePauseReason): void
+  speaking?(value: boolean): void
   tool(call: ToolCall): Promise<ToolOutcome>
   /** The line so far of what the person said or what the model answered, when transcribed. */
   caption?(speaker: Speaker, text: string): void
   duplexUsage?(usage: DuplexUsage, final: boolean): void
 }
 export type LiveTransport = {
+  directAudio?: { activate(): void }
   audio(bytes: Uint8Array): boolean
   frame(bytes: Uint8Array): boolean
   mute(): void

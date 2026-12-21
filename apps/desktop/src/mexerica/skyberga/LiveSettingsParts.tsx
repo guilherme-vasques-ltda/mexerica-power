@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
@@ -13,6 +13,7 @@ import { mayTrainOnKey } from './live-settings.ts'
 import type { SkyKey } from './copy.ts'
 import type { LiveConfig } from './live-bridge.ts'
 import type { LiveKeySource } from './live-settings.ts'
+import type { VoiceConnection } from './LiveVoiceConnection'
 
 const KEY_COPY: Record<LiveKeySource, { title: SkyKey; add: SkyKey; replace: SkyKey }> = {
   gemini_live: {
@@ -108,21 +109,36 @@ export function LiveConsent({
   config,
   consent,
   disabled,
+  connection,
+  voiceRevision,
   onChange,
 }: {
   /** The config main holds. Null while the person has not chosen all of it. */
   config: LiveConfig | null
   consent: boolean
   disabled: boolean
+  connection: VoiceConnection
+  voiceRevision: number
   onChange: (consent: boolean) => void
 }) {
   // The config the question was asked about, as text. Null when no question is open.
   const [asked, setAsked] = useState<string | null>(null)
   const [accepted, setAccepted] = useState(false)
-  const now = config ? JSON.stringify(config) : null
+  const cancel = useRef<HTMLButtonElement>(null)
+  const switchRow = useRef<HTMLSpanElement>(null)
+  const usesVoiceConnection = config?.credentialSource === 'voice_connection'
+  const available = !usesVoiceConnection || connection === 'available'
+  const now =
+    config && available
+      ? JSON.stringify([config, usesVoiceConnection ? voiceRevision : null])
+      : null
   const asking = !disabled && asked !== null && asked === now && !consent
   const label = sky('Allow Live mode')
   const freeKey = config !== null && mayTrainOnKey(config)
+
+  useEffect(() => {
+    if (asking && usesVoiceConnection) cancel.current?.focus()
+  }, [asking, usesVoiceConnection])
 
   if (asked !== null && !asking) setAsked(null)
   if (accepted && !asking) setAccepted(false)
@@ -130,6 +146,11 @@ export function LiveConsent({
     provider: sky(LIVE_PROVIDER_COPY[config.provider].name),
     source: sky(LIVE_CREDENTIAL_COPY[config.credentialSource].via),
     media: sky(liveMediaWords(config)),
+  }
+
+  function closeQuestion() {
+    setAsked(null)
+    if (usesVoiceConnection) switchRow.current?.querySelector('button')?.focus()
   }
 
   return (
@@ -142,13 +163,15 @@ export function LiveConsent({
       )}
       muted={disabled}
       control={
-        <Switch
-          checked={consent}
-          disabled={disabled || config === null}
-          label={label}
-          // Turning it off needs no question. Turning it on is never a single click.
-          onChange={(next) => (next ? setAsked(now) : onChange(false))}
-        />
+        <span ref={switchRow}>
+          <Switch
+            checked={consent}
+            disabled={disabled || config === null || (!consent && !available)}
+            label={label}
+            // Turning it off needs no question. Turning it on is never a single click.
+            onChange={(next) => (next ? setAsked(now) : onChange(false))}
+          />
+        </span>
       }
     >
       {asking && names && (
@@ -157,13 +180,33 @@ export function LiveConsent({
           aria-label={sky('Allow sending live to {provider}?', names)}
           data-live-consent-question
           className="space-y-2 rounded-lg border border-line-control bg-surface-sunken p-3"
+          onKeyDown={(event) => {
+            if (usesVoiceConnection && event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              closeQuestion()
+            }
+          }}
         >
           <p className="text-[12.5px] font-semibold text-main">
             {sky('Allow sending live to {provider}?', names)}
           </p>
-          <p className="text-[12px] text-secondary">
-            {sky('Goes live: {media}. To: {provider}, {source}.', names)}
-          </p>
+          {usesVoiceConnection ? (
+            <div className="space-y-1 text-xs text-secondary">
+              <p>{sky('Connection owner: you, in your Mexerica account.')}</p>
+              <p>{sky('Billed to: the OpenAI account linked to this Voice connection.')}</p>
+              <p>
+                {sky(
+                  'Only audio goes directly between this Mac and OpenAI. Your screen is not shared.',
+                )}
+              </p>
+              <p>{sky('The call starts only after you confirm in the Skyberga panel.')}</p>
+            </div>
+          ) : (
+            <p className="text-[12px] text-secondary">
+              {sky('Goes live: {media}. To: {provider}, {source}.', names)}
+            </p>
+          )}
           <p className="text-[12px] text-secondary">
             {sky('Protected apps and password fields pause everything.')}
           </p>
@@ -188,19 +231,19 @@ export function LiveConsent({
               </label>
             </div>
           )}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
               disabled={freeKey && !accepted}
               onClick={() => {
-                setAsked(null)
+                closeQuestion()
                 onChange(true)
               }}
             >
               {sky('Allow')}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setAsked(null)}>
-              {sky('Not now')}
+            <Button ref={cancel} size="sm" variant="ghost" onClick={closeQuestion}>
+              {sky(usesVoiceConnection ? 'Cancel' : 'Not now')}
             </Button>
           </div>
         </div>

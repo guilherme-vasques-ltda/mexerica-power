@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 310] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 320] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
 import { keychainFor } from '../../../auth/token-store.ts'
@@ -300,6 +300,7 @@ export function createDesktopSession(state: PanelState) {
     prefs,
     account,
     keychain,
+    teamOf: (win: BrowserWindow) => activeWindowPane(win, account())?.teamId,
     pane,
     active,
     decision,

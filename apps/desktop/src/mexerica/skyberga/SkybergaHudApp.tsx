@@ -92,6 +92,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       return reply?.ok ? scopeOf(reply.snapshot) : null
     },
     onOpenSettings: props.onOpenLiveSettings ?? (() => onOpenSettings('jev')),
+    now,
   })
 
   // Main asks for the keyboard and names the place. `approval` lands on the approval card and

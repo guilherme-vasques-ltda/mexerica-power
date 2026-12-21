@@ -11,6 +11,7 @@ const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
   navigator: dom.navigator,
+  CustomEvent: dom.CustomEvent,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
 
@@ -36,6 +37,13 @@ const SECRET = 'AIzaSy-live-9f8e7d6c5b4a3f2e'
 const chosen = ({ bargeInBudgetMs: _budget, ...config }: (typeof configs)['gemini' | 'openai']) =>
   config
 const GEMINI = chosen(configs.gemini)
+const VOICE_CONNECTION = {
+  provider: 'openai_live',
+  credentialSource: 'voice_connection',
+  voiceEnabled: true,
+  videoEnabled: false,
+  maxFps: 0,
+} as const
 const mounted: { unmount: () => void }[] = []
 const unsubscribe = () => null
 
@@ -57,6 +65,7 @@ const later = (run: () => unknown) =>
 function main(initial: Initial = {}, options: Options & { refuseLive?: boolean } = {}) {
   const store = createMemorySettingsBridge({ enabled: true, ...initial }, options)
   const calls: { name: string; args: unknown[] }[] = []
+  const changed = new Set<() => void>()
   const recorded =
     <A extends unknown[], R>(name: string, run: (...args: A) => R) =>
     (...args: A): R => {
@@ -66,6 +75,11 @@ function main(initial: Initial = {}, options: Options & { refuseLive?: boolean }
     }
   const settings = {
     load: recorded('load', () => store.load()),
+    onLiveChange(listener: () => void) {
+      changed.add(listener)
+
+      return () => changed.delete(listener)
+    },
     update: recorded('update', (patch: Parameters<typeof store.update>[0]) =>
       // A main that knows nothing of Live refuses the fields it does not have.
       options.refuseLive ? Promise.reject(new Error('unknown field')) : store.update(patch),
@@ -109,6 +123,7 @@ function main(initial: Initial = {}, options: Options & { refuseLive?: boolean }
     raw,
     store,
     calls,
+    refresh: () => changed.forEach((listener) => listener()),
     updates: () => calls.filter((call) => call.name === 'update').map((call) => call.args[0]),
     called: (name: string) => calls.filter((call) => call.name === name),
   }
@@ -166,7 +181,7 @@ test('nothing about Live is chosen for the person: no provider, no credential, n
   )
   assert.deepEqual(
     page.all('[data-live-credential]').map((r) => r.getAttribute('data-live-credential')),
-    [...LIVE_CREDENTIAL_SOURCES],
+    LIVE_CREDENTIAL_SOURCES.filter((value) => value !== 'voice_connection'),
   )
   assert.match(page.provider('gemini_live').textContent, /^Gemini Live/)
   assert.match(page.provider('openai_realtime').textContent, /^OpenAI Realtime/)
@@ -250,6 +265,126 @@ test('the choices can be made in any order, and nothing is sent before they are 
       liveConsent: false,
     },
   ])
+})
+
+test('GPT-Live only uses saved Voice after choosing it and separately allowing Live', async () => {
+  const side = main({ openaiLiveVoiceConnection: 'available' })
+  const page = await mount(side)
+
+  await page.choose('provider', 'openai_live')
+  assert.deepEqual(side.updates(), [])
+  assert.deepEqual(page.checked('credential'), [])
+  assert.equal(page.toggle('Screen').disabled, true)
+  assert.equal(page.toggle('Screen').getAttribute('aria-checked'), 'false')
+  assert.match(page.text(), /Connection owner: you, in your Mexerica account/)
+  assert.match(page.text(), /Billed to: the OpenAI account linked to this Voice connection/)
+
+  await page.choose('credential', 'voice_connection')
+  assert.deepEqual(side.updates(), [{ liveConfig: VOICE_CONNECTION }])
+  assert.equal(page.key(), null)
+  assert.equal(side.called('liveKeyPrompt').length, 0)
+  assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'false')
+  await page.click(page.toggle('Allow Live mode'))
+  assert.match(page.question().textContent, /Billed to: the OpenAI account/)
+  assert.match(page.question().textContent, /audio goes directly between this Mac and OpenAI/)
+  await page.click(page.button('Cancel'))
+  assert.equal(page.question(), null)
+  assert.equal(side.updates().length, 1)
+  assert.equal(dom.document.activeElement, page.toggle('Allow Live mode'))
+  await page.click(page.toggle('Allow Live mode'))
+  await page.click(page.button('Allow'))
+  assert.deepEqual(side.updates().at(-1), {
+    liveConsent: true,
+    liveConsentFor: VOICE_CONNECTION,
+  })
+  assert.equal(page.status().getAttribute('data-live-ready'), 'true')
+
+  await page.click(page.toggle('Allow Live mode'))
+  assert.deepEqual(side.updates().at(-1), { liveConsent: false })
+  await page.choose('credential', 'byok')
+  assert.deepEqual(side.updates().at(-1), {
+    liveConfig: { ...VOICE_CONNECTION, credentialSource: 'byok' },
+    liveConsent: false,
+  })
+  assert.equal(page.key()?.getAttribute('data-live-key'), 'openai_realtime')
+})
+
+test('each unready Voice state says why, opens Voice settings and never silently uses a local key', async () => {
+  const cases = [
+    ['server_unsupported', /This server does not offer saved Voice connections/],
+    ['not_connected', /There is no saved OpenAI Voice connection/],
+    ['not_authorized', /not available to your current account/],
+    ['unavailable', /I could not check your Voice connection/],
+  ] as const
+
+  for (const [openaiLiveVoiceConnection, reason] of cases) {
+    const side = main({ openaiLiveVoiceConnection, liveConfig: VOICE_CONNECTION })
+    const page = await mount(side)
+    let opened: unknown
+    const subscribed = (event: Event) => {
+      opened = (event as CustomEvent<unknown>).detail
+    }
+
+    dom.addEventListener('mexerica:open-settings', subscribed)
+    try {
+      assert.match(page.text(), reason)
+      assert.equal(page.toggle('Allow Live mode').disabled, true)
+      assert.equal(page.status().getAttribute('data-live-ready'), 'false')
+      assert.equal(page.credential('voice_connection').hasAttribute('data-disabled'), true)
+      assert.equal(page.key(), null)
+      await page.click(page.button('Open Voice settings'))
+      assert.equal(opened, 'account.voice')
+      assert.deepEqual(side.updates(), [])
+    } finally {
+      dom.removeEventListener('mexerica:open-settings', subscribed)
+    }
+  }
+})
+
+test('a Voice refresh invalidates the open permission even when the next account has Voice too', async () => {
+  const side = main({ openaiLiveVoiceConnection: 'available', liveConfig: VOICE_CONNECTION })
+  const page = await mount(side)
+
+  await page.click(page.toggle('Allow Live mode'))
+  const allow = page.button('Allow')
+
+  assert.ok(allow)
+  await later(side.refresh)
+  assert.equal(page.question(), null)
+  await page.click(allow)
+  assert.deepEqual(side.updates(), [])
+  await page.click(page.toggle('Allow Live mode'))
+  side.store.current().openaiLiveVoiceConnection = 'not_authorized'
+  await later(side.refresh)
+  assert.equal(page.question(), null)
+  assert.equal(page.toggle('Allow Live mode').disabled, true)
+  assert.deepEqual(side.updates(), [])
+})
+
+test('an older host without Voice availability keeps the local GPT-Live key flow', async () => {
+  const side = main()
+  const page = await mount(side)
+
+  await page.choose('provider', 'openai_live')
+  assert.equal(page.credential('voice_connection'), null)
+  assert.equal(page.one('[data-live-voice-connection]'), null)
+  assert.equal(page.key()?.getAttribute('data-live-key'), 'openai_realtime')
+  assert.deepEqual(side.updates(), [
+    { liveConfig: { ...VOICE_CONNECTION, credentialSource: 'byok' }, liveConsent: false },
+  ])
+})
+
+test('a refused saved Voice selection does not grant permission or switch credentials', async () => {
+  const side = main({ openaiLiveVoiceConnection: 'available' }, { refuseLive: true })
+  const page = await mount(side)
+
+  await page.choose('provider', 'openai_live')
+  await page.choose('credential', 'voice_connection')
+  assert.match(page.text(), /I could not save that/)
+  assert.equal(page.toggle('Allow Live mode').disabled, true)
+  assert.equal(page.key(), null)
+  assert.equal(page.status().getAttribute('data-live-ready'), 'false')
+  assert.deepEqual(side.updates(), [{ liveConfig: VOICE_CONNECTION }])
 })
 
 test('at least one of voice and screen stays on', async () => {

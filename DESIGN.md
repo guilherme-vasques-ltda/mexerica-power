@@ -461,6 +461,8 @@ Todo erro vira uma frase simples e traduzida; nome de peça interna e código cr
 
 ## 6. Padrões de tela e estados
 
+- **Skyberga › Live › GPT-Live 1.2 no Mac:** a conexão OpenAI de Voz e a chave local são escolhas distintas. Antes de iniciar, identifique a conta que paga, a finalidade e o caminho direto do áudio. A autorização vale para uma chamada. Mostre o motivo da indisponibilidade e a ação segura, sem revelar chaves nem trocar a origem por conta própria. É o app que encerra ao perder autorização; não prometa desligamento remoto imediato. A escolha não permite compartilhar tela nem usar ferramentas.
+
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.
 
 Em uma conversa salva, `/auto-compact` abre esses mesmos controles da equipe sem enviar mensagem nem mudar `/compact`. Separe **Resumos em segundo plano**: os números são da conversa neste computador, não da equipe. Só mostre os campos **Preparar a partir de** e **Aplicar a partir de** quando o modelo compatível já informou um limite utilizável. Mostre o máximo e o estado em texto, informe que a chamada da OpenAI pode cobrar e peça confirmação antes de ativar. Desativar não apaga mensagens nem desliga a proteção própria do modelo.
