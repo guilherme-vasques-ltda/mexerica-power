@@ -31,6 +31,8 @@ type SectionProps = {
   onTeamRemoved: (teamId: string) => void
   onSignOut: () => void
   onOpenConversation?: (sessionId: string) => void
+  onOpenBotsFromVoice?: () => void
+  voiceCardRef?: (card: HTMLButtonElement | null) => void
 }
 
 const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
@@ -55,7 +57,14 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
     <SecuritySection email={user.email} onSignOut={onSignOut} />
   ),
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
-  'account.voice': ({ user, team }) => <VoiceSettingsSection userId={user.id} teamId={team?.id} />,
+  'account.voice': ({ user, team, onOpenBotsFromVoice, voiceCardRef }) => (
+    <VoiceSettingsSection
+      userId={user.id}
+      teamId={team?.id}
+      onOpenBots={onOpenBotsFromVoice}
+      botCardRef={voiceCardRef}
+    />
+  ),
   'device.appearance': ({ user, onUserUpdated }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated} />
   ),

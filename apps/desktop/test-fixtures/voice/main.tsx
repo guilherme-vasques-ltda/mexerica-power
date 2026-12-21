@@ -10,6 +10,7 @@
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { areaOffer, botAreaHandlers } from './areas-data'
@@ -18,6 +19,8 @@ import { modelCatalog, modelKeys } from './model-catalog-data'
 import { reserveHandlers, reserveOffer } from './reserve-data'
 import { transcriptionHandlers } from './transcription-data'
 
+import type { AtlasTeam, UserInfo } from '../../src/types'
+
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 const eleven = Boolean(params.get('eleven'))
@@ -25,10 +28,17 @@ const readers = ['google', 'xai', 'elevenlabs']
 const audio = params.get('audio')
 const dictation = Boolean(params.get('dictation'))
 const catalog = params.get('catalog') === '1'
+const catalogOffer = modelCatalog(dictation)
 const areas = Boolean(params.get('areas') && !params.get('v1'))
 const reserve = areas && params.get('reserve') !== 'off'
 const reserveActive = reserve && params.get('reserve') === 'active'
-const elevenKey = eleven || dictation || (audio !== null && audio !== 'connect')
+let elevenKey = eleven || dictation || ['on', 'off', 'some'].includes(audio ?? '')
+const elevenKeySummary = {
+  provider: 'elevenlabs',
+  last4: 'k9q2',
+  status: 'ok',
+  checkedAt: '2026-12-01T00:00:00Z',
+}
 const audioChoice = {
   enabled: audio === 'on' || audio === 'some',
   tools: ['speech', 'sound_effects', 'clean_audio'],
@@ -63,7 +73,10 @@ const voice = {
   keys: dictation
     ? ['openai', 'google', 'xai', 'elevenlabs', 'meta']
     : eleven || audio
-      ? ['openai', ...readers]
+      ? [
+          'openai',
+          ...readers.filter((provider) => audio !== 'unavailable' || provider !== 'elevenlabs'),
+        ]
       : ['openai', 'google', 'xai'],
   realtime: [],
   stt: ['openai', 'google', 'xai'],
@@ -78,7 +91,15 @@ const voice = {
   ...(dictation
     ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 2 } }
     : {}),
-  ...(catalog && { modelCatalog: modelCatalog(dictation) }),
+  ...(catalog && {
+    modelCatalog:
+      audio === 'unavailable'
+        ? {
+            ...catalogOffer,
+            tts: catalogOffer.tts.filter(({ provider }) => provider !== 'elevenlabs'),
+          }
+        : catalogOffer,
+  }),
   ...(audio
     ? {
         audioTools: {
@@ -116,11 +137,15 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     ...(areas
       ? [{ provider: 'google', last4: 'f2x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
       : []),
-    ...(elevenKey
-      ? [{ provider: 'elevenlabs', last4: 'k9q2', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
-      : []),
+    ...(elevenKey ? [elevenKeySummary] : []),
     ...(catalog ? modelKeys : []),
   ],
+  mexericaSaveVoiceKey: (provider: unknown, draft: unknown) => {
+    if (provider !== 'elevenlabs' || draft !== 'fixture-elevenlabs')
+      throw new Error('Unexpected fixture')
+    elevenKey = true
+    return elevenKeySummary
+  },
   mexericaMuseTerms: () => ({
     version: Number(params.get('museVersion') ?? 2),
     accepted: params.get('muse') === 'accepted',
@@ -222,6 +247,43 @@ const { BotToolsSection } = await import('../../src/mexerica/bot-tools/BotToolsS
 const { t } = await import('../../src/i18n')
 const { Cpu, FolderOpen } = await import('lucide-react')
 const panel = params.get('panel')
+const settings = params.get('settings')
+const SettingsPage = settings ? (await import('../../src/views/SettingsPage')).SettingsPage : null
+const { useSettingsRequests } = await import('../../src/mexerica/settings-link/openSettings')
+
+function SettingsJourney() {
+  const [entry, setEntry] = useState({
+    section: settings === 'bots' ? 'bots.list' : 'account.voice',
+    n: 0,
+  })
+  const [active, setActive] = useState(true)
+  const [id, setId] = useState('u1')
+  useSettingsRequests((section) => setEntry(({ n }) => ({ section, n: n + 1 })), active)
+  Object.assign(window, {
+    switchFixtureVoiceUser: () => setId((old) => (old === 'u1' ? 'u2' : 'u1')),
+  })
+
+  if (!active || !SettingsPage) return <p>Aplicativo</p>
+  const user: UserInfo = { id, name: 'Pessoa de exemplo', email: '', username: 'exemplo' }
+  const team: AtlasTeam = { id: 't1', name: 'Equipe de exemplo', role: 'EDITOR' }
+  const noop = () => {}
+
+  return (
+    <CurrentUserContext.Provider value={user}>
+      <SettingsPage
+        key={entry.n}
+        initialSection={entry.section}
+        user={user}
+        team={team}
+        onClose={() => setActive(false)}
+        onUserUpdated={noop}
+        onTeamUpdated={noop}
+        onTeamRemoved={noop}
+        onSignOut={noop}
+      />
+    </CurrentUserContext.Provider>
+  )
+}
 
 const root = document.getElementById('root')
 
@@ -229,7 +291,9 @@ if (!root) throw new Error('Missing preview mount point')
 createRoot(root).render(
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
-      {panel ? (
+      {settings ? (
+        <SettingsJourney />
+      ) : panel ? (
         <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
           <div className="flex min-h-screen justify-end bg-main text-main">
             <aside

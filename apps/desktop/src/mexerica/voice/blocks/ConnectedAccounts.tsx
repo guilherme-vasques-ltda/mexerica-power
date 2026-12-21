@@ -26,7 +26,9 @@ import { keyUses } from './voice-blocks'
 import type { VoiceCapabilities } from '../contract'
 import type { VoiceKeyTestResult } from '../key-test'
 import type { TranscriptionProvider } from '../transcription'
-import type { ReactNode } from 'react'
+import type { Dispatch, ReactNode, SetStateAction } from 'react'
+
+export type ConnectionDialog = { open: boolean; selected?: string; fromAudioTools?: true }
 
 function KeyListStatus({
   error,
@@ -69,18 +71,23 @@ export function ConnectedAccounts({
   voice,
   removable,
   showMarks = false,
+  connection,
+  setConnection,
 }: {
   userId: string
   voice: VoiceCapabilities
   removable: ReactNode
   showMarks?: boolean
+  connection: ConnectionDialog
+  setConnection: Dispatch<SetStateAction<ConnectionDialog>>
 }) {
   const voiceProviders = availableVoiceKeyProviders(voice)
   const query = useVoiceKeysQuery(userId, voiceProviders.length > 0)
   const transcription = useTranscriptionCapabilities(userId)
   const transcriptionKeys = useTranscriptionKeysQuery(userId, true)
-  const [open, setOpen] = useState(false)
-  const [selected, setSelected] = useState<string>()
+  const fromAudioTools = connection.fromAudioTools === true
+  const open = connection.open && (!fromAudioTools || voiceProviders.includes('elevenlabs'))
+  const selected = connection.selected
   const testFeedback = useTestFeedback()
   const deepgramKey = transcriptionKeys.data?.find((key) => key.provider === 'deepgram')
   const deepgramDictates = Boolean(
@@ -99,7 +106,10 @@ export function ConnectedAccounts({
   const retiredTranscriptionKeys =
     transcriptionKeys.data?.filter((key) => !transcriptionProviders.includes(key.provider)) ?? []
   const toggle = (provider: string) =>
-    setSelected((current) => (current === provider ? undefined : provider))
+    setConnection((current) => ({
+      ...current,
+      selected: current.selected === provider ? undefined : provider,
+    }))
   const connected = [
     ...voiceProviders
       .filter((provider) =>
@@ -149,21 +159,19 @@ export function ConnectedAccounts({
             })}
           </ul>
         )}
-        <Button
-          onClick={() => {
-            setSelected(undefined)
-            setOpen(true)
-          }}
-          aria-haspopup="dialog"
-        >
+        <Button onClick={() => setConnection({ open: true })} aria-haspopup="dialog">
           <Plus aria-hidden className="size-3.5" />
           {t('Add connection')}
         </Button>
       </div>
       <Modal
         open={open}
-        onClose={() => setOpen(false)}
-        title={t('Add connection')}
+        onClose={() => setConnection((current) => ({ ...current, open: false }))}
+        title={
+          fromAudioTools
+            ? t('Connect {name}', { name: VOICE_PROVIDER_INFO.elevenlabs.name })
+            : t('Add connection')
+        }
         description={t(
           'One key per provider serves everything that provider does. It is stored encrypted and never shown again.',
         )}
@@ -177,7 +185,7 @@ export function ConnectedAccounts({
               retry={() => void query.refetch()}
             />
           )}
-          {(mamute || deepgram) && (
+          {!fromAudioTools && (mamute || deepgram) && (
             <KeyListStatus
               error={transcriptionKeys.isError}
               loading={transcriptionKeys.data === undefined}
@@ -186,7 +194,10 @@ export function ConnectedAccounts({
           )}
           <ul className="space-y-1">
             {query.data !== undefined &&
-              voiceProviders.map((provider) => {
+              (fromAudioTools
+                ? voiceProviders.filter((p) => p === 'elevenlabs')
+                : voiceProviders
+              ).map((provider) => {
                 const { name, keysUrl } = VOICE_PROVIDER_INFO[provider]
                 const saved = query.data.find((key) => key.provider === provider)
 
@@ -210,11 +221,20 @@ export function ConnectedAccounts({
                       link={{ href: keysUrl, label: voiceKeyPageLabel(provider) }}
                       saved={saved}
                       testFeedback={testFeedback(provider)}
+                      onSaved={
+                        fromAudioTools
+                          ? () =>
+                              setConnection((current) =>
+                                current === connection ? { ...current, open: false } : current,
+                              )
+                          : undefined
+                      }
                     />
                   </AccountRow>
                 )
               })}
-            {transcriptionKeys.data !== undefined &&
+            {!fromAudioTools &&
+              transcriptionKeys.data !== undefined &&
               transcriptionProviders.map((provider) => {
                 const name = TRANSCRIPTION_NAMES[provider]
                 const saved = transcriptionKeys.data.find((key) => key.provider === provider)
@@ -256,8 +276,8 @@ export function ConnectedAccounts({
                 )
               })}
           </ul>
-          {removable}
-          {retiredTranscriptionKeys.length > 0 && (
+          {!fromAudioTools && removable}
+          {!fromAudioTools && retiredTranscriptionKeys.length > 0 && (
             <SavedTranscriptionKeys
               userId={userId}
               saved={retiredTranscriptionKeys}
