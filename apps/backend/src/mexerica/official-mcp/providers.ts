@@ -1,3 +1,5 @@
+import { config } from '@/config'
+
 import { contyHimetricaDinzoProviders } from './providers-conty-himetrica-dinzo'
 import titanosReadTools from './titanos-read-tools.json'
 
@@ -260,6 +262,15 @@ export const OFFICIAL_MCP_PROVIDER_IDS = Object.keys(
 ) as OfficialMcpProviderId[]
 
 export function officialMcpProvider(id: string): OfficialMcpProvider | undefined {
+  if (id === 'titanos' && config.mexericaOfficialMcp.titanosStudioRead) {
+    const provider = OFFICIAL_MCP_PROVIDERS.titanos
+
+    return {
+      ...provider,
+      scopes: [...provider.scopes, 'media:library:read', 'creative:projects:read'],
+    }
+  }
+
   return Object.hasOwn(OFFICIAL_MCP_PROVIDERS, id)
     ? OFFICIAL_MCP_PROVIDERS[id as OfficialMcpProviderId]
     : undefined
