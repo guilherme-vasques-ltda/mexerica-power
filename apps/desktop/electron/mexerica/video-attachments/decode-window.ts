@@ -1,10 +1,6 @@
 import { VIDEO_LIMITS } from '../../../shared/mexerica/video-attachments.ts'
-import {
-  loadClip,
-  sampleClip,
-  seekClip,
-} from '../../../src/mexerica/video-attachments/decode-page.mjs'
 
+import { loadClip, sampleClip, seekClip } from './decode-page.mjs'
 import { decodeVideo, videoError } from './decode.ts'
 
 import type { VideoMode } from '../../../shared/mexerica/video-attachments.ts'

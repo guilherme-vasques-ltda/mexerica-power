@@ -15,10 +15,20 @@ import {
 } from './responses-attachment-target.ts'
 
 import type { ChannelVideoPost } from '../../shared/mexerica/video-attachments.ts'
-import type { AgentConversation } from '../../src/api/agent-types.ts'
 import type { SignedIn } from '../account-request.ts'
 import type { DocumentScope } from './responses-attachment-target.ts'
 import type { IpcMainInvokeEvent } from 'electron'
+
+type ChannelVideoRoom = {
+  sessionId: string
+  kind?: 'channel'
+  isOwner?: boolean
+  readOnly?: boolean
+  group?: boolean
+  externalBotDirect?: boolean
+  externalBotPrivateRoom?: boolean
+  faces?: { id: string; agent?: unknown }[]
+}
 
 export async function channelTarget(
   instanceId: string,
@@ -30,7 +40,7 @@ export async function channelTarget(
   if (!validId(scope?.teamId) || !validId(scope.chatId) || !validId(botId)) return
   const { teamId, chatId } = scope
   const query = new URLSearchParams({ teamId, messages: 'omit', runtimeState: 'omit' })
-  const room = await callJson<AgentConversation>(
+  const room = await callJson<ChannelVideoRoom>(
     'GET',
     `/agent/conversations/${chatId}?${query.toString()}`,
     undefined,
