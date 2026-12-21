@@ -2614,6 +2614,7 @@
   "Could not save the icon": "アイコンを保存できませんでした",
   "Could not save the image on this computer.": "このコンピュータに画像を保存できませんでした。",
   "Could not save the item": "項目を保存できませんでした",
+  "Could not save the key in this Mac’s Keychain. Close this window.": "このMacのキーチェーンにキーを保存できませんでした。このウインドウを閉じてください。",
   "Could not save the key. Try again.": "キーを保存できませんでした。もう一度お試しください。",
   "Could not save the lesson.": "レッスンを保存できませんでした。",
   "Could not save the note": "メモを保存できませんでした",
