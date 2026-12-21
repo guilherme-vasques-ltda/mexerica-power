@@ -82,6 +82,33 @@ describe('Keepa provider', () => {
     })
   })
 
+  test('classifying the read tools does not offer Keepa: off by default, and no seal means no offer', () => {
+    expect(providerAvailable(keepa, { enabled: false, providers: [] } as never)).toBe(false)
+    expect(
+      providerAvailable(keepa, {
+        enabled: true,
+        providers: ['keepa'],
+        encryptionKey: undefined,
+        encryptionKeyPrevious: undefined,
+        encryptionKeyId: 'default',
+      } as never),
+    ).toBe(false)
+  })
+
+  test('the classified read tools pass and the four tools with effects are refused', () => {
+    for (const name of ['get_products', 'search_products', 'tracking_list', 'get_token_status']) {
+      expect(checkBody(keepa, bytes(toolCall(name)))).toEqual({ allowed: true, calls: 1 })
+    }
+    for (const name of [
+      'tracking_add',
+      'tracking_remove',
+      'tracking_set_webhook',
+      'tracking_get_notifications',
+    ]) {
+      expect(checkBody(keepa, bytes(toolCall(name)))).toMatchObject({ allowed: false })
+    }
+  })
+
   test('a read tool classified for a test server passes; a write tool and a mixed batch do not', () => {
     const classified: OfficialMcpProvider = {
       ...keepa,
