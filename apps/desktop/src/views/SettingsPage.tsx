@@ -8,6 +8,8 @@ import { HeaderEdge } from '../components/ui/header-edge'
 import { t } from '../i18n'
 import { ManagementSection } from '../mexerica/admin/ManagementSection'
 import { MANAGEMENT_SECTION } from '../mexerica/admin/settings-nav'
+import { MemorySettings } from '../mexerica/memory-center/MemorySettings'
+import { MEMORY_SETTINGS_SECTION, memoryTabTarget } from '../mexerica/memory-center/settings-route'
 import { BOTS_SECTION, CONNECTORS_SECTION, resolveSection } from '../mexerica/settings/catalog'
 import { CHAT_SETTINGS_ENTRY } from '../mexerica/settings/chat-settings-entry'
 import { MexericaSettingsSection } from '../mexerica/settings/sections'
@@ -21,7 +23,7 @@ import { AuditSection, MembersSection } from './settings/personalSections'
 import { TEAM_SETTINGS_DEFAULT_SECTION } from './settings/settingsNav'
 import { SettingsNav } from './settings/SettingsNavPanel'
 import { SettingsSectionBody } from './settings/SettingsSectionBody'
-import { MemoriesSection, NoTeam, SkillsSection } from './settings/TeamPageSections'
+import { NoTeam, SkillsSection } from './settings/TeamPageSections'
 
 import type { JournalChatTarget } from '../lib/journalEvent'
 import type { AtlasTeam, UserInfo } from '../types'
@@ -134,7 +136,16 @@ export function SettingsPage({
     'workspace.skills': (
       <SkillsSection key={initialFilter} {...pageProps} initialFilter={initialFilter} />
     ),
-    'workspace.memories': <MemoriesSection {...pageProps} />,
+    [MEMORY_SETTINGS_SECTION]: (
+      <MemorySettings
+        key={JSON.stringify([user.id, team?.id])}
+        team={team}
+        tab={landing.memoryTab ?? 'personal'}
+        onSelect={(tab) => setSection(memoryTabTarget(tab))}
+        initialFilter={resolveSection(initialSection ?? '').memoryTab ? initialFilter : undefined}
+        onOpenAgentChat={onOpenAgentChat}
+      />
+    ),
     'workspace.audit': (
       <AuditSection teamId={team?.id} onOpenConversation={openAuditConversation} />
     ),
@@ -142,6 +153,7 @@ export function SettingsPage({
     'workspace.archived': (
       <ArchivedChatsSection
         teamId={team?.id}
+        userId={user.id}
         onOpenConversation={(sessionId) => onOpenConversation?.(sessionId)}
       />
     ),

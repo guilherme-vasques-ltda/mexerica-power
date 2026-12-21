@@ -20,15 +20,14 @@ import type { Instruction, InstructionScope } from '../../types/instructions'
 
 const GROUPS: Record<
   InstructionScope,
-  { title: string; header: string; headerDescription: string; description: string }
+  { title: string; header: string; headerDescription: string }
 > = {
   team: {
     title: t('Team'),
-    header: t('Instructions'),
+    header: t('Team instructions'),
     headerDescription: t(
       'Standing guidance every new Bot and task in this team follows, like CLAUDE.md or AGENTS.md. Applies to all of them, including Slack, Discord, and trigger runs.',
     ),
-    description: t('Shared with everyone in this team. Injected first.'),
   },
   personal: {
     title: t('Personal'),
@@ -36,7 +35,6 @@ const GROUPS: Record<
     headerDescription: t(
       'Your own standing guidance for your Bots and tasks in this team. Nobody else in the team sees or receives it.',
     ),
-    description: t('Only apply to your own Bots and tasks. Injected after team instructions.'),
   },
 }
 
@@ -48,7 +46,10 @@ export function InstructionsSection({
   scope: InstructionScope
 }) {
   const { listing, loading, failed, refresh } = useInstructions(team?.id)
-  const admin = useAdminName(team?.id, Boolean(listing && !listing.canManageTeam))
+  const admin = useAdminName(
+    team?.id,
+    Boolean(scope === 'team' && listing && !listing.canManageTeam),
+  )
   const [editor, setEditor] = useState<InstructionEditorTarget | null>(null)
   const [deleting, setDeleting] = useState<Instruction | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -94,6 +95,13 @@ export function InstructionsSection({
   return (
     <div>
       <SectionHeader title={GROUPS[scope].header} description={GROUPS[scope].headerDescription} />
+      {scope === 'personal' && (
+        <p className="mb-4 text-[12.5px] text-secondary">
+          {t(
+            'If you use Sync my setup, instructions from CLAUDE.md also appear here. A later sync can update them.',
+          )}
+        </p>
+      )}
       {loading && !listing && (
         <div aria-busy="true" className="space-y-3">
           <div className="h-16 animate-pulse rounded-xl bg-surface-muted" />
@@ -181,11 +189,14 @@ function InstructionGroup({
       <div className="mb-3 flex items-start justify-between gap-4">
         <div>
           <h2 className="text-[15px] font-semibold text-main">{group.title}</h2>
-          <p className="mt-0.5 text-[12.5px] text-tertiary">
-            {group.description}
-            {!editable &&
-              ` ${admin ? t('Ask {name} or an editor to change them.', { name: admin }) : t('Only administrators and editors can change them.')}`}
-          </p>
+          {scope === 'team' && (
+            <p className="mt-0.5 text-[12.5px] text-tertiary">
+              {t('Shared with the team')}.{' '}
+              {admin
+                ? t('Ask {name} or an editor to change them.', { name: admin })
+                : t('Only administrators and editors can change them.')}
+            </p>
+          )}
         </div>
         {editable && (
           <Button type="button" size="sm" disabled={full} onClick={onAdd}>

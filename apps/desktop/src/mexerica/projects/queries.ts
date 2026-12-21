@@ -83,6 +83,10 @@ export function useProjectsEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'projects')
 }
 
+export function useProjectCategoriesEnabled(teamId: string): boolean {
+  return useCapability(teamId, 'categories')
+}
+
 /** Whether this server keeps project notes (MEP-501); an older one or the flag off says no. */
 export function useProjectNotesEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'notes')

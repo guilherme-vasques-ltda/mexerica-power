@@ -127,6 +127,24 @@ test('the body must say which way', async () => {
   expect(calls).toEqual([])
 })
 
+test('deletion stays unavailable without taking the unarchive path', async () => {
+  for (const id of ['an-archived-bot', 'an-active-task', 'missing']) {
+    const response = await app.request(`/agent/conversations/${id}?teamId=${teamId}`, {
+      method: 'DELETE',
+      headers: { authorization: 'Bearer test-token' },
+    })
+
+    expect(response.status).toBe(405)
+  }
+  expect(calls).toEqual([])
+  expect(memberCalls).toEqual([])
+  expect(cleaned).toEqual([])
+
+  expect((await archive('an-archived-bot', false)).status).toBe(200)
+  expect(calls).toEqual([['an-archived-bot', false]])
+  expect(cleaned).toEqual([])
+})
+
 test("someone else's Task is archived for the caller alone", async () => {
   owner = 'someone-else'
 
