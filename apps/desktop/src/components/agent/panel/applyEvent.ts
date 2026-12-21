@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { helperMarks } from './helperMarks.ts'
 import { eventEmittedAt } from './sessionContinuity.ts'
 import { normalizeAgentError, uid } from './stall.ts'
 import { appendTextDelta } from './streamText.ts'
@@ -132,6 +133,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
           toolName: toolName ?? 'tool',
           state: 'input-available',
           startedAt: emittedAt,
+          ...helperMarks(event),
           input: event.input,
         },
       ]
@@ -144,6 +146,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
             toolName: toolName ?? p.toolName,
             state: 'input-available',
             startedAt: p.startedAt ?? emittedAt,
+            ...helperMarks(event),
             input: event.input,
           }
         : p,

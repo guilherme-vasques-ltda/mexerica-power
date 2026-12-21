@@ -7,6 +7,8 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { PlanStrip } from '../../../mexerica/bot-plan/PlanStrip'
+import { liveTurnPlan } from '../../../mexerica/bot-plan/read'
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
@@ -290,6 +292,22 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       }}
     />
   )
+  const running =
+    shown && !shown.readOnly && (shown.streaming || runtimeIsExecuting(shown.runtimeState))
+  const planItems = useMemo(
+    () => (running && shown ? liveTurnPlan(shown.messages) : null),
+    [running, shown],
+  )
+  // Only when there is something to show: a node here also silences the prompt suggestion.
+  const aboveStatus =
+    planItems || quote.activeQuote ? (
+      <>
+        {planItems && <PlanStrip items={planItems} />}
+        {quote.activeQuote && (
+          <QuoteBanner quote={quote.activeQuote} onCancel={quote.clearActiveQuote} />
+        )}
+      </>
+    ) : undefined
   const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
   const heldRecovery =
     !shown?.readOnly && shown?.computerWaitRecovery?.length ? (
@@ -434,14 +452,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     <DelayedPanelReveal>
                       <Composer
                         outbox={localDelivery}
-                        aboveStatus={
-                          quote.activeQuote ? (
-                            <QuoteBanner
-                              quote={quote.activeQuote}
-                              onCancel={quote.clearActiveQuote}
-                            />
-                          ) : undefined
-                        }
+                        aboveStatus={aboveStatus}
                         onSend={quote.sendWithQuote}
                         onStop={stopActive}
                         onSendFirstQueued={sendFirstQueued}
@@ -482,14 +493,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   ) : (
                     <Composer
                       outbox={localDelivery}
-                      aboveStatus={
-                        quote.activeQuote ? (
-                          <QuoteBanner
-                            quote={quote.activeQuote}
-                            onCancel={quote.clearActiveQuote}
-                          />
-                        ) : undefined
-                      }
+                      aboveStatus={aboveStatus}
                       onSend={quote.sendWithQuote}
                       onStop={stopActive}
                       onSendFirstQueued={sendFirstQueued}
