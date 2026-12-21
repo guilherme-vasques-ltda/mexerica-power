@@ -67,6 +67,16 @@ describe('invalid manifests', () => {
     expect(issues(bad({ id: 'v1.notes' }))).toContain('reserved')
   })
 
+  test('rejects the mexerica prefix in id and name for non built-in plugins, however written', () => {
+    expect(issues(bad({ id: 'mexerica-gmail.mail' }))).toContain('mexerica prefix')
+    expect(issues(bad({ name: 'MexericaPlugins' }))).toContain('mexerica prefix')
+    expect(issues(bad({ name: 'ＭＥＸＥＲＩＣＡ Mail' }))).toContain('mexerica prefix')
+    expect(issues(bad({ origin: 'remote', id: 'mexerica-gmail.mail' }))).toContain(
+      'mexerica prefix',
+    )
+    expect(validateManifest(bad({ name: 'Notes for Mexerica' })).ok).toBe(true)
+  })
+
   test('rejects malformed ids and duplicates inside a manifest', () => {
     expect(issues(bad({ id: 'Notes' }))).toContain('id')
     expect(issues(bad({ kind: ['page', 'page'] }))).toContain('duplicate kind')

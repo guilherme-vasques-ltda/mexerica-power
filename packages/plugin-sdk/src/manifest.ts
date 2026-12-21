@@ -28,6 +28,10 @@ export const RESERVED_NAMESPACES = [
   'v1',
 ] as const
 
+/** The brand prefix, however it is cased or written with look-alike characters. */
+export const claimsBrand = (text: string) =>
+  text.normalize('NFKC').toLowerCase().startsWith('mexerica')
+
 export const LIMITS = {
   documentBytes: 64 * 1024,
   depth: 8,
@@ -206,6 +210,9 @@ export const manifestSchema = z
     if (isReservedNamespace(m.id) && m.origin !== 'builtin') {
       fail(['id'], 'namespace is reserved for built-in plugins')
     }
+    if (m.origin !== 'builtin' && claimsBrand(m.id)) fail(['id'], 'the mexerica prefix is reserved')
+    if (m.origin !== 'builtin' && claimsBrand(m.name))
+      fail(['name'], 'the mexerica prefix is reserved')
     if (m.origin === 'remote' && m.entry.client)
       fail(['entry', 'client'], 'remote plugins ship no client code')
     if (m.origin === 'remote' && !m.http.hosts.length)

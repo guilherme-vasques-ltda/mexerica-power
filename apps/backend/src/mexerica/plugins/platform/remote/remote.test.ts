@@ -272,6 +272,17 @@ const harness = (handler: SimulatedHandler, approved?: ReviewedRemote, withTrans
 }
 const ok: SimulatedHandler = () => ({ status: 200, body: { temp: 21 } })
 
+describe('the mexerica prefix is reserved to built-in plugins', () => {
+  test('a remote package cannot take it in the id or the name', () => {
+    expect(issues(pkg({ manifest: { id: 'mexerica-gmail.mail' } })).join('\n')).toContain(
+      'mexerica prefix',
+    )
+    expect(issues(pkg({ manifest: { name: 'MexericaPlugins' } })).join('\n')).toContain(
+      'mexerica prefix',
+    )
+  })
+})
+
 describe('mediator', () => {
   test('an authorized call reaches only the approved destination with enumerated fields', async () => {
     const { sim, mediator } = harness(ok, review(pkg()))
