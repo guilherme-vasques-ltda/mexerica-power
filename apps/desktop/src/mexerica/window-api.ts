@@ -24,7 +24,6 @@ import type { ReserveArea, ReserveChange } from '../../shared/mexerica/voice/voi
 import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
-import type { BotPack } from './bot-packs/client'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
@@ -416,10 +415,12 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
-  mexericaBotPacksOffer(): Promise<boolean>
-  /** Null on a 404: the section is not shown. */
-  mexericaBotPacks(botId: string): Promise<BotPack[] | null>
-  mexericaSaveBotPacks(botId: string, packs: BotPack[]): Promise<BotPack[]>
+  /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
+  mexericaBotPacksRequest(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ ok: true; body: unknown } | { ok: false; status: number }>
   mexericaSearchMessages(
     teamId: string,
     params: MessageSearchParams,

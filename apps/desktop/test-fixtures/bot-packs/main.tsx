@@ -46,19 +46,20 @@ const packs = params.get('empty')
         state: 'always',
       },
     ]
-const known: Record<string, () => unknown> = {
-  mexericaBotPacksOffer: () => !params.get('old'),
-  mexericaBotPacks: () => packs,
-  mexericaSaveBotPacks: () => packs,
-}
+const request = (_method: string, path: string) =>
+  path.endsWith('/capabilities')
+    ? params.get('old')
+      ? { ok: false, status: 404 }
+      : { ok: true, body: { botPacks: { version: 1 } } }
+    : { ok: true, body: { packs } }
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 Object.assign(window, {
-  api: new Proxy(known, {
-    get: (target, key: string) => () => Promise.resolve(target[key]?.() ?? null),
-  }),
+  api: {
+    mexericaBotPacksRequest: (...args: [string, string]) => Promise.resolve(request(...args)),
+  },
 })
 await import('../../src/index.css')
 const { queryClient } = await import('../../src/lib/query/client')

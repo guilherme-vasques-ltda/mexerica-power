@@ -13,12 +13,11 @@ import { livePackDeps, readPackContext } from './context'
 import { CATALOG_MAX_BYTES, CATALOG_MAX_ITEMS, MAX_STATES, parsePackStates, stateOf } from './model'
 
 import type { PackDeps } from './context'
-import type { AuthVariables } from '@/middleware/auth'
 
 const body = z.object({ states: z.record(z.string(), z.string()) }).strict()
 
 export function createBotPackRoutes(deps: PackDeps = livePackDeps) {
-  const app = new Hono<{ Variables: AuthVariables }>()
+  const app = new Hono<{ Variables: { userId: string } }>()
   const base = '/mexerica-bot-packs'
 
   app.use(`${base}/*`, async (c, next) => {

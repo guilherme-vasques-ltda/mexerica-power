@@ -5,11 +5,22 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
+import { readBotPacks, readBotPacksOffer, saveBotPacks } from './client'
 import { botPacksText } from './texts'
 
 import type { BotPack } from './client'
+import type { WhatsappRequest } from '../whatsapp/client'
 
 const OFFER_MS = 5 * 60 * 1000
+
+/** The server's answer, or an error carrying its status (an older server is a 404). */
+const request: WhatsappRequest = async (method, path, body) => {
+  const answer = await window.api.mexericaBotPacksRequest(method, path, body)
+
+  if (!answer.ok) throw Object.assign(new Error('Request failed'), { status: answer.status })
+
+  return answer.body
+}
 
 const packsKey = (teamId: string, bot: string) =>
   [...queryKeys.team(teamId), 'mexerica-bot-packs', bot] as const
@@ -22,7 +33,7 @@ export function useBotPacksOffer(enabled: boolean) {
     useQuery(
       {
         queryKey: ['user', user?.id, 'mexerica-bot-packs-offer'] as const,
-        queryFn: () => window.api.mexericaBotPacksOffer(),
+        queryFn: () => readBotPacksOffer(request),
         staleTime: OFFER_MS,
         refetchInterval: OFFER_MS,
         retry: false,
@@ -38,7 +49,7 @@ export function useBotPacks(teamId: string, bot: string, enabled: boolean) {
   return useQuery(
     {
       queryKey: packsKey(teamId, bot),
-      queryFn: () => window.api.mexericaBotPacks(bot),
+      queryFn: () => readBotPacks(request, bot),
       enabled,
       retry: false,
       staleTime: 0,
@@ -52,7 +63,7 @@ export function useBotPacksChange(teamId: string, bot: string) {
 
   return useMutation(
     {
-      mutationFn: (packs: BotPack[]) => window.api.mexericaSaveBotPacks(bot, packs),
+      mutationFn: (packs: BotPack[]) => saveBotPacks(request, bot, packs),
       onMutate: async (packs) => {
         await queryClient.cancelQueries({ queryKey })
         const before = queryClient.getQueryData<BotPack[] | null>(queryKey)

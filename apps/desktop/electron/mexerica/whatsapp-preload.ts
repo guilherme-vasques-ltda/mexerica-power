@@ -1,6 +1,5 @@
 import { ipcRenderer } from 'electron'
 
-import type { BotPack } from '../../src/mexerica/bot-packs/client'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
@@ -18,10 +17,8 @@ export function whatsappPreloadApi() {
     mexericaBotTools: (botId: string) => ipcRenderer.invoke('mexerica:botTools', botId),
     mexericaSaveBotTools: (botId: string, tools: BotTools) =>
       ipcRenderer.invoke('mexerica:saveBotTools', botId, tools),
-    mexericaBotPacksOffer: () => ipcRenderer.invoke('mexerica:botPacksOffer'),
-    mexericaBotPacks: (botId: string) => ipcRenderer.invoke('mexerica:botPacks', botId),
-    mexericaSaveBotPacks: (botId: string, packs: BotPack[]) =>
-      ipcRenderer.invoke('mexerica:saveBotPacks', botId, packs),
+    mexericaBotPacksRequest: (method: string, path: string, body?: unknown) =>
+      ipcRenderer.invoke('mexerica:botPacksRequest', method, path, body),
     onMexericaWhatsappPairing: (cb: (message: unknown) => void) => {
       const handler = (_e: unknown, message: unknown) => cb(message)
 
