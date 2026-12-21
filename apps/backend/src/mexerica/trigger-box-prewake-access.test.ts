@@ -1,14 +1,16 @@
-import { afterAll, beforeEach, expect, test } from 'bun:test'
+import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import * as topicRoot from '@/mexerica/bot-topics/root'
 
 import { nextFireAt, runPrewake, schedulePrewake, setPrewakeDeps } from './trigger-box-prewake'
 
 import type { PrewakeQueue } from './trigger-box-prewake'
+import type { StartAdmission } from '@/lib/agent/devices/box-start-admission'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
@@ -25,6 +27,8 @@ let member: boolean
 let resolution: () => Promise<unknown>
 let resolutions: string[]
 let wakes: string[]
+/** The check each wake carries down to the machine start. */
+let admits: StartAdmission[]
 let now: number
 
 useAgentDb({
@@ -73,13 +77,15 @@ beforeEach(() => {
   resolution = offline
   resolutions = []
   wakes = []
+  admits = []
   now = Date.parse('2026-12-21T07:58:00Z')
   setPrewakeDeps({
     boxes: () => true,
     trigger: () => Promise.resolve(trigger),
     onBox: (runtimeId) => Promise.resolve(runtimeId === BOX_RUNTIME),
-    wake: (runtimeId) => {
+    wake: (runtimeId, admit) => {
       wakes.push(String(runtimeId))
+      admits.push(admit)
 
       return Promise.resolve(true)
     },
@@ -183,4 +189,47 @@ test('nothing is scheduled for a Task the fire would refuse', async () => {
   member = true
   expect(await schedulePrewake(queue, { triggerId })).toBeDefined()
   expect(added).toHaveLength(1)
+})
+
+test('a Bot topic Task is refused as its fire would be, and an ordinary Task still wakes', async () => {
+  // The topic's root is live, so only the turn's admission of a routine fire decides.
+  const root = spyOn(topicRoot, 'resolveBotTopicRoot').mockResolvedValue({} as never)
+
+  try {
+    conversation = { ...conversation, botTopicOf: 'bot-1' }
+    expect(await runPrewake({ prewakeOf: triggerId, fireAt: fireAt() })).toBe('refused')
+    expect(resolutions).toEqual([])
+    expect(wakes).toEqual([])
+    conversation = { ...conversation, botTopicOf: undefined }
+    expect(await runPrewake({ prewakeOf: triggerId, fireAt: fireAt() })).toBe('woken')
+    expect(wakes).toEqual([BOX_RUNTIME])
+  } finally {
+    root.mockRestore()
+  }
+})
+
+test('right before the Box starts, the wake reads the Task, its owner and access again', async () => {
+  const slot = fireAt()
+
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt: slot })).toBe('woken')
+  const [admit] = admits
+
+  expect(await admit!()).toBe(true)
+  member = false
+  expect(await admit!()).toBe(false)
+  member = true
+  resolution = () =>
+    Promise.reject(new AppError(404, 'runtime_gone', 'This agent is no longer available.'))
+  expect(await admit!()).toBe(false)
+  resolution = offline
+  conversation = { ...conversation, archivedAt: new Date() }
+  expect(await admit!()).toBe(false)
+  conversation = { ...conversation, archivedAt: undefined }
+  // Up again by then: nothing to start.
+  resolution = () => Promise.resolve({ runtime: 'claude-code', runtimeId: BOX_RUNTIME })
+  expect(await admit!()).toBe(false)
+  resolution = offline
+  // The slot passed while it waited.
+  now = Date.parse(slot) + 60_000
+  expect(await admit!()).toBe(false)
 })

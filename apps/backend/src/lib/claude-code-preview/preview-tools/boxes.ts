@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Boxes an agent manages on its own: machines on one of the team's instabox
 // accounts (never the deployment's, never a person's computer). Creating one
 // selects it for this conversation, so local_exec, local_cua and update_task
@@ -9,6 +10,7 @@ import { agentConversations, credentialSourceOf } from '@/lib/agent/db'
 import { deviceAccessDeps, requireDeviceAccess } from '@/lib/agent/devices/box-access'
 import { deleteBox } from '@/lib/agent/devices/box-delete'
 import { boxState, createBox, pauseBox, resumeBox } from '@/lib/agent/devices/box-instabox'
+import { resumeAdmitted } from '@/lib/agent/devices/box-start-admission'
 import { isDevicePresent, waitForPresence } from '@/lib/agent/devices/presence'
 import { getAgentDevice, listTeamBoxes } from '@/lib/agent/devices/store'
 import { parseObjectId } from '@/lib/objectid'
@@ -236,7 +238,7 @@ export function boxToolModule(
             )
 
           if (action === 'stop') await pauseBox(userId, deviceId)
-          if (action === 'start') await resumeBox(userId, deviceId)
+          if (action === 'start') await resumeAdmitted(undefined, () => resumeBox(userId, deviceId))
           if (action !== 'delete') return { deviceId, action, done: true }
           const killed = await deleteBox(userId, deviceId)
 

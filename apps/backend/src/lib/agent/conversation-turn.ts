@@ -85,11 +85,7 @@ export async function startConversationTurn(
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
   }
 
-  if (
-    (target.botTopicOf || metadata.botTopicRelay) &&
-    (!(await acceptsTopicDeliveries(data, target)) ||
-      !(await permitsTopicDelivery(target, message)))
-  )
+  if (!(await admitsDelivery(data, target, message)))
     throw new AppError(404, 'not_found', 'Conversation not found')
   // Also the answer for a redelivery already accepted, not only for a busy target.
   const queued = { status: 'queued' as const, run: Promise.resolve(undefined) }
@@ -140,6 +136,18 @@ export async function startConversationTurn(
 type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId'> & {
   locale?: string
   deferRequeue?: true
+}
+
+/** Whether this delivery may reach the target at all: a Bot topic takes only its own kinds. */
+export async function admitsDelivery(
+  data: DeliveredTo,
+  target: AgentConversation,
+  message: PendingUserMessage,
+): Promise<boolean> {
+  return (
+    !(target.botTopicOf || message.metadata?.botTopicRelay) ||
+    ((await acceptsTopicDeliveries(data, target)) && (await permitsTopicDelivery(target, message)))
+  )
 }
 
 async function acceptsTopicDeliveries(data: DeliveredTo, target: AgentConversation) {

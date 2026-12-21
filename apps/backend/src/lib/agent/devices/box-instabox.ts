@@ -29,6 +29,7 @@ import {
   unavailable,
 } from './box-instabox-client'
 import { startBox } from './box-instabox-start'
+import { resumeAdmitted } from './box-start-admission'
 import { boxUpdatingSince, clearBoxUpdateStarted } from './box-updating'
 import { noteBoxUsage } from './box-usage-history'
 import { deleteDeviceJoinTokens } from './join-tokens'
@@ -37,6 +38,7 @@ import { getAgentDevice } from './store'
 
 import type { createBox } from './box-instabox-create'
 import type { BoxState } from './box-instabox-state'
+import type { StartAdmission } from './box-start-admission'
 import type { AgentDevice, AgentDeviceBox } from './store'
 
 export { boxBackendUrl, boxesAvailable, boxesReachable } from './box-instabox-client'
@@ -85,15 +87,20 @@ function requireMachine(device: BoxDevice): string {
 
 const lastHeal = new Map<string, number>()
 
-/** A running machine whose host is not connected gets its host started again, at most once a minute. */
-export function healBox(userId: string, deviceId: string): void {
+/**
+ * A running machine whose host is not connected gets its host started again, at most once a
+ * minute. A heal bound by `admit` (asked on someone's behalf) starts only while that holds, and
+ * does not hold back the heals of others.
+ */
+export function healBox(userId: string, deviceId: string, admit?: StartAdmission): void {
   if (!boxesReachable()) return
   const now = Date.now()
 
   if (now - (lastHeal.get(deviceId) ?? 0) < 60_000) return
-  lastHeal.set(deviceId, now)
-  void resumeBox(userId, deviceId).catch((error: unknown) => {
+  if (!admit) lastHeal.set(deviceId, now)
+  void resumeAdmitted(admit, () => resumeBox(userId, deviceId)).catch((error: unknown) => {
     if (error instanceof AppError && error.code === 'box_updating') return // starts on its own
+    if (admit && error instanceof AppError && error.code === 'box_start_refused') return
     logError('agent.box.heal_failed', error, { user_id: userId, device_id: deviceId })
   })
 }
@@ -236,7 +243,7 @@ export async function wakeBox(userId: string, deviceId: string): Promise<boolean
 
   if (!device?.box?.sandboxId) return false
   requireBoxesAvailable(boxesReachable())
-  if (!boxUpdatingSince(device)) await resumeBox(userId, deviceId)
+  if (!boxUpdatingSince(device)) await resumeAdmitted(undefined, () => resumeBox(userId, deviceId))
 
   return waitForPresence(userId, deviceId, WAKE_TIMEOUT_MS)
 }
