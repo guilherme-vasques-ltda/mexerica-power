@@ -10,12 +10,18 @@ import { isTopicProvider } from './root'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
+import type { SessionConfigSelection } from '@/lib/claude-code-preview/session-config-options'
 
 type ModelPick = NonNullable<AgentConversation['botTopicModel']>
 type Scope = { teamId: string; userId: string }
 
 export function topicModelUnavailable() {
   return new AppError(409, 'model_unavailable', 'The selected model is not available.')
+}
+
+export function assertTopicModelSelection(model?: ModelPick, selection?: SessionConfigSelection) {
+  if (model && selection?.configId === 'model' && selection.value !== model.modelId)
+    throw topicModelUnavailable()
 }
 
 export async function topicModelRuntime(
