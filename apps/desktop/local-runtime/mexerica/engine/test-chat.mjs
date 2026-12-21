@@ -60,7 +60,6 @@ async function chat(t, file, kind, scenario) {
   let providerRequests = 0
   let offers = 0
   let rejected = false
-
   const server = createServer((req, res) => {
     void handle(req, res).catch((error) => {
       failed = error
@@ -84,9 +83,22 @@ async function chat(t, file, kind, scenario) {
     const raw = Buffer.concat(parts).toString()
     assert.ok(watch.clean(raw))
     const body = JSON.parse(raw)
-
     if (req.url === '/agent-sessions/bot/teams/team/mcp-tools') {
       assert.ok(req.headers.authorization === 'Bearer ' + credentials.NUPHOS_TOKEN)
+      if (body.params.name === 'engine_plan_capabilities') {
+        assert.deepEqual(body.params.arguments, { versions: [1] })
+        res.writeHead(200, { 'content-type': 'application/json' }).end(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            result: {
+              isError: true,
+              content: [{ type: 'text', text: 'Unknown tool: engine_plan_capabilities' }],
+            },
+          }),
+        )
+        return
+      }
       const name = Object.keys(actions)[calls]
       assert.deepEqual(body, {
         jsonrpc: '2.0',
@@ -208,7 +220,6 @@ async function chat(t, file, kind, scenario) {
     assert.equal(offers, previousOffers)
   }
   const result = await client.call('session/prompt', message(sessionId, 'chat ' + channelId, meta))
-
   if (failed) throw failed
   assert.deepEqual(result.result, { stopReason: 'end_turn' })
   assert.equal(calls, 4)
@@ -261,7 +272,6 @@ export function chatSessions(file) {
   ].map(([card, expectedPrefix, model]) => {
     const preset = CONNECT_AI_PROVIDERS.find(({ id }) => id === card)
     assert.equal(preset?.protocol, 'openai-chat', card)
-
     return {
       label: card,
       card,

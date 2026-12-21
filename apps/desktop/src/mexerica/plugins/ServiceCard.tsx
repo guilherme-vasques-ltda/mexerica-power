@@ -20,6 +20,7 @@ export function ServiceCard({
   busy,
   viewable,
   autoUnit,
+  autoBots,
   projects = [],
   onOperation,
 }: {
@@ -29,6 +30,7 @@ export function ServiceCard({
   viewable: boolean
   /** Set only when the server sends by rule and holds this service's spending to a cap. */
   autoUnit?: SpendUnit | undefined
+  autoBots: readonly string[]
   /** Mexerica projects this service's work may show in (Projects area); empty hides the choice. */
   projects?: { id: string; name: string }[]
   onOperation: (op: PluginOp) => Promise<unknown>
@@ -40,12 +42,13 @@ export function ServiceCard({
   const [removing, setRemoving] = useState(false)
   const [grants, setGrants] = useState(destination.grants)
   const [rules, setRules] = useState(destination.auto ?? {})
-  const senders = bots.filter((bot) => destination.auto?.[bot.sessionId]).length
+  const senders = bots.filter(({ sessionId }) => destination.auto?.[sessionId]).length
   const acuLimit = destination.target.acuLimit
   const rulesReady =
     !autoUnit ||
     Object.entries(rules).every(
-      ([id, rule]) => grants[id] !== 'approve' || ruleReady(autoUnit, rule, acuLimit),
+      ([id, rule]) =>
+        !autoBots.includes(id) || grants[id] !== 'approve' || ruleReady(autoUnit, rule, acuLimit),
     )
   const perform = (op: PluginOp) => {
     void onOperation(op)
@@ -132,6 +135,7 @@ export function ServiceCard({
               ? {
                   auto: {
                     unit: autoUnit,
+                    bots: autoBots,
                     ...(acuLimit !== undefined ? { acuLimit } : {}),
                     rules,
                     onChange: setRules,

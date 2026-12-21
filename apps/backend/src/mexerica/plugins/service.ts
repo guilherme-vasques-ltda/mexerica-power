@@ -137,13 +137,12 @@ async function connect(deps: Services, scope: Scope, op: Extract<Operation, { ki
   await markBots(scope, Object.keys(grants))
 }
 
-// The bot writes a draft, never an authorization. The bot, user and team are derived from the turn.
 export async function propose(
   deps: Services,
   who: Audience,
   project: string,
   input: StepInput[],
-  source?: Pick<RecordPlan, 'source' | 'action' | 'turnKey' | 'readOverview'>,
+  source?: Pick<RecordPlan, 'source' | 'action' | 'turnKey' | 'readOverview' | 'nativeTurn'>,
 ) {
   const { sessionId, botId } = who
   const connections = await allowed(deps, who, botId)

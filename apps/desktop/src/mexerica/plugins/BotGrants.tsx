@@ -32,6 +32,7 @@ export function BotGrants({
   /** Only where the server sends by rule and the service's spending can be held to a cap. */
   auto?: {
     unit: SpendUnit
+    bots: readonly string[]
     acuLimit?: number
     rules: Record<string, AutoRule>
     onChange: (rules: Record<string, AutoRule>) => void
@@ -90,10 +91,14 @@ export function BotGrants({
               <AccessChoice
                 value={access(bot.sessionId)}
                 choices={
-                  auto
+                  auto && (auto.bots.includes(bot.sessionId) || auto.rules[bot.sessionId])
                     ? [
                         ...choices,
-                        { value: 'limits', label: t('Send with limits'), disabled: blocked },
+                        {
+                          value: 'limits',
+                          label: t('Send with limits'),
+                          disabled: blocked || !auto.bots.includes(bot.sessionId),
+                        },
                       ]
                     : choices
                 }
@@ -103,19 +108,21 @@ export function BotGrants({
                 onChange={(value) => choose(bot.sessionId, value)}
               />
             </div>
-            {auto && blocked && grants[bot.sessionId] === 'approve' && (
-              <p className="text-xs text-secondary">
-                {t(
-                  'Needs an ACU limit on this connection. Connect it again with a limit to turn this on.',
-                )}
-              </p>
-            )}
+            {auto?.bots.includes(bot.sessionId) &&
+              blocked &&
+              grants[bot.sessionId] === 'approve' && (
+                <p className="text-xs text-secondary">
+                  {t(
+                    'Needs an ACU limit on this connection. Connect it again with a limit to turn this on.',
+                  )}
+                </p>
+              )}
             {auto && access(bot.sessionId) === 'limits' && (
               <AutoRuleFields
                 unit={auto.unit}
                 {...(auto.acuLimit !== undefined ? { acuLimit: auto.acuLimit } : {})}
                 rule={auto.rules[bot.sessionId]!}
-                disabled={disabled}
+                disabled={disabled || !auto.bots.includes(bot.sessionId)}
                 onChange={(rule) => auto.onChange({ ...auto.rules, [bot.sessionId]: rule })}
               />
             )}

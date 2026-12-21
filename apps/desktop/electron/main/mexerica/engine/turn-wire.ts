@@ -4,15 +4,17 @@ import type { PreparedSummary } from './background-summary-request.ts'
 import type { SummaryReading } from './background-summary.ts'
 import type { ManagedGrant } from './managed.ts'
 import type { NativeMessage } from './native-transcript.ts'
+import type { PlanLedger, SealedPlanTurn } from './plan-turn.ts'
 import type { AttachmentIntent } from './responses-attachment-host.ts'
 import type { ResponsesHistory } from './responses-history.ts'
 import type { ModelCallUsage } from './responses-turn-usage.ts'
+import type { TopicRelayScope } from './topic-relay.ts'
 
 export type EngineTool = {
   name: string
   description: string
   parameters: Record<string, unknown>
-  run: (args: unknown, signal: AbortSignal) => Promise<string>
+  run: (args: unknown, signal: AbortSignal, plan?: SealedPlanTurn) => Promise<string>
 }
 
 export type Turn = {
@@ -20,6 +22,11 @@ export type Turn = {
   model?: string
   revision?: string
   tools?: readonly EngineTool[]
+  topicScope?: TopicRelayScope
+  planLedger?: PlanLedger
+  preparePlan?: (
+    signal: AbortSignal,
+  ) => Promise<Required<Pick<Turn, 'tools' | 'planLedger' | 'systemPrompt'>> | undefined>
   systemPrompt?: string
   prompt: string
   text: (part: string) => void
@@ -71,7 +78,8 @@ export type WorkerEvent =
   | { kind: 'settings'; settings: unknown }
   | { kind: 'text'; text: string }
   | { kind: 'modelCallUsage'; call: ModelCallUsage }
-  | { kind: 'tool'; name: string; args: unknown; id?: string }
+  | { kind: 'tool'; name: string; args: unknown; id?: string; hasFollowers?: boolean }
+  | { kind: 'planBoundary'; name: string; started: boolean }
   | UsageEvent
   | ({ kind: 'done' } & Reply)
   | { kind: 'error' }

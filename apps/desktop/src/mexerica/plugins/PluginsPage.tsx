@@ -262,6 +262,7 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
           <ServiceCard
             viewable={canViewProject(snapshot, destination)}
             autoUnit={autoUnit(snapshot, destination)}
+            autoBots={snapshot?.autoDispatchBots ?? []}
             projects={
               snapshot.features?.includes('projectLink') && canViewProject(snapshot, destination)
                 ? projects
