@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
-import { locale, t } from '../../i18n'
+import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { VoiceField, voiceFields } from './blocks/BotVoiceFields'
@@ -19,7 +19,8 @@ import { speechModelLabel, voiceLabel } from './speech-voices'
 import { useModelSelection } from './use-model-selection'
 import { voiceKey } from './use-voice'
 import { clearAccountReserveOnPrimaryChange } from './use-voice-reserve'
-import { ProviderVoiceNotice, VoiceSampleButton } from './VoiceSample'
+import { VoiceModelNotice } from './VoiceModelNotice'
+import { VoiceModelSample } from './VoiceSample'
 import { currentVoiceToTextAccount } from './voice-to-text'
 
 import type { VoiceCapabilities } from './contract'
@@ -67,13 +68,9 @@ export function VoiceModelSettings({
   const models = voice?.modelCatalog?.[area] ?? []
   const provider = chosen?.provider ?? legacyProvider
   const legacyProviders = area === 'tts' ? (voice?.tts ?? []) : (voice?.stt ?? [])
-  const services = [
-    ...new Set([
-      ...models.map((model) => model.provider),
-      ...legacyProviders,
-      ...(provider ? [provider] : []),
-    ]),
-  ]
+  const services = [...new Set([...models.map(({ provider: id }) => id), ...legacyProviders])]
+
+  if (provider && !services.includes(provider)) services.push(provider)
   const direct = useQuery(
     {
       queryKey: [...voiceKey(userId), 'speech-voices'],
@@ -272,28 +269,12 @@ export function VoiceModelSettings({
           {t('Could not load the voices')}
         </p>
       )}
-      {area === 'tts' && provider && !wasRemoved && <ProviderVoiceNotice provider={provider} />}
-      {!wasRemoved && (provider === 'openrouter' || provider === 'vercel') ? (
-        <p className="text-[12px] text-secondary">
-          {t(
-            'Your {gateway} account pays. The service sends your input to the selected model’s provider.',
-            {
-              gateway: voiceModelProviderName(provider),
-            },
-          )}
-        </p>
-      ) : (
-        note && !wasRemoved && <p className="text-[12px] text-secondary">{note}</p>
-      )}
-      {end && (
-        <p className="text-[12px] text-warning">
-          {t('Available until {time}.', {
-            time: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
-              new Date(end),
-            ),
-          })}
-        </p>
-      )}
+      <VoiceModelNotice
+        area={area}
+        provider={wasRemoved ? undefined : provider}
+        note={wasRemoved ? undefined : note}
+        end={end}
+      />
       {showSample &&
         area === 'tts' &&
         provider &&
@@ -304,16 +285,11 @@ export function VoiceModelSettings({
         pickedVoice &&
         voices.includes(pickedVoice) &&
         keyFor(provider)?.status === 'ok' && (
-          <div className="flex flex-wrap items-center gap-3">
-            <VoiceSampleButton
-              provider={provider}
-              choice={{ model: model.model, voice: pickedVoice }}
-              account={account}
-            />
-            <p className="text-[12px] text-secondary">
-              {t('The preview is a short sentence in this voice, billed to your key.')}
-            </p>
-          </div>
+          <VoiceModelSample
+            provider={provider}
+            choice={{ model: model.model, voice: pickedVoice }}
+            account={account}
+          />
         )}
       {!chosen && legacyDetails}
     </div>

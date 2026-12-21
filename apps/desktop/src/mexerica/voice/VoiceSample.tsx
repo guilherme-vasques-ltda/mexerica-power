@@ -57,6 +57,25 @@ export function VoiceSampleButton({
   )
 }
 
+export function VoiceModelSample({
+  account,
+  provider,
+  choice,
+}: {
+  account: string
+  provider: VoiceModelProvider
+  choice: SpeechChoice
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <VoiceSampleButton provider={provider} choice={choice} account={account} />
+      <p className="text-[12px] text-secondary">
+        {t('The preview is a short sentence in this voice, billed to your key.')}
+      </p>
+    </div>
+  )
+}
+
 /** What a person should know before a provider reads aloud: the voice is AI and the text leaves. */
 export function ProviderVoiceNotice({ provider }: { provider: VoiceModelProvider }) {
   return (
