@@ -96,8 +96,7 @@ export function BackgroundSummaryControls({
   const values = draft ?? status.limits ?? suggested
   const valid = validSummaryLimits(values, status.maxApplyAt)
   const changed =
-    values.applyAt !== status.limits?.applyAt ||
-    values.prepareAt !== status.limits.prepareAt
+    values.applyAt !== status.limits?.applyAt || values.prepareAt !== status.limits.prepareAt
   const saving = mutation.isPending
 
   return (

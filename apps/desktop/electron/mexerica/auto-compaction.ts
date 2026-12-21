@@ -1,6 +1,6 @@
 import { autoCompactionPath, fetchAutoCompaction } from '../../shared/mexerica/auto-compaction.ts'
+import { engineInstanceId } from '../../shared/mexerica/engine-instance.ts'
 import { validSummaryLimits } from '../../shared/mexerica/openai-background-summary.ts'
-import { engineInstanceId } from '../../src/mexerica/responses-attachments/instance.ts'
 import { stillCurrent } from '../account-request.ts'
 import { getConversation } from '../agent/conversations.ts'
 import { agentAccount } from '../agent/http.ts'

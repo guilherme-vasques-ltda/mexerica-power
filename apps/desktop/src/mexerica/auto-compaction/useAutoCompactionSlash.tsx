@@ -1,10 +1,10 @@
 import { useState } from 'react'
 
+import { engineInstanceId } from '../../../shared/mexerica/engine-instance'
 import { focusAtEndSoon } from '../../components/agent/panel/composerSerialize'
 import { Modal } from '../../components/Modal'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
-import { engineInstanceId } from '../responses-attachments/instance'
 
 import { AutoCompactionSection } from './AutoCompactionSection'
 import { BackgroundSummaryControls } from './BackgroundSummaryControls'
