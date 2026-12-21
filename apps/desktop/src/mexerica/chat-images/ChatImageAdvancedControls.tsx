@@ -9,6 +9,7 @@ import { Switch } from '../../components/ui/Switch'
 import { locale, t } from '../../i18n'
 
 import { imageReferenceKey, imageSizesForAspect, moveImageReference } from './advanced-image-form'
+import { ChatImageQualitySelect } from './ChatImageQualitySelect'
 import { ChatImageReferenceThumb } from './ChatImageReferencePicker'
 
 import type {
@@ -248,6 +249,14 @@ export function ChatImageOutputControls({
         <p className="text-[12px] text-tertiary">
           {t('4K is not available for this model and aspect ratio.')}
         </p>
+      )}
+      {size && (
+        <ChatImageQualitySelect
+          qualities={capabilities.qualityByResolution?.[size.resolution] ?? []}
+          value={value.quality}
+          disabled={disabled}
+          onChange={(quality) => onChange({ ...value, quality })}
+        />
       )}
       {(capabilities.supportsPartialStream || value.preview === true) && (
         <div className="flex items-center justify-between gap-3">

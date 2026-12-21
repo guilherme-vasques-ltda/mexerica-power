@@ -93,6 +93,7 @@ export function createDirectImageOptions({
               ...directOfferView(route),
               payerLabel: route.payer.label,
               usdMicros: route.quote.usdMicros,
+              ...(route.access.quality && { quality: route.access.quality }),
               ...(route.quote.basis && { basis: route.quote.basis }),
             },
           }

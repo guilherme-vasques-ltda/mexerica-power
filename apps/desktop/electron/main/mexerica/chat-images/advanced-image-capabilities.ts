@@ -1,11 +1,14 @@
-import { CHAT_IMAGE_REFERENCE_LIMIT } from '../../../../shared/mexerica/chat-image-advanced.ts'
+import {
+  CHAT_IMAGE_REFERENCE_LIMIT,
+  defaultChatImageQuality,
+} from '../../../../shared/mexerica/chat-image-advanced.ts'
 import { CHAT_IMAGE_MODELS } from '../../../../shared/mexerica/chat-images.ts'
 
 import type {
   ChatImageAspectRatio,
   ChatImageCapabilities,
   ChatImageResolution,
-  ChatImageSize,
+  ChatImageSelectedOutput,
 } from '../../../../shared/mexerica/chat-image-advanced.ts'
 
 const openAiSizeTable: readonly (readonly [
@@ -38,6 +41,7 @@ const openAiSizes = openAiSizeTable.map(([aspectRatio, resolution, width, height
   width,
   height,
 }))
+const openAiQuality = ['low', 'medium', 'high', 'xhigh', 'max', 'auto'] as const
 
 export function openAiAdvancedImageCapabilities(
   model: string,
@@ -50,6 +54,8 @@ export function openAiAdvancedImageCapabilities(
     maxReferences: operation === 'edit' ? CHAT_IMAGE_REFERENCE_LIMIT : 0,
     sizes: openAiSizes,
     supportsPartialStream: true,
+    qualityByResolution: { '1K': openAiQuality, '2K': openAiQuality, '4K': openAiQuality },
+    contentFilter: 'less-restrictive',
   }
 }
 
@@ -57,7 +63,7 @@ export function matchChatImageOptions(
   capabilities: ChatImageCapabilities,
   options: unknown,
   referenceCount: number,
-): (ChatImageSize & { preview: boolean }) | undefined {
+): ChatImageSelectedOutput | undefined {
   if (
     !Number.isInteger(referenceCount) ||
     referenceCount < (capabilities.operation === 'edit' ? 1 : 0) ||
@@ -79,5 +85,20 @@ export function matchChatImageOptions(
       candidate.aspectRatio === options.aspectRatio && candidate.resolution === options.resolution,
   )
 
-  return size ? { ...size, preview } : undefined
+  if (!size) return undefined
+  const qualities = capabilities.qualityByResolution?.[size.resolution] ?? []
+  const requested = 'quality' in options ? options.quality : undefined
+  const quality =
+    requested === undefined
+      ? defaultChatImageQuality(qualities)
+      : qualities.find((candidate) => candidate === requested)
+
+  if (requested !== undefined && quality === undefined) return undefined
+
+  return {
+    ...size,
+    preview,
+    ...(quality && { quality }),
+    ...(capabilities.contentFilter && { contentFilter: capabilities.contentFilter }),
+  }
 }

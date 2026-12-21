@@ -57,13 +57,19 @@ export type ChatImageAdvancedPrepared =
   { ok: true; approvalId: string; quote: ChatImageAdvancedQuote } | ChatImageFailure
 export type ChatImageResult = { ok: true; attachment: ChatImageAttachment } | ChatImageFailure
 
-export type ChatImageDirectDraft = Omit<ChatImageDraft, 'model'> & { model: string }
+export const CHAT_IMAGE_DIRECT_QUALITIES = ['low', 'medium'] as const
+export type ChatImageDirectQuality = (typeof CHAT_IMAGE_DIRECT_QUALITIES)[number]
+export type ChatImageDirectDraft = Omit<ChatImageDraft, 'model'> & {
+  model: string
+  quality?: ChatImageDirectQuality
+}
 export type ChatImageDirectOption = {
   providerId: string
   provider: 'gemini' | 'meta' | 'grok'
   name: string
   model: string
   operation: 'create' | 'edit'
+  qualities?: readonly ChatImageDirectQuality[]
 }
 export type ChatImageOrigin = Pick<ChatImageDirectOption, 'provider' | 'model' | 'operation'>
 export type ChatImageDirectPrepared =
@@ -74,6 +80,7 @@ export type ChatImageDirectPrepared =
         payerLabel: string
         usdMicros: number
         basis?: 'conservative'
+        quality?: ChatImageDirectQuality
       }
     }
   | ChatImageFailure

@@ -4,6 +4,8 @@ export const CHAT_IMAGE_RESOLUTIONS = ['1K', '2K', '4K'] as const
 
 export type ChatImageAspectRatio = (typeof CHAT_IMAGE_ASPECT_RATIOS)[number]
 export type ChatImageResolution = (typeof CHAT_IMAGE_RESOLUTIONS)[number]
+export type ChatImageQuality = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto'
+export type ChatImageContentFilter = 'less-restrictive'
 export type ChatImageSize = {
   aspectRatio: ChatImageAspectRatio
   resolution: ChatImageResolution
@@ -16,10 +18,13 @@ export type ChatImageCapabilities = {
   maxReferences: number
   sizes: readonly ChatImageSize[]
   supportsPartialStream: boolean
+  qualityByResolution?: Partial<Record<ChatImageResolution, readonly ChatImageQuality[]>>
+  contentFilter?: ChatImageContentFilter
 }
 
 export type ChatImageAdvancedOptions = Pick<ChatImageSize, 'aspectRatio' | 'resolution'> & {
   preview: boolean
+  quality?: ChatImageQuality
 }
 
 export type ChatImageReference = { kind: 'gallery' | 'file'; id: string }
@@ -34,12 +39,21 @@ export type ChatImageAdvancedDraft = {
   output: ChatImageAdvancedOptions
 }
 
-export type ChatImageAdvancedQuote = ChatImageSize & {
+export type ChatImageSelectedOutput = ChatImageSize & {
+  preview: boolean
+  quality?: ChatImageQuality
+  contentFilter?: ChatImageContentFilter
+}
+
+export type ChatImageAdvancedQuote = ChatImageSelectedOutput & {
   providerId: string
   model: string
   operation: ChatImageCapabilities['operation']
   referenceCount: number
-  preview: boolean
+}
+
+export function defaultChatImageQuality(qualities: readonly ChatImageQuality[]) {
+  return qualities.includes('low') ? 'low' : qualities[0]
 }
 
 export const CHAT_IMAGE_PROGRESS_CHANNEL = 'mexerica:imageStudioProgress'

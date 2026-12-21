@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { chatImageModelLabel } from './chatImageCopy'
+import { chatImageModelLabel, chatImageQualityLabel } from './chatImageCopy'
 
 import type { ChatImageAdvancedQuote } from '../../../shared/mexerica/chat-image-advanced'
 import type { ChatImageProvider } from '../../../shared/mexerica/chat-images'
@@ -37,7 +37,10 @@ export function ChatImageConsent({
           advanced.referenceCount
             ? t('OpenAI receives your text and the selected reference images.')
             : t('Sent to OpenAI: your text.'),
-          t('Low quality'),
+          ...(advanced.quality ? [t('Higher quality may cost more.')] : []),
+          ...(advanced.contentFilter === 'less-restrictive'
+            ? [t("Less restrictive filtering. The provider's rules still apply.")]
+            : []),
           t('More references and larger images may cost more.'),
           ...(advanced.preview ? [t('A preview during generation may cost extra.')] : []),
         ]
@@ -88,6 +91,8 @@ export function ChatImageConsent({
                 {advanced.resolution} · {advanced.width}×{advanced.height}
               </bdi>
             </dd>
+            <dt>{t('Quality')}</dt>
+            <dd>{chatImageQualityLabel(advanced.quality ?? 'low')}</dd>
             <dt>{t('Show preview during generation')}</dt>
             <dd>{advanced.preview ? t('Yes') : t('No')}</dd>
           </dl>

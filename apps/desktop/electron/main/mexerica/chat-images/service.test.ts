@@ -627,7 +627,7 @@ test('advanced approval binds 16 mixed images in order, output dimensions and a 
   assert.deepEqual(Object.keys(picked.files[0]).sort(), ['id', 'name'])
   const [first, ...others] = picked.files.map(({ id }) => ({ kind: 'file', id }))
   const references = [first, { kind: 'gallery', id }, ...others]
-  const output = { aspectRatio: '16:9', resolution: '4K', preview: false }
+  const output = { aspectRatio: '16:9', resolution: '4K', preview: false, quality: 'high' }
   const selection = { ...draft, references, output }
 
   assert.equal(await service.referencePreview(2, scope, first), null)
@@ -663,6 +663,7 @@ test('advanced approval binds 16 mixed images in order, output dimensions and a 
     referenceCount: 16,
     model: flare,
     providerId,
+    contentFilter: 'less-restrictive',
   })
   assert.equal(requests.length, 0)
   const events: ChatImageProgressEvent[] = []
@@ -685,9 +686,10 @@ test('advanced approval binds 16 mixed images in order, output dimensions and a 
     prompt: draft.prompt,
     n: 1,
     size: '3840x2160',
-    quality: 'low',
+    quality: 'high',
     complexity: 'low',
     output_format: 'png',
+    moderation: 'low',
     images: [0, 151, ...Array.from({ length: 14 }, (_, index) => index + 1)].map((pixel) => ({
       image_url: `data:image/png;base64,${pngFixture(64, 64, pixel).toString('base64')}`,
     })),
@@ -799,7 +801,11 @@ test('cancelling preparation and the provider stream discards replies without sa
   await cancelledReader
   assert.deepEqual(result, { ok: false, reason: 'cancelled' })
   assert.equal(requests[0].init?.signal?.aborted, true)
-  assert.equal(JSON.parse(String(requests[0].init?.body)).partial_images, 1)
+  const sent = JSON.parse(String(requests[0].init?.body))
+
+  assert.equal(sent.partial_images, 1)
+  assert.equal(sent.quality, 'low')
+  assert.equal(sent.moderation, 'low')
   assert.deepEqual(
     events.map(({ stage }) => stage),
     ['preparing_references', 'uploading', 'generating', 'rendering_preview'],

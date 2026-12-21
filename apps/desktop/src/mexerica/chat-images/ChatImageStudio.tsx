@@ -59,6 +59,10 @@ export function ChatImageStudio({
   const canEdit = editing.length > 0 && !full
   const refresh = () => queryClient.invalidateQueries({ queryKey: options.queryKey })
   const consent = view.kind === 'form' && (request.phase === 'ready' || request.phase === 'running')
+  const consentOperation = request.advancedQuote?.operation ?? request.quote?.operation
+  const editingRequest = consentOperation
+    ? consentOperation === 'edit'
+    : view.kind === 'form' && Boolean(view.sourceId)
   const shownId =
     view.kind === 'image' ? view.id : view.kind === 'form' && !consent ? view.sourceId : undefined
   const shown = attachments.find((item) => item.id === shownId)
@@ -166,12 +170,12 @@ export function ChatImageStudio({
           }}
         />
       ) : consent && request.phase === 'running' && window.api.onImageStudioProgress ? (
-        <ChatImageProgress progress={request.progress} onCancel={stop} />
+        <ChatImageProgress progress={request.progress} editing={editingRequest} onCancel={stop} />
       ) : consent && request.quote ? (
         <ChatImageDirectConsent
           quote={request.quote}
           prompt={form.prompt}
-          editing={Boolean(view.sourceId)}
+          editing={editingRequest}
           running={request.phase === 'running'}
           onBack={request.discard}
           onStop={stop}
@@ -181,11 +185,7 @@ export function ChatImageStudio({
         <ChatImageConsent
           provider={providers.find((item) => item.id === form.providerId)}
           form={form}
-          editing={
-            request.advancedQuote
-              ? request.advancedQuote.referenceCount > 0
-              : Boolean(view.sourceId)
-          }
+          editing={editingRequest}
           advanced={request.advancedQuote}
           running={request.phase === 'running'}
           onBack={request.discard}

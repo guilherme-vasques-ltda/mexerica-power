@@ -1,5 +1,8 @@
 import type { ChatImageProgressEvent } from '../../../../shared/mexerica/chat-image-advanced.ts'
-import type { ChatImageFailure } from '../../../../shared/mexerica/chat-images.ts'
+import type {
+  ChatImageDirectQuality,
+  ChatImageFailure,
+} from '../../../../shared/mexerica/chat-images.ts'
 
 export const MAX_CHAT_IMAGE_BYTES = 8 * 1024 * 1024
 export const MAX_STORED_CHAT_IMAGE_BYTES = 36 * 1024 * 1024
@@ -65,6 +68,7 @@ export type ImageAccess = Readonly<{
   credential: string
   model: string
   operation: ImageOperation
+  quality?: ChatImageDirectQuality
 }>
 
 export type DirectImageRequest = ImageProviderRequest &
@@ -79,7 +83,7 @@ export type DirectImageRequest = ImageProviderRequest &
 
 export type ImageWire = {
   request: (
-    request: ImageProviderRequest,
+    request: DirectImageRequest,
     source: { mime: string; bytes: Buffer } | null,
   ) => { url: string; headers: Record<string, string>; body: unknown }
   result: (response: Response) => Promise<{ refused?: boolean; bytes?: Buffer | null }>

@@ -51,6 +51,7 @@ test('a saved direct Grok card uses real account and catalogue evidence before q
   let team = payer
   let advertised = true
   let inputs: string[] | undefined
+  let expectedQuality = 'low'
   const storeRoot = path.join(root, 'images')
   const cipher = {
     available: () => true,
@@ -93,10 +94,16 @@ test('a saved direct Grok card uses real account and catalogue evidence before q
         )
       }
       assert.equal(init?.method, 'POST')
-      if (url.pathname === '/v1/images/edits') {
-        const { images } = JSON.parse(String(init.body)) as { images?: { url?: string }[] }
+      const body = JSON.parse(String(init.body)) as {
+        quality?: string
+        moderation?: string
+        images?: { url?: string }[]
+      }
 
-        assert.equal(images?.[0]?.url, `data:image/png;base64,${image}`)
+      assert.equal(body.quality, expectedQuality)
+      assert.equal(body.moderation, undefined)
+      if (url.pathname === '/v1/images/edits') {
+        assert.equal(body.images?.[0]?.url, `data:image/png;base64,${image}`)
       } else assert.equal(url.pathname, '/v1/images/generations')
 
       return Promise.resolve(Response.json({ data: [{ b64_json: image }] }))
@@ -109,6 +116,13 @@ test('a saved direct Grok card uses real account and catalogue evidence before q
     ['create', 'edit'],
   )
   assert.ok(!JSON.stringify(offered).includes(payer))
+  assert.deepEqual(
+    offered.map((item) => item.qualities),
+    [
+      ['low', 'medium'],
+      ['low', 'medium'],
+    ],
+  )
   const [available] = offered
 
   assert(available)
@@ -118,13 +132,17 @@ test('a saved direct Grok card uses real account and catalogue evidence before q
   assert.equal(selected.ok, true)
   assert.equal(selected.quote.payerLabel, 'Studio account')
   assert.equal(selected.quote.usdMicros, 40_000)
+  assert.equal(selected.quote.quality, 'low')
   assert.ok(!paths.some((entry) => entry.startsWith('/v1/images/')))
   team = '1f8de60e-a57e-48f7-a2a6-d68fd26b6158'
   assert.deepEqual(await service.run(3, selected.approvalId), { ok: false, reason: 'unavailable' })
   team = payer
-  const confirmed = await service.prepareDirect(3, scope, draft)
+  const confirmed = await service.prepareDirect(3, scope, { ...draft, quality: 'medium' })
 
   assert.equal(confirmed.ok, true)
+  assert.equal(confirmed.quote.usdMicros, 60_000)
+  assert.equal(confirmed.quote.quality, 'medium')
+  expectedQuality = 'medium'
   const result = await service.run(3, confirmed.approvalId)
 
   assert.equal(result.ok, true)
@@ -156,7 +174,18 @@ test('a saved direct Grok card uses real account and catalogue evidence before q
 
   assert.equal(edit.ok, true)
   assert.equal(edit.quote.usdMicros, 50_000)
-  const editResult = await service.run(3, edit.approvalId)
+  assert.equal(edit.quote.quality, 'low')
+  const mediumEdit = await service.prepareDirect(3, scope, {
+    ...draft,
+    sourceId: id,
+    quality: 'medium',
+  })
+
+  assert.equal(mediumEdit.ok, true)
+  assert.equal(mediumEdit.quote.usdMicros, 70_000)
+  assert.equal(mediumEdit.quote.quality, 'medium')
+  assert.deepEqual(await service.run(3, edit.approvalId), { ok: false, reason: 'expired' })
+  const editResult = await service.run(3, mediumEdit.approvalId)
 
   assert.equal(editResult.ok, true)
   assert.deepEqual(editResult.attachment.origin, { ...origin, operation: 'edit' })

@@ -13,14 +13,14 @@ const seconds = new Intl.NumberFormat(locale, {
   maximumFractionDigits: 0,
 })
 
-function stageLabel(stage: ChatImageVisualProgress['stage']) {
+function stageLabel(stage: ChatImageVisualProgress['stage'], editing: boolean) {
   switch (stage) {
     case 'preparing_references':
       return t('Preparing references…')
     case 'uploading':
       return t('Uploading…')
     case 'generating':
-      return t('Creating the image…')
+      return editing ? t('Editing the image…') : t('Creating the image…')
     case 'rendering_preview':
       return t('Partial image preview')
     case 'saving':
@@ -30,9 +30,11 @@ function stageLabel(stage: ChatImageVisualProgress['stage']) {
 
 export function ChatImageProgress({
   progress,
+  editing,
   onCancel,
 }: {
   progress: ChatImageVisualProgress | undefined
+  editing: boolean
   onCancel: () => void
 }) {
   const [started] = useState(() => performance.now())
@@ -44,7 +46,7 @@ export function ChatImageProgress({
     return () => window.clearInterval(timer)
   }, [started])
 
-  const stage = stageLabel(progress?.stage ?? 'preparing_references')
+  const stage = stageLabel(progress?.stage ?? 'preparing_references', editing)
   const duration = seconds.format(Math.floor(Math.max(elapsed, progress?.elapsedMs ?? 0) / 1000))
 
   return (

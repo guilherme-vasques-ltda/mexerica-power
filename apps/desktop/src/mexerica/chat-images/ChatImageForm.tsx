@@ -10,6 +10,7 @@ import { Field } from '../connect-ai/ConnectAiParts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { ChatImageOutputControls, ChatImageReferenceControls } from './ChatImageAdvancedControls'
+import { ChatImageQualitySelect } from './ChatImageQualitySelect'
 import { chatImageModelLabel } from './chatImageCopy'
 import { chatImageAdvancedRequest, chatImageRequest } from './chatImageDraft'
 import { ChatImageReferencePicker } from './ChatImageReferencePicker'
@@ -72,6 +73,14 @@ export function ChatImageForm({
   const output = caps?.find(
     ({ operation }) => operation === (references.items.length ? 'edit' : 'create'),
   )
+  const directQuality = provider?.direct
+    ? offers.find(
+        (offer) =>
+          offer.providerId === form.providerId &&
+          offer.model === form.model &&
+          offer.operation === (source ? 'edit' : 'create'),
+      )?.qualities
+    : undefined
   const compatible = source
     ? references.items.length === 1 &&
       references.items[0].kind === 'gallery' &&
@@ -81,7 +90,7 @@ export function ChatImageForm({
     canCreate &&
     (caps
       ? chatImageAdvancedRequest(form, providers, references.items, references.output)
-      : compatible && chatImageRequest(form, providers, offers, source))
+      : compatible && chatImageRequest(form, providers, offers, source, references.output))
   const preview = useChatImageUrl(scope, !caps && compatible ? source?.id : undefined)
   const disabled = preparing || references.picking
 
@@ -117,6 +126,7 @@ export function ChatImageForm({
               onValueChange={(id) => {
                 const next = choices.find((item) => item.id === id)
 
+                references.setOutput({ ...references.output, quality: undefined })
                 onChange({
                   ...form,
                   providerId: id,
@@ -134,7 +144,10 @@ export function ChatImageForm({
                 value,
                 label: chatImageModelLabel(value),
               }))}
-              onValueChange={(model) => onChange({ ...form, model })}
+              onValueChange={(model) => {
+                references.setOutput({ ...references.output, quality: undefined })
+                onChange({ ...form, model })
+              }}
             />
           </Field>
         </div>
@@ -185,6 +198,14 @@ export function ChatImageForm({
             onChange={references.setOutput}
           />
         )}
+        {directQuality && compatible && (
+          <ChatImageQualitySelect
+            qualities={directQuality}
+            value={references.output.quality}
+            disabled={disabled}
+            onChange={(quality) => references.setOutput({ ...references.output, quality })}
+          />
+        )}
         <Field label={references.items.length ? t('What should change') : t('What to create')}>
           <textarea
             className={`${fieldClass} resize-y py-2`}
@@ -202,7 +223,10 @@ export function ChatImageForm({
         </Field>
         <p className="flex justify-between gap-3 text-[12px] text-tertiary">
           <span>
-            {!provider?.direct && (caps ? t('Low quality') : t('1024×1024 · Low quality'))}
+            {!provider?.direct &&
+              (!caps
+                ? t('1024×1024 · Low quality')
+                : !output?.qualityByResolution && t('Low quality'))}
           </span>
           <span className="tabular-nums">
             {form.prompt.length}/{CHAT_IMAGE_PROMPT_LIMIT}

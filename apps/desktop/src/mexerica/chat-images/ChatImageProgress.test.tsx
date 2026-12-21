@@ -142,6 +142,7 @@ test('shows only the active request, replaces the preview and revokes it on canc
       active && (
         <ChatImageProgress
           progress={progress}
+          editing
           onCancel={() => {
             cancelled++
           }}
@@ -162,6 +163,8 @@ test('shows only the active request, replaces the preview and revokes it on canc
   assert.ok(channel.send)
   const send = channel.send
 
+  await act(async () => send({ approvalId: 'approved', stage: 'generating', elapsedMs: 0 }))
+  assert.match(host.querySelector('[role="status"]')?.textContent ?? '', /Editing the image/)
   await act(async () => send(preview))
   assert.deepEqual(made, [])
   await act(async () => send({ ...preview, approvalId: 'approved', percent: 25 }))

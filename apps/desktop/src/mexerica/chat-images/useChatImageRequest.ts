@@ -61,6 +61,8 @@ async function prepareRequest(
       quote.operation !== expected.operation ||
       quote.referenceCount !== expected.referenceCount ||
       quote.preview !== expected.preview ||
+      quote.quality !== expected.quality ||
+      quote.contentFilter !== expected.contentFilter ||
       quote.width !== expected.width ||
       quote.height !== expected.height ||
       quote.aspectRatio !== expected.aspectRatio ||
@@ -81,6 +83,7 @@ async function prepareRequest(
     providerId: request.draft.providerId,
     model: request.draft.model,
     operation: request.draft.sourceId ? 'edit' : 'create',
+    quality: request.draft.quality,
   })
 
   if (!quote) {

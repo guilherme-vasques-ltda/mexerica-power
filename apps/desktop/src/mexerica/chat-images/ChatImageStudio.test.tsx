@@ -250,14 +250,30 @@ test('advanced form applies the provider limit and exact order, confirms the cos
     { aspectRatio: '16:9', resolution: '4K', width: 3840, height: 2160 },
   ] as const
   const approvals: ChatImageAdvancedDraft[] = []
+  const qualityByResolution = { '1K': ['low', 'high'], '4K': ['low', 'high'] } as const
+  const contentFilter = 'less-restrictive' as const
   let receive: ((event: ChatImageProgressEvent) => void) | undefined
   let subscribed = false
   let finish!: (value: ChatImageResult) => void
 
   advanced.providers[0].capabilities = {
     [selectModel]: [
-      { operation: 'create', maxReferences: 0, sizes, supportsPartialStream: true },
-      { operation: 'edit', maxReferences: 16, sizes, supportsPartialStream: true },
+      {
+        operation: 'create',
+        maxReferences: 0,
+        sizes,
+        supportsPartialStream: true,
+        qualityByResolution,
+        contentFilter,
+      },
+      {
+        operation: 'edit',
+        maxReferences: 16,
+        sizes,
+        supportsPartialStream: true,
+        qualityByResolution,
+        contentFilter,
+      },
     ],
   }
   Object.assign((dom as unknown as Window & { api: Window['api'] }).api, {
@@ -283,6 +299,8 @@ test('advanced form applies the provider limit and exact order, confirms the cos
         quote: {
           ...sizes[1],
           preview: true,
+          quality: value.output.quality,
+          contentFilter,
           operation: 'edit',
           providerId: 'openai',
           model: selectModel,
@@ -322,6 +340,7 @@ test('advanced form applies the provider limit and exact order, confirms the cos
   await pick('Aspect ratio', '16:9')
   await pick('Resolution', '4K')
   assert.match(body.textContent ?? '', /Low quality/)
+  await pick('Quality', 'high')
   const toggle = body.querySelector('[role="switch"]')
 
   assert.ok(toggle instanceof dom.HTMLElement)
@@ -333,7 +352,7 @@ test('advanced form applies the provider limit and exact order, confirms the cos
     providerId: 'openai',
     model: selectModel,
     prompt: 'An orange cat',
-    output: { aspectRatio: '16:9', resolution: '4K', preview: true },
+    output: { aspectRatio: '16:9', resolution: '4K', preview: true, quality: 'high' },
     references: [
       { kind: 'file', id: 'file-1' },
       { kind: 'gallery', id: 'img-1' },
@@ -341,7 +360,9 @@ test('advanced form applies the provider limit and exact order, confirms the cos
     ],
   })
   assert.match(body.textContent ?? '', /3840×2160/)
-  assert.match(body.textContent ?? '', /Low quality/)
+  assert.match(body.textContent ?? '', /High quality/)
+  assert.match(body.textContent ?? '', /Less restrictive filtering/)
+  assert.match(body.textContent ?? '', /Higher quality may cost more/)
   assert.doesNotMatch(body.textContent ?? '', /Size 1024×1024/)
   assert.match(body.textContent ?? '', /More references and larger images may cost more/)
   assert.match(body.textContent ?? '', /A preview during generation may cost extra/)

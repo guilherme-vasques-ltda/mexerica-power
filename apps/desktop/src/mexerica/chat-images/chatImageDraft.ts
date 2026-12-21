@@ -1,3 +1,4 @@
+import { defaultChatImageQuality } from '../../../shared/mexerica/chat-image-advanced'
 import { CHAT_IMAGE_PROMPT_LIMIT } from '../../../shared/mexerica/chat-images'
 
 import type {
@@ -56,13 +57,22 @@ export function chatImageAdvancedRequest(
     (preview && !caps.supportsPartialStream)
   )
     return undefined
+  const qualities = caps.qualityByResolution?.[size.resolution] ?? []
+  const quality =
+    qualities.find((option) => option === output.quality) ?? defaultChatImageQuality(qualities)
+  const contentFilter = caps.contentFilter
 
   return {
     kind: 'advanced',
     draft: {
       ...draft,
       references: references.map(({ id, kind }) => ({ id, kind })),
-      output: { aspectRatio: size.aspectRatio, resolution: size.resolution, preview },
+      output: {
+        aspectRatio: size.aspectRatio,
+        resolution: size.resolution,
+        preview,
+        ...(quality && { quality }),
+      },
     },
     expected: {
       ...size,
@@ -71,6 +81,8 @@ export function chatImageAdvancedRequest(
       operation,
       referenceCount: references.length,
       preview,
+      ...(quality && { quality }),
+      ...(contentFilter && { contentFilter }),
     },
   }
 }
@@ -104,6 +116,7 @@ export function chatImageRequest(
   providers: ChatImageProvider[],
   offers: ChatImageDirectOption[],
   source?: ChatImageAttachment,
+  output?: ChatImageOutputDraft,
 ): ChatImageRequest | undefined {
   if (providers.some((item) => item.id === form.providerId)) {
     const draft = chatImageDraft(form, providers, source)
@@ -120,6 +133,10 @@ export function chatImageRequest(
   const text = prompt(form)
 
   if (!offer || !text) return undefined
+  const quality =
+    offer.qualities?.find((option) => option === output?.quality) ??
+    offer.qualities?.find((option) => option === 'low') ??
+    offer.qualities?.[0]
 
   return {
     kind: 'direct',
@@ -129,6 +146,7 @@ export function chatImageRequest(
       model: offer.model,
       prompt: text,
       ...(source && { sourceId: source.id }),
+      ...(quality && { quality }),
     },
   }
 }

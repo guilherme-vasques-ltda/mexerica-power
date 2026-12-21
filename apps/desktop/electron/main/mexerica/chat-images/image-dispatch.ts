@@ -206,7 +206,6 @@ export function createImageDispatch({
             job.advanced && references
               ? {
                   size: job.advanced.output,
-                  preview: job.advanced.output.preview,
                   references,
                   allowPreview: async () =>
                     eligible() &&

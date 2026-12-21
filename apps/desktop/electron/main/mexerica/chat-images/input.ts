@@ -1,5 +1,6 @@
 import { CHAT_IMAGE_REFERENCE_LIMIT } from '../../../../shared/mexerica/chat-image-advanced.ts'
 import {
+  CHAT_IMAGE_DIRECT_QUALITIES,
   CHAT_IMAGE_MODELS,
   CHAT_IMAGE_PROMPT_LIMIT,
 } from '../../../../shared/mexerica/chat-images.ts'
@@ -50,15 +51,20 @@ function selection(value: unknown): ChatImageDirectDraft | null {
 
 export function directImageDraft(value: unknown): ChatImageDirectDraft | null {
   if (!value || typeof value !== 'object' || 'references' in value || 'output' in value) return null
+  const draft = selection(value)
+  const requested = 'quality' in value ? value.quality : undefined
+  const quality = CHAT_IMAGE_DIRECT_QUALITIES.find((option) => option === requested)
 
-  return selection(value)
+  if (!draft || (requested !== undefined && !quality)) return null
+
+  return quality ? { ...draft, quality } : draft
 }
 
 export function imageDraft(value: unknown): ChatImageDraft | null {
   const draft = directImageDraft(value)
   const model = CHAT_IMAGE_MODELS.find((candidate) => candidate === draft?.model)
 
-  return draft && model ? { ...draft, model } : null
+  return draft && model && !draft.quality ? { ...draft, model } : null
 }
 
 export function advancedImageDraft(value: unknown) {

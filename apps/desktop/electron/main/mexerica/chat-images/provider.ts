@@ -14,7 +14,7 @@ import {
 import { MAX_CHAT_IMAGE_BYTES } from './provider-contract.ts'
 import { cleanChatImage, readImageJson } from './provider-response.ts'
 
-import type { ChatImageSize } from '../../../../shared/mexerica/chat-image-advanced.ts'
+import type { ChatImageSelectedOutput } from '../../../../shared/mexerica/chat-image-advanced.ts'
 import type { ChatImageFailure } from '../../../../shared/mexerica/chat-images.ts'
 import type { ChatImageAdapter, ImageProgress, ImageProviderRequest } from './provider-contract.ts'
 
@@ -61,8 +61,7 @@ export const requestChatImage: ChatImageAdapter<
   ImageProviderRequest & {
     baseUrl: string
     advanced?: {
-      size: ChatImageSize
-      preview: boolean
+      size: ChatImageSelectedOutput
       references: readonly NonNullable<ReturnType<typeof cleanChatImage>>[]
       allowPreview: () => Promise<boolean>
     }
@@ -84,10 +83,11 @@ export const requestChatImage: ChatImageAdapter<
     prompt,
     n: 1,
     size: advanced ? `${advanced.size.width}x${advanced.size.height}` : '1024x1024',
-    quality: 'low',
+    quality: advanced?.size.quality ?? 'low',
     complexity: 'low',
     output_format: 'png',
-    ...(advanced?.preview && { stream: true, partial_images: 1 }),
+    ...(advanced?.size.contentFilter === 'less-restrictive' && { moderation: 'low' }),
+    ...(advanced?.size.preview && { stream: true, partial_images: 1 }),
     ...(operation === 'edit' && {
       images: references.map(({ mime, bytes }) => ({
         image_url: `data:${mime};base64,${bytes.toString('base64')}`,
@@ -115,7 +115,7 @@ export const requestChatImage: ChatImageAdapter<
   if (!response.ok) return refused(response, signal)
   let bytes: Buffer | null
 
-  if (advanced?.preview) {
+  if (advanced?.size.preview) {
     bytes = await readAdvancedImageStream(
       response,
       operation,
