@@ -252,6 +252,22 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
         'query_org_performance',
       ]),
     },
+    keepa: {
+      id: 'keepa',
+      name: 'Keepa',
+      resource: 'https://keepa.com/mcp',
+      protectedResourceMetadata: 'https://keepa.com/.well-known/oauth-protected-resource/mcp',
+      authorizationServerMetadata: 'https://keepa.com/.well-known/oauth-authorization-server',
+      issuer: 'https://keepa.com',
+      authorize: 'https://keepa.com/oauth/authorize',
+      token: 'https://keepa.com/oauth/token',
+      register: 'https://keepa.com/oauth/register',
+      revoke: 'https://keepa.com/oauth/revoke',
+      issInResponse: true,
+      scopes: ['mcp'],
+      broadOnly: true,
+      readTools: new Set(),
+    },
     ...contyHimetricaDinzoProviders,
   }
 
