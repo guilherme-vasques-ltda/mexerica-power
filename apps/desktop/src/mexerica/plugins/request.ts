@@ -29,6 +29,27 @@ function grants(value: unknown) {
     }),
   )
 }
+function count(value: unknown, min: number, max: number) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)
+    throw new Error('Invalid plugin rule')
+
+  return value
+}
+/** The send-without-the-card rule, or `null` to turn it off. */
+function rule(value: unknown) {
+  if (value === null) return null
+  const raw = record(value)
+  const steps = count(raw.maxSteps, 1, 6)
+  const perDay = count(raw.maxPerDay, 1, 50)
+
+  if (!Number.isInteger(steps) || !Number.isInteger(perDay)) throw new Error('Invalid plugin rule')
+
+  return {
+    maxSteps: steps,
+    maxPerDay: perDay,
+    ...(raw.spendLimit === undefined ? {} : { spendLimit: count(raw.spendLimit, 0.01, 100_000) }),
+  }
+}
 function steps(value: unknown) {
   if (!Array.isArray(value) || !value.length || value.length > 6)
     throw new Error('Invalid plugin steps')
@@ -98,6 +119,9 @@ export function pluginRequest(teamId: string, operation: PluginOp) {
       break
     case 'access':
       body = { kind: op.kind, id: id(op.id), grants: grants(op.grants) }
+      break
+    case 'autoDispatch':
+      body = { kind: op.kind, id: id(op.id), botId: id(op.botId), rule: rule(op.rule) }
       break
     case 'overview':
       if (!Array.isArray(op.bots) || op.bots.length > 100) throw new Error('Invalid plugin bots')

@@ -9,6 +9,7 @@ import { Rejected } from './adapter'
 import { createCapy } from './rest-capy'
 import { cloudroomTransport, createCloudroom } from './rest-cloudroom'
 import { createCursor } from './rest-cursor'
+import { capySpend } from './rest-spend'
 import { createDevin } from './rest-devin'
 import { origins, requireValid } from './rest-shared'
 
@@ -156,7 +157,7 @@ export function createRestAdapters(
   }
 
   return {
-    capy: createCapy(request),
+    capy: { ...createCapy(request), spend: capySpend(request) },
     devin: createDevin(request),
     cursor: createCursor(request),
     cloudroom: createCloudroom((base, token, path, method = 'GET', body) =>

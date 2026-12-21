@@ -2,6 +2,8 @@
 import { AppError } from '@/lib/errors'
 
 import { isCredentialRejected, isInsufficientScope, Rejected } from './adapter'
+import { autoStore } from './auto-store'
+import { watched, watchSpend } from './auto-watch'
 import { permit, conflict, day, missing } from './contract'
 import { resolveOwner } from './service'
 
@@ -18,6 +20,8 @@ const reauthorizationError =
 const insufficientScopeError = 'Permissão ou escopo insuficiente no serviço para esta operação.'
 const lease = 180_000
 const interval = 30_000
+/** A task the rule sent with a spending cap is read as often as the worker runs. */
+const watching = 5_000
 
 function captured(step: Step, remote: Remote): Step {
   const { summary, pr, ...receipt } = remote
@@ -34,6 +38,18 @@ function captured(step: Step, remote: Remote): Step {
   }
 }
 const blocked = (step: Step, error = revoked): Step => ({ ...step, status: 'cancelled', error })
+const daily = 'O limite de envios do dia foi atingido. Crie outro pedido depois.'
+
+/** A refused key, kept on the connection until it is replaced, or a missing permission. */
+async function refusal(who: Scope, connectionId: string, error: unknown) {
+  if (isCredentialRejected(error)) {
+    await autoStore.markRefused(who, connectionId).catch(() => {})
+
+    return { error: reauthorizationError, errorCode: 'reauthorization_required' as const }
+  }
+  if (isInsufficientScope(error))
+    return { error: insufficientScopeError, errorCode: 'insufficient_scope' as const }
+}
 
 async function request(
   deps: Services,
@@ -46,33 +62,39 @@ async function request(
   const { target } = c
   const grant = c.grants[who.botId]
 
-  if (!grant || !deps.available(who).includes(target.provider)) return blocked(step)
+  // Taking the Bot's access away stops new sends, never the spending watch over one already out.
+  if ((!grant && !watched(plan, index, step)) || !deps.available(who).includes(target.provider))
+    return blocked(step)
   const adapter = deps.adapters[target.provider]
 
   if (step.status !== 'sending') {
     if (!step.remote?.id) return { ...step, status: 'unknown', error: uncertain }
+    let read: Step
+
     try {
       const share =
         grant === 'approve' && step.result && permit(c, who.botId) === plan.versions[index]
       const remote = await adapter.status(target, token, step.remote, share)
 
-      return captured({ ...step, result: share }, remote)
+      read = captured({ ...step, result: share }, remote)
     } catch (error) {
-      if (isCredentialRejected(error)) {
-        return { ...step, error: reauthorizationError, errorCode: 'reauthorization_required' }
-      }
-      if (isInsufficientScope(error)) {
-        return { ...step, error: insufficientScopeError, errorCode: 'insufficient_scope' }
-      }
-
-      return {
+      // A refused status or summary never skips the spending watch below.
+      read = {
         ...step,
-        error: 'Não foi possível atualizar. O envio não será repetido.',
+        ...((await refusal(who, c.id, error)) ?? {
+          error: 'Não foi possível atualizar. O envio não será repetido.',
+        }),
       }
     }
+
+    return watchSpend(adapter, target, token, plan, index, step, read)
   }
 
   if (grant !== 'approve' || permit(c, who.botId) !== plan.versions[index]) return blocked(step)
+  const max = c.auto?.[who.botId]?.maxPerDay ?? 0
+
+  if (plan.sentByRule && !(await autoStore.stamp(who, who.botId, c.id, plan.approvedAt!, max)))
+    return blocked(step, daily)
   const key = `${plan.id}-${index}`
 
   try {
@@ -98,22 +120,9 @@ async function request(
 
     return blocked(step)
   } catch (error) {
-    if (isCredentialRejected(error)) {
-      return {
-        ...step,
-        status: 'failed',
-        error: reauthorizationError,
-        errorCode: 'reauthorization_required',
-      }
-    }
-    if (isInsufficientScope(error)) {
-      return {
-        ...step,
-        status: 'failed',
-        error: insufficientScopeError,
-        errorCode: 'insufficient_scope',
-      }
-    }
+    const refused = await refusal(who, c.id, error)
+
+    if (refused) return { ...step, status: 'failed', ...refused }
 
     return error instanceof Rejected
       ? { ...step, status: 'failed', error: 'O serviço recusou o pedido.' }
@@ -223,7 +232,8 @@ export async function advance(deps: Services, scope: Scope, id: string) {
   const immediate = steps.some(
     (s) => s.status === 'queued' && s.after !== undefined && !pending(steps[s.after]!),
   )
-  const next = active ? Date.now() + (immediate ? 0 : interval) : undefined
+  const fast = steps.some((s, i) => pending(s) && watched(plan, i, s))
+  const next = active ? Date.now() + (immediate ? 0 : fast ? watching : interval) : undefined
   const saved = await deps.store.save(
     scope,
     { ...plan, steps, busyUntil: undefined, state: active ? 'active' : 'closed' },

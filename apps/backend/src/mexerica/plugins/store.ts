@@ -10,7 +10,12 @@ import type { Connection, RecordPlan, Scope } from './contract'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 type PrivateRow = Scope & { _id: string; secret: EncryptedSecret }
-type ConnectionRow = PrivateRow & { connection: Connection; alias: string }
+type ConnectionRow = PrivateRow & {
+  connection: Connection
+  alias: string
+  autoSent?: Record<string, number[]>
+  refused?: boolean
+}
 type PlanRow = PrivateRow & {
   revision: string
   botId: string
@@ -151,6 +156,9 @@ export const mongoStore = {
         $set: {
           'connection.grants': grants,
           'connection.permits': permits,
+          'connection.auto': Object.fromEntries(
+            Object.entries(previous.auto ?? {}).filter(([bot]) => grants[bot] === 'approve'),
+          ),
           'connection.version': randomUUID(),
         },
       },
@@ -214,7 +222,7 @@ export const mongoStore = {
       { ...audience(scope, connection.id), 'connection.version': connection.version },
       {
         $set: { secret, 'connection.version': randomUUID() },
-        $unset: { 'connection.permits': '' },
+        $unset: { 'connection.permits': '', refused: '' },
       },
     )
 
