@@ -554,7 +554,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:84e1208fb62f8596bb1bd57d3c635aa0c5916d69298572197cb5b70745de883f"
+          "version": "repo-file-v1:sha256:2e45ff17350998a98cd0174530212aff8371fe5b3f3a838f5641c1ec6bbe9081"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -562,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
-          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
+          "version": "repo-file-v1:sha256:b98ac169c8c7a1621856adc666c8c4fafee42d2f664e15af727ad3de92be494d"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
@@ -808,7 +808,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:84e1208fb62f8596bb1bd57d3c635aa0c5916d69298572197cb5b70745de883f"
+          "version": "repo-file-v1:sha256:2e45ff17350998a98cd0174530212aff8371fe5b3f3a838f5641c1ec6bbe9081"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -816,7 +816,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
-          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
+          "version": "repo-file-v1:sha256:b98ac169c8c7a1621856adc666c8c4fafee42d2f664e15af727ad3de92be494d"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",

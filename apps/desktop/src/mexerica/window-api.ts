@@ -12,6 +12,7 @@ import type {
   MessageSearchIpcResponse,
   MessageSearchParams,
 } from '../../shared/mexerica/message-search'
+import type { MetaPdfWindowApi } from '../../shared/mexerica/meta-pdf'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
@@ -136,6 +137,7 @@ export type MexericaWindowApi = SealedWindowApi &
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
 type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
+  metaPdf?: MetaPdfWindowApi
   mexericaSetBrowserPopupAudio?(guestId: number, muted: boolean): void
   onMexericaBrowserAudibility?(callback: (guestId: number, audible: boolean) => void): () => void
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
