@@ -17,11 +17,13 @@ import type {
 } from '../../../shared/mexerica/official-mcp'
 import type { AccountView } from '../connector-accounts/types'
 import type { OfficialMcpCardsState } from './use-official-mcp-cards'
+import type { OfficialMcpSignInTarget } from './window-api'
 
 function useAccountViews(
   state: OfficialMcpCardsState,
   provider: OfficialMcpProvider,
   accounts: OfficialMcpConnection[],
+  connecting: OfficialMcpSignInTarget | undefined,
   onDisconnect: (account: OfficialMcpConnection) => void,
 ): AccountView[] {
   const rename = useRenameOfficialMcp(state.teamId)
@@ -31,11 +33,19 @@ function useAccountViews(
     const reconnect = account.status === 'reconnect'
     const id = account.id
     const usable = provider.available && account.status === 'active'
+    const keepa = provider.id === 'keepa'
+    const reconnecting = connecting && 'connection' in connecting && connecting.connection === id
 
     return {
       key: id ?? account.createdAt,
       name: account.name ?? provider.name,
-      status: reconnect ? { text: t('Sign in again'), attention: true } : { text: t('Connected') },
+      ...(keepa && usable && { detail: t('Connected') }),
+      status: reconnect
+        ? {
+            text: keepa ? t('Could not access this account') : t('Sign in again'),
+            attention: true,
+          }
+        : { text: t('Connected') },
       ...(id && {
         rename: {
           defaultName: provider.name,
@@ -49,7 +59,7 @@ function useAccountViews(
           disabled={state.busy}
           onClick={() => state.signIn(provider, id ? { connection: id } : undefined)}
         >
-          {t('Sign in again')}
+          {reconnecting ? t('Connecting…') : t('Sign in again')}
         </Button>
       ),
       disconnect: { disabled: state.busy, onClick: () => onDisconnect(account) },
@@ -92,7 +102,9 @@ export function OfficialMcpDetail({
   const [leaving, setLeaving] = useState<OfficialMcpConnection | null>(null)
   const several = provider.connections !== undefined
   const accounts = provider.connections ?? (provider.connection ? [provider.connection] : [])
-  const views = useAccountViews(state, provider, accounts, setLeaving)
+  const connecting =
+    provider.id === 'keepa' && state.connecting?.id === provider.id ? state.connecting : undefined
+  const views = useAccountViews(state, provider, accounts, connecting?.target, setLeaving)
   const shown = provider.available || accounts.length > 0
 
   return (
@@ -127,6 +139,8 @@ export function OfficialMcpDetail({
       {...(provider.available &&
         (several || accounts.length === 0) && {
           add: {
+            ...(connecting &&
+              (!connecting.target || 'add' in connecting.target) && { label: t('Connecting…') }),
             disabled: state.busy,
             onClick: () => state.signIn(provider, several ? { add: true } : undefined),
           },

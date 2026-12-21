@@ -13,6 +13,7 @@ export const OFFICIAL_MCP_IDS = [
   'conty',
   'himetrica',
   'dinzo',
+  'keepa',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -55,6 +56,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   conty: 'Conty',
   himetrica: 'Himetrica',
   dinzo: 'Dinzo',
+  keepa: 'Keepa',
 }
 
 /** The provider's own name, the same in every language. */
@@ -73,6 +75,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   conty: 'social',
   himetrica: 'research',
   dinzo: 'finance',
+  keepa: 'research',
 }
 
 /** Where each card sits in the Connectors grid. */
@@ -136,7 +139,8 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
       !isOfficialMcpId(row.id) ||
       typeof row.name !== 'string' ||
       typeof row.available !== 'boolean' ||
-      typeof row.broadOnly !== 'boolean'
+      typeof row.broadOnly !== 'boolean' ||
+      (row.id === 'keepa' && !row.available)
     ) {
       return []
     }
@@ -189,7 +193,7 @@ export function newInitiator(): string {
 }
 
 /** The host each provider's sign-in page is on, as the server pins it. */
-const AUTHORIZE_HOST: Record<OfficialMcpId, string> = {
+const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   titanos: 'www.titanos.com.br',
   otto: 'otto.doti.gg',
   visor: 'dashboard.visorfinance.app',
@@ -203,6 +207,7 @@ const AUTHORIZE_HOST: Record<OfficialMcpId, string> = {
 
 /** The page a sign-in opens: https on the provider's own host only. */
 export function isAuthorizeUrl(id: OfficialMcpId, value: unknown): value is string {
+  if (id === 'keepa') return false
   const url = typeof value === 'string' ? URL.parse(value) : null
 
   return (

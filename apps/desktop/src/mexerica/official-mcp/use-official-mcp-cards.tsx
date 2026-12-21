@@ -48,6 +48,7 @@ export function useOfficialMcpCards(
     teamId,
     providers,
     busy: start.isPending || disconnect.isPending,
+    connecting: start.isPending ? start.variables : undefined,
     /** The cards of one category, after the search. */
     inCategory: (category: string) =>
       shown.filter(({ id }) => officialMcpCategory(id) === category),
