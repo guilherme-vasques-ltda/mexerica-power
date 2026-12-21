@@ -128,7 +128,7 @@ export function CopyItem({
               type="button"
               size="sm"
               variant="destructive"
-              disabled={Boolean(busy || working) || !status}
+              disabled={Boolean(busy || working) || !status || status.operation || status.locked}
               title={busy ? t('The Bot is working here. Wait for it to finish.') : undefined}
               onClick={onDiscard}
             >

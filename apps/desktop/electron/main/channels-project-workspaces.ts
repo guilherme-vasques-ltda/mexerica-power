@@ -26,7 +26,12 @@ import { projectWorkspaceSetChannels } from './channels-project-workspace-sets.t
 import { pickPaths } from './dialogs.ts'
 import { t } from './i18n.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
-import { aheadSummary, changedSummary, plainWorktree } from './project-workspace-plain.ts'
+import {
+  aheadSummary,
+  changedSummary,
+  ignoredSummary,
+  plainWorktree,
+} from './project-workspace-plain.ts'
 
 import type { worktreesFor } from '../project-workspaces/service.ts'
 
@@ -229,7 +234,6 @@ export const projectWorkspaceChannels = {
   ),
   'project-workspaces:action': handler('project-workspaces:action', async (ctx, { id, action }) => {
     const { account, teamId, event, store, guard } = ctx
-    const record = store.get(id)
 
     if (action === 'folder') {
       const folder = await store.effective(id)
@@ -241,7 +245,8 @@ export const projectWorkspaceChannels = {
     }
     const titles = actionTitles()
 
-    if (!Object.hasOwn(titles, action)) throw new Error('Invalid worktree action')
+    if (typeof action !== 'string' || !Object.hasOwn(titles, action))
+      throw new Error('Invalid worktree action')
 
     return worktreeAction(
       store,
@@ -255,18 +260,23 @@ export const projectWorkspaceChannels = {
           current.worktreeRoot,
           ...(destination ? [destination] : []),
           changedSummary(status.staged + status.modified + status.untracked),
+          ...(action === 'discard' || action === 'complete'
+            ? [ignoredSummary(status.ignored)]
+            : []),
           aheadSummary(status.ahead),
-        ].join('\n')
+        ]
+          .filter(Boolean)
+          .join('\n')
         const title = titles[action]
 
         return confirm(event, title, summary, t('Confirm'))
       },
       guard,
-      (_, destination, operation) =>
+      (current, destination, operation) =>
         maintainWorktree(
           account,
           teamId,
-          record,
+          current,
           destination,
           (commands, terminals) =>
             confirm(

@@ -1,12 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { before, beforeEach, test, mock } from 'node:test'
+import { promisify } from 'node:util'
 
 import { fixture, guard } from './worktree-set-fixture.ts'
+import { SetActionStopped } from './worktree-set-actions.ts'
 
 import type { SignedIn } from '../account-request.ts'
+
+const execFileAsync = promisify(execFile)
 
 type Maintain = typeof import('./service.ts').maintainWorktree
 
@@ -156,4 +161,53 @@ test('a member that changed after confirmation stops the set before the first re
     /stopped at project/,
   )
   assert.equal(intact(), true)
+})
+
+test('a member that cannot be removed stops the set before any removal and reports nothing was removed', async (t) => {
+  const { store, set, discard, intact } = await pair(t)
+
+  detail = { isOwner: true, activeRun: null, runtimeState: { state: 'idle' } }
+  await execFileAsync('git', ['checkout', '-q', '-b', 'elsewhere'], {
+    cwd: set.members[1].workspacePath,
+  })
+  await assert.rejects(
+    discard(() => Promise.resolve(true)),
+    (error: unknown) => {
+      assert.ok(error instanceof SetActionStopped)
+      assert.deepEqual(error.names, [])
+
+      return true
+    },
+  )
+  assert.equal(intact(), true)
+  assert.equal(store.get(set.members[0].id).state, 'ready')
+})
+
+test('a failure after the first removal says which folders were already removed', async (t) => {
+  const { store, set } = await pair(t)
+
+  detail = { isOwner: true, activeRun: null, runtimeState: { state: 'idle' } }
+  const failing = () => {
+    if (!existsSync(set.members[0].worktreeRoot)) throw new Error('stopped')
+    guard()
+  }
+
+  await assert.rejects(
+    store.setAction(
+      set.id,
+      'discard',
+      () => Promise.resolve(true),
+      failing,
+      (rec, destination, operation) =>
+        maintainWorktree(account, 'team', rec, destination, () => Promise.resolve(true), operation),
+    ),
+    (error: unknown) => {
+      assert.ok(error instanceof SetActionStopped)
+      assert.deepEqual(error.names, [path.basename(set.members[0].sourceRoot)])
+
+      return true
+    },
+  )
+  assert.equal(existsSync(set.members[0].worktreeRoot), false)
+  assert.equal(existsSync(set.members[1].worktreeRoot), true)
 })

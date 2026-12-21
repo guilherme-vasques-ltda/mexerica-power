@@ -8,7 +8,43 @@ import type {
   WorktreeRecord,
   WorktreeStatus,
 } from '../../src/mexerica/project-workspaces/contract.ts'
+import type { StoredWorktree } from './registry.ts'
 import type { Worktrees } from './worktrees.ts'
+
+const knownActions = [
+  'rebase',
+  'continue',
+  'abort',
+  'merge',
+  'close',
+  'complete',
+  'discard',
+  'delete-branch',
+]
+
+/** What every removal needs from a checkout, shared with the multi-repository copy's pre-flight. */
+export function assertNoGitOperation(
+  status: WorktreeStatus,
+  record: WorktreeRecord,
+): asserts status is WorktreeStatus & { head: string } {
+  if (status.operation || status.branch !== record.branch || !status.head)
+    throw new Error('Unexpected branch or Git operation in progress')
+}
+
+export async function assertRemovable(
+  store: Worktrees,
+  record: StoredWorktree,
+  status: WorktreeStatus,
+) {
+  if (status.missing) {
+    await inspectMissingCheckout(store, record)
+
+    return
+  }
+  await store.checked(record)
+  if (status.locked) throw new Error('Worktree is missing or locked')
+  assertNoGitOperation(status, record)
+}
 
 async function deleteIntegratedBranch(
   store: Worktrees,
@@ -59,6 +95,8 @@ export async function worktreeAction(
   ) => Promise<T>,
   setWide = false,
 ) {
+  if (typeof action !== 'string' || !knownActions.includes(action))
+    throw new Error('Invalid worktree action')
   const initial = store.get(id)
 
   return store.serialize(initial.repositoryId, async () => {
@@ -101,6 +139,14 @@ export async function worktreeAction(
 
       if (JSON.stringify(status) !== JSON.stringify(now))
         throw new Error('Worktree changed during confirmation')
+      const bound = store.get(id)
+
+      if (
+        bound.sessionId !== record.sessionId ||
+        bound.runtimeId !== record.runtimeId ||
+        bound.state !== record.state
+      )
+        throw new Error('Worktree changed during confirmation')
       guard()
       if (action === 'close') {
         if (now.operation) throw new Error('Finish the Git operation first')
@@ -130,8 +176,7 @@ export async function worktreeAction(
 
         return true
       }
-      if (now.operation || now.branch !== record.branch || !now.head)
-        throw new Error('Unexpected branch or Git operation in progress')
+      assertNoGitOperation(now, record)
       if (now.dirty && action !== 'discard') throw new Error('Worktree has local changes')
       if (base !== (await commitOf(source, `refs/heads/${record.baseBranch}`)))
         throw new Error('Base branch changed during confirmation')
@@ -183,7 +228,7 @@ export async function worktreeAction(
 
           if (ahead.trim() !== '0') throw new Error('Merge could not be verified')
         }
-      } else {
+      } else if (action === 'discard' || action === 'complete') {
         if (action === 'complete' && (now.ahead !== 0 || !base))
           throw new Error('Worktree still has unmerged commits')
         await store.checked(record)
@@ -197,7 +242,7 @@ export async function worktreeAction(
           guard,
         )
         store.patch(id, { state: 'closed', sessionId: null })
-      }
+      } else throw new Error('Invalid worktree action')
 
       return true
     })

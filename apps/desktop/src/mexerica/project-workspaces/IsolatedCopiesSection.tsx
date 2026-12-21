@@ -8,6 +8,7 @@ import { LoadFailed } from '../../views/settings/shared.tsx'
 
 import { CopyItem } from './CopyItem.tsx'
 import { copyRows, runLimited, summarize } from './isolated-copies.ts'
+import { plainActionError } from './plain-status.ts'
 import { refreshWorktrees, workspaceRequest } from './projectWorkspaceClient.ts'
 import { useProjectWorkspaces } from './useProjectWorkspaces.ts'
 
@@ -147,7 +148,7 @@ export function IsolatedCopiesSection({
     try {
       await run()
     } catch (err) {
-      toast.apiError(failure, err)
+      toast.apiError(failure, err, { fallback: plainActionError(err) })
     } finally {
       await refreshWorktrees(teamId).catch(() => {})
       await loadStatus(row)

@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { worktreeAction } from './worktree-actions.ts'
+import path from 'node:path'
+
+import { assertRemovable, worktreeAction } from './worktree-actions.ts'
 import { sessionLocks } from './worktree-locks.ts'
 import { requireWorkspaceSet } from './worktree-sets.ts'
 import { setRootPath } from './paths.ts'
@@ -8,6 +10,16 @@ import { emptyStatus, removalFingerprint } from './worktree-status.ts'
 
 import type { Registry, WorktreeRecord, WorkspaceSetRecord, WorktreeStatus } from './registry.ts'
 import type { Worktrees } from './worktrees.ts'
+
+/** A set action that stopped: `names` are the folders already removed, empty when nothing was. */
+export class SetActionStopped extends Error {
+  readonly names: string[]
+
+  constructor(message: string, names: string[], cause: unknown) {
+    super(message, { cause })
+    this.names = names
+  }
+}
 
 export type SetAction = 'complete' | 'discard'
 export type SetMemberStatus = { record: WorktreeRecord; status: WorktreeStatus }
@@ -133,23 +145,43 @@ async function runSetAction(
 
   if (!(await authorize(statuses))) return false
   const finished: string[] = []
+  const names: string[] = []
+  const stop = (record: WorktreeRecord, cause: unknown) =>
+    new SetActionStopped(
+      `Workspace set ${action} stopped at project ${record.projectId}; finished: ${finished.length ? finished.join(', ') : 'none'}`,
+      [...names],
+      cause,
+    )
   const held = statuses.reduceRight<() => Promise<void>>(
     (next, { record }) =>
       () =>
-        maintain(record, undefined, next),
+        maintain(store.get(record.id), undefined, next),
     async () => {
-      // Every member passed its turn, queue and process checks: re-pin them all before any removal.
+      // Every member passed its turn, queue and process checks. Before any removal, prove all of
+      // them are still the confirmed ones, still bound the same way and able to be removed.
       for (const [index, { record, status }] of statuses.entries()) {
         const pinned = fingerprints[index]
 
-        if (
-          confirmable(await store.readStatus(store.get(record.id))) !== confirmable(status) ||
-          (pinned !== null && (await removalFingerprint(record.worktreeRoot)) !== pinned)
-        )
-          throw new Error(
-            `Workspace set ${action} stopped at project ${record.projectId}; finished: none`,
-            { cause: new Error('Worktree changed during confirmation') },
+        try {
+          const current = store.get(record.id)
+
+          if (
+            current.sessionId !== record.sessionId ||
+            current.runtimeId !== record.runtimeId ||
+            current.state !== record.state
           )
+            throw new Error('Worktree changed during confirmation')
+          const now = await store.readStatus(current)
+
+          if (
+            confirmable(now) !== confirmable(status) ||
+            (pinned !== null && (await removalFingerprint(record.worktreeRoot)) !== pinned)
+          )
+            throw new Error('Worktree changed during confirmation')
+          await assertRemovable(store, current, now)
+        } catch (error) {
+          throw stop(record, error)
+        }
       }
       for (const [index, { record, status }] of statuses.entries()) {
         const confirmed = confirmable(status)
@@ -170,19 +202,16 @@ async function runSetAction(
 
           if (!done) throw new Error('Worktree changed during confirmation')
         } catch (error) {
-          const names = finished.length ? finished.join(', ') : 'none'
-
-          throw new Error(
-            `Workspace set ${action} stopped at project ${record.projectId}; finished: ${names}`,
-            { cause: error },
-          )
+          throw stop(record, error)
         }
         finished.push(record.projectId)
+        names.push(path.basename(record.sourceRoot))
       }
     },
   )
 
   await held()
+  guard()
   markClosed(store, setId)
   await removeEmptyDirectory(setRootPath(store.directory, set.id))
 
