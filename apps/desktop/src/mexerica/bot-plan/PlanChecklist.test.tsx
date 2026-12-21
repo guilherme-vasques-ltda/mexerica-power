@@ -56,6 +56,9 @@ async function mount(node: ReturnType<typeof createElement>) {
 const button = (name: string) =>
   [...document.querySelectorAll('button')].find((b) => b.textContent === name) as HTMLElement
 
+const stripButton = () =>
+  document.querySelector<HTMLElement>('[data-composer-overlay] button') as HTMLElement
+
 const popup = () => document.querySelector('[aria-label="Checklist"]')
 
 describe('PlanStrip', () => {
@@ -147,6 +150,7 @@ describe('a turn that ends with the checklist open', () => {
     createElement(
       'div',
       null,
+      createElement(PlannedLine, { items: [{ text: 'Antigo', status: 'completed' }] }),
       ended
         ? createElement(PlannedLine, { items: items.map((i) => ({ ...i, status: 'completed' })) })
         : createElement(PlanStrip, { items }),
@@ -156,8 +160,8 @@ describe('a turn that ends with the checklist open', () => {
     const { root } = await mount(turn(false))
 
     await act(async () => {
-      button('View checklist').focus()
-      button('View checklist').click()
+      stripButton().focus()
+      stripButton().click()
     })
     assert.ok(popup())
 
@@ -165,8 +169,27 @@ describe('a turn that ends with the checklist open', () => {
     await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 
     assert.equal(popup(), null)
-    assert.equal(document.activeElement, button('View checklist'))
-    assert.ok(document.activeElement?.closest('[data-planned-line]'))
+    const lines = [...document.querySelectorAll('[data-planned-line] button')]
+
+    assert.equal(lines.length, 2)
+    assert.equal(document.activeElement, lines[1])
+  })
+
+  test('does not take the focus from where it already went', async () => {
+    const { root } = await mount(turn(false))
+    const composer = document.createElement('textarea')
+
+    document.body.append(composer)
+    await act(async () => {
+      stripButton().click()
+    })
+    await act(async () => {
+      root.render(turn(true))
+      composer.focus()
+    })
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+
+    assert.equal(document.activeElement, composer)
   })
 
   test('leaves the focus alone when the list was never opened', async () => {

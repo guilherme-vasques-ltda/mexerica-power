@@ -8,6 +8,7 @@ import { fromPersistedMessages } from './persistence'
 import { toPersistedMessages } from './toUiMessages'
 
 import type { Message } from './model'
+import type { ToolPart } from './parts'
 import type { AgentPersistedMessage } from '../../../api'
 
 const todos = (...rows: [string, string][]) => ({
@@ -31,7 +32,7 @@ const list = frames(
   todos(['Ler o contrato', 'completed'], ['Escrever o resumo', 'in_progress']),
 )
 
-test('the list a turn carried is the same before and after the conversation is reloaded', () => {
+test('the list a turn carried survives being stored and read back', () => {
   const live: Message[] = [
     person,
     { id: 'a1', role: 'assistant', parts: [...list, { type: 'text', text: 'Pronto.' }] },
@@ -47,17 +48,21 @@ test('the list a turn carried is the same before and after the conversation is r
   assert.deepEqual(liveTurnPlan(after), expected)
 })
 
-test('a list written by a helper stays out of the Bot checklist after a reload too', () => {
+test('a list written by a helper keeps its mark when stored and read back, and stays out of the Bot checklist', () => {
   const helper = frames('c2', todos(['Passo do ajudante', 'pending']), {
     parentToolUseId: 'task-1',
   })
   const after = reloaded([person, { id: 'a1', role: 'assistant', parts: helper }])
 
+  const [call] = after[1].parts as ToolPart[]
+
+  assert.equal(call.type, 'tool')
+  assert.equal(call.parentToolUseId, 'task-1')
   assert.equal(liveTurnPlan(after), null)
   assert.equal(endedTurnPlan(after, 'a1'), null)
 })
 
-test('an automatic continuation after a reload does not take the earlier turn list', () => {
+test('an automatic continuation, once stored and read back, does not take the earlier turn list', () => {
   const after = reloaded([
     person,
     { id: 'a1', role: 'assistant', parts: list },

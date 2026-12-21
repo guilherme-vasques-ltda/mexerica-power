@@ -19,12 +19,18 @@ export function PlanStrip({ items }: { items: readonly PlanItem[] }) {
   const progress = planProgress(items)
   const opened = useRef(false)
 
-  // The strip goes away when the turn ends; with the list open, the focus moves to the line that replaces it.
+  // The strip goes away when the turn ends; with the list open and the focus lost with it,
+  // the focus moves to the newest line under an answer, which is the one that replaces it.
   useEffect(
     () => () => {
       if (opened.current)
         window.setTimeout(() => {
-          document.querySelector<HTMLElement>('[data-planned-line] button')?.focus()
+          const active = document.activeElement
+
+          if (active && active !== document.body) return
+          const lines = document.querySelectorAll<HTMLElement>('[data-planned-line] button')
+
+          lines[lines.length - 1]?.focus()
         }, 0)
     },
     [],
