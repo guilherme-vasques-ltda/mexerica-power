@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { parseClickSeq, parseNotificationTarget } from './target.ts'
+import {
+  parseClickSeq,
+  parseNotificationTarget,
+} from '../../../shared/mexerica/notification-target.ts'
 
 test('every kind is accepted with its own ids', () => {
   for (const target of [

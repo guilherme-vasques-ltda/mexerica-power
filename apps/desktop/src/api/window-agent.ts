@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { NotificationTarget } from '../mexerica/notification-target/target.ts'
+import type { NotificationTarget } from '../../shared/mexerica/notification-target.ts'
+import type { CloudCliProvider, CloudCliProbe } from '../lib/cloudCli.ts'
+import type { ComputerWaitRecovery, ComputerWaitRef } from '../mexerica/computer-wait/contract.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 import type {
   AgentAuditConversationsPage,
   AgentAuditEventsPage,
@@ -13,18 +16,15 @@ import type {
   AgentMemoryScorecard,
 } from './agent-audit-types.ts'
 import type { AgentDecisionApi, AgentStartArgs } from './agent-chat-types.ts'
-import type { ComputerWaitRecovery, ComputerWaitRef } from '../mexerica/computer-wait/contract.ts'
-import type {
-  ConversationMoveCheck,
-  ConversationMoveFilesStatusView,
-  ConversationMoveFilesSummary,
-} from './agent-types.ts'
 import type {
   AgentTrigger,
   DeleteAgentTriggerResult,
   UpdateAgentTriggerInput,
 } from './agent-trigger-types.ts'
 import type {
+  ConversationMoveCheck,
+  ConversationMoveFilesStatusView,
+  ConversationMoveFilesSummary,
   AgentConversationCredentialsResponse,
   AgentConversationDetail,
   AgentConversationMessagesPage,
@@ -37,8 +37,6 @@ import type {
 import type { LocalSessionImportResult, LocalSessionSource } from './app-types.ts'
 import type { Plan, PlansPage } from './plan-types.ts'
 import type { SessionConfigSelection, SessionConfigState } from './session-config-types'
-import type { CloudCliProvider, CloudCliProbe } from '../lib/cloudCli.ts'
-import type { AgentProvider } from '../types/runtime.ts'
 
 /** What one archive or restore moved: a Bot goes with its chats. Absent from older servers. */
 export type ArchiveResult = {

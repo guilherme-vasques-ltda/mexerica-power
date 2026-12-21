@@ -1,14 +1,13 @@
 import { useCallback } from 'react'
 
 import { reportFrontendError } from '../../../lib/frontendErrorReporter'
-
 import { FRAME_MS, isWindowHidden, readyText } from '../../../mexerica/chat/streamPacing'
 
 import { registerTextDrainCompletion } from './streamBuffer'
 import { foldTextDeltaIntoTab } from './streamText'
 
+import type { NotificationTarget } from '../../../../shared/mexerica/notification-target.ts'
 import type { PanelCtx } from './ctx'
-import type { NotificationTarget } from '../../../mexerica/notification-target/target.ts'
 
 // More than this between two typing ticks is a replay catching up, not a model typing: shown at once.
 const CATCH_UP_CHARS = 2_000

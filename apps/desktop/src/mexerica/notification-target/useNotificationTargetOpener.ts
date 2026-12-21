@@ -1,17 +1,17 @@
 // Original clean-room implementation for Mexerica (MEP-1572).
 import { useCallback, useEffect, useRef } from 'react'
 
-import { jumpToMessage } from '../chat-quote/jumpToMessage'
-import { openChannelAtPost } from '../../components/channels/postJump'
+import { parseNotificationTarget } from '../../../shared/mexerica/notification-target.ts'
 import { selectScope } from '../../app/workspace/store/workspaceState'
+import { openChannelAtPost } from '../../components/channels/postJump'
+import { jumpToMessage } from '../chat-quote/jumpToMessage'
 
-import { openInboxPage } from './openInboxPage'
 import { setNotificationLocate } from './locateStore'
+import { openInboxPage } from './openInboxPage'
 import { openNotificationTarget } from './openTarget'
-import { parseNotificationTarget } from './target'
 
-import type { FocusPayload } from './openTarget'
 import type { WorkspaceStore } from '../../app/workspace/store/workspaceStore'
+import type { FocusPayload } from './openTarget'
 
 type Args = {
   teams: readonly { id: string }[]

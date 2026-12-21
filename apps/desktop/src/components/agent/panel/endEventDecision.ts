@@ -4,12 +4,12 @@ import { runBelongsToThisClient } from '../../../lib/clientToolPhase.ts'
 import { findPendingClientSideLocalTools } from './clientTools.ts'
 import { foldTextDeltaIntoTab } from './streamText.ts'
 
+import type { NotificationTarget } from '../../../../shared/mexerica/notification-target.ts'
+import type { AgentCredentialSelection } from '../../../api'
 import type { PanelCtx } from './ctx'
 import type { Tab, Message } from './model'
 import type { ToolPart } from './parts'
 import type { StallDetail, reportAgentFailureToBackend } from './stall'
-import type { AgentCredentialSelection } from '../../../api'
-import type { NotificationTarget } from '../../../mexerica/notification-target/target.ts'
 
 export type ResumePayload = {
   streamId: string

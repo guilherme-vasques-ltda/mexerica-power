@@ -14,7 +14,7 @@ import { mexericaToolLabel, toolOwnText } from '../mexerica/tool-labels.ts'
 
 import { toGraphemes } from './graphemes.ts'
 
-import type { NotificationTarget } from '../mexerica/notification-target/target.ts'
+import type { NotificationTarget } from '../../shared/mexerica/notification-target.ts'
 
 const NOTIFICATION_MAX_CHARS = 200
 

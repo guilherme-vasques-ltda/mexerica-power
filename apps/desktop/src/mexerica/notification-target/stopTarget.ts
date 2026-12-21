@@ -1,7 +1,7 @@
 // Original clean-room implementation for Mexerica (MEP-1572).
-import { parseNotificationTarget } from './target.ts'
+import { parseNotificationTarget } from '../../../shared/mexerica/notification-target.ts'
 
-import type { NotificationTarget } from './target.ts'
+import type { NotificationTarget } from '../../../shared/mexerica/notification-target.ts'
 
 type Part = { type: string; toolName?: string; state?: string; toolCallId?: string }
 type Message = { id?: string; role: string; parts: readonly Part[] }

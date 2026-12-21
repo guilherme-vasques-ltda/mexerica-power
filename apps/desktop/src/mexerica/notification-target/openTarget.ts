@@ -1,11 +1,14 @@
 // Original clean-room implementation for Mexerica (MEP-1572).
+import {
+  parseClickSeq,
+  parseNotificationTarget,
+} from '../../../shared/mexerica/notification-target.ts'
 import { toast } from '../../components/ui/toast'
 import { openInboxQuestion } from '../search/inboxSearch'
 
 import { isLatestClick, startClick } from './clickToken'
 import { setPendingInboxTarget } from './pendingStore'
 import { revealInboxQuestion } from './revealInbox'
-import { parseClickSeq, parseNotificationTarget } from './target'
 import {
   approvalGoneText,
   foreignTeamText,
@@ -15,10 +18,10 @@ import {
 } from './texts'
 import { realTimers } from './timers'
 
+import type { NotificationTarget } from '../../../shared/mexerica/notification-target.ts'
 import type { JournalChatTarget } from '../../components/agent/JournalPanel'
-import type { NotificationLocate } from './locateStore'
 import type { InboxTarget } from './inboxResolve'
-import type { NotificationTarget } from './target'
+import type { NotificationLocate } from './locateStore'
 import type { Timers } from './timers'
 
 export type OpenTargetDeps = {

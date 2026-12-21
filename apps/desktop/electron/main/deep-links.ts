@@ -16,11 +16,11 @@ import * as githubInstall from '../github-install'
 import * as gitlabInstall from '../gitlab-install'
 import * as jiraInstall from '../jira-install'
 import * as linearInstall from '../linear-install'
-import * as personalCredentialDeepLink from '../personal-credential-deeplink'
 import * as catalogConnection from '../mexerica/composio-connections'
 import * as googleCalendar from '../mexerica/google-calendar'
 import * as calendarAgent from '../mexerica/google-calendar-agent'
 import * as officialMcp from '../mexerica/official-mcp'
+import * as personalCredentialDeepLink from '../personal-credential-deeplink'
 import * as plaudInstall from '../plaud-install'
 import * as posthogInstall from '../posthog-install'
 import * as sentryInstall from '../sentry-install'
@@ -29,12 +29,11 @@ import * as supabaseInstall from '../supabase-install'
 import * as trelloInstall from '../trello-install'
 import * as vercelInstall from '../vercel-install'
 
-import type { NotificationTarget } from '../../src/mexerica/notification-target/target.ts'
-
 import { openInTeamAccount } from './account-for-link'
 import { teamOfPath } from './account-for-link-core.ts'
 import { createDeepLinkDelivery } from './deep-link-delivery'
 
+import type { NotificationTarget } from '../../shared/mexerica/notification-target.ts'
 import type { DeepLinkTarget } from './deep-link-delivery'
 
 // Every connector's OAuth/app-install return link, with its analytics kind and name.

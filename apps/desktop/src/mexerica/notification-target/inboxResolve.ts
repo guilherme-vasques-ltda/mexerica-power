@@ -1,8 +1,8 @@
 // Original clean-room implementation for Mexerica (MEP-1572).
 import { TOOL_APPROVAL } from '../../views/inbox/inboxItems.ts'
 
+import type { NotificationTarget } from '../../../shared/mexerica/notification-target.ts'
 import type { InboxQuestion } from '../../views/inbox/inboxItems.ts'
-import type { NotificationTarget } from './target.ts'
 
 export type InboxTarget = Extract<NotificationTarget, { kind: 'approval' | 'question' }>
 

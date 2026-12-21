@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, Notification } from 'electron'
 
+import { parseNotificationTarget } from '../../shared/mexerica/notification-target.ts'
 import { authSession } from '../auth-session.ts'
 import { openAsAccount } from '../main/account-for-link.ts'
 import { accountOf } from '../main/account-leave-core.ts'
 import { openAppPath, openNotificationTarget } from '../main/deep-links.ts'
-import { parseNotificationTarget } from '../../src/mexerica/notification-target/target.ts'
 import { raiseWindow } from '../window-raise.ts'
 
 import type { WebContents } from 'electron'

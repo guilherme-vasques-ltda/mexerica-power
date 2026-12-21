@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { NotificationTarget } from '../../../../shared/mexerica/notification-target.ts'
 import type {
   AgentConversation,
   AgentMessageMention,
@@ -9,7 +10,6 @@ import type {
 import type { SessionConfigPick } from '../../../api/session-config-types'
 import type { PermissionMode } from '../../../lib/permissionMode'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
-import type { NotificationTarget } from '../../../mexerica/notification-target/target.ts'
 import type { WorktreeForkRequest } from '../../../mexerica/project-workspaces/contract.ts'
 import type { UserInfo } from '../../../types'
 import type { AgentProvider, RuntimeInstance, RuntimeQuota } from '../../../types/runtime'
