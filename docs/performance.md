@@ -11,7 +11,7 @@ set of its processes should stay under this budget:
 
 The values live in [`scripts/measure-idle.budget.json`](../scripts/measure-idle.budget.json).
 They are a provisional target taken from an external reference design; the owner still has to
-confirm them for Mexerica. The first measurement below is over the memory target.
+confirm them for Mexerica.
 
 ## How to measure
 
@@ -23,37 +23,66 @@ confirm them for Mexerica. The first measurement below is over the memory target
 ```sh
 bun run measure:idle -- --pid <main pid>            # 5 minutes, readable output
 bun run measure:idle -- --pid <main pid> --json     # same, as JSON
-bun run measure:idle -- --match '^mexerica$'        # pick roots by process name instead
+bun run measure:idle -- --match mexerica            # pick roots by exact process name instead
 ```
 
 `--window <seconds>` and `--interval <seconds>` change the window and the sampling step.
 
 The script only reads `/proc` (Linux) or `ps` (macOS). It never signals, restarts or
-reconfigures the measured app, and it leaves its own process tree out of the count. The set
-measured is the root plus every descendant alive at the first sample, and anything they start
-later. A process that appears or exits during the window is counted for the time it was seen.
+reconfigures the measured app, and it leaves its own process tree out of the count. It samples on
+fixed deadlines (0, 5, 10 … 300 s) so a slow read does not shift the window.
 
-Exit codes: `0` pass, `1` fail, `2` inconclusive or bad arguments. The run is inconclusive when
-the memory of some process could not be read, or on macOS when the RSS total is over the
-budget: macOS has no PSS, and RSS counts shared pages more than once, so an RSS pass proves a
-PSS pass but an RSS miss proves nothing.
+What is measured:
+
+- The roots are fixed at the first sample: the `--pid` processes, all of which must exist, or the
+  processes whose name is exactly the `--match` value. A later instance with the same name is not
+  added.
+- A process is followed by its pid plus its start time, so a reused pid is never mistaken for it,
+  and a child stays measured after its parent exits.
+- Memory is the readable PSS of the set at each sample. CPU is reported as a range: the lower end
+  is what the samples saw; the upper end adds the CPU of children reaped by a measured process,
+  which covers short-lived children that no sample caught.
+
+How to read the result:
+
+| Exit | Status         | Meaning                                                                                            |
+| ---- | -------------- | -------------------------------------------------------------------------------------------------- |
+| 0    | `pass`         | Memory and the upper end of CPU are within budget, and nothing weakened the run.                   |
+| 1    | `fail`         | The average memory or the lower end of CPU is over budget: proven even if parts could not be read. |
+| 2    | `inconclusive` | Not over budget, but a pass cannot be proven. `reasons` says why (see below).                      |
+| 3    | `error`        | Bad arguments, a root not running, or the system could not be read. Nothing was measured.          |
+
+A run is inconclusive when the memory of some process could not be read at any sample, a root
+exited or was replaced, the window was cut short, a sample ran late by more than one interval,
+a process left with no measured parent to account for its CPU, or the upper end of CPU is over
+budget. On macOS there is no PSS and no reaped-children CPU: RSS over budget is inconclusive (RSS
+counts shared pages more than once), and CPU can fail but never pass.
 
 The arithmetic is tested on a synthetic process table: `node --test scripts/measure-idle.test.mjs`.
 It is not a CI gate.
 
 ## Measurements
 
-| Date       | Environment                                                                                          | Scope                                                                 | Memory (PSS avg / peak) | CPU   | Result |
-| ---------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------- | ----- | ------ |
-| 2026-12-21 | Linux arm64 cloud VM, 2 vCPU, 8 GB RAM, no swap, Xvfb display; Desktop from a `vite build` of `main` | Desktop only, new profile, not signed in, no backend or local runtime | 355.7 / 363.7 MiB       | 0.06% | fail   |
-| 2026-12-21 | Same instance, second run right after the first                                                      | Same                                                                  | 346.3 / 355.6 MiB       | 0.04% | fail   |
+Observations, not proof of the budget. They describe one scenario only: Linux arm64 cloud VM,
+2 vCPU, 8 GB RAM, no swap, Xvfb display; Desktop from a `vite build` of `main`, new profile, not
+signed in, no backend or local runtime. Nothing here says anything about 2 GB, macOS, Windows or a
+full installation.
 
-Six Electron processes were measured in both runs. The crash handler was not a descendant of
-the main process and is not in the count.
+| Date       | Script                        | Memory (PSS avg / peak) | CPU (% of one core)      | Result |
+| ---------- | ----------------------------- | ----------------------- | ------------------------ | ------ |
+| 2026-12-21 | first version                 | 355.7 / 363.7 MiB       | 0.06 (processes sampled) | fail   |
+| 2026-12-21 | first version, rerun          | 346.3 / 355.6 MiB       | 0.04 (processes sampled) | fail   |
+| 2026-12-21 | current version, new instance | 401.5 / 416.8 MiB       | 0.13 to 0.13             | fail   |
 
-Not measured yet: a signed-in session with the local runtime and engine registered, the
-backend in the same machine, macOS, Windows, and a 2 GB machine. Do not read these numbers as
-the footprint on 2 GB.
+The first version counted only the CPU of processes a sample caught, checked readable memory only
+at the last sample and followed processes by pid alone. Its CPU figures are a lower bound, and its
+memory figures are observations rather than a verdict. The third run used the current version on a
+fresh instance: every sample was readable, the root stayed, no sample ran late and no process left,
+so its CPU range is closed and its memory figure is complete for the set. Six Electron processes
+were in the set in every run; the crash handler was not a descendant of the main process and is not in the count.
+
+Not measured yet: a signed-in session with the local runtime and engine registered, the backend in
+the same machine, macOS, Windows, and a 2 GB machine.
 
 ## What sleeps when idle
 

@@ -1,113 +1,193 @@
 // The arithmetic behind measure-idle.mjs (MEP-1571), kept apart from /proc and ps so it runs on a synthetic table.
 const KIB_PER_MIB = 1024
 
-/** The pids in the measured set: roots (or name matches) and every descendant, minus the sampler's own tree. */
-export function selectTree(rows, { roots = [], match = null, exclude = [] }) {
+/** Same process across samples: the pid plus its start time, so a reused pid is a different process. */
+export const identity = (row) => `${row.pid}:${row.start}`
+
+/** Roots at the first sample: requested pids that exist, plus processes with exactly that name. `--match` only discovers, it never adds later instances. */
+export function resolveRoots(rows, { pids = [], match = null }) {
+  const byPid = new Map(rows.map((r) => [r.pid, r]))
+  const missing = pids.filter((pid) => !byPid.has(pid))
+  const roots = pids.flatMap((pid) => (byPid.has(pid) ? [identity(byPid.get(pid))] : []))
+
+  if (match) for (const row of rows) if (row.name === match) roots.push(identity(row))
+
+  return { roots: [...new Set(roots)], missing }
+}
+
+function descendants(seeds, children) {
+  const out = new Map()
+  const stack = [...seeds]
+
+  while (stack.length > 0) {
+    const row = stack.pop()
+
+    if (out.has(row.pid)) continue
+    out.set(row.pid, row)
+    stack.push(...(children.get(row.pid) ?? []))
+  }
+
+  return out
+}
+
+/** One sample: tracked processes (by identity, so reparenting keeps them) and their descendants, minus the sampler. */
+export function track(rows, { tracked, roots, exclude = [] }) {
   const children = new Map()
 
   for (const row of rows) {
     const list = children.get(row.ppid) ?? []
 
-    list.push(row.pid)
+    list.push(row)
     children.set(row.ppid, list)
   }
 
-  const collect = (start) => {
-    const out = new Set()
-    const stack = [...start]
+  const excluded = descendants(
+    rows.filter((r) => exclude.includes(r.pid)),
+    children,
+  )
+  const selected = [
+    ...descendants(
+      rows.filter((r) => tracked.has(identity(r))),
+      children,
+    ).values(),
+  ].filter((r) => !excluded.has(r.pid))
+  const present = new Set(rows.map(identity))
 
-    while (stack.length > 0) {
-      const pid = stack.pop()
+  for (const row of selected) tracked.add(identity(row))
 
-      if (out.has(pid)) continue
-      out.add(pid)
-      stack.push(...(children.get(pid) ?? []))
+  return { rows: selected, rootsLost: roots.some((id) => !present.has(id)) }
+}
+
+function cpuAccount(samples) {
+  const first = new Map()
+  const last = new Map()
+
+  for (const [index, sample] of samples.entries()) {
+    for (const row of sample.rows) {
+      if (!first.has(identity(row))) first.set(identity(row), { row, index })
+      last.set(identity(row), { row, index })
     }
-
-    return out
   }
-  const present = new Set(rows.map((r) => r.pid))
-  const seeds = roots.filter((pid) => present.has(pid))
 
-  if (match) for (const row of rows) if (match.test(row.name)) seeds.push(row.pid)
+  const end = samples.at(-1)
+  const alive = new Set(end.rows.map(identity))
+  let seconds = 0
+  let reaped = 0
+  let uncovered = 0
+  let childAccounting = true
 
-  const skipped = collect(exclude)
+  for (const [id, { row, index }] of last) {
+    const born = first.get(id).index > 0
+    const base = born ? { cpuSeconds: 0, childCpuSeconds: 0 } : first.get(id).row
 
-  return new Set([...collect(seeds)].filter((pid) => !skipped.has(pid)))
+    seconds += Math.max(0, row.cpuSeconds - base.cpuSeconds)
+    if (row.childCpuSeconds === null || row.childCpuSeconds === undefined) childAccounting = false
+    else reaped += Math.max(0, row.childCpuSeconds - base.childCpuSeconds)
+    if (alive.has(id)) continue
+
+    // Gone before the end: its CPU after the last reading reaches a tracked parent's reaped-children time only if that parent stayed.
+    const parent = samples[index].rows.find((r) => r.pid === row.ppid)
+
+    if (!parent || !alive.has(identity(parent))) uncovered += 1
+  }
+
+  return { seconds, reaped, uncovered, childAccounting, seen: last.size }
 }
 
-/** Same process across samples: the pid plus its start time, so a reused pid counts as a new process. */
-function identity(row) {
-  return `${row.pid}:${row.start ?? ''}`
-}
-
-/** Memory: per-sample sum (PSS already splits shared pages), averaged and peaked. CPU: time used inside the window over wall time. */
+/** Raw totals; round only for display. Unreadable memory and exited processes make memory and CPU lower bounds. */
 export function summarize(samples) {
   if (samples.length < 2) throw new Error('need at least two samples')
 
-  const first = samples[0]
-  const last = samples.at(-1)
-  const elapsed = last.t - first.t
-  const startCpu = new Map(first.rows.map((r) => [identity(r), r.cpuSeconds]))
-  const lastCpu = new Map()
+  const elapsed = samples.at(-1).t - samples[0].t
+  const unreadable = new Set()
   const names = new Map()
-  const memory = samples.map((s) => s.rows.reduce((sum, r) => sum + (r.memKiB ?? 0), 0))
+  let gapSamples = 0
+  const memory = samples.map((sample) => {
+    let sum = 0
+    let gap = false
 
-  for (const sample of samples) {
     for (const row of sample.rows) {
-      lastCpu.set(identity(row), row.cpuSeconds)
       names.set(row.name, (names.get(row.name) ?? new Set()).add(identity(row)))
+      if (row.memKiB === null) {
+        gap = true
+        unreadable.add(identity(row))
+      } else sum += row.memKiB
     }
-  }
+    if (gap) gapSamples += 1
 
-  let cpuSeconds = 0
-
-  // Born after the first sample: all its CPU is inside the window. Exited: keeps its last reading.
-  for (const [key, cpu] of lastCpu) cpuSeconds += Math.max(0, cpu - (startCpu.get(key) ?? 0))
+    return sum
+  })
+  const cpu = cpuAccount(samples)
+  const upperKnown = cpu.childAccounting && cpu.uncovered === 0
 
   return {
-    elapsedSeconds: round(elapsed),
+    elapsedSeconds: elapsed,
     samples: samples.length,
-    processesSeen: lastCpu.size,
-    processesAtEnd: last.rows.length,
-    memoryUnreadable: last.rows.filter((r) => r.memKiB === null).length,
-    memoryAvgMiB: round(memory.reduce((a, b) => a + b, 0) / memory.length / KIB_PER_MIB),
-    memoryPeakMiB: round(Math.max(...memory) / KIB_PER_MIB),
-    cpuPercentOfCore: elapsed > 0 ? round((cpuSeconds / elapsed) * 100) : 0,
+    maxLagSeconds: Math.max(...samples.map((s) => s.lag ?? 0)),
+    rootsLost: samples.some((s) => s.rootsLost),
+    processesSeen: cpu.seen,
+    processesAtEnd: samples.at(-1).rows.length,
+    memoryGapSamples: gapSamples,
+    memoryUnreadable: unreadable.size,
+    memoryAvgMiB: memory.reduce((a, b) => a + b, 0) / memory.length / KIB_PER_MIB,
+    memoryPeakMiB: Math.max(...memory) / KIB_PER_MIB,
+    cpuPercentOfCore: elapsed > 0 ? (cpu.seconds / elapsed) * 100 : 0,
+    cpuUpperPercentOfCore:
+      upperKnown && elapsed > 0 ? ((cpu.seconds + cpu.reaped) / elapsed) * 100 : null,
+    cpuExitedUncovered: cpu.uncovered,
     byName: [...names]
       .map(([name, ids]) => ({ name, count: ids.size }))
       .sort((a, b) => b.count - a.count),
   }
 }
 
-const round = (n) => Math.round(n * 100) / 100
+function gaps(summary, budget, { metric, windowSeconds, intervalSeconds }) {
+  const out = []
 
-/** Memory is checked on the average. RSS only overcounts PSS: an RSS pass proves the PSS pass, an RSS miss proves nothing. */
-export function verdict(summary, budget, { metric, windowSeconds }) {
-  const reasons = []
-  let inconclusive = false
-
-  if (summary.processesAtEnd === 0)
-    reasons.push('no measured process alive at the end of the window')
-  if (summary.elapsedSeconds < windowSeconds * 0.95) reasons.push('window ended early')
-  if (summary.cpuPercentOfCore > budget.cpuPercentOfCore) {
-    reasons.push(`CPU ${summary.cpuPercentOfCore}% > ${budget.cpuPercentOfCore}% of a core`)
+  if (summary.processesAtEnd === 0) out.push('no measured process alive at the end of the window')
+  if (summary.rootsLost) out.push('a root process exited or was replaced during the window')
+  if (summary.elapsedSeconds < windowSeconds - intervalSeconds / 2) out.push('window ended early')
+  if (summary.maxLagSeconds > intervalSeconds) out.push('sampling fell behind its schedule')
+  if (summary.memoryGapSamples > 0) {
+    out.push(
+      `memory of ${summary.memoryUnreadable} processes unreadable in ${summary.memoryGapSamples} samples`,
+    )
   }
-  if (summary.memoryAvgMiB > budget.memoryMiB) {
-    if (metric === 'pss')
-      reasons.push(`memory ${summary.memoryAvgMiB} MiB > ${budget.memoryMiB} MiB`)
-    else inconclusive = true
+  if (metric !== 'pss' && summary.memoryAvgMiB > budget.memoryMiB)
+    out.push('RSS over the PSS budget; measure on Linux')
+  if (summary.cpuUpperPercentOfCore === null)
+    out.push('CPU of exited processes not fully accounted')
+  else if (summary.cpuUpperPercentOfCore > budget.cpuPercentOfCore) {
+    out.push('CPU over budget only if reaped child time fell inside the window')
   }
 
-  if (reasons.length > 0) return { status: 'fail', reasons }
-  if (summary.memoryUnreadable > 0) {
-    return {
-      status: 'inconclusive',
-      reasons: [`memory of ${summary.memoryUnreadable} processes unreadable`],
-    }
-  }
-  if (inconclusive)
-    return { status: 'inconclusive', reasons: ['RSS over the PSS budget; measure on Linux'] }
-
-  return { status: 'pass', reasons: [] }
+  return out
 }
+
+/** Fail only on a proven excess (lower bounds over budget); pass only when nothing weakens the run; otherwise inconclusive. */
+export function verdict(summary, budget, opts) {
+  const reasons = []
+
+  if (summary.cpuPercentOfCore > budget.cpuPercentOfCore) {
+    reasons.push(
+      `CPU ${precise(summary.cpuPercentOfCore)}% > ${budget.cpuPercentOfCore}% of a core`,
+    )
+  }
+  if (opts.metric === 'pss' && summary.memoryAvgMiB > budget.memoryMiB) {
+    reasons.push(`memory ${precise(summary.memoryAvgMiB)} MiB > ${budget.memoryMiB} MiB`)
+  }
+  if (reasons.length > 0) return { status: 'fail', reasons }
+
+  const missing = gaps(summary, budget, opts)
+
+  return missing.length > 0
+    ? { status: 'inconclusive', reasons: missing }
+    : { status: 'pass', reasons: [] }
+}
+
+/** Two decimals, for output only: comparisons use the raw values. */
+export function display(n) {
+  return n === null ? null : Math.round(n * 100) / 100
+}
+
+const precise = (n) => Number(n.toPrecision(7))
