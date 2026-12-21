@@ -12,7 +12,7 @@ import {
 } from '@/lib/internal-token'
 import { logEvent } from '@/lib/observability'
 import { isTokenProvenance } from '@/mexerica/connector-provenance-format'
-import { validTopicGrant } from '@/mexerica/engine/topic-host'
+import { validEngineTopicClaims } from '@/mexerica/engine/topic-host'
 
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
@@ -258,16 +258,7 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
   if (typeof claims.ori !== 'string' || !claims.ori) return null
   if (claims.tky !== undefined && (typeof claims.tky !== 'string' || !claims.tky)) return null
   if (claims.tor !== undefined && claims.tor !== 'user' && claims.tor !== 'trigger') return null
-  if (
-    claims.engine &&
-    (!validTopicGrant(claims.engine) ||
-      (claims.engine.botTopicRelay &&
-        (claims.sub !== claims.own ||
-          !claims.tky ||
-          claims.tky !== claims.engine.turn ||
-          !claims.tor)))
-  )
-    return null
+  if (!validEngineTopicClaims(claims)) return null
   if (typeof claims.exp !== 'number' || claims.exp < Math.floor(Date.now() / 1000)) return null
 
   return claims

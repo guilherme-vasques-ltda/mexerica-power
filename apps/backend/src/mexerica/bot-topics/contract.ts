@@ -3,12 +3,15 @@ import { z } from 'zod'
 import type { ApiOperation } from '@/lib/api/registry'
 
 export const topicDecisionCategories = ['preference', 'approval', 'risk_tradeoff'] as const
+
 const path = '/agent/conversations/{sessionId}/topics'
 const pathSchema = z.object({ sessionId: z.string().describe('The Bot’s main session id.') })
+
 export const topicTeamSchema = z.object({ teamId: z.string().trim().min(1) }).strict()
 
 export const topicCapabilities = ['model', 'instructions'] as const
 const allTopicCapabilities = [...topicCapabilities, 'native_model'] as const
+
 export const createTopicSchema = topicTeamSchema.extend({
   model: z
     .object({

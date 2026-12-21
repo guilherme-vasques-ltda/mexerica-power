@@ -12,9 +12,9 @@ import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 
 import { authorizedTopicTurn } from './topic-turn'
 
+import type { ChatGrant } from './actions'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
-import type { ChatGrant } from './actions'
 
 const decision = z
   .object({
@@ -94,6 +94,7 @@ export async function scopedEngineChat(
       tools: { ...base.tools, ...tools },
     }
   }
+
   return answer && scope === 'answer'
     ? {
         surface: { ...surface, toolDefinitions: [...relay.definitions] },

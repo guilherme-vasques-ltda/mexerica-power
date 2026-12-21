@@ -454,7 +454,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
           expect(
             await resolveConversationChatRuntime(teamId, topic, { userId, purpose }),
           ).toMatchObject({ runtime: ENGINE, runtimeId })
-        expect(Object.keys(tools).sort()).toEqual([
+        expect(Object.keys(tools).sort((a, b) => a.localeCompare(b))).toEqual([
           'cancel_bot_topic_question',
           'request_user_decision',
           'send_bot_topic_note',
@@ -579,7 +579,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
         delivered[0]?.botTopicQuestionIds,
       )
 
-      expect(Object.keys((await chatTools(rootCtx, undefined, rootGrant)).tools).sort()).toEqual([
+      expect(
+        Object.keys((await chatTools(rootCtx, undefined, rootGrant)).tools).sort((a, b) =>
+          a.localeCompare(b),
+        ),
+      ).toEqual([
         'answer_bot_topic_question',
         'channel_post',
         'channel_read',
@@ -621,7 +625,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       expect(Object.keys((await chatTools(rootCtx, undefined, rootBase)).tools)).toHaveLength(4)
     } finally {
       resetTurnRunner()
-      fixture.stop()
+      await fixture.stop()
       for (const run of runs) {
         agentRuns.delete(run.key)
         await run.releaseOwnership()
@@ -1156,13 +1160,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
         model: 'model-b',
         text: expect.stringContaining(note),
       })
+      const modelBot = crypto.randomUUID()
+
+      await agentConversations().insertOne({
+        ...root,
+        _id: new ObjectId(),
+        sessionId: modelBot,
+        runtimeId: 'development-codex',
+        initialSessionConfig: { model: 'fixture-default', effort: 'high' },
+        claudeCodePreview: {
+          openabSessionId: 'root-model-session',
+          runtimeUrl: bRuntime.endpoint.url,
+          runtimeDefaults: { model: 'fixture-default' },
+          sessionConfig: [
+            {
+              id: 'model',
+              kind: 'model',
+              name: 'Model',
+              currentValue: 'model-b',
+              options: [{ value: 'model-b', name: 'Model B' }],
+            },
+          ],
+        },
+      })
+      const inherited = await call(`/${modelBot}/topics`, { method: 'POST', body: { teamId } })
+
+      expect(inherited.status).toBe(201)
+      const { sessionId: inheritedId } = (await inherited.json()) as { sessionId: string }
+      const inheritedTopic = await load(inheritedId)
+
+      rooms.push(inheritedId)
+      expect(inheritedTopic).toMatchObject({
+        botTopicModel: { runtimeId: 'development-codex', modelId: 'model-b' },
+        firstMessage: '',
+        messageCount: 0,
+      })
+      expect(inheritedTopic.initialSessionConfig).toEqual({ model: 'model-b' })
+      expect(inheritedTopic).not.toHaveProperty('claudeCodePreview')
+      await send(inheritedTopic, 'Uses the Bot model')
+      expect(bRuntime.prompts[2]).toMatchObject({ activeModel: 'model-b' })
+      expect(bRuntime.prompts[2]?.sessionId).not.toEqual('root-model-session')
+
       bRuntime.changeModel(bSession)
       bRuntime.dropModel()
       await expect(send(await load(b), 'Must not run')).rejects.toMatchObject({
         code: 'model_unavailable',
       })
       expect(aRuntime.prompts).toHaveLength(3)
-      expect(bRuntime.prompts).toHaveLength(2)
+      expect(bRuntime.prompts).toHaveLength(3)
     } finally {
       for (const sessionId of rooms) sessionsByConversation.delete(`${teamId}:${sessionId}`)
       resetTurnRunner()

@@ -7,6 +7,7 @@ import { RELAY_ID } from '@/mexerica/bot-topics/relay-types'
 import { ENGINE, enginePlatform } from './report'
 
 import type { ChatGrant } from './actions'
+import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 
 export type EngineTopicRelay = { version: 1; scope: 'topic' | 'root' | 'answer' }
 
@@ -37,6 +38,15 @@ export function validTopicGrant(grant: ChatGrant) {
   )
 }
 
+export function validEngineTopicClaims({ engine, sub, own, tky, tor }: PreviewMcpClaims) {
+  if (!engine) return true
+
+  return (
+    validTopicGrant(engine) &&
+    (!engine.botTopicRelay || (sub === own && Boolean(tky) && tky === engine.turn && Boolean(tor)))
+  )
+}
+
 export function ownNativeProfile(userId: string, runtimeId?: string) {
   const ref = runtimeId && parseLocalRuntimeId(runtimeId)
 
@@ -60,6 +70,7 @@ export async function liveNativeTopicProfile(userId: string, runtimeId?: string)
   ])
 
   if (!device || device.box || !enginePlatform(device.platform)) return
+
   return presence?.status?.mexericaEngine?.profiles.find(
     (profile) =>
       profile.instanceId === ref.instanceId && profile.ready && profile.botTopicRelay === 1,

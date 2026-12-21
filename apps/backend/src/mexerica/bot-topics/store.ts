@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { upsertConversationShell } from '@/lib/agent/db/conversations'
 import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { agentConversations, liveAttachment } from '@/lib/agent/db/shared'
+import { developmentRuntimeEndpoint } from '@/lib/claude-code-preview/runtime-catalog'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { ENGINE } from '@/mexerica/engine/report'
 import { liveNativeTopicProfile } from '@/mexerica/engine/topic-host'
@@ -54,9 +55,10 @@ export async function createBotTopic(
   } = {},
 ): Promise<BotTopicSummary> {
   const sessionId = randomUUID()
-  const pick = model ?? (await nativeDefaultPick(bot))
+  const pick = model ?? (await botModelPick(bot))
   const instance = pick ? await topicModelRuntime(bot, pick) : undefined
 
+  if (!model && instance && instance.provider !== bot.agentRuntime) throw topicModelUnavailable()
   if (
     instance?.provider === ENGINE &&
     (bot.agentRuntime !== ENGINE || bot.runtimeId !== instance.id)
@@ -84,16 +86,24 @@ export async function createBotTopic(
   return { sessionId, title: '' }
 }
 
-async function nativeDefaultPick(bot: AgentConversation) {
-  if (bot.agentRuntime !== ENGINE) return
-  const { userId, runtimeId } = bot
-  const profile = await liveNativeTopicProfile(userId, runtimeId)
+async function botModelPick(bot: AgentConversation) {
+  const attachment = liveAttachment(bot)
+  const savedModel = storedPick(attachment ?? undefined).model ?? bot.initialSessionConfig?.model
+  const exactModel = savedModel === 'default' ? undefined : savedModel
 
-  if (!runtimeId || !profile) throw topicModelUnavailable()
-  const modelId =
-    storedPick(liveAttachment(bot) ?? undefined).model ??
-    bot.initialSessionConfig?.model ??
-    profile.model
+  if (bot.agentRuntime === ENGINE) {
+    const profile = await liveNativeTopicProfile(bot.userId, bot.runtimeId)
 
-  return { runtimeId, modelId }
+    if (!bot.runtimeId || !profile) throw topicModelUnavailable()
+
+    return { runtimeId: bot.runtimeId, modelId: exactModel ?? profile.model }
+  }
+  if (!exactModel) return
+  if (bot.runtimeId) return { runtimeId: bot.runtimeId, modelId: exactModel }
+  const development = bot.agentRuntime && developmentRuntimeEndpoint(bot.agentRuntime)
+
+  if (!development || (attachment && attachment.runtimeUrl !== development.url))
+    throw topicModelUnavailable()
+
+  return { runtimeId: development.runtimeId, modelId: exactModel }
 }
