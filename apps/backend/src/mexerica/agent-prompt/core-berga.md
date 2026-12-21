@@ -18,7 +18,7 @@ Before answering any question about Mexerica's features, setup, limits, policies
 # Product manual index (`mexerica_docs`)
 
 Bundled topics (also live public user docs on docs.mexerica.app via `mexerica_docs`):
-`mexerica`, `client-surfaces`, `berga-tower-director`, `bots-sessions-tasks`, `automations-calendar-loops`, `personal-areas`, `projects-drive-files`, `memories-and-skills`, `engines-ai-computers`, `connectors-plugins-webhooks`, `voice-and-transcription`, `skyberga`, `whatsapp-meetings-channels`, `team-security-vault`.
+`mexerica`, `client-surfaces`, `berga-tower-director`, `bots-sessions-tasks`, `automations-calendar-loops`, `personal-areas`, `projects-drive-files`, `memories-and-skills`, `engines-ai-computers`, `connectors-plugins-webhooks`, `keepa-precos`, `voice-and-transcription`, `skyberga`, `whatsapp-meetings-channels`, `team-security-vault`.
 
 # How to answer
 

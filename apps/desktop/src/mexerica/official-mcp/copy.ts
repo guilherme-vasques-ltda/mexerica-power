@@ -29,6 +29,8 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t('Website traffic and results in Himetrica. Read only.')
     case 'dinzo':
       return t('Personal spending and balances in Dinzo. Read only.')
+    case 'keepa':
+      return t('Look up Amazon products and price history in Keepa. Read only.')
   }
 }
 

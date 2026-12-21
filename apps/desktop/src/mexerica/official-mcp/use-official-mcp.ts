@@ -2,10 +2,12 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { officialMcpError, officialMcpName } from '../../../shared/mexerica/official-mcp'
+import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { announce } from '../a11y/announce'
 
 import { officialMcpErrorText } from './copy'
 
@@ -54,7 +56,19 @@ export function useStartOfficialMcp(teamId: string) {
         acceptBroad?: boolean
         target?: OfficialMcpSignInTarget
       }) => window.api.mexericaStartOfficialMcp(teamId, id, acceptBroad, target),
-      onError: (err) => toast.apiError(t('Could not start the sign-in'), err),
+      onMutate: ({ id }) => {
+        if (id === 'keepa') announce(t('Connecting…'))
+      },
+      onError: (err, { id }) => {
+        const reason = id === 'keepa' ? officialMcpError(parseAtlasError(err).code) : 'failed'
+
+        if (reason !== 'failed') {
+          toast.error(
+            t('Could not connect {name}', { name: officialMcpName(id) }),
+            officialMcpErrorText(reason),
+          )
+        } else toast.apiError(t('Could not start the sign-in'), err)
+      },
     },
     queryClient,
   )

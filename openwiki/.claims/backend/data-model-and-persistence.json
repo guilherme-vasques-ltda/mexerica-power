@@ -112,7 +112,7 @@
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:e8b68fad76ba809611500d004536da298f6ff4a6baf81ad1d8d2b5ec23340d03"
+          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
         },
         {
           "resource": "repo://apps/runtime/image/mexerica/vault-mask.mjs",
@@ -604,7 +604,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts",
-          "version": "repo-file-v1:sha256:2b8b664fd611d611d4600c6e824c4544ec03c1391f7448e69f3a19e73557d005"
+          "version": "repo-file-v1:sha256:43337343b8749e71cfd4b96761e5aa8341bc941be1365cd9061a9727ddccd82f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/session-recents/routes.ts",

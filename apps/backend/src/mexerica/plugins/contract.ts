@@ -175,6 +175,7 @@ export const permit = (connection: Connection, botId: string) =>
 export type StepErrorCode =
   'reauthorization_required' | 'insufficient_scope' | 'spend_limit' | 'spend_unread'
 export type Step = StepInput & {
+  stopRequested?: boolean
   label: string
   status: 'draft' | 'queued' | 'sending' | 'cancelled' | Remote['status']
   localStartedAt?: number
@@ -208,10 +209,12 @@ export type Snapshot = {
   /** What this server supports beyond the first version; an older app ignores it. */
   features?: ('overview' | 'projectLink' | 'captainChat' | 'autoDispatch')[]
   spendUnits?: Partial<Record<Provider, SpendUnit>>
+  autoDispatchBots?: readonly string[]
   /** Providers whose whole project can be read (`overview`). */
   overviewProviders?: Provider[]
 }
 export type RecordPlan = Plan & {
+  nativeTurn?: import('../engine/plan-evidence').PlanEvidence
   turnKey?: string
   versions: string[]
   // A stale worker never reissues an operation that might already have run.
@@ -253,7 +256,7 @@ export const publicPlan = ({
   botId,
   project,
   state,
-  steps,
+  steps: steps.map(({ stopRequested: _stopRequested, ...step }) => step),
   createdAt,
   ...(action ? { action } : {}),
   ...(readOverview ? { readOverview } : {}),

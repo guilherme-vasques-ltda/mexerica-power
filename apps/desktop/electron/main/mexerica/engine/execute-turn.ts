@@ -177,8 +177,14 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
 
       return { coverage: undefined, usage: undefined }
     }
-    const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
-    const history = turnHistory(ready, turn, allowedTools)
+    const plan = await turn.preparePlan?.(signal)
+
+    current()
+    const workerTurn = { ...turn, ...plan }
+    const allowedTools = workerTurn.tools
+      ? checkedTools(workerTurn.tools, Boolean(workerTurn.planLedger))
+      : tools
+    const history = turnHistory(ready, workerTurn, allowedTools)
     const { access, conversation } = turn
     const scope =
       accountSignal &&
@@ -241,7 +247,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
         claimToolCall: (callId) => claimToolCall(session.toolCalls, history.id, callId),
         check: current,
       },
-      turn,
+      workerTurn,
     )
 
     current()

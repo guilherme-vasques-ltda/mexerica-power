@@ -63,7 +63,11 @@ function BotRow({ bot, account }: { bot: OwnBot; account: Pick<AccountView, 'nam
         </span>
       )}
       <span className={on ? 'text-[12px] text-main' : 'text-[12px] text-tertiary'}>
-        {on ? t('Can use') : t('Cannot use')}
+        {access.waiting
+          ? t('Permission saved, not running yet')
+          : on
+            ? t('Can use')
+            : t('Cannot use')}
       </span>
       <Switch
         checked={on}

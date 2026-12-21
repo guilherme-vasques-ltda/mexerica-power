@@ -148,12 +148,15 @@ test('a start reply cannot change source, provider, media permissions, rate, sco
   }
 })
 
-test('all ten pause reasons disable mic, screen, playback and actions together', () => {
+test('all pause reasons disable mic, screen, playback and actions together', () => {
   expect(sky.LIVE_PAUSE_REASONS).toEqual([
     'protected_app',
     'secure_input',
     'user_interrupted',
     'mic_muted',
+    'mic_permission',
+    'mic_unavailable',
+    'audio_failed',
     'window_lost',
     'screen_permission',
     'provider_disconnected',
@@ -305,6 +308,8 @@ test('Live failures bind the provider and keep BYOK key errors out of cloud repl
   for (const error of [
     'live_screen_unavailable',
     'live_mic_permission_denied',
+    'live_mic_unavailable',
+    'live_audio_failed',
     'live_protected_app',
     'live_secure_input',
     'live_consent_revoked',

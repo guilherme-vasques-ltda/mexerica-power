@@ -18,7 +18,7 @@ import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
 import type { TrustedFrame } from '../../mexerica/skyberga/ipc.ts'
-import { nativeLiveAudio } from './live-audio.ts'
+import { nativeLiveAudio, withMicrophonePermission } from './live-audio.ts'
 import { createLiveController } from './live-controller.ts'
 import { desktopLiveKeyPrompt } from './desktop-live-key.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
@@ -137,7 +137,6 @@ export function registerDesktopLive(
     },
     point: pointer.draw,
   })
-  const openAudio = nativeLiveAudio(join(core.root, 'skyberga-live-audio'))
   const consent = (config: unknown) => permitsLive(config, core.values())
   const live: ReturnType<typeof createLiveController> = createLiveController({
     grant: controller.grant.bind(controller),
@@ -168,17 +167,10 @@ export function registerDesktopLive(
       })
     },
     connect: provider,
-    openAudio: async (signal, events) => {
-      const preferences = electron.systemPreferences
-
-      if (
-        preferences?.getMediaAccessStatus('microphone') === 'not-determined' &&
-        !(await preferences.askForMediaAccess('microphone'))
-      )
-        throw new LiveFault('live_mic_permission_denied')
-
-      return openAudio(signal, events)
-    },
+    openAudio: withMicrophonePermission(
+      electron.systemPreferences,
+      nativeLiveAudio(join(core.root, 'skyberga-live-audio')),
+    ),
     async capture(grant, signal) {
       const target = allowed(grant)
       const metadata = target && driver.metadata(target)

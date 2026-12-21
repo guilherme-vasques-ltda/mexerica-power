@@ -9,6 +9,7 @@ import type { OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
 const calls: { name: string; args: unknown[] }[] = []
 let providers: OfficialMcpProvider[] | null = []
 let revoked = true
+let start: () => Promise<void> = async () => {}
 
 mock.module('../../components/ui/toast', () => ({
   toast: {
@@ -22,6 +23,7 @@ const windowApi = {
   mexericaOfficialMcpList: () => Promise.resolve(providers),
   mexericaStartOfficialMcp: async (...args: unknown[]) => {
     calls.push({ name: 'start', args })
+    await start()
   },
   mexericaDisconnectOfficialMcp: async (...args: unknown[]) => {
     calls.push({ name: 'disconnect', args })
@@ -30,6 +32,22 @@ const windowApi = {
   },
   mexericaDisconnectOfficialMcpAccount: async (...args: unknown[]) => {
     calls.push({ name: 'disconnectAccount', args })
+    const [, id, accountId] = args
+
+    if (id === 'keepa') {
+      providers =
+        providers?.map((row) => {
+          if (row.id !== id) return row
+          const connections = row.connections?.filter((account) => account.id !== accountId) ?? []
+          const { connection: _, ...remaining } = row
+
+          return {
+            ...remaining,
+            connections,
+            ...(connections[0] && { connection: connections[0] }),
+          }
+        }) ?? null
+    }
 
     return { revoked: true }
   },
@@ -127,7 +145,7 @@ function Grid() {
   return createElement(
     'div',
     null,
-    ...['sales', 'social', 'finance', 'media'].flatMap((category) =>
+    ...['sales', 'social', 'finance', 'media', 'research'].flatMap((category) =>
       officialMcpCards(state, category).map(({ node }) => node),
     ),
     createElement(OfficialMcpDialogs, { state }),
@@ -391,4 +409,128 @@ test('an account that needs signing in again signs in that account', async () =>
     { connection: TWO },
   ])
   await view.unmount()
+})
+
+const keepaAccount = { ...account(ONE, 'Loja de exemplo'), provider: 'keepa' as const }
+const keepa = (connections: NonNullable<OfficialMcpProvider['connections']> = []) =>
+  provider({
+    id: 'keepa',
+    name: 'Keepa',
+    connections,
+    ...(connections[0] && { connection: connections[0] }),
+  })
+
+test('Keepa unavailable shows a saved Bot permission as waiting, not as usable', async () => {
+  const view = await render([
+    { ...keepa([{ ...keepaAccount, botIds: ['bot-ana'] }]), available: false },
+  ])
+
+  try {
+    await view.click(view.card('Open Keepa'))
+    assert.ok(view.text().includes('Permission saved, not running yet'))
+    assert.ok(!view.text().includes('Can use'))
+    assert.ok(view.text().includes('Cannot use'))
+    assert.ok(view.text().includes('Disconnect'))
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('Keepa shows the connected account and allows only the chosen Bot on that account', async () => {
+  const view = await render([
+    keepa([keepaAccount, { ...keepaAccount, id: TWO, name: 'Outra loja', botIds: ['bot-ana'] }]),
+  ])
+
+  try {
+    await view.click(view.card('Open Keepa'))
+    assert.ok(view.text().includes('Loja de exemplo'))
+    assert.ok(view.text().includes('Connected'))
+    assert.ok(view.text().includes('Cannot use'))
+    const target = view.dom.document.querySelector(
+      '[aria-label="Allow Leo to use Loja de exemplo"]',
+    )
+
+    assert.equal(target?.getAttribute('aria-checked'), 'false')
+    await view.click(target)
+    assert.deepEqual(calls.find(({ name }) => name === 'bot')?.args, [
+      'team',
+      'keepa',
+      ONE,
+      'bot-leo',
+      true,
+    ])
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('Keepa disconnects just the confirmed account, returning to the empty state', async () => {
+  const view = await render([keepa([keepaAccount])])
+
+  try {
+    await view.click(view.card('Open Keepa'))
+    await view.click(view.dom.document.querySelector('[aria-label="Disconnect Loja de exemplo"]'))
+    assert.ok(view.dom.document.querySelector('[data-confirm="Disconnect Loja de exemplo?"]'))
+    assert.ok(!calls.some(({ name }) => name === 'disconnectAccount'))
+    await view.click(view.buttons('Confirm')[0])
+    assert.deepEqual(calls.find(({ name }) => name === 'disconnectAccount')?.args, [
+      'team',
+      'keepa',
+      ONE,
+    ])
+    assert.ok(view.text().includes('No account connected yet.'))
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('Keepa shows lost account access and disables new Bot access until sign-in', async () => {
+  const view = await render([keepa([{ ...keepaAccount, status: 'reconnect' }])])
+
+  try {
+    await view.click(view.card('Open Keepa'))
+    assert.ok(view.text().includes('Could not access this account'))
+    const target = view.dom.document.querySelector(
+      '[aria-label="Allow Leo to use Loja de exemplo"]',
+    )
+
+    assert.ok(target?.hasAttribute('disabled'))
+    assert.equal(view.buttons('Sign in again').length, 1)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('Keepa shows connection progress and explains the account limit', async () => {
+  const reply = Promise.withResolvers<void>()
+
+  start = () => reply.promise
+  const view = await render([keepa()])
+
+  try {
+    await view.click(view.card('Add Keepa'))
+    await view.click(view.buttons('Connect')[0])
+    assert.ok(view.buttons('Connecting…')[0]?.hasAttribute('disabled'))
+    assert.equal(
+      view.dom.document.querySelector('[aria-live="polite"]')?.textContent,
+      'Connecting…',
+    )
+    await act(async () => {
+      reply.reject(
+        new Error(
+          `__ATLAS_API_ERROR__${JSON.stringify({ code: 'official_mcp_too_many', message: 'x' })}`,
+        ),
+      )
+      await wait()
+    })
+    assert.deepEqual(calls.find(({ name }) => name === 'error')?.args, [
+      'Could not connect Keepa',
+      'You can connect up to 10 accounts of each service.',
+    ])
+    assert.equal(view.buttons('Connect').length, 1)
+  } finally {
+    reply.resolve()
+    start = async () => {}
+    await view.unmount()
+  }
 })

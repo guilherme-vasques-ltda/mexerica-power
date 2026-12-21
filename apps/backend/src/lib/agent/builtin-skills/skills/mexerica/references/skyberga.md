@@ -31,6 +31,8 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
   - Live follows the window or app you switch to without asking again. While you switch, or when no window it may see is in front, Live keeps listening and the picture waits for the next window; it does not pause.
   - If macOS has not given Mexerica **Screen Recording**, Live pauses with "Screen Recording is off" and an **Open Screen Recording** button. Once you turn Mexerica on there, Live comes back by itself.
+  - With voice on, Live stays on **Preparing Live…** until the Mac receives usable microphone audio and the provider connects. The first audio sample is a local check and is not sent. A pause mentions only the media you chose; GPT-Live 1.2 does not send the screen.
+  - For a **microphone permission** pause, check System Settings › Privacy & Security › Microphone. If the **microphone is not available**, check System Settings › Sound › Input and select a working microphone. If **audio failed on this Mac**, try again or quit and reopen Mexerica if it persists. These are not provider disconnections. Nothing is sent while paused. Click **Continue Live** or **End Live**; it does not resume on its own after an audio problem.
   - Seeing the screen needs only the computer's **Screen** switch. Acting in Act also needs **Open and use apps** on in Computer settings; with it off, Live still sees and talks, and says that acting needs that switch.
   - Providers (4, with no silent fallback):
     - `gemini_live` (voice, or voice + screen — Cloud or BYOK)

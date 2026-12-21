@@ -78,7 +78,11 @@ function VerbRow({
       })}
       <td className="py-1.5 pr-2 text-right">
         <span className={on ? 'text-[12px] text-main' : 'text-[12px] text-tertiary'}>
-          {on ? t('Can use') : t('Cannot use')}
+          {access.waiting
+            ? t('Permission saved, not running yet')
+            : on
+              ? t('Can use')
+              : t('Cannot use')}
         </span>
       </td>
       <td className="py-1.5 text-right">

@@ -20,9 +20,11 @@ export function autoUnit(
   view: Pick<Snapshot, 'features' | 'spendUnits'> | undefined,
   d: Destination,
 ) {
-  const unit = view?.features?.includes('autoDispatch')
-    ? view.spendUnits?.[d.target.provider]
-    : undefined
+  const existing = Object.keys(d.auto ?? {}).length > 0
+  const unit =
+    existing || view?.features?.includes('autoDispatch')
+      ? view?.spendUnits?.[d.target.provider]
+      : undefined
 
   return unit && units.includes(unit) ? (unit as SpendUnit) : undefined
 }

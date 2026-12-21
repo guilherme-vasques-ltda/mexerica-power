@@ -11,6 +11,7 @@ import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { HUD_PT_BR } from './copy.hud.ts'
 import { LIVE_PT_BR } from './copy.live.ts'
 import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
+import { LIVE_AUDIO_LOCALES, LIVE_AUDIO_PT_BR } from './copy.live-audio.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { LIVE_COST_LOCALES, LIVE_COST_PT_BR } from './copy.live-cost.ts'
@@ -36,6 +37,7 @@ export const SKY_PT_BR = {
   ...V13_PT_BR,
   ...LIVE_PT_BR,
   ...LIVE_ACT_PT_BR,
+  ...LIVE_AUDIO_PT_BR,
   ...LOCK_PT_BR,
   ...LIVE_COST_PT_BR,
   ...LIVE_PAUSE_PT_BR,
@@ -70,6 +72,7 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
   if (Object.hasOwn(quickTable, key)) return fillText(quickTable[key as QuickKey], vars)
   for (const table of [
     LIVE_ACT_LOCALES[language],
+    LIVE_AUDIO_LOCALES[language],
     LOCK_LOCALES[language],
     LIVE_COST_LOCALES[language],
     LIVE_PAUSE_LOCALES[language],
