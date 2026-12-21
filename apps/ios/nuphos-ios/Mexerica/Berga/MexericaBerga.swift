@@ -37,6 +37,7 @@ struct BergaAttention: Equatable, Identifiable, Sendable {
     let id: String
     let title: String
     let sessionId: String
+    var pagedItem = false
 }
 
 /// What the Bots list shows of Berga: the proposals to answer and the work that needs the person.
@@ -51,9 +52,9 @@ struct BergaWaiting: Equatable, Sendable {
     func appending(_ page: BergaWaiting) throws -> BergaWaiting {
         guard page.nextCursor != nextCursor else { throw BergaContract.Invalid() }
         var result = page
-        var seen = Set<String>()
-        let tasks = attention.filter { $0.id.hasPrefix("task:") }
-        result.attention = (tasks + page.attention).filter { seen.insert($0.id).inserted }
+        let current = Set(page.attention.map(\.id))
+        let tasks = attention.filter { $0.pagedItem && !current.contains($0.id) }
+        result.attention = tasks + page.attention
         return result
     }
 
@@ -134,7 +135,7 @@ enum BergaContract {
         let steps = Set(requests.flatMap { rows($0["steps"]).compactMap { text($0, "sessionId") } })
         let items = rows(json["items"]).compactMap { raw -> BergaAttention? in
             guard let sessionId = text(raw, "sessionId"), raw["status"] as? String == attention, !steps.contains(sessionId) else { return nil }
-            return BergaAttention(id: "task:\(sessionId)", title: text(raw, "title") ?? "", sessionId: sessionId)
+            return BergaAttention(id: "task:\(sessionId)", title: text(raw, "title") ?? "", sessionId: sessionId, pagedItem: true)
         }
         let waitingRequests = requests.compactMap { raw -> BergaAttention? in
             guard let id = text(raw, "id"), raw["status"] as? String == attention else { return nil }
@@ -145,8 +146,16 @@ enum BergaContract {
                 ?? text(raw, "originSessionId") else { return nil }
             return BergaAttention(id: "request:\(id)", title: text(raw, "title") ?? "", sessionId: open)
         }
+        let interruptedSteps = requests.flatMap { rows($0["steps"]) }.compactMap { raw -> BergaAttention? in
+            guard let canOpen = raw["canOpenInterruptedTask"] as? NSNumber,
+                  CFGetTypeID(canOpen) == CFBooleanGetTypeID(), canOpen.boolValue,
+                  let sessionId = text(raw, "sessionId"), validId(sessionId), sessionId != ".", sessionId != ".." else { return nil }
+            return BergaAttention(id: "task:\(sessionId)", title: text(raw, "title") ?? "", sessionId: sessionId)
+        }
         let controlled = allowPause && count(json["requestPause"]) == 1 ? requests.compactMap(request) : []
-        return BergaWaiting(proposals: proposals, attention: items + waitingRequests, requests: controlled, nextCursor: text(json, "nextCursor"))
+        var seen = Set<String>()
+        let unique = (items + waitingRequests + interruptedSteps).filter { seen.insert($0.id).inserted }
+        return BergaWaiting(proposals: proposals, attention: unique, requests: controlled, nextCursor: text(json, "nextCursor"))
     }
 
     static func sessionId(_ data: Data) -> String? {

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 
 import { agentSessionsQuery } from '../../../components/sidebar/agentSessions'
+import { Button } from '../../../components/ui/button'
 import { AppSelect } from '../../../components/ui/select'
 import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
@@ -54,12 +55,14 @@ export function AudioServiceCard({
   service,
   offer,
   keys,
+  onConnect,
 }: {
   userId: string
   teamId: string
   service: VoiceProvider
   offer: AudioToolsOffer
   keys: VoiceKey[] | undefined
+  onConnect?: () => void
 }) {
   const hasKey = Boolean(keys?.some((key) => key.provider === service && key.status === 'ok'))
   const choice = useAudioChoice(userId, teamId, service, true).data
@@ -79,11 +82,20 @@ export function AudioServiceCard({
       label={name}
       description={
         <span className="flex flex-wrap items-center gap-2">
-          {STATE_TAG[state]()}
-          <span>
-            {state === 'connect'
-              ? t('Connect this account in Add connection so your Bots can use it.')
-              : state === 'off'
+          {state === 'connect' && !onConnect ? (
+            <VoiceTag tone="soon">
+              {keys === undefined ? t('Loading your saved keys…') : t('Not available')}
+            </VoiceTag>
+          ) : (
+            STATE_TAG[state]()
+          )}
+          {state === 'connect' && onConnect ? (
+            <Button size="xs" variant="secondary" onClick={onConnect} aria-haspopup="dialog">
+              {t('Connect {name}', { name })}
+            </Button>
+          ) : state !== 'connect' ? (
+            <span>
+              {state === 'off'
                 ? t('Your Bots do not use it.')
                 : choice.bots.mode === 'all'
                   ? t('{count} tools · every Bot', { count: tools.length })
@@ -91,7 +103,8 @@ export function AudioServiceCard({
                       count: tools.length,
                       bots: picked.length,
                     })}
-          </span>
+            </span>
+          ) : null}
         </span>
       }
       control={

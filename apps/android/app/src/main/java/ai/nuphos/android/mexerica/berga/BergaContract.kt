@@ -14,7 +14,7 @@ data class BergaProposal(
 )
 
 /** Work that needs the person (an open question), and the conversation that shows it. */
-data class BergaAttention(val key: String, val title: String, val sessionId: String)
+data class BergaAttention(val key: String, val title: String, val sessionId: String, val pagedItem: Boolean = false)
 
 /** What the Bots list shows of Berga: the proposals to answer and the work that needs the person. */
 data class BergaWaiting(val proposals: List<BergaProposal>, val attention: List<BergaAttention>,
@@ -26,8 +26,9 @@ data class BergaWaiting(val proposals: List<BergaProposal>, val attention: List<
 
     fun appending(page: BergaWaiting): BergaWaiting {
         require(page.nextCursor != nextCursor)
-        val tasks = attention.filter { it.key.startsWith("task:") }
-        return page.copy(attention = (tasks + page.attention).distinctBy { it.key })
+        val current = page.attention.mapTo(mutableSetOf()) { it.key }
+        val tasks = attention.filter { it.pagedItem && it.key !in current }
+        return page.copy(attention = tasks + page.attention)
     }
 
     companion object {
@@ -62,7 +63,7 @@ object BergaContract {
         val items = json["items"]?.arrayValue.orEmpty().mapNotNull { raw ->
             val sessionId = raw.text("sessionId") ?: return@mapNotNull null
             if (raw["status"]?.stringValue != ATTENTION || sessionId in steps) return@mapNotNull null
-            BergaAttention("task:$sessionId", raw.text("title").orEmpty(), sessionId)
+            BergaAttention("task:$sessionId", raw.text("title").orEmpty(), sessionId, pagedItem = true)
         }
         val waitingRequests = requests.mapNotNull { raw ->
             val requestId = raw.text("id") ?: return@mapNotNull null
@@ -75,9 +76,16 @@ object BergaContract {
                 ?: return@mapNotNull null
             BergaAttention("request:$requestId", raw.text("title").orEmpty(), open)
         }
+        val interruptedSteps = requests.flatMap { it["steps"]?.arrayValue.orEmpty() }.mapNotNull { raw ->
+            if (raw["canOpenInterruptedTask"]?.boolValue != true) return@mapNotNull null
+            val sessionId = raw.text("sessionId")?.takeIf(::validId) ?: return@mapNotNull null
+            if (sessionId == "." || sessionId == "..") return@mapNotNull null
+            BergaAttention("task:$sessionId", raw.text("title").orEmpty(), sessionId)
+        }
         val controlled = if (allowPause && json["requestPause"]?.numberValue == 1.0)
             requests.mapNotNull(::parseBergaRequest) else emptyList()
-        return BergaWaiting(proposals, items + waitingRequests, controlled, nextCursor = json.text("nextCursor"))
+        val attention = (items + waitingRequests + interruptedSteps).distinctBy { it.key }
+        return BergaWaiting(proposals, attention, controlled, nextCursor = json.text("nextCursor"))
     }
 
     fun parseChat(json: JsonValue?): String = json?.text("sessionId") ?: throw IllegalStateException("No session")

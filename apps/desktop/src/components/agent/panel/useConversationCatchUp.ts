@@ -1,40 +1,35 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { api } from '../../../api.ts'
+import { useStableCallback } from '../../../hooks/useStableCallback.ts'
+import { t } from '../../../i18n/index.ts'
 import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
-import { shouldResumeRuntimeWakeup, wakeupTranscriptTail } from '../../../lib/runtimeWakeup.ts'
+import { shouldResumeRuntimeWakeup } from '../../../lib/runtimeWakeup.ts'
+import { toast } from '../../ui/toast.ts'
 
 import {
   adoptStoredTranscript,
-  fetchWakeupTranscriptTail,
   probesBeforeAttach,
   shouldDeferTranscriptCatchUp,
+  singleConversationRead,
 } from './conversationCatchUp.ts'
 import { listsRuntimeState } from './listedRuntimeState.ts'
-import { fromPersistedMessages, transcriptSignature } from './persistence.ts'
-import { CONVERSATION_TAIL_LIMIT } from './taskTranscript.ts'
+import { transcriptSignature } from './persistence.ts'
+import { readLatestMessages, readStoredReply } from './storedReply.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { TIMELINE_CHANGED_EVENT } from './timelineEvents.ts'
 import { toUiMessages } from './toUiMessages.ts'
 
 import type { PanelCtx } from './ctx.ts'
 
-// The only way a device learns about work it did not start: another device of
-// the same user (or a trigger, or a Slack turn) ran a turn on this
-// conversation. Runtime-agnostic on purpose — every runtime buffers its run
-// the same way, so gating this on one of them just left the others stale.
 const WAKEUP_POLL_MS = 4_000
-
-// Sessions with a catch-up read in flight. Held outside the effect so a re-run
-// (a new message, a stream ending) waits for the read it started before instead
-// of piling a second one onto a stalled connection.
-const polling = new Set<string>()
 
 type Acc = Pick<
   PanelCtx,
   | 'activeTab'
+  | 'currentUser'
   | 'kubeContextRef'
   | 'lastSyncedRef'
   | 'setTabs'
@@ -45,8 +40,10 @@ type Acc = Pick<
   | 'visible'
 >
 
-export function useConversationCatchUp(acc: Acc): void {
+export function useConversationCatchUp(acc: Acc) {
   const revisions = useRef(new Map<string, string>())
+  const generation = useRef<object | null>(null)
+  const refresh = useRef<(() => Promise<void>) | null>(null)
   const {
     activeTab,
     kubeContextRef,
@@ -58,73 +55,95 @@ export function useConversationCatchUp(acc: Acc): void {
     urlRef,
     visible,
   } = acc
+  const userId = acc.currentUser?.id
+  const tabId = activeTab?.id
+  const sessionId = activeTab?.sessionId
+  const streaming = activeTab?.streaming ?? false
+  const canProbe = probesBeforeAttach({
+    attached: activeTab?.claudeCodeRuntimeAttached,
+    stored: activeTab?.stored,
+    streaming,
+    messageCount: activeTab?.messages.length ?? 0,
+  })
+  const scope = JSON.stringify([userId, teamId, tabId, sessionId])
+
+  useLayoutEffect(() => {
+    generation.current = {}
+    revisions.current.clear()
+
+    return () => {
+      generation.current = null
+      refresh.current = null
+    }
+  }, [scope, visible])
+
+  const refreshConversation = useStableCallback(async (targetScope: string) => {
+    if (!userId || !visible || scope !== targetScope || streaming) return
+    await refresh.current?.()
+  })
 
   useEffect(() => {
-    if (!visible || !activeTab?.sessionId) return
-    if (
-      !probesBeforeAttach({
-        attached: activeTab.claudeCodeRuntimeAttached,
-        stored: activeTab.stored,
-        streaming: activeTab.streaming,
-        messageCount: activeTab.messages.length,
-      })
-    )
-      return
-    const sessionId = activeTab.sessionId
+    if (!visible || !sessionId || !canProbe) return
+    const currentGeneration = generation.current
+    const readKey = JSON.stringify([userId, teamId, sessionId])
     const state = { stopped: false }
-
-    const poll = async () => {
-      if (state.stopped || polling.has(sessionId)) return
-      polling.add(sessionId)
+    const currentScope = () => !state.stopped && generation.current === currentGeneration
+    const readTab = () =>
+      currentScope()
+        ? tabsRef.current.find((tab) => tab.id === tabId && tab.sessionId === sessionId)
+        : undefined
+    const poll = singleConversationRead(readKey, currentScope, async (manual) => {
       try {
         // Metadata probe: `activeRun` and `messageCount` do not depend on the
         // messages, so ask for none (a server that predates `messages=omit`
         // sends the one `tail` allows). The transcript tail is fetched below
         // only when the stored count has grown.
         // Reads with the runtime state are slow; the session list publishes it for what it lists.
-        const listed = listsRuntimeState(teamId, sessionId)
-        const probe = await api.agentGetConversation(sessionId, teamId, {
-          tail: 1,
-          messages: 'omit',
-          ...(listed && { runtimeState: 'omit' as const }),
-        })
+        const probe = manual
+          ? null
+          : await api.agentGetConversation(sessionId, teamId, {
+              tail: 1,
+              messages: 'omit',
+              ...(listsRuntimeState(teamId, sessionId) && { runtimeState: 'omit' as const }),
+            })
 
-        if (state.stopped) return
-        const current = tabsRef.current.find((tab) => tab.sessionId === sessionId)
+        const current = readTab()
 
         if (!current) return
-        if (probe.runtimeState) publishRuntimeStates([[sessionId, probe.runtimeState]])
-        setTabs((tabs) =>
-          tabs.map((tab) =>
-            tab.sessionId === sessionId
-              ? {
-                  ...tab,
-                  timelineEvents: probe.timelineEvents,
-                  promptSuggestion: probe.promptSuggestion,
-                  nextPrompt: probe.nextPrompt,
-                  waitingAnswers: probe.waitingAnswers,
-                  answeredInChat: probe.answeredInChat,
-                  approvalCards: probe.approvalCards,
-                  // The backend can move the conversation to another agent (fallback, #1149).
-                  ...(probe.runtimeId && {
-                    agentRuntime: probe.agentRuntime,
-                    runtimeId: probe.runtimeId,
-                    runtimeLabel: probe.runtimeLabel,
-                  }),
-                }
-              : tab,
-          ),
-        )
+        if (probe?.runtimeState) publishRuntimeStates([[sessionId, probe.runtimeState]])
+        if (probe)
+          setTabs((tabs) =>
+            tabs.map((tab) =>
+              currentScope() && tab.id === tabId && tab.sessionId === sessionId
+                ? {
+                    ...tab,
+                    timelineEvents: probe.timelineEvents,
+                    promptSuggestion: probe.promptSuggestion,
+                    nextPrompt: probe.nextPrompt,
+                    waitingAnswers: probe.waitingAnswers,
+                    answeredInChat: probe.answeredInChat,
+                    approvalCards: probe.approvalCards,
+                    // The backend can move the conversation to another agent (fallback, #1149).
+                    ...(probe.runtimeId && {
+                      agentRuntime: probe.agentRuntime,
+                      runtimeId: probe.runtimeId,
+                      runtimeLabel: probe.runtimeLabel,
+                    }),
+                  }
+                : tab,
+            ),
+          )
         // An open response is only a transport. It cannot override runtime state.
         // A fresh retry briefly has no backend activeRun and the runtime is idle.
         // Keep rendering its live transport; a stored failed-attempt transcript
         // must not replace it. Runtime status above is still always refreshed.
-        if (shouldDeferTranscriptCatchUp(current, probe.activeRun)) return
-        const activeRun = probe.activeRun
+        const activeRun = probe?.activeRun
+
+        if (shouldDeferTranscriptCatchUp(current, activeRun)) return
         const stoppedStreamId = stoppedRunIdsRef.current.get(sessionId)
 
         if (activeRun && !shouldResumeRuntimeWakeup(activeRun, stoppedStreamId)) return
-        if (!activeRun || activeRun.streamId !== stoppedStreamId) {
+        if (probe && (!activeRun || activeRun.streamId !== stoppedStreamId)) {
           stoppedRunIdsRef.current.delete(sessionId)
         }
 
@@ -133,7 +152,7 @@ export function useConversationCatchUp(acc: Acc): void {
 
           setTabs((tabs) =>
             tabs.map((tab) =>
-              tab.sessionId === sessionId
+              currentScope() && tab.id === tabId && tab.sessionId === sessionId
                 ? {
                     ...tab,
                     streaming: true,
@@ -162,6 +181,7 @@ export function useConversationCatchUp(acc: Acc): void {
               credentialAccess: current.credentialAccess,
             })
             .catch((error: unknown) => {
+              if (!readTab()) return
               stoppedRunIdsRef.current.set(sessionId, activeRun.streamId)
               const message = error instanceof Error ? error.message : String(error)
 
@@ -177,7 +197,10 @@ export function useConversationCatchUp(acc: Acc): void {
               )
               setTabs((tabs) =>
                 tabs.map((tab) =>
-                  tab.sessionId === sessionId && tab.streamId === activeRun.streamId
+                  currentScope() &&
+                  tab.id === tabId &&
+                  tab.sessionId === sessionId &&
+                  tab.streamId === activeRun.streamId
                     ? {
                         ...tab,
                         streaming: false,
@@ -192,67 +215,52 @@ export function useConversationCatchUp(acc: Acc): void {
 
           return
         }
-        const revision = probe.transcriptUpdatedAt
-        const contentChanged = Boolean(revision && revisions.current.get(sessionId) !== revision)
-        const tail = wakeupTranscriptTail(
-          probe.messageCount,
-          current.historyBaseIndex,
-          current.messages.length,
-          CONVERSATION_TAIL_LIMIT,
-          contentChanged,
-        )
+        const revision = probe?.transcriptUpdatedAt
+        const result = await readStoredReply({
+          current,
+          readTab,
+          load: (tail) =>
+            manual
+              ? readLatestMessages(sessionId, teamId, tail)
+              : api.agentGetConversation(sessionId, teamId, { tail, runtimeState: 'omit' }),
+          messageCount: probe?.messageCount ?? 0,
+          contentChanged: Boolean(revision && revisions.current.get(sessionId) !== revision),
+          manual,
+        })
 
-        if (tail === 0) return
-        const fetched = await fetchWakeupTranscriptTail(
-          () => tabsRef.current.find((tab) => tab.sessionId === sessionId),
-          (requestedTail) =>
-            api.agentGetConversation(sessionId, teamId, {
-              tail: requestedTail,
-              runtimeState: 'omit',
-            }),
-          tail,
-          CONVERSATION_TAIL_LIMIT,
-        )
+        if (!result || !currentScope()) return
+        if (result.kind === 'no-reply') {
+          if (manual) toast.info(t('No reply yet.'))
 
-        if (!fetched || state.stopped) return
-        const { detail, latest } = fetched
-        const serverTail = fromPersistedMessages(detail.messages)
-        const currentBase = latest.historyBaseIndex ?? 0
-        const serverBase = detail.messagesFirstIndex ?? 0
-        const retainedPrefixCount = Math.max(0, serverBase - currentBase)
-        const messages =
-          retainedPrefixCount > 0 && latest.messages.length >= retainedPrefixCount
-            ? [...latest.messages.slice(0, retainedPrefixCount), ...serverTail]
-            : serverTail
-        const next = {
-          ...latest,
-          messages,
-          historyBaseIndex:
-            retainedPrefixCount > 0 && latest.messages.length >= retainedPrefixCount
-              ? currentBase
-              : serverBase,
+          return
         }
+        const { latest, transcript } = result
 
         setTabs((tabs) =>
           tabs.map((tab) => {
-            if (tab.sessionId !== sessionId || tab.streaming || tab.messages !== latest.messages)
+            if (
+              !currentScope() ||
+              tab.id !== tabId ||
+              tab.sessionId !== sessionId ||
+              tab.streaming ||
+              tab.error !== latest.error ||
+              tab.messages !== latest.messages
+            )
               return tab
-            if (detail.transcriptUpdatedAt)
-              revisions.current.set(sessionId, detail.transcriptUpdatedAt)
+            if (result.revision) revisions.current.set(sessionId, result.revision)
+            const next = adoptStoredTranscript(tab, transcript)
+
             lastSyncedRef.current.set(sessionId, transcriptSignature(next))
 
-            return adoptStoredTranscript(tab, {
-              messages: next.messages,
-              historyBaseIndex: next.historyBaseIndex,
-            })
+            return next
           }),
         )
       } catch {
-        // The next poll retries.
-      } finally {
-        polling.delete(sessionId)
+        if (manual && readTab()) toast.error(t('Could not refresh the conversation.'))
       }
-    }
+    })
+
+    refresh.current = () => poll(true)
 
     void poll()
     const timer = window.setInterval(() => void poll(), WAKEUP_POLL_MS)
@@ -264,15 +272,15 @@ export function useConversationCatchUp(acc: Acc): void {
 
     return () => {
       state.stopped = true
+      refresh.current = null
       window.clearInterval(timer)
       window.removeEventListener(TIMELINE_CHANGED_EVENT, pollIfThisSession)
     }
   }, [
-    activeTab?.sessionId,
-    activeTab?.claudeCodeRuntimeAttached,
-    activeTab?.messages.length,
-    activeTab?.streaming,
-    activeTab?.stored,
+    sessionId,
+    tabId,
+    canProbe,
+    streaming,
     kubeContextRef,
     lastSyncedRef,
     setTabs,
@@ -281,5 +289,9 @@ export function useConversationCatchUp(acc: Acc): void {
     teamId,
     urlRef,
     visible,
+    userId,
+    scope,
   ])
+
+  return refreshConversation
 }

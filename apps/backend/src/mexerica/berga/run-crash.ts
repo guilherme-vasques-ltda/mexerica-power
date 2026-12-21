@@ -3,14 +3,12 @@
 // running until the stall check (MEP-715). The request stays open: when the
 // Task runs again the step is back to running; a Task that is never resumed
 // ends as failed when its request reaches its deadline.
-import { bergaRequests, isTerminal } from './dispatch-store'
+import { bergaRequests, isTerminal, RUN_CRASHED } from './dispatch-store'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { Collection } from 'mongodb'
 
 export type RunEnd = 'cancelled' | 'timeout' | 'error'
-
-export const RUN_CRASHED = 'run_crashed'
 
 /** The step's failure in the request's language; English when it has no translation. */
 const CRASH_REASON: Record<string, string> = {

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { followsExistingChat } from '../agent-stream-retry.ts'
 import { t } from '../main/i18n.ts'
 import { rememberConversationFolder } from '../mexerica/checkpoints/electron.ts'
 import { attachmentScope } from '../mexerica/draft-scope'
@@ -115,7 +116,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
   try {
     const account = await agentAccount().catch(() => null)
 
-    if (ac.signal.aborted) {
+    if (ac.signal.aborted || account?.signal.aborted) {
       // eslint-disable-next-line require-atomic-updates -- one writer per turn; ChatStreamState is deliberately shared across awaits
       state.aborted = true
       emit({ type: 'aborted' })
@@ -161,34 +162,33 @@ export async function startChat(args: StartChatArgs): Promise<void> {
         reconnectAttempts: state.reconnectAttempts,
       })
 
-      // Per-attempt controller so the first-byte deadline can abort this fetch
-      // without touching the turn-level `ac`; user aborts propagate into it so
-      // they still cancel headers waits and body reads alike.
       const attemptAc = new AbortController()
       const propagateUserAbort = () => attemptAc.abort()
 
       ac.signal.addEventListener('abort', propagateUserAbort, { once: true })
 
       try {
+        if (ac.signal.aborted) return
         const shouldResume =
           !args.computerWait &&
-          (((args.noFreshReplay === true || Boolean(args.responsesAttachments)) && attempted) ||
-            (!state.forceFreshStart &&
-              (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0)))
+          ((attempted && Boolean(args.responsesAttachments)) ||
+            followsExistingChat({
+              explicitResume,
+              attempted,
+              resumeFrom: state.resumeFrom,
+              rejectedBeforeAdmission: state.forceFreshStart,
+            }))
 
         state.forceFreshStart = false
         attempted = true
         const res = await postChatAttempt(ctx, args, account, attemptAc, shouldResume)
 
-        if (!res) return
-        // The session was busy, or its owner has yet to approve: the message waits in its server queue.
+        if (!res || ac.signal.aborted) return
         if (res.status === 202) {
           emit({ type: 'queued', ...(await queuedNotice(res)) })
 
           return
         }
-        // eslint-disable-next-line require-atomic-updates -- one writer per turn; ChatStreamState is deliberately shared across awaits
-        if (res.ok) state.continuationAccepted = true
         if (!res.ok) {
           if (args.noFreshReplay) return
           if ((await handleChatHttpFailure(ctx, res, shouldResume)) === 'stop') return
@@ -228,6 +228,10 @@ export async function startChat(args: StartChatArgs): Promise<void> {
         )
         if (state.reconnectAttempts > CHAT_STREAM_RECONNECT_MAX_ATTEMPTS) {
           if (await recoverHeldReceipt(ctx, args, account)) return
+          if (!args.computerWait && !args.noFreshReplay) {
+            emit({ type: 'chat-unconfirmed' })
+            break
+          }
           const rawMessage = e instanceof Error ? e.message : String(e)
           const msg = rawMessage.includes('context=')
             ? rawMessage
@@ -240,9 +244,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
                 reconnectAttempts: state.reconnectAttempts,
                 freshRetryAttempts: state.freshRetryAttempts,
                 explicitResume,
-                shouldResume:
-                  !state.forceFreshStart &&
-                  (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0),
+                shouldResume: !state.forceFreshStart,
               })
 
           emit({ type: 'error', error: msg })
