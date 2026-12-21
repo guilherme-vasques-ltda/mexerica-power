@@ -12258,5 +12258,6 @@
   "Updated at {time} · counts only what you can see": "更新於 {time} · 僅計算你看得到的內容",
   "Updated {date} at {time} · counts only what you can see": "更新於 {date} {time} · 僅計算你看得到的內容",
   "Team status": "團隊狀態",
-  "{facts}.|sentence": "{facts}。"
+  "{facts}.|sentence": "{facts}。",
+  "{first} and {second}|list": "{first}和{second}"
 }

@@ -12258,5 +12258,6 @@
   "Updated at {time} · counts only what you can see": "อัปเดตเมื่อ {time} · นับเฉพาะสิ่งที่คุณมองเห็น",
   "Updated {date} at {time} · counts only what you can see": "อัปเดตเมื่อ {date} {time} · นับเฉพาะสิ่งที่คุณมองเห็น",
   "Team status": "สถานะของทีม",
-  "{facts}.|sentence": "{facts}."
+  "{facts}.|sentence": "{facts}.",
+  "{first} and {second}|list": "{first}และ{second}"
 }

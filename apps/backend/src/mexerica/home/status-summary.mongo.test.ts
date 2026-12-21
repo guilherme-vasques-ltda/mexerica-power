@@ -104,15 +104,57 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
     expect(facts.tasksDone).toBe(0)
   })
 
-  test('the window includes its start, excludes just before it and the future', async () => {
+  test('the window is [start, asOf): its start counts, just before it and asOf onward do not', async () => {
     await agentConversations().insertMany([
       conversation(ANA, done(START)),
       conversation(ANA, done(ms(START, -1))),
-      conversation(ANA, done(ms(NOW, 1))),
+      conversation(ANA, done(ms(NOW, -1))),
       conversation(ANA, done(NOW)),
+      conversation(ANA, done(ms(NOW, 1))),
     ] as never)
 
     expect((await build(ANA)).facts.tasksDone).toBe(2)
+  })
+
+  test('a task reported done and also merged counts once', async () => {
+    await agentConversations().insertOne(
+      conversation(ANA, {
+        ...done(ms(NOW, -1000)),
+        taskCompletion: { mergedAt: ms(NOW, -500) },
+      }) as never,
+    )
+
+    expect((await build(ANA)).facts.tasksDone).toBe(1)
+  })
+
+  test('a Slack record is counted for no one, not even its owner', async () => {
+    const slack = conversation(BRUNO, {
+      external: 'slack',
+      ...done(ms(NOW, -1000)),
+      inputRequests: [question()],
+    })
+
+    await agentConversations().insertOne(slack as never)
+    live(slack.sessionId, BRUNO)
+
+    expect((await build(ANA)).facts).toMatchObject({ tasksDone: 0, runningNow: 0 })
+    expect((await build(BRUNO)).facts).toMatchObject({
+      tasksDone: 0,
+      runningNow: 0,
+      questionsWaitingForYou: 0,
+    })
+  })
+
+  test('a private conversation another member was invited to counts for the guest', async () => {
+    const invited = conversation(BRUNO, {
+      generalAccess: 'none',
+      participantIds: [ANA],
+      ...done(ms(NOW, -1000)),
+    })
+
+    await agentConversations().insertOne(invited as never)
+
+    expect((await build(ANA)).facts.tasksDone).toBe(1)
   })
 
   test('the window is rolling and in UTC, whatever the local zone', async () => {
@@ -198,6 +240,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
     await agentTokenUsage().insertMany(usage(chat.sessionId, 'model-nobody-prices') as never)
 
     expect('spentUsd' in (await build(ANA)).facts).toBe(false)
+  })
+
+  test('spend with a priced model is reported as a positive amount', async () => {
+    const chat = conversation(ANA)
+
+    await agentConversations().insertOne(chat as never)
+    await agentTokenUsage().insertMany(usage(chat.sessionId, 'claude-haiku-4-5') as never)
+
+    expect((await build(ANA)).facts.spentUsd).toBeGreaterThan(0)
   })
 
   test('usage outside the window is not spent', async () => {

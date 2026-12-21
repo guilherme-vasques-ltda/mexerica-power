@@ -57,8 +57,10 @@ test('an unreadable window or answer gives nothing to show', () => {
 })
 
 test('missing facts object reads as no facts known', () => {
-  assert.deepEqual(
-    parseStatusSummary({ asOf: summary.asOf, windowStart: summary.windowStart })?.facts,
-    {},
-  )
+  assert.deepEqual(parseStatusSummary({ ...summary, facts: undefined })?.facts, {})
+})
+
+test('a window other than seven days is not shown under the seven-day label', () => {
+  assert.equal(parseStatusSummary({ ...summary, windowDays: 30 }), null)
+  assert.equal(parseStatusSummary({ ...summary, windowDays: undefined }), null)
 })

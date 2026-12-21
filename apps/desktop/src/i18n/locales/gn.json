@@ -12258,5 +12258,6 @@
   "Updated at {time} · counts only what you can see": "{time}-pe oñemoambue · ojehecha ko'ã ndehecháva rire añoite",
   "Updated {date} at {time} · counts only what you can see": "{date} {time}-pe oñemoambue · ojehecha ko'ã ndehecháva rire añoite",
   "Team status": "Mba'e tekoha",
-  "{facts}.|sentence": "{facts}."
+  "{facts}.|sentence": "{facts}.",
+  "{first} and {second}|list": "{first} ha {second}"
 }

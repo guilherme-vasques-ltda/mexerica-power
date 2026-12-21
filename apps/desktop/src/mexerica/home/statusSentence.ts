@@ -20,8 +20,13 @@ const dayKey = (at: Date, zone: string, locale: string) =>
     day: '2-digit',
   }).format(at)
 
+// A language the runtime cannot list in (Guarani) would get an English "and"; at most two
+// facts share a line, so the translated pair covers it.
 function joined(parts: string[], locale: string): string {
-  return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(parts)
+  if (Intl.ListFormat.supportedLocalesOf(locale).length || parts.length !== 2)
+    return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(parts)
+
+  return t('{first} and {second}|list', { first: parts[0], second: parts[1] })
 }
 
 function nowParts(

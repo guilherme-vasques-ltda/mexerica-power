@@ -2,11 +2,10 @@
 // from what the viewer may read, over a rolling window. A fact that cannot be known right now
 // (error, a cap hit, an unpriced model) is left out, never sent as zero.
 import { agentConversations } from '@/lib/agent/db'
-import { readableByFilter } from '@/lib/agent/db/access'
+import { readableConversationScope } from '@/lib/agent/db/access'
 import { OPEN_INPUT_REQUEST_FILTER, attentionInputRequests } from '@/lib/agent/db/pending-decision'
 import { agentRuns } from '@/lib/agent/run-admission'
-import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store/active-runs'
-import { ACTIVE_RUNS_KEY } from '@/lib/agent/run-store/shared'
+import { ACTIVE_RUNS_KEY, activeRunKey } from '@/lib/agent/run-store/shared'
 import { queryTeamUsage } from '@/lib/agent/usage-query'
 import { logError } from '@/lib/observability'
 import { redisEnabled, withRedis } from '@/lib/redis'
@@ -16,6 +15,9 @@ const DAY = 86_400_000
 const MAX_INDEXED_RUNS = 2000
 const MAX_OWN_CONVERSATIONS = 500
 const CONFIRM_BATCH = 200
+
+/** A read slower than this is left out, so one slow count never holds the others. */
+export const READER_TIMEOUT_MS = 4000
 
 export type StatusFacts = {
   runningNow?: number
@@ -36,11 +38,14 @@ export type StatusScope = { teamId: string; viewerId: string; windowStart: Date;
 export type StatusReader = (scope: StatusScope) => Promise<number | undefined>
 export type StatusReaders = Record<keyof StatusFacts, StatusReader>
 
-const visibleTo = (viewerId: string) => ({
+const notArchived = (viewerId: string) => ({
   archivedAt: { $exists: false },
   [`memberArchivedAt.${viewerId}`]: { $exists: false },
-  ...readableByFilter(viewerId),
 })
+
+// The same scope as the conversation list: this team, no Slack records, only what the viewer reads.
+const visibleTo = (teamId: string, viewerId: string) =>
+  readableConversationScope(notArchived(viewerId), viewerId, teamId)
 
 type LiveSession = { userId: string; sessionId: string }
 
@@ -66,12 +71,21 @@ async function indexedLiveSessions(): Promise<LiveSession[] | undefined> {
   })
   const live: LiveSession[] = []
 
+  // Presence only: a failed batch leaves the fact out instead of reading as no runs.
   for (let i = 0; i < sessions.length; i += CONFIRM_BATCH) {
     const batch = sessions.slice(i, i + CONFIRM_BATCH)
-    const runs = await getActiveAgentRunsForSessions(batch)
+    const found = await withRedis((redis) =>
+      batch
+        .reduce(
+          (read, { userId, sessionId }) => read.exists(activeRunKey(userId, sessionId)),
+          redis.pipeline(),
+        )
+        .exec(),
+    )
 
+    if (!found || found.length !== batch.length || found.some(([error]) => error)) return undefined
     batch.forEach((session, at) => {
-      if (runs[at]) live.push(session)
+      if (found[at]?.[1] === 1) live.push(session)
     })
   }
 
@@ -81,16 +95,15 @@ async function indexedLiveSessions(): Promise<LiveSession[] | undefined> {
 const runningNow: StatusReader = async ({ teamId, viewerId }) => {
   const indexed = await indexedLiveSessions()
 
-  if (!indexed) return undefined
+  if (!indexed) return
   const sessionIds = new Set(indexed.map((run) => run.sessionId))
 
   for (const run of agentRuns.values()) if (!run.done) sessionIds.add(run.sessionId)
   if (sessionIds.size === 0) return 0
 
   return agentConversations().countDocuments({
+    ...visibleTo(teamId, viewerId),
     sessionId: { $in: [...sessionIds] },
-    teamId,
-    ...visibleTo(viewerId),
   })
 }
 
@@ -102,16 +115,25 @@ const questionsWaitingForYou: StatusReader = async ({ teamId, viewerId, asOf }) 
       {
         userId: viewerId,
         teamId,
-        archivedAt: { $exists: false },
-        [`memberArchivedAt.${viewerId}`]: { $exists: false },
+        external: { $exists: false },
+        ...notArchived(viewerId),
         ...OPEN_INPUT_REQUEST_FILTER,
       },
-      { projection: { inputRequests: 1, botOnboarding: 1 } },
+      {
+        projection: {
+          botOnboarding: 1,
+          'inputRequests.id': 1,
+          'inputRequests.status': 1,
+          'inputRequests.category': 1,
+          'inputRequests.askedAt': 1,
+          'inputRequests.snoozedUntil': 1,
+        },
+      },
     )
     .limit(MAX_OWN_CONVERSATIONS + 1)
     .toArray()
 
-  if (rows.length > MAX_OWN_CONVERSATIONS) return undefined
+  if (rows.length > MAX_OWN_CONVERSATIONS) return
 
   return rows.reduce(
     (total, row) =>
@@ -127,10 +149,9 @@ const questionsWaitingForYou: StatusReader = async ({ teamId, viewerId, asOf }) 
 // that is both reported done and merged counts once.
 const tasksDone: StatusReader = ({ teamId, viewerId, windowStart, asOf }) =>
   agentConversations().countDocuments({
-    teamId,
+    ...visibleTo(teamId, viewerId),
     'taskReport.status': 'done',
-    'taskReport.at': { $gte: windowStart, $lte: asOf },
-    ...visibleTo(viewerId),
+    'taskReport.at': { $gte: windowStart, $lt: asOf },
   })
 
 const spentUsd: StatusReader = async ({ teamId, viewerId, windowStart, asOf }) => {
@@ -142,7 +163,7 @@ const spentUsd: StatusReader = async ({ teamId, viewerId, windowStart, asOf }) =
     viewerId,
   })
 
-  if (rows.some((row) => row.costUsd === undefined)) return undefined
+  if (rows.some((row) => row.costUsd === undefined)) return
 
   return rows.reduce((total, row) => total + (row.costUsd ?? 0), 0)
 }
@@ -154,16 +175,34 @@ export const liveStatusReaders: StatusReaders = {
   spentUsd,
 }
 
+function withinTime(
+  read: Promise<number | undefined>,
+  timeoutMs: number,
+): Promise<number | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(undefined)
+    }, timeoutMs)
+  })
+
+  return Promise.race([read, late]).finally(() => {
+    clearTimeout(timer)
+  })
+}
+
 export async function buildStatusSummary(
   who: { teamId: string; viewerId: string },
-  deps: { now?: () => Date; readers?: Partial<StatusReaders> } = {},
+  deps: { now?: () => Date; readers?: Partial<StatusReaders>; timeoutMs?: number } = {},
 ): Promise<StatusSummary> {
   const asOf = (deps.now ?? (() => new Date()))()
   const windowStart = new Date(asOf.getTime() - STATUS_WINDOW_DAYS * DAY)
   const scope: StatusScope = { ...who, asOf, windowStart }
   const readers = { ...liveStatusReaders, ...deps.readers }
   const keys = Object.keys(readers) as (keyof StatusFacts)[]
-  const results = await Promise.allSettled(keys.map((key) => readers[key](scope)))
+  const results = await Promise.allSettled(
+    keys.map((key) => withinTime(readers[key](scope), deps.timeoutMs ?? READER_TIMEOUT_MS)),
+  )
   const facts: StatusFacts = {}
 
   results.forEach((result, i) => {

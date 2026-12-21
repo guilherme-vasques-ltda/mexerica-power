@@ -31,6 +31,8 @@ export function parseStatusSummary(value: unknown): TeamStatusSummary | null {
 
   if (!summary || typeof summary !== 'object') return null
   if (!validInstant(summary.asOf) || !validInstant(summary.windowStart)) return null
+  // The sentence says "Last 7 days": a different window would be labelled wrong.
+  if (summary.windowDays !== 7) return null
 
   const raw = (summary.facts && typeof summary.facts === 'object' ? summary.facts : {}) as Record<
     string,

@@ -12258,5 +12258,6 @@
   "Updated at {time} · counts only what you can see": "{time} पर अपडेट किया गया · केवल वही गिना जाता है जो आप देख सकते हैं",
   "Updated {date} at {time} · counts only what you can see": "{date} को {time} पर अपडेट किया गया · केवल वही गिना जाता है जो आप देख सकते हैं",
   "Team status": "टीम की स्थिति",
-  "{facts}.|sentence": "{facts}।"
+  "{facts}.|sentence": "{facts}।",
+  "{first} and {second}|list": "{first} और {second}"
 }

@@ -12258,5 +12258,6 @@
   "Updated at {time} · counts only what you can see": "Zaktualizowano o {time} · liczy tylko to, co widzisz",
   "Updated {date} at {time} · counts only what you can see": "Zaktualizowano {date} o {time} · liczy tylko to, co widzisz",
   "Team status": "Stan zespołu",
-  "{facts}.|sentence": "{facts}."
+  "{facts}.|sentence": "{facts}.",
+  "{first} and {second}|list": "{first} i {second}"
 }

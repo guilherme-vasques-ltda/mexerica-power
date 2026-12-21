@@ -74,6 +74,17 @@ describe('buildStatusSummary', () => {
     ])
   })
 
+  test('a reader slower than the limit is left out and does not hold the others', async () => {
+    const { facts } = await buildStatusSummary(who, {
+      now: () => NOW,
+      timeoutMs: 20,
+      readers: readers({ spentUsd: () => new Promise(() => undefined) }),
+    })
+
+    expect('spentUsd' in facts).toBe(false)
+    expect(facts).toMatchObject({ runningNow: 2, tasksDone: 5 })
+  })
+
   test('drops a non-finite number', async () => {
     expect('spentUsd' in (await build({ spentUsd: async () => Number.NaN })).facts).toBe(false)
   })

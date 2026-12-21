@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { textInLocale } from '../../i18n/index.ts'
 import { statusText } from './statusSentence.ts'
 
 import type { TeamStatusSummary } from './statusSummary.ts'
@@ -74,4 +75,14 @@ test('across a time-zone midnight the seal names the date of an earlier day', ()
   })?.seal
 
   assert.equal(seal, 'Updated Dec 20 at 02:30 · counts only what you can see')
+})
+
+test('a language the runtime cannot list in joins two facts with its own word for and', async () => {
+  const facts = { runningNow: 2, questionsWaitingForYou: 1 }
+
+  assert.equal(Intl.ListFormat.supportedLocalesOf('gn').length, 0)
+  assert.deepEqual(statusText(summary(facts), { ...env, locale: 'gn' })?.lines, [
+    '2 conversations in progress and 1 question waiting for you.',
+  ])
+  assert.equal(await textInLocale('{first} and {second}|list', 'gn'), '{first} ha {second}')
 })

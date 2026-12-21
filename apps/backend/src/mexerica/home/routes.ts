@@ -114,14 +114,19 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
     })
   })
 
-  app.get('/status-summary', async (c) =>
-    c.json(
+  // For a person in the app only: an agent run or a CLI token never reads the team's status.
+  app.get('/status-summary', async (c) => {
+    if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
+      throw new AppError(404, 'not_found', 'Not found')
+    c.header('Cache-Control', 'private, no-store')
+
+    return c.json(
       await buildStatusSummary(
         { teamId: c.get('teamId'), viewerId: c.get('userId') },
         { now, readers: statusReaders },
       ),
-    ),
-  )
+    )
+  })
 
   return app
 }

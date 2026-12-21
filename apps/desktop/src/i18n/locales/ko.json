@@ -12258,5 +12258,6 @@
   "Updated at {time} · counts only what you can see": "{time}에 업데이트됨 · 볼 수 있는 항목만 집계합니다",
   "Updated {date} at {time} · counts only what you can see": "{date} {time}에 업데이트됨 · 볼 수 있는 항목만 집계합니다",
   "Team status": "팀 상태",
-  "{facts}.|sentence": "{facts}."
+  "{facts}.|sentence": "{facts}.",
+  "{first} and {second}|list": "{first} 및 {second}"
 }

@@ -136,6 +136,29 @@ describe('capabilities', () => {
 })
 
 describe('status-summary', () => {
+  const summaryApp = (who: Record<string, unknown> = { sessionId: 'session-demo' }) => {
+    const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+    app.onError(errorHandler)
+    app.use('*', async (c, next) => {
+      c.set('teamId', TEAM)
+      c.set('userId', 'user-a')
+      for (const [key, value] of Object.entries(who)) c.set(key as never, value as never)
+      await next()
+    })
+    app.route('/', createMexericaHomeRoutes({ now: () => NOW, loops: false, statusReaders: {} }))
+
+    return app
+  }
+
+  test.each([
+    ['without an app session', {}],
+    ['for an agent run', { sessionId: 'session-demo', agentRun: true }],
+    ['for a CLI token', { sessionId: 'session-demo', cliToken: { kind: 'personal' } }],
+  ])('is not found %s', async (_, who) => {
+    expect((await summaryApp(who).request('/status-summary')).status).toBe(404)
+  })
+
   test('answers the contract shape from the injected readers', async () => {
     const app = new Hono<{ Variables: TeamAuthVariables }>()
 
@@ -143,6 +166,7 @@ describe('status-summary', () => {
     app.use('*', async (c, next) => {
       c.set('teamId', TEAM)
       c.set('userId', 'user-a')
+      c.set('sessionId', 'session-demo')
       await next()
     })
     app.route(
@@ -152,7 +176,7 @@ describe('status-summary', () => {
         loops: false,
         statusReaders: {
           runningNow: async () => 0,
-          questionsWaitingForYou: async () => undefined,
+          questionsWaitingForYou: () => Promise.resolve(undefined),
           tasksDone: async () => 3,
           spentUsd: async () => 1.5,
         },
