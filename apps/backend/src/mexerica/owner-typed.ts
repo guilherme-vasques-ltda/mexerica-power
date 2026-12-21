@@ -110,6 +110,7 @@ type Turn = {
   resume?: unknown
   origin?: string
   channelTurn?: boolean
+  isolatedAutomation?: boolean
 }
 
 /** A send the server authenticated as typed by the conversation's owner in a signed-in app. */
@@ -127,7 +128,7 @@ export const typedByOwner = (turn: Turn) =>
  * nothing that waited is lost or answered twice. Any other turn folds its sender's messages in.
  */
 export function turnQueue(turn: Turn, actorUserId: string): Promise<PendingUserMessage[]> {
-  if (typedByOwner(turn)) return Promise.resolve([])
+  if (turn.isolatedAutomation || typedByOwner(turn)) return Promise.resolve([])
 
   return takeTurnQueue(turn.userId, turn.sessionId, actorUserId, turn.channelTurn)
 }

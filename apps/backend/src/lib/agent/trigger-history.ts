@@ -21,6 +21,7 @@ export const TRIGGER_CONFIG = [
   'messageTemplate',
   'enabled',
   'expiresAt',
+  'timeoutSeconds',
   'minIntervalSeconds',
   'payloadFilters',
   'webhookAuthMode',

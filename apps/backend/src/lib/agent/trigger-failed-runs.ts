@@ -9,6 +9,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
 import { recordTriggerFailures } from '@/mexerica/trigger-auto-pause'
 import { AUTO_PAUSE_AFTER_FAILURES } from '@/mexerica/trigger-guard'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import { pauseTrigger } from './trigger-executor-authorization'
 import { recordDroppedFire, runDeps, triggerIdOf } from './trigger-missed-runs'
@@ -101,6 +102,21 @@ export async function recordFailedFires(
   const offline = error instanceof AppError && error.code === 'runtime_offline'
   const reason = offline ? undefined : lastingFailure(error)
 
+  if (error instanceof TriggerTimedOut) {
+    for (const message of messages) {
+      const triggerId = triggerIdOf(message)
+
+      if (!triggerId) continue
+      await recordDroppedFire(
+        triggerId,
+        droppedFireOf(triggerId, message),
+        deps,
+        'timed-out',
+      ).catch((err: unknown) =>
+        logError('agent.trigger.dropped_fire_record_failed', err, { trigger_id: triggerId }),
+      )
+    }
+  }
   // A computer that stayed offline is a missed run, not a failure of the Trigger.
   await recordTriggerFailures(offline ? [] : messages.map(triggerIdOf), reason, undefined, error)
 

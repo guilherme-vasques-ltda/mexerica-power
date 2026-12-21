@@ -17,6 +17,7 @@ import { observeOpenAbSessionUpdates, routeOpenAbSessionUpdate } from './openab-
 import { createdSession } from './openab-session-created'
 import { rememberPushedRuntimeState } from './runtime-state-store'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { holdsTurn, promptWatchdog } from '@/mexerica/turn-guards/acp-hooks'
 
 import type { SessionResumeFence } from '@/mexerica/handoff-admission'
@@ -214,7 +215,8 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     lead = '',
   ): Promise<JsonRpcResult> {
     this.cancelledSessions.delete(sessionId)
-    const meta = promptMeta(Boolean(onAccepted), context)
+    const acknowledged = Boolean(onAccepted) || context?.triggerTimeoutMs !== undefined
+    const meta = promptMeta(acknowledged, context)
     const watchdog = promptWatchdog(onAgentUpdate)
     const unregisterWatchdog = context?.onWatchdog?.(watchdog)
 
@@ -227,8 +229,9 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
         onAgentUpdate,
         onPermissionRequest,
         onAccepted,
-        ...(onAccepted ? { accepted: false } : {}),
+        ...(acknowledged ? { accepted: false } : {}),
         watchdog,
+        triggerTimeoutMs: context?.triggerTimeoutMs,
       },
       this.promptTimeoutMs,
       false,
@@ -242,6 +245,11 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     if (this.sessionUpdateHandlers.has(sessionId)) this.cancelledSessions.add(sessionId)
     const delivered = cancelSession(this.socket, sessionId)
 
+    if (delivered) {
+      for (const call of this.pending.values()) {
+        if (call.sessionId === sessionId) call.stopTriggerTimeout?.()
+      }
+    }
     this.closeRetiredTransportIfDrained()
     if (requireDelivery && !delivered) throw new Error('Failed to send runtime cancellation')
   }
@@ -253,13 +261,13 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   protected call(
     method: string,
     params: Record<string, unknown>,
-    context: PendingCallContext & { abortSignal?: AbortSignal } = {},
+    context: PendingCallContext & { abortSignal?: AbortSignal; triggerTimeoutMs?: number } = {},
     timeoutMs = this.callTimeoutMs,
     closeOnTimeout = false,
     progressWindowMs = 0,
     firstOutputMs = 0,
   ): Promise<JsonRpcResult> {
-    const { abortSignal, ...pendingContext } = context
+    const { abortSignal, triggerTimeoutMs, ...pendingContext } = context
 
     if (abortSignal?.aborted) {
       return Promise.reject(new StaleHandoffAbortError(`Reservation lost before ${method}`))
@@ -267,8 +275,11 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     const id = this.nextId++
 
     return new Promise<JsonRpcResult>((resolve, reject) => {
+      let triggerTimer: ReturnType<typeof setTimeout> | undefined
+      const stopTriggerTimeout = () => clearTimeout(triggerTimer)
       const cleanup = () => {
         abortSignal?.removeEventListener('abort', onAbort)
+        stopTriggerTimeout()
       }
       const onAbort = () => {
         const entry = this.pending.get(id)
@@ -276,20 +287,24 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
         if (!entry) return
         clearTimeout(entry.timer)
         this.pending.delete(id)
-        reject(new StaleHandoffAbortError(`Reservation lost during ${method}`))
+        entry.reject(new StaleHandoffAbortError(`Reservation lost during ${method}`))
       }
-      const onTimeout = () => {
+      const onTimeout = (hard = false) => {
         // A person deciding or a tool still running is not a stuck turn.
-        if (holdsTurn(this.pending.get(id))) return
-        const owned = this.pending.get(id)?.accepted !== false
+        const entry = this.pending.get(id)
 
-        cleanup()
+        if (!entry || (!hard && holdsTurn(entry))) return
+        clearTimeout(entry.timer)
         this.pending.delete(id)
-        reject(timer.timeoutError(method, Boolean(pendingContext.sessionId)))
-        if (pendingContext.sessionId && owned) {
+        entry.reject(
+          hard
+            ? new TriggerTimedOut()
+            : timer.timeoutError(method, Boolean(pendingContext.sessionId)),
+        )
+        if (pendingContext.sessionId && entry.accepted !== false) {
           this.cancel(pendingContext.sessionId)
           // A stall still had live frames; only silence implicates the shared socket.
-          if (!timer.stalled()) this.retireTransport()
+          if (!hard && !timer.stalled()) this.retireTransport()
         } else if (closeOnTimeout) this.closeSocket()
       }
       const timer = createCallTimer(onTimeout, timeoutMs, progressWindowMs, firstOutputMs)
@@ -307,6 +322,15 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
         timer: timer.arm(),
         arm: timer.arm,
         ...pendingContext,
+        ...(triggerTimeoutMs === undefined
+          ? {}
+          : {
+              onAccepted: () => {
+                triggerTimer = setTimeout(() => onTimeout(true), triggerTimeoutMs)
+                pendingContext.onAccepted?.()
+              },
+              stopTriggerTimeout,
+            }),
       })
       if (abortSignal?.aborted) {
         onAbort()

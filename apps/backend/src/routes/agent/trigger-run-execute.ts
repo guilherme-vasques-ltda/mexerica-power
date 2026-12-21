@@ -11,6 +11,7 @@ import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
+import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
@@ -129,7 +130,9 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   run.deadlineAt = Date.now() + HEADLESS_TURN_DEADLINE_MS
   acceptAgentRun(run, compact ? [] : messages)
 
+  let activeRun = run
   const attachFrameSink = (target: AgentRun) => {
+    activeRun = target
     if (!params.frameSink) return
     attachAgentRunFrameSink(target, params.frameSink, 'agent.trigger.frame_sink.error', {
       request_id: requestId,
@@ -215,6 +218,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       actorUserId: userId,
       origin: params.origin ?? 'user',
       scheduledTriggerId: params.scheduledTriggerId,
+      ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,
       compactionTarget: params.compactionTarget,
       ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
@@ -258,19 +262,19 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
 
     chatSpan.end()
     if (source === 'agent.resource') {
-      await run.activityRecorded
-      const aborted = run.abortController.signal.aborted
+      await activeRun.activityRecorded
+      const aborted = activeRun.abortController.signal.aborted
       const outcome = classifyTurn({
-        frames: run.frames,
+        frames: activeRun.frames,
         aborted,
-        awaitingAuthorization: run.awaitingAuthorization,
-        awaitingDecision: run.awaitingDecision,
+        awaitingAuthorization: activeRun.awaitingAuthorization,
+        awaitingDecision: activeRun.awaitingDecision,
       })
 
       if (!ended && (aborted || outcome?.kind !== 'finished'))
         return { status: 'completed', finishReason: 'incomplete' }
 
-      return { status: 'completed', finishReason: ended ?? run.lastFinishReason ?? 'stop' }
+      return { status: 'completed', finishReason: ended ?? activeRun.lastFinishReason ?? 'stop' }
     }
 
     return { status: compact && ended ? 'failed' : 'completed', finishReason: ended ?? 'stop' }
@@ -284,11 +288,13 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     )
 
     chatSpan.end()
-    if (!run.abortController.signal.aborted) {
-      if (failed) appendAgentRunError(run, err)
-      appendAgentRunDone(run)
+    if (!activeRun.done) {
+      if (!activeRun.abortController.signal.aborted) {
+        if (failed) appendAgentRunError(activeRun, err)
+        appendAgentRunDone(activeRun)
+      }
+      finishAgentRun(activeRun)
     }
-    finishAgentRun(run)
     throw err
   }
 }

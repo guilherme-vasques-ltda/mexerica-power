@@ -408,6 +408,10 @@ O navegador embutido do Desktop usa `IconButton` com `Volume2` ou `VolumeX` na b
 
 Abas pessoais começam com som liberado. Abas que um Bot abre começam sem som, incluindo as janelas filhas. O controle vale só para a aba e, quando aberta por um Bot, para suas janelas filhas. A escolha dura até fechar a aba, mesmo ao recarregar a página ou ao restaurar a aba numa nova sessão do Desktop. Não muda o som de voz ou de chamadas.
 
+### 5.21 Editor de automações
+
+No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bot e nos detalhes da Agenda, apenas para quem pode gerenciar a automação. O formulário preserva a automação e seu histórico. Mostra nome, instruções, agendamento e fuso para rotinas agendadas (com até três próximas execuções no horário da pessoa), validade e, quando disponível, o tempo limite por execução. Os horários no painel, na prévia e no histórico seguem o formato da hora do app. Hora e minuto usam `AppSelect`; os dias da semana seguem as abreviações do idioma do app. A validade usa o campo de data localizado já usado em Tarefas, com hora e minuto quando há uma data. Formato de hora e idioma não mudam o fuso do agendamento nem a interpretação da validade. **Salvar alterações** é o único botão primário; falhas de gravação aparecem pelo toast sem fechar o diálogo. Não preenche a caixa de mensagem nem altera o estado ligado/desligado.
+
 ## 6. Padrões de tela e estados
 
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.
