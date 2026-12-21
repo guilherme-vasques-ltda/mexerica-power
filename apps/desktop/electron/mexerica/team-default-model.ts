@@ -1,19 +1,21 @@
-import { parseTeamDefaultModel } from '../../src/mexerica/connect-ai/teamDefaultModel.ts'
+import { parseTeamDefaultModel } from '../../shared/mexerica/team-default-model.ts'
 import { stillCurrent } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
 import { authSession } from '../auth-session.ts'
 
-import type { SessionConfigState } from '../../src/api/session-config-types'
+import type { getRuntimeModelConfig } from '../atlas/runtime-instances'
+import type { TeamRole } from '../atlas/teams'
 import type {
   ModelCatalog,
   ModelResult,
   ModelScope,
   ModelSetting,
   TeamDefaultModel,
-} from '../../src/mexerica/connect-ai/teamDefaultModel'
-import type { TeamMember } from '../../src/types/team'
+} from '../../shared/mexerica/team-default-model'
 
 type Options = NonNullable<Parameters<typeof call>[3]>
+type SessionConfigState = Awaited<ReturnType<typeof getRuntimeModelConfig>>
+type Membership = { id: string; role: TeamRole; removedAt?: string }
 
 async function scoped<T>(
   scope: ModelScope,
@@ -70,7 +72,7 @@ export function readTeamDefaultModel(scope: ModelScope): Promise<ModelSetting> {
 
     if (!setting.supported || (raw.defaultModel !== null && !setting.value))
       return { state: 'failed' }
-    const { member } = await call<{ member: TeamMember }>(
+    const { member } = await call<{ member: Membership }>(
       'GET',
       `${team}/members/${encodeURIComponent(scope.userId)}`,
       undefined,

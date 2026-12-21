@@ -80,7 +80,7 @@ import type {
   ModelScope,
   ModelSetting,
   TeamDefaultModel,
-} from './connect-ai/teamDefaultModel'
+} from '../../shared/mexerica/team-default-model'
 import type { SkillApprovalWindowApi } from './skill-approval/window-api'
 import type { SkillLinksWindowApi } from './skill-links/window-api'
 import type {

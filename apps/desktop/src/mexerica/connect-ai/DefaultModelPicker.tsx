@@ -9,10 +9,14 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { choiceOf, choiceValue } from './teamDefaultModel'
+import { choiceOf, choiceValue } from '../../../shared/mexerica/team-default-model'
 
 import type { ConnectionRow } from './ConnectionList'
-import type { ModelScope, ModelSetting, TeamDefaultModel } from './teamDefaultModel'
+import type {
+  ModelScope,
+  ModelSetting,
+  TeamDefaultModel,
+} from '../../../shared/mexerica/team-default-model'
 
 const NONE = 'none'
 

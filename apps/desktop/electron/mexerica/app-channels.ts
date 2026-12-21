@@ -73,7 +73,7 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
-import type { ModelScope, TeamDefaultModel } from '../../src/mexerica/connect-ai/teamDefaultModel'
+import type { ModelScope, TeamDefaultModel } from '../../shared/mexerica/team-default-model'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { IpcMainInvokeEvent } from 'electron'
 
