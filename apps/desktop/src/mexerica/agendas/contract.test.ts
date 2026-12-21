@@ -6,6 +6,7 @@ import {
   googleCalendarAgentAction,
   googleCalendarError,
   googleCalendarMissing,
+  googleCalendarVisibilityIsPreference,
   isFeedUrl,
   isGoogleAuthorizeUrl,
   parseGoogleCalendarCalendars,
@@ -159,6 +160,14 @@ test('only a new authorization needs the capability and an active manual connect
       'closing',
     )
   }
+})
+
+test('opted-in visibility is a future preference until Bot access is authorized', () => {
+  for (const status of [undefined, 'not_connected', 'pending', 'closing'] as const) {
+    assert.equal(googleCalendarVisibilityIsPreference(true, status), true)
+    assert.equal(googleCalendarVisibilityIsPreference(false, status), false)
+  }
+  assert.equal(googleCalendarVisibilityIsPreference(true, 'active'), false)
 })
 
 test('missing fields drop the row; another shape is no state', () => {

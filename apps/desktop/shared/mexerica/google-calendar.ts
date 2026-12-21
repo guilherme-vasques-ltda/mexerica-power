@@ -41,6 +41,13 @@ export function googleCalendarAgentAction(
     : null
 }
 
+export function googleCalendarVisibilityIsPreference(
+  authorizationAvailable: boolean,
+  status?: GoogleCalendarAgentStatus,
+): boolean {
+  return authorizationAvailable && status !== 'active'
+}
+
 export type GoogleCalendarFeed = {
   id: string
   name: string

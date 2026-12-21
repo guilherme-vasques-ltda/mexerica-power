@@ -1,6 +1,10 @@
 import { useState } from 'react'
 
-import { googleCalendarAgentAction, LABEL_MAX } from '../../../shared/mexerica/google-calendar'
+import {
+  googleCalendarAgentAction,
+  googleCalendarVisibilityIsPreference,
+  LABEL_MAX,
+} from '../../../shared/mexerica/google-calendar'
 import { CloudLogo } from '../../components/CloudLogo'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
@@ -59,6 +63,10 @@ export function AgendasPanel({
     const key = `google-calendar:${account.id}`
     const reconnect = account.status === 'reconnect'
     const agentAction = googleCalendarAgentAction(account, canAuthorize)
+    const preferenceOnly = googleCalendarVisibilityIsPreference(canAuthorize, account.agentStatus)
+    const switches = (
+      <CalendarSwitches teamId={teamId} account={account} preferenceOnly={preferenceOnly} />
+    )
 
     return {
       key: account.id,
@@ -85,10 +93,10 @@ export function AgendasPanel({
       extra: agentAction ? (
         <div className="space-y-3">
           <CalendarAgentAccess teamId={teamId} account={account} action={agentAction} />
-          <CalendarSwitches teamId={teamId} account={account} />
+          {switches}
         </div>
       ) : (
-        <CalendarSwitches teamId={teamId} account={account} />
+        switches
       ),
     }
   })
@@ -118,11 +126,10 @@ export function AgendasPanel({
       {...(canConnect && { add: { disabled: start.isPending, onClick: () => start.mutate() } })}
       empty={t('No Google account connected yet.')}
       footnote={
-        canAuthorize
-          ? t('Your own calendar access stays the same.')
-          : t(
-              'Each account starts open to your Bots, in direct conversations only. Turn off the ones that should not use it.',
-            )
+        !canAuthorize &&
+        t(
+          'Each account starts open to your Bots, in direct conversations only. Turn off the ones that should not use it.',
+        )
       }
     >
       {calendly && <CalendlyRow state={calendly} onOpen={onOpenCalendly} />}
