@@ -36,7 +36,8 @@ export type RemoteOutcome = { ok: true; data: unknown } | { ok: false; reason: R
 export type MediatorDeps = {
   /** No transport means no remote plugin is available; nothing is ever called. */
   transport?: RemoteTransport
-  approved: (pluginId: string) => ReviewedRemote | undefined
+  /** What this team approved; another team's approval never counts. */
+  approved: (teamId: string, pluginId: string) => ReviewedRemote | undefined
   timeoutMs?: number
 }
 
@@ -49,11 +50,16 @@ export function createRemoteMediator(deps: MediatorDeps) {
   const availability = (): Availability =>
     deps.transport ? { available: true } : { available: false, reason: 'no_transport' }
 
-  async function call(pluginId: string, tool: string, input: unknown): Promise<RemoteOutcome> {
+  async function call(
+    teamId: string,
+    pluginId: string,
+    tool: string,
+    input: unknown,
+  ): Promise<RemoteOutcome> {
     const { transport } = deps
 
     if (!transport) return { ok: false, reason: 'unavailable' }
-    const approved = deps.approved(pluginId)
+    const approved = deps.approved(teamId, pluginId)
     const binding = approved?.bindings.find((b) => b.tool === tool)
     const target = approved?.destinations.find((d) => d.id === binding?.destination)
 

@@ -63,7 +63,12 @@ const manifest = fixtureManifest({
   })),
 })
 const consent = { by: 'owner-1' }
-const op = (key: InstanceKey) => ({ key, operationId: 'op', actor: 'owner-1' })
+const op = (key: InstanceKey) => ({
+  key,
+  operationId: 'op',
+  actor: 'owner-1',
+  ownerUserId: 'user-1',
+})
 const lifecycle = () =>
   createLifecycle({
     store: pluginStore,

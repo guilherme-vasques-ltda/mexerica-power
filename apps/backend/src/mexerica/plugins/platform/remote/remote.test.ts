@@ -258,11 +258,13 @@ describe('scope expansion on update', () => {
   })
 })
 
+const TEAM = 't1'
+
 const harness = (handler: SimulatedHandler, approved?: ReviewedRemote, withTransport = true) => {
   const sim = createSimulatedTransport(handler)
   const mediator = createRemoteMediator({
     transport: withTransport ? sim.transport : undefined,
-    approved: (id) => (id === ID ? approved : undefined),
+    approved: (team, id) => (team === TEAM && id === ID ? approved : undefined),
     timeoutMs: 50,
   })
 
@@ -274,7 +276,7 @@ describe('mediator', () => {
   test('an authorized call reaches only the approved destination with enumerated fields', async () => {
     const { sim, mediator } = harness(ok, review(pkg()))
 
-    expect(await mediator.call(ID, T('lookup'), { city: 'Recife' })).toEqual({
+    expect(await mediator.call(TEAM, ID, T('lookup'), { city: 'Recife' })).toEqual({
       ok: true,
       data: { temp: 21 },
     })
@@ -290,12 +292,15 @@ describe('mediator', () => {
     const { sim, mediator } = harness(ok, review(pkg()))
     const plain = harness(ok)
 
-    expect(await plain.mediator.call(ID, T('lookup'), { city: 'x' })).toEqual({
+    expect(await plain.mediator.call(TEAM, ID, T('lookup'), { city: 'x' })).toEqual({
       ok: false,
       reason: 'not_approved',
     })
-    expect(await mediator.call(ID, T('other'), {})).toEqual({ ok: false, reason: 'not_approved' })
-    expect(await mediator.call(ID, T('lookup'), { city: 'x', extra: 'leak' })).toEqual({
+    expect(await mediator.call(TEAM, ID, T('other'), {})).toEqual({
+      ok: false,
+      reason: 'not_approved',
+    })
+    expect(await mediator.call(TEAM, ID, T('lookup'), { city: 'x', extra: 'leak' })).toEqual({
       ok: false,
       reason: 'invalid_input',
     })
@@ -308,7 +313,7 @@ describe('mediator', () => {
       review(pkg()),
     )
 
-    expect(await mediator.call(ID, T('lookup'), { city: 'x' })).toEqual({
+    expect(await mediator.call(TEAM, ID, T('lookup'), { city: 'x' })).toEqual({
       ok: false,
       reason: 'redirect_blocked',
     })
@@ -319,15 +324,15 @@ describe('mediator', () => {
     const slow = harness(() => new Promise(() => {}), review(pkg()))
     const huge = harness(ok, review(pkg()))
 
-    expect(await big.mediator.call(ID, T('lookup'), { city: 'x' })).toEqual({
+    expect(await big.mediator.call(TEAM, ID, T('lookup'), { city: 'x' })).toEqual({
       ok: false,
       reason: 'too_large',
     })
-    expect(await slow.mediator.call(ID, T('lookup'), { city: 'x' })).toEqual({
+    expect(await slow.mediator.call(TEAM, ID, T('lookup'), { city: 'x' })).toEqual({
       ok: false,
       reason: 'timeout',
     })
-    expect(await huge.mediator.call(ID, T('alert'), { text: 'y'.repeat(9_000) })).toEqual({
+    expect(await huge.mediator.call(TEAM, ID, T('alert'), { text: 'y'.repeat(9_000) })).toEqual({
       ok: false,
       reason: 'too_large',
     })
@@ -337,7 +342,7 @@ describe('mediator', () => {
     const { sim, mediator } = harness(ok, review(pkg()), false)
 
     expect(mediator.availability()).toEqual({ available: false, reason: 'no_transport' })
-    expect(await mediator.call(ID, T('lookup'), { city: 'x' })).toEqual({
+    expect(await mediator.call(TEAM, ID, T('lookup'), { city: 'x' })).toEqual({
       ok: false,
       reason: 'unavailable',
     })
@@ -349,22 +354,24 @@ describe('install client', () => {
   const deps = (over: Partial<ImportDeps> = {}, approved?: ReviewedRemote): ImportDeps => ({
     enabled: () => true,
     mediator: harness(ok, approved).mediator,
-    approved: { get: () => approved },
+    approved: { get: (team, id) => (team === TEAM && id === ID ? approved : undefined) },
     ...over,
   })
 
   test('a good package waits for approval', () => {
-    expect(importRemotePackage(deps(), pkg())).toMatchObject({ state: 'awaiting_approval' })
+    expect(importRemotePackage(deps(), TEAM, pkg())).toMatchObject({ state: 'awaiting_approval' })
   })
 
   test('a bad package is rejected, a builtin claim included', () => {
-    expect(importRemotePackage(deps(), pkg({ manifest: { origin: 'builtin' } }))).toMatchObject({
+    expect(
+      importRemotePackage(deps(), TEAM, pkg({ manifest: { origin: 'builtin' } })),
+    ).toMatchObject({
       state: 'rejected',
     })
   })
 
   test('with the flag off nothing is checked or changed', () => {
-    expect(importRemotePackage(deps({ enabled: () => false }), pkg())).toEqual({
+    expect(importRemotePackage(deps({ enabled: () => false }), TEAM, pkg())).toEqual({
       state: 'disabled',
     })
   })
@@ -372,7 +379,7 @@ describe('install client', () => {
   test('with no transport it is unavailable, with the reason', () => {
     const none = harness(ok, undefined, false).mediator
 
-    expect(importRemotePackage(deps({ mediator: none }), pkg())).toMatchObject({
+    expect(importRemotePackage(deps({ mediator: none }), TEAM, pkg())).toMatchObject({
       state: 'unavailable',
       reason: 'no_transport',
     })
@@ -388,19 +395,21 @@ describe('install client', () => {
         ],
       },
     })
-    const got = importRemotePackage(deps({}, approved), wider)
+    const got = importRemotePackage(deps({}, approved), TEAM, wider)
 
     expect(got).toMatchObject({
       state: 'reapproval_required',
       expansion: [`data text for ${T('lookup')}`],
     })
-    expect(importRemotePackage(deps({}, approved), pkg())).toMatchObject({ state: 'unchanged' })
+    expect(importRemotePackage(deps({}, approved), TEAM, pkg())).toMatchObject({
+      state: 'unchanged',
+    })
   })
 })
 
 describe('remote tools through the existing grant and approval path', () => {
   const approved = review(pkg())
-  const fingerprint = declarationFingerprint(approved.manifest)
+  const fingerprint = approved.fingerprint
   const row = {
     pluginId: ID,
     instanceId: 'i1',
@@ -417,7 +426,7 @@ describe('remote tools through the existing grant and approval path', () => {
     const asked: string[] = []
     const tools = createRemoteTools({
       mediator,
-      approved: () => [approved],
+      approved: (team) => (team === TEAM ? [approved] : []),
       instances: async () => [row],
       decide: async (_auth, req) => ({
         allow: allowed.includes(req.action.resource),
@@ -449,6 +458,27 @@ describe('remote tools through the existing grant and approval path', () => {
     expect((await tools.call(auth, exposedName(T('alert')), { text: 'hi' })).ok).toBe(true)
     expect(asked).toEqual([exposedName(T('alert'))])
     expect(sim.calls).toHaveLength(2)
+  })
+
+  test('another team never sees or calls what this team approved', async () => {
+    const { sim, tools } = setup()
+    const stranger = { ...auth, teamId: 't2' }
+
+    expect(await tools.discover(stranger)).toEqual([])
+    expect((await tools.call(stranger, exposedName(T('lookup')), { city: 'x' })).ok).toBe(false)
+    expect(sim.calls).toHaveLength(0)
+  })
+
+  test('a changed destination changes the approval fingerprint, so the old grant stops', () => {
+    const moved = review(
+      pkg({
+        remote: {
+          destinations: [{ id: 'api', host: 'api.weather.example.com', path: '/v2/other' }],
+        },
+      }),
+    )
+
+    expect(moved.fingerprint).not.toBe(approved.fingerprint)
   })
 
   test('a Bot without an explicit grant sees and calls nothing', async () => {

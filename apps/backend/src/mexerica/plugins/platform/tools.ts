@@ -41,7 +41,9 @@ export type Offer = {
 }
 
 export type PlatformToolsDeps = {
-  manifests: () => PluginManifest[]
+  manifests: (teamId: string) => PluginManifest[]
+  /** What a team's approval is tied to; defaults to the manifest's own fingerprint. */
+  fingerprint?: (teamId: string, manifest: PluginManifest) => string
   instances: (teamId: string) => Promise<InstanceRow[]>
   decide: (auth: AuthContext, req: Request) => Promise<Decision>
   approvals: Approvals
@@ -87,6 +89,8 @@ function inputProblem(tool: Declared, input: unknown): boolean {
 }
 
 export function createPlatformTools(deps: PlatformToolsDeps) {
+  const fingerprintOf =
+    deps.fingerprint ?? ((_teamId: string, m: PluginManifest) => declarationFingerprint(m))
   const sink = deps.activity ?? pluginActivity
   const audit = (
     auth: AuthContext,
@@ -116,10 +120,10 @@ export function createPlatformTools(deps: PlatformToolsDeps) {
       (r) => r.subjectKind === 'team' && r.desired === 'active' && r.effective === 'active',
     )
 
-    for (const manifest of deps.manifests()) {
+    for (const manifest of deps.manifests(auth.teamId)) {
       const row = rows.find((r) => r.pluginId === manifest.id)
 
-      if (!row || row.declaration.fingerprint !== declarationFingerprint(manifest)) continue
+      if (!row || row.declaration.fingerprint !== fingerprintOf(auth.teamId, manifest)) continue
       for (const tool of manifest.tools) {
         const name = exposedName(tool.name)
 
@@ -156,7 +160,7 @@ export function createPlatformTools(deps: PlatformToolsDeps) {
 
       return { ok: false, reason: 'invalid_input' }
     }
-    const manifest = deps.manifests().find((m) => m.id === pluginId)!
+    const manifest = deps.manifests(auth.teamId).find((m) => m.id === pluginId)!
     const binding = {
       teamId: auth.teamId,
       holderId: auth.userId,
@@ -166,7 +170,7 @@ export function createPlatformTools(deps: PlatformToolsDeps) {
       accountId: deps.accountId?.(auth, pluginId) ?? 'none',
       tool: tool.name,
       argsHash: argsHash(input),
-      declaration: declarationFingerprint(manifest),
+      declaration: fingerprintOf(auth.teamId, manifest),
     }
 
     if (needsApproval(tool) && !(await deps.approvals.consume(binding))) {

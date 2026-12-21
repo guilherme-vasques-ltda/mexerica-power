@@ -4,7 +4,7 @@ import type { ReviewedRemote } from './manifest'
 import type { Availability, RemoteMediator } from './transport'
 
 /** What the team approved, by plugin id. Kept by whoever persists approvals; this module only reads it. */
-export type ApprovedRemotes = { get(pluginId: string): ReviewedRemote | undefined }
+export type ApprovedRemotes = { get(teamId: string, pluginId: string): ReviewedRemote | undefined }
 
 export type ImportDeps = {
   enabled: () => boolean
@@ -28,7 +28,11 @@ export type ImportResult =
  * Import, check, wait for the team's approval. It runs nothing and calls nothing: an update that asks
  * for more than was approved is held for a new approval and the approved version keeps applying.
  */
-export function importRemotePackage(deps: ImportDeps, input: unknown): ImportResult {
+export function importRemotePackage(
+  deps: ImportDeps,
+  teamId: string,
+  input: unknown,
+): ImportResult {
   if (!deps.enabled()) return { state: 'disabled' }
   const checked = reviewRemotePackage(input)
 
@@ -37,7 +41,7 @@ export function importRemotePackage(deps: ImportDeps, input: unknown): ImportRes
   const availability = deps.mediator.availability()
 
   if (!availability.available) return { state: 'unavailable', reason: availability.reason, review }
-  const approved = deps.approved.get(review.manifest.id)
+  const approved = deps.approved.get(teamId, review.manifest.id)
 
   if (!approved) return { state: 'awaiting_approval', review, expansion: [] }
   if (approved.fingerprint === review.fingerprint) return { state: 'unchanged', review }

@@ -33,7 +33,12 @@ const run = new ObjectId().toHexString()
 const teams: string[] = []
 let n = 0
 const consent = { by: 'owner-1' }
-const op = (key: InstanceKey) => ({ key, operationId: 'op', actor: 'owner-1' })
+const op = (key: InstanceKey) => ({
+  key,
+  operationId: 'op',
+  actor: 'owner-1',
+  ownerUserId: 'user-1',
+})
 const COLLECTIONS = [COLLECTION, WORK_COLLECTION, ACTIVITY_COLLECTION, VALUES_COLLECTION]
 
 /** The backend side of the example: its handlers on a real ctx, stopped when the instance is switched off. */

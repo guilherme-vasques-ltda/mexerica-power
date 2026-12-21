@@ -27,6 +27,8 @@ export type Decision = { allow: boolean; reason: Reason }
 export type PolicyDeps = {
   store: PluginStore
   manifests: (pluginId: string) => PluginManifest | undefined
+  /** What a team's approval is tied to. Remote plugins tie it to their reviewed destinations too. */
+  fingerprint?: (teamId: string, manifest: PluginManifest) => string
   /** What the server itself lets this plugin do; false stops it for everyone. */
   serverAllows: (pluginId: string, action: Action) => boolean | Promise<boolean>
   /** The decision of the pre-platform policy for the plugins that predate it. Absent for new ones. */
@@ -128,7 +130,10 @@ async function platformDecision(
   if (!manifest || !declares(manifest, auth, req.action)) return deny('not_declared')
   if (!(await deps.serverAllows(req.pluginId, req.action))) return deny('server_denied')
   const key = permissionKey(req.action)
-  const fingerprint = declarationFingerprint(manifest)
+  const fingerprint = (deps.fingerprint ?? ((_, m) => declarationFingerprint(m)))(
+    auth.teamId,
+    manifest,
+  )
   const { team, holder, bot, channel } = subjects(auth, req)
   const layers: [InstanceKey | undefined, Reason][] = [
     [team, 'team_not_approved'],

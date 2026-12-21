@@ -1,3 +1,4 @@
+import { declarationFingerprint } from '../policy'
 import { createPlatformTools } from '../tools'
 
 import type { PlatformToolsDeps } from '../tools'
@@ -7,7 +8,7 @@ import type { RemoteMediator } from './transport'
 export type RemoteToolsDeps = Omit<PlatformToolsDeps, 'manifests' | 'invoke'> & {
   mediator: RemoteMediator
   /** The packages a team approved. A manifest the team did not approve is never offered. */
-  approved: () => ReviewedRemote[]
+  approved: (teamId: string) => ReviewedRemote[]
 }
 
 /**
@@ -20,9 +21,13 @@ export function createRemoteTools(deps: RemoteToolsDeps) {
 
   return createPlatformTools({
     ...rest,
-    manifests: () => (mediator.availability().available ? approved().map((r) => r.manifest) : []),
-    invoke: async (pluginId, _instanceId, _teamId, tool, input) => {
-      const outcome = await mediator.call(pluginId, tool, input)
+    manifests: (teamId) =>
+      mediator.availability().available ? approved(teamId).map((r) => r.manifest) : [],
+    fingerprint: (teamId, manifest) =>
+      approved(teamId).find((r) => r.manifest.id === manifest.id)?.fingerprint ??
+      declarationFingerprint(manifest),
+    invoke: async (pluginId, _instanceId, teamId, tool, input) => {
+      const outcome = await mediator.call(teamId, pluginId, tool, input)
 
       if (!outcome.ok) throw new Error(outcome.reason)
 
