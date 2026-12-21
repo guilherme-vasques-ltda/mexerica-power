@@ -16,6 +16,7 @@ export type AgentRunFrameSink = {
 
 export type TriggerRunParams = {
   scheduledTriggerId?: string
+  triggerTimeoutSeconds?: number
   // Actor for this turn. Tools and credentials always resolve as this user.
   userId: string
   // Durable conversation owner when a shared external thread is continued by

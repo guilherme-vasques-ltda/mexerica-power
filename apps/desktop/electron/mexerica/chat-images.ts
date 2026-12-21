@@ -41,6 +41,17 @@ export const chatImageChannels = {
 
     return sender ? chatImages.list(scope, sender.id) : null
   },
+  'mexerica:imageStudioDirectList': (event: IpcMainInvokeEvent, scope: unknown) =>
+    imageWindow(event) ? chatImages.listDirect(scope) : [],
+  'mexerica:imageStudioDirectPrepare': (
+    event: IpcMainInvokeEvent,
+    scope: unknown,
+    draft: unknown,
+  ) => {
+    const sender = imageWindow(event)
+
+    return sender ? chatImages.prepareDirect(sender.id, scope, draft) : unavailable
+  },
   'mexerica:imageStudioPrepare': (event: IpcMainInvokeEvent, scope: unknown, draft: unknown) => {
     const sender = imageWindow(event)
 

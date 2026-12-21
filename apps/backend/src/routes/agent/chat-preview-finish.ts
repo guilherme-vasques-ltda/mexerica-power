@@ -22,6 +22,7 @@ import {
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
+import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
 import { traceAgentChatError } from './trace'
@@ -91,7 +92,8 @@ export async function finishPreviewTurn(args: {
       ).catch(() => parts),
     },
   ]
-  const transcriptMessages = uiMessagesToTranscript([...args.messages, ...tail])
+  const transcript = uiMessagesToTranscript([...args.messages, ...tail])
+  const transcriptMessages = await withRunTurnKey(run, { sessionId, userId }, transcript)
 
   try {
     const stored = await appendTranscriptMessages({
@@ -107,6 +109,7 @@ export async function finishPreviewTurn(args: {
     })
 
     args.emit(await storedTranscriptTail(sessionId, userId, teamId, stored, tail.length))
+    if (run.idleReplay) run.idleReplay.persisted = true
     if (args.compaction)
       scheduleContextCompactionAfterTurn({
         ...args.compaction,

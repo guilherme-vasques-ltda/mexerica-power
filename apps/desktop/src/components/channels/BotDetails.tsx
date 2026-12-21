@@ -156,7 +156,6 @@ export function BotDetailsPanel({
   onEdited,
   onOpenSession,
   onOpenLink,
-  onEditTrigger,
   credentials,
   runtime,
   asked,
@@ -178,7 +177,6 @@ export function BotDetailsPanel({
   onOpenSession: (sessionId: string) => void
   onOpenLink?: (href: string) => void
   /** Starts this message to the Bot in the chat's composer. */
-  onEditTrigger?: (message: string) => void
   /** The Bot's selection, for its Access section; undefined until it loads. */
   credentials: CredentialSelectorControl | undefined
   /** The owner's control of the Bot's runtime, for its Runtime section. */
@@ -265,7 +263,6 @@ export function BotDetailsPanel({
                 true
               }
               onEdited={onEdited}
-              onEditTrigger={onEditTrigger}
               runtime={runtime}
               onClose={() => setBotDetailsOpen(bot, false)}
             />

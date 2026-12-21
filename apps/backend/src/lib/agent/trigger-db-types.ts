@@ -43,7 +43,7 @@ export type TriggerSourceContext = {
 }
 
 /** Why a run went wrong: it never started, or a restart cut it off after it ran a tool. */
-export type TriggerRunAnomalyReason = 'did-not-run' | 'cut-off-after-tools'
+export type TriggerRunAnomalyReason = 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
 
 /**
  * Mexerica (MEP-781): one run of a cron Trigger that went wrong, kept after the next good run.
@@ -111,6 +111,7 @@ export type AgentTrigger = {
   sourceContext?: TriggerSourceContext
   /** Auto-disable after this time (hourly expiry sweep). */
   expiresAt?: Date
+  timeoutSeconds?: number
   /** Idempotency key for automation callers: create with the same key returns the existing trigger. */
   dedupeKey?: string
   /**

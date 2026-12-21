@@ -117,6 +117,7 @@ async function runSetAction(
 
   if (statuses.length === 0) {
     if (set.closedAt !== undefined) return false
+    guard()
     markClosed(store, setId)
     await removeEmptyDirectory(setRootPath(store.directory, set.id))
 

@@ -1,12 +1,11 @@
 // With the app's switch off (MEP-1305): no copy of any round, no question to the server and no
-// channel for the screen, even when the server announces it names each round.
+// channel for the screen, even when the server announces it stores each round's key. The switch
+// ships on, so this test turns it off.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { mock, test } from 'node:test'
-
-import { TURN_UNDO_ENABLED } from '../../../shared/mexerica/turn-undo.ts'
 
 import type { SocketLike } from '../../main/local-runtime/tunnel-streams.ts'
 
@@ -23,7 +22,7 @@ mock.module('../../agent/http.ts', {
     callJson: async () => {
       asked.server += 1
 
-      return { turnUndo: 1 }
+      return { turnUndo: 2 }
     },
   },
 })
@@ -50,6 +49,11 @@ mock.module('../../main/local-runtime/sleep-prevention-electron.ts', {
   namedExports: { taskActivity: { refresh: async () => false } },
 })
 
+const switchModule = '../../../shared/mexerica/turn-undo.ts'
+const turnUndo = await import(switchModule)
+
+mock.module(switchModule, { namedExports: { ...turnUndo, TURN_UNDO_ENABLED: false } })
+const { TURN_UNDO_ENABLED } = await import(switchModule)
 const { checkpointChannels } = await import('./channels.ts')
 const { turnCheckpoints } = await import('./electron.ts')
 

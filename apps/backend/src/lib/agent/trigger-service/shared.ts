@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
+import { parseTriggerTimeout } from '@/mexerica/trigger-timeout'
 
 import { getConversationBySessionId } from '../db'
 import { entityLink } from '../entity-link'
@@ -37,6 +38,7 @@ export type CreateTriggerInput = {
   messageTemplate: string
   /** Auto-disable after this time (hourly expiry sweep). */
   expiresAt?: Date
+  timeoutSeconds?: number
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
   /** Ordinary trigger creation defaults to enabled. */
@@ -65,6 +67,7 @@ export type UpdateTriggerPatch = {
   minIntervalSeconds?: number
   /** A new expiry, or null to remove it. */
   expiresAt?: Date | null
+  timeoutSeconds?: number | null
   /** An empty list removes the rules. */
   payloadFilters?: unknown
   /** Webhook only: optional authentication pinning ('auto' by default). */
@@ -98,6 +101,20 @@ export async function assertBindableSession(
       'targetSessionId must be a Task you own in this team',
     )
   }
+}
+
+export async function assertTriggerTimeoutTarget(
+  timeoutSeconds: number | null | undefined,
+  targetSessionId?: string,
+): Promise<void> {
+  if (timeoutSeconds == null) return
+  parseTriggerTimeout(timeoutSeconds)
+  if (!targetSessionId || (await getConversationBySessionId(targetSessionId))?.kind === 'channel')
+    throw new AppError(
+      400,
+      'invalid_request',
+      'A time limit is only available for automations that start a turn',
+    )
 }
 
 export function validateExpiresAt(expiresAt: Date): void {
@@ -195,6 +212,7 @@ export function serializeTrigger(
     id: _id?.toString(),
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
+    timeoutSeconds: rest.timeoutSeconds ?? null,
     ...(rest.scheduledGate
       ? { scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate) }
       : {}),

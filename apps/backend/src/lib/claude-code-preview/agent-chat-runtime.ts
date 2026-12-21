@@ -8,7 +8,7 @@ import { RunHandoff } from '@/lib/lifecycle'
 import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
 import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
-
+import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 
 import { registry } from './agent-chat-registry'
@@ -52,7 +52,6 @@ export {
 } from './agent-chat-registry'
 
 export { openConversationSession } from './open-conversation-session'
-
 export { setClaudeCodeAutonomousUpdateHandler, setClaudeCodeAutonomousPermissionHandler }
 export type {
   ClaudeCodeAutonomousContext,
@@ -81,7 +80,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
   }
   await assertConversationRuntimeAvailable(args.conversationId)
   const currentAttachment = await getConversationPreviewAttachment(args.conversationId, args.teamId)
-  const compactionTarget = args.compaction?.target
+  const { compaction, captureCompletionSnapshot: capture } = args
+  const compactionTarget = compaction?.target
 
   if (compactionTarget && currentAttachment?.openabSessionId !== compactionTarget.sessionId)
     return { stopReason: 'cancelled', unsent: true }
@@ -169,6 +169,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
   }
 
   let renewal: ReturnType<typeof renewTurnCredentials> | undefined
+  let fileTouch: ReturnType<typeof prepareFileTouchTurn>
 
   args.signal.addEventListener('abort', onAbort, { once: true })
   try {
@@ -244,15 +245,19 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
       ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
       : undefined
 
-    if (args.compaction && (await compactionBlocksPrompt(args, session.openabSessionId, fresh)))
+    if (compaction && (await compactionBlocksPrompt(args, session.openabSessionId, fresh)))
       return { stopReason: 'cancelled', unsent: true }
+    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
+    const fileTouchLead = await fileTouch?.lead()
+
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
         session.openabSessionId,
         args.text,
         text.onTextDelta,
-        text.onAgentUpdate,
+        fileTouch?.forwardUpdates(text.onAgentUpdate) ?? text.onAgentUpdate,
         args.onPermissionRequest,
         () => {
           args.onPromptAccepted?.()
@@ -263,6 +268,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
           session.activeTurn = activeTurn
+          fileTouch?.accepted()
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
         },
         {
@@ -270,26 +276,20 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
           instructionsUpdate: update.text,
           projectMemory,
           computerWaitDelivery,
+          triggerTimeoutMs: args.triggerTimeoutMs,
           ...mexericaPromptContext(args, session),
         },
         attachments,
-        personal ? [personal, lead].filter(Boolean).join('\n\n') : lead,
+        [personal, fileTouchLead, lead].filter(Boolean).join('\n\n'),
       )
       .catch(async (error: unknown) => {
         throw await promptFailure(error, session, nextContext.runtime.defaults)
       })
-      .finally(() => {
-        text.flush()
-      })
+      .finally(() => text.flush())
 
-    return await finishRuntimePrompt(
-      client,
-      session,
-      result,
-      text.last(),
-      args.captureCompletionSnapshot,
-    )
+    return await finishRuntimePrompt(client, session, result, text.last(), capture)
   } finally {
+    fileTouch?.stop()
     renewal?.stop()
     args.signal.removeEventListener('abort', onAbort)
     if (session.activeTurn === activeTurn) {

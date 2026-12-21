@@ -23,8 +23,16 @@ export const responsesAttachmentApi = {
 
     return path
   },
-  mexericaResponsesAttachmentsCapability: (instanceId: string, model: string) =>
-    invoke('mexerica:responsesAttachmentCapability', instanceId, model),
+  mexericaResponsesAttachmentsCapability: (
+    instanceId: string,
+    model: string,
+    scope?: { teamId: string; chatId: string },
+  ) =>
+    scope
+      ? invoke('mexerica:responsesAttachmentCapability', instanceId, model, scope)
+      : invoke('mexerica:responsesAttachmentCapability', instanceId, model),
+  mexericaProveOriginalPdf: (input: Parameters<Channels['mexerica:proveOriginalPdf']>[1]) =>
+    invoke('mexerica:proveOriginalPdf', input),
   mexericaInspectResponsesAttachments: async (paths: string[]) => {
     await selected
 

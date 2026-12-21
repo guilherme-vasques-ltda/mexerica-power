@@ -1,12 +1,12 @@
 import Foundation
 
-#if ((os(iOS) && canImport(CarPlay)) || CARPLAY_DIAGNOSTICS_TEST) && !NUPHOS_SHARE_EXTENSION
+#if (os(iOS) || LIVE_CALL_DIAGNOSTICS_TEST) && !NUPHOS_SHARE_EXTENSION
 import Observation
 
 @MainActor @Observable
-final class CarPlayDiagnostics {
-    private static let shared = CarPlayDiagnostics()
-    @ObservationIgnored private var latest: CarPlayAttempt?
+final class LiveCallDiagnostics {
+    private static let shared = LiveCallDiagnostics()
+    @ObservationIgnored private var latest: LiveCallAttempt?
     @ObservationIgnored private var sessionKey: String?
     private var completedReport: String?
 
@@ -18,9 +18,10 @@ final class CarPlayDiagnostics {
         return report
     }
 
-    static func begin(for token: String) -> CarPlayAttempt {
-        let attempt = CarPlayAttempt { attempt in
+    static func begin(for token: String, origin: LiveCallAttempt.Origin) -> LiveCallAttempt {
+        let attempt = LiveCallAttempt(origin: origin) { attempt in
             guard shared.latest === attempt else { return }
+            shared.latest = nil
             shared.completedReport = attempt.completedReport
         }
         shared.sessionKey = LaunchCache.accountKey(token)
@@ -38,15 +39,30 @@ final class CarPlayDiagnostics {
 }
 #endif
 
-nonisolated final class CarPlayAttempt: @unchecked Sendable {
+typealias CarPlayAttempt = LiveCallAttempt
+
+nonisolated final class LiveCallAttempt: @unchecked Sendable {
+    enum Origin: String { case phone, carPlay }
+
+    private static var environment: String {
+        #if targetEnvironment(simulator)
+        "simulator"
+        #elseif os(iOS)
+        "device"
+        #else
+        "unknown"
+        #endif
+    }
+
     enum Stage: String, CaseIterable {
-        case preflight, permission, post, socket, ready, audio, live, interruption, route, local, server
+        case preflight, permission, post, socket, ready, audio, live, recovery, interruption, route, local, server
     }
 
     enum Failure: String {
         case signedOut, unavailable, notSetUp, noComputer, consent, screenUnavailable
         case permissionNotGranted, permissionDenied, transport, timeout, provider, protocolMismatch, refused
         case audioSetup, playbackRejected, interrupted, routeChanged, routeUnavailable, configurationChanged, audioFormatChanged
+        case inputSampleRate, inputChannelCount, inputConverter, missingTap, captureConversion
     }
 
     enum ServerReason: String {
@@ -90,18 +106,26 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
         var route: Route?
         var lastRoute: Route?
         var captured = 0
+        var captureSignal = false
         var inputSignal = false
         var sent = 0
+        var sentSignal = false
         var silenceSent = 0
         var received = 0
+        var outputSignal = false
         var played = 0
+        var playedSignal = false
     }
 
     private let lock = NSLock()
     private var snapshot = Snapshot()
-    private let publish: @MainActor (CarPlayAttempt) -> Void
+    private let origin: Origin
+    private let publish: @MainActor (LiveCallAttempt) -> Void
 
-    init(publish: @escaping @MainActor (CarPlayAttempt) -> Void) { self.publish = publish }
+    init(origin: Origin, publish: @escaping @MainActor (LiveCallAttempt) -> Void) {
+        self.origin = origin
+        self.publish = publish
+    }
 
     func advance(_ stage: Stage) {
         lock.withLock {
@@ -138,19 +162,30 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
         }
     }
 
-    var needsInputSignal: Bool { lock.withLock { snapshot.end == nil && !snapshot.inputSignal } }
+    var needsCaptureSignal: Bool { lock.withLock { snapshot.end == nil && !snapshot.captureSignal } }
+    var needsInputSignal: Bool { lock.withLock { snapshot.end == nil && (!snapshot.inputSignal || !snapshot.sentSignal) } }
 
-    func frame(_ frame: Frame, inputSignal: Bool = false) {
+    func observedCaptureSignal() {
+        lock.withLock { if snapshot.end == nil { snapshot.captureSignal = true } }
+    }
+
+    func frame(_ frame: Frame, signal: Bool = false) {
         lock.withLock {
             guard snapshot.end == nil else { return }
             switch frame {
             case .captured:
                 snapshot.captured += 1
-                snapshot.inputSignal = snapshot.inputSignal || inputSignal
-            case .sent: snapshot.sent += 1
+                snapshot.inputSignal = snapshot.inputSignal || signal
+            case .sent:
+                snapshot.sent += 1
+                snapshot.sentSignal = snapshot.sentSignal || signal
             case .silenceSent: snapshot.silenceSent += 1
-            case .received: snapshot.received += 1
-            case .played: snapshot.played += 1
+            case .received:
+                snapshot.received += 1
+                snapshot.outputSignal = snapshot.outputSignal || signal
+            case .played:
+                snapshot.played += 1
+                snapshot.playedSignal = snapshot.playedSignal || signal
             }
         }
     }
@@ -158,15 +193,18 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
     fileprivate var completedReport: String? {
         let sample = lock.withLock { snapshot }
         guard let end = sample.end else { return nil }
-        var lines = ["carplay/v1", "stage=\(sample.stage.rawValue)", "end=\(end.code)"]
+        var lines = ["live-call/v1", "origin=\(origin.rawValue)", "stage=\(sample.stage.rawValue)", "end=\(end.code)"]
         if let previous = sample.previousStage { lines.append("previousStage=\(previous.rawValue)") }
+        lines.append("environment=\(Self.environment)")
         lines.append("devicePath=\(sample.path?.rawValue ?? "unknown")")
         if let route = sample.route { lines.append("input=\(route.input) output=\(route.output)") }
         if let route = sample.lastRoute, route != sample.route {
             lines.append("lastInput=\(route.input) lastOutput=\(route.output)")
         }
         lines.append("micCaptured=\(sample.captured) micSent=\(sample.sent) audioReceived=\(sample.received) audioPlayed=\(sample.played)")
-        lines.append("echoSilenceSent=\(sample.silenceSent) micSignal=\(sample.inputSignal ? 1 : 0)")
+        lines.append("echoSilenceSent=\(sample.silenceSent)")
+        lines.append("captureSignal=\(sample.captureSignal ? 1 : 0) micSignal=\(sample.inputSignal ? 1 : 0) micSentSignal=\(sample.sentSignal ? 1 : 0)")
+        lines.append("audioSignal=\(sample.outputSignal ? 1 : 0) audioPlayedSignal=\(sample.playedSignal ? 1 : 0)")
         return lines.joined(separator: "\n")
     }
 }

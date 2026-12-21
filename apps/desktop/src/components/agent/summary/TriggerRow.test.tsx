@@ -48,6 +48,7 @@ async function mount(row: AgentTrigger, open: boolean) {
     root.render(
       createElement(TriggerRow, {
         trigger: row,
+        teamId: 'demo',
         open,
         busy: false,
         onToggleOpen: () => {},

@@ -19,6 +19,8 @@ export type BoxCardRequest = {
   box: string
   snapshot?: string
   detail?: string
+  /** For create: the account that pays for the machine. */
+  account?: string
 }
 
 export type BoxCard = (ctx: BoxToolCtx, request: BoxCardRequest) => Promise<CardOutcome>

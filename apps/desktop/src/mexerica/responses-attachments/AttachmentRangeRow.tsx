@@ -106,6 +106,7 @@ export function AttachmentRangeRow({
         pages: range.kind === 'pdf' ? range.pageCount : undefined,
         length: range.kind === 'audio' ? formatClock(range.durationMs, true) : undefined,
         minutes: limits.audioMs / 60_000,
+        maxPages: limits.pages,
       })
     : null
 

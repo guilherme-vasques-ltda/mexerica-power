@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:b13363d4fee2133f5bf50feb01be789936fc66ffffd6529119e9a0af40e72360"
+          "version": "repo-file-v1:sha256:b1a8cdd5665d8d6e57bcbb60b6a27c396773449f91d9fe28533733bb093804f7"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:6e9a51917bf52cb37e11d5394648756ca98209829e4e3cbc2897164f329bf661"
+          "version": "repo-file-v1:sha256:c40d1eb951160b8ff101b4b42c86041a9e99d6b8395c7550b39ee0a26aa8ba64"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:6b17e3775e49be4922710042e9da7bb119e9b618c922da1d513b30f282c30827"
+          "version": "repo-file-v1:sha256:d1c61426189af988ba59b6069a678ab907f5eeb680b03796bde05a696f4d00da"
         }
       ]
     },
@@ -186,7 +186,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx",
-          "version": "repo-file-v1:sha256:0c163fb446e1a47c2508956868b41fea76c07fc2e6d774ddb5ce5df51b94d3eb"
+          "version": "repo-file-v1:sha256:07bcde6fe944647d2b5b87a675577b9963ee9d1cebbaa8b2bbd768c14e7e1402"
         }
       ]
     },
@@ -196,7 +196,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:6b17e3775e49be4922710042e9da7bb119e9b618c922da1d513b30f282c30827"
+          "version": "repo-file-v1:sha256:d1c61426189af988ba59b6069a678ab907f5eeb680b03796bde05a696f4d00da"
         }
       ]
     },
@@ -206,11 +206,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:b13363d4fee2133f5bf50feb01be789936fc66ffffd6529119e9a0af40e72360"
+          "version": "repo-file-v1:sha256:b1a8cdd5665d8d6e57bcbb60b6a27c396773449f91d9fe28533733bb093804f7"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:6e9a51917bf52cb37e11d5394648756ca98209829e4e3cbc2897164f329bf661"
+          "version": "repo-file-v1:sha256:c40d1eb951160b8ff101b4b42c86041a9e99d6b8395c7550b39ee0a26aa8ba64"
         }
       ]
     },

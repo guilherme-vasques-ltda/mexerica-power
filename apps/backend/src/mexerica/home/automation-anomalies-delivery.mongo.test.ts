@@ -7,6 +7,7 @@ import { ObjectId } from 'mongodb'
 
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { recordFailedFires } from '@/lib/agent/trigger-failed-runs'
+import { triggerHistory } from '@/lib/agent/trigger-history'
 import {
   recordDroppedFire,
   recordFiresDropped,
@@ -18,6 +19,8 @@ import { MAX_RUN_ANOMALIES, droppedFireOf } from '@/lib/agent/trigger-run-anomal
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { countingTriggerFailures } from '@/mexerica/trigger-auto-pause'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import { createMexericaHomeRoutes } from './routes'
 
@@ -137,7 +140,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a fire, its slot and it
   afterAll(async () => {
     await teams().deleteOne({ _id: TEAM })
     await agentTriggers().deleteMany({ teamId })
+    await triggerHistory().deleteMany({ teamId })
     await closeDb()
+  })
+
+  test('time limits count once per fire and pause at five without declaring an outage', async () => {
+    const id = await routine({ targetSessionId: undefined })
+
+    notify.mockClear()
+    for (let count = 1; count <= 5; count++) {
+      const due = new Date(T('08:00:00').getTime() + (count - 1) * 60 * 60 * 1_000)
+      const message = fire(id, due, `fire-${count}`, { slot: due })
+      const error = new TriggerTimedOut()
+
+      await expect(
+        countingTriggerFailures(id, async () => {
+          await recordFailedFires(error, [message], deps())
+          throw error
+        }),
+      ).rejects.toBe(error)
+      expect(await row(id)).toMatchObject({ enabled: count < 5, consecutiveFailures: count })
+      expect((await row(id)).missedRunAt).toBeUndefined()
+    }
+    expect((await row(id)).autoPausedAt).toBeInstanceOf(Date)
+    expect((await entries(id)).map((entry) => entry[3])).toEqual(Array(5).fill('timed-out'))
+    expect(notify).not.toHaveBeenCalled()
   })
 
   test('a job delivered after the next slot keeps its own slot, and its redelivery adds nothing', async () => {

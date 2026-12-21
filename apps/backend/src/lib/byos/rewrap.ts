@@ -6,6 +6,7 @@ import { sealerOf } from '@/lib/personal-credentials/seal'
 import { telegramBots } from '@/lib/telegram/store'
 import { teamWebhooks } from '@/lib/webhooks/store'
 import { whatsappAgents } from '@/lib/whatsapp/store'
+import { BOX_ACCOUNT_SEALED, boxAccountsCollection } from '@/mexerica/box-accounts/store'
 import { googleRevocations } from '@/mexerica/google-direct-revocations'
 import { pluginConnections, pluginPlans } from '@/mexerica/plugins/store'
 import { transcriptionKeyCollection, voiceKeyCollection } from '@/mexerica/voice/key-store'
@@ -182,6 +183,11 @@ export async function rewrapByokSecrets(options: {
     team_webhooks: await rewrapCollection(
       teamWebhooks() as unknown as Collection,
       sealerForFields('webhooks', ['headers', 'signingSecret', 'previousSigningSecret']),
+      options.dryRun,
+    ),
+    mexerica_box_accounts: await rewrapCollection(
+      boxAccountsCollection() as unknown as Collection,
+      sealerForFields(BOX_ACCOUNT_SEALED.sealer, BOX_ACCOUNT_SEALED.fields),
       options.dryRun,
     ),
     mexerica_coding_connections: await rewrapCollection(
