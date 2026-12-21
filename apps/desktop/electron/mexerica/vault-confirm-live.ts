@@ -1,18 +1,19 @@
-// The live device behind vault-confirm.ts: Touch ID through Electron on a Mac, nothing to ask
-// elsewhere (Windows Hello is a later step), the system's lock and sleep events, and the account
-// as the app holds it now.
+// The live device behind vault-confirm.ts: on a Mac, Electron's promptTouchID, which asks for
+// Touch ID, an Apple Watch or the Mac's password (user presence), so a Mac always asks and a
+// failure is a no; nothing to ask elsewhere (Windows Hello is a later step). The system's lock and
+// sleep events, a clock that never goes back, and the account as the app holds it now.
 import { app, powerMonitor, systemPreferences } from 'electron'
 
 import { signedIn } from '../account-request.ts'
 import { t } from '../main/i18n.ts'
-import { allItems } from '../vault/vault.ts'
+import { allItems, loadDevice } from '../vault/vault.ts'
 
 import { deviceConfirm, vaultGate } from './vault-confirm.ts'
 
 const confirm = deviceConfirm({
-  canAsk: () => process.platform === 'darwin' && systemPreferences.canPromptTouchID(),
+  canAsk: () => process.platform === 'darwin',
   ask: (reason) => systemPreferences.promptTouchID(reason),
-  now: Date.now,
+  now: () => performance.now(),
   onLock: (forget) => {
     powerMonitor.on('lock-screen', forget)
     powerMonitor.on('suspend', forget)
@@ -28,11 +29,16 @@ export const vaultConfirmGate = vaultGate({
     return `${String(account.epoch)}:${account.userId ?? ''}`
   },
   items: allItems,
+  own: async () => (await loadDevice())?.deviceId ?? null,
   words: {
     show: (name) => t('show the value of {name}', { name }),
     share: (name) => t('let more devices use {name}', { name }),
   },
 })
+
+/** Trusting a compared device hands it the items it missed: asked like any wider access. */
+export const confirmTrust = (sender: number, device: string) =>
+  vaultConfirmGate.require(sender, t('let {device} open your vault items', { device }))
 
 export type EntryConfirmKind = 'show' | 'copy' | 'share'
 

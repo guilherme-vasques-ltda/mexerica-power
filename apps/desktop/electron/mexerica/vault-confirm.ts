@@ -5,7 +5,9 @@
 //
 // A device with no way to ask goes on as before. Once this device could ask, a later "cannot ask"
 // (Touch ID locked after failed tries, for one) is a no for the rest of the session, never a
-// pass. A cancel, a refusal and an error are all a no: nothing is read.
+// pass. A cancel, a refusal and an error are all a no: nothing is handed over. A yes holds only
+// while the screen stays unlocked and the account stays the same, up to the moment the value is
+// handed over (`still`).
 import { VAULT_CONFIRM_DECLINED } from '../../src/mexerica/vault-confirm-contract.ts'
 
 import type { VaultItemSummary } from '../../src/types/vault'
@@ -33,10 +35,13 @@ export function deviceConfirm(deps: ConfirmDeps) {
   let watching = false
   // Bumped on lock: a yes that arrives after the screen locked does not count.
   let generation = 0
+  // One system prompt at a time, whatever the window or account.
+  let line: Promise<unknown> = Promise.resolve()
 
   const forget = () => {
     generation++
     approvals.clear()
+    asking.clear()
   }
 
   async function prompt(context: string, reason: string): Promise<DeviceAnswer> {
@@ -50,9 +55,13 @@ export function deviceConfirm(deps: ConfirmDeps) {
     if (!can) return couldAsk ? 'cantAsk' : 'noCheck'
     couldAsk = true
     const started = generation
+    const turn = line.then(() =>
+      started === generation ? deps.ask(reason) : Promise.reject(new Error(VAULT_CONFIRM_DECLINED)),
+    )
 
+    line = turn.catch(() => {})
     try {
-      await deps.ask(reason)
+      await turn
     } catch {
       return 'no'
     }
@@ -75,62 +84,89 @@ export function deviceConfirm(deps: ConfirmDeps) {
     const pending = asking.get(context)
 
     if (pending) return pending
-    const answer = prompt(context, reason).finally(() => asking.delete(context))
+    const answer = prompt(context, reason).finally(() => {
+      if (asking.get(context) === answer) asking.delete(context)
+    })
 
     asking.set(context, answer)
 
     return answer
   }
 
-  /** Goes on for yes and noCheck; rejects with the declined marker otherwise. */
-  async function require(context: string, reason: string): Promise<void> {
+  /** Goes on for yes and noCheck; rejects with the declined marker otherwise. Resolves with the
+   *  lock generation it was given under, for `unlockedSince`. */
+  async function require(context: string, reason: string): Promise<number> {
+    const started = generation
     const answer = await check(context, reason)
 
-    if (answer === 'no' || answer === 'cantAsk') throw new Error(VAULT_CONFIRM_DECLINED)
+    if (answer === 'no' || answer === 'cantAsk' || started !== generation)
+      throw new Error(VAULT_CONFIRM_DECLINED)
+
+    return started
   }
 
-  return { check, require, forget }
+  /** Whether the screen has not locked, nor the device slept, since `require` gave `at`. */
+  const unlockedSince = (at: number) => at === generation
+
+  return { check, require, forget, unlockedSince }
 }
 
-/** Whether sharing `name` with exactly `ids` gives it to a device it does not reach now. An
- *  item not listed, or changed since the window read it, counts as more. */
+/** Whether saving `name` for exactly `ids` gives it to a device it does not reach now. A new
+ *  item reaches only this device; one changed since the window read it is refused by the server,
+ *  so only the devices that hold it now count. */
 export function widensAccess(
   listed: VaultItemSummary[],
   name: string,
   ids: string[],
-  seen: string,
+  own: string | null,
 ): boolean {
   const now = listed.find((item) => item.name === name)
+  const reach = now ? now.deviceIds : own ? [own] : []
 
-  if (!now || now.updatedAt !== seen) return true
-
-  return ids.some((id) => !now.deviceIds.includes(id))
+  return ids.some((id) => !reach.includes(id))
 }
 
 export type VaultGateDeps = {
-  confirm: Pick<ReturnType<typeof deviceConfirm>, 'require'>
+  confirm: Pick<ReturnType<typeof deviceConfirm>, 'require' | 'unlockedSince'>
   /** Who is signed in, so a yes never carries over to another account. */
   account: () => Promise<string>
   items: () => Promise<VaultItemSummary[]>
+  /** This device's id in the vault, null before it enrolls. */
+  own: () => Promise<string | null>
   words: {
     show: (name: string) => string
     share: (name: string) => string
   }
 }
 
-/** The checks in front of the Vault's own IPC: showing a value, and sharing with more devices. */
+/** Rejects with the declined marker unless the yes still holds: same lock period, same account. */
+export type Still = () => Promise<void>
+
+const nothingAsked: Still = async () => {}
+
+/** The checks in front of the Vault's IPC: showing a value, and saving or sharing it with more
+ *  devices. Each resolves with `still`, to call right before the value or access is handed over. */
 export function vaultGate(d: VaultGateDeps) {
-  const context = async (sender: number) => `${String(sender)}:${await d.account()}`
+  async function require(sender: number, reason: string): Promise<Still> {
+    const account = await d.account()
+    const at = await d.confirm.require(`${String(sender)}:${account}`, reason)
+
+    return async () => {
+      if (!d.confirm.unlockedSince(at) || (await d.account()) !== account)
+        throw new Error(VAULT_CONFIRM_DECLINED)
+    }
+  }
 
   return {
-    /** Any other sentence the main process wants confirmed, under the same context. */
-    require: async (sender: number, reason: string) =>
-      d.confirm.require(await context(sender), reason),
-    beforeShow: async (sender: number, name: string) =>
-      d.confirm.require(await context(sender), d.words.show(name)),
-    beforeShare: async (sender: number, name: string, ids: string[], seen: string) => {
-      if (!widensAccess(await d.items(), name, ids, seen)) return
-      await d.confirm.require(await context(sender), d.words.share(name))
+    require,
+    beforeShow: (sender: number, name: string) => require(sender, d.words.show(name)),
+    /** Saving or sharing `name` for exactly `ids`: asks only when a device gets it anew. */
+    beforeShare: async (sender: number, name: string, ids: string[]): Promise<Still> => {
+      const [listed, own] = await Promise.all([d.items(), d.own()])
+
+      if (!widensAccess(listed, name, ids, own)) return nothingAsked
+
+      return require(sender, d.words.share(name))
     },
   }
 }

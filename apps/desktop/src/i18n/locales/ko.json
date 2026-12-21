@@ -11446,6 +11446,7 @@
   "legacy": "레거시",
   "less": "접기",
   "let more devices use {name}": "더 많은 기기에서 {name} 사용 허용",
+  "let {device} open your vault items": "{device}에서 보관함 항목을 열 수 있게 허용",
   "limit {size}": "한도 {size}",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "Slack 설치 중 연결됨",

@@ -14,6 +14,8 @@ import {
 } from './vault-trust.ts'
 
 type Deps = {
+  /** Asks the device before the compared one gets anything (MEP-1568); `still` right before. */
+  confirm: (device: string) => Promise<() => Promise<void>>
   devices: typeof devices
   allItems: typeof allItems
   shareItem: typeof shareItem
@@ -22,11 +24,21 @@ type Deps = {
 
 /** What it missed is handed over as far as it goes; an item changed or gone since is skipped. */
 export async function confirmDevice(deviceId: string, confirmed: string, deps: Partial<Deps> = {}) {
-  const d: Deps = { devices, allItems, shareItem, entries: createEntryClient(), ...deps }
+  const d: Deps = {
+    confirm: async () => async () => {},
+    devices,
+    allItems,
+    shareItem,
+    entries: createEntryClient(),
+    ...deps,
+  }
   const target = (await d.devices()).find((x) => x.id === deviceId)
 
   if (target?.state !== 'enrolled' || printOf(target.publicKey) !== confirmed)
     throw fail('That device’s key changed since you compared it. Nothing was confirmed.')
+  const still = await d.confirm(target.name)
+
+  await still()
   await trustPrint(confirmed, deviceId)
   const missed = await takeWaiting(deviceId)
   const items = missed.some((ref) => ref.startsWith('item:')) ? await d.allItems() : []
@@ -85,7 +97,7 @@ export async function confirmedDeviceIds(): Promise<string[]> {
   const after = await signedIn()
   const same = before.userId && before.userId === after.userId && before.api === after.api
 
-  if (same && own) await forgetAbsent(listed, before.userId as string, own.deviceId)
+  if (same && own) await forgetAbsent(listed, before.userId, own.deviceId)
   const trusted = await trustedPairs()
 
   return listed.filter((d) => d.id === own?.deviceId || trusted.has(pairOf(d))).map((d) => d.id)
@@ -93,6 +105,9 @@ export async function confirmedDeviceIds(): Promise<string[]> {
 
 export const vaultTrustChannels = {
   'vault:confirmedDevices': () => confirmedDeviceIds(),
-  'vault:confirmDevice': (_e: unknown, deviceId: string, confirmed: string) =>
-    confirmDevice(deviceId, confirmed),
+  'vault:confirmDevice': (e: { sender: { id: number } }, deviceId: string, confirmed: string) =>
+    confirmDevice(deviceId, confirmed, {
+      confirm: async (device) =>
+        (await import('./vault-confirm-live.ts')).confirmTrust(e.sender.id, device),
+    }),
 }

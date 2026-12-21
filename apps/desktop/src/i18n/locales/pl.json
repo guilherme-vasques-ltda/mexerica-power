@@ -11446,6 +11446,7 @@
   "legacy": "dziedzictwo",
   "less": "mniej",
   "let more devices use {name}": "pozwolić kolejnym urządzeniom używać {name}",
+  "let {device} open your vault items": "pozwolić urządzeniu {device} otwierać wpisy z Twojego sejfu",
   "limit {size}": "limit {size}",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "połączone podczas instalacji Slack",

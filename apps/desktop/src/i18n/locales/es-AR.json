@@ -11446,6 +11446,7 @@
   "legacy": "heredada",
   "less": "menos",
   "let more devices use {name}": "dejar que más dispositivos usen {name}",
+  "let {device} open your vault items": "dejar que {device} abra los ítems de tu bóveda",
   "limit {size}": "límite {size}",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "vinculado durante la instalación de Slack",

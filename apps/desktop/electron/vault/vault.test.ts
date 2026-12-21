@@ -352,6 +352,16 @@ test('a new key goes only to devices confirmed here; one the list adds or re-key
   // Its real key back, the phone gets what it missed once confirmed; the extra one never did.
   phone.device.publicKey = real
   await assert.rejects(confirmDevice(extra.device.id, 'not-the-code'), /key changed/)
+  // Not confirmed on this device (MEP-1568): nothing is handed over.
+  await assert.rejects(
+    confirmDevice(phone.device.id, fingerprint(Buffer.from(real, 'base64')), {
+      confirm: async () => {
+        throw new Error('mexerica-vault-confirm-declined')
+      },
+    }),
+    /declined/,
+  )
+  assert.deepEqual(holders('token'), [mine])
   assert.equal(await confirmDevice(phone.device.id, fingerprint(Buffer.from(real, 'base64'))), 1)
   assert.deepEqual(holders('token'), [mine, phone.device.id])
   const wrapped = backend.items.get('token')?.keys.find((k) => k.deviceId === phone.device.id)

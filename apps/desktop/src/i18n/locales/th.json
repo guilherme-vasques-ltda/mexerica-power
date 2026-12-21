@@ -11446,6 +11446,7 @@
   "legacy": "เดิม",
   "less": "น้อยลง",
   "let more devices use {name}": "ให้อุปกรณ์อื่นใช้ {name} ได้ด้วย",
+  "let {device} open your vault items": "ให้ {device} เปิดรายการในตู้นิรภัยของคุณได้",
   "limit {size}": "ขีดจำกัด {size}",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "ลิงก์ระหว่างการติดตั้ง Slack",

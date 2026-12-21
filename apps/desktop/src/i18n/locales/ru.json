@@ -11446,6 +11446,7 @@
   "legacy": "наследие",
   "less": "меньше",
   "let more devices use {name}": "разрешить большему числу устройств использовать {name}",
+  "let {device} open your vault items": "разрешить {device} открывать записи вашего хранилища",
   "limit {size}": "предел {size}",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "связано во время установки Slack",

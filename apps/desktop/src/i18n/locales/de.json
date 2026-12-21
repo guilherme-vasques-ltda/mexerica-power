@@ -11446,6 +11446,7 @@
   "legacy": "Vermächtnis",
   "less": "weniger",
   "let more devices use {name}": "weitere Geräte {name} nutzen lassen",
+  "let {device} open your vault items": "{device} die Einträge deines Tresors öffnen lassen",
   "limit {size}": "Grenze {size}",
   "lin_api_…": "lin_api_…",
   "linked during Slack installation": "während der Slack-Installation verknüpft",
