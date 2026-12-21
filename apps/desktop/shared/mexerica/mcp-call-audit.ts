@@ -7,7 +7,6 @@ export type McpCallRow = {
   sessionId: string
   startedAt: string
   status: 'ok' | 'tool-error' | 'failed'
-  durationMs?: number
   errorClass?: string
 }
 
@@ -55,15 +54,4 @@ export function mcpCallsPath(teamId: string, params: McpCallsParams): string {
     query.set('limit', String(Math.max(1, Math.min(100, Math.trunc(params.limit)))))
 
   return `/mexerica-mcp-calls/calls?${query.toString()}`
-}
-
-/** A readable tool name: the server prefix and separators go, so no raw `mcp__` name reaches the screen. */
-export function readableToolName(raw: string): string {
-  const tool = raw.replace(/^mcp__[^_]+(?:_[^_]+)*?__/u, '').replace(/^(nuphos|mexerica)[_-]/iu, '')
-  const words = tool
-    .replace(/([a-z0-9])([A-Z])/gu, '$1 $2')
-    .replace(/[_\-.:]+/gu, ' ')
-    .trim()
-
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : raw
 }

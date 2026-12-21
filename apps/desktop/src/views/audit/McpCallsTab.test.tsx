@@ -18,14 +18,13 @@ const calls: unknown[][] = []
 const rows = [
   {
     id: '1',
-    serverKind: 'external',
-    serverId: 'srv1',
-    serverLabel: 'Billing',
-    toolName: 'mcp__billing__list_invoices',
+    serverKind: 'native',
+    serverId: 'native-tools',
+    serverLabel: 'Mexerica tools',
+    toolName: 'search_unlisted_internal_tool',
     sessionId: 's1',
     startedAt: new Date().toISOString(),
     status: 'ok',
-    durationMs: 1500,
   },
   {
     id: '2',
@@ -81,7 +80,7 @@ const { createRoot } = await import('react-dom/client')
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query')
 const { McpCallsTab } = await import('./McpCallsTab')
 
-test('lists calls with readable names, absent values as a dash and no raw mcp__ name', async () => {
+test('lists calls with translated labels, never a raw tool name or mcp__ name', async () => {
   const container = dom.document.createElement('div')
   const seen: { id: string; label: string }[][] = []
 
@@ -107,16 +106,16 @@ test('lists calls with readable names, absent values as a dash and no raw mcp__ 
   })
   const text = container.textContent ?? ''
 
-  expect(text).toContain('List invoices')
+  expect(text).toContain('Using a tool')
+  expect(text).not.toContain('search_unlisted_internal_tool')
+  expect(text).not.toContain('Search unlisted')
   expect(text).toContain('External tool')
   expect(text).toContain('External server')
   expect(text).not.toContain('external')
   expect(text).not.toContain('mcp__')
   expect(text).toContain('Timed out')
-  expect(text).toContain('1.5 s')
-  expect(text).toContain('—')
   expect(seen.at(-1)).toEqual([
-    { id: 'srv1', label: 'Billing' },
+    { id: 'native-tools', label: 'Mexerica tools' },
     { id: 'gone', label: 'External server' },
   ])
   expect(calls[0]![0]).toBe('team1')

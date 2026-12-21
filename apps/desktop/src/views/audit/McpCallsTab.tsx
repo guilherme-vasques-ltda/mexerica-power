@@ -8,7 +8,8 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { useTabPollMs } from '../../lib/query/tabQuery'
-import { readableToolName, EXTERNAL_TOOL_NAME } from '../../../shared/mexerica/mcp-call-audit'
+import { mexericaToolLabel } from '../../mexerica/tool-labels'
+import { EXTERNAL_TOOL_NAME } from '../../../shared/mexerica/mcp-call-audit'
 
 import { LoadMore } from './AuditListChrome'
 import { rangeFrom } from './shared'
@@ -46,21 +47,14 @@ const STATUS_LABEL = {
 }
 
 const toolLabel = (raw: string) =>
-  raw === EXTERNAL_TOOL_NAME ? t('External tool') : readableToolName(raw)
-const serverName = (label: string | null) => label ?? t('External server')
+  raw === EXTERNAL_TOOL_NAME ? t('External tool') : mexericaToolLabel(raw)
+const serverName = (row: Pick<McpCallRow, 'serverKind' | 'serverLabel'>) =>
+  row.serverKind === 'native' ? t('Mexerica tools') : (row.serverLabel ?? t('External server'))
 
 function unwrap<T>(response: McpCallsIpcResponse<T>): T {
   if (!response.ok) throw new Error(response.message)
 
   return response.value
-}
-
-function formatDuration(ms: number | undefined): string {
-  if (ms === undefined) return '—'
-
-  return ms >= 1000
-    ? t('{count} s', { count: (ms / 1000).toFixed(1) })
-    : t('{count} ms', { count: ms })
 }
 
 export function McpCallsTab({
@@ -102,16 +96,14 @@ export function McpCallsTab({
     () =>
       needle
         ? all.filter((row) =>
-            `${toolLabel(row.toolName)} ${serverName(row.serverLabel)}`
-              .toLowerCase()
-              .includes(needle),
+            `${toolLabel(row.toolName)} ${serverName(row)}`.toLowerCase().includes(needle),
           )
         : all,
     [all, needle],
   )
 
   useEffect(() => {
-    const seen = new Map(all.map((row) => [row.serverId, serverName(row.serverLabel)]))
+    const seen = new Map(all.map((row) => [row.serverId, serverName(row)]))
 
     onServers([...seen].map(([id, label]) => ({ id, label })))
   }, [all, onServers])
@@ -131,7 +123,7 @@ export function McpCallsTab({
           <div className="flex flex-col items-center gap-1.5 py-14 text-center">
             <div className="text-[13px] text-secondary">{t('No MCP calls in this window.')}</div>
             <div className="max-w-[420px] text-[11.5px] leading-4 text-tertiary">
-              {t('Calls to MCP tools appear here with their time and status, never their content.')}
+              {t('Calls to MCP tools appear here with their status, never their content.')}
             </div>
           </div>
         }
@@ -149,9 +141,9 @@ export function McpCallsTab({
             key: 'server',
             header: t('Server'),
             width: 180,
-            sortAccessor: (row) => serverName(row.serverLabel),
+            sortAccessor: (row) => serverName(row),
             render: (row) => (
-              <span className="block truncate text-secondary">{serverName(row.serverLabel)}</span>
+              <span className="block truncate text-secondary">{serverName(row)}</span>
             ),
           },
           {
@@ -170,17 +162,6 @@ export function McpCallsTab({
                 {row.errorClass
                   ? ` · ${(ERROR_LABEL[row.errorClass] ?? ERROR_LABEL.internal!)()}`
                   : ''}
-              </span>
-            ),
-          },
-          {
-            key: 'duration',
-            header: t('Duration'),
-            width: 90,
-            sortAccessor: (row) => row.durationMs ?? -1,
-            render: (row) => (
-              <span className="font-mono text-[12px] text-tertiary">
-                {formatDuration(row.durationMs)}
               </span>
             ),
           },
