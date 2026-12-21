@@ -1,5 +1,3 @@
-import { unavailable } from './bindings.ts'
-
 import type { EngineTool } from './turn.ts'
 
 export const topicRelayVersion = 1
@@ -10,17 +8,17 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-export function topicRelayScope(meta: Record<string, unknown>): TopicRelayScope | undefined {
+export function topicRelayScope(
+  meta: Record<string, unknown>,
+): TopicRelayScope | 'invalid' | undefined {
   if (!Object.hasOwn(meta, topicRelayMeta)) return undefined
   const value = meta[topicRelayMeta]
 
   if (!record(value) || Object.keys(value).length !== 2 || value.version !== topicRelayVersion)
-    throw unavailable()
+    return 'invalid'
   const { scope } = value
 
-  if (scope !== 'topic' && scope !== 'root' && scope !== 'answer') throw unavailable()
-
-  return scope
+  return scope === 'topic' || scope === 'root' || scope === 'answer' ? scope : 'invalid'
 }
 
 export type ToolDefinition = {

@@ -26,8 +26,8 @@ const runtime = {
   managed: false,
   identity: { server },
   revision: 1,
-  check: () => {},
-  checkChatModel: () => undefined,
+  check: () => signal.throwIfAborted(),
+  checkChatModel: (model: string) => assert.equal(model, 'local'),
   readModels: () => ({ available: ['local'] }),
 } as unknown as Runtime
 
@@ -47,6 +47,12 @@ function turn(meta: Record<string, unknown> = {}, frameMeta: Record<string, unkn
         },
       },
     },
+  )
+}
+
+function toolkit(scope: TopicRelayScope) {
+  return Object.fromEntries(
+    chatTools(server, env, () => credential, undefined, scope).map(({ name, run }) => [name, run]),
   )
 }
 
@@ -138,19 +144,14 @@ test('topic tools use the live host endpoint and do not accept a target or privi
       result: { content: [{ type: 'text', text: 'accepted' }] },
     })
   })
-  const toolkit = (scope: TopicRelayScope) =>
-    Object.fromEntries(
-      chatTools(server, env, () => credential, undefined, scope).map(({ name, run }) => [
-        name,
-        run,
-      ]),
-    )
   const notes = toolkit('topic')
   const answers = toolkit('answer')
-  const send = notes.send_bot_topic_note!
-  const cancel = notes.cancel_bot_topic_question!
-  const ask = notes.request_user_decision!
-  const answer = answers.answer_bot_topic_question!
+  const {
+    send_bot_topic_note: send,
+    cancel_bot_topic_question: cancel,
+    request_user_decision: ask,
+  } = notes
+  const { answer_bot_topic_question: answer } = answers
   const note = {
     label: 'Enviar recado',
     text: 'Tudo pronto.',
@@ -165,6 +166,7 @@ test('topic tools use the live host endpoint and do not accept a target or privi
   }
   const reply = { label: 'Responder pergunta', questionId, text: 'A primeira.' }
 
+  assert.ok(send && cancel && ask && answer)
   for (const args of [
     { ...note, targetTopic: 'other' },
     { ...note, kind: 'task' },

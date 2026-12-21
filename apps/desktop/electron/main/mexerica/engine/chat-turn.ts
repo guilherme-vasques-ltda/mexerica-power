@@ -107,6 +107,8 @@ export function chatTurn(
   const frameMeta = fields(params._meta)
   const meta = fields(frameMeta['dev.openab/sessionMeta'])
   const topicScope = topicRelayScope(meta)
+
+  if (topicScope === 'invalid') throw unavailable()
   const attachments = readAttachmentIntent(frameMeta[responsesAttachmentMeta])
   const { scope, team, chat, env, systemPrompt, model } = chatContext(
     meta,
