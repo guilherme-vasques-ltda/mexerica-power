@@ -477,6 +477,7 @@ test('Keepa shows lost account access and disables new Bot access until sign-in'
     const target = view.dom.document.querySelector(
       '[aria-label="Allow Leo to use Loja de exemplo"]',
     )
+
     assert.ok(target?.hasAttribute('disabled'))
     assert.equal(view.buttons('Sign in again').length, 1)
   } finally {
@@ -486,6 +487,7 @@ test('Keepa shows lost account access and disables new Bot access until sign-in'
 
 test('Keepa shows connection progress and explains the account limit', async () => {
   const reply = Promise.withResolvers<void>()
+
   start = () => reply.promise
   const view = await render([keepa()])
 
