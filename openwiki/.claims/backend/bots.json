@@ -268,7 +268,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx",
-          "version": "repo-file-v1:sha256:d180afded4a80c53350495d736cd4573e24282414d871b45df07dca19004561b"
+          "version": "repo-file-v1:sha256:b1fa891929d590b1d0972be63bc59b6a4948af92f995ff61d3cd3ebf9855d521"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx",
