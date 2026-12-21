@@ -67,7 +67,7 @@ describe('provider catalog', () => {
   test('providers whose tools are not published stay unclassified, so they cannot be offered', () => {
     expect(
       OFFICIAL_MCP_PROVIDER_IDS.filter((id) => !isClassified(OFFICIAL_MCP_PROVIDERS[id])),
-    ).toEqual(['otto', 'visor', 'higgsfield', 'keepa'])
+    ).toEqual(['otto', 'visor', 'higgsfield'])
   })
 })
 
