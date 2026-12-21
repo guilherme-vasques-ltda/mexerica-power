@@ -7,6 +7,6 @@
     <string name="mexerica_ask_first">Vorher fragen</string>
     <string name="mexerica_ask_first_help">Bots fragen vor Aktionen, die etwas ändern.</string>
     <string name="mexerica_approval_notice_title">Aktionen werden jetzt automatisch freigegeben</string>
-    <string name="mexerica_approval_notice_body">Gefährliche Befehle verlangen weiterhin eine Bestätigung. Du kannst das in den Einstellungen ändern.</string>
-    <string name="mexerica_open_settings">Öffne Einstellungen</string>
+    <string name="mexerica_approval_notice_body">Gefährliche Befehle verlangen weiterhin eine Bestätigung. Du kannst das unter „%1$s“ ändern.</string>
+    <string name="mexerica_open_account">Öffne %1$s</string>
 </resources>

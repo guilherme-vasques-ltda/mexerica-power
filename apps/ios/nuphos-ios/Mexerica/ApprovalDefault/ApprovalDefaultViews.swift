@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings -> "Action approval": how new conversations on this device start (MEP-1429).
+/// Account -> "Action approval": how new conversations on this device start (MEP-1429).
 struct ActionApprovalSettingsSection: View {
     let model: ApprovalDefaultModel
 
@@ -33,15 +33,16 @@ struct ActionApprovalSettingsSection: View {
 
 extension View {
     /// Once, for someone who never picked, on a server that checks destructive commands.
-    func mexericaApprovalNotice(_ model: ApprovalDefaultModel?, openSettings: @escaping () -> Void) -> some View {
-        alert(
+    func mexericaApprovalNotice(_ model: ApprovalDefaultModel?, openAccount: @escaping () -> Void) -> some View {
+        let account = Text("Account")
+        return alert(
             "Actions are now approved automatically",
             isPresented: Binding(get: { model?.noticeDue == true }, set: { if !$0 { model?.noticeDue = false } })
         ) {
             Button("OK", role: .cancel) {}
-            Button("Open Settings", action: openSettings)
+            Button("Open \(account)", action: openAccount)
         } message: {
-            Text("Dangerous commands still ask for confirmation. You can change this in Settings.")
+            Text("Dangerous commands still ask for confirmation. You can change this in \(account).")
         }
     }
 }

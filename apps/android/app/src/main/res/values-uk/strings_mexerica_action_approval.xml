@@ -7,6 +7,6 @@
     <string name="mexerica_ask_first">Спершу питати</string>
     <string name="mexerica_ask_first_help">Боти питають перед діями, які щось змінюють.</string>
     <string name="mexerica_approval_notice_title">Тепер дії схвалюються автоматично</string>
-    <string name="mexerica_approval_notice_body">Небезпечні команди й далі просять підтвердження. Це можна змінити в налаштуваннях.</string>
-    <string name="mexerica_open_settings">Відкрийте налаштування</string>
+    <string name="mexerica_approval_notice_body">Небезпечні команди й далі просять підтвердження. Це можна змінити в розділі «%1$s».</string>
+    <string name="mexerica_open_account">Відкрийте %1$s</string>
 </resources>

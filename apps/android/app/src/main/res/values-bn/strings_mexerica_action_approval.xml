@@ -7,6 +7,6 @@
     <string name="mexerica_ask_first">আগে জিজ্ঞেস করুন</string>
     <string name="mexerica_ask_first_help">কিছু বদলায় এমন কাজের আগে Bot জিজ্ঞেস করে।</string>
     <string name="mexerica_approval_notice_title">এখন কাজগুলো স্বয়ংক্রিয়ভাবে অনুমোদিত হয়</string>
-    <string name="mexerica_approval_notice_body">বিপজ্জনক কমান্ড এখনও নিশ্চিতকরণ চায়। আপনি সেটিংসে এটি বদলাতে পারেন।</string>
-    <string name="mexerica_open_settings">সেটিংস খুলুন</string>
+    <string name="mexerica_approval_notice_body">বিপজ্জনক কমান্ড এখনও নিশ্চিতকরণ চায়। আপনি %1$s স্ক্রিনে এটি বদলাতে পারেন।</string>
+    <string name="mexerica_open_account">%1$s খুলুন</string>
 </resources>

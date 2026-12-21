@@ -7,6 +7,6 @@
     <string name="mexerica_ask_first">先询问</string>
     <string name="mexerica_ask_first_help">Bot 会在更改内容的操作前询问。</string>
     <string name="mexerica_approval_notice_title">操作现在会自动批准</string>
-    <string name="mexerica_approval_notice_body">危险命令仍会请求确认。你可以在设置中更改。</string>
-    <string name="mexerica_open_settings">打开设置</string>
+    <string name="mexerica_approval_notice_body">危险命令仍会请求确认。你可以在“%1$s”中更改。</string>
+    <string name="mexerica_open_account">打开%1$s</string>
 </resources>

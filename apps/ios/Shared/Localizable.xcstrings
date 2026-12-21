@@ -329935,126 +329935,126 @@
         }
       }
     },
-    "Dangerous commands still ask for confirmation. You can change this in Settings." : {
+    "Dangerous commands still ask for confirmation. You can change this in %@." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "বিপজ্জনক কমান্ড এখনও নিশ্চিতকরণ চায়। আপনি সেটিংসে এটি বদলাতে পারেন।"
+            "value" : "বিপজ্জনক কমান্ড এখনও নিশ্চিতকরণ চায়। আপনি %@ স্ক্রিনে এটি বদলাতে পারেন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gefährliche Befehle verlangen weiterhin eine Bestätigung. Du kannst das in den Einstellungen ändern."
+            "value" : "Gefährliche Befehle verlangen weiterhin eine Bestätigung. Du kannst das unter „%@“ ändern."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los comandos peligrosos siguen pidiendo confirmación. Puedes cambiarlo en Ajustes."
+            "value" : "Los comandos peligrosos siguen pidiendo confirmación. Puedes cambiarlo en %@."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los comandos peligrosos siguen pidiendo confirmación. Podés cambiarlo en Configuración."
+            "value" : "Los comandos peligrosos siguen pidiendo confirmación. Podés cambiarlo en %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les commandes dangereuses demandent toujours une confirmation. Vous pouvez changer cela dans les Réglages."
+            "value" : "Les commandes dangereuses demandent toujours une confirmation. Vous pouvez changer cela dans %@."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umi comando ipeligróva oporandu gueteri jeikuaa. Ikatu remoambue kóva Ñembohekópe."
+            "value" : "Umi comando ipeligróva oporandu gueteri jeikuaa. Ikatu remoambue kóva %@ pehẽme."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ख़तरनाक कमांड अब भी पुष्टि माँगते हैं। आप इसे सेटिंग्स में बदल सकते हैं।"
+            "value" : "ख़तरनाक कमांड अब भी पुष्टि माँगते हैं। आप इसे %@ स्क्रीन पर बदल सकते हैं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Perintah berbahaya tetap meminta konfirmasi. Anda bisa mengubahnya di Pengaturan."
+            "value" : "Perintah berbahaya tetap meminta konfirmasi. Anda bisa mengubahnya di %@."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I comandi pericolosi chiedono sempre conferma. Puoi cambiarlo nelle Impostazioni."
+            "value" : "I comandi pericolosi chiedono sempre conferma. Puoi cambiarlo in %@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "危険なコマンドは引き続き確認を求めます。設定で変更できます。"
+            "value" : "危険なコマンドは引き続き確認を求めます。「%@」で変更できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "위험한 명령은 계속 확인을 요청합니다. 설정에서 바꿀 수 있습니다."
+            "value" : "위험한 명령은 계속 확인을 요청합니다. %@에서 바꿀 수 있습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Niebezpieczne polecenia nadal wymagają potwierdzenia. Możesz to zmienić w Ustawieniach."
+            "value" : "Niebezpieczne polecenia nadal wymagają potwierdzenia. Możesz to zmienić w sekcji „%@”."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comandos perigosos continuam pedindo confirmação. Você pode mudar isso nas Configurações."
+            "value" : "Comandos perigosos continuam pedindo confirmação. Você pode mudar isso em %@."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os comandos perigosos continuam a pedir confirmação. Pode mudar isto nas Definições."
+            "value" : "Os comandos perigosos continuam a pedir confirmação. Pode mudar isto em %@."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Опасные команды по-прежнему требуют подтверждения. Это можно изменить в настройках."
+            "value" : "Опасные команды по-прежнему требуют подтверждения. Это можно изменить в разделе «%@»."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คำสั่งอันตรายยังขอการยืนยันเสมอ คุณเปลี่ยนได้ในการตั้งค่า"
+            "value" : "คำสั่งอันตรายยังขอการยืนยันเสมอ คุณเปลี่ยนได้ในหน้า %@"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Небезпечні команди й далі просять підтвердження. Це можна змінити в налаштуваннях."
+            "value" : "Небезпечні команди й далі просять підтвердження. Це можна змінити в розділі «%@»."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "خطرناک کمانڈ اب بھی تصدیق مانگتی ہیں۔ آپ اسے ترتیبات میں بدل سکتے ہیں۔"
+            "value" : "خطرناک کمانڈ اب بھی تصدیق مانگتی ہیں۔ آپ اسے %@ میں بدل سکتے ہیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "危险命令仍会请求确认。你可以在设置中更改。"
+            "value" : "危险命令仍会请求确认。你可以在“%@”中更改。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "危險指令仍會要求確認。你可以在設定中變更。"
+            "value" : "危險指令仍會要求確認。你可以在「%@」中變更。"
           }
         }
       }

@@ -7,6 +7,6 @@
     <string name="mexerica_ask_first">Pytaj najpierw</string>
     <string name="mexerica_ask_first_help">Boty pytają przed działaniami, które coś zmieniają.</string>
     <string name="mexerica_approval_notice_title">Działania są teraz zatwierdzane automatycznie</string>
-    <string name="mexerica_approval_notice_body">Niebezpieczne polecenia nadal wymagają potwierdzenia. Możesz to zmienić w Ustawieniach.</string>
-    <string name="mexerica_open_settings">Otwórz Ustawienia</string>
+    <string name="mexerica_approval_notice_body">Niebezpieczne polecenia nadal wymagają potwierdzenia. Możesz to zmienić w sekcji „%1$s”.</string>
+    <string name="mexerica_open_account">Otwórz %1$s</string>
 </resources>

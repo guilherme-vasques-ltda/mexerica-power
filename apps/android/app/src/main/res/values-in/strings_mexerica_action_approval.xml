@@ -7,6 +7,6 @@
     <string name="mexerica_ask_first">Tanya dulu</string>
     <string name="mexerica_ask_first_help">Bot bertanya sebelum tindakan yang mengubah sesuatu.</string>
     <string name="mexerica_approval_notice_title">Tindakan sekarang disetujui otomatis</string>
-    <string name="mexerica_approval_notice_body">Perintah berbahaya tetap meminta konfirmasi. Anda bisa mengubahnya di Pengaturan.</string>
-    <string name="mexerica_open_settings">Buka Pengaturan</string>
+    <string name="mexerica_approval_notice_body">Perintah berbahaya tetap meminta konfirmasi. Anda bisa mengubahnya di %1$s.</string>
+    <string name="mexerica_open_account">Buka %1$s</string>
 </resources>

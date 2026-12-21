@@ -7,6 +7,6 @@
     <string name="mexerica_ask_first">先詢問</string>
     <string name="mexerica_ask_first_help">Bot 會在變更內容的操作前詢問。</string>
     <string name="mexerica_approval_notice_title">操作現在會自動核准</string>
-    <string name="mexerica_approval_notice_body">危險指令仍會要求確認。你可以在設定中變更。</string>
-    <string name="mexerica_open_settings">打開設定</string>
+    <string name="mexerica_approval_notice_body">危險指令仍會要求確認。你可以在「%1$s」中變更。</string>
+    <string name="mexerica_open_account">打開%1$s</string>
 </resources>

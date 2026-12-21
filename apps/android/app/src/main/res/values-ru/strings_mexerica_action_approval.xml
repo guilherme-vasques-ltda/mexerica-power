@@ -7,6 +7,6 @@
     <string name="mexerica_ask_first">Сначала спрашивать</string>
     <string name="mexerica_ask_first_help">Боты спрашивают перед действиями, которые что-то меняют.</string>
     <string name="mexerica_approval_notice_title">Теперь действия одобряются автоматически</string>
-    <string name="mexerica_approval_notice_body">Опасные команды по-прежнему требуют подтверждения. Это можно изменить в настройках.</string>
-    <string name="mexerica_open_settings">Открыть настройки</string>
+    <string name="mexerica_approval_notice_body">Опасные команды по-прежнему требуют подтверждения. Это можно изменить в разделе «%1$s».</string>
+    <string name="mexerica_open_account">Открыть %1$s</string>
 </resources>

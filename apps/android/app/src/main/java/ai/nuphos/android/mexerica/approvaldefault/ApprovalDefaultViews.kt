@@ -20,7 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
-/** Settings -> "Action approval": how new conversations on this phone start (MEP-1429). */
+/** Account -> "Action approval": how new conversations on this phone start (MEP-1429). */
 @Composable
 fun ActionApprovalSetting(model: ApprovalDefaultModel) {
     model.revision
@@ -52,15 +52,16 @@ private fun ApprovalChoice(mode: PermissionMode, title: Int, help: Int, current:
 
 /** Once, for someone who never picked, on a server that checks destructive commands. */
 @Composable
-fun ApprovalNotice(model: ApprovalDefaultModel, onOpenSettings: () -> Unit) {
+fun ApprovalNotice(model: ApprovalDefaultModel, onOpenAccount: () -> Unit) {
     if (!model.noticeDue) return
+    val account = stringResource(R.string.account)
     AlertDialog(
         onDismissRequest = model::dismissNotice,
         title = { Text(stringResource(R.string.mexerica_approval_notice_title)) },
-        text = { Text(stringResource(R.string.mexerica_approval_notice_body)) },
+        text = { Text(stringResource(R.string.mexerica_approval_notice_body, account)) },
         confirmButton = { TextButton(onClick = model::dismissNotice) { Text(stringResource(R.string.chat_ok)) } },
         dismissButton = {
-            TextButton(onClick = { model.dismissNotice(); onOpenSettings() }) { Text(stringResource(R.string.mexerica_open_settings)) }
+            TextButton(onClick = { model.dismissNotice(); onOpenAccount() }) { Text(stringResource(R.string.mexerica_open_account, account)) }
         },
         modifier = Modifier.testTag("mexerica-approval-notice"),
     )

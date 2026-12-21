@@ -7,6 +7,6 @@
     <string name="mexerica_ask_first">Preguntar antes</string>
     <string name="mexerica_ask_first_help">Los Bots preguntan antes de acciones que cambian algo.</string>
     <string name="mexerica_approval_notice_title">Ahora las acciones se aprueban automáticamente</string>
-    <string name="mexerica_approval_notice_body">Los comandos peligrosos siguen pidiendo confirmación. Podés cambiarlo en Configuración.</string>
-    <string name="mexerica_open_settings">Abrir Ajustes</string>
+    <string name="mexerica_approval_notice_body">Los comandos peligrosos siguen pidiendo confirmación. Podés cambiarlo en %1$s.</string>
+    <string name="mexerica_open_account">Abrir %1$s</string>
 </resources>
