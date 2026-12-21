@@ -21,7 +21,6 @@ import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { CHAT_SETTINGS_ENTRY, teamChatKeywords } from './chat-settings-entry.ts'
 
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
-import type { MemorySettingsTab } from '../memory-center/settings-route.ts'
 
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
@@ -41,11 +40,7 @@ export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
 }
 
 /** Resolve older section keys and shortcuts to their current destination. */
-export function resolveSection(key: string): {
-  section: string
-  anchor?: string
-  memoryTab?: MemorySettingsTab
-} {
+export function resolveSection(key: string) {
   const memoryTab = resolveMemorySettings(key)
 
   if (memoryTab) return { section: MEMORY_SETTINGS_SECTION, memoryTab }
