@@ -1,10 +1,26 @@
 package ai.nuphos.android.mexerica.voice
 
 import ai.nuphos.android.R
-import ai.nuphos.android.mexerica.transcription.TranscriptionAccount
+import ai.nuphos.android.mexerica.transcription.TranscriptionConnection
 import ai.nuphos.android.mexerica.transcription.TranscriptionSettings
 import ai.nuphos.android.ui.LocalAuthSession
+import ai.nuphos.android.ui.theme.NuphosRadius
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,10 +65,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun MexericaVoiceSettings() {
     val token = LocalAuthSession.current.token
-    var voice by remember(token) { mutableStateOf<VoiceCapabilities?>(null) }
-    LaunchedEffect(token) {
-        voice = token?.let { runCatching { VoiceApi(it).capabilities() }.getOrNull() }
-        VoiceOffer.refresh(token, force = true)
+    val teamId = LocalOwnBots.current?.read()?.first
+    var voice by remember(token, teamId) { mutableStateOf<VoiceCapabilities?>(null) }
+    LaunchedEffect(token, teamId) {
+        voice = token?.let { runCatching { VoiceApi(it).capabilities(teamId) }.getOrNull() }
+        VoiceOffer.refresh(token, force = true, teamId = teamId ?: VoiceOffer.team)
     }
     val offer = voice
     if (offer?.settingsV2 == true) VoiceBlocks(offer) else {
@@ -91,6 +108,8 @@ private fun VoiceSection(offer: VoiceCapabilities?) {
 @Composable
 private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: VoiceApi?, titled: Boolean = true) {
     val context = LocalContext.current
+    val token = LocalAuthSession.current.token
+    val scope = rememberCoroutineScope()
     var chosen by remember(userId) { mutableStateOf(ReadAloud.chosen(context, userId)) }
     val usable = offer.tts.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
     val options = listOf(ReadAloudText.DEVICE) + usable
@@ -101,7 +120,13 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: Voic
                 Modifier.fillMaxWidth().selectable(
                     selected = (chosen.takeIf { it in options } ?: ReadAloudText.DEVICE) == option,
                     role = Role.RadioButton,
-                    onClick = { chosen = option; ReadAloud.choose(context, userId, option) },
+                    onClick = {
+                        chosen = option; ReadAloud.choose(context, userId, option)
+                        // Another main provider ends the reserve authorized for the previous one.
+                        if (token != null && offer.reserve?.readAloud != null) scope.launch {
+                            VoiceReserves.primaryChanged(VoiceReserves.read(token), option.takeUnless { it == ReadAloudText.DEVICE })
+                        }
+                    },
                 ).testTag("mexerica-read-aloud-$option"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -117,6 +142,7 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: Voic
     // One picker per provider, so a save still on its way for the previous one never shows under the next.
     if (api != null && shown != ReadAloudText.DEVICE && shown in offer.speechVoices) key(shown) { SpeechVoicePicker(api, shown) }
     Text(stringResource(R.string.mexerica_voice_read_help), style = MaterialTheme.typography.bodySmall)
+    if (api != null && shown != ReadAloudText.DEVICE) key(shown) { AccountReadReserve(offer, shown, api) }
 }
 
 /**
@@ -126,6 +152,8 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: Voic
 @Composable
 private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?, titled: Boolean = true) {
     val context = LocalContext.current
+    val token = LocalAuthSession.current.token
+    val scope = rememberCoroutineScope()
     var chosen by remember(account) { mutableStateOf(VoiceToText.chosen(context, account)) }
     val usable = offer?.stt.orEmpty().filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
     val lost = VoiceToText.lost(chosen, offer, VoiceOffer.keys)
@@ -141,7 +169,12 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?, title
                 Modifier.fillMaxWidth().selectable(
                     selected = selected == option,
                     role = Role.RadioButton,
-                    onClick = { chosen = option; VoiceToText.choose(context, account, option) },
+                    onClick = {
+                        chosen = option; VoiceToText.choose(context, account, option)
+                        if (token != null && offer?.reserve?.dictation != null) scope.launch {
+                            VoiceReserves.primaryChanged(VoiceReserves.dictation(token), option.takeUnless { it == VoiceToText.SERVER || it == VoiceToText.DEVICE })
+                        }
+                    },
                 ).testTag("mexerica-voice-to-text-$option"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -173,6 +206,7 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?, title
         )
     }
     Text(stringResource(R.string.mexerica_voice_stt_help), style = MaterialTheme.typography.bodySmall)
+    if (offer != null && !lost && selected != VoiceToText.SERVER && selected != VoiceToText.DEVICE) key(selected) { AccountDictationReserve(offer, selected) }
 }
 
 /**
@@ -369,8 +403,10 @@ fun DictationProviderNote() {
 }
 
 /**
- * Settings -> Voice in five blocks, each tied to one button the person knows and each working with
- * nothing to set up, then the accounts whose keys serve them all.
+ * Settings -> Voice as the Bots' voice is set: one "Add connection" list on top for every provider's account, then
+ * three tabs (reading and dictation, live conversation, transcription and translation). Each tab sets the person's
+ * Bots, All or one at a time, where the server announces it, and keeps the account's own choices below with costs
+ * and alerts in sight; only details sit in the collapsed parts.
  */
 @Composable
 private fun VoiceBlocks(offer: VoiceCapabilities) {
@@ -379,51 +415,110 @@ private fun VoiceBlocks(offer: VoiceCapabilities) {
     val api = remember(token) { token?.let(::VoiceApi) }
     val account = VoiceToText.accountFor(userId, token)
     val keys = VoiceOffer.keys
+    val refresh: suspend () -> Unit = { VoiceOffer.refresh(token, force = true) }
+    fun broken(providers: List<String>) = keys.any { !it.working && it.provider in providers }
     Text(stringResource(R.string.mexerica_voice_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("mexerica-voice-settings"))
     Text(stringResource(R.string.mexerica_voice_privacy), style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
 
-    VoiceBlock(R.string.mexerica_voice_block_dictation_title, R.string.mexerica_voice_block_dictation_help, "dictation") {
-        VoiceToTextPicker(offer, account, titled = false)
-        VoiceOptionLines(R.string.mexerica_voice_stt_server to R.string.mexerica_voice_tag_included, offer.stt, keys)
-    }
-    VoiceBlock(R.string.mexerica_voice_block_read_title, R.string.mexerica_voice_block_read_help, "read") {
-        ReadAloudPicker(offer, userId, api, titled = false)
-        VoiceOptionLines(R.string.mexerica_voice_phone_voice to R.string.mexerica_voice_tag_free, offer.tts, keys)
-    }
-    VoiceBlock(R.string.mexerica_voice_block_live_title, R.string.mexerica_voice_block_live_help, "live",
-        tag = R.string.mexerica_voice_tag_costs_more to MaterialTheme.colorScheme.tertiary) {
-        val relay = offer.relay
-        if (relay == null) {
-            Text(stringResource(R.string.mexerica_voice_block_live_unavailable), style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.testTag("mexerica-voice-live-unavailable"))
-        } else {
-            VoiceOptionLines(null, relay.providers, keys)
-            if (api != null) LiveCallSettings(api, offer, userId, titled = false)
-            Text(stringResource(R.string.mexerica_voice_call_answers), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
-                style = MaterialTheme.typography.bodySmall)
+    val used = offer.keys.filter { offer.uses(it).isNotEmpty() }
+    if (api != null && used.isNotEmpty()) VoiceConnections(api, used, offer, keys, attention = broken(used), refresh = refresh)
+
+    var tab by rememberSaveable { mutableStateOf(VoiceTab.Speech) }
+    VoiceTabs(tab) { tab = it }
+    when (tab) {
+        VoiceTab.Speech -> {
+            if (api != null) BotVoicePart(tab, offer, api)
+            VoiceArea(R.string.mexerica_voice_area_speech_title, null, "speech") {
+                VoiceFunction(R.string.mexerica_voice_block_dictation_title, R.string.mexerica_voice_block_dictation_help, "dictation") {
+                    VoiceToTextPicker(offer, account, titled = false)
+                    VoiceOptionLines(R.string.mexerica_voice_stt_server to R.string.mexerica_voice_tag_included, offer.stt, keys)
+                }
+                VoiceFunction(R.string.mexerica_voice_block_read_title, R.string.mexerica_voice_block_read_help, "read") {
+                    ReadAloudPicker(offer, userId, api, titled = false)
+                    VoiceOptionLines(R.string.mexerica_voice_phone_voice to R.string.mexerica_voice_tag_free, offer.tts, keys)
+                }
+            }
+        }
+        VoiceTab.Live -> {
+            val relay = offer.relay
+            if (api != null && relay != null) BotVoicePart(tab, offer, api)
+            VoiceArea(R.string.mexerica_voice_block_live_title, R.string.mexerica_voice_block_live_help, "live",
+                tag = R.string.mexerica_voice_tag_costs_more to MaterialTheme.colorScheme.tertiary) {
+                if (relay == null) {
+                    Text(stringResource(R.string.mexerica_voice_block_live_unavailable), style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("mexerica-voice-live-unavailable"))
+                } else {
+                    VoiceOptionLines(null, relay.providers, keys)
+                    if (api != null) LiveCallSettings(api, offer, userId, titled = false) { choices ->
+                        VoiceDetails(R.string.mexerica_voice_advanced_settings, "live") {
+                            choices()
+                            Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Text(stringResource(R.string.mexerica_voice_call_answers), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        VoiceTab.Files -> {
+            if (api != null) BotVoicePart(tab, offer, api)
+            TranscriptionSettings(block = true)
         }
     }
-    TranscriptionSettings(block = true)
-    VoiceBlock(R.string.mexerica_voice_block_tools_title, R.string.mexerica_voice_block_tools_help, "tools",
-        tag = R.string.mexerica_voice_tag_soon to MaterialTheme.colorScheme.onSurfaceVariant) {
-        Text(stringResource(R.string.mexerica_voice_block_tools_empty), style = MaterialTheme.typography.bodySmall)
-    }
 
-    if (offer.keys.isNotEmpty()) VoiceAccountsTitle()
-    if (api != null) {
-        if (offer.keys.isNotEmpty()) {
-            VoiceKeys(api, offer.keys, title = null, help = null, uses = offer.keys.associateWith(offer::uses)) {
-                VoiceOffer.refresh(token, force = true)
+    val elsewhere = offer.keys.filter { offer.uses(it).isEmpty() }
+    VoiceDetails(R.string.mexerica_voice_advanced, "advanced", open = broken(elsewhere)) {
+        Text(stringResource(R.string.mexerica_voice_block_tools_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.mexerica_voice_block_tools_help), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.mexerica_voice_block_tools_empty), style = MaterialTheme.typography.bodySmall)
+        if (api != null) {
+            if (offer.keys.isEmpty()) SavedVoiceKeys(api, offer)
+            else if (elsewhere.isNotEmpty()) {
+                VoiceAccountsTitle()
+                VoiceKeys(api, elsewhere, title = null, help = null, uses = elsewhere.associateWith(offer::uses), onChanged = refresh)
             }
-        } else SavedVoiceKeys(api, offer)
+        }
     }
-    TranscriptionAccount(titled = offer.keys.isEmpty())
 }
 
-/** The connected accounts' title: one key per provider serves every block that provider does. */
+/**
+ * One list of connections for every tab: the providers connected, and "Add connection" opening each provider's
+ * key with what it serves. A key that stopped working opens it by itself and keeps the alert in sight.
+ */
+@Composable
+private fun VoiceConnections(api: VoiceApi, providers: List<String>, offer: VoiceCapabilities, keys: List<VoiceKey>, attention: Boolean, refresh: suspend () -> Unit) {
+    var adding by rememberSaveable { mutableStateOf(attention) }
+    LaunchedEffect(attention) { if (attention) adding = true }
+    val state = stringResource(if (adding) R.string.chat_expanded else R.string.chat_collapsed)
+    Surface(
+        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().testTag("mexerica-voice-connections"),
+        shape = NuphosRadius.card,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.mexerica_voice_accounts_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Button(
+                    onClick = { adding = !adding },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.testTag("mexerica-voice-add").semantics { stateDescription = state },
+                ) { Text(stringResource(R.string.mexerica_voice_add_connection), style = MaterialTheme.typography.labelLarge) }
+            }
+            VoiceOptionLines(null, providers, keys)
+            if (adding) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.then(if (adding) Modifier.testTag("mexerica-voice-accounts") else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (adding) VoiceKeys(api, providers, title = null, help = R.string.mexerica_voice_accounts_help,
+                    uses = providers.associateWith(offer::uses), onChanged = refresh)
+                TranscriptionConnection(adding) { adding = true }
+            }
+        }
+    }
+}
+
+/** The connected accounts' title: one key per provider serves every area that provider does. */
 @Composable
 internal fun VoiceAccountsTitle() {
     Text(stringResource(R.string.mexerica_voice_accounts_title), style = MaterialTheme.typography.titleSmall,
@@ -431,16 +526,65 @@ internal fun VoiceAccountsTitle() {
     Text(stringResource(R.string.mexerica_voice_accounts_help), style = MaterialTheme.typography.bodySmall)
 }
 
-/** A block of the Voice screen: its title, an optional tag, what it does, then what it offers. */
+/** An area of the Voice screen, a card like the Bots' AI: its title, an optional tag, what it does, then its functions. */
 @Composable
-internal fun VoiceBlock(title: Int, help: Int, name: String, tag: Pair<Int, Color>? = null, content: @Composable () -> Unit) {
-    Column(Modifier.padding(top = 12.dp).testTag("mexerica-voice-block-$name"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-            tag?.let { (text, tone) -> VoiceTag(text, tone) }
+internal fun VoiceArea(
+    title: Int,
+    help: Int?,
+    name: String,
+    tag: Pair<Int, Color>? = null,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().testTag("mexerica-voice-block-$name"),
+        shape = NuphosRadius.card,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
+                tag?.let { (text, tone) -> VoiceTag(text, tone) }
+            }
+            help?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
+            content()
         }
+    }
+}
+
+/** One function of an area, with the selector that picks its main provider. */
+@Composable
+private fun VoiceFunction(title: Int, help: Int, name: String, content: @Composable () -> Unit) {
+    Column(Modifier.testTag("mexerica-voice-function-$name"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(help), style = MaterialTheme.typography.bodySmall)
         content()
+    }
+}
+
+/** Details kept closed until the person opens them; [open] opens them when something inside needs attention. */
+@Composable
+internal fun VoiceDetails(title: Int, name: String, open: Boolean = false, content: @Composable () -> Unit) {
+    var expanded by rememberSaveable(name) { mutableStateOf(open) }
+    LaunchedEffect(open) { if (open) expanded = true }
+    val state = stringResource(if (expanded) R.string.chat_expanded else R.string.chat_collapsed)
+    Column(Modifier.padding(top = 8.dp).testTag("mexerica-voice-details-$name"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .semantics { stateDescription = state }
+                .testTag("mexerica-voice-details-toggle-$name"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                if (expanded) Icons.Outlined.KeyboardArrowDown else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 6.dp))
+        }
+        if (expanded) content()
     }
 }
 

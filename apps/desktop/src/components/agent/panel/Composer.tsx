@@ -8,6 +8,7 @@ import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
 import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
@@ -41,6 +42,7 @@ import { useComposerSlashCommands } from './useComposerSlashCommands'
 import { useComposerState } from './useComposerState'
 import { useSessionConfig } from './useSessionConfig'
 
+import type { ChatImageScope } from '../../../../shared/mexerica/chat-images'
 import type { AgentConversation, AgentSlackThread, LocalAgentSessionInfo } from '../../../api'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution'
 import type { ComposerSend } from './composerMentionChips'
@@ -85,6 +87,7 @@ export function Composer({
   onOpenConversation,
   onImportSession,
   mentionScope,
+  imageScope,
   placeholder,
   promptSuggestion,
   promptSuggestionId,
@@ -139,6 +142,8 @@ export function Composer({
   /** Turns on @teammate mentions; with a session, mentioned outsiders get an
    *  invite prompt after sending. */
   mentionScope?: Parameters<typeof useComposerMentions>[2]
+  /** Mexerica: the person's own saved conversation, for Create or edit images. */
+  imageScope?: ChatImageScope
   placeholder?: string
   promptSuggestion?: string | null
   promptSuggestionId?: string
@@ -194,7 +199,7 @@ export function Composer({
     outbox?.isOffline === true
 
   const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
-  const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
+  const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId, imageScope)
   const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
   const slash = useComposerSlashCommands(
     state.ref,
@@ -368,7 +373,10 @@ export function Composer({
                 )}
                 <MachineRamStatus {...machine} />
                 {modelSession && !readOnly && (
-                  <ComposerContext {...{ runtimeState, modelControl }} />
+                  <span className="ml-auto flex items-center gap-1">
+                    <NativeToolsProof session={modelSession} config={modelControl.data} />
+                    <ComposerContext {...{ runtimeState, modelControl }} />
+                  </span>
                 )}
               </>
             }

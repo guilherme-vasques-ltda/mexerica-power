@@ -291,6 +291,7 @@ export function createLocalExecTool(
       command: z.string().describe('Shell command to run on the local device'),
       device: z.string().optional().describe('deviceId to run on; omit if only one device.'),
       justification: commandReason.describe('Short reason shown on the approval card.'),
+      reviewReceipt: z.string().optional().describe('Receipt to retry a reviewed command.'),
     },
   )
 }

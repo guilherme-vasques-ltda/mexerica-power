@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { asNuphosToolCall } from '@/mexerica/dispatched-tool/call-shape'
+import { fileToolEvidence } from '@/mexerica/file-touch/activity'
 
 import { bashTerminalEvidence } from './bash-terminal-evidence'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
@@ -13,7 +14,7 @@ export type PreviewTextMetadata = {
 
 export type PreviewAgentUpdate =
   | { kind: 'thought'; text: string }
-  | { kind: 'steering'; id: string; text: string }
+  | { kind: 'steering'; id: string; text: string; quiet?: true }
   | {
       kind: 'runtime-state'
       snapshot: import('./runtime-execution-snapshot').SessionExecutionState
@@ -182,7 +183,7 @@ function claudeCodeMeta(payload: Record<string, unknown>): Record<string, unknow
   return claudeCode && typeof claudeCode === 'object' ? (claudeCode as Record<string, unknown>) : {}
 }
 
-type AcpCall = {
+type AcpCall = ReturnType<typeof fileToolEvidence> & {
   started: boolean
   tool?: string
   didNotRun?: true
@@ -190,11 +191,13 @@ type AcpCall = {
 }
 
 function acpCallIdentity(
-  sessionUpdate: unknown,
+  payload: Record<string, unknown>,
   mcpToolId: string | undefined,
   meta: Record<string, unknown>,
   bashTerminal: BashTerminalEvidence | undefined,
 ): AcpCall | undefined {
+  const { sessionUpdate } = payload
+
   if (sessionUpdate !== 'tool_call' && sessionUpdate !== 'tool_call_update') return
   const nativeName = typeof meta.toolName === 'string' ? meta.toolName : undefined
   // A Bash card title is its command, which can look like an MCP tool name.
@@ -205,6 +208,7 @@ function acpCallIdentity(
     ...(tool ? { tool } : {}),
     ...(typeof meta.nonExecutionKind === 'string' ? { didNotRun: true as const } : {}),
     ...(bashTerminal ? { bashTerminal } : {}),
+    ...fileToolEvidence(payload, tool, meta.toolResponse),
   }
 }
 
@@ -224,7 +228,7 @@ export function parseToolUpdate(
 
   const mcpToolId = rawTitle.startsWith('mcp__') ? rawTitle : undefined
   const acpCall = acpCallIdentity(
-    updatePayload.sessionUpdate,
+    updatePayload,
     mcpToolId,
     meta,
     bashTerminalEvidence(updatePayload._meta, toolCallId, terminalId),

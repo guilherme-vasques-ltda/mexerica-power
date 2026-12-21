@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">সময়ের ফরম্যাট</string>
+    <string name="mexerica_clock_system">সিস্টেম</string>
+    <string name="mexerica_clock_12h">১২ ঘণ্টা</string>
+    <string name="mexerica_clock_24h">২৪ ঘণ্টা</string>
+    <string name="mexerica_clock_option">%1$s (%2$s)</string>
+    <string name="mexerica_clock_help">শুধু সময় দেখানোর ধরন বদলায়। আপনার টাইম জোন আর নির্ধারিত সময় একই থাকে।</string>
+</resources>

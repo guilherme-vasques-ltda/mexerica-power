@@ -9,6 +9,9 @@ struct ChannelView: View {
     @Bindable var channel: ChannelSession
 
     @Environment(AgentStore.self) private var store
+    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+    @Environment(AuthSession.self) private var auth
+    #endif
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// Opens a Task over this chat by its id and title: the Bot's own, or one it dispatched.
@@ -16,7 +19,7 @@ struct ChannelView: View {
     var openTask: (String, String) -> Void = { _, _ in }
     /// After the viewer leaves the chat from its members.
     var onLeft: () -> Void = {}
-    @State private var canOpenTask = false
+    @State private var readableTaskBot: String?
     /// The Bot whose details show, opened from its name (#2983): this chat's own,
     /// or one of yours tapped in a group chat, on its post or among the members.
     @State private var shownBot: ChatSession?
@@ -24,6 +27,9 @@ struct ChannelView: View {
     /// A Bot tapped among the members: its details open once they have closed.
     @State private var memberBot: String?
     @State private var botSession: ChatSession?
+    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+    @State private var liveCallControl = BotDirectCallControl()
+    #endif
     @State private var draft = ""
     /// The agents typing: those in a turn, as of the last read of this chat. See `inTurn`.
     @State private var typing: [ChannelAgent] = []
@@ -59,6 +65,31 @@ struct ChannelView: View {
         guard let viewerId = channel.viewerId else { return false }
         return channel.agents.contains { $0.sessionId == agentId && $0.ownerId == viewerId }
     }
+
+    private var canOpenTask: Bool {
+        guard let bot = channel.botId else { return false }
+        return owns(bot) || readableTaskBot == bot
+    }
+
+    private var botNeedingTaskRead: String? {
+        guard channel.loaded, channel.loadError == nil, let bot = channel.botId, !owns(bot) else { return nil }
+        return bot
+    }
+
+    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+    private var liveCallBot: ChatSession? {
+        guard let botSession, let token = auth.token, !token.isEmpty, let viewer = auth.user?.id else { return nil }
+        let currentSignIn = token == store.token && channel.matchesSignIn(token) && botSession.matchesSignIn(token)
+            && viewer == channel.viewerId && viewer == botSession.userId
+        guard BotDirectCall.allows(channelID: channel.channelId, directBotID: channel.botId, sessionID: botSession.sessionId,
+                                   channelTeamID: channel.teamId, sessionTeamID: botSession.teamId, activeTeamID: store.selectedTeam?.id,
+                                   currentSignIn: currentSignIn, consent: auth.aiConsentAccepted, ownsChannelBot: owns(channel.botId),
+                                   channelWritable: channel.loaded && channel.loadError == nil && !channel.readOnly,
+                                   botWritable: botSession.isBot && botSession.ownsChat && !botSession.fromDevice && botSession.loadError == nil)
+        else { return nil }
+        return botSession
+    }
+    #endif
 
     /// The Bot this is the 1:1 chat of, when its owner can open its desktop now.
     private var desktopBot: String? { channel.botId.flatMap { canOpenDesktop(of: $0) ? $0 : nil } }
@@ -218,6 +249,19 @@ struct ChannelView: View {
                 details(of: shownBot).frame(width: 340)
             }
         }
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            .background {
+                if let botSession = liveCallBot {
+                    BotDirectCallSource { offer in
+                        guard liveCallBot === botSession else { return }
+                        liveCallControl.receive(offer, from: botSession)
+                    }
+                    .mexericaLiveCall(botSession)
+                    .id(ObjectIdentifier(botSession))
+                    .onDisappear { liveCallControl.remove(botSession) }
+                }
+            }
+            #endif
             .sheet(isPresented: Binding(get: { sizeClass != .regular && shownBot != nil }, set: { if !$0 { shownBot = nil } })) {
                 if let shownBot {
                     details(of: shownBot).presentationDetents([.large]).presentationDragIndicator(.visible)
@@ -235,22 +279,18 @@ struct ChannelView: View {
                     ToolbarItem(placement: .topBarTrailing) { more }
                 }
             }
-            .task(id: channel.botId) {
-                canOpenTask = false
+            .onChange(of: channel.botId, initial: true) { _, bot in
                 // Made before the details open: a sheet shown in the same update that
                 // sets what its content reads comes up empty.
-                botSession = channel.botId.map { session(of: $0, title: channel.title) }
-                guard let bot = channel.botId else { return }
-                await botSession?.load()
-                guard !Task.isCancelled, channel.botId == bot else { return }
-                if channel.agents.contains(where: { $0.sessionId == bot && $0.ownerId == channel.viewerId }) {
-                    canOpenTask = true
-                } else {
-                    // Channel membership alone does not grant session access.
-                    let detail = try? await NuphosAPI.conversationDetail(token: store.token, teamId: channel.teamId, sessionId: bot, tail: 1, displayed: false)
-                    guard !Task.isCancelled, channel.botId == bot else { return }
-                    canOpenTask = detail != nil
-                }
+                botSession = bot.map { session(of: $0, title: channel.title) }
+            }
+            .task(id: botNeedingTaskRead) {
+                readableTaskBot = nil
+                guard let bot = botNeedingTaskRead else { return }
+                // Channel membership alone does not grant session access.
+                let detail = try? await NuphosAPI.conversationDetail(token: store.token, teamId: channel.teamId, sessionId: bot, tail: 1, displayed: false)
+                guard !Task.isCancelled, botNeedingTaskRead == bot, detail != nil else { return }
+                readableTaskBot = bot
             }
             .task(id: botPresenceState) {
                 guard channel.botId != nil, botPresenceState != nil else { return }
@@ -307,7 +347,11 @@ struct ChannelView: View {
             }
             .onChange(of: channel.loaded ? channel.posts.count : -1, initial: true) { showPendingPost() }
             // The Bot posts after its turn's work, so a new post is when a new card may exist.
-            .onChange(of: channel.posts.count) { if canOpenTask { Task { await botSession?.load() } } }
+            .onChange(of: channel.loaded ? channel.posts.count : nil) { previous, _ in
+                if previous != nil, canOpenTask, let botSession, botSession.sessionId == channel.botId {
+                    Task { await botSession.load() }
+                }
+            }
             .onChange(of: draft) { _, text in ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token) }
             .alert("Couldn't send the message", isPresented: Binding(
                 get: { channel.sendError != nil }, set: { if !$0 { channel.sendError = nil } })) {
@@ -472,6 +516,9 @@ struct ChannelView: View {
                 },
                 controls: { EmptyView() }
             )
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            .environment(\.mexericaLiveCall, liveCallControl.entry { liveCallBot })
+            #endif
         }
     }
 

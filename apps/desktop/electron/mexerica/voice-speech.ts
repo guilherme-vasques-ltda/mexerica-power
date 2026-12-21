@@ -63,6 +63,8 @@ export async function requestSpeech(
   if (!voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const timeout = accountSignal(account, 90_000)
+
+  stop?.throwIfAborted()
   const res = await fetch(`${account.api}${path}`, {
     method: 'POST',
     headers: {
@@ -98,15 +100,21 @@ export async function requestSpeech(
     throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
   }
 
+  const audio = await readUpTo(res, max).catch((error: unknown) => {
+    stillCurrent(account)
+    stop?.throwIfAborted()
+    throw error instanceof VoiceAnswerTooLarge
+      ? buildAtlasError(AUDIO_TOO_LARGE, 'voice_audio_too_large')
+      : error
+  })
+
+  stillCurrent(account)
+  stop?.throwIfAborted()
+
   return {
     type,
     ...(body.reserveVersion === 1 &&
       res.headers.get(RESERVE_HEADER) === 'used' && { reserveUsed: true as const }),
-    audio: await readUpTo(res, max).catch((error: unknown) => {
-      stillCurrent(account)
-      throw error instanceof VoiceAnswerTooLarge
-        ? buildAtlasError(AUDIO_TOO_LARGE, 'voice_audio_too_large')
-        : error
-    }),
+    audio,
   }
 }

@@ -1634,6 +1634,8 @@
   "PUT /teams/:teamId/default-model": "member",
   "GET /teams/:teamId/equivalent-models": "admin",
   "PUT /teams/:teamId/equivalent-models": "admin",
+  "GET /teams/:teamId/auto-compaction": "admin",
+  "PATCH /teams/:teamId/auto-compaction": "admin",
   "GET /teams/:teamId/linear": "member",
   "POST /teams/:teamId/linear/task/preview": "member",
   "POST /teams/:teamId/linear/task/confirm": "member",
@@ -1667,5 +1669,9 @@
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/trash": "member",
   "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/restore": "member",
-  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore": "member"
+  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore": "member",
+  "GET /teams/:teamId/box-accounts": "member",
+  "POST /teams/:teamId/box-accounts": "admin",
+  "PATCH /teams/:teamId/box-accounts/:accountId": "admin",
+  "DELETE /teams/:teamId/box-accounts/:accountId": "admin"
 }

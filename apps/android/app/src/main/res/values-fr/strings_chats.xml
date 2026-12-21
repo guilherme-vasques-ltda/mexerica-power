@@ -61,8 +61,8 @@
     <string name="chats_question_snooze">Reporter</string>
     <string name="chats_question_dismiss">Ignorer</string>
     <string name="chats_question_snooze_hour">1 heure</string>
-    <string name="chats_question_snooze_tomorrow">Demain, 9:00</string>
-    <string name="chats_question_snooze_monday">Lundi prochain, 9:00</string>
+    <string name="chats_question_snooze_tomorrow">Demain, %1$s</string>
+    <string name="chats_question_snooze_monday">Lundi prochain, %1$s</string>
     <string name="chats_question_dismiss_reason">Motif (facultatif)</string>
     <string name="chats_empty_bot_body">C’est ici que vous et %1$s faites avancer les choses. Dites-lui en quoi vous avez besoin d’aide et définissez votre façon de travailler ensemble.</string>
     <string name="chats_empty_bot_start">Commencez par dire à %1$s ce que vous souhaitez faire.</string>

@@ -453,6 +453,64 @@ test('native usage without sufficient pricing evidence is still recorded without
   expect(steps[0]?.tokens.totalTokens).toBeUndefined()
 })
 
+test('Anthropic POSTs reach the ledger independently; Meta only uses its own proven tariff', async () => {
+  const haiku = {
+    ...firstCall,
+    route: 'anthropic-messages',
+    modelId: 'claude-haiku-5-5',
+    pricingContext: 'anthropic-standard-local-tools',
+    inputTokens: 100_000,
+    newInputTokens: 50_000,
+    cacheReadTokens: 40_000,
+    cacheWriteTokens: 10_000,
+    cacheWrite5mTokens: 5_000,
+    cacheWrite1hTokens: 5_000,
+    outputTokens: 1_000,
+    totalTokens: 101_000,
+  }
+  const above = {
+    ...haiku,
+    id: '00000000-0000-4000-8000-000000000002',
+    dispatchedAt: midnight,
+    inputTokens: 100_001,
+    cacheReadTokens: 40_001,
+    totalTokens: 101_001,
+  }
+  const ember = {
+    ...firstCall,
+    route: 'meta-responses',
+    modelId: 'muse-ember-1.0',
+    pricingContext: 'meta-standard-local-tools',
+    inputTokens: 200_001,
+    cacheReadTokens: 40_001,
+    outputTokens: 1_000,
+  }
+  const unpriced = {
+    ...ember,
+    id: above.id,
+    pricingContext: haiku.pricingContext,
+  }
+
+  await writeRuntimeTurnUsage({
+    ...turn,
+    usage: { ...turn.usage, modelCalls: [haiku, haiku, above, ember, unpriced] },
+  })
+  await writeRuntimeTurnUsage({
+    ...turn,
+    usage: { modelCalls: [{ ...haiku, dispatchedAt: midnight }] },
+  })
+  const steps = inserted.filter(({ kind }) => kind === 'step_total')
+
+  expect(steps.map(({ provider }) => provider)).toEqual(['anthropic', 'anthropic', 'meta', 'meta'])
+  expect(steps[0]?.modelCall?.dispatchedAt).toEqual(new Date(midnight - 1))
+  expect(steps[1]?.modelCall?.dispatchedAt).toEqual(new Date(midnight))
+  expect(steps[0]?.modelCall?.cost?.usd).toBeCloseTo(0.007525, 11)
+  expect(steps[1]?.modelCall?.cost?.usd).toBeCloseTo(0.03762505, 11)
+  expect(steps[2]?.modelCall?.cost?.usd).toBeCloseTo(0.049980012, 11)
+  expect(steps[3]?.modelCall?.cost).toBeUndefined()
+  expect(inserted.every((row) => row.providerCostUsd === undefined)).toBe(true)
+})
+
 test('a malformed measured counter blocks a tariff estimate without hiding valid measurements or exact cost', async () => {
   const google = {
     ...firstCall,

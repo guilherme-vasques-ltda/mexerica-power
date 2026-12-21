@@ -3,14 +3,14 @@ import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 
 import { repository } from './git.ts'
+import { branchSlug, expectedRoot, folderIdentity, requireUuid, safeFolder } from './paths.ts'
 import {
-  branchSlug,
-  folderIdentity,
-  managedWorktreePath,
-  requireUuid,
-  safeFolder,
-} from './paths.ts'
-import { authorizeProject, findProject, projectFor, revokeProject } from './projects.ts'
+  authorizeProject,
+  findProject,
+  projectFor,
+  projectRepositories as createProjectRepositories,
+  revokeProject,
+} from './projects.ts'
 import {
   conversationBinding,
   requireWorktree,
@@ -21,11 +21,13 @@ import {
 import { JsonStore } from './store.ts'
 import { checkoutWorktree } from './worktree-checkout.ts'
 import { repositoryLocks, sessionLocks } from './worktree-locks.ts'
-import { createWorkspaceSet, requireWorkspaceSet } from './worktree-sets.ts'
+import { workspaceSetAction, workspaceSetStatus } from './worktree-set-actions.ts'
+import { createFolderSet, createWorkspaceSet, requireWorkspaceSet } from './worktree-sets.ts'
 import { WorktreeStatusCache, gitOperation, verifiedWorktreeStatus } from './worktree-status.ts'
 
 import type { Registry, StoredWorktree, WorkspaceSetRecord } from './registry.ts'
-import type { CreateSetInput } from './worktree-sets.ts'
+import type { SetAction, SetActionAuthorize, SetActionMaintain } from './worktree-set-actions.ts'
+import type { CreateSetInput, SetFolderInput } from './worktree-sets.ts'
 
 const emptyRegistry = (): Registry => ({ version: 1, projects: [], worktrees: [], bindings: [] })
 
@@ -57,6 +59,18 @@ export class Worktrees {
     return conversationBinding(this.registry.readIntact(), sessionId)
   }
 
+  openSetMember(id: string) {
+    return (this.registry.read().sets ?? []).some(
+      (set) => !set.closedAt && set.members.includes(id),
+    )
+  }
+
+  setBinding(sessionId: string) {
+    return workspaceSets(this.registry.readIntact()).find(
+      (set) => !set.closedAt && set.sessionId === sessionId,
+    )
+  }
+
   authorize(picked: string, guard: () => void) {
     return authorizeProject(this.registry, picked, path.dirname(this.directory), guard)
   }
@@ -73,8 +87,12 @@ export class Worktrees {
     revokeProject(this.registry, id)
   }
 
+  projectRepositories(projectId: string) {
+    return createProjectRepositories(this.registry, projectId, path.dirname(this.directory))
+  }
+
   async checked(record: StoredWorktree, recover = false) {
-    const target = managedWorktreePath(this.directory, record.repositoryId, record.id)
+    const target = expectedRoot(this.directory, record)
 
     if (target !== record.worktreeRoot || record.state === 'closed')
       throw new Error('Worktree is closed')
@@ -158,7 +176,7 @@ export class Worktrees {
 
         if (
           this.binding(sessionId) ||
-          registry.sets?.some((set) => set.sessionId === sessionId) ||
+          registry.sets?.some((set) => !set.closedAt && set.sessionId === sessionId) ||
           registry.worktrees.length >= 1000
         )
           throw new Error('Conversation already has a worktree or worktree limit reached')
@@ -185,12 +203,30 @@ export class Worktrees {
     return createWorkspaceSet(this, input, guard)
   }
 
+  createSetInFolder(input: SetFolderInput, guard: () => void) {
+    return createFolderSet(this, input, guard)
+  }
+
   getSet(id: string) {
     return requireWorkspaceSet(this.registry.read(), id)
   }
 
   listSets() {
     return workspaceSets(this.registry.read())
+  }
+
+  setStatus(id: string) {
+    return workspaceSetStatus(this, id)
+  }
+
+  setAction(
+    id: string,
+    action: SetAction,
+    authorize: SetActionAuthorize,
+    guard: () => void,
+    maintain: SetActionMaintain,
+  ) {
+    return workspaceSetAction(this, id, action, authorize, guard, maintain)
   }
 
   async attach(
@@ -209,6 +245,9 @@ export class Worktrees {
         if (
           current.state !== 'ready' ||
           current.sessionId ||
+          (this.registry.read().sets ?? []).some(
+            (set) => !set.closedAt && set.members.includes(current.id),
+          ) ||
           this.binding(sessionId) ||
           current.projectKey !== project.projectKey ||
           checked.git.branch !== current.branch ||
@@ -239,6 +278,8 @@ export class Worktrees {
     return repositoryLocks.run(record.repositoryId, () => {
       guard()
       if (this.get(id).sessionId !== sessionId) return Promise.resolve(false)
+      if (this.openSetMember(id))
+        throw new Error('Workspace set members cannot be detached individually')
       this.patch(id, { sessionId: null })
 
       return Promise.resolve(true)

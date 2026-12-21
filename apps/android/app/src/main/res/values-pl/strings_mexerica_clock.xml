@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">Format godziny</string>
+    <string name="mexerica_clock_system">Systemu</string>
+    <string name="mexerica_clock_12h">12-godzinny</string>
+    <string name="mexerica_clock_24h">24-godzinny</string>
+    <string name="mexerica_clock_option">%1$s (%2$s)</string>
+    <string name="mexerica_clock_help">Zmienia tylko wygląd godziny. Strefa czasowa i zaplanowane godziny pozostają bez zmian.</string>
+</resources>

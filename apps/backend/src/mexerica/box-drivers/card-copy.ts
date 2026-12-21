@@ -1,6 +1,7 @@
 // What the approval card asks before update_box deletes a Box or before a Box is ordered or grown
 // while no account limit applies, in the language the account picked. The snapshot actions are
-// worded in approval-copy.ts. {box} is the Box's name, {detail} the size or the hours asked for.
+// worded in approval-copy.ts. {box} is the Box's name, {detail} the size or the hours asked for,
+// {account} the account a new Box is billed to.
 import { boxActionQuestion } from './approval-copy'
 
 import type { SupportedLanguage } from '@/mexerica/error-copy'
@@ -32,27 +33,27 @@ const DELETE: Copy = {
 }
 
 const CREATE: Copy = {
-  en: 'Create the Box {box}, which runs on the team’s account',
-  'pt-BR': 'Criar a Box {box}, que roda na conta da equipe',
-  'pt-PT': 'Criar a Box {box}, que corre na conta da equipa',
-  es: 'Crear la Box {box}, que funciona con la cuenta del equipo',
-  'es-AR': 'Crear la Box {box}, que funciona con la cuenta del equipo',
-  fr: 'Créer la Box {box}, qui tourne sur le compte de l’équipe',
-  it: 'Creare la Box {box}, che gira sull’account del team',
-  de: 'Die Box {box} erstellen; sie läuft auf dem Konto des Teams',
-  pl: 'Utwórz Box {box}, działającą na koncie zespołu',
-  ru: 'Создать Box {box}; она работает за счёт аккаунта команды',
-  uk: 'Створити Box {box}; вона працює за рахунок облікового запису команди',
-  hi: 'Box {box} बनाएँ, जो टीम के खाते पर चलेगा',
-  bn: 'Box {box} তৈরি করুন, যা দলের অ্যাকাউন্টে চলবে',
-  ur: 'Box {box} بنائیں، جو ٹیم کے اکاؤنٹ پر چلے گا',
-  gn: 'Emoheñói Caja {box}, oikóva aty cuenta rehe',
-  id: 'Buat Box {box}, yang berjalan di akun tim',
-  ja: 'チームのアカウントで動く Box {box} を作成',
-  ko: '팀 계정에서 실행되는 Box {box} 만들기',
-  th: 'สร้าง Box {box} ซึ่งทำงานบนบัญชีของทีม',
-  'zh-Hans': '创建 Box {box},它在团队账户上运行',
-  'zh-Hant': '建立 Box {box},它在團隊帳戶上執行',
+  en: 'Create the Box {box} ({detail}) on the account {account}, which pays for it',
+  'pt-BR': 'Criar a Box {box} ({detail}) na conta {account}, que paga por ela',
+  'pt-PT': 'Criar a Box {box} ({detail}) na conta {account}, que paga por ela',
+  es: 'Crear la Box {box} ({detail}) en la cuenta {account}, que la paga',
+  'es-AR': 'Crear la Box {box} ({detail}) en la cuenta {account}, que la paga',
+  fr: 'Créer la Box {box} ({detail}) sur le compte {account}, qui la paie',
+  it: 'Creare la Box {box} ({detail}) sull’account {account}, che la paga',
+  de: 'Die Box {box} ({detail}) auf dem Konto {account} erstellen, das sie bezahlt',
+  pl: 'Utwórz Box {box} ({detail}) na koncie {account}, które za nią płaci',
+  ru: 'Создать Box {box} ({detail}) в аккаунте {account}, который за неё платит',
+  uk: 'Створити Box {box} ({detail}) в обліковому записі {account}, який за неї платить',
+  hi: 'खाते {account} पर Box {box} ({detail}) बनाएँ, जो इसका भुगतान करता है',
+  bn: 'অ্যাকাউন্ট {account}-এ Box {box} ({detail}) তৈরি করুন, যা এর খরচ দেয়',
+  ur: 'اکاؤنٹ {account} پر Box {box} ({detail}) بنائیں، جو اس کی ادائیگی کرتا ہے',
+  gn: 'Emoheñói Caja {box} ({detail}) cuenta {account}-pe, ohepymeʼẽtava hese',
+  id: 'Buat Box {box} ({detail}) di akun {account}, yang membayarnya',
+  ja: 'アカウント {account} で Box {box} ({detail}) を作成。料金はこのアカウントに請求されます',
+  ko: '계정 {account}에서 Box {box} ({detail}) 만들기, 비용은 이 계정이 부담',
+  th: 'สร้าง Box {box} ({detail}) บนบัญชี {account} ซึ่งเป็นผู้จ่าย',
+  'zh-Hans': '在账户 {account} 上创建 Box {box} ({detail}),费用由该账户支付',
+  'zh-Hant': '在帳戶 {account} 上建立 Box {box} ({detail}),費用由該帳戶支付',
 }
 
 const RESIZE: Copy = {
@@ -111,12 +112,16 @@ export type BoxCardAction = keyof typeof COPY | 'delete_snapshot' | 'restore'
 export function boxCardLine(
   action: BoxCardAction,
   language: SupportedLanguage,
-  names: { box: string; snapshot?: string; detail?: string },
+  names: { box: string; snapshot?: string; detail?: string; account?: string },
 ): string {
   if (action === 'delete_snapshot' || action === 'restore')
     return (
       boxActionQuestion(action, language, { box: names.box, snapshot: names.snapshot ?? '' }) ?? ''
     )
 
-  return COPY[action][language].replace('{box}', names.box).replace('{detail}', names.detail ?? '')
+  const line = names.detail
+    ? COPY[action][language].replace('{detail}', names.detail)
+    : COPY[action][language].replace(' ({detail})', '')
+
+  return line.replace('{box}', names.box).replace('{account}', names.account ?? '')
 }

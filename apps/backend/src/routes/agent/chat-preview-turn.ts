@@ -40,7 +40,10 @@ import {
   OpenAbRpcError,
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
+import { IDLE_COMPACTION_SOURCE, isCompactCommandText } from '@/mexerica/idle-compaction/policy'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
+import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
@@ -63,7 +66,7 @@ import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
 import { appendAgentRunError, appendAgentRunPhase } from './run-frames'
-import { appendAgentRunTurnStart } from './turn-start-frame'
+import { appendAgentRunTurnStart, turnInputMessages } from './turn-start-frame'
 import { turnSnapshots } from './turn-snapshots'
 
 import type { PreviewChatTurnArgs, TurnEnd } from './chat-preview-run'
@@ -128,6 +131,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
 
   const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
+  const restricted = prepared.voice !== undefined
+  const compact = args.turnSource === IDLE_COMPACTION_SOURCE
+  const todoAdoption =
+    restricted || compact || isCompactCommandText(prepared.text)
+      ? undefined
+      : observeTodoAdoption({ teamId, sessionId, userId }, state.emit)
 
   if (args.endpoint.local)
     void recordLocalRuntimeTurn({
@@ -158,6 +167,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
+    todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
@@ -167,8 +177,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     brandSystemPrompt(prepared.systemPrompt),
     access.notices,
   )
-  const restricted = prepared.voice !== undefined
-  const send = (turn: Parameters<typeof runClaudeCodePreviewPrompt>[0]) =>
+  const captureCompletionSnapshot = !restricted && !args.resume && actorUserId === userId
+  const send = (
+    turn: Parameters<typeof runClaudeCodePreviewPrompt>[0],
+  ): ReturnType<typeof runClaudeCodePreviewPrompt> =>
     restricted
       ? promptRestrictedVoice({
           ...turn,
@@ -184,10 +196,13 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationOwnerUserId: userId,
       turnKey: requestId,
       turnOrigin: args.origin,
+      triggerTimeoutMs: args.triggerTimeoutMs,
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,
       executionId,
+      captureCompletionSnapshot,
+      ...(compact ? { compaction: { target: args.compactionTarget } } : {}),
       personalMemory: prepared.personalMemory,
       projectMemory: projectGrantForTurn(args, executionId, prepared.carried.length),
       attachments: prepared.attachments,
@@ -259,6 +274,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         steer.observe(update)
         if (update.kind === 'steering') {
           repeats.stopFailures()
+          if (update.quiet) {
+            orderedParts.breakForSteering()
+
+            return
+          }
           // Placed in order now, attributed once its sender is read back by id.
           const placed = steeringReceipt(update.id, update.text)
 
@@ -362,7 +382,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       return toolLog.list().length ? 'connection-lost-after-tools' : 'connection-lost'
     }
     await noteOutdated(err, args.endpoint.local)
+    const timedOut = err instanceof TriggerTimedOut
     const resent =
+      !compact &&
+      !timedOut &&
       !restricted &&
       !receipt.deliveryId &&
       (Boolean(
@@ -373,14 +396,14 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         resentAfter(err, args, { ...acc, tools: toolLog.list().length }))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
+    if (!compact && !resent && (!wait || receipt.accepted)) await persistInterrupted(err)
 
     state.unbind()
     await clearActiveTurn()
-    if (!restricted && !wait && !state.handedOff())
+    if (!compact && !timedOut && !restricted && !wait && !state.handedOff())
       await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
-    if (!state.handedOff()) throw queuedRefusal(err, requeued)
+    if (timedOut || !state.handedOff()) throw queuedRefusal(err, requeued)
     appendAgentRunError(state.current(), queuedRefusal(err, requeued))
     state.finish()
 
@@ -407,8 +430,26 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   pauses.abort()
   if (wait && !receipt.accepted) throw new Error('The runtime did not acknowledge the held message')
   await receipt.accepted
-  if (!restricted && (await prompt).stopReason === 'end_turn' && !isEmptyTurnText(acc.text))
+  const completed = await prompt
+  const cancelled = completed.stopReason === 'cancelled'
+
+  if (compact && cancelled) {
+    await clearActiveTurn()
+    state.finish()
+
+    return 'cancelled'
+  }
+  await todoAdoption?.flush()
+  if (
+    !compact &&
+    !isCompactCommandText(prepared.text) &&
+    !restricted &&
+    completed.stopReason === 'end_turn' &&
+    !isEmptyTurnText(acc.text)
+  )
     await prepared.openPromptSuggestion()
+  const [input] = turnInputMessages(args.messages)
+
   try {
     await finishPreviewTurn({
       ...args,
@@ -423,6 +464,17 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       emit: state.emit,
       onRuntimeComplete: state.finish,
       provider: args.endpoint.provider ?? 'claude-code',
+      ...(compact ? { messages: args.messages.slice(0, -1) } : {}),
+      ...(input && completed.completionSnapshot && completed.stopReason === 'end_turn'
+        ? {
+            compaction: {
+              turnId: input.id,
+              lastTurnText: prepared.text,
+              synthetic: compact || Boolean(args.scheduledTriggerId) || args.origin === 'trigger',
+              snapshot: completed.completionSnapshot,
+            },
+          }
+        : {}),
     })
   } finally {
     await clearActiveTurn()
@@ -430,5 +482,5 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   state.finish()
 
   // A Stop on the runtime settles the prompt without aborting this run.
-  return (await prompt).stopReason === 'cancelled' ? 'cancelled' : undefined
+  return cancelled ? 'cancelled' : undefined
 }

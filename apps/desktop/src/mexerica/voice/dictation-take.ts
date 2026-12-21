@@ -46,6 +46,7 @@ export type TakeDeps<R = unknown> = {
     file: Recording,
     prompt?: string,
     reserveRevision?: string,
+    hintsVersion?: 1,
   ) => Promise<R>
   reserve?: (
     userId: string,
@@ -139,7 +140,7 @@ export async function sendTake<R>(
 
       gate()
 
-      return await deps.provider(as, provider, wav, prompt)
+      return await deps.provider(as, provider, wav, prompt, undefined, voice?.dictationHints)
     }
     if (provider) {
       const reserve =
@@ -148,7 +149,14 @@ export async function sendTake<R>(
       gate()
       if (at !== deps.userId() || deps.account(at) !== as)
         throw new Error('The account changed while the take was sent')
-      const result = await deps.provider(as, provider, file, prompt, reserve?.revision)
+      const result = await deps.provider(
+        as,
+        provider,
+        file,
+        prompt,
+        reserve?.revision,
+        voice?.dictationHints,
+      )
 
       if (
         reserve &&

@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 
 import { eraseFallbackSettings } from '../ai-fallback/store'
+import { AUTO_COMPACTION_COLLECTION, eraseAutoCompaction } from '../auto-compaction/settings'
 import { PLUGINS_BRAND_NAME } from '../brand'
 import {
   deleteAllComposioConnections,
@@ -18,6 +19,7 @@ import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
+import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
@@ -93,6 +95,14 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
+  ...BOX_ACCOUNTS_TEAM_DATA,
+  {
+    collection: AUTO_COMPACTION_COLLECTION,
+    holds: 'The team’s automatic conversation compaction preference',
+    exported: false,
+    why: 'The compatible team ZIP does not carry this preference; the destination uses its defaults',
+    eraseTeam: eraseAutoCompaction,
+  },
   {
     collection: 'mexerica_ai_fallback_settings',
     holds: 'The equivalent models the team chooses for automatic AI switching',

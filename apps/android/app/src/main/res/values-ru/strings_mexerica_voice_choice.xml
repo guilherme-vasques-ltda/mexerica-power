@@ -4,7 +4,7 @@
     <string name="mexerica_voice_voice">Голос</string>
     <string name="mexerica_voice_preview">Прослушать превью</string>
     <string name="mexerica_voice_preview_stop">Остановить предварительный просмотр</string>
-    <string name="mexerica_voice_preview_text">Привет! Это голос, который будет читать вам ответы.</string>
+    <string name="mexerica_voice_preview_text">Привет, я Mexerica! Помогу вам спланировать день и воплотить идеи в жизнь.</string>
     <string name="mexerica_voice_choice_failed">Не удалось сохранить голос</string>
     <string name="mexerica_voice_choices_failed">Не удалось загрузить голоса</string>
     <string name="mexerica_voice_choices_retry">Попробуйте еще раз</string>

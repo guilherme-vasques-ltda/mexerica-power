@@ -1,17 +1,21 @@
 import { claimToolCall, isManaged, unavailable } from './bindings.ts'
 import { runNativeToolTurn } from './native-tool-turn.ts'
 import { checkedTools } from './policy.ts'
-import { runSelectedTurn } from './responses-attachment-host.ts'
+import { attachmentError } from './responses-attachment-bytes.ts'
+import { runTurn } from './turn.ts'
 import { turnHistory } from './responses-history.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { Binding, bindingSession } from './bindings.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
+import type { OriginalPdfEngine } from './original-pdf-engine.ts'
+import type { Identity } from './profile.ts'
 import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
 type Ready = {
   account: string
+  identity: Identity
   home: string
   bytes: Buffer
   connection: {
@@ -28,8 +32,24 @@ type Ready = {
 type Hooks = {
   adapter?: NativeToolAdapter
   responsesAttachments?: ResponsesAttachmentHost
+  originalPdf?: OriginalPdfEngine
   currentBinding: () => Promise<{ revision: string }>
   monitorAccount: () => AbortSignal | undefined
+}
+
+async function runSelectedTurn(
+  host: ResponsesAttachmentHost | undefined,
+  profile: Ready,
+  context: Parameters<typeof runTurn>[0],
+  turn: Turn,
+) {
+  if (turn.attachments) {
+    if (!host) throw attachmentError('unsupported')
+
+    return host.run(profile, turn, context)
+  }
+
+  return { ...(await runTurn(context, profile.connection.baseUrl, turn)), coverage: undefined }
 }
 
 export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
@@ -64,6 +84,25 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
   session.active.set(slot, controller)
   try {
     current()
+    if (
+      !adapter &&
+      turn.attachments &&
+      hooks.originalPdf &&
+      hooks.responsesAttachments?.isOriginal(turn.attachments)
+    ) {
+      const coverage = await hooks.responsesAttachments.runOriginal(
+        hooks.originalPdf,
+        ready,
+        turn,
+        {
+          signal,
+          check: current,
+          key,
+        },
+      )
+
+      return { coverage, usage: undefined }
+    }
     if (adapter) {
       if (turn.attachments || isManaged(binding)) throw unavailable()
       await runNativeToolTurn(

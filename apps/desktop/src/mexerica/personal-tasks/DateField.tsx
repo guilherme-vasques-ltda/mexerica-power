@@ -2,6 +2,7 @@ import { CalendarDays } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
+import { fieldClass } from '../../components/ui/input-group'
 import { locale, t } from '../../i18n'
 
 import { dateText, parseDate, parseTime } from './localDate'
@@ -78,17 +79,23 @@ function useTypedField({
  * the field, opens the system's own picker; the value is always the civil `yyyy-mm-dd`.
  */
 export function DateInput({
+  id,
   value,
   change,
   label,
   min,
   disabled,
+  formField,
+  invalid,
 }: {
+  id?: string
   value: string
   change: (value: string) => void
   label: string
   min?: string
   disabled?: boolean
+  formField?: boolean
+  invalid?: boolean
 }) {
   const year = new Date().getFullYear()
   const picker = useRef<HTMLInputElement>(null)
@@ -101,10 +108,13 @@ export function DateInput({
   })
 
   return (
-    <span className="personal-task-date">
+    <span className={formField ? 'relative block' : 'personal-task-date'}>
       <input
         {...field}
+        id={id}
         aria-label={label}
+        aria-invalid={invalid || field['aria-invalid']}
+        className={formField ? `${fieldClass} block h-9 pe-9` : undefined}
         placeholder={t('No date')}
         title={dateText(`${String(year)}-12-31`, locale)}
         disabled={disabled}
@@ -118,6 +128,11 @@ export function DateInput({
         tabIndex={-1}
         disabled={disabled}
         aria-label={t('Open calendar')}
+        className={
+          formField
+            ? 'absolute end-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-sm text-secondary hover:bg-state-hover'
+            : undefined
+        }
         onClick={() => picker.current?.showPicker()}
       >
         <CalendarDays size={15} aria-hidden />
@@ -127,6 +142,9 @@ export function DateInput({
         type="date"
         tabIndex={-1}
         aria-hidden
+        className={
+          formField ? 'pointer-events-none absolute bottom-0 start-0 size-px opacity-0' : undefined
+        }
         value={value}
         min={min ?? '1000-01-01'}
         max="9999-12-31"

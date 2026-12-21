@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 
-import { machine } from './lifecycle-fixture'
-import { assertBoxCreation, createDriverBox, defaultBoxToolDeps, updateBox } from './tools'
+import { accountLimit } from '../box-accounts/limit'
+
+import { NOW, machine } from './lifecycle-fixture'
+import { assertBoxCreation, assertInstaboxCreation, createDriverBox, updateBox } from './tools'
 import { automation, call, noOrigin, person, rich, setup } from './tools-fixture'
 
+import type { BoxCardRequest } from './approval'
 import type { BoxToolDeps } from './tools'
 
 describe('Box tool guards', () => {
@@ -48,7 +51,48 @@ describe('Box tool guards', () => {
 
     await expect(createDriverBox(person, 'fake', deps)).rejects.toThrow('cannot be created')
     await expect(createDriverBox(automation, 'fake', deps)).rejects.toThrow('a person started')
+    await expect(
+      createDriverBox(person, 'fake', { ...deps, role: async () => 'EDITOR' }),
+    ).rejects.toThrow('Only a team administrator')
     expect(await driver.state({ machineId: 'fake-1' })).toBe('gone')
+  })
+
+  test('a machine that cannot be ordered yet reaches neither the account limit nor its count', async () => {
+    const { deps, spent } = setup()
+    const asked: string[] = []
+
+    await expect(
+      createDriverBox(person, 'fake', {
+        ...deps,
+        card: async (_ctx, request) => {
+          asked.push(request.action)
+
+          return 'approved'
+        },
+      }),
+    ).rejects.toThrow('cannot be created')
+    expect(spent).toEqual([])
+    expect(asked).toEqual([])
+  })
+
+  test('a yes on the card counts what it ordered on the account; within the limit or after a no, nothing more', async () => {
+    const counted: unknown[] = []
+    const withLimit = (within: boolean, answer: 'approved' | 'rejected'): BoxToolDeps => ({
+      ...setup().deps,
+      withinAccountLimit: async () => within,
+      countAccountUse: async (_ctx, provider, action, spend) => {
+        counted.push({ provider, action, spend })
+      },
+      card: async () => answer,
+    })
+    const spend = { accountId: 'acc1', size: 'small' }
+
+    await assertBoxCreation(person, 'fake', withLimit(false, 'approved'), 'Dev', spend)
+    await assertBoxCreation(person, 'fake', withLimit(true, 'approved'), 'Dev', spend)
+    await expect(
+      assertBoxCreation(person, 'fake', withLimit(false, 'rejected'), 'Dev', spend),
+    ).rejects.toMatchObject({ code: 'box_not_approved' })
+    expect(counted).toEqual([{ provider: 'fake', action: 'create', spend }])
   })
 
   test('a turn with no origin, one no person is watching, or another thread’s creates and changes nothing', async () => {
@@ -97,22 +141,28 @@ describe('Box tool guards', () => {
     expect(await machines.listTeam('team1')).toHaveLength(1)
   })
 
-  test('no account limit applies yet, so creating and extending ask on the card instead of passing', async () => {
+  test('with no account at the provider, creating and extending ask on the card instead of passing', async () => {
     const { deps, machines } = setup(rich)
-    const asked: string[] = []
-    const unlimited: BoxToolDeps = {
+    const asked: BoxCardRequest[] = []
+    const noAccount: BoxToolDeps = {
       ...deps,
-      withinAccountLimit: defaultBoxToolDeps().withinAccountLimit,
+      withinAccountLimit: accountLimit({
+        accounts: async () => [],
+        machines: () => machines.listTeam('team1'),
+        drivers: deps.lifecycle.drivers,
+        instaboxFits: async () => false,
+        reserve: async () => true,
+        now: () => NOW,
+      }),
       card: async (_ctx, request) => {
-        asked.push(request.action)
+        asked.push(request)
 
         return 'rejected'
       },
     }
 
-    expect(await defaultBoxToolDeps().withinAccountLimit(person, 'instabox', 'create')).toBe(false)
     await machines.insert(machine())
-    await expect(assertBoxCreation(person, 'instabox', unlimited)).rejects.toMatchObject({
+    await expect(assertBoxCreation(person, 'fake', noAccount)).rejects.toMatchObject({
       code: 'box_not_approved',
     })
     await expect(
@@ -120,10 +170,69 @@ describe('Box tool guards', () => {
         person,
         call({ provider: 'fake', action: 'extend', hours: 1 }),
         noOrigin,
-        unlimited,
+        noAccount,
       ),
     ).rejects.toMatchObject({ code: 'box_not_approved' })
-    expect(asked).toEqual(['create', 'extend'])
+    expect(asked.map((r) => r.action)).toEqual(['create', 'extend'])
     expect((await machines.listTeam('team1'))[0]?.expiresAt).toBeUndefined()
+  })
+
+  test('the create card names the size and the account billed, and the limit gets both', async () => {
+    const { deps } = setup()
+    const asked: BoxCardRequest[] = []
+    const seen: unknown[] = []
+    const over: BoxToolDeps = {
+      ...deps,
+      withinAccountLimit: async (_ctx, provider, action, spend) => {
+        seen.push({ provider, action, spend })
+
+        return false
+      },
+      card: async (_ctx, request) => {
+        asked.push(request)
+
+        return 'approved'
+      },
+    }
+    const sizeOf = async (vcpus?: number) => ({ vcpus: vcpus ?? 2, memMiB: 4096 })
+
+    await assertInstaboxCreation(person, { id: 'acc', label: 'Team' }, 4, 'Dev', over, sizeOf)
+    await assertInstaboxCreation(
+      person,
+      { id: 'acc', label: 'Team' },
+      undefined,
+      'Dev',
+      over,
+      sizeOf,
+    )
+    expect(asked).toEqual([
+      { action: 'create', deviceId: '', box: 'Dev', account: 'Team', detail: '4 vCPU' },
+      { action: 'create', deviceId: '', box: 'Dev', account: 'Team', detail: '2 vCPU' },
+    ])
+    expect(seen).toEqual([
+      { provider: 'instabox', action: 'create', spend: { accountId: 'acc', vcpus: 4 } },
+      { provider: 'instabox', action: 'create', spend: { accountId: 'acc', vcpus: 2 } },
+    ])
+  })
+
+  test('within the account limit, creating asks nothing; an automation still creates nothing', async () => {
+    const { deps } = setup()
+    const asked: string[] = []
+    const within: BoxToolDeps = {
+      ...deps,
+      withinAccountLimit: async () => true,
+      card: async (_ctx, request) => {
+        asked.push(request.action)
+
+        return 'rejected'
+      },
+    }
+    const sizeOf = async () => ({ vcpus: 2, memMiB: 4096 })
+
+    await assertInstaboxCreation(person, { id: 'acc', label: 'Team' }, 2, 'Dev', within, sizeOf)
+    await expect(
+      assertInstaboxCreation(automation, { id: 'acc', label: 'Team' }, 2, 'Dev', within, sizeOf),
+    ).rejects.toThrow('a person started')
+    expect(asked).toEqual([])
   })
 })

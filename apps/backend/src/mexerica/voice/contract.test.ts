@@ -148,6 +148,7 @@ test('a part switch announces only what this build implements', () => {
     tts: ['openai', 'google'],
     speechVoices: ['openai', 'google'],
     stt: ['xai'],
+    dictationHints: 1,
   })
 })
 

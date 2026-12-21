@@ -175,8 +175,8 @@ private struct VoiceOfferLoader: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-        #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
-            .onChange(of: session.token) { _, token in CarPlayDiagnostics.sessionChanged(to: token) }
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            .onChange(of: session.token) { _, token in LiveCallDiagnostics.sessionChanged(to: token) }
         #endif
             .task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)|\(session.user?.id ?? "")") {
                 VoiceOffer.shared.signedIn(session.user?.id, token: session.token)

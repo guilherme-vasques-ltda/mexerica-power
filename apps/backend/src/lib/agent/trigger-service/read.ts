@@ -59,16 +59,22 @@ export async function listTriggers(
 export async function getTrigger(
   triggerId: string,
   actor: TriggerActor,
-): Promise<SerializedTrigger & { canManage: boolean }> {
+): Promise<SerializedTrigger & { canManage: boolean; timeoutEditable?: false }> {
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
 
   await assertTriggerAccess(trigger, actor, 'read')
+  const canManage = canManageTrigger(trigger, typeof actor === 'string' ? actor : actor.userId)
+  const target =
+    canManage && trigger.targetSessionId
+      ? await getConversationBySessionId(trigger.targetSessionId)
+      : undefined
 
   return {
     // The secret is shown on create and rotate only; a read would put it in every transcript.
     ...serializeTrigger(trigger),
     // As in the list, so a card shows its switch only to whoever may flip it.
-    canManage: canManageTrigger(trigger, typeof actor === 'string' ? actor : actor.userId),
+    canManage,
+    ...(!target || target.kind === 'channel' ? { timeoutEditable: false as const } : {}),
   }
 }
 

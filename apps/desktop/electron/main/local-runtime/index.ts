@@ -2,9 +2,12 @@
 /* eslint-disable max-lines -- the file was at the limit; the custom-agent wiring adds its lines */
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-import { app, BrowserWindow, powerMonitor, shell } from 'electron'
+import * as electron from 'electron'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
+import { createMetaImageConnection } from '../mexerica/chat-images/meta-image-connection.ts'
 import { engineActive, engineCardsOff, modelListEnabled } from '../mexerica/engine/activation.ts'
+import { directGoogleAccess } from '../mexerica/engine/google-access-binding.ts'
+import { createGoogleAccess } from '../mexerica/google-access.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
@@ -14,6 +17,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-versio
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
 import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
 import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
@@ -24,17 +28,24 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
+import { visionCards } from '../mexerica/vision/cards.ts'
+import { chatImageAccess } from '../mexerica/chat-images/access.ts'
+import { createChatImageService } from '../mexerica/chat-images/service.ts'
+import { createChatImageStore } from '../mexerica/chat-images/store.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
+import { originalChatTool } from '../mexerica/engine/chat-tools.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
 import { engineKeyStore } from '../mexerica/engine/windows-store.ts'
 import { EngineHost } from '../mexerica/engine/host.ts'
 import { engineDirectory } from '../mexerica/engine/location.ts'
 import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
 import { engineManaged } from '../mexerica/engine/managed.ts'
+import { nativeObservations } from '../mexerica/engine/native-observations.ts'
+import { providerChecks } from '../mexerica/engine/provider-checks.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { loadLocatedClis, locateCliByHand } from './agent-cli-located.ts'
@@ -67,11 +78,14 @@ import { turnCheckpoints } from '../../mexerica/checkpoints/electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import type { AccountContext } from '../../auth-session.ts'
+import type { NativeTest } from '../../mexerica/model-check.ts'
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
 import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
 import type { ImageConnections } from '../mexerica/image-connections.ts'
+
+const { app, BrowserWindow, powerMonitor, shell } = electron
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
@@ -110,26 +124,56 @@ export const localProviderCredentials = {
 }
 const providers = localProviders(dataDir, providerKeys, () => controller)
 
+function imageSession() {
+  const { userId, token, signal, epoch, api } = authSession.context()
+  const state = controller.state()
+
+  if (
+    !engineActive(signal) ||
+    !token ||
+    !userId ||
+    userId !== state.userId ||
+    state.connection === 'revoked'
+  )
+    return null
+
+  return { userId, token, signal, epoch, api }
+}
+
 export const vision = createVisionService({
   connections: imageConnections,
   root: dataDir(),
   keys: providerKeys,
-  session: () => {
-    const { userId, token, signal, epoch, api } = authSession.context()
-    const state = controller.state()
-
-    if (
-      !engineActive(signal) ||
-      !token ||
-      !userId ||
-      userId !== state.userId ||
-      state.connection === 'revoked'
-    )
-      return null
-
-    return { userId, signal, epoch, api }
-  },
+  session: imageSession,
 })
+export const metaImages = createMetaImageConnection({
+  store: providerKeys,
+  available: () => secureStorageEnabled(),
+  changed: (providerId) => chatImages.invalidateProvider(providerId),
+})
+export const chatImages = createChatImageService({
+  session: imageSession,
+  cards: (owner) => visionCards(dataDir(), owner, providerKeys, imageConnections),
+  connections: imageConnections,
+  googleAuthority: (context, id) => googleAccess.authority(context, id),
+  metaImageConnection: metaImages,
+  authorize: chatImageAccess,
+  discover: (input, signal) => providerChecks('discover', input, signal),
+  store: createChatImageStore(path.join(app.getPath('userData'), 'chat-images-v1'), {
+    available: () =>
+      electron.safeStorage.isEncryptionAvailable() &&
+      !(
+        process.platform === 'linux' &&
+        electron.safeStorage.getSelectedStorageBackend() === 'basic_text'
+      ),
+    seal: (value) => electron.safeStorage.encryptString(value),
+    open: (value) => electron.safeStorage.decryptString(value),
+  }),
+})
+imageConnections.changed = () => {
+  vision.refresh()
+  chatImages.refresh()
+}
 const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
@@ -138,6 +182,7 @@ export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
 function broadcastState(): void {
   skybergaConnectionChanged()
   vision.refresh()
+  chatImages.refresh()
   const state = getLocalRuntimeState()
 
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send('localRuntime:state', state)
@@ -272,6 +317,7 @@ function engineIdentity() {
 const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
 const modelList = () => modelListEnabled(authSession.context().signal)
+const observations = nativeObservations()
 
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
 const legacyCards =
@@ -281,7 +327,7 @@ const legacyCards =
       )
     : undefined
 
-export const embeddedEngine =
+export const embeddedEngine: EngineHost | undefined =
   !engineFile || engineIssue
     ? undefined
     : new EngineHost({
@@ -293,8 +339,22 @@ export const embeddedEngine =
         identity: engineIdentity,
         monitorAccount: () => authSession.context().signal,
         modelList,
+        nativeProviders: {
+          observe: observations.observe,
+          record: (...args) => observations.record(...args),
+          authorize: (_scope, _definition, _key, tool) => originalChatTool(tool),
+          approval: approveNativeTool,
+          card: (id) => {
+            const off = engineCardsOff(authSession.context().signal)
+
+            return engineCatalog
+              ?.current()
+              ?.profiles.find((row) => row.instanceId === id && row.ready && !off.has(row.card))
+          },
+          googleAuthority: (context, id) => googleAccess.authority(context, id),
+        },
       })
-export const engineCatalog =
+export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
   app.isPackaged && secureStorageEnabled() && embeddedEngine && engineFile
     ? selectionCatalog({
         connections: imageConnections,
@@ -309,9 +369,50 @@ export const engineCatalog =
         notify: () => tunnel?.sendStatus(),
       })
     : undefined
+export const googleAccess = createGoogleAccess({
+  store: providerKeys,
+  currentConnection: directGoogleAccess({
+    keys: engineKeys,
+    root: dataDir(),
+    identity: engineIdentity,
+    catalog: () => engineCatalog?.current(),
+  }),
+})
 const transport = embeddedEngine && engineCatalog ? engineTransport(embeddedEngine) : undefined
 
+export async function originalPdfTarget(
+  instanceId: string,
+  team: string,
+  chat: string,
+  model: string,
+) {
+  const target = await transport?.nativeTestTarget(instanceId, team, chat, model)
+
+  return target && { instanceId, team, chat, ...target }
+}
+
+export const testNativeTool: NativeTest = async (input) => {
+  const { instanceId, teamId, chatId, model, check } = input
+  const target = await transport?.nativeTestTarget(instanceId, teamId, chatId, model)
+
+  if (!target || !embeddedEngine) return 'route'
+
+  return embeddedEngine.nativeToolTest({
+    ...input,
+    team: teamId,
+    chat: chatId,
+    conversation: target.conversation,
+    sessionEpoch: target.sessionEpoch,
+    bindingRevision: target.bindingRevision,
+    check: () => {
+      check()
+      target.check()
+    },
+  })
+}
+
 function closeEngine() {
+  observations.clear()
   engineCatalog?.reset()
   transport?.close()
   embeddedEngine?.close()
@@ -427,6 +528,7 @@ export function stopLocalRuntime(): Promise<void> {
   closeEngine()
   mexericaAi.close()
   vision.close()
+  chatImages.close()
   memoryGuard.stop()
   sleep.stopSleepPrevention()
   stopEngineUpdates()

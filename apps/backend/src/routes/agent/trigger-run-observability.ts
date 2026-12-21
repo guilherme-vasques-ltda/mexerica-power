@@ -3,6 +3,7 @@ import { userSetupFailure } from '@/lib/claude-code-preview/plain-failure'
 import { isRuntimeRefusal, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { errorTelemetryProperties } from '@/lib/observability'
 import { captureException } from '@/lib/posthog'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import { traceAgentChatError, traceAgentChatEvent } from './trace'
 
@@ -16,6 +17,7 @@ import type { AgentRunTrace } from './types'
  * The state probe keeps the original failure as its cause.
  */
 function agentState(error: unknown): string | undefined {
+  if (error instanceof TriggerTimedOut) return 'trigger_timeout'
   if (isRuntimeRefusal(error)) return 'busy'
   const setup = userSetupFailure(error)
 

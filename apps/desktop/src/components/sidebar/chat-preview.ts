@@ -1,4 +1,5 @@
 import { t } from '../../i18n/index.ts'
+import { clockLabel } from '../../mexerica/clock-format/preference.ts'
 
 import type { AgentConversation } from '../../api/agent-types'
 
@@ -31,7 +32,7 @@ export function chatTime(iso: string, now = new Date()): string | undefined {
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const days = Math.round((midnight(now) - midnight(at)) / DAY_MS)
 
-  if (days <= 0) return at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  if (days <= 0) return clockLabel(at)
   if (days === 1) {
     const yesterday = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-1, 'day')
 
