@@ -51,6 +51,10 @@ export const engineReport = z
             sourceInstanceId: z.union([z.string().uuid(), z.literal('default')]).optional(),
             kind: z.enum(['card', 'managed']),
             ready: z.boolean(),
+            botTopicRelay: z
+              .unknown()
+              .transform((value) => (value === 1 ? (1 as const) : undefined))
+              .optional(),
           })
           .refine((p) => p.sourceInstanceId !== 'default' || p.kind === 'managed'),
       )

@@ -4,8 +4,15 @@ import { bodyField, optionsField, questionField } from '@/lib/agent/tools-skille
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
+import type { EngineTopicRelay } from './topic-host'
 
-export type ChatGrant = { turn: string; runtime: string; channels: string[] }
+export type ChatGrant = {
+  turn: string
+  runtime: string
+  channels: string[]
+  botTopicRelay?: EngineTopicRelay
+  botTopicQuestionIds?: string[]
+}
 const id = z.string().uuid()
 const read = z.object({ channelId: id }).strict()
 const post = read.extend({ text: z.string().trim().min(1).max(20000) })

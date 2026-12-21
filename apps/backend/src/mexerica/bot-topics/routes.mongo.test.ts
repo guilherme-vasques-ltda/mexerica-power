@@ -11,6 +11,9 @@ import { credentialSource, credentialSourceOf } from '@/lib/agent/db/credential-
 import { claimBotAvatar, setConversationParent } from '@/lib/agent/db/maintenance'
 import { inviteConversationParticipants, setGeneralAccess } from '@/lib/agent/db/participants'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { agentDevices } from '@/lib/agent/devices/store'
 import { systemSender } from '@/lib/agent/message-system-sender'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
@@ -28,18 +31,21 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
+import { chatTools } from '@/mexerica/engine/chat'
+import { ENGINE, engineReport } from '@/mexerica/engine/report'
+import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { agent } from '@/routes/agent'
 import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
-import { resolveBotTopicRoot } from './root'
-
 import { withdrawTopicDecisions } from './decisions'
 import { topicAnswerId, topicRelayId } from './relay-types'
+import { resolveBotTopicRoot } from './root'
 
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { ClaimOrEnqueueArgs, TriggerRunParams } from '@/lib/agent/turn-runner'
+import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
 
 const id = () => new ObjectId().toHexString()
 const userId = id()
@@ -88,7 +94,13 @@ function call(path: string, init: { method?: string; body?: unknown; token?: str
 }
 
 function modelRuntime(model: string) {
-  const prompts: { model: unknown; text: string; sessionId: string }[] = []
+  const prompts: {
+    model: unknown
+    activeModel?: string
+    relay?: EngineTopicRelay
+    text: string
+    sessionId: string
+  }[] = []
   const sessions = new Map<string, string>()
   let currentOptions = [model, 'fixture-default']
   const settings = (currentValue: string, models: string[] = currentOptions) => ({
@@ -118,7 +130,10 @@ function modelRuntime(model: string) {
             prompt?: unknown
             _meta?: {
               'ai.nuphos/runtimeDefaults'?: { model?: string }
-              'dev.openab/sessionMeta'?: { 'ai.nuphos/runtimeDefaults'?: { model?: string } }
+              'dev.openab/sessionMeta'?: {
+                'ai.nuphos/runtimeDefaults'?: { model?: string }
+                'ai.mexerica/botTopicRelay'?: EngineTopicRelay
+              }
             }
           }
         }
@@ -161,6 +176,8 @@ function modelRuntime(model: string) {
             prompts.push({
               model:
                 params?._meta?.['dev.openab/sessionMeta']?.['ai.nuphos/runtimeDefaults']?.model,
+              activeModel: sessions.get(sessionId),
+              relay: params?._meta?.['dev.openab/sessionMeta']?.['ai.mexerica/botTopicRelay'],
               text: JSON.stringify(params?.prompt),
               sessionId,
             })
@@ -280,6 +297,340 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
         .status,
     ).toBe(400)
     expect(await agentConversations().countDocuments({ botTopicOf: botId })).toBe(0)
+  })
+
+  test('negotiates only the owned native profile, pins the model, and limits each live scope', async () => {
+    const enabled = config.mexericaEngineEnabled
+    const deviceId = 'engine-device'
+    const instanceId = `engine-${crypto.randomUUID()}`
+    const sibling = `engine-${crypto.randomUUID()}`
+    const profile = { userId, deviceId, provider: ENGINE } as const
+    const runtimeId = localRuntimeId({ ...profile, instanceId })
+    const siblingId = localRuntimeId({ ...profile, instanceId: sibling })
+    const presence = runtimePresenceStore()
+    const conn = crypto.randomUUID()
+    const fixture = modelRuntime('model-native')
+    const rooms: string[] = []
+    const runs: ReturnType<typeof createAgentRun>[] = []
+    const claims: ClaimOrEnqueueArgs[] = []
+    const delivered: TriggerRunParams[] = []
+    const path = `/${engineBotId}/topics`
+    const report = (botTopicRelay?: unknown, ready = true) =>
+      presence.claim(userId, deviceId, conn, {
+        conn,
+        seenAt: Date.now(),
+        status: {
+          agents: {},
+          mexericaEngine: engineReport.parse({
+            version: 1,
+            build: '1.0.0',
+            profiles: [instanceId, sibling].map((id) => ({
+              instanceId: id,
+              label: 'Fixture',
+              kind: 'card',
+              model: 'model-native',
+              models: ['model-native', 'fixture-default'],
+              ready,
+              botTopicRelay,
+            })),
+          }),
+        },
+      })
+    const context = (sessionId: string, turnKey = sessionId) => ({
+      sessionId,
+      userId,
+      teamId,
+      locale: 'en',
+      agentRuntime: ENGINE,
+      turnKey,
+      callerTurnKey: turnKey,
+      turnOrigin: 'user' as const,
+      callerTurnOrigin: 'user' as const,
+    })
+    const activate = async (sessionId: string, ownerRequestId?: string) => {
+      const run = createAgentRun(userId, sessionId, crypto.randomUUID())
+
+      runs.push(run)
+      registerAgentRun(run)
+      await agentConversations().updateOne(
+        { sessionId },
+        {
+          $set: {
+            claudeCodePreviewContext: {
+              activeTurnKey: sessionId,
+              activeTurnOrigin: 'user',
+              ownerRequestId,
+            },
+          },
+        },
+      )
+    }
+    const open = (modelId?: string, runtime = runtimeId) =>
+      call(path, {
+        method: 'POST',
+        body: { teamId, ...(modelId ? { model: { runtimeId: runtime, modelId } } : {}) },
+      })
+    const add = async (response: Response) => {
+      expect(response.status).toBe(201)
+      const { sessionId } = (await response.json()) as { sessionId: string }
+
+      rooms.push(sessionId)
+
+      return (await agentConversations().findOne({ sessionId }))!
+    }
+    const list = () => call(`${path}?teamId=${teamId}`)
+
+    config.mexericaEngineEnabled = true
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async (claim) => {
+        claims.push(claim)
+
+        return { mode: 'queued' }
+      },
+      runAgentForTrigger: async (turn) => {
+        delivered.push(turn)
+
+        return { status: 'completed' }
+      },
+    })
+    overrideExecution({
+      probeExecutionState: async () => ({ schemaVersion: 2, actions: { send: true } }),
+    })
+    try {
+      await agentDevices().insertOne({
+        deviceId,
+        userId,
+        label: 'Fixture',
+        platform: 'linux',
+        allowLocalExec: false,
+        createdAt: date,
+        updatedAt: date,
+      })
+      await agentConversations().updateOne(
+        { sessionId: engineBotId },
+        {
+          $set: { runtimeId },
+          $unset: { claudeCodePreview: '' },
+        },
+      )
+      for (const version of [undefined, 2, '1']) {
+        await report(version)
+        expect((await list()).status).toBe(404)
+        expect((await open()).status).toBe(404)
+      }
+      await report(1, false)
+      expect((await list()).status).toBe(404)
+      await report(1)
+      expect(await (await list()).json()).toMatchObject({
+        capabilities: ['model', 'instructions', 'native_model'],
+        nativeRuntimeId: runtimeId,
+      })
+      expect((await call(`${path}?teamId=${teamId}`, { token: teammateToken })).status).toBe(404)
+      expect((await open('model-native', siblingId)).status).toBe(409)
+      expect((await open('missing')).status).toBe(409)
+      const [a, b] = [await add(await open()), await add(await open('fixture-default'))]
+
+      expect(a).toMatchObject({
+        agentRuntime: ENGINE,
+        runtimeId,
+        botTopicOf: engineBotId,
+        botTopicModel: { runtimeId, modelId: 'model-native' },
+        firstMessage: '',
+        title: '',
+        messageCount: 0,
+      })
+      expect(b.botTopicModel).toEqual({ runtimeId, modelId: 'fixture-default' })
+      for (const topic of [a, b]) {
+        await activate(topic.sessionId)
+        const ctx = context(topic.sessionId)
+        const grant = await nativeChatGrant(
+          { turn: topic.sessionId, runtime: runtimeId, channels: [] },
+          ctx,
+          true,
+        )
+        const { tools } = await chatTools(ctx, undefined, grant)
+
+        for (const purpose of ['transport', 'control'] as const)
+          expect(
+            await resolveConversationChatRuntime(teamId, topic, { userId, purpose }),
+          ).toMatchObject({ runtime: ENGINE, runtimeId })
+        expect(Object.keys(tools).sort()).toEqual([
+          'cancel_bot_topic_question',
+          'request_user_decision',
+          'send_bot_topic_note',
+        ])
+        const request = tools.request_user_decision
+
+        expect(
+          (
+            await request?.({
+              category: 'credential',
+              label: 'Step',
+              question: 'Choose?',
+              body: 'Context',
+            })
+          )?.isError,
+        ).toBe(true)
+        expect(
+          (
+            await request?.({
+              category: 'approval',
+              label: 'Step',
+              question: 'Choose?',
+              body: 'Context',
+              planId: 'other',
+            })
+          )?.isError,
+        ).toBe(true)
+        expect(
+          (
+            await request?.({
+              category: 'approval',
+              label: 'Step',
+              question: 'Choose?',
+              body: 'Context',
+              options: ['A', 'B'],
+            })
+          )?.isError,
+        ).toBeUndefined()
+        expect(await agentConversations().findOne({ sessionId: topic.sessionId })).toMatchObject({
+          inputRequests: [{ category: 'approval', question: 'Choose?', status: 'open' }],
+        })
+        await runClaudeCodePreviewPrompt({
+          ...ctx,
+          conversationId: topic.sessionId,
+          message: 'Fixture',
+          text: 'Fixture',
+          endpoint: { ...fixture.endpoint, provider: ENGINE, runtimeId },
+          runtime: { provider: ENGINE },
+          engineTopicRelay: grant.botTopicRelay,
+          signal: new AbortController().signal,
+          onTextDelta: () => {},
+        })
+      }
+      expect(fixture.prompts.map(({ activeModel, relay }) => [activeModel, relay])).toEqual([
+        ['model-native', { version: 1, scope: 'topic' }],
+        ['fixture-default', { version: 1, scope: 'topic' }],
+      ])
+      expect(fixture.prompts[0]?.sessionId).not.toEqual(fixture.prompts[1]?.sessionId)
+      const rootCtx = context(engineBotId)
+      const rootBase = { turn: engineBotId, runtime: runtimeId, channels: [] }
+      const room = crypto.randomUUID()
+
+      await agentConversations().insertOne({
+        sessionId: room,
+        userId,
+        teamId,
+        kind: 'channel',
+        agentSessionIds: [engineBotId],
+        generalAccess: 'none',
+        title: '',
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: date,
+        lastActiveAt: date,
+      })
+      await activate(engineBotId, 'owner-signed-post')
+      const rootGrant = await nativeChatGrant(rootBase, rootCtx, false)
+      const aCtx = context(a.sessionId)
+      const aGrant = await nativeChatGrant(
+        { turn: a.sessionId, runtime: runtimeId, channels: [] },
+        aCtx,
+        true,
+      )
+      const { tools: topicTools } = await chatTools(aCtx, undefined, aGrant)
+      const post = topicTools.send_bot_topic_note
+
+      expect(
+        (
+          await post?.({
+            label: 'Share',
+            requestKey: 'result',
+            kind: 'result',
+            text: 'A short result',
+          })
+        )?.structuredContent,
+      ).toMatchObject({ status: 'posted' })
+      expect(claims).toHaveLength(0)
+      expect(
+        (
+          await post?.({
+            label: 'Ask',
+            requestKey: 'exact',
+            kind: 'question',
+            text: 'Which draft is current?',
+          })
+        )?.structuredContent,
+      ).toMatchObject({ status: 'queued' })
+      const questionId = topicRelayId('outbound', a.sessionId, 'exact')
+      const target = (await agentConversations().findOne({ sessionId: engineBotId }))!
+
+      await runTurn({ ...rootCtx, targetSessionId: engineBotId }, target, 'agent.thread', [
+        claims[0]!.message,
+      ])
+      expect(delivered[0]).toMatchObject({
+        sessionId: engineBotId,
+        botTopicQuestionIds: [questionId],
+      })
+      const answerGrant = await nativeChatGrant(
+        rootBase,
+        rootCtx,
+        false,
+        delivered[0]?.botTopicQuestionIds,
+      )
+
+      expect(Object.keys((await chatTools(rootCtx, undefined, rootGrant)).tools).sort()).toEqual([
+        'answer_bot_topic_question',
+        'channel_post',
+        'channel_read',
+        'request_user_decision',
+        'update_self',
+      ])
+      const { tools: answer } = await chatTools(rootCtx, undefined, answerGrant)
+
+      expect(Object.keys(answer)).toEqual(['answer_bot_topic_question'])
+      expect(
+        (
+          await answer.answer_bot_topic_question?.({
+            label: 'Reply',
+            text: 'An answer',
+            questionId: topicRelayId('outbound', a.sessionId, 'other'),
+          })
+        )?.isError,
+      ).toBe(true)
+      expect(
+        (
+          await answer.answer_bot_topic_question?.({
+            label: 'Reply',
+            text: 'The second draft.',
+            questionId,
+          })
+        )?.structuredContent,
+      ).toMatchObject({ status: 'queued' })
+      expect(claims[1]).toMatchObject({
+        sessionId: a.sessionId,
+        message: { id: topicAnswerId(questionId) },
+      })
+      expect(
+        Object.keys(
+          (await chatTools(context(engineBotId, 'stale-turn'), undefined, answerGrant)).tools,
+        ),
+      ).toEqual([])
+      await report(2)
+      expect(Object.keys((await chatTools(rootCtx, undefined, answerGrant)).tools)).toEqual([])
+      expect(Object.keys((await chatTools(rootCtx, undefined, rootBase)).tools)).toHaveLength(4)
+    } finally {
+      resetTurnRunner()
+      fixture.stop()
+      for (const run of runs) {
+        agentRuns.delete(run.key)
+        await run.releaseOwnership()
+      }
+      for (const id of rooms) sessionsByConversation.delete(`${teamId}:${id}`)
+      await presence.clear(userId, deviceId, conn)
+      await agentDevices().deleteOne({ userId, deviceId })
+      config.mexericaEngineEnabled = enabled
+    }
   })
 
   test('creates separate empty sessions and lists them only through the Bot', async () => {

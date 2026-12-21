@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
-import { supportsTopicRelay } from './relay-authorization'
 import {
   answerBotTopicQuestion,
   cancelBotTopicQuestion,
@@ -12,7 +11,7 @@ import {
   sendBotTopicNote,
 } from './relay'
 import { ANSWER_TOPIC_QUESTION_TOOL, RELAY_ID } from './relay-types'
-import { isBotTopicRoot } from './root'
+import { isBotTopicRoot, supportsTopicRuntime } from './root'
 
 import type {
   PreviewToolContext,
@@ -82,7 +81,7 @@ function handler<T>(schema: z.ZodType<T>, run: (input: T) => Promise<unknown>): 
 export async function botTopicRelayTools(ctx: PreviewToolContext): Promise<PreviewToolModule> {
   const actor = await relayActor(ctx).catch(() => null)
 
-  if (!actor || !supportsTopicRelay(actor.agentRuntime)) return unavailable
+  if (!actor || !(await supportsTopicRuntime(actor))) return unavailable
   if (actor.botTopicOf) {
     return {
       definitions: topicDefinitions,

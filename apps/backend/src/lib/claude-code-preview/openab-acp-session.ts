@@ -11,6 +11,7 @@ import type { TurnUndoContext } from '@/mexerica/turn-undo/meta'
 import type { OpenAbPermissionRequest } from './openab-acp-permission'
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
 import type { OpenAbProvider } from './runtime-provider'
+import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
 import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
 
 export const ACP_INITIALIZE_PARAMS = {
@@ -205,6 +206,7 @@ export type PromptSessionContext = {
   /** Changed standing instructions for this prompt only; the Codex adapter injects them. */
   instructionsUpdate?: string
   projectMemory?: ProjectMemoryGrant
+  engineTopicRelay?: EngineTopicRelay
   computerWaitDelivery?: { id: string; expiresAtMs: number }
   triggerTimeoutMs?: number
   /** Stable execution id (`activeTurnKey`) bound on OpenAB for execution-bound steering (MEP-900). */
@@ -238,6 +240,9 @@ export function promptMeta(
             : {}),
           'dev.openab/sessionMeta': {
             ...(sessionMeta(context.systemPrompt, context.runtime)._meta as object),
+            ...(context.runtime?.provider === 'mexerica-engine' && context.engineTopicRelay
+              ? { 'ai.mexerica/botTopicRelay': context.engineTopicRelay }
+              : {}),
             // Other agents read it in the prompt text.
             'ai.nuphos/instructionsUpdate':
               (context.runtime?.provider === 'codex' && context.instructionsUpdate) || undefined,

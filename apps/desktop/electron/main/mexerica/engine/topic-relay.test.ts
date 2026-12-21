@@ -11,6 +11,7 @@ import { topicRelayMeta } from './topic-relay.ts'
 
 import type { Runtime } from './chat-turn.ts'
 import type { TopicRelayScope } from './topic-relay.ts'
+import type { EngineTool } from './turn.ts'
 
 const server = 'https://example.invalid'
 const sessionId = 'example-topic'
@@ -50,7 +51,7 @@ function turn(meta: Record<string, unknown> = {}, frameMeta: Record<string, unkn
   )
 }
 
-function toolkit(scope: TopicRelayScope) {
+function toolkit(scope: TopicRelayScope): Partial<Record<string, EngineTool['run']>> {
   return Object.fromEntries(
     chatTools(server, env, () => credential, undefined, scope).map(({ name, run }) => [name, run]),
   )

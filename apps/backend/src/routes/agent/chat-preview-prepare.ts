@@ -42,6 +42,7 @@ import {
   resolveTurnOwnerRequestId,
   resolveTurnProvenanceToken,
 } from '@/mexerica/connector-provenance-turn'
+import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
@@ -299,12 +300,37 @@ export async function preparePreviewTurn(
     return null
   })
   const topic = conversation?.botTopicOf !== undefined
+  const engine =
+    args.endpoint.provider === 'mexerica-engine'
+      ? await nativeChatGrant(
+          {
+            turn: requestId,
+            runtime: args.endpoint.runtimeId ?? '',
+            channels: [...new Set(args.run.channelIds ?? [])],
+          },
+          {
+            sessionId,
+            teamId,
+            locale: args.locale,
+            userId: actorUserId,
+            conversationOwnerUserId: userId,
+            turnKey: requestId,
+            callerTurnKey: requestId,
+            turnOrigin: args.origin,
+            callerTurnOrigin: args.origin,
+            slackThread: args.slackThread,
+          },
+          topic,
+          args.botTopicQuestionIds,
+        )
+      : undefined
+  const answerOnly = engine?.botTopicRelay?.scope === 'answer'
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const berga = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
   const coordinationOnly = coordinationOnlyFor(berga)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
-      topic
+      topic || answerOnly
         ? null
         : resolvePreviewTurnMemory({
             sessionId,
@@ -320,6 +346,7 @@ export async function preparePreviewTurn(
         ...(coordinationOnly ? { coordinationOnly } : {}),
         provider: args.endpoint.provider,
         runtimeId: args.endpoint.runtimeId,
+        engineTopicRelay: engine?.botTopicRelay,
         userId: actorUserId,
         conversationOwnerUserId: userId,
         teamId,
@@ -413,7 +440,7 @@ export async function preparePreviewTurn(
     prior: messages.slice(0, messages.length - inputCount),
   })
   const attachments =
-    args.resume || heldForVoice
+    args.resume || heldForVoice || answerOnly
       ? []
       : await runtimeAttachments(
           inputs.flatMap((m) => m.parts),
@@ -431,6 +458,9 @@ export async function preparePreviewTurn(
           ...args,
           coordinationOnly,
           provider: args.endpoint.provider,
+          restrictedEngineTopic: Boolean(
+            engine?.botTopicRelay && engine.botTopicRelay.scope !== 'root',
+          ),
         }),
       ),
     }),
@@ -456,15 +486,7 @@ export async function preparePreviewTurn(
       turnKey: requestId,
       turnOrigin: args.origin,
       ...(coordinationOnly ? { coordinationOnly } : {}),
-      ...(args.endpoint.provider === 'mexerica-engine'
-        ? {
-            engine: {
-              turn: requestId,
-              runtime: args.endpoint.runtimeId ?? '',
-              channels: [...new Set(args.run.channelIds ?? [])],
-            },
-          }
-        : {}),
+      ...(engine ? { engine } : {}),
       toolsVersion,
       parentSessionId: conversation?.parentSessionId,
       sessionHomeEpoch: conversation?.sessionHomeEpoch,

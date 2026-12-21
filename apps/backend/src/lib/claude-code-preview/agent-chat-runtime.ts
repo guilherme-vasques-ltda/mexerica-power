@@ -230,15 +230,18 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     )
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    const update = await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
+    const informationalAnswer = args.engineTopicRelay?.scope === 'answer'
+    const update = informationalAnswer
+      ? undefined
+      : await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
     // The lead ends with the current message's header, nearest its words.
     const lead = [
       attachments.length
         ? 'Attached files are already on this runtime. Use your native image/file reading tools to inspect them before answering.'
         : '',
       await retractedPrompt(session, fresh),
-      session.endpoint.provider === 'codex' ? '' : update.text,
-      await backgroundWorkPrompt(session, fresh, args),
+      session.endpoint.provider === 'codex' ? '' : update?.text,
+      informationalAnswer ? '' : await backgroundWorkPrompt(session, fresh, args),
     ]
       .filter(Boolean)
       .join('\n\n')
@@ -282,7 +285,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
           args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
-          void update.given()
+          void update?.given()
           session.turnKey = args.turnKey
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
@@ -292,7 +295,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
         },
         {
           ...nextContext,
-          instructionsUpdate: update.text,
+          instructionsUpdate: update?.text,
+          engineTopicRelay: args.engineTopicRelay,
           projectMemory,
           computerWaitDelivery,
           triggerTimeoutMs: args.triggerTimeoutMs,

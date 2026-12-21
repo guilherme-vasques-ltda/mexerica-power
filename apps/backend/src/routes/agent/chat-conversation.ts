@@ -43,7 +43,10 @@ export async function resolveChatConversation(
     body.resume || body.computerWait ? conversation : await fallBackBeforeTurn(conversation, userId)
 
   assertNotChannel(target)
-  if (!isEngineBot(target) || body.workspace) {
+  const nativeTopic =
+    target?.botTopicOf && isEngineBot(topicRoot) && target.runtimeId === topicRoot?.runtimeId
+
+  if ((!isEngineBot(target) && !nativeTopic) || body.workspace) {
     assertGeneralRuntime(body.agentRuntime, body.runtimeId)
     assertGeneralRuntime(target?.agentRuntime, target?.runtimeId)
   }

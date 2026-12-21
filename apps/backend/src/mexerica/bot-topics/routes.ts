@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { routePathForMount } from '@/lib/api/registry'
 import { AppError } from '@/lib/errors'
 import { isAgentCaller } from '@/mexerica/berga/guard'
+import { ENGINE } from '@/mexerica/engine/report'
 import {
   normalizeOptionalTeamId,
   readTeamIdCandidate,
@@ -31,7 +32,12 @@ export function createBotTopicRoutes() {
     c.header('Cache-Control', 'private, no-store')
 
     return c.json({
-      capabilities: topicCapabilities,
+      ...(bot.agentRuntime === ENGINE && bot.runtimeId
+        ? {
+            capabilities: [...topicCapabilities, 'native_model'] as const,
+            nativeRuntimeId: bot.runtimeId,
+          }
+        : { capabilities: topicCapabilities }),
       topics: await listBotTopics(bot.sessionId, { teamId: bot.teamId, userId }),
     })
   })

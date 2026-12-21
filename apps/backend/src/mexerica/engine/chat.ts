@@ -12,6 +12,8 @@ import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
 import { ownDirectTurn } from './direct-turn'
+import { scopedEngineChat } from './topic-actions'
+import { validTopicGrant } from './topic-host'
 import { checkTurn } from './turn-check'
 
 import type { ChatGrant } from './actions'
@@ -25,6 +27,9 @@ export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant
   if (grant || ctx.agentRuntime === 'mexerica-engine') {
     const call = calledToolName(payload)
 
+    if (grant && !validTopicGrant(grant)) return engineChat(ctx, undefined, call)
+    if (grant?.botTopicRelay)
+      return scopedEngineChat(ctx, grant, call, () => engineChat(ctx, grant, call))
     if (ctx.bergaRole !== 'specialist') return engineChat(ctx, grant, call)
 
     const ownerTurn =

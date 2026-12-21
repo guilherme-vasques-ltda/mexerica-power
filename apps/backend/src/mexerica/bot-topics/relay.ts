@@ -32,7 +32,7 @@ export async function relayActor(ctx: PreviewToolContext) {
   return agentConversations().findOne({ sessionId, userId, teamId })
 }
 
-async function liveRelayActor(ctx: PreviewToolContext) {
+export async function liveRelayActor(ctx: PreviewToolContext) {
   const { userId, teamId, sessionId, turnKey, turnOrigin } = ctx
 
   if (

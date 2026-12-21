@@ -232,6 +232,9 @@ export async function runTurn(
     started = true
     const turnStartedAt = new Date()
     const scheduledTriggerId = scheduledTriggerOf(fresh)
+    const botTopicQuestionIds = fresh.flatMap(({ metadata }) =>
+      metadata?.botTopicRelay?.kind === 'question' ? [metadata.botTopicRelay.questionId] : [],
+    )
     const outcome = await turnRunner
       .runAgentForTrigger({
         userId: data.userId,
@@ -252,8 +255,13 @@ export async function runTurn(
         ...(data.locale ? { locale: data.locale } : {}),
         // 'user' adds no Full Access default: a thread took its parent's mode at creation.
         origin:
-          source === 'agent.resource' && !history.conversation.botTopicOf ? 'trigger' : 'user',
+          source === 'agent.resource' &&
+          !history.conversation.botTopicOf &&
+          !botTopicQuestionIds.length
+            ? 'trigger'
+            : 'user',
         ...(history.conversation.botTopicOf ? { botTopicDelivery: true } : {}),
+        ...(botTopicQuestionIds.length ? { botTopicQuestionIds } : {}),
         scheduledTriggerId,
         ...(head.triggerTimeoutSeconds !== undefined
           ? { triggerTimeoutSeconds: head.triggerTimeoutSeconds }

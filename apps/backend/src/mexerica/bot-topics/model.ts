@@ -3,6 +3,8 @@ import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalo
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { parseSessionConfigOptions } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
+import { ENGINE } from '@/mexerica/engine/report'
+import { liveNativeTopicProfile } from '@/mexerica/engine/topic-host'
 
 import { isTopicProvider } from './root'
 
@@ -25,10 +27,12 @@ export async function topicModelRuntime(
 
   if (
     instance?.id !== runtimeId ||
-    !isTopicProvider(instance.provider) ||
+    (!isTopicProvider(instance.provider) && instance.provider !== ENGINE) ||
     (instance.kind === 'local' &&
       (!instance.local?.online || instance.local.shared || instance.local.signedIn === false))
   )
+    throw topicModelUnavailable()
+  if (instance.provider === ENGINE && !(await liveNativeTopicProfile(userId, runtimeId)))
     throw topicModelUnavailable()
   const catalog = await runtimeModelCatalog(teamId, runtimeId, modelId, userId).catch(() => null)
 

@@ -5,6 +5,7 @@ import type { ProjectMemoryGrant } from './private-task'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { ComputerWaitDelivery } from '@/mexerica/computer-wait/dispatch'
+import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
 import type { RuntimeAttachment } from './runtime-attachments'
 import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
 import type { renewTurnCredentials } from './turn-credential-renewal'
@@ -20,6 +21,7 @@ export type PromptTurnArgs = {
   turnOrigin?: AgentSessionOrigin
   /** Mexerica: the server's key of the round this turn starts on a person's computer (MEP-1488). */
   undoKey?: string
+  engineTopicRelay?: EngineTopicRelay
   locale: string
   /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */
   message: string

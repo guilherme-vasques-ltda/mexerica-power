@@ -2,10 +2,13 @@ import { randomUUID } from 'node:crypto'
 
 import { upsertConversationShell } from '@/lib/agent/db/conversations'
 import { noConversationCredentials } from '@/lib/agent/db/credential-access'
-import { agentConversations } from '@/lib/agent/db/shared'
+import { agentConversations, liveAttachment } from '@/lib/agent/db/shared'
+import { storedPick } from '@/lib/claude-code-preview/session-config-options'
+import { ENGINE } from '@/mexerica/engine/report'
+import { liveNativeTopicProfile } from '@/mexerica/engine/topic-host'
 
 import { visibleTopicDecisions } from './decisions'
-import { topicModelRuntime } from './model'
+import { topicModelRuntime, topicModelUnavailable } from './model'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { BotTopicScope } from './root'
@@ -51,7 +54,14 @@ export async function createBotTopic(
   } = {},
 ): Promise<BotTopicSummary> {
   const sessionId = randomUUID()
-  const instance = model ? await topicModelRuntime(bot, model) : undefined
+  const pick = model ?? (await nativeDefaultPick(bot))
+  const instance = pick ? await topicModelRuntime(bot, pick) : undefined
+
+  if (
+    instance?.provider === ENGINE &&
+    (bot.agentRuntime !== ENGINE || bot.runtimeId !== instance.id)
+  )
+    throw topicModelUnavailable()
 
   await upsertConversationShell({
     sessionId,
@@ -59,7 +69,7 @@ export async function createBotTopic(
     teamId: bot.teamId,
     botTopicOf: bot.sessionId,
     botTopicInstructions: instructions,
-    botTopicModel: model,
+    botTopicModel: pick,
     title: '',
     firstMessage: '',
     source: 'app',
@@ -68,8 +78,22 @@ export async function createBotTopic(
     agentRuntime: instance?.provider ?? bot.agentRuntime,
     runtimeId: instance?.id ?? bot.runtimeId,
     runtimeLabel: instance?.label ?? bot.runtimeLabel,
-    initialModel: model?.modelId,
+    initialModel: pick?.modelId,
   })
 
   return { sessionId, title: '' }
+}
+
+async function nativeDefaultPick(bot: AgentConversation) {
+  if (bot.agentRuntime !== ENGINE) return
+  const { userId, runtimeId } = bot
+  const profile = await liveNativeTopicProfile(userId, runtimeId)
+
+  if (!runtimeId || !profile) throw topicModelUnavailable()
+  const modelId =
+    storedPick(liveAttachment(bot) ?? undefined).model ??
+    bot.initialSessionConfig?.model ??
+    profile.model
+
+  return { runtimeId, modelId }
 }

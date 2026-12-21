@@ -8,6 +8,7 @@ const pathSchema = z.object({ sessionId: z.string().describe('The Bot’s main s
 export const topicTeamSchema = z.object({ teamId: z.string().trim().min(1) }).strict()
 
 export const topicCapabilities = ['model', 'instructions'] as const
+const allTopicCapabilities = [...topicCapabilities, 'native_model'] as const
 export const createTopicSchema = topicTeamSchema.extend({
   model: z
     .object({
@@ -46,7 +47,8 @@ export const botTopicOperations = [
       'Only the owner can list topics of an eligible private Bot. Topics require a provider that supports private topic notes.',
     auth: 'bearer',
     responseSchema: z.object({
-      capabilities: z.array(z.enum(topicCapabilities)),
+      capabilities: z.array(z.enum(allTopicCapabilities)),
+      nativeRuntimeId: z.string().optional(),
       topics: z.array(topicSchema.extend({ decisions: z.array(decisionSchema).optional() })),
     }),
   },

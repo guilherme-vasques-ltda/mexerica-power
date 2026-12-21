@@ -1,11 +1,10 @@
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
-import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { getTeamMembership } from '@/lib/identity'
 import { externalLinks, internal } from '@/mexerica/internal-audience'
 import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
-import { resolveBotTopicRoot } from './root'
+import { resolveBotTopicRoot, supportsTopicRuntime } from './root'
 import { topicAnswerId } from './relay-types'
 
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
@@ -31,14 +30,10 @@ export function privateTopicRoom(bot: AgentConversation & { teamId: string }) {
 }
 
 export async function relayRoom(bot: AgentConversation & { teamId: string }) {
-  if (!supportsTopicRelay(bot.agentRuntime)) return null
+  if (!(await supportsTopicRuntime(bot))) return null
   const sessionId = await ownerBotChat(bot.sessionId, bot.userId)
 
   return sessionId ? agentConversations().findOne({ sessionId, ...privateTopicRoom(bot) }) : null
-}
-
-export function supportsTopicRelay(runtime: string | undefined) {
-  return isOpenAbProvider(runtime) && runtime !== 'mexerica-engine'
 }
 
 export async function relayPair(topic: AgentConversation) {
@@ -53,7 +48,7 @@ export async function relayPair(topic: AgentConversation) {
     kind: { $exists: false },
   })
 
-  if (!current || !supportsTopicRelay(current.agentRuntime)) return null
+  if (!current || !(await supportsTopicRuntime(current))) return null
   topic = current
   const bot = await resolveBotTopicRoot(topic)
 

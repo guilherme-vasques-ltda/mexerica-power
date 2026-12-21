@@ -6037,9 +6037,13 @@
                         "type": "string",
                         "enum": [
                           "model",
-                          "instructions"
+                          "instructions",
+                          "native_model"
                         ]
                       }
+                    },
+                    "nativeRuntimeId": {
+                      "type": "string"
                     },
                     "topics": {
                       "type": "array",

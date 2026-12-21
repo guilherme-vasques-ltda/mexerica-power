@@ -56,6 +56,7 @@ import type { OpenAbProvider } from './runtime-provider'
 export type PreviewPromptArgs = {
   coordinationOnly?: boolean
   provider?: OpenAbProvider
+  engineTopicRelay?: import('@/mexerica/engine/topic-host').EngineTopicRelay
   userId: string
   conversationOwnerUserId?: string
   teamId: string
@@ -220,6 +221,7 @@ export async function withPageContext(
   turnContext: string | undefined,
   args: {
     provider?: OpenAbProvider
+    restrictedEngineTopic?: boolean
     kubeContext?: string
     diagramId?: string
     canvasContext?: string
@@ -230,6 +232,7 @@ export async function withPageContext(
     userId?: string
   },
 ): Promise<string | undefined> {
+  if (args.restrictedEngineTopic) return turnContext
   const lead = [
     turnContext,
     buildKubeContextMessage(args.kubeContext),
