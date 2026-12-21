@@ -1955,7 +1955,6 @@
   "Connect runtimes on this Mac": "Conectar IAs neste Mac",
   "Connect runtimes on this computer": "Conectar IAs neste computador",
   "Connect the service in Add connection before saving.": "Conecte o serviço em Adicionar conexão antes de salvar.",
-  "Connect this account in Add connection so your Bots can use it.": "Use “Adicionar conexão” para conectar esta conta e permitir que seus Bots a usem.",
   "Connect this computer": "Conectar este computador",
   "Connect to Slack": "Conectar ao Slack",
   "Connect to this cluster through an alternative API server endpoint instead of the provider's public one — e.g. a Tailscale operator proxy when the control plane is ACL-gated, or any VPN/private hostname. The endpoint must authenticate at the network layer. Stored on this machine only.": "Conecte-se a este cluster por um endpoint alternativo do servidor de API, em vez do público do provedor — por exemplo, um proxy do operador do Tailscale quando o plano de controle é restrito por ACL, ou qualquer hostname de VPN ou privado. O endpoint deve autenticar na camada de rede. Armazenado apenas nesta máquina.",

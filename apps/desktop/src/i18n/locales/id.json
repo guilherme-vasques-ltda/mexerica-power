@@ -1955,7 +1955,6 @@
   "Connect runtimes on this Mac": "Hubungkan mesin di Mac ini",
   "Connect runtimes on this computer": "Hubungkan mesin di komputer ini",
   "Connect the service in Add connection before saving.": "Hubungkan layanan lewat “Tambahkan koneksi” sebelum menyimpan.",
-  "Connect this account in Add connection so your Bots can use it.": "Hubungkan akun ini lewat “Tambahkan koneksi” agar Bot Anda bisa menggunakannya.",
   "Connect this computer": "Hubungkan komputer ini",
   "Connect to Slack": "Hubungkan ke Slack",
   "Connect to this cluster through an alternative API server endpoint instead of the provider's public one — e.g. a Tailscale operator proxy when the control plane is ACL-gated, or any VPN/private hostname. The endpoint must authenticate at the network layer. Stored on this machine only.": "Hubungkan ke klaster ini melalui endpoint server API alternatif, bukan endpoint publik penyedia — mis. proxy operator Tailscale saat control plane dibatasi ACL, atau hostname VPN/privat apa pun. Endpoint harus melakukan autentikasi di lapisan jaringan. Disimpan hanya di mesin ini.",

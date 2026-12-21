@@ -1955,7 +1955,6 @@
   "Connect runtimes on this Mac": "在此 Mac 上連接引擎",
   "Connect runtimes on this computer": "在此電腦上連接引擎",
   "Connect the service in Add connection before saving.": "儲存前，請在「新增連線」中連接服務。",
-  "Connect this account in Add connection so your Bots can use it.": "請在「新增連線」中連接此帳戶，讓你的 Bot 使用。",
   "Connect this computer": "連接這台電腦",
   "Connect to Slack": "連接 Slack",
   "Connect to this cluster through an alternative API server endpoint instead of the provider's public one — e.g. a Tailscale operator proxy when the control plane is ACL-gated, or any VPN/private hostname. The endpoint must authenticate at the network layer. Stored on this machine only.": "改透過替代的 API 伺服器端點連線至此叢集，而非供應商的公開端點，例如控制平面受 ACL 限制時使用 Tailscale operator proxy，或任何 VPN / 私有主機名稱。該端點必須在網路層完成驗證。僅儲存在這台機器上。",

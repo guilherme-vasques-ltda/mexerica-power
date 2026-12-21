@@ -1955,7 +1955,6 @@
   "Connect runtimes on this Mac": "এই Mac এ AI কানেক্ট করুন",
   "Connect runtimes on this computer": "এই কম্পিউটারে AI কানেক্ট করুন",
   "Connect the service in Add connection before saving.": "সেভ করার আগে ‘সংযোগ যোগ করুন’ থেকে পরিষেবাটি সংযুক্ত করুন।",
-  "Connect this account in Add connection so your Bots can use it.": "আপনার Bots যেন এই অ্যাকাউন্ট ব্যবহার করতে পারে, সে জন্য «সংযোগ যোগ করুন» বেছে নিন।",
   "Connect this computer": "এই কম্পিউটার সংযোগ করুন",
   "Connect to Slack": "Slack এর সাথে সংযোগ করুন",
   "Connect to this cluster through an alternative API server endpoint instead of the provider's public one — e.g. a Tailscale operator proxy when the control plane is ACL-gated, or any VPN/private hostname. The endpoint must authenticate at the network layer. Stored on this machine only.": "প্রদানকারীর সর্বজনীন একের পরিবর্তে একটি বিকল্প API সার্ভার এন্ডপয়েন্টের মাধ্যমে এই ক্লাস্টারে সংযোগ করুন — যেমন একটি টেলস্কেল অপারেটর প্রক্সি যখন কন্ট্রোল প্লেন এসিএল-গেটেড হয়, বা যেকোনো ভিপিএন/প্রাইভেট হোস্টনাম। শেষ বিন্দু অবশ্যই নেটওয়ার্ক স্তরে প্রমাণীকরণ করতে হবে। শুধুমাত্র এই মেশিনে সংরক্ষণ করা হয়.",
