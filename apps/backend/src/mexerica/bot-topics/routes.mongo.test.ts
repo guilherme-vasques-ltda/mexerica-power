@@ -961,6 +961,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
         await agentMessages().findOne({ sessionId: room, messageId: 'withdrawn-reply' }),
       ).toBeNull()
       expect(claims).toHaveLength(6)
+
+      const emptyClientId = await sendBotTopicNote(topicCtx, 'client-id', 'question', 'When?')
+
+      expect((await postReply('Friday.', emptyClientId.questionId, '')).status).toBe(201)
+      expect(claims.at(-1)?.message.metadata?.sender).toMatchObject({ type: 'user', id: userId })
     } finally {
       resetTurnRunner()
       await clearPendingUserMessages(userId, topic)

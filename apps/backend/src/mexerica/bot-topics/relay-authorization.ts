@@ -189,7 +189,7 @@ export async function mayDeliverBotTopicRelay(
       return false
     const postId = record.topicRelayState.answerPostId
 
-    if (!postId) return metadata.sender.type === 'agent' && metadata.sender.id === from
+    if (postId === undefined) return metadata.sender.type === 'agent' && metadata.sender.id === from
     if (metadata.sender.type !== 'user' || metadata.sender.id !== pair.room.userId) return false
     const post = await readOwnerTopicReply(pair.room, postId, note.questionId, text)
 
