@@ -4,8 +4,10 @@
 - Edit team icon (preset or uploaded avatar) and name (up to 80 chars, Admin/Editor), and copy the Team ID.
 - **Allowed email domains (Admin, Desktop):** lets anyone with a verified e-mail on your company domain find and join the team. If you use a public e-mail provider and no domain is set, this section doesn't appear. If a domain is already set, any team administrator can see it and turn off joining by domain, even if their own account uses a public e-mail provider.
 - **Google OAuth client (Admin):** optionally bring your own Google Cloud OAuth credentials for Gmail, Drive, and Calendar.
-- **Link previews in chat (Admin, on by default):** fetched by the server (never from user devices).
-- **Visuals in answers (Admin, on by default):** Bots add diagrams, simple mockups, charts and screenshots to their answers when a picture helps.
+- In the Desktop app, **Settings → Appearance → In chat → Open Team › General** takes you to the team's **In chat** settings. Members can see the switches offered by the server; only team administrators can change them. They apply to the whole team and are on by default.
+  - **Link previews in chat:** the server can visit the linked site before anyone clicks. The user's device does not fetch the preview from the site.
+  - **Maps in chat:** the server can request images from OpenStreetMap (or the map provider set up on a self-hosted server) before anyone clicks.
+  - **Visuals in answers:** changes whether Bots are encouraged to add diagrams, simple mockups, charts or screenshots. It does not hide visuals that are already in the chat.
 - **Danger Zone:**
   - **Leave team:** revokes your access, unshares your shared computers, and transfers team Boxes to the owner.
   - **Delete team (Owner):** cloud Boxes are deleted immediately; WhatsApp history and Mexerica Plugins sign-ins begin immediate removal; remaining team data is kept **30 days** before permanent deletion.
@@ -37,7 +39,7 @@ Lists every device signed in to your account with name, approximate city/country
 
 ## Action approval for new conversations
 Choose how new conversations on this device start: **Approve automatically** (Full Access: the Bot acts without asking) or **Ask first** (Auto Mode: the Bot asks before actions that change something). Each conversation can still switch with the toggle in its composer.
-- **Where:** on the Desktop in `Settings → Bots → Action approval`; on the iPhone and Android in `Account → Action approval` (tap your avatar, then **Settings** if the account menu appears); in the CLI with `/full-access`, which switches between approving automatically and asking first.
+- **Where:** on the Desktop in `Settings → Privacy and security → Action approval`; on the iPhone and Android in `Account → Action approval` (tap your avatar, then **Settings** if the account menu appears); in the CLI with `/full-access`, which switches between approving automatically and asking first.
 - **If you never chose,** new conversations start in **Approve automatically**, but only on a server that checks destructive commands (below). On a server that does not check them yet, such as an older self-hosted server, they start in **Ask first**. The one-time notice links to **Settings** on the Desktop and **Account** on the iPhone and Android. In the CLI, it tells you to type `/full-access`.
 - **Checked again before the first message.** Right before the first message of a conversation that would start with Full Access you never picked, the app asks the server again. If the server no longer checks destructive commands, or does not answer, the conversation starts in **Ask first**. Pressing Stop (or Esc in the CLI) during that moment keeps the message from being sent.
 - **A choice you made stays.** Picking a mode in Settings, in the composer of a new conversation on the home screen, or with `/full-access` in the CLI, is kept on that device and always wins over the default. If the app cannot read the saved choice, it asks first.
