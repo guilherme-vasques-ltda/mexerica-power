@@ -17,6 +17,8 @@ import {
   ComputerRuntimes,
   ComputerStatus,
 } from '../../mexerica/computers/ComputerDetails'
+import { boxWakeLabel } from '../../mexerica/computers/box-wake-phase'
+import { BoxWakeRetry, useBoxWakePhase } from '../../mexerica/computers/BoxWake'
 
 import { useAddToVault } from './AddToVault'
 import { canManage, newAgentAction } from './agentPresentation'
@@ -29,7 +31,7 @@ import { BoxHostUpdate } from './BoxHostUpdate'
 import { AccessHint, MachineLine, OwnerLine, ResumeButton, ShareButton } from './BoxParts'
 import { openBoxPaywall } from './boxPaywallStore'
 import { BOX_BADGE, boxActions, boxState } from './boxPresentation'
-import { boxRestartLabel, boxRestartOf } from './boxRestartPresentation'
+import { boxRestartOf } from './boxRestartPresentation'
 import { boxRestarts, useBoxRestart } from './boxRestartStore'
 import { openDesktop } from './computerDesktop'
 import { ComputerNotices } from './ComputerNotices'
@@ -74,6 +76,7 @@ export function BoxRow({
   const state = boxState(device)
   // A host restarting at the user's request is away on purpose: follow it, not offer Resume.
   const restart = boxRestartOf(useBoxRestart(device.deviceId), device)
+  const wake = useBoxWakePhase(restart)
   const cloud = device.box !== undefined
   const AccessDialog = cloud ? BoxAccessDialog : LocalAgentShareDialog
   const manage = canManage(device)
@@ -161,8 +164,11 @@ export function BoxRow({
             />
           </ComputerName>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-secondary">
-            <ComputerStatus live={badge.tone === 'online'} restarting={restart !== undefined}>
-              {restart ? boxRestartLabel(restart.kind) : badge.label}
+            <ComputerStatus
+              live={badge.tone === 'online'}
+              restarting={restart !== undefined && wake !== 'failed'}
+            >
+              {restart && wake ? boxWakeLabel(restart.kind, wake) : badge.label}
             </ComputerStatus>
             <MachineLine device={device} dim={dim} live={badge !== BOX_BADGE[state]} />
             <AccessHint device={device} />
@@ -250,6 +256,9 @@ export function BoxRow({
         <ComputerNotices teamId={teamId} device={device} here={thisComputer} running={running} />
         {boxAvailable && manage && away && (
           <ResumeButton busy={busy} onClick={() => void resume()} />
+        )}
+        {boxAvailable && manage && wake === 'failed' && (
+          <BoxWakeRetry busy={busy} onClick={() => void resume()} />
         )}
       </div>
       {adding && (
