@@ -159,3 +159,12 @@ consent.
   fake transport only.
 - Management of plugins from the apps (read-only catalog).
 - A frozen v1: the schema can change until the platform is accepted as a whole.
+
+### Out of scope for v1
+
+Writes from the apps (install, switch on or off, grant) and a real remote transport are not part of
+v1. Each one ships only as its own change, with its design, review and tests.
+
+What the platform already enforces for secrets and network: a stored secret can only be attached
+to `Authorization` or `X-API-Key`, and every outbound request must go to an `https` host listed in
+`http.hosts`; the default transport still denies everything.
