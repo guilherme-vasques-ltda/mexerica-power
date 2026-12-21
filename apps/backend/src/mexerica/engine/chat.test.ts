@@ -211,6 +211,19 @@ test('a public search grants only posting to its private chat and the host claim
   expect(engineChat(context, { ...grant, publicSearch: 'blocked' }).tools).toEqual({})
 })
 
+test('a capability request cannot add plan tools to a public search grant', () => {
+  const call = 'engine_plan_capabilities'
+  const request = { method: 'tools/call', params: { name: call, arguments: { versions: [1] } } }
+
+  expect(Object.keys(engineChat(context, grant, call, true, request).tools)).toEqual([call])
+  expect(
+    Object.keys(engineChat(context, { ...grant, publicSearch: true }, call, true, request).tools),
+  ).toEqual(['channel_post'])
+  expect(engineChat(context, { ...grant, publicSearch: true }, 'engine_authorize').tools).toEqual(
+    {},
+  )
+})
+
 test('a live grant stops working after changing the bot, membership or turn', async () => {
   const tools: Record<string, ToolHandler> = engineChat(context, grant).tools
 
