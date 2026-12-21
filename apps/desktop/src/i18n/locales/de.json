@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "Wähle aus, wie Befehle in dieser Aufgabe autorisiert werden",
   "Choose how team skills are added and changed": "Wähle, wie Team-Skills hinzugefügt und geändert werden",
   "Choose how the app looks on this device.": "Wähle aus, wie die App auf diesem Gerät aussehen soll.",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Legen Sie fest, wie dieser Bot jeden verbundenen Server sieht, den er schon nutzen darf. Immer: jedes Mal bereit. Auf Anfrage: in einer kurzen Zeile gelistet und nur bei Bedarf geladen. Aus: für den Bot verborgen. Dies gibt dem Bot nie neuen Zugriff.",
   "Choose how to connect": "Wähle, wie du verbinden möchtest",
   "Choose image": "Bild auswählen",
   "Choose local text to copy": "Wähle den lokalen Text zum Kopieren aus",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "Verbunden als {login}",
   "Connected channels": "Verbundene Kanäle",
   "Connected first": "Zuerst verbunden",
+  "Connected server": "Verbundener Server",
+  "Connected servers": "Verbundene Server",
   "Connected services": "Verbundene Dienste",
   "Connected services receive the audio or text they use and may charge your account.": "Verbundene Dienste erhalten die verwendeten Audiodaten oder Texte und können dir dafür Kosten berechnen.",
   "Connected through {name}.": "Verbunden über {name}.",
@@ -8150,6 +8153,7 @@
   "Search cards": "Suchkarten",
   "Search collections": "Sammlungen durchsuchen",
   "Search computers": "Computer durchsuchen",
+  "Search connected servers": "Verbundene Server suchen",
   "Search connections": "Suchverbindungen",
   "Search connectors": "Konnektoren suchen",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "Die Suche umfasst bereits geladene Zeilen auf dieser Seite – verwendest du „Mehr laden“, um das Suchfenster zu erweitern.",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ mindestens",
   "≥ {pct}% of Limit": "≥ {pct} % des Grenzwerts",
-  "✓ used": "✓ gebraucht",
-  "Connected servers": "Verbundene Server",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Legen Sie fest, wie dieser Bot jeden verbundenen Server sieht, den er schon nutzen darf. Immer: jedes Mal bereit. Auf Anfrage: in einer kurzen Zeile gelistet und nur bei Bedarf geladen. Aus: für den Bot verborgen. Dies gibt dem Bot nie neuen Zugriff.",
-  "Search connected servers": "Verbundene Server suchen",
-  "Connected server": "Verbundener Server"
+  "✓ used": "✓ gebraucht"
 }

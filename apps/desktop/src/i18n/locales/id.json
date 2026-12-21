@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "Pilih cara perintah di tugas ini diotorisasi",
   "Choose how team skills are added and changed": "Pilih cara skill tim ditambahkan dan diubah",
   "Choose how the app looks on this device.": "Pilih tampilan aplikasi di perangkat ini.",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Pilih bagaimana Bot ini melihat setiap server terhubung yang sudah boleh dipakainya. Selalu: siap setiap saat. Sesuai permintaan: dicantumkan dalam satu baris singkat dan dimuat hanya saat perlu. Mati: disembunyikan dari Bot. Ini tidak pernah memberi Bot akses baru.",
   "Choose how to connect": "Pilih cara menghubungkan",
   "Choose image": "Pilih gambar",
   "Choose local text to copy": "Pilih teks lokal yang ingin disalin",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "Terhubung sebagai {login}",
   "Connected channels": "Kanal yang terhubung",
   "Connected first": "Terhubung dulu",
+  "Connected server": "Server terhubung",
+  "Connected servers": "Server terhubung",
   "Connected services": "Layanan terhubung",
   "Connected services receive the audio or text they use and may charge your account.": "Layanan terhubung menerima audio atau teks yang digunakan dan dapat mengenakan biaya ke akun Anda.",
   "Connected through {name}.": "Terhubung melalui {name}.",
@@ -8150,6 +8153,7 @@
   "Search cards": "Cari kartu",
   "Search collections": "Cari koleksi",
   "Search computers": "Cari komputer",
+  "Search connected servers": "Cari server terhubung",
   "Search connections": "Cari koneksi",
   "Search connectors": "Cari konektor",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "Pencarian mencakup baris yang sudah dimuat di halaman ini — gunakan “Muat lagi” untuk memperluas jendela pencarian.",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai",
-  "Connected servers": "Server terhubung",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Pilih bagaimana Bot ini melihat setiap server terhubung yang sudah boleh dipakainya. Selalu: siap setiap saat. Sesuai permintaan: dicantumkan dalam satu baris singkat dan dimuat hanya saat perlu. Mati: disembunyikan dari Bot. Ini tidak pernah memberi Bot akses baru.",
-  "Search connected servers": "Cari server terhubung",
-  "Connected server": "Server terhubung"
+  "✓ used": "✓ dipakai"
 }

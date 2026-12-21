@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "Виберіть спосіб авторизації команд у цьому завданні",
   "Choose how team skills are added and changed": "Виберіть, як Skills команди додаються й змінюються",
   "Choose how the app looks on this device.": "Виберіть, як програма виглядатиме на цьому пристрої.",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Виберіть, як цей Бот бачить кожен підключений сервер, яким він уже може користуватися. Завжди: готовий щоразу. На запит: вказаний в одному короткому рядку й завантажується лише за потреби. Вимкнено: приховано від Бота. Це ніколи не дає Боту нового доступу.",
   "Choose how to connect": "Виберіть, як підключити",
   "Choose image": "Виберіть зображення",
   "Choose local text to copy": "Виберіть місцевий текст для копіювання",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "Підключено як {login}",
   "Connected channels": "Підключені канали",
   "Connected first": "Підключено першим",
+  "Connected server": "Підключений сервер",
+  "Connected servers": "Підключені сервери",
   "Connected services": "Підключені сервіси",
   "Connected services receive the audio or text they use and may charge your account.": "Підключені сервіси отримують аудіо або текст і можуть стягувати плату за використання.",
   "Connected through {name}.": "Підключено через {name}.",
@@ -8150,6 +8153,7 @@
   "Search cards": "Пошукові картки",
   "Search collections": "Пошук колекцій",
   "Search computers": "Пошук комп'ютерів",
+  "Search connected servers": "Пошук підключених серверів",
   "Search connections": "Пошук з'єднань",
   "Search connectors": "Пошук сполучників",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "Пошук охоплює рядки, уже завантажені на цій сторінці — скористайтеся кнопкою «Завантажити ще», щоб розширити вікно пошуку.",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в",
-  "Connected servers": "Підключені сервери",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Виберіть, як цей Бот бачить кожен підключений сервер, яким він уже може користуватися. Завжди: готовий щоразу. На запит: вказаний в одному короткому рядку й завантажується лише за потреби. Вимкнено: приховано від Бота. Це ніколи не дає Боту нового доступу.",
-  "Search connected servers": "Пошук підключених серверів",
-  "Connected server": "Підключений сервер"
+  "✓ used": "✓ б/в"
 }

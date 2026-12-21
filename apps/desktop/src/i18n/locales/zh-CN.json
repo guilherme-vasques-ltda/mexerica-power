@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "选择此任务中命令的授权方式",
   "Choose how team skills are added and changed": "选择团队技能如何添加和修改",
   "Choose how the app looks on this device.": "选择应用在此设备上的外观。",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "选择此 Bot 如何看待它已可使用的每个已连接服务器。始终：每次都就绪。按需：以简短一行列出，仅在需要时加载。关闭：对 Bot 隐藏。这绝不会给 Bot 新的访问权限。",
   "Choose how to connect": "选择连接方式",
   "Choose image": "选择图片",
   "Choose local text to copy": "选择要复制的本地文本",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "已以 {login} 身份连接",
   "Connected channels": "已连接的频道",
   "Connected first": "已连接优先",
+  "Connected server": "已连接服务器",
+  "Connected servers": "已连接的服务器",
   "Connected services": "已连接的服务",
   "Connected services receive the audio or text they use and may charge your account.": "已连接的服务会收到所使用的音频或文字，并可能向你收费。",
   "Connected through {name}.": "通过 {name} 连接。",
@@ -8150,6 +8153,7 @@
   "Search cards": "搜索卡片",
   "Search collections": "搜索集合",
   "Search computers": "搜索电脑",
+  "Search connected servers": "搜索已连接的服务器",
   "Search connections": "搜索连接",
   "Search connectors": "搜索连接器",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "搜索范围为此页已加载的行，使用“加载更多”可扩大搜索范围。",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用",
-  "Connected servers": "已连接的服务器",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "选择此 Bot 如何看待它已可使用的每个已连接服务器。始终：每次都就绪。按需：以简短一行列出，仅在需要时加载。关闭：对 Bot 隐藏。这绝不会给 Bot 新的访问权限。",
-  "Search connected servers": "搜索已连接的服务器",
-  "Connected server": "已连接服务器"
+  "✓ used": "✓ 已使用"
 }

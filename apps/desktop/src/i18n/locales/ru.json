@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "Выберите способ авторизации команд в этой задаче.",
   "Choose how team skills are added and changed": "Выберите, как Skills команды добавляются и меняются",
   "Choose how the app looks on this device.": "Выберите, как приложение будет выглядеть на этом устройстве.",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Выберите, как этот Бот видит каждый подключённый сервер, которым он уже может пользоваться. Всегда: готов каждый раз. По запросу: указан в одной короткой строке и загружается только при необходимости. Выкл.: скрыт от Бота. Это никогда не даёт Боту нового доступа.",
   "Choose how to connect": "Выберите способ подключения",
   "Choose image": "Выбрать изображение",
   "Choose local text to copy": "Выберите локальный текст для копирования",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "Подключено как {login}",
   "Connected channels": "Подключенные каналы",
   "Connected first": "Подключено первым",
+  "Connected server": "Подключённый сервер",
+  "Connected servers": "Подключённые серверы",
   "Connected services": "Подключённые сервисы",
   "Connected services receive the audio or text they use and may charge your account.": "Подключённые сервисы получают используемые аудио или текст и могут взимать за это плату.",
   "Connected through {name}.": "Подключено через {name}.",
@@ -8150,6 +8153,7 @@
   "Search cards": "Поиск карточек",
   "Search collections": "Поиск коллекций",
   "Search computers": "Поиск компьютеров",
+  "Search connected servers": "Поиск подключённых серверов",
   "Search connections": "Поиск связей",
   "Search connectors": "Поиск разъемов",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "Поиск охватывает уже загруженные на этой странице строки — используйте «Загрузить еще», чтобы расширить окно поиска.",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ по крайней мере",
   "≥ {pct}% of Limit": "≥ {pct}% от предела",
-  "✓ used": "✓ использованный",
-  "Connected servers": "Подключённые серверы",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Выберите, как этот Бот видит каждый подключённый сервер, которым он уже может пользоваться. Всегда: готов каждый раз. По запросу: указан в одной короткой строке и загружается только при необходимости. Выкл.: скрыт от Бота. Это никогда не даёт Боту нового доступа.",
-  "Search connected servers": "Поиск подключённых серверов",
-  "Connected server": "Подключённый сервер"
+  "✓ used": "✓ использованный"
 }

@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "Eiporavo mba’éichapa ojeautorisa umi tembiapoukapy oĩva ko tembiaporãme",
   "Choose how team skills are added and changed": "Eiporavo mba’éicha oñemoĩ ha oñemoambue umi skill equipo mba’e",
   "Choose how the app looks on this device.": "Eiporavo mba’éichapa ojehecha pe app ko tembipuru’ípe.",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Eporavo mba'éichapa ko Bot ohecha peteĩteĩ servidor ojoajúva ikatúva ojeporu ko'ágã. Akóinte: oĩ pronto opa jey. Ojerurévo: ojehechauka peteĩ línea mbyky ha oñemoĩ ojejapo jave. Mbogue: ojeko'ê Bot-gui. Kóva ndome'ẽi araka'eve Bot-pe ñemoĩ pyahu.",
   "Choose how to connect": "Eiporavo mba’éichapa rembojoaju",
   "Choose image": "Eiporavo ta’ãnga",
   "Choose local text to copy": "Eiporavo jehaipyre tetãygua rekopia hag̃ua",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "Oñembojoaju {login} ramo.",
   "Connected channels": "Umi canal oñembojoajúva",
   "Connected first": "Oñembojoaju raẽ",
+  "Connected server": "Servidor ojoajúva",
+  "Connected servers": "Servidor ojoajúva",
   "Connected services": "Tembiaporã ojoajúva",
   "Connected services receive the audio or text they use and may charge your account.": "Umi tembipuru rembojoajúva ohupyty tyapu térã jehaipy oiporúva ha ikatu ojerure ndéve viru hese.",
   "Connected through {name}.": "Oñembojoaju {name} rupive.",
@@ -8150,6 +8153,7 @@
   "Search cards": "Tarjeta de búsqueda rehegua",
   "Search collections": "Ojeheka umi ñemono’õ",
   "Search computers": "Eheka umi komputadóra",
+  "Search connected servers": "Peka servidor ojoajúva",
   "Search connections": "Ojeporeka umi joajuha",
   "Search connectors": "Ojeporeka umi conector-kuéra rehe",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "Jeheka ocubri umi fila ojekargámava ko página-pe — eipuru “Ekarga hetave” embotuichave hag̃ua jeheka ventána.",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ michĩvéramo",
   "≥ {pct}% of Limit": "≥ {pct}% límite-gui",
-  "✓ used": "✓ ojeipuru",
-  "Connected servers": "Servidor ojoajúva",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Eporavo mba'éichapa ko Bot ohecha peteĩteĩ servidor ojoajúva ikatúva ojeporu ko'ágã. Akóinte: oĩ pronto opa jey. Ojerurévo: ojehechauka peteĩ línea mbyky ha oñemoĩ ojejapo jave. Mbogue: ojeko'ê Bot-gui. Kóva ndome'ẽi araka'eve Bot-pe ñemoĩ pyahu.",
-  "Search connected servers": "Peka servidor ojoajúva",
-  "Connected server": "Servidor ojoajúva"
+  "✓ used": "✓ ojeipuru"
 }

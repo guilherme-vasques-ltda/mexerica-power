@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "このタスクでのコマンドの承認方法を選択",
   "Choose how team skills are added and changed": "チームスキルの追加と変更の扱いを選ぶ",
   "Choose how the app looks on this device.": "このデバイスでのアプリの外観を選択します。",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "このBotがすでに使える接続済みサーバーを、どう見せるか選びます。常時：毎回すぐ使える。リクエスト時：短い1行で一覧に出て、必要なときだけ読み込まれる。オフ：Botから見えない。Botに新しいアクセスが与えられることはありません。",
   "Choose how to connect": "接続方法を選ぶ",
   "Choose image": "画像を選択",
   "Choose local text to copy": "コピーするローカルのテキストを選択",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "{login} として接続済み",
   "Connected channels": "接続済みのチャンネル",
   "Connected first": "接続済みを先に",
+  "Connected server": "接続済みサーバー",
+  "Connected servers": "接続済みサーバー",
   "Connected services": "接続済みのサービス",
   "Connected services receive the audio or text they use and may charge your account.": "接続したサービスに、使用する音声やテキストが送られます。利用料がかかる場合があります。",
   "Connected through {name}.": "{name} 経由で接続します。",
@@ -8150,6 +8153,7 @@
   "Search cards": "カードを検索",
   "Search collections": "コレクションを検索",
   "Search computers": "コンピュータを検索",
+  "Search connected servers": "接続済みサーバーを検索",
   "Search connections": "接続を検索",
   "Search connectors": "コネクタを検索",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "検索対象はこのページで読み込み済みの行です。検索範囲を広げるには「さらに読み込む」を使用してください。",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み",
-  "Connected servers": "接続済みサーバー",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "このBotがすでに使える接続済みサーバーを、どう見せるか選びます。常時：毎回すぐ使える。リクエスト時：短い1行で一覧に出て、必要なときだけ読み込まれる。オフ：Botから見えない。Botに新しいアクセスが与えられることはありません。",
-  "Search connected servers": "接続済みサーバーを検索",
-  "Connected server": "接続済みサーバー"
+  "✓ used": "✓ 使用済み"
 }

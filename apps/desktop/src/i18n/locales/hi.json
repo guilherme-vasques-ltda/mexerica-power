@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "चुनें कि इस कार्य में आदेश कैसे अधिकृत हैं",
   "Choose how team skills are added and changed": "चुनें कि टीम skills कैसे जुड़ें और बदलें",
   "Choose how the app looks on this device.": "चुनें कि ऐप इस डिवाइस पर कैसा दिखेगा.",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "चुनें कि यह Bot हर जुड़े सर्वर को कैसे देखे जिसे वह पहले से इस्तेमाल कर सकता है। हमेशा: हर बार तैयार। अनुरोध पर: एक छोटी पंक्ति में सूचीबद्ध और ज़रूरत पड़ने पर ही लोड। बंद: Bot से छिपा। इससे Bot को कभी नई पहुँच नहीं मिलती।",
   "Choose how to connect": "कनेक्ट करने का तरीका चुनें",
   "Choose image": "छवि चुनें",
   "Choose local text to copy": "कॉपी करने के लिए स्थानीय टेक्स्ट चुनें",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "{login} के रूप में जुड़ा हुआ है",
   "Connected channels": "जुड़े हुए चैनल",
   "Connected first": "सबसे पहले जुड़ा",
+  "Connected server": "जुड़ा हुआ सर्वर",
+  "Connected servers": "जुड़े सर्वर",
   "Connected services": "जुड़ी हुई सेवाएँ",
   "Connected services receive the audio or text they use and may charge your account.": "जुड़ी सेवाओं को इस्तेमाल किया गया ऑडियो या टेक्स्ट मिलता है और वे आपसे शुल्क ले सकती हैं।",
   "Connected through {name}.": "{name} के ज़रिए जुड़ा है।",
@@ -8150,6 +8153,7 @@
   "Search cards": "कार्ड खोजें",
   "Search collections": "संग्रह खोजें",
   "Search computers": "कंप्यूटर खोजें",
+  "Search connected servers": "जुड़े सर्वर खोजें",
   "Search connections": "कनेक्शन खोजें",
   "Search connectors": "कनेक्टर्स खोजें",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "खोज इस पृष्ठ पर पहले से लोड की गई पंक्तियों को कवर करती है - खोज विंडो को चौड़ा करने के लिए \"अधिक लोड करें\" का उपयोग करें।",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ कम से कम",
   "≥ {pct}% of Limit": "≥ सीमा का {pct}%",
-  "✓ used": "✓ प्रयोग किया गया",
-  "Connected servers": "जुड़े सर्वर",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "चुनें कि यह Bot हर जुड़े सर्वर को कैसे देखे जिसे वह पहले से इस्तेमाल कर सकता है। हमेशा: हर बार तैयार। अनुरोध पर: एक छोटी पंक्ति में सूचीबद्ध और ज़रूरत पड़ने पर ही लोड। बंद: Bot से छिपा। इससे Bot को कभी नई पहुँच नहीं मिलती।",
-  "Search connected servers": "जुड़े सर्वर खोजें",
-  "Connected server": "जुड़ा हुआ सर्वर"
+  "✓ used": "✓ प्रयोग किया गया"
 }

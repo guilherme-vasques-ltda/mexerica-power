@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "এই টাস্কের কমান্ডগুলি কীভাবে অনুমোদিত তা চয়ন করুন",
   "Choose how team skills are added and changed": "দলের skill কীভাবে যোগ ও পরিবর্তন হবে তা বেছে নিন",
   "Choose how the app looks on this device.": "এই ডিভাইসে অ্যাপটি কেমন দেখায় তা বেছে নিন।",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "এই Bot যে সংযুক্ত সার্ভার ইতিমধ্যে ব্যবহার করতে পারে, সেগুলো কীভাবে দেখবে তা বেছে নিন। সবসময়: প্রতিবার প্রস্তুত। অনুরোধে: একটি ছোট লাইনে তালিকাভুক্ত এবং দরকার হলেই লোড হয়। বন্ধ: Bot থেকে লুকানো। এটি Bot-কে কখনও নতুন অ্যাক্সেস দেয় না।",
   "Choose how to connect": "কীভাবে সংযোগ করবেন তা বেছে নিন",
   "Choose image": "ইমেজ চয়ন করুন",
   "Choose local text to copy": "অনুলিপি করতে স্থানীয় পাঠ্য চয়ন করুন",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "{login} হিসাবে সংযুক্ত",
   "Connected channels": "সংযুক্ত চ্যানেল",
   "Connected first": "প্রথমে সংযুক্ত",
+  "Connected server": "সংযুক্ত সার্ভার",
+  "Connected servers": "সংযুক্ত সার্ভার",
   "Connected services": "সংযুক্ত পরিষেবা",
   "Connected services receive the audio or text they use and may charge your account.": "সংযুক্ত পরিষেবা ব্যবহৃত অডিও বা লেখা পায় এবং আপনার কাছ থেকে খরচ নিতে পারে।",
   "Connected through {name}.": "{name}-এর মাধ্যমে যুক্ত।",
@@ -8150,6 +8153,7 @@
   "Search cards": "কার্ড অনুসন্ধান করুন",
   "Search collections": "সংগ্রহ অনুসন্ধান করুন",
   "Search computers": "কম্পিউটার অনুসন্ধান করুন",
+  "Search connected servers": "সংযুক্ত সার্ভার খুঁজুন",
   "Search connections": "সংযোগ অনুসন্ধান করুন",
   "Search connectors": "সংযোগকারী অনুসন্ধান করুন",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "অনুসন্ধান এই পৃষ্ঠায় ইতিমধ্যে লোড করা সারিগুলিকে কভার করে — অনুসন্ধান উইন্ডোটি প্রশস্ত করতে \"আরো লোড করুন\" ব্যবহার করুন৷",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত",
-  "Connected servers": "সংযুক্ত সার্ভার",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "এই Bot যে সংযুক্ত সার্ভার ইতিমধ্যে ব্যবহার করতে পারে, সেগুলো কীভাবে দেখবে তা বেছে নিন। সবসময়: প্রতিবার প্রস্তুত। অনুরোধে: একটি ছোট লাইনে তালিকাভুক্ত এবং দরকার হলেই লোড হয়। বন্ধ: Bot থেকে লুকানো। এটি Bot-কে কখনও নতুন অ্যাক্সেস দেয় না।",
-  "Search connected servers": "সংযুক্ত সার্ভার খুঁজুন",
-  "Connected server": "সংযুক্ত সার্ভার"
+  "✓ used": "✓ ব্যবহৃত"
 }

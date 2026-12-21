@@ -1598,6 +1598,7 @@
   "Choose how commands in this task are authorized": "เลือกวิธีอนุญาตคำสั่งในงานนี้",
   "Choose how team skills are added and changed": "เลือกวิธีเพิ่มและแก้ไข skill ของทีม",
   "Choose how the app looks on this device.": "เลือกลักษณะของแอปบนอุปกรณ์นี้",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "เลือกว่า Bot นี้จะเห็นเซิร์ฟเวอร์ที่เชื่อมต่อที่ใช้ได้อยู่แล้วอย่างไร เสมอ: พร้อมทุกครั้ง ตามคำขอ: แสดงเป็นบรรทัดสั้น ๆ และโหลดเมื่อจำเป็นเท่านั้น ปิด: ซ่อนจาก Bot การตั้งค่านี้ไม่เคยให้สิทธิ์เข้าถึงใหม่แก่ Bot",
   "Choose how to connect": "เลือกวิธีเชื่อมต่อ",
   "Choose image": "เลือกรูปภาพ",
   "Choose local text to copy": "เลือกข้อความในเครื่องที่จะคัดลอก",
@@ -1971,6 +1972,8 @@
   "Connected as {login}": "เชื่อมต่อในชื่อ {login}",
   "Connected channels": "ช่องที่เชื่อมต่อแล้ว",
   "Connected first": "ที่เชื่อมต่อก่อน",
+  "Connected server": "เซิร์ฟเวอร์ที่เชื่อมต่อ",
+  "Connected servers": "เซิร์ฟเวอร์ที่เชื่อมต่อ",
   "Connected services": "บริการที่เชื่อมต่อ",
   "Connected services receive the audio or text they use and may charge your account.": "บริการที่เชื่อมต่อจะได้รับเสียงหรือข้อความที่ใช้และอาจเรียกเก็บเงินจากคุณ",
   "Connected through {name}.": "เชื่อมต่อผ่าน {name}",
@@ -8150,6 +8153,7 @@
   "Search cards": "ค้นหาการ์ด",
   "Search collections": "ค้นหาคอลเลกชัน",
   "Search computers": "ค้นหาคอมพิวเตอร์",
+  "Search connected servers": "ค้นหาเซิร์ฟเวอร์ที่เชื่อมต่อ",
   "Search connections": "ค้นหาการเชื่อมต่อ",
   "Search connectors": "ค้นหาตัวเชื่อมต่อ",
   "Search covers rows already loaded on this page — use “Load more” to widen the search window.": "การค้นหาครอบคลุมแถวที่โหลดแล้วในหน้านี้ ใช้ “โหลดเพิ่มเติม” เพื่อขยายช่วงการค้นหา",
@@ -12251,9 +12255,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว",
-  "Connected servers": "เซิร์ฟเวอร์ที่เชื่อมต่อ",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "เลือกว่า Bot นี้จะเห็นเซิร์ฟเวอร์ที่เชื่อมต่อที่ใช้ได้อยู่แล้วอย่างไร เสมอ: พร้อมทุกครั้ง ตามคำขอ: แสดงเป็นบรรทัดสั้น ๆ และโหลดเมื่อจำเป็นเท่านั้น ปิด: ซ่อนจาก Bot การตั้งค่านี้ไม่เคยให้สิทธิ์เข้าถึงใหม่แก่ Bot",
-  "Search connected servers": "ค้นหาเซิร์ฟเวอร์ที่เชื่อมต่อ",
-  "Connected server": "เซิร์ฟเวอร์ที่เชื่อมต่อ"
+  "✓ used": "✓ ใช้แล้ว"
 }
