@@ -4,8 +4,10 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db'
 import { ACCESS_PROJECTION, readsConversation } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
+import { teamMcpServers } from '@/lib/mcp/team-servers'
+import { config } from '@/config'
 
-import { mcpCallView } from './record'
+import { mcpCallView, NATIVE_SERVER_LABELS } from './record'
 import { mcpCallAudit } from './store'
 
 import type { McpCallDoc } from './record'
@@ -39,14 +41,32 @@ const mongoGroups = (match: Record<string, unknown>) =>
           total: { $sum: 1 },
           failed: { $sum: { $cond: [{ $ne: ['$status', 'ok'] }, 1, 0] } },
           durationSum: { $sum: { $ifNull: ['$durationMs', 0] } },
-          durationCount: { $sum: { $cond: [{ $ifNull: ['$durationMs', false] }, 1, 0] } },
+          durationCount: { $sum: { $cond: [{ $gt: [{ $ifNull: ['$durationMs', 0] }, 0] }, 1, 0] } },
         },
       },
       { $limit: 5000 },
     ])
     .toArray()
 
+/** The team's own names for the external servers among `serverIds`; a removed server has none. */
+async function teamServerLabels(teamId: string, serverIds: string[]) {
+  const labels = new Map<string, string>()
+  const objectIds = serverIds.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id))
+
+  if (objectIds.length === 0) return labels
+  const docs = await teamMcpServers()
+    .find({ _id: { $in: objectIds }, teamId }, { projection: { name: 1 } })
+    .toArray()
+
+  for (const doc of docs) labels.set(doc._id.toHexString(), doc.name)
+
+  return labels
+}
+
 export type McpCallReaderDeps = {
+  /** Whether the audit is on; off, the routes answer as if they did not exist. */
+  enabled?: () => boolean
+  serverLabels?: (teamId: string, serverIds: string[]) => Promise<Map<string, string>>
   /** Signs the caller in (`requireAuth`). */
   authenticate: MiddlewareHandler
   verifyTeamId: (
@@ -92,8 +112,14 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
   const findCalls = deps.findCalls ?? mongoFind
   const groupSessions = deps.groupSessions ?? mongoGroups
   const visible = deps.visibleSessions ?? visibleSessionIds
+  const labelsFor = deps.serverLabels ?? teamServerLabels
+  const enabled = deps.enabled ?? (() => config.mexericaMcpCallAudit.enabled)
 
   app.use('*', deps.authenticate)
+  app.use('*', async (c, next) => {
+    if (!enabled()) return c.json({ error: { code: 'not_found', message: 'Not found' } }, 404)
+    await next()
+  })
 
   app.get('/calls', async (c) => {
     const viewerId = c.get('userId')
@@ -122,6 +148,7 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
     const base = filter
     const rows: McpCallDoc[] = []
     let cursor = afterId ? new ObjectId(afterId) : undefined
+    let lastShown: ObjectId | undefined
     let exhausted = false
 
     for (let batch = 0; batch < MAX_SCAN_BATCHES && rows.length < limit && !exhausted; batch++) {
@@ -134,14 +161,27 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
         cursor = doc._id
         if (!seen.has(doc.sessionId)) continue
         rows.push(doc)
+        lastShown = doc._id
         if (rows.length === limit) break
       }
     }
     const more = rows.length === limit || !exhausted
 
+    const labels = await labelsFor(teamId, [
+      ...new Set(rows.filter((doc) => doc.serverKind === 'external').map((doc) => doc.serverId)),
+    ])
+
     return c.json({
-      calls: rows.flatMap((doc) => mcpCallView(doc) ?? []),
-      nextCursor: more && cursor ? cursor.toHexString() : null,
+      calls: rows.flatMap(
+        (doc) =>
+          mcpCallView(
+            doc,
+            doc.serverKind === 'native'
+              ? (NATIVE_SERVER_LABELS[doc.serverId] ?? null)
+              : (labels.get(doc.serverId) ?? null),
+          ) ?? [],
+      ),
+      nextCursor: more && lastShown ? lastShown.toHexString() : null,
     })
   })
 

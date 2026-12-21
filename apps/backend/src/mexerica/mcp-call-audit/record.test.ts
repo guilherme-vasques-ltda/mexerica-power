@@ -7,7 +7,6 @@ const base = {
   teamId: 'team1',
   serverKind: 'external',
   serverId: 'srv1',
-  serverLabel: 'Billing',
   toolName: 'list_invoices',
   sessionId: 'sess1',
   startedAt: new Date('2026-01-01T00:00:00Z'),
@@ -36,7 +35,6 @@ describe('sanitizeMcpCall', () => {
         'resultBytes',
         'serverId',
         'serverKind',
-        'serverLabel',
         'sessionId',
         'startedAt',
         'status',
@@ -72,7 +70,9 @@ describe('sanitizeMcpCall', () => {
 
   test('rejects a malformed name, label, status or time', () => {
     expect(sanitizeMcpCall({ ...base, toolName: 'a b{"x":1}' })).toBeNull()
-    expect(sanitizeMcpCall({ ...base, serverLabel: 'https://user:pw@host' })).toBeNull()
+    expect(sanitizeMcpCall({ ...base, serverLabel: 'https://user:pw@host' })).not.toHaveProperty(
+      'serverLabel',
+    )
     expect(sanitizeMcpCall({ ...base, status: 'weird' })).toBeNull()
     expect(sanitizeMcpCall({ ...base, startedAt: 'now' })).toBeNull()
     expect(sanitizeMcpCall(null)).toBeNull()

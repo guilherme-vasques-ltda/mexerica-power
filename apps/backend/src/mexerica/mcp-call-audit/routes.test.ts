@@ -32,7 +32,6 @@ function doc(n: number, over: Partial<McpCallDoc> = {}): McpCallDoc {
     teamId: TEAM,
     serverKind: 'external',
     serverId: 'srv1',
-    serverLabel: 'Billing',
     toolName: 'list_invoices',
     sessionId: 'visible',
     startedAt: new Date(1_700_000_000_000 + n * 1000),
@@ -42,13 +41,14 @@ function doc(n: number, over: Partial<McpCallDoc> = {}): McpCallDoc {
   }
 }
 
-function build(rows: McpCallDoc[], visibleIds = ['visible']) {
+function build(rows: McpCallDoc[], visibleIds = ['visible'], enabled = true) {
   const filters: Record<string, unknown>[] = []
   const app = new Hono()
 
   app.route(
     '/m',
     createMcpCallAuditRoutes({
+      enabled: () => enabled,
       authenticate: requireAuth,
       verifyTeamId: resolveVerifiedTeamId,
       findCalls: async (filter, batch) => {
@@ -80,7 +80,7 @@ function build(rows: McpCallDoc[], visibleIds = ['visible']) {
 
           g.total++
           if (r.status !== 'ok') g.failed++
-          if (r.durationMs !== undefined) {
+          if (r.durationMs) {
             g.durationSum += r.durationMs
             g.durationCount++
           }
@@ -89,6 +89,7 @@ function build(rows: McpCallDoc[], visibleIds = ['visible']) {
 
         return [...by.values()]
       },
+      serverLabels: async () => new Map([['srv1', 'Billing']]),
       visibleSessions: async (ids) => new Set(ids.filter((id) => visibleIds.includes(id))),
     }),
   )
@@ -190,6 +191,55 @@ describe('GET /calls', () => {
   })
 })
 
+describe('cursor and availability', () => {
+  type Page = { calls: { id: string }[]; nextCursor: string | null }
+
+  test('invisible calls beyond the scan limit never reach the cursor or the page', async () => {
+    const hidden = Array.from({ length: 2400 }, (_, i) =>
+      doc(i + 100, { sessionId: 'hidden', toolName: 'private_tool' }),
+    )
+    const shown = [doc(1), doc(2)]
+    const { app } = build([...shown, ...hidden])
+    const hiddenIds = new Set(hidden.map((r) => r._id.toHexString()))
+    const first = (await (await get(app, `/calls?teamId=${TEAM}&limit=2`)).json()) as Page
+    const text = JSON.stringify(first)
+
+    expect(first.calls).toHaveLength(0)
+    expect(first.nextCursor).toBeNull()
+    expect(text).not.toContain('private_tool')
+    for (const id of hiddenIds) expect(text).not.toContain(id)
+  })
+
+  test('a cursor after visible rows points at a visible one', async () => {
+    const hidden = Array.from({ length: 2400 }, (_, i) => doc(i + 100, { sessionId: 'hidden' }))
+    const { app } = build([doc(1), doc(2), doc(3), ...hidden], ['visible'])
+    const page = (await (
+      await get(app, `/calls?teamId=${TEAM}&limit=1&afterId=${hidden[0]!._id.toHexString()}`)
+    ).json()) as Page
+
+    for (const row of page.calls)
+      expect(hidden.some((h) => h._id.toHexString() === row.id)).toBe(false)
+    if (page.nextCursor) expect(page.calls.map((c) => c.id)).toContain(page.nextCursor)
+  })
+
+  test('resolves the label on read and shows none for a removed server', async () => {
+    const { app } = build([doc(1), doc(2, { serverId: 'gone' })])
+    const body = (await (await get(app, `/calls?teamId=${TEAM}`)).json()) as {
+      calls: { serverId: string; serverLabel: string | null }[]
+    }
+
+    expect(body.calls.find((c) => c.serverId === 'srv1')?.serverLabel).toBe('Billing')
+    expect(body.calls.find((c) => c.serverId === 'gone')?.serverLabel).toBeNull()
+  })
+
+  test('with the audit off, both routes answer as absent', async () => {
+    const { app } = build([doc(1)], ['visible'], false)
+
+    expect((await get(app, `/calls?teamId=${TEAM}`)).status).toBe(404)
+    expect((await get(app, `/summary?teamId=${TEAM}`)).status).toBe(404)
+  })
+})
+
 describe('GET /summary', () => {
   test('counts only visible sessions and averages only measured durations', async () => {
     const { app } = build([
@@ -200,6 +250,15 @@ describe('GET /summary', () => {
     const body = await (await get(app, `/summary?teamId=${TEAM}`)).json()
 
     expect(body).toEqual({ total: 2, failed: 1, avgDurationMs: 100 })
+  })
+
+  test('a 0 ms duration does not pull the average down', async () => {
+    const { app } = build([doc(1, { durationMs: 100 }), doc(2, { durationMs: 0 })])
+    const body = (await (await get(app, `/summary?teamId=${TEAM}`)).json()) as {
+      avgDurationMs: number
+    }
+
+    expect(body.avgDurationMs).toBe(100)
   })
 
   test('average is null with nothing measured', async () => {

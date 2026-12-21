@@ -26,12 +26,17 @@ export type McpCallErrorClass = (typeof MCP_CALL_ERROR_CLASSES)[number]
 export const MCP_CALL_SERVER_KINDS = ['external', 'native'] as const
 export type McpCallServerKind = (typeof MCP_CALL_SERVER_KINDS)[number]
 
+/** The names shown for the servers Mexerica itself serves; any other id is a team server. */
+export const NATIVE_SERVER_LABELS: Record<string, string> = {
+  'native-tools': 'Mexerica tools',
+  'native-credentials': 'Mexerica credentials',
+}
+
 /** The only fields a stored call can have. */
 export type McpCallRecord = {
   teamId: string
   serverKind: McpCallServerKind
   serverId: string
-  serverLabel: string
   toolName: string
   sessionId: string
   startedAt: Date
@@ -47,7 +52,6 @@ export type McpCallRecord = {
 export type McpCallDoc = McpCallRecord & { _id: ObjectId; expiresAt: Date }
 
 const NAME = /^[\p{L}\p{N}_.:-]{1,96}$/u
-const LABEL = /^[\p{L}\p{N}][\p{L}\p{N} _.:-]{0,63}$/u
 const IDENT = /^[A-Za-z0-9_-]{1,128}$/u
 const MAX_COUNT = 1_000_000
 const MAX_BYTES = 64 * 1024 * 1024
@@ -76,7 +80,6 @@ export function sanitizeMcpCall(input: unknown): McpCallRecord | null {
   const raw = input as Record<string, unknown>
   const teamId = pattern(raw.teamId, IDENT)
   const serverId = pattern(raw.serverId, IDENT)
-  const serverLabel = pattern(raw.serverLabel, LABEL)
   const toolName = pattern(raw.toolName, NAME)
   const sessionId = pattern(raw.sessionId, IDENT)
   const startedAt = raw.startedAt instanceof Date ? raw.startedAt : undefined
@@ -84,7 +87,6 @@ export function sanitizeMcpCall(input: unknown): McpCallRecord | null {
   if (
     !teamId ||
     !serverId ||
-    !serverLabel ||
     !toolName ||
     !sessionId ||
     !startedAt ||
@@ -97,7 +99,6 @@ export function sanitizeMcpCall(input: unknown): McpCallRecord | null {
     teamId,
     serverKind: raw.serverKind,
     serverId,
-    serverLabel,
     toolName,
     sessionId,
     startedAt,
@@ -121,12 +122,17 @@ export function sanitizeMcpCall(input: unknown): McpCallRecord | null {
 }
 
 /** The same allowlist for what the API returns. */
-export function mcpCallView(doc: McpCallDoc) {
+export function mcpCallView(doc: McpCallDoc, serverLabel: string | null = null) {
   const clean = sanitizeMcpCall(doc)
 
   if (!clean) return null
   const { teamId: _team, ...record } = clean
 
-  return { id: doc._id.toHexString(), ...record, startedAt: record.startedAt.toISOString() }
+  return {
+    id: doc._id.toHexString(),
+    ...record,
+    serverLabel,
+    startedAt: record.startedAt.toISOString(),
+  }
 }
 export type McpCallView = NonNullable<ReturnType<typeof mcpCallView>>

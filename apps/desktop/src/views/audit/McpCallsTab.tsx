@@ -8,7 +8,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { useTabPollMs } from '../../lib/query/tabQuery'
-import { readableToolName } from '../../../shared/mexerica/mcp-call-audit'
+import { readableToolName, UNKNOWN_TOOL_NAME } from '../../../shared/mexerica/mcp-call-audit'
 
 import { LoadMore } from './AuditListChrome'
 import { rangeFrom } from './shared'
@@ -45,6 +45,10 @@ const STATUS_LABEL = {
   'tool-error': () => t('Tool error'),
   failed: () => t('Failed'),
 }
+
+const toolLabel = (raw: string) =>
+  raw === UNKNOWN_TOOL_NAME ? t('Unknown tool') : readableToolName(raw)
+const serverName = (label: string | null) => label ?? t('Removed server')
 
 function unwrap<T>(response: McpCallsIpcResponse<T>): T {
   if (!response.ok) throw new Error(response.message)
@@ -117,14 +121,16 @@ export function McpCallsTab({
     () =>
       needle
         ? all.filter((row) =>
-            `${readableToolName(row.toolName)} ${row.serverLabel}`.toLowerCase().includes(needle),
+            `${toolLabel(row.toolName)} ${serverName(row.serverLabel)}`
+              .toLowerCase()
+              .includes(needle),
           )
         : all,
     [all, needle],
   )
 
   useEffect(() => {
-    const seen = new Map(all.map((row) => [row.serverId, row.serverLabel]))
+    const seen = new Map(all.map((row) => [row.serverId, serverName(row.serverLabel)]))
 
     onServers([...seen].map(([id, label]) => ({ id, label })))
   }, [all, onServers])
@@ -171,18 +177,18 @@ export function McpCallsTab({
             key: 'tool',
             header: t('Tool'),
             width: 260,
-            sortAccessor: (row) => readableToolName(row.toolName),
+            sortAccessor: (row) => toolLabel(row.toolName),
             render: (row) => (
-              <span className="block truncate text-main">{readableToolName(row.toolName)}</span>
+              <span className="block truncate text-main">{toolLabel(row.toolName)}</span>
             ),
           },
           {
             key: 'server',
             header: t('Server'),
             width: 180,
-            sortAccessor: (row) => row.serverLabel,
+            sortAccessor: (row) => serverName(row.serverLabel),
             render: (row) => (
-              <span className="block truncate text-secondary">{row.serverLabel}</span>
+              <span className="block truncate text-secondary">{serverName(row.serverLabel)}</span>
             ),
           },
           {

@@ -261,7 +261,6 @@ async function serveMcp(
         sessionId: c.get('agent').sessionId,
         serverKind: 'native',
         serverId: `native-${nativeServer}`,
-        serverLabel: nativeServer === 'tools' ? 'Mexerica tools' : 'Mexerica credentials',
       })
     : tools
 

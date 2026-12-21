@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica call audit wiring */
 import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
@@ -6,6 +7,7 @@ import { parseObjectId } from '@/lib/objectid'
 import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
 import { resolveLanguage } from '@/mexerica/error-copy'
 import { externalCall } from '@/mexerica/mcp-call-audit/capture'
+import { watchListing } from '@/mexerica/mcp-call-audit/known-tools'
 import { checkedMcpCallId, checkedMcpFailure } from '@/mexerica/mcp-call-diagnostic'
 import {
   extractMcpToolName,
@@ -193,7 +195,11 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
         )
       }
 
-      return audited ? audited.around(c.req.raw.signal, send) : send()
+      return watchListing(
+        serverObjectId.toHexString(),
+        body,
+        await (audited ? audited.around(c.req.raw.signal, send) : send()),
+      )
     }
 
     if (boundary.kind === 'query') {

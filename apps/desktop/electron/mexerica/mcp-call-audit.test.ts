@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { AtlasHttpError } from '../agent/http.ts'
-import { runMcpCalls, runMcpCallsSummary } from './mcp-call-audit.ts'
+import { runMcpCalls, runMcpCallsAvailable, runMcpCallsSummary } from './mcp-call-audit.ts'
 
 const account = async () => ({ api: 'https://api.test', token: 't', userId: 'u' }) as never
 
@@ -47,4 +47,23 @@ test('an older server (404) and a network failure become structured results', as
   assert.equal(old.ok, false)
   assert.equal(old.ok === false && old.status, 404)
   assert.equal(down.ok, false)
+})
+
+test('the tab is offered only when the server announces the audit as 1', async () => {
+  const answer = (features: unknown) =>
+    runMcpCallsAvailable({ getAccount: account, callApi: (async () => features) as never })
+
+  assert.equal(await answer({ mcpCallAudit: 1 }), true)
+  assert.equal(await answer({ mcpCallAudit: 0 }), false)
+  assert.equal(await answer({ turnUndo: 2 }), false)
+  assert.equal(await answer(null), false)
+  assert.equal(
+    await runMcpCallsAvailable({
+      getAccount: account,
+      callApi: (async () => {
+        throw new AtlasHttpError('Not found', 404)
+      }) as never,
+    }),
+    false,
+  )
 })

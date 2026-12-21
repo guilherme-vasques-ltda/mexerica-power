@@ -2,7 +2,7 @@ export type McpCallRow = {
   id: string
   serverKind: 'external' | 'native'
   serverId: string
-  serverLabel: string
+  serverLabel: string | null
   toolName: string
   sessionId: string
   startedAt: string
@@ -32,11 +32,17 @@ export type McpCallAuditWindowApi = {
     teamId: string,
     params: McpCallsParams,
   ): Promise<McpCallsIpcResponse<McpCallsPage>>
+  mexericaMcpCallsAvailable(): Promise<boolean>
   mexericaMcpCallsSummary(
     teamId: string,
     since?: string,
   ): Promise<McpCallsIpcResponse<McpCallsSummary>>
 }
+
+/** The server announces the audit as `mcpCallAudit: 1` when it is on; anything else hides the tab. */
+export const serverOffersMcpCallAudit = (value: unknown) => value === 1
+
+export const UNKNOWN_TOOL_NAME = 'unknown'
 
 const SEGMENT = /^[\w.:-]{1,128}$/u
 

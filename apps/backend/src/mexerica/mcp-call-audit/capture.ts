@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 import { readUniqueMcpMessages } from '@/mexerica/connection-policy-mcp'
 import { pauseConversationTurnTimeout } from '@/mexerica/mcp-extras/turn-timeout-pause'
 
+import { eventData, knownToolName } from './known-tools'
 import { recordMcpCall } from './store'
 
 import type { ProxyElicitationDeps } from '@/mexerica/mcp-extras/proxy-elicitation'
@@ -11,10 +12,7 @@ import type { McpCallErrorClass, McpCallRecord, McpCallStatus } from './record'
 const MAX_OBSERVED_BYTES = 4 * 1024 * 1024
 const encoder = new TextEncoder()
 
-export type McpCallSubject = Pick<
-  McpCallRecord,
-  'teamId' | 'sessionId' | 'serverKind' | 'serverId' | 'serverLabel'
->
+export type McpCallSubject = Pick<McpCallRecord, 'teamId' | 'sessionId' | 'serverKind' | 'serverId'>
 
 export type McpCallDeps = {
   record?: (input: unknown) => Promise<unknown>
@@ -112,14 +110,6 @@ function outcomeOf(message: Record<string, unknown>): Outcome {
     : { status: 'ok', ...measuredResult }
 }
 
-function eventData(event: string): string {
-  return event
-    .split(/\r?\n/u)
-    .filter((line) => line.startsWith('data:'))
-    .map((line) => line.slice(5).replace(/^ /u, ''))
-    .join('\n')
-}
-
 /** What the call's own JSON-RPC reply says, found in a JSON body or an event stream. */
 export function readOutcome(
   text: string,
@@ -159,7 +149,7 @@ export function externalCall(
   body: Uint8Array | undefined,
   teamId: string,
   sessionId: string,
-  server: { _id: { toHexString(): string }; name: string },
+  server: { _id: { toHexString(): string } },
   deps: McpCallDeps = {},
 ): ExternalCall | undefined {
   const subject: McpCallSubject = {
@@ -167,7 +157,6 @@ export function externalCall(
     sessionId,
     serverKind: 'external',
     serverId: server._id.toHexString(),
-    serverLabel: server.name,
   }
   const call = parseToolsCall(body)
 
@@ -185,7 +174,7 @@ export function externalCall(
     void Promise.resolve(
       record({
         ...subject,
-        toolName: call.toolName,
+        toolName: knownToolName(subject.serverId, call.toolName),
         startedAt,
         argCount: call.argCount,
         argBytes: call.argBytes,

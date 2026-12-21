@@ -32,9 +32,9 @@ const rows = [
   {
     id: '2',
     serverKind: 'external',
-    serverId: 'srv1',
-    serverLabel: 'Billing',
-    toolName: 'create_invoice',
+    serverId: 'gone',
+    serverLabel: null,
+    toolName: 'unknown',
     sessionId: 's1',
     startedAt: new Date().toISOString(),
     status: 'failed',
@@ -114,7 +114,9 @@ test('lists calls with readable names, a summary, absent values as a dash and no
   const text = container.textContent ?? ''
 
   expect(text).toContain('List invoices')
-  expect(text).toContain('Create invoice')
+  expect(text).toContain('Unknown tool')
+  expect(text).toContain('Removed server')
+  expect(text).not.toContain('unknown')
   expect(text).not.toContain('mcp__')
   expect(text).toContain('Timed out')
   expect(text).toContain('1.5 s')
@@ -122,6 +124,9 @@ test('lists calls with readable names, a summary, absent values as a dash and no
   expect(container.querySelector('[data-testid="mcp-calls-summary"]')?.textContent).toContain(
     '1 failed',
   )
-  expect(seen.at(-1)).toEqual([{ id: 'srv1', label: 'Billing' }])
+  expect(seen.at(-1)).toEqual([
+    { id: 'srv1', label: 'Billing' },
+    { id: 'gone', label: 'Removed server' },
+  ])
   expect(calls[0]![0]).toBe('team1')
 })

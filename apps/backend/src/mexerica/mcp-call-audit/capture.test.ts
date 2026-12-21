@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { AppError } from '@/lib/errors'
 
 import { externalCall, failureClass, readOutcome } from './capture'
+import { learnTools } from './known-tools'
 import { auditNativeTools } from './native'
 import { recordMcpCall } from './store'
 
@@ -11,10 +12,11 @@ const subject = {
   sessionId: 'sess1',
   serverKind: 'external' as const,
   serverId: 'srv1',
-  serverLabel: 'Billing',
 }
+
+learnTools('srv1', ['list_invoices'])
 const signal = new AbortController().signal
-const target = ['team1', 'sess1', { _id: { toHexString: () => 'srv1' }, name: 'Billing' }] as const
+const target = ['team1', 'sess1', { _id: { toHexString: () => 'srv1' } }] as const
 const SECRET = 'sk-live-SECRET-VALUE'
 const call = (args: unknown = { api_key: SECRET, q: 'hello' }) =>
   new TextEncoder().encode(
@@ -192,7 +194,7 @@ describe('native tools', () => {
           throw new Error(SECRET)
         },
       },
-      { ...subject, serverKind: 'native', serverId: 'native-tools', serverLabel: 'Mexerica tools' },
+      { ...subject, serverKind: 'native', serverId: 'native-tools' },
       deps,
     )
 
