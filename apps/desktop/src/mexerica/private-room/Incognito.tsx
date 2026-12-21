@@ -14,6 +14,7 @@ import { t } from '../../i18n'
 
 import { setIncognitoPanel, useIncognitoPanel } from './incognito-panel'
 import { ConfirmHost, IncognitoComposer, Transcript } from './IncognitoParts'
+import { useIncognitoFailure } from './use-incognito-failure'
 import { useIncognitoRoom } from './use-incognito-room'
 import { usePrivateCapabilities } from './use-private-room'
 
@@ -43,6 +44,7 @@ export function IncognitoToggle({ bot }: { bot: string }) {
 export function IncognitoSidePanel({ teamId, bot }: { teamId: string; bot: string }) {
   const { privateRooms } = usePrivateCapabilities()
   const { bot: openFor, expanded, width } = useIncognitoPanel()
+  const failed = useIncognitoFailure(teamId, bot)
   const [dragging, setDragging] = useState(false)
   const start = useRef<{ x: number; width: number } | null>(null)
   const sessions = useAgentSessions(teamId).data
@@ -102,7 +104,13 @@ export function IncognitoSidePanel({ teamId, bot }: { teamId: string; bot: strin
           />
         </div>
       )}
-      <IncognitoRoom key={bot} bot={bot} runtimeId={runtimeId} expanded={expanded} />
+      <IncognitoRoom
+        key={bot}
+        bot={bot}
+        runtimeId={runtimeId}
+        expanded={expanded}
+        failed={failed}
+      />
     </aside>
   )
 }
@@ -111,12 +119,14 @@ function IncognitoRoom({
   bot,
   runtimeId,
   expanded,
+  failed,
 }: {
   bot: string
   runtimeId: string | null | undefined
   expanded: boolean
+  failed: (err: unknown) => void
 }) {
-  const room = useIncognitoRoom(bot, runtimeId)
+  const room = useIncognitoRoom(bot, runtimeId, failed)
   const ready = room.stage.kind === 'ready'
 
   return (

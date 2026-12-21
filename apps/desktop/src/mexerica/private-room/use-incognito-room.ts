@@ -9,7 +9,6 @@ import { t } from '../../i18n'
 import { announce } from '../a11y/announce'
 
 import { hostUnavailableText, privateFailureText } from './failure'
-import { setIncognitoPanel } from './incognito-panel'
 
 import type { PrivateHost, PrivateMessage } from './contract'
 
@@ -24,7 +23,11 @@ type Stage =
   { kind: 'starting' } | { kind: 'confirm'; host: PrivateHost; again?: true } | { kind: 'ready' }
 
 /** `runtimeId`: undefined while the Bot is still loading, null when it has no computer. */
-export function useIncognitoRoom(bot: string, known: string | null | undefined) {
+export function useIncognitoRoom(
+  bot: string,
+  known: string | null | undefined,
+  failed: (err: unknown) => void,
+) {
   const runtimeId = known ?? undefined
   const [room, setRoom] = useState<string | null>(() => rooms.get(bot) ?? null)
   const [stage, setStage] = useState<Stage>(() =>
@@ -44,11 +47,6 @@ export function useIncognitoRoom(bot: string, known: string | null | undefined) 
     },
     [bot],
   )
-
-  const failed = useCallback((err: unknown) => {
-    toast.apiError(t('Incognito did not open'), err, { safeDescription: privateFailureText })
-    setIncognitoPanel({ bot: null })
-  }, [])
 
   /**
    * Opens the room. With no confirmation main decides alone (this computer, or

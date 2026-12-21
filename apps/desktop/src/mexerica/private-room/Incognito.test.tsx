@@ -4,18 +4,34 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { ToastAction } from '../../components/ui/toast'
+import type { UserInfo } from '../../types'
+
 let offered = true
 const toasts: string[] = []
+const closed: string[] = []
+let action: ToastAction | undefined
 
 mock.module('./use-private-room', () => ({
   usePrivateCapabilities: () => ({ privateRooms: offered }),
 }))
 mock.module('../../components/sidebar/agentSessions', () => ({
-  useAgentSessions: () => ({ data: [{ sessionId: 'bot-1', runtimeId: 'local_u1_mac-1' }] }),
+  useAgentSessions: () => ({
+    data: ['bot-1', 'bot-unopened'].map((sessionId) => ({
+      sessionId,
+      runtimeId: 'local_u1_mac-1',
+    })),
+  }),
 }))
 mock.module('../../components/ui/toast', () => ({
+  toastManager: { close: (id: string) => closed.push(id) },
   toast: {
-    apiError: (title: string) => toasts.push(title),
+    apiError: (title: string, _err: unknown, options?: { action?: ToastAction }) => {
+      toasts.push(title)
+      action = options?.action
+
+      return 'incognito-error'
+    },
     error: (title: string) => toasts.push(title),
   },
 }))
@@ -25,6 +41,7 @@ const dom = new Window()
 for (const [key, value] of Object.entries({
   window: dom,
   document: dom.document,
+  CustomEvent: dom.CustomEvent,
   HTMLElement: dom.HTMLElement,
   Element: dom.Element,
   Node: dom.Node,
@@ -41,11 +58,15 @@ let hostName = 'Mac do escritório'
 let fingerprint = 'AB12'
 /** Main's answer to the next create: the key it finds may not be the one shown. */
 let createFails: string | null = null
+let checkHost: (() => Promise<never>) | undefined
+const failure = (code: string) =>
+  new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code })}`)
 
 Object.assign(dom, {
   api: {
     mexericaPrivateHost: async (...args: unknown[]) => {
       calls.push(['host', ...args])
+      if (checkHost) return checkHost()
 
       return {
         deviceId: 'mac-2',
@@ -60,7 +81,7 @@ Object.assign(dom, {
         const code = createFails
 
         createFails = null
-        throw new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code })}`)
+        throw failure(code)
       }
 
       return { room: 'room-1' }
@@ -81,26 +102,38 @@ Object.assign(dom, {
 
 const { IncognitoSidePanel, IncognitoToggle } = await import('./Incognito')
 const { setIncognitoPanel } = await import('./incognito-panel')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
+const { useSettingsRequests } = await import('../settings-link/openSettings')
 const { createRoot } = await import('react-dom/client')
 
-async function mount() {
+async function mount(bot = 'bot-1') {
   const container = dom.document.createElement('div')
 
   dom.document.body.appendChild(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(async () => {
-    root.render(
-      createElement(
-        'div',
-        null,
-        createElement(IncognitoToggle, { bot: 'bot-1' }),
-        createElement(IncognitoSidePanel, { teamId: 't1', bot: 'bot-1' }),
-      ),
-    )
-  })
+  const settings: string[] = []
+  const openSettings = (section: string) => settings.push(section)
+  const SettingsListener = () => {
+    useSettingsRequests(openSettings, true)
 
-  return { container, root }
+    return null
+  }
+  const render = (user: string | null, teamId: string) =>
+    act(async () => {
+      root.render(
+        createElement(
+          CurrentUserContext.Provider,
+          { value: user ? ({ id: user } as UserInfo) : null },
+          createElement(SettingsListener),
+          createElement(IncognitoToggle, { bot }),
+          createElement(IncognitoSidePanel, { teamId, bot }),
+        ),
+      )
+    })
+  await render('u1', 't1')
+
+  return { container, root, render, settings }
 }
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
@@ -243,4 +276,78 @@ test('a key swapped after the code was shown asks again with the new code, never
   needsConfirmation = false
   hostName = 'Mac do escritório'
   fingerprint = 'AB12'
+})
+
+test('refusals stay closed; only confirmed setup issues get a navigation shortcut', async () => {
+  const { container, root, settings } = await mount('bot-unopened')
+  const toggle = container.querySelector('[data-incognito-toggle]') as unknown as HTMLElement
+
+  for (const [code, section] of [
+    ['private_no_vault_device', 'account.vault'],
+    ['private_no_host', 'workspace.computers'],
+    ['private_host_changed', undefined],
+    ['private_bot_unavailable', undefined],
+    ['private_failed', undefined],
+  ] as const) {
+    calls.length = 0
+    settings.length = 0
+    checkHost = async () => {
+      throw failure(code)
+    }
+    await act(async () => toggle.click())
+    await settle()
+    assert.equal(container.querySelector('[data-incognito-panel]'), null)
+    assert.deepEqual(calls, [['host', 'local_u1_mac-1']])
+    assert.equal(Boolean(action), Boolean(section))
+    action?.onClick()
+    assert.deepEqual(settings, section ? [section] : [])
+  }
+
+  checkHost = undefined
+  await act(() => root.unmount())
+})
+
+test('switching teams, accounts or leaving the account invalidates pending or visible shortcuts', async () => {
+  const { container, root, render, settings } = await mount('bot-unopened')
+  const toggle = container.querySelector('[data-incognito-toggle]') as unknown as HTMLElement
+  const failHost = async () => {
+    throw failure('private_no_host')
+  }
+
+  for (const [user, team] of [
+    ['u1', 't2'],
+    ['u2', 't1'],
+    [null, 't1'],
+  ] as const) {
+    await render('u1', 't1')
+    checkHost = failHost
+    await act(async () => toggle.click())
+    await settle()
+    const expired = action
+    const before = closed.length
+
+    assert.ok(expired)
+    await render(user, team)
+    expired.onClick()
+    assert.equal(closed.length, before + 1)
+    assert.deepEqual(settings, [])
+  }
+
+  let reject!: (err: unknown) => void
+  const pending = new Promise<never>((_resolve, fail) => {
+    reject = fail
+  })
+  checkHost = () => pending
+  await render('u1', 't1')
+  await act(async () => toggle.click())
+  await settle()
+  await render('u1', 't2')
+  const before = toasts.length
+  await act(async () => reject(failure('private_no_host')))
+  assert.equal(toasts.length, before)
+  assert.deepEqual(settings, [])
+
+  checkHost = undefined
+  await act(async () => setIncognitoPanel({ bot: null }))
+  await act(() => root.unmount())
 })

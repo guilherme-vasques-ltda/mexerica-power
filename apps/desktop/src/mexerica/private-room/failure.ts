@@ -6,11 +6,15 @@ import { t } from '../../i18n/index.ts'
 export function privateFailureText(code: string | undefined): string {
   switch (code) {
     case 'private_no_vault_device':
-      return t('Add this computer to your Vault first, in Settings › Vault.')
+      return t('Open {path} to check or add this computer.', {
+        path: [t('Settings'), t('Privacy and security'), t('Vault')].join(' › '),
+      })
     case 'private_no_host':
       return t(
-        "The Bot's computer is not in your Vault yet. Open Mexerica on that computer and add it in Settings › Vault.",
+        "Incognito couldn't verify the Bot's computer. Check where the Bot runs and whether that computer is available.",
       )
+    case 'private_bot_unavailable':
+      return t('Incognito is not available for this Bot right now.')
     case 'private_host_changed':
       return t(
         "The Bot's computer changed since you confirmed it. For your safety, incognito stays closed.",
