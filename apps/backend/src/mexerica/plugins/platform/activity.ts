@@ -19,6 +19,8 @@ export const ACTIVITY_OPERATIONS = [
   'fetch',
   'job',
   'event',
+  'tool',
+  'approval',
 ] as const
 export const ACTIVITY_OUTCOMES = ['started', 'ok', 'denied', 'failed'] as const
 export const ACTIVITY_REASONS = [
@@ -40,6 +42,8 @@ export const ACTIVITY_REASONS = [
   'chain_limit',
   'not_authorized',
   'duplicate',
+  'approval_missing',
+  'too_large',
   'error',
 ] as const
 

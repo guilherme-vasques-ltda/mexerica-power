@@ -31,7 +31,23 @@ export type JobRow = Base & {
 /** A key seen once: a repeated event or operation finds it and is dropped. Expires on its own. */
 export type DedupeRow = Base & { kind: 'dedupe'; expiresAt: Date }
 
-export type WorkRow = JobRow | DedupeRow
+/** What an effect approval is tied to. Any difference at dispatch and the approval does not match. */
+export type ApprovalBinding = {
+  teamId: string
+  holderId: string
+  pluginId: string
+  instanceId: string
+  botId: string
+  accountId: string
+  tool: string
+  argsHash: string
+  declaration: string
+}
+
+/** One person's yes to one call. Deleted when used, and expires on its own. */
+export type ApprovalRow = Base & { kind: 'approval'; binding: ApprovalBinding; expiresAt: Date }
+
+export type WorkRow = JobRow | DedupeRow | ApprovalRow
 
 export const work = () => db().collection<WorkRow>(WORK_COLLECTION)
 let ready: Promise<unknown> | undefined

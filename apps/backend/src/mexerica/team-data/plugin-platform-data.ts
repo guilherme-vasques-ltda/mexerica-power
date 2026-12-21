@@ -84,13 +84,15 @@ export const PLUGIN_PLATFORM_DATA: TeamDataEntry[] = [
   {
     collection: WORK_COLLECTION,
     holds:
-      'Scheduled plugin jobs with their lease and retry state, and short-lived keys that stop a repeated event or run',
+      'Scheduled plugin jobs with their lease and retry state, short-lived keys that stop a repeated event or run, and single-use effect approvals bound to a holder',
     exported: false,
     why: 'Live jobs and leases belong to this server’s running processes and never travel; a restored plugin is inactive and schedules again when switched on',
     eraseTeam: (teamId) =>
       db()
         .collection(WORK_COLLECTION)
         .deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      db().collection(WORK_COLLECTION).deleteMany({ kind: 'approval', 'binding.holderId': userId }),
     expiresWithin: `${DEDUPE_RETENTION_MS / 3_600_000} hours`,
   },
 ]
