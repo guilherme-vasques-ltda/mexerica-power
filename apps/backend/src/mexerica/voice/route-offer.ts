@@ -2,6 +2,7 @@ import { BOT_VOICE_IDS_MAX } from './bot-voice-routes'
 import { STT_PROVIDERS, voiceCapabilities } from './capabilities'
 import { DICTATION_MODEL } from './dictation'
 import { canSeal } from './keys'
+import { voiceModelCatalog } from './model-catalog'
 import { TRANSCRIPTION } from './transcription'
 import { voiceReserveOffer } from './voice-reserve'
 import { offeredTuning } from './voice-tuning'
@@ -14,11 +15,26 @@ export function voiceRouteOffer(
   offered: MexericaVoiceSettings,
   deps: VoiceRouteDeps,
 ): VoiceCapabilities | undefined {
-  const voice = voiceCapabilities(
+  const sealed = canSeal(deps.sealer)
+  const now = deps.now()
+  const base = voiceCapabilities(
     offered,
-    canSeal(deps.sealer) ? deps.implemented : { ...deps.implemented, keys: [] },
-    deps.now(),
+    sealed ? deps.implemented : { ...deps.implemented, keys: [] },
+    now,
   )
+  const voice =
+    base && sealed && (offered.tts || offered.stt)
+      ? {
+          ...base,
+          modelCatalog: voiceModelCatalog(
+            base,
+            offered,
+            deps.voiceModelAdapters ?? [],
+            now,
+            deps.implemented.ttsEnds?.openai,
+          ),
+        }
+      : base
 
   if (!voice?.settingsV2) return voice
   const reserve =

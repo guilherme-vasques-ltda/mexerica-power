@@ -42,9 +42,26 @@ describe('mexericaVoiceConfig', () => {
       enabled: false,
       realtime: false,
       realtimeProviders: ['openai'],
-      readAloudProviders: ['google', 'xai', 'elevenlabs'],
+      readAloudProviders: [
+        'google',
+        'xai',
+        'elevenlabs',
+        'openai',
+        'deepgram',
+        'openrouter',
+        'vercel',
+      ],
       transcriptionProviders: ['mamute', 'deepgram'],
-      dictationProviders: ['openai', 'google', 'xai', 'deepgram', 'elevenlabs', 'meta'],
+      dictationProviders: [
+        'openai',
+        'google',
+        'xai',
+        'deepgram',
+        'elevenlabs',
+        'meta',
+        'openrouter',
+        'vercel',
+      ],
       metaDictationAuthorized: false,
       tts: false,
       stt: false,
@@ -159,7 +176,15 @@ describe('mexericaVoiceConfig', () => {
 
   test('reading aloud with Google, Grok and ElevenLabs is on by default and one list turns it off', () => {
     delete process.env.MEXERICA_VOICE_READ_ALOUD_PROVIDERS
-    expect(mexericaVoiceConfig().readAloudProviders).toEqual(['google', 'xai', 'elevenlabs'])
+    expect(mexericaVoiceConfig().readAloudProviders).toEqual([
+      'google',
+      'xai',
+      'elevenlabs',
+      'openai',
+      'deepgram',
+      'openrouter',
+      'vercel',
+    ])
     process.env.MEXERICA_VOICE_READ_ALOUD_PROVIDERS = 'xai, google, xai'
     expect(mexericaVoiceConfig().readAloudProviders).toEqual(['xai', 'google'])
     process.env.MEXERICA_VOICE_READ_ALOUD_PROVIDERS = 'none'
@@ -184,6 +209,8 @@ describe('mexericaVoiceConfig', () => {
       'deepgram',
       'elevenlabs',
       'meta',
+      'openrouter',
+      'vercel',
     ])
     process.env.MEXERICA_VOICE_DICTATION_PROVIDERS = ' deepgram, meta , deepgram'
     expect(mexericaVoiceConfig().dictationProviders).toEqual(['deepgram', 'meta'])

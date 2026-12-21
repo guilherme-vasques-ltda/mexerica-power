@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 
-import type { VoiceProvider } from './capabilities'
+import type { KeyProvider } from './keys'
 import type { VoiceRouteDeps } from './routes'
 
 /** Read-aloud requests one person may send per hour, each billed to their own key. */
@@ -8,7 +8,7 @@ export const VOICE_SPEECH_PER_HOUR = 300
 const HOUR_MS = 60 * 60 * 1000
 
 export function speechAccess(deps: Pick<VoiceRouteDeps, 'store'>) {
-  const workingKey = async (userId: string, provider: VoiceProvider) => {
+  const workingKey = async <Provider extends KeyProvider>(userId: string, provider: Provider) => {
     const stored = await deps.store.get(userId, provider)
 
     if (stored?.status !== 'ok')

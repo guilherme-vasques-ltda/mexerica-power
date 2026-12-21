@@ -10,6 +10,7 @@ import { mongoBotVoiceStore } from './bot-voice-store'
 import { VOICE_IMPLEMENTED } from './capabilities'
 import { savedConsent } from './consent'
 import { mongoVoiceCostDeps } from './cost/cap'
+import { voiceModelAdapters } from './external-audio'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal } from './keys'
 import { openProviderSocket } from './provider-socket'
@@ -28,6 +29,7 @@ export const defaultDeps = (): VoiceRouteDeps => ({
   now: () => new Date(),
   consented: savedConsent,
   implemented: VOICE_IMPLEMENTED,
+  voiceModelAdapters,
   deletionPending: accountDeletionPending,
   removeAll: deleteAllVoiceKeys,
   bots: mongoBotVoiceStore(),
