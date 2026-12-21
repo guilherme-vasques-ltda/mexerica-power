@@ -17,6 +17,7 @@ export type ConnectionRow = {
   label: string
   detail: string
   logo: ReactNode
+  eligibility: 'loading' | 'error' | 'unavailable' | 'ready'
   /** Opens its page; a subscription is managed from Add connection. */
   open?: () => void
 }
@@ -225,7 +226,9 @@ export function ConnectionList({
           </section>
         )}
         {empty && <p className="text-xs text-secondary">{t('No AI connected yet.')}</p>}
-        {teamId && rows.length > 0 && <DefaultModelPicker teamId={teamId} rows={rows} />}
+        {teamId && (rows.length > 0 || empty) && (
+          <DefaultModelPicker key={teamId} teamId={teamId} rows={rows} />
+        )}
       </div>
     </>
   )

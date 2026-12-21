@@ -15,6 +15,7 @@ import type { ReactNode } from 'react'
 let runtime: RuntimeInstance | null = null
 let servers: RuntimeInstance[] = []
 let engineEnabled = true
+let loading = false
 const created: unknown[] = []
 const groups: unknown[][] = []
 const introductions: string[] = []
@@ -26,7 +27,7 @@ mock.module('../agent/panel/useNewConversationRuntime', () => ({
     runtimeInstances: servers,
     botComputer: { userId: 'owner', deviceId: 'computer' },
     newConversationSessionConfig: { model: 'nuphos-custom/chosen' },
-    runtimeInstancesLoading: false,
+    runtimeInstancesLoading: loading,
     runtimeInstancesError: null,
   }),
 }))
@@ -254,6 +255,8 @@ test('connect before creating, preserving the name and avatar when returning to 
 
 test('an AI connected from the form goes on to make the Bot, without pressing Create again', () =>
   createConnectedBot(true))
+test('automatic Bot creation waits for the team default when the connection appears first', () =>
+  createConnectedBot(true, false, true))
 test('without Engine support a new Bot keeps the selected OpenCode card', () =>
   createConnectedBot(false))
 
@@ -262,7 +265,7 @@ test('a linked Engine stops creation rather than silently dropping coordination'
 test('a regular runtime keeps the coordination starter independently of the mascot', () =>
   createConnectedBot(false, true))
 
-async function createConnectedBot(enabled: boolean, coordinate = false) {
+async function createConnectedBot(enabled: boolean, coordinate = false, waitForDefault = false) {
   engineEnabled = enabled
   const dom = new Window()
   const values = {
@@ -365,7 +368,14 @@ async function createConnectedBot(enabled: boolean, coordinate = false) {
         },
       },
     })
+    loading = waitForDefault
     await act(() => (container.querySelector('[data-ai-ready]') as unknown as HTMLElement).click())
+    if (waitForDefault) {
+      assert.equal(created.length, 0)
+      assert.deepEqual(calls, [])
+      loading = false
+      await render()
+    }
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
@@ -394,6 +404,7 @@ async function createConnectedBot(enabled: boolean, coordinate = false) {
     assert.deepEqual(opened, ['made-chat'])
   } finally {
     engineEnabled = true
+    loading = false
     runtime = null
     await act(() => root.unmount())
     await dom.happyDOM.close()

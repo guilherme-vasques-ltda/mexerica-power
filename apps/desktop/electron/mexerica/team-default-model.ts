@@ -1,4 +1,5 @@
 import { call } from '../atlas/client'
+import { atlasErrorInfo } from '../atlas/error'
 
 const path = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/default-model`
 
@@ -9,7 +10,13 @@ export async function readTeamDefaultModel(teamId: string): Promise<unknown> {
     '/agent/bots/capabilities',
     undefined,
     { timeoutMs: 5000 },
-  ).catch(() => null)
+  ).catch((error: unknown) => {
+    const { code, message } = atlasErrorInfo(error)
+
+    if (code === 'route_not_found' || message === '404 Not Found' || message === 'HTTP 404')
+      return null
+    throw error
+  })
 
   if (!features?.teamDefaultModel) return null
 

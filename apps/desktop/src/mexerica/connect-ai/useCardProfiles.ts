@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { queryClient } from '../../lib/query/client'
 import { runtimeInstancesQuery } from '../../lib/query/runtime'
 
+import type { ConnectionRow } from './ConnectionList'
 import type { ThisComputer } from '../../lib/agentName'
 import type { LocalEngine } from '../engine/contract'
 
@@ -33,11 +34,24 @@ export function useCardProfiles(
           !row.deletion &&
           row.local?.online &&
           row.local.signedIn &&
+          !row.local.shared &&
+          !row.local.box &&
+          !row.local.probeError &&
           row.local.ownerUserId === here?.userId &&
           row.local.deviceId === here?.deviceId &&
-          row.local.engine?.origin === 'embedded',
+          row.local.engine?.origin === 'embedded' &&
+          row.local.engine.model &&
+          row.local.engine.kind,
       ),
   )
 
-  return { profiles, confirmed, pending: runtimes.isPending }
+  function eligibility(profile: LocalEngine['profiles'][number]): ConnectionRow['eligibility'] {
+    if (!profile.ready) return 'unavailable'
+    if (runtimes.isError) return 'error'
+    if (runtimes.isPending) return 'loading'
+
+    return confirmed.includes(profile) ? 'ready' : 'unavailable'
+  }
+
+  return { profiles, confirmed, pending: runtimes.isPending, eligibility }
 }

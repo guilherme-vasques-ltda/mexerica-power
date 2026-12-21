@@ -53,7 +53,7 @@ export function ConnectAiSection(props: Props) {
 function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
   const here = useThisComputer()
   const offer = useEngineOffer()
-  const { profiles, confirmed, pending } = useCardProfiles(teamId, offer.data, here)
+  const { profiles, confirmed, pending, eligibility } = useCardProfiles(teamId, offer.data, here)
   const { available: enabled, checking } = useEngineCapability()
   const managedOffer = useMexericaAiModels(enabled)
   const models = managedOffer.data ?? []
@@ -118,7 +118,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
     teamId,
     here,
     profiles: enabled ? profiles : [],
-    ready: (row) => confirmed.includes(row) || (pending && row.ready),
+    eligibility,
     subscriptions: showPlans,
     open: openDetail,
   })
