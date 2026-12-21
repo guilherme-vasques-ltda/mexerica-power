@@ -270,11 +270,7 @@ export function createPreviewAssistantPartAccumulator() {
   }
 }
 
-/**
- * The assistant message persisted for one preview turn, in the UIMessage
- * shape the classic transcript stores (`tool-<name>` parts normalize to the
- * durable `tool` part on write), so tool steps survive reloads and replay.
- */
+/** The classic transcript stores these UIMessage parts and normalizes `tool-<name>` to `tool`. */
 export function previewAssistantMessageParts(args: {
   reasoning: string
   text: string
