@@ -180,4 +180,6 @@
     <string name="agent_signin_paste_address">サインイン後、ブラウザで読み込めないページが開きます。そのアドレス全体をコピーしてここに貼り付けてください。</string>
     <string name="agent_signin_model_provider">モデルプロバイダー</string>
     <string name="agent_signin_select_model">モデルを選択</string>
+    <string name="agent_signin_select_model_provider">モデルプロバイダーを選択</string>
+    <string name="agent_signin_vendor_api_key">%1$s API キー</string>
 </resources>

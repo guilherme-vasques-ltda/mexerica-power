@@ -186,4 +186,6 @@
     <string name="agent_signin_paste_address">Après la connexion, votre navigateur ouvre une page qui ne se charge pas. Copiez son adresse complète et collez-la ici.</string>
     <string name="agent_signin_model_provider">fournisseur de modèles</string>
     <string name="agent_signin_select_model">Choisir le modèle</string>
+    <string name="agent_signin_select_model_provider">Choisir le fournisseur de modèles</string>
+    <string name="agent_signin_vendor_api_key">Clé API %1$s</string>
 </resources>

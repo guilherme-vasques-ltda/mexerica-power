@@ -10,7 +10,7 @@ Object.assign(globalThis, {
   window: { addEventListener() {} },
   localStorage: { getItem: () => 'pt-BR' },
 })
-const { answered, stepTitle } = await import('./runtimeLogin.ts')
+const { answered, signInAccount, stepTitle } = await import('./runtimeLogin.ts')
 
 const apps = new URL('../../../../', import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, apps), 'utf8')
@@ -26,8 +26,69 @@ test("the runtime's model question reads in the person's language, in the title 
     question: 'Selecionar modelo',
     answer: 'Modelo fictício',
   })
-  for (const message of ['Choose a model provider', 'constructor', 'choose a model'])
+  assert.equal(
+    stepTitle({ ...model, message: 'Choose a model provider' }),
+    'Selecionar provedor de modelos',
+  )
+  for (const message of ['constructor', 'choose a model', 'choose a model provider'])
     assert.equal(stepTitle({ ...model, message }), message)
+})
+
+test("Pi's key question keeps the provider's name; other questions stay as the runtime words them", () => {
+  const key = { kind: 'input', message: 'Google Gemini API key', secret: true } as const
+
+  assert.equal(stepTitle(key), 'Chave de acesso de Google Gemini')
+  assert.deepEqual(answered(key, 'chave-ficticia'), {
+    question: 'Chave de acesso de Google Gemini',
+    answer: '••••',
+  })
+  for (const step of [
+    { ...key, secret: false },
+    { ...key, message: 'API key' },
+    { ...key, message: 'Model ID' },
+    { ...key, message: ' Google Gemini API key' },
+    { ...model, message: 'Google Gemini API key' },
+  ] as const)
+    assert.equal(stepTitle(step), step.message)
+})
+
+test('the sign-in names a model provider in the person’s language and a vendor by its own name', () => {
+  assert.equal(signInAccount('pi'), 'um provedor de modelos')
+  assert.equal(signInAccount('claude-code'), 'Claude')
+})
+
+test('Pi asks and fails in the fixed words every client translates', () => {
+  const pi = read('runtime/image/pi-login.mjs')
+
+  assert.match(pi, /choose\('Choose a model provider', \[/u)
+  assert.match(pi, /\$\{label\} API key/u)
+  const failed =
+    'Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one.'
+
+  assert.ok(
+    read('backend/src/lib/claude-code-preview/runtime-login-control.ts').includes(`pi: '${failed}'`),
+  )
+  assert.ok(read('desktop/src/mexerica/runtime-login/setupErrors.ts').includes(`'${failed}'`))
+  assert.ok(read('ios/nuphos-ios/Services/WorkspaceAPI.swift').includes(`error == "${failed}"`))
+  for (const name of readdirSync(new URL('desktop/src/i18n/locales/', apps))) {
+    const messages = JSON.parse(read(`desktop/src/i18n/locales/${name}`))
+
+    for (const key of ['Select model provider', 'a model provider', '{vendor} API key', failed])
+      assert.ok(messages[key] && messages[key] !== key, `Desktop ${name} has ${key}`)
+  }
+  const catalog = JSON.parse(read('ios/Shared/Localizable.xcstrings')).strings
+
+  for (const key of ['Select model provider', '%@ API key', failed])
+    assert.equal(Object.keys(catalog[key].localizations).length, 20, `iOS ${key}`)
+  const res = new URL('android/app/src/main/res/', apps)
+
+  for (const name of readdirSync(res).filter((folder) => folder.startsWith('values')))
+    if (readdirSync(new URL(`${name}/`, res)).includes('strings_agent.xml')) {
+      const xml = readFileSync(new URL(`${name}/strings_agent.xml`, res), 'utf8')
+
+      assert.match(xml, /name="agent_signin_select_model_provider">[^<]+</u, `Android ${name}`)
+      assert.match(xml, /name="agent_signin_vendor_api_key">[^<]*%1\$s[^<]*</u, `Android ${name}`)
+    }
 })
 
 test('Pi asks the model question in the words every client translates, on every surface', () => {
@@ -40,7 +101,7 @@ test('Pi asks the model question in the words every client translates, on every 
 
   assert.match(
     read('ios/nuphos-ios/Services/WorkspaceAPI.swift'),
-    /message == "Choose a model" \? String\(localized: "Select model"\) : message/u,
+    /case "Choose a model": return String\(localized: "Select model"\)/u,
   )
   const sheet = read('ios/nuphos-ios/Views/Home/AgentSetupSheet.swift')
 
@@ -55,7 +116,7 @@ test('Pi asks the model question in the words every client translates, on every 
 
   const android = read('android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeSetupSheet.kt')
 
-  assert.match(android, /"Choose a model"\) R\.string\.agent_signin_select_model/u)
+  assert.match(android, /"Choose a model" -> R\.string\.agent_signin_select_model\n/u)
   assert.doesNotMatch(android, /step\.message\?\.let \{ Text/u)
   const res = new URL('android/app/src/main/res/', apps)
   const folders = readdirSync(res, { withFileTypes: true })

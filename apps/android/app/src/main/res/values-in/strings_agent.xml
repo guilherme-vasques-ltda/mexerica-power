@@ -180,4 +180,6 @@
     <string name="agent_signin_paste_address">Setelah masuk, browser Anda membuka halaman yang tidak dapat dimuat. Salin alamat lengkapnya dan tempel di sini.</string>
     <string name="agent_signin_model_provider">penyedia model</string>
     <string name="agent_signin_select_model">Pilih model</string>
+    <string name="agent_signin_select_model_provider">Pilih penyedia model</string>
+    <string name="agent_signin_vendor_api_key">Kunci API %1$s</string>
 </resources>

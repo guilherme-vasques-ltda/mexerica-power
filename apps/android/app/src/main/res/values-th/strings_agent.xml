@@ -180,4 +180,6 @@
     <string name="agent_signin_paste_address">หลังลงชื่อเข้าใช้ เบราว์เซอร์จะเปิดหน้าที่โหลดไม่ขึ้น คัดลอกที่อยู่เต็มของหน้านั้นแล้ววางที่นี่</string>
     <string name="agent_signin_model_provider">ผู้ให้บริการโมเดล</string>
     <string name="agent_signin_select_model">เลือกโมเดล</string>
+    <string name="agent_signin_select_model_provider">เลือกผู้ให้บริการโมเดล</string>
+    <string name="agent_signin_vendor_api_key">คีย์ API ของ %1$s</string>
 </resources>

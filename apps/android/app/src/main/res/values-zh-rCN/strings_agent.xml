@@ -180,4 +180,6 @@
     <string name="agent_signin_paste_address">登录后，浏览器会打开一个无法加载的页面。请复制它的完整网址并粘贴到这里。</string>
     <string name="agent_signin_model_provider">模型提供商</string>
     <string name="agent_signin_select_model">选择模型</string>
+    <string name="agent_signin_select_model_provider">选择模型提供商</string>
+    <string name="agent_signin_vendor_api_key">%1$s API 密钥</string>
 </resources>

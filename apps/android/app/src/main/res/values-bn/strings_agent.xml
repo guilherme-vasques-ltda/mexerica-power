@@ -183,4 +183,6 @@
     <string name="agent_signin_paste_address">সাইন ইন করার পর ব্রাউজার এমন একটি পৃষ্ঠা খুলবে যা লোড হবে না। পুরো ঠিকানা কপি করে এখানে পেস্ট করুন।</string>
     <string name="agent_signin_model_provider">মডেল প্রদানকারী</string>
     <string name="agent_signin_select_model">মডেল নির্বাচন করুন</string>
+    <string name="agent_signin_select_model_provider">মডেল প্রদানকারী নির্বাচন করুন</string>
+    <string name="agent_signin_vendor_api_key">%1$s অ্যাক্সেস কী</string>
 </resources>

@@ -21,6 +21,12 @@ enum WorkspaceAPI {
         /// One step of a sign-in that asks before it authorizes (OpenCode).
         var step: Step? = nil
         var pending: Bool { state == "starting" || state == "awaiting_authorization" }
+        /// The failure as the person reads it: the server's fixed words for a Pi sign-in in the app's language.
+        var errorText: String? {
+            error == "Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one."
+                ? String(localized: "Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one.")
+                : error
+        }
         var url: URL? {
             guard let raw = step?.url ?? authorizationUrl ?? verificationUri, let url = URL(string: raw), url.scheme == "https" else { return nil }
             return url
@@ -50,7 +56,17 @@ enum WorkspaceAPI {
             /// `code` or `address` when the page hands something back.
             let paste: String?
             /// The question as the person reads it: the app words the runtime's fixed English ones.
-            var title: String? { message == "Choose a model" ? String(localized: "Select model") : message }
+            var title: String? {
+                switch message {
+                case "Choose a model": return String(localized: "Select model")
+                case "Choose a model provider": return String(localized: "Select model provider")
+                default:
+                    guard kind == "input", secret == true, let message, message.hasSuffix(" API key"), message.count <= 68 else { return message }
+                    let vendor = String(message.dropLast(" API key".count))
+                    guard let first = vendor.first, !first.isWhitespace, !vendor.contains("\n") else { return message }
+                    return String(localized: "\(vendor) API key")
+                }
+            }
         }
     }
 

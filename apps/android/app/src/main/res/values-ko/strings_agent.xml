@@ -180,4 +180,6 @@
     <string name="agent_signin_paste_address">로그인하면 브라우저에서 로드되지 않는 페이지가 열립니다. 전체 주소를 복사해 여기에 붙여넣으세요.</string>
     <string name="agent_signin_model_provider">모델 제공업체</string>
     <string name="agent_signin_select_model">모델 선택</string>
+    <string name="agent_signin_select_model_provider">모델 제공업체 선택</string>
+    <string name="agent_signin_vendor_api_key">%1$s API 키</string>
 </resources>

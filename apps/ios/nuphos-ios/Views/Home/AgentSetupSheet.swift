@@ -354,7 +354,7 @@ struct AgentSetupView: View {
         case "starting", "awaiting_authorization":
             if login.step != nil, login.url == nil { return String(localized: "Choose how to sign in, then follow the steps.") }
             return login.url == nil ? String(localized: "Getting your sign-in page ready.") : String(localized: "Sign in with your \(account(runtime.provider)) account, then come back here.")
-        default: return login.error ?? String(localized: "Sign-in didn't finish.")
+        default: return login.errorText ?? String(localized: "Sign-in didn't finish.")
         }
     }
 

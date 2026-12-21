@@ -183,4 +183,6 @@
     <string name="agent_signin_paste_address">Nach der Anmeldung öffnet dein Browser eine Seite, die nicht geladen wird. Kopiere die vollständige Adresse und füge sie hier ein.</string>
     <string name="agent_signin_model_provider">Modellanbieter</string>
     <string name="agent_signin_select_model">Modell auswählen</string>
+    <string name="agent_signin_select_model_provider">Modellanbieter auswählen</string>
+    <string name="agent_signin_vendor_api_key">%1$s-API-Schlüssel</string>
 </resources>

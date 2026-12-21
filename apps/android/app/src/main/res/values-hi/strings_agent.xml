@@ -183,4 +183,6 @@
     <string name="agent_signin_paste_address">साइन इन करने के बाद आपका ब्राउज़र एक ऐसा पेज खोलेगा जो लोड नहीं होगा। उसका पूरा पता कॉपी कर यहाँ पेस्ट करें।</string>
     <string name="agent_signin_model_provider">मॉडल प्रदाता</string>
     <string name="agent_signin_select_model">मॉडल चुनें</string>
+    <string name="agent_signin_select_model_provider">मॉडल प्रदाता चुनें</string>
+    <string name="agent_signin_vendor_api_key">%1$s पहुँच कुंजी</string>
 </resources>

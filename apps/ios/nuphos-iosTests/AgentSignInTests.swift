@@ -20,7 +20,30 @@ enum AgentSignInTests {
                                     url: nil, instructions: nil, paste: nil)
         }
         #expect(step("Choose a model").title == String(localized: "Select model"))
-        #expect(step("Choose a model provider").title == "Choose a model provider")
+        #expect(step("Choose a model provider").title == String(localized: "Select model provider"))
+        #expect(step("choose a model provider").title == "choose a model provider")
+    }
+
+    /// Pi asks for a key as `<provider> API key`; the app words it and keeps the provider's name.
+    @Test static func wordsTheKeyQuestionItself() {
+        let input = { (message: String, secret: Bool?) in
+            WorkspaceAPI.Login.Step(kind: "input", message: message, options: nil, placeholder: nil, secret: secret,
+                                    url: nil, instructions: nil, paste: nil)
+        }
+        #expect(input("Google Gemini API key", true).title == String(localized: "\("Google Gemini") API key"))
+        #expect(input("Google Gemini API key", nil).title == "Google Gemini API key")
+        #expect(input("API key", true).title == "API key")
+    }
+
+    /// The server's fixed words for a failed Pi sign-in read in the app's language; anything else stays as sent.
+    @Test static func wordsPiFailureItself() {
+        let pi = "Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one."
+        let failed = { (error: String) in
+            WorkspaceAPI.Login(attemptId: "a1", state: "failed", authorizationUrl: nil, verificationUri: nil,
+                               userCode: nil, error: error, codeSubmitted: nil)
+        }
+        #expect(failed(pi).errorText == String(localized: "Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one."))
+        #expect(failed("Sign-in ended").errorText == "Sign-in ended")
     }
 
     private static func attempt(_ state: String) -> WorkspaceAPI.Login {

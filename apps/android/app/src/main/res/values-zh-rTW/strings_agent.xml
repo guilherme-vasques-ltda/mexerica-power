@@ -180,4 +180,6 @@
     <string name="agent_signin_paste_address">登入後，瀏覽器會開啟一個無法載入的頁面。請複製它的完整網址並貼到這裡。</string>
     <string name="agent_signin_model_provider">模型供應商</string>
     <string name="agent_signin_select_model">選取模型</string>
+    <string name="agent_signin_select_model_provider">選取模型供應商</string>
+    <string name="agent_signin_vendor_api_key">%1$s API 金鑰</string>
 </resources>

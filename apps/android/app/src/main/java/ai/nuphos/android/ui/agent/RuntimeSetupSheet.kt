@@ -208,10 +208,21 @@ private fun RuntimeSignIn(store: RuntimeSetupStore, runtime: AgentRuntime, code:
 }
 
 /** The text resource for a question a runtime asks in fixed English words, or null to show its own. */
-internal fun runtimeStepTitleRes(message: String?): Int? = if (message == "Choose a model") R.string.agent_signin_select_model else null
+internal fun runtimeStepTitleRes(message: String?): Int? = when (message) {
+    "Choose a model" -> R.string.agent_signin_select_model
+    "Choose a model provider" -> R.string.agent_signin_select_model_provider
+    else -> null
+}
+
+private val API_KEY_QUESTION = Regex("""^(\S[^\n]{0,59}) API key$""")
+
+/** The provider a runtime asks a secret `<provider> API key` for, or null for any other question. */
+internal fun runtimeApiKeyVendor(step: RuntimeLoginStep): String? =
+    if (step.kind == "input" && step.secret) step.message?.let { API_KEY_QUESTION.matchEntire(it)?.groupValues?.get(1) } else null
 
 @Composable
-private fun runtimeStepTitle(step: RuntimeLoginStep): String? = runtimeStepTitleRes(step.message)?.let { stringResource(it) } ?: step.message
+private fun runtimeStepTitle(step: RuntimeLoginStep): String? = runtimeStepTitleRes(step.message)?.let { stringResource(it) }
+    ?: runtimeApiKeyVendor(step)?.let { stringResource(R.string.agent_signin_vendor_api_key, it) } ?: step.message
 
 @Composable
 private fun SignInSteps(store: RuntimeSetupStore, attempt: RuntimeLogin, name: String, vendor: String, code: String, onCode: (String) -> Unit,

@@ -7,7 +7,7 @@ import { t } from '../../i18n'
 import { installFailureReason, setupErrorText } from '../../mexerica/runtime-login/setupErrors'
 import { agentProvider } from '../../types/runtime'
 
-import { timeLeft } from './runtimeLogin'
+import { signInAccount, timeLeft } from './runtimeLogin'
 import { Bar, InstallFailed, Installing } from './SetupInstall'
 
 import type { RuntimeLogin } from './useRuntimeLogin'
@@ -110,7 +110,8 @@ export function SetupSteps({
   children: ReactNode
 }) {
   const { login, error, failed, awaiting, reachable } = state
-  const { label: name, account } = agentProvider(instance.provider)
+  const { label: name } = agentProvider(instance.provider)
+  const account = signInAccount(instance.provider)
   const computer = instance.local?.deviceLabel ?? ''
   const phase = phaseOf(login)
   const running = failed ? null : phase

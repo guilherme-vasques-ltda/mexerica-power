@@ -183,4 +183,6 @@
     <string name="agent_duration_hours">%1$d h %2$d min</string>
     <string name="agent_duration_days">%1$d d %2$d h</string>
     <string name="agent_signin_select_model">Selecionar modelo</string>
+    <string name="agent_signin_select_model_provider">Selecionar provedor de modelos</string>
+    <string name="agent_signin_vendor_api_key">Chave de acesso de %1$s</string>
 </resources>

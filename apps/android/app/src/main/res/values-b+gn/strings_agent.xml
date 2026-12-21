@@ -183,4 +183,6 @@
     <string name="agent_signin_paste_address">Reike rire, navegador oipe’áta peteĩ rogue ndojehupíva. Ekopia idirección puku ha emoĩ ápe.</string>
     <string name="agent_signin_model_provider">modelo proveedor</string>
     <string name="agent_signin_select_model">Eiporavo modelo</string>
+    <string name="agent_signin_select_model_provider">Eiporavo modelo me’ẽhára</string>
+    <string name="agent_signin_vendor_api_key">%1$s API llave rehegua</string>
 </resources>
