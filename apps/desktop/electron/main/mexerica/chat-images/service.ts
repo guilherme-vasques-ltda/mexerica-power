@@ -200,7 +200,7 @@ export function createChatImageService({
     if (job.expiresAt <= now()) return expired
     if (active.size) return busy
     const deadline = AbortSignal.timeout(
-      timeoutMs ?? (job.advanced ? advancedTimeoutMs : standardTimeoutMs),
+      timeoutMs ?? ('advanced' in job && job.advanced ? advancedTimeoutMs : standardTimeoutMs),
     )
     const signal = AbortSignal.any([job.owner.signal, job.cancel.signal, deadline])
     const progress = imageProgress(job.id, now, () => !signal.aborted && current(job.owner), notify)
