@@ -149,7 +149,7 @@ test('saving widens access only when a device gets an item it does not reach now
 
 function gate(answer: 'yes' | 'no' | 'noCheck') {
   const asked: { context: string; reason: string }[] = []
-  const state = { generation: 0, account: '3:alice' }
+  const state = { generation: 0, account: { epoch: 3, userId: 'alice' } }
   const g = vaultGate({
     confirm: {
       require: async (context, reason) => {
@@ -189,7 +189,7 @@ test('a yes no longer holds once the screen locked or the account changed before
   const switched = gate('yes')
   const still = await switched.g.beforeShow(7, 'stripe')
 
-  switched.state.account = '4:bob'
+  switched.state.account = { epoch: 4, userId: 'bob' }
   await assert.rejects(still(), (err) => isVaultConfirmDeclined(err))
 })
 
@@ -281,4 +281,14 @@ test('a grant ends five minutes after the yes, even inside one long operation', 
   assert.equal(d.confirm.holds(grant), true)
   d.tick(1)
   assert.equal(d.confirm.holds(grant), false)
+})
+
+test('a yes asked after another account read the entry never hands it over', async () => {
+  const { g, asked, state } = gate('yes')
+  const since = { epoch: 2, userId: 'old' }
+  const still = await g.require(7, 'show the value of stripe', since)
+
+  assert.deepEqual(asked, [{ context: '7:2:old', reason: 'show the value of stripe' }])
+  await assert.rejects(still(), (err) => isVaultConfirmDeclined(err))
+  assert.deepEqual(await (await g.require(7, 'x', state.account))(), state.account)
 })

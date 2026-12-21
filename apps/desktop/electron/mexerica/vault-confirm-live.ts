@@ -10,6 +10,8 @@ import { allItems, loadDevice } from '../vault/vault.ts'
 
 import { deviceConfirm, vaultGate } from './vault-confirm.ts'
 
+import type { SignedIn } from '../account-request.ts'
+
 const confirm = deviceConfirm({
   canAsk: () => process.platform === 'darwin',
   ask: (reason) => systemPreferences.promptTouchID(reason),
@@ -23,11 +25,7 @@ const confirm = deviceConfirm({
 
 export const vaultConfirmGate = vaultGate({
   confirm,
-  account: async () => {
-    const account = await signedIn()
-
-    return `${String(account.epoch)}:${account.userId ?? ''}`
-  },
+  account: () => signedIn(),
   items: allItems,
   own: async () => (await loadDevice())?.deviceId ?? null,
   words: {
@@ -42,8 +40,14 @@ export const confirmTrust = (sender: number, device: string) =>
 
 export type EntryConfirmKind = 'show' | 'copy' | 'share'
 
-/** The typed Vault screens' ask (MEP-1568): the entry is named by its title. */
-export const entryConfirm = (sender: number, kind: EntryConfirmKind, name: string) =>
+/** The typed Vault screens' ask (MEP-1568): the entry is named by its title; `since` is the
+ *  account read before the entry was. */
+export const entryConfirm = (
+  sender: number,
+  kind: EntryConfirmKind,
+  name: string,
+  since?: SignedIn,
+) =>
   vaultConfirmGate.require(
     sender,
     kind === 'show'
@@ -51,4 +55,5 @@ export const entryConfirm = (sender: number, kind: EntryConfirmKind, name: strin
       : kind === 'copy'
         ? t('copy the value of {name}', { name })
         : t('let more devices use {name}', { name }),
+    since,
   )

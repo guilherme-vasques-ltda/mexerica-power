@@ -6,7 +6,22 @@ import { VAULT_CONFIRM_DECLINED } from '../../src/mexerica/vault-confirm-contrac
 // The real Vault channels with the vault and the device stood in: fictional items, devices and
 // values only (MEP-1568).
 const calls: string[] = []
-const device = { answer: 'yes' as 'yes' | 'no', generation: 0, account: '1:alice' }
+const device = {
+  answer: 'yes' as 'yes' | 'no',
+  generation: 0,
+  account: { epoch: 1, userId: 'alice' },
+  /** Runs while a write prepares its keys, before it would send. */
+  duringPrep: null as null | (() => void),
+}
+
+type Ready = () => Promise<unknown>
+
+/** The write path's shape: keys are prepared, then the final check, then the PUT. */
+async function write(call: string, ready?: Ready) {
+  device.duringPrep?.()
+  await ready?.()
+  calls.push(call)
+}
 
 mock.module('../vault/vault.ts', {
   namedExports: {
@@ -16,12 +31,10 @@ mock.module('../vault/vault.ts', {
 
       return 'fixture-value'
     },
-    setItem: async (name: string, _value: string, ids: string[]) => {
-      calls.push(`set:${name}:${ids.join(',')}`)
-    },
-    shareItem: async (name: string, ids: string[]) => {
-      calls.push(`share:${name}:${ids.join(',')}`)
-    },
+    setItem: (name: string, _value: string, ids: string[], _seen: unknown, ready?: Ready) =>
+      write(`set:${name}:${ids.join(',')}`, ready),
+    shareItem: (name: string, ids: string[], _seen: unknown, ready?: Ready) =>
+      write(`share:${name}:${ids.join(',')}`, ready),
     deleteItem: async (name: string) => {
       calls.push(`delete:${name}`)
     },
@@ -69,6 +82,8 @@ const { vaultChannels } = await import('./channels-vault.ts')
 const EV = { sender: { id: 7 } }
 
 function reset(answer: 'yes' | 'no') {
+  device.duringPrep = null
+  device.account = { epoch: 1, userId: 'alice' }
   calls.length = 0
   asked.length = 0
   device.answer = answer
@@ -110,4 +125,30 @@ test('deleting an item and removing a device never ask', async () => {
   await vaultChannels['vault:removeDevice'](EV, 'studio')
   assert.deepEqual(asked, [])
   assert.deepEqual(calls, ['delete:stripe', 'remove:studio'])
+})
+
+test('a lock or another account while the keys are prepared stops the widening write', async () => {
+  for (const invalidate of [
+    () => device.generation++,
+    () => {
+      device.account = { epoch: device.account.epoch + 1, userId: 'bob' }
+    },
+  ]) {
+    reset('yes')
+    device.duringPrep = invalidate
+    await assert.rejects(
+      vaultChannels['vault:share'](EV, 'stripe', ['mac', 'studio'], '2026-12-01T00:00:00Z'),
+      new RegExp(VAULT_CONFIRM_DECLINED),
+    )
+    device.duringPrep = invalidate
+    await assert.rejects(
+      vaultChannels['vault:set'](EV, 'github', 'fixture-new', ['mac', 'studio'], null),
+      new RegExp(VAULT_CONFIRM_DECLINED),
+    )
+    assert.deepEqual(calls, [])
+  }
+  reset('yes')
+  device.duringPrep = () => device.generation++
+  await vaultChannels['vault:share'](EV, 'stripe', ['mac'], '2026-12-01T00:00:00Z')
+  assert.deepEqual(calls, ['share:stripe:mac'])
 })

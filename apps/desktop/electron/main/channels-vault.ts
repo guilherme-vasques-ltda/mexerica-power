@@ -33,16 +33,12 @@ export const vaultChannels = {
   ) => {
     const still = await vaultConfirmGate.beforeShare(e.sender.id, vault.checkName(name), deviceIds)
 
-    await still()
-
-    return vault.setItem(name, value, deviceIds, updatedAt)
+    return vault.setItem(name, value, deviceIds, updatedAt, still)
   },
   'vault:share': async (e: Sender, name: string, deviceIds: string[], updatedAt: string) => {
     const still = await vaultConfirmGate.beforeShare(e.sender.id, vault.checkName(name), deviceIds)
 
-    await still()
-
-    return vault.shareItem(name, deviceIds, updatedAt)
+    return vault.shareItem(name, deviceIds, updatedAt, still)
   },
   'vault:delete': (_e: unknown, name: string) => vault.deleteItem(name),
 }

@@ -6,6 +6,7 @@ import { basename, join } from 'node:path'
 
 import { app, dialog } from 'electron'
 
+import { signedIn } from '../../account-request.ts'
 import { requireMainProcessConsent } from '../../consent.ts'
 import { t } from '../../main/i18n.ts'
 
@@ -13,6 +14,7 @@ import { createEntryClient } from './client.ts'
 import { FileRefused } from './files.ts'
 
 import type { PickedFile } from '../../../src/mexerica/vault-entries/contract'
+import type { SignedIn } from '../../account-request.ts'
 import type { EntryConfirmKind } from '../vault-confirm-live.ts'
 import type { Still } from '../vault-confirm.ts'
 import type { FileRef } from './file.ts'
@@ -51,8 +53,15 @@ export type FileChannelDeps = {
   saveTo: (name: string, sender: WebContents) => Promise<string | null>
   read: (path: string) => Promise<Buffer>
   write: (path: string, bytes: Buffer) => Promise<void>
-  /** Resolves when the person confirmed on this device; rejects with the declined marker. */
-  confirm: (sender: number, kind: EntryConfirmKind, title: string) => Promise<Still>
+  /** Resolves when the person confirmed on this device; rejects with the declined marker.
+   *  `since`: the account read before the entry was. */
+  confirm: (
+    sender: number,
+    kind: EntryConfirmKind,
+    title: string,
+    since?: SignedIn,
+  ) => Promise<Still>
+  account: () => Promise<SignedIn>
 }
 
 // Under the e2e harness the system dialogs are skipped, as channels-file-transfer.ts does: the
@@ -92,8 +101,9 @@ const liveDeps = (): FileChannelDeps => ({
     return result.canceled ? null : (result.filePath ?? null)
   },
   read: (path) => readFile(path),
-  confirm: async (sender, kind, title) =>
-    (await import('../vault-confirm-live.ts')).entryConfirm(sender, kind, title),
+  confirm: async (sender, kind, title, since) =>
+    (await import('../vault-confirm-live.ts')).entryConfirm(sender, kind, title, since),
+  account: signedIn,
   write: async (path, bytes) => {
     await writeFile(path, bytes, { mode: 0o600 })
     // A file written over keeps its old mode: this one is readable by its owner alone.
@@ -121,7 +131,9 @@ export function vaultFileChannels(deps: Partial<FileChannelDeps> = {}) {
       }
     },
     'vaultEntries:saveFileCopy': async (e: IpcMainInvokeEvent, id: string): Promise<boolean> => {
-      const still = await d.confirm(e.sender.id, 'copy', (await d.client.read(id)).entry.title)
+      const since = await d.account()
+      const { entry } = await d.client.read(id)
+      const still = await d.confirm(e.sender.id, 'copy', entry.title, since)
       const { name, bytes } = await d.client.fileOf(id)
       const path = await d.saveTo(name, e.sender)
 

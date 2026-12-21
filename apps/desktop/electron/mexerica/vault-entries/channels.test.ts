@@ -61,9 +61,11 @@ function setup(stored: Entry = site, { allow = true, devices = ['d1'], handOver 
 
       return { entry: stored, revision: 3, deviceIds: devices }
     },
-    save: async (input: unknown, at: unknown = {}) => {
+    save: async (input: unknown, at: unknown = {}, ready?: () => Promise<unknown>) => {
       if ((input as Entry).title === '')
         throw new InvalidEntry([{ field: 'title', code: 'required' }])
+      // The real client checks `ready` right before its PUT.
+      await ready?.()
       saves.push({ input: input as Entry, at })
 
       return { id: ID, revision: 4 }

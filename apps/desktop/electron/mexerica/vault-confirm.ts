@@ -7,10 +7,13 @@
 // (Touch ID locked after failed tries, for one) is a no for the rest of the session, never a
 // pass. A cancel, a refusal and an error are all a no: nothing is handed over. A yes holds only
 // while the screen stays unlocked and the account stays the same, up to the moment the value is
-// handed over (`still`).
+// handed over (`still`). A write takes the account `still` resolves with and goes out with no wait
+// in between, so a lock, a sleep or another account before that point means nothing is sent; a
+// request already sent is not called back.
 import { VAULT_CONFIRM_DECLINED } from '../../src/mexerica/vault-confirm-contract.ts'
 
 import type { VaultItemSummary } from '../../src/types/vault'
+import type { SignedIn } from '../account-request.ts'
 
 export const APPROVAL_MS = 5 * 60_000
 
@@ -129,10 +132,15 @@ export function widensAccess(
   return ids.some((id) => !reach.includes(id))
 }
 
-export type VaultGateDeps = {
+/** Who a yes was given to: the session's epoch grows with every change. */
+type Who = { readonly epoch: number; readonly userId: string | null }
+
+const whoKey = (who: Who) => `${String(who.epoch)}:${who.userId ?? ''}`
+
+export type VaultGateDeps<A extends Who = SignedIn> = {
   confirm: Pick<ReturnType<typeof deviceConfirm>, 'require' | 'holds'>
   /** Who is signed in, so a yes never carries over to another account. */
-  account: () => Promise<string>
+  account: () => Promise<A>
   items: () => Promise<VaultItemSummary[]>
   /** This device's id in the vault, null before it enrolls. */
   own: () => Promise<string | null>
@@ -142,29 +150,37 @@ export type VaultGateDeps = {
   }
 }
 
-/** Rejects with the declined marker unless the yes still holds: same lock period, same account. */
-export type Still = () => Promise<void>
+/** Rejects with the declined marker unless the yes still holds: same lock period, same account,
+ *  within five minutes. Resolves with that account, the one a write goes out under right away;
+ *  undefined when nothing was asked. */
+export type Still<A extends Who = SignedIn> = () => Promise<A | undefined>
 
-const nothingAsked: Still = async () => {}
+const nothingAsked = async (): Promise<undefined> => undefined
 
 /** The checks in front of the Vault's IPC: showing a value, and saving or sharing it with more
  *  devices. Each resolves with `still`, to call right before the value or access is handed over. */
-export function vaultGate(d: VaultGateDeps) {
-  async function require(sender: number, reason: string): Promise<Still> {
-    const account = await d.account()
-    const grant = await d.confirm.require(`${String(sender)}:${account}`, reason)
+export function vaultGate<A extends Who = SignedIn>(d: VaultGateDeps<A>) {
+  /** `since`: the account read before what is about to be shown was read, when it was. */
+  async function require(sender: number, reason: string, since?: A): Promise<Still<A>> {
+    const account = since ?? (await d.account())
+    const grant = await d.confirm.require(`${String(sender)}:${whoKey(account)}`, reason)
 
     return async () => {
-      if (!d.confirm.holds(grant) || (await d.account()) !== account)
+      const now = await d.account()
+
+      if (!d.confirm.holds(grant) || whoKey(now) !== whoKey(account))
         throw new Error(VAULT_CONFIRM_DECLINED)
+
+      return now
     }
   }
 
   return {
+    account: d.account,
     require,
     beforeShow: (sender: number, name: string) => require(sender, d.words.show(name)),
     /** Saving or sharing `name` for exactly `ids`: asks only when a device gets it anew. */
-    beforeShare: async (sender: number, name: string, ids: string[]): Promise<Still> => {
+    beforeShare: async (sender: number, name: string, ids: string[]): Promise<Still<A>> => {
       const [listed, own] = await Promise.all([d.items(), d.own()])
 
       if (!widensAccess(listed, name, ids, own)) return nothingAsked

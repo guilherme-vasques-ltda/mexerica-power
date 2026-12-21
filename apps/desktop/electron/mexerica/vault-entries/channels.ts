@@ -6,6 +6,7 @@
 // (MEP-1568); removing access, removing an entry and moving a legacy secret never do.
 import { clipboard } from 'electron'
 
+import { signedIn } from '../../account-request.ts'
 import { getItem } from '../../vault/vault.ts'
 
 import { InvalidEntry, createEntryClient } from './client.ts'
@@ -13,6 +14,7 @@ import { picked } from './file-channels.ts'
 import { FIELDS } from './schema.ts'
 
 import type { EntryForm, EntrySaved, EntryView } from '../../../src/mexerica/vault-entries/contract'
+import type { SignedIn } from '../../account-request.ts'
 import type { EntryConfirmKind } from '../vault-confirm-live.ts'
 import type { Still } from '../vault-confirm.ts'
 import type { Entry } from './schema.ts'
@@ -31,8 +33,15 @@ export type EntryChannelDeps = {
   later: (run: () => void, ms: number) => void
   totp: () => Promise<LocalTotp>
   /** Resolves when the person confirmed on this device, with `still` to call right before the
-   *  value or access is handed over; rejects with the declined marker. */
-  confirm: (sender: number, kind: EntryConfirmKind, title: string) => Promise<Still>
+   *  value or access is handed over; rejects with the declined marker. `since`: the account read
+   *  before the entry was, so a yes never covers what another account read. */
+  confirm: (
+    sender: number,
+    kind: EntryConfirmKind,
+    title: string,
+    since?: SignedIn,
+  ) => Promise<Still>
+  account: () => Promise<SignedIn>
   /** This device's id in the vault: a new entry saved for it alone reaches no one new. */
   own: () => Promise<string | null>
 }
@@ -99,8 +108,9 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
       setTimeout(run, ms).unref()
     },
     totp: async () => (await import('../vault-totp/live.ts')).totpStore,
-    confirm: async (sender, kind, title) =>
-      (await import('../vault-confirm-live.ts')).entryConfirm(sender, kind, title),
+    confirm: async (sender, kind, title, since) =>
+      (await import('../vault-confirm-live.ts')).entryConfirm(sender, kind, title, since),
+    account: signedIn,
     own: async () => (await (await import('../../vault/vault.ts')).loadDevice())?.deviceId ?? null,
     ...deps,
   }
@@ -124,21 +134,23 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
     },
     'vaultEntries:open': async (_e: unknown, id: string) => viewOf(id, await d.client.read(id)),
     'vaultEntries:reveal': async (e: Sender, id: string, field: string) => {
+      const since = await d.account()
       const { entry } = await d.client.read(id)
       const value = maskedValue(entry, field)
 
-      const still = await d.confirm(e.sender.id, 'show', entry.title)
+      const still = await d.confirm(e.sender.id, 'show', entry.title, since)
 
       await still()
 
       return value
     },
     'vaultEntries:copy': async (e: Sender, id: string, field: string) => {
+      const since = await d.account()
       const { entry } = await d.client.read(id)
       const value = entry.fields[field]
 
       if (value === undefined) throw new Error('This entry has no such field.')
-      const still = await d.confirm(e.sender.id, 'copy', entry.title)
+      const still = await d.confirm(e.sender.id, 'copy', entry.title, since)
 
       await still()
       d.clip.writeText(value)
@@ -170,8 +182,6 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
           else if (old !== undefined && maskedIds(kept!).includes(field)) fields[field] = old
         }
 
-        await still?.()
-
         return d.client.save(
           {
             v: 2,
@@ -182,6 +192,7 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
             ...fileFor(form, kept),
           },
           at,
+          still ?? undefined,
         )
       }),
     'vaultEntries:remove': async (_e: unknown, id: string, revision: number) => {

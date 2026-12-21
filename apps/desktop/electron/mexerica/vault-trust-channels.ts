@@ -13,9 +13,12 @@ import {
   trustedPairs,
 } from './vault-trust.ts'
 
+import type { Ready } from '../vault/vault.ts'
+
 type Deps = {
-  /** Asks the device before the compared one gets anything (MEP-1568); `still` right before. */
-  confirm: (device: string) => Promise<() => Promise<void>>
+  /** Asks the device before the compared one gets anything (MEP-1568); `still` right before
+   *  trusting it and at the start of each write that hands it something. */
+  confirm: (device: string) => Promise<Ready>
   devices: typeof devices
   allItems: typeof allItems
   shareItem: typeof shareItem
@@ -49,8 +52,8 @@ export async function confirmDevice(deviceId: string, confirmed: string, deps: P
     const [kind, name] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)]
     const done =
       kind === 'item'
-        ? await handItem(d, items, name, deviceId)
-        : await handEntry(d, name, deviceId)
+        ? await handItem(d, items, name, deviceId, still)
+        : await handEntry(d, name, deviceId, still)
 
     if (done) handed++
   }
@@ -63,24 +66,25 @@ async function handItem(
   items: Awaited<ReturnType<typeof allItems>>,
   name: string,
   to: string,
+  still: Ready,
 ) {
   const found = items.find((i) => i.name === name)
 
   if (!found || found.deviceIds.includes(to)) return false
 
-  return d.shareItem(name, [...found.deviceIds, to], found.updatedAt).then(
+  return d.shareItem(name, [...found.deviceIds, to], found.updatedAt, still).then(
     () => true,
     () => false,
   )
 }
 
-async function handEntry(d: Deps, id: string, to: string) {
+async function handEntry(d: Deps, id: string, to: string, still: Ready) {
   const read = await d.entries.read(id).catch(() => null)
 
   if (!read || read.deviceIds.includes(to)) return false
 
   return d.entries
-    .save(read.entry, { id, revision: read.revision, deviceIds: [...read.deviceIds, to] })
+    .save(read.entry, { id, revision: read.revision, deviceIds: [...read.deviceIds, to] }, still)
     .then(
       () => true,
       () => false,
