@@ -292,3 +292,21 @@ test('a yes asked after another account read the entry never hands it over', asy
   await assert.rejects(still(), (err) => isVaultConfirmDeclined(err))
   assert.deepEqual(await (await g.require(7, 'x', state.account))(), state.account)
 })
+
+test('a reused yes keeps its own end: an operation started on it stops five minutes after the yes', async () => {
+  const d = device(['yes'])
+  const first = await d.confirm.require('w1:a', 'show the value of stripe')
+
+  d.tick(4 * 60_000)
+  const reused = await d.confirm.require('w1:a', 'copy the value of stripe')
+
+  assert.deepEqual(d.asked, ['show the value of stripe'])
+  assert.equal(reused.until, first.until)
+  d.tick(60_000 - 1)
+  assert.equal(d.confirm.holds(reused), true)
+  d.tick(1)
+  assert.equal(d.confirm.holds(reused), false)
+  // A cancelled ask after that is a quiet no, and nothing reused stands in for it.
+  d.confirm.forget()
+  await assert.rejects(d.confirm.require('w1:a', 'x'), (err) => isVaultConfirmDeclined(err))
+})

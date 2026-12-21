@@ -159,6 +159,7 @@ const vault = await import('./vault.ts')
 const computer = await import('./computer.ts')
 const trust = await import('../mexerica/vault-trust.ts')
 const { confirmDevice, confirmedDeviceIds } = await import('../mexerica/vault-trust-channels.ts')
+const { waitingFor } = await import('../mexerica/vault-trust.ts')
 const { APPROVAL_MS, deviceConfirm, vaultGate } = await import('../mexerica/vault-confirm.ts')
 
 beforeEach(() => {
@@ -632,4 +633,78 @@ test('confirming a device: a lock while its first item is prepared hands over no
   noPut()
   assert.deepEqual(holders('token'), [mine])
   assert.deepEqual(holders('second'), [mine])
+})
+
+test('confirming a device: a lock or another sign-in before the trust is written writes nothing and keeps what waits', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const print = fingerprint(Buffer.from(phone.device.publicKey, 'base64'))
+
+  await vault.setItem('token', 'secret', [mine, phone.device.id], null)
+  assert.deepEqual(await waitingFor(phone.device.id), ['item:token'])
+  backend.calls = []
+  for (const invalidate of [
+    (sys: ReturnType<typeof confirmedWrites>['sys']) => sys.lock(),
+    (sys: ReturnType<typeof confirmedWrites>['sys']) => {
+      sys.epoch++
+    },
+  ]) {
+    const { sys, gate } = confirmedWrites()
+
+    await assert.rejects(
+      confirmDevice(phone.device.id, print, {
+        confirm: async (device) => {
+          const still = await gate.require(7, `trust ${device}`)
+          let checks = 0
+
+          // The trust file is picked and read under the yes; it changes right before it is written.
+          return async () => {
+            const account = await still()
+
+            if (++checks === 2) invalidate(sys)
+
+            return account
+          }
+        },
+      }),
+      /mexerica-vault-confirm-declined/,
+    )
+    assert.deepEqual(await confirmedDeviceIds(), [mine])
+    assert.deepEqual(await waitingFor(phone.device.id), ['item:token'])
+  }
+  noPut()
+})
+
+test('confirming a device: what a lock stopped keeps waiting and is handed over on the next yes', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const print = fingerprint(Buffer.from(phone.device.publicKey, 'base64'))
+
+  await vault.setItem('token', 'secret', [mine, phone.device.id], null)
+  const { sys, gate } = confirmedWrites()
+
+  assert.equal(
+    await confirmDevice(phone.device.id, print, {
+      confirm: async (device) => {
+        const still = await gate.require(7, `trust ${device}`)
+
+        backend.duringPrep = () => sys.lock()
+
+        return still
+      },
+    }),
+    0,
+  )
+  assert.deepEqual(holders('token'), [mine])
+  assert.deepEqual(await waitingFor(phone.device.id), ['item:token'])
+  const again = confirmedWrites()
+
+  assert.equal(
+    await confirmDevice(phone.device.id, print, {
+      confirm: (device) => again.gate.require(7, `trust ${device}`),
+    }),
+    1,
+  )
+  assert.deepEqual(holders('token'), [mine, phone.device.id])
+  assert.deepEqual(await waitingFor(phone.device.id), [])
 })

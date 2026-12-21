@@ -105,10 +105,13 @@ export function deviceConfirm(deps: ConfirmDeps) {
     const started = generation
     const answer = await check(context, reason)
 
-    if (answer === 'no' || answer === 'cantAsk' || started !== generation)
+    // A yes reused from earlier keeps the end it was given: five minutes from that yes.
+    const until = answer === 'yes' ? approvals.get(context) : deps.now() + APPROVAL_MS
+
+    if (answer === 'no' || answer === 'cantAsk' || started !== generation || until === undefined)
       throw new Error(VAULT_CONFIRM_DECLINED)
 
-    return { generation: started, until: deps.now() + APPROVAL_MS }
+    return { generation: started, until }
   }
 
   /** Whether the screen has not locked, nor the device slept, and five minutes have not passed. */
