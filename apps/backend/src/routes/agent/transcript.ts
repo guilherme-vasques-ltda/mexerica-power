@@ -5,6 +5,7 @@ import { stripInlineFileData } from '@/lib/agent/inbound-files'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { parseAgentMessageOrigin } from '@/lib/agent/message-origin'
 import { AppError } from '@/lib/errors'
+import { withoutTurnParts } from '@/mexerica/turn-undo/reply-key'
 
 import type { ConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
 import type { AgentClientMeta, AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
@@ -110,7 +111,7 @@ export function normalizeTranscriptMessages(value: unknown): TranscriptMessage[]
     return {
       id: message.id,
       role: message.role,
-      parts: message.parts,
+      parts: withoutTurnParts(message.parts),
       ...(origin ? { origin } : {}),
       ...(message.turnOrigin === 'autonomous' ? { turnOrigin: 'autonomous' as const } : {}),
       ...(message.turnKind === 'plan-approval' ? { turnKind: 'plan-approval' as const } : {}),
@@ -179,7 +180,9 @@ function normalizeUiMessagePartForTranscript(part: unknown): unknown {
 function normalizeUiMessagePartsForTranscript(parts: unknown): unknown[] {
   if (!Array.isArray(parts)) return []
 
-  return stripInlineFileData(parts.map(normalizeUiMessagePartForTranscript).map(persistedImagePart))
+  return stripInlineFileData(
+    withoutTurnParts(parts).map(normalizeUiMessagePartForTranscript).map(persistedImagePart),
+  )
 }
 
 export function uiMessagesToTranscript(messages: UIMessage[]): TranscriptMessage[] {

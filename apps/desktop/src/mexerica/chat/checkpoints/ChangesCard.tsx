@@ -7,7 +7,6 @@ import { runtimeIsExecuting } from '../../../lib/runtimeExecution'
 
 import { fileCount } from '../../files/labels'
 
-import { repliesOf } from './replyKeys'
 import { blockText } from './skipCopy'
 import { turnsOfReply } from './turnMatch'
 import { openUndoPage } from './undoPage'
@@ -37,7 +36,7 @@ export function ChangesCard({
   onViewChanges?: (checkpointIds: string[]) => void
 }) {
   const all = useTurns(tab.readOnly ? undefined : tab.sessionId, turnsVersion(tab))
-  const turns = turnsOfReply(tab.messages, message.id, all, repliesOf(tab.sessionId))
+  const turns = turnsOfReply(tab.messages, message.id, all)
 
   if (turns.length === 0) return null
   const sum = (pick: (turn: (typeof turns)[number]) => number) =>
