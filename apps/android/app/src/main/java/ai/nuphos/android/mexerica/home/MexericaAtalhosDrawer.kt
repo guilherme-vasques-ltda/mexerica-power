@@ -110,7 +110,6 @@ fun MexericaAtalhosDrawer(
                 ),
             shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
             color = colors.background,
-            tonalElevation = 2.dp,
         ) {
             Column(
                 Modifier
@@ -193,7 +192,7 @@ fun MexericaAtalhosDrawer(
                                     Row(
                                         Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("home-workspace-picker").clickable {
                                             onDismiss()
-                                            actions.onSwitchSpace?.invoke()
+                                            actions.onSwitchSpace.invoke()
                                         }.padding(horizontal = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
@@ -345,15 +344,15 @@ private fun ShortcutSquareTile(tile: DrawerTile, modifier: Modifier) {
         shape = RoundedCornerShape(16.dp),
         color = cardBg,
         border = border,
-        modifier = modifier.height(98.dp).alpha(if (tile.enabled) 1f else 0.42f)
+        modifier = modifier.heightIn(min = 96.dp).alpha(if (tile.enabled) 1f else 0.42f)
             .clip(RoundedCornerShape(16.dp))
             .clickable(enabled = tile.enabled, role = Role.Button, onClick = tile.onClick),
     ) {
-        Box(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 12.dp)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             ) {
                 Box(
                     Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(badgeBg),
@@ -363,13 +362,11 @@ private fun ShortcutSquareTile(tile: DrawerTile, modifier: Modifier) {
                 }
                 Text(
                     tile.label,
-                    fontSize = 11.5.sp,
-                    lineHeight = 13.5.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (tile.active) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (tile.active) colors.primary else colors.onSurface,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    minLines = 2,
                 )
             }
             if (tile.badge > 0) {

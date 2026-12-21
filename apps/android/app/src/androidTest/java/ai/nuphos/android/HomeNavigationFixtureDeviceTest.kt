@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.input.key.Key
 import android.graphics.Bitmap
@@ -341,7 +343,16 @@ class HomeNavigationFixtureDeviceTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithTag("mexerica-atalhos-drawer").fetchSemanticsNodes().isNotEmpty() }
             val item = compose.onNode(hasText(app.getString(label)) and hasAnyAncestor(hasTestTag("mexerica-atalhos-drawer")))
             item.performScrollTo().assertIsEnabled()
-            if (label == R.string.mexerica_drawer_notes) shot("atalhos")
+            if (label == R.string.mexerica_drawer_notes) {
+                val inbox = compose.onNode(hasText(app.getString(R.string.shell_page_inbox)) and
+                    hasAnyAncestor(hasTestTag("mexerica-atalhos-drawer")), useUnmergedTree = true)
+                val layouts = mutableListOf<TextLayoutResult>()
+                inbox.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                val layout = layouts.single()
+                assertFalse(layout.hasVisualOverflow)
+                assertFalse(layout.isLineEllipsized(layout.lineCount - 1))
+                shot("atalhos")
+            }
             item.performClick()
         }
         fun back() = compose.onNodeWithTag("account-page-back").performClick()
@@ -364,7 +375,12 @@ class HomeNavigationFixtureDeviceTest {
         assertEquals("Feira de sábado", fixture.note)
         shot("notas-salva")
         back()
+        fixture.offline = true
         drawer(R.string.mexerica_drawer_people)
+        waitText(app.getString(R.string.mexerica_people_load_error))
+        shot("pessoas-falha")
+        fixture.offline = false
+        compose.onNodeWithText(app.getString(R.string.try_again)).performClick()
         waitText(fixture.person)
         shot("pessoas")
         compose.onNodeWithText(fixture.person).performClick()
@@ -379,7 +395,12 @@ class HomeNavigationFixtureDeviceTest {
         back()
         waitText("Contato da feira")
         back()
+        fixture.offline = true
         drawer(R.string.mexerica_drawer_tower)
+        waitText(app.getString(R.string.mexerica_tower_load_error))
+        shot("torre-falha")
+        fixture.offline = false
+        compose.onNodeWithText(app.getString(R.string.try_again)).performClick()
         val more = app.getString(R.string.agent_load_more)
         waitText(more)
         compose.onNodeWithText(app.getString(R.string.mexerica_tower_all_clear_title)).assertDoesNotExist()

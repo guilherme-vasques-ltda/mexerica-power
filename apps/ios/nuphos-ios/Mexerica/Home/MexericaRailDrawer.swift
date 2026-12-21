@@ -266,7 +266,7 @@ struct MexericaRailDrawer: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 7) {
+            VStack(spacing: 8) {
                 MexericaIcon(icon, size: 22)
                     .foregroundStyle(active ? Theme.textInverse : Theme.heading)
                     .frame(width: 40, height: 40)
@@ -278,8 +278,7 @@ struct MexericaRailDrawer: View {
                     .font(.caption.weight(active ? .semibold : .medium))
                     .foregroundStyle(active ? Theme.actionPrimary : Theme.heading)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(minHeight: 26)
             }
             .padding(.horizontal, 6)
@@ -296,7 +295,7 @@ struct MexericaRailDrawer: View {
             .overlay(alignment: .topTrailing) {
                 if badge > 0 {
                     Text(badge > 99 ? "99+" : "\(badge)")
-                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                        .font(.caption2.weight(.semibold).monospacedDigit())
                         .foregroundStyle(Theme.textInverse)
                         .padding(.horizontal, 5)
                         .frame(minWidth: 18, minHeight: 18)
@@ -309,6 +308,7 @@ struct MexericaRailDrawer: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
+        .accessibilityIdentifier("home.shortcut.\(icon)")
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityValue(badge > 0 ? Text("\(badge) waiting") : Text(""))
     }

@@ -13,7 +13,7 @@ internal class MobileJourneyFixture(private val team: String, private val teams:
 
     fun respond(request: Request): Pair<Int, String>? {
         val route = request.url.encodedPath.removePrefix(prefix)
-        if (offline && route.startsWith("personal-")) return 503 to "{}"
+        if (offline && (route.startsWith("personal-") || route.startsWith("berga/"))) return 503 to "{}"
         if (request.method == "POST") {
             if (route == "/agent/conversations/roteiro/read") return 200 to """{"activitySeq":0,"readSeq":0}"""
             val command = JsonValue.parse(Buffer().also { request.body!!.writeTo(it) }.readUtf8()) ?: return null
