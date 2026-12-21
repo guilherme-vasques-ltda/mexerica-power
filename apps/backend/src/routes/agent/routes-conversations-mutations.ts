@@ -107,6 +107,8 @@ agent.patch('/conversations/:sessionId/credentials', async (c) => {
   const body = await c.req.json()
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
   const found = await getConversationBySessionId(sessionId)
+
+  if (found?.botTopicOf) throw new AppError(404, 'not_found', 'Conversation not found')
   // A Task under a Bot uses the Bot's selection, so that is the one to change.
   const stored = found && (await credentialSource(found))
   const target = stored?.sessionId ?? sessionId
@@ -196,6 +198,12 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
   // fails, store the conversation without a team rather than reassigning it.
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
   const existing = await assertConversationWritable(sessionId, userId, teamId)
+
+  if (existing?.botTopicOf) {
+    if (body.import === true) throw new AppError(404, 'not_found', 'Conversation not found')
+
+    return c.json({ ok: true, skipped: 'server_authoritative' })
+  }
 
   assertTranscriptRuntime(existing, body.import === true, body.agentRuntime, body.runtimeId)
   const instance =

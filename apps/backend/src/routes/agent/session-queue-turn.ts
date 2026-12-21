@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 // All clients share the session queue. Releasing the active turn starts the next one.
 import { randomUUID } from 'node:crypto'
 
@@ -15,6 +16,7 @@ import { startTraceSpan } from '@/lib/agent/tracing'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { offerComputerWait } from '@/mexerica/computer-wait/admission'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { heldMessageExists, queuedComputerWaitInput } from '@/mexerica/computer-wait/queries'
@@ -194,6 +196,15 @@ export async function launchQueuedChatTurn(
   const actorUserId = item.actorUserId ?? conversation.userId
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
+  if (
+    conversation.botTopicOf &&
+    (conversation.archivedAt ||
+      actorUserId !== conversation.userId ||
+      item.metadata?.botTopicRelay ||
+      item.source === 'agent.thread' ||
+      !(await resolveBotTopicRoot(conversation)))
+  )
+    throw new AppError(404, 'not_found', 'Conversation not found')
   const retrying = (item.attempts ?? 0) > 0
 
   if (
@@ -279,8 +290,8 @@ export async function launchQueuedChatTurn(
     messages,
     firstMessage: getFirstUserMessage(messages),
     locale: chat.locale,
-    credentialAccess: chat.credentialAccess,
-    credentialAccessRequested: Boolean(chat.credentialAccess),
+    credentialAccess: conversation.botTopicOf ? undefined : chat.credentialAccess,
+    credentialAccessRequested: !conversation.botTopicOf && Boolean(chat.credentialAccess),
     releaseClaim,
     slack: slackThread
       ? {

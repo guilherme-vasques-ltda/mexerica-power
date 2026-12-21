@@ -34,6 +34,9 @@ import ai.nuphos.android.data.RuntimeLoginStep
 import ai.nuphos.android.data.runtimeHttpsUrl
 import ai.nuphos.android.data.validRuntimeAnswer
 import ai.nuphos.android.ui.components.RuntimeMark
+import ai.nuphos.android.ui.theme.LocalDarkTheme
+import ai.nuphos.android.ui.theme.WarningDark
+import ai.nuphos.android.ui.theme.WarningLight
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -185,8 +188,19 @@ private fun RuntimeSignIn(store: RuntimeSetupStore, runtime: AgentRuntime, code:
                 attempt.browserUrl == null -> R.string.agent_signin_page_getting_ready
                 else -> R.string.agent_signin_with_account
             }, account)
-            else -> stringResource(R.string.agent_signin_not_finished)
+            else -> stringResource(runtimeFailureRes(attempt.error))
         }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        // The sheet stays open until Done, so the note is read before it closes; the choice stays saved.
+        attempt?.takeIf { connected }?.unavailableSavedModel(runtime.provider)?.let { missing ->
+            Column(Modifier.fillMaxWidth().testTag("pi-saved-model-unavailable").semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.agent_signin_saved_model_unavailable), style = MaterialTheme.typography.titleSmall,
+                    color = if (LocalDarkTheme.current) WarningDark else WarningLight,
+                    textAlign = TextAlign.Center)
+                Text(stringResource(R.string.agent_signin_saved_model_unavailable_body, missing), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+        }
     }
     when {
         state.waking -> SignInProgress(stringResource(R.string.agent_signin_starting_runtime))
@@ -207,6 +221,29 @@ private fun RuntimeSignIn(store: RuntimeSetupStore, runtime: AgentRuntime, code:
     }
 }
 
+/** The text resource for a question a runtime asks in fixed English words, or null to show its own. */
+internal fun runtimeStepTitleRes(message: String?): Int? = when (message) {
+    "Choose a model" -> R.string.agent_signin_select_model
+    "Choose a model provider" -> R.string.agent_signin_select_model_provider
+    else -> null
+}
+
+private const val PI_FAILED = "Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one."
+
+/** The text resource for a sign-in that ended: Pi's fixed English failure in the person's language, else the general one. */
+internal fun runtimeFailureRes(error: String?): Int =
+    if (error == PI_FAILED) R.string.agent_signin_pi_failed else R.string.agent_signin_not_finished
+
+private val API_KEY_QUESTION = Regex("""^(?![^\n]*[.:?!]\s)(\S[^\n]{0,59}) API key$""")
+
+/** The provider a runtime asks a secret `<provider> API key` for, or null for any other question. */
+internal fun runtimeApiKeyVendor(step: RuntimeLoginStep): String? =
+    if (step.kind == "input" && step.secret) step.message?.let { API_KEY_QUESTION.matchEntire(it)?.groupValues?.get(1) } else null
+
+@Composable
+private fun runtimeStepTitle(step: RuntimeLoginStep): String? = runtimeStepTitleRes(step.message)?.let { stringResource(it) }
+    ?: runtimeApiKeyVendor(step)?.let { stringResource(R.string.agent_signin_vendor_api_key, it) } ?: step.message
+
 @Composable
 private fun SignInSteps(store: RuntimeSetupStore, attempt: RuntimeLogin, name: String, vendor: String, code: String, onCode: (String) -> Unit,
     browserError: Boolean, onOpen: (String, String) -> Unit) {
@@ -218,7 +255,7 @@ private fun SignInSteps(store: RuntimeSetupStore, attempt: RuntimeLogin, name: S
         attempt.codeSubmitted -> SignInProgress(stringResource(R.string.agent_continuing_sign_in))
         step?.kind == "choose" -> {
             ai.nuphos.android.mexerica.ConnectAiAutoAnswer(store, attempt.attemptId, step.options.map { it.value }) { onCode(""); store.submitCode(it) }
-            step.message?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            runtimeStepTitle(step)?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
             step.options.forEach { option ->
                 OutlinedButton(onClick = { onCode(""); store.submitCode(option.value) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     ai.nuphos.android.mexerica.SignInOptionLabel(option.value, option.label, option.hint)
@@ -226,7 +263,7 @@ private fun SignInSteps(store: RuntimeSetupStore, attempt: RuntimeLogin, name: S
             }
         }
         step?.kind == "input" -> {
-            step.message?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            runtimeStepTitle(step)?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
             // The heading above already names the answer; the placeholder alone hints its format.
             SignInAnswer(attempt, step, code, onCode, null, !busy)
             if (step.secret == true) Text(stringResource(R.string.agent_signin_secret_footer),
@@ -312,7 +349,7 @@ private fun signInVendor(provider: String) = when (provider) {
     else -> inventoryProviderName(provider)
 }
 
-/** OpenCode and Hermes Agent sign in to whichever model provider you pick. */
+/** OpenCode, Hermes Agent and Pi sign in to whichever model provider you pick. */
 @Composable
 private fun signInAccount(provider: String) =
-    if (provider in setOf("opencode", "hermes")) stringResource(R.string.agent_signin_model_provider) else signInVendor(provider)
+    if (provider in setOf("opencode", "hermes", "pi")) stringResource(R.string.agent_signin_model_provider) else signInVendor(provider)

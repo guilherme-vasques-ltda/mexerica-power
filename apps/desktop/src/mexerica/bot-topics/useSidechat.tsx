@@ -1,0 +1,248 @@
+// /sidechat in a Bot's own chat (MEP-1539). The command never reaches the Bot: it opens a new topic
+// with the model the task names among the real connections, then sends the task there as that
+// topic's first message. A model it cannot settle is asked for, never guessed or swapped. Without
+// the server's support the text stays in the composer, so it is not posted to the Bot either.
+import { useEffect, useRef, useState } from 'react'
+
+import { TOPIC_MODEL_UNAVAILABLE } from '../../../shared/mexerica/bot-topics'
+import { parseAtlasError } from '../../api/errors'
+import { composerDraftKey, saveComposerDraft } from '../../components/agent/panel/composerDrafts'
+import { getAgentLocale } from '../../components/agent/panel/textUtils'
+import { useAgentSessions } from '../../components/sidebar/agentSessions'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { announce } from '../a11y/announce'
+
+import { resolveSidechatModel, sidechatTask } from './sidechat'
+import { StartTopicDialog } from './StartTopicDialog'
+import { readTopicModels, useModelPlaces } from './topicModels'
+import { mayHaveTopics, useBotTopics, useCreateBotTopic } from './topics'
+
+import type { NewBotTopic } from '../../../shared/mexerica/bot-topics'
+import type { ModelChoice } from './sidechat'
+import type { ModelAsk } from './StartTopicDialog'
+
+const ignore = () => {}
+
+/** How long the first frame of the task may take before the topic is opened without it. */
+export const SIDECHAT_FIRST_FRAME_MS = 30_000
+
+/**
+ * Sends the task as the topic's first message, with no model of its own: the topic's stays.
+ * `started` once a frame says the turn began; `unconfirmed` when none came in time, so the listener
+ * never stays open and the person can see in the topic whether it went.
+ */
+export function sendTopicTask(
+  teamId: string,
+  sessionId: string,
+  task: string,
+): Promise<'started' | 'unconfirmed'> {
+  const streamId = crypto.randomUUID()
+
+  return new Promise((resolve, reject) => {
+    const finish = (settle: () => void) => {
+      clearTimeout(timer)
+      stop()
+      settle()
+    }
+    // The first frame says whether the turn started; the rest is the topic's to stream.
+    const stop = window.api.onAgentEvent(({ streamId: id, event }) => {
+      if (id !== streamId) return
+
+      const { type, error } = event as { type?: string; error?: unknown }
+
+      finish(() => (type === 'error' ? reject(new Error(String(error))) : resolve('started')))
+    })
+
+    const timer = setTimeout(() => finish(() => resolve('unconfirmed')), SIDECHAT_FIRST_FRAME_MS)
+
+    window.api
+      .agentStart({
+        streamId,
+        sessionId,
+        teamId,
+        locale: getAgentLocale(),
+        messages: [
+          { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text: task }] },
+        ],
+      })
+      .catch((error: unknown) =>
+        finish(() => reject(error instanceof Error ? error : new Error(String(error)))),
+      )
+  })
+}
+
+type Asking = { text: string; task: string; ask: ModelAsk }
+type Outcome = 'sent' | 'asked' | 'failed'
+
+export function useSidechat({
+  teamId,
+  bot,
+  owned,
+  channelId,
+  onOpenSession,
+  restore,
+}: {
+  teamId: string
+  /** The Bot whose chat this is; undefined in a chat with no Bot, where /sidechat is plain text. */
+  bot: string | undefined
+  /** The viewer owns the Bot: only then may it have topics. */
+  owned: boolean
+  channelId: string
+  onOpenSession: (sessionId: string) => void
+  /** Puts text back in this chat's composer. */
+  restore: (text: string) => void
+}) {
+  const row = useAgentSessions(teamId).data?.find((session) => session.sessionId === bot)
+  const own = bot && owned && mayHaveTopics(row) ? bot : undefined
+  const { supported, capabilities, nativeRuntimeId } = useBotTopics(teamId, own)
+  const places = useModelPlaces(teamId, nativeRuntimeId)
+  const create = useCreateBotTopic(teamId, ignore)
+  const [asking, setAsking] = useState<Asking | null>(null)
+  const [busy, setBusy] = useState(false)
+  const available = Boolean(own) && supported && capabilities.includes('model')
+  // Where the person is now: an answer that comes after they moved on opens nothing.
+  const here = useRef<string | null>(null)
+
+  useEffect(() => {
+    here.current = channelId
+
+    return () => {
+      here.current = null
+    }
+  }, [channelId])
+
+  /** The text back in the chat it was typed in, and only there, even after the person moved on. */
+  const putBack = (text: string, from: string) => {
+    if (here.current === from) restore(text)
+    else saveComposerDraft(composerDraftKey(teamId, from), { text, filePaths: [], folderPaths: [] })
+  }
+
+  /**
+   * Opens the topic and sends the task. `failed` leaves the text where it was: in the composer
+   * when it came from there, or back in it when it came from the choice.
+   */
+  async function start(
+    text: string,
+    task: string,
+    options: NewBotTopic,
+    choices: readonly ModelChoice[],
+  ): Promise<Outcome> {
+    if (!own) return 'failed'
+    const from = channelId
+    let made: { sessionId: string }
+
+    setBusy(true)
+    try {
+      made = await create.mutateAsync({ bot: own, from, options })
+    } catch (error) {
+      setBusy(false)
+      if (parseAtlasError(error).code === TOPIC_MODEL_UNAVAILABLE) {
+        setAsking({ text, task, ask: { reason: 'refused', candidates: [...choices] } })
+
+        return 'asked'
+      }
+      toast.apiError(t('Could not open the blank conversation'), error)
+
+      return 'failed'
+    }
+    let sent: 'started' | 'unconfirmed'
+
+    try {
+      sent = await sendTopicTask(teamId, made.sessionId, task)
+    } catch (error) {
+      // The topic is there, empty, in the strip: the task stays with the person, not the Bot.
+      toast.apiError(t('Could not send the task to the topic'), error)
+
+      return 'failed'
+    } finally {
+      setBusy(false)
+    }
+    setAsking(null)
+    if (here.current !== from) return 'sent'
+    onOpenSession(made.sessionId)
+    if (sent === 'started') announce(t('Side chat started'))
+
+    return 'sent'
+  }
+
+  async function run(text: string, task: string): Promise<boolean> {
+    let choices: ModelChoice[] = []
+
+    setBusy(true)
+    try {
+      choices = await readTopicModels(teamId, places)
+    } catch {
+      // No list is no match: a model the task names is then asked for.
+    } finally {
+      setBusy(false)
+    }
+    const model = resolveSidechatModel(task, choices)
+
+    if (model.kind === 'ask') {
+      setAsking({ text, task, ask: { reason: model.reason, candidates: model.candidates } })
+
+      return true
+    }
+    const outcome = await start(
+      text,
+      task,
+      model.kind === 'resolved'
+        ? { model: { runtimeId: model.choice.runtimeId, modelId: model.choice.modelId } }
+        : {},
+      choices,
+    )
+
+    return outcome !== 'failed'
+  }
+
+  async function startChosen(chosen: Asking, options: NewBotTopic) {
+    const from = channelId
+
+    if ((await start(chosen.text, chosen.task, options, chosen.ask.candidates)) !== 'failed') return
+    // The composer gave the text up when the choice opened: it goes back once the choice closes.
+    setAsking(null)
+    putBack(chosen.text, from)
+  }
+
+  /** A /sidechat in a Bot's chat: never the Bot's to read, whatever happens to it next. */
+  const claims = (text: string) => Boolean(bot) && sidechatTask(text) !== null
+
+  /** Why a /sidechat cannot go now; the composer then keeps it. */
+  function refusal(task: string, filePaths: readonly string[]): string | null {
+    if (!available) return t('Side chats are not available for this Bot.')
+    if (filePaths.length > 0) return t('Side chats take text only.')
+    if (!task) return t('Write the task after /sidechat.')
+
+    return null
+  }
+
+  /** Sends a text `claims` took; false keeps it in the composer it was typed in. */
+  async function send(text: string, filePaths: readonly string[]): Promise<boolean> {
+    const task = sidechatTask(text) ?? ''
+    const refused = refusal(task, filePaths)
+
+    if (refused) toast.error(refused)
+    if (refused || busy || asking) return false
+
+    return run(text, task)
+  }
+
+  const dialog = asking && (
+    <StartTopicDialog
+      teamId={teamId}
+      capabilities={capabilities}
+      nativeRuntimeId={nativeRuntimeId}
+      task={asking.task}
+      ask={asking.ask}
+      busy={busy}
+      onStart={(options) => void startChosen(asking, options)}
+      onClose={() => {
+        setAsking(null)
+        putBack(asking.text, channelId)
+      }}
+    />
+  )
+
+  return { claims, send, dialog, busy }
+}

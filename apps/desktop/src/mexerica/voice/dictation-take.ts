@@ -1,5 +1,6 @@
 import { parseAtlasError } from '../../api/errors.ts'
 
+import { modelChoiceHeld, offeredModel, savedModelSelection } from './model-selection.ts'
 import {
   personalDictationHeld,
   savedVoiceToText,
@@ -10,7 +11,9 @@ import {
 
 import type { VoiceReserve } from '../../../shared/mexerica/voice/voice-reserve.ts'
 import type { VoiceCapabilities } from './contract.ts'
-import type { DictationKey, SpeechToText } from './dictation-offer.ts'
+import type { SpeechToText } from './dictation-offer.ts'
+import type { VoiceModelProvider } from '../../../shared/mexerica/voice/model-catalog.ts'
+import type { ModelKey } from './model-selection.ts'
 
 export type Recording = {
   filename: string
@@ -32,7 +35,7 @@ export type TakeDeps<R = unknown> = {
   signed: Promise<Signed> | null
   offer: (userId: string) => Promise<{
     voice: VoiceCapabilities | null
-    keys: DictationKey[] | undefined
+    keys: ModelKey[] | undefined
     unknown: boolean
   }>
   storage?: Pick<Storage, 'getItem'>
@@ -42,11 +45,12 @@ export type TakeDeps<R = unknown> = {
   nuphosAs: (account: string, teamId: string, file: Recording, prompt?: string) => Promise<R>
   provider: (
     account: string,
-    provider: SpeechToText,
+    provider: VoiceModelProvider,
     file: Recording,
     prompt?: string,
     reserveRevision?: string,
     hintsVersion?: 1,
+    model?: string,
   ) => Promise<R>
   reserve?: (
     userId: string,
@@ -113,7 +117,7 @@ export async function sendTake<R>(
 
   if (!signed.safe) {
     // A provider the person picked never becomes the server's dictation, here neither.
-    if (!teamId || (picked && picked !== 'server'))
+    if (!teamId || (picked && picked !== 'server') || savedModelSelection(as, 'stt', deps.storage))
       throw explained(coded('voice_insecure_server'), null)
     gate()
 
@@ -123,6 +127,46 @@ export async function sendTake<R>(
 
   if (at !== deps.userId() || deps.account(at) !== as)
     throw new Error('The account changed while the take was sent')
+  const model = savedModelSelection(as, 'stt', deps.storage)
+
+  if (model) {
+    const blocked = unknown
+      ? 'voice_provider_unreachable'
+      : modelChoiceHeld('stt', voice?.modelCatalog, model, keys)
+
+    if (blocked || model.model === null)
+      throw explained(coded(blocked ?? 'voice_choice_invalid'), voice)
+    gate()
+    try {
+      const formats = offeredModel('stt', voice?.modelCatalog, model)?.audioFormats
+      const format = file.filename.split('.').at(-1)?.toLowerCase() ?? ''
+      const convert =
+        model.provider === 'meta' || (formats?.includes('wav') && !formats.includes(format))
+
+      if (!convert && formats?.length && !formats.includes(format))
+        throw coded('voice_audio_invalid')
+      const audio = convert ? { ...file, ...(await deps.toWav(file)) } : file
+
+      gate()
+      if (at !== deps.userId() || deps.account(at) !== as)
+        throw new Error('The account changed while the take was sent')
+
+      return await deps.provider(
+        as,
+        model.provider,
+        audio,
+        prompt,
+        undefined,
+        voice?.dictationHints,
+        model.model,
+      )
+    } catch (err) {
+      throw explained(
+        parseAtlasError(err).code === 'not_found' ? coded('voice_choice_invalid') : err,
+        voice,
+      )
+    }
+  }
   const chosen = savedVoiceToText(as, deps.storage)
   const provider = voiceToTextProvider(chosen, voice, keys)
   const held = teamId

@@ -50,6 +50,8 @@ export async function moveConversationRuntime(
 
   if (!teamId || conversation.userId !== userId)
     throw new AppError(403, 'conversation_read_only', 'Only the conversation owner can move it.')
+  if (conversation.botTopicModel && targetId !== conversation.botTopicModel.runtimeId)
+    throw new AppError(409, 'model_unavailable', 'This topic uses its selected connection.')
   const provider = runtimeProvider(conversation.agentRuntime)
 
   assertGeneralRuntime(provider, conversation.runtimeId, targetId)

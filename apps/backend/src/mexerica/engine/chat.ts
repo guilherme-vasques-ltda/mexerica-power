@@ -15,6 +15,8 @@ import { ownDirectTurn } from './direct-turn'
 import { nativePlanTools } from './plan-turn'
 import { authorizePublicSearch, consumePublicSearchPost } from './public-search'
 import { publicSearchUnavailable } from './public-search-policy'
+import { scopedEngineChat } from './topic-actions'
+import { validTopicGrant } from './topic-host'
 import { checkTurn } from './turn-check'
 
 import type { ChatGrant } from './actions'
@@ -25,15 +27,29 @@ import type { AuthVariables } from '@/middleware/auth'
 export type ChatAuth = AuthVariables & { engineGrant?: ChatGrant }
 
 export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
+  if (ctx.botTopicAnswerOnly)
+    return {
+      surface: { serverName: 'nuphos-tools', instructions: '', toolDefinitions: [] },
+      tools: {},
+    }
   if (grant || ctx.agentRuntime === 'mexerica-engine') {
     const call = calledToolName(payload)
 
-    if (grant?.publicSearch || ctx.bergaRole !== 'specialist') return engineChat(ctx, grant, call)
+    if (grant && !validTopicGrant(grant)) return engineChat(ctx, undefined, call)
+    if (grant?.publicSearch) return engineChat(ctx, grant.botTopicRelay ? undefined : grant, call)
+    if (grant?.botTopicRelay && grant.botTopicRelay.scope !== 'root')
+      return scopedEngineChat(ctx, grant, call, () => engineChat(ctx, undefined, call))
 
     const ownerTurn =
-      call && grant && config.mexericaEngineEnabled && (await ownDirectTurn(ctx, grant))
+      ctx.bergaRole === 'specialist' &&
+      call &&
+      grant &&
+      config.mexericaEngineEnabled &&
+      (await ownDirectTurn(ctx, grant))
 
-    return engineChat(ctx, grant, call, Boolean(ownerTurn), payload)
+    const base = () => engineChat(ctx, grant, call, Boolean(ownerTurn), payload)
+
+    return grant?.botTopicRelay ? scopedEngineChat(ctx, grant, call, base) : base()
   }
 
   return usesTools(payload)
@@ -84,7 +100,10 @@ export function engineChat(
   // Only the host asks about the active turn. Keep it out of the model's four actions.
   if (call === 'engine_authorize')
     return search ? empty : { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
-  const plan = direct && !search ? nativePlanTools(ctx, grant, payload) : undefined
+  const plan =
+    direct && !search && (!grant.botTopicRelay || grant.botTopicRelay.scope === 'root')
+      ? nativePlanTools(ctx, grant, payload)
+      : undefined
 
   if (plan) return { surface, tools: plan }
   const proposalCtx = {

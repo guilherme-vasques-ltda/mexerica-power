@@ -136,9 +136,17 @@ fun SignInOptionLabel(value: String, label: String, hint: String?) {
         if (card != null) ConnectAiMark(card, 24.dp)
         androidx.compose.foundation.layout.Column {
             Text(card?.let { ConnectAiCards.name(it, connectAiOtherName()) } ?: label)
-            hint?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            hint?.let { Text(signInOptionHint(it), style = MaterialTheme.typography.bodySmall) }
         }
     }
+}
+
+/** The fixed English note a runtime puts beside a sign-in option, in the person's language. */
+@Composable
+private fun signInOptionHint(hint: String): String = when (hint) {
+    "API key" -> stringResource(R.string.connectors_field_api_key)
+    "Account" -> stringResource(R.string.account)
+    else -> hint
 }
 
 /** What kind of runtime this is, as a list shows it: a card's runtime is its card, not OpenCode. */

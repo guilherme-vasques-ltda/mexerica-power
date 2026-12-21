@@ -41,7 +41,7 @@ export function AudioToolsBlock({
     <SettingsCard
       title={t('Audio tools for Bots')}
       description={t(
-        'Turn a service on, choose what Bots may do with it and which Bots may use it. Nothing is used until you turn it on here.',
+        'Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.',
       )}
       footer={t(
         "Each use is billed to the provider account of the key you connected, up to {count} uses per Bot each day. In a team Bot, the Bot's creator pays.",

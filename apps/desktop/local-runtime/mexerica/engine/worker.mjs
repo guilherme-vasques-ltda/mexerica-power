@@ -20,19 +20,33 @@ function call(name, args, id, hasFollowers) {
   })
 }
 
-async function turn({ model, protocol, origin, tools, planTurn }) {
+async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
   const official = protocol === 'openai-responses'
   const anthropic = protocol === 'anthropic-messages'
 
   if (!official && !anthropic && protocol !== 'openai-chat') throw new Error('Invalid protocol')
   const names = tools.map((tool) => tool.name)
   const chatTools = ['channel_read', 'channel_post', 'request_user_decision', 'update_self']
-  if (planTurn === 1) chatTools.push('plugin_propose')
-  const fixture = names.length === 1 && names[0] === 'list_projects'
+  const answerTools = ['answer_bot_topic_question']
+  const scopedTools = {
+    root: [...chatTools, ...answerTools],
+    topic: ['send_bot_topic_note', 'cancel_bot_topic_question', 'request_user_decision'],
+    answer: answerTools,
+  }
+
+  if (
+    (topicScope !== undefined && !Object.hasOwn(scopedTools, topicScope)) ||
+    (planTurn === 1 && (topicScope === 'topic' || topicScope === 'answer'))
+  )
+    throw new Error('Invalid tool scope')
+  const allowed = topicScope === undefined ? chatTools : scopedTools[topicScope]
+
+  if (planTurn === 1) allowed.push('plugin_propose')
+  const fixture = topicScope === undefined && names.length === 1 && names[0] === 'list_projects'
 
   if (
     !fixture &&
-    (new Set(names).size !== names.length || names.some((name) => !chatTools.includes(name)))
+    (new Set(names).size !== names.length || names.some((name) => !allowed.includes(name)))
   )
     throw new Error('Invalid tools')
   let ticket, contextBudget, usage
@@ -247,6 +261,7 @@ async function turn({ model, protocol, origin, tools, planTurn }) {
     history: agent.state.messages,
     tokens,
     ...(official && { checkpoint: contextBudget.checkpoint(), operations: usage.records() }),
+    ...(official && { preparation: contextBudget.preparation() }),
   })
 }
 

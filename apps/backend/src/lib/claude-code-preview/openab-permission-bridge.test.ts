@@ -573,6 +573,7 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
   const ask = (
     toolCall: { toolCallId: string; title: string; rawInput?: unknown },
     knownTool?: KnownTool,
+    route = 'agent.resource',
   ) => {
     const frames: Record<string, unknown>[] = []
     const tools: Record<string, unknown>[] = []
@@ -584,13 +585,27 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
         knownTool,
         emit: (frame) => frames.push(frame),
         handleTool: (update) => tools.push(update),
-        run: { deadlineAt: 1, channelIds: ['woke-1'], trace: { route: 'agent.resource' } },
+        run: { deadlineAt: 1, channelIds: ['woke-1'], trace: { route } },
       },
       neverAsked,
     )
 
     return { outcome, frames, tools }
   }
+
+  test('lets a private information answer reach its server guard without a human approval', async () => {
+    const call = {
+      toolCallId: 'reply-to-topic',
+      title: 'mcp__nuphos-tools__answer_bot_topic_question',
+    }
+    const { outcome, frames } = ask(call, undefined, 'agent.thread')
+
+    expect(await outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+    expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(false)
+    expect(await ask(call).outcome).toEqual({
+      outcome: { outcome: 'selected', optionId: 'reject-once' },
+    })
+  })
 
   test.each([
     // Claude Code names an MCP tool mcp__<server>__<tool>; reading the channel that woke it.

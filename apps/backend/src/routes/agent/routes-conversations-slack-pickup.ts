@@ -25,7 +25,7 @@ agent.post('/conversations/:sessionId/slack-pickup', async (c) => {
   }
   const conversation = await assertConversationWritable(sessionId, userId, teamId)
 
-  if (!conversation) {
+  if (!conversation || conversation.botTopicOf) {
     throw new AppError(404, 'not_found', 'Conversation not found')
   }
   const result = await pickUpConversationInSlack({

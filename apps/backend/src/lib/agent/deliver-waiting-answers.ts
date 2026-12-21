@@ -91,6 +91,7 @@ export async function deliverWaitingAnswers(sessionId: string, claimedOnly = fal
           messageId: randomUUID(),
           locale: conversation.metadata?.locale ?? 'en-US',
           answers: message.answers,
+          answerSessionId: message.answerSessionId,
         },
         conversation,
         message.renderedText,

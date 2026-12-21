@@ -65,4 +65,5 @@
     <string name="fixed_desktop_stalled">El escritorio dejó de responder. Inténtalo de nuevo para reconectar.</string>
     <string name="fixed_desktop_connect_failed">No se pudo conectar con este escritorio. Comprueba el equipo e inténtalo de nuevo.</string>
     <string name="fixed_desktop_unsupported">Flujo de escritorio no compatible.</string>
+    <string name="fixed_model_unconfirmed">Modelo sin confirmar</string>
 </resources>

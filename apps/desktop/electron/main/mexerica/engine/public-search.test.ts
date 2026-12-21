@@ -197,6 +197,7 @@ test('the existing engine takes an authorized search out of chat history and pos
     account: 'scope',
     identity,
     home: '',
+    folder: '',
     bytes: Buffer.alloc(0),
     binding,
     session: state,

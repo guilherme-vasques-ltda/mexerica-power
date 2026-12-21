@@ -1,10 +1,8 @@
-import { randomUUID } from 'node:crypto'
-
 import { bodyLimit } from 'hono/body-limit'
 
 import { AppError } from '@/lib/errors'
 
-import { ACCOUNT_VOICE_PROVIDERS } from './account-voices'
+import { ACCOUNT_VOICE_ID, ACCOUNT_VOICE_PROVIDERS } from './account-voices'
 import {
   areaConflict,
   areaRevision,
@@ -14,18 +12,21 @@ import {
 } from './bot-voice-areas'
 import { scopedVoiceBot } from './bot-voice-routes'
 import { botReadReserve, viewVoiceArea } from './bot-voice-store'
+import { voiceProvider } from './keys'
+import { modelChoiceInvalid } from './model-catalog'
 import { callLanguage, previewSentence } from './preview-sentence'
 import { PREVIEW_MAX_BYTES } from './realtime'
-import { indicateReserve, meteredVoiceUpstream, runReserveOperation } from './reserve-operation'
+import { indicateReserve, runReserveOperation } from './reserve-operation'
 import { checkReserveVoice } from './reserve-preferences'
-import { SPEECH_MAX_AUDIO_BYTES, speechText, synthesize } from './speech'
-import { speechAccess } from './speech-access'
+import { SPEECH_MAX_AUDIO_BYTES, speechText } from './speech'
+import { speechOperation } from './speech-operation'
 import { speechChoiceFor } from './speech-voices'
 import { operationReserveRevision, reserveFailed } from './voice-reserve'
 
 import type { AccountVoices } from './account-voices'
 import type { VoiceCapabilities, VoiceProvider } from './capabilities'
 import type { StoredVoiceKey } from './keys'
+import type { VoiceModel } from './model-catalog'
 import type { VoiceApp, VoiceRouteDeps } from './routes'
 import type { SpeechChoice } from './speech-voices'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
@@ -64,63 +65,39 @@ export function mountSpeechRoute(
 
     return voice
   }
-  const { workingKey, quota } = speechAccess(deps)
-  const run = async (
-    stored: StoredVoiceKey & { provider: VoiceProvider },
-    text: string,
-    choice: SpeechChoice,
-    signal: AbortSignal,
-    options?: { limit?: number; bot?: OwnedBot; reserve?: () => Promise<void> },
-  ) => {
-    let accepted = false
-    let audio: Awaited<ReturnType<typeof synthesize>> | undefined
-    const { provider, userId } = stored
-    const key = deps.sealer.open(stored.secret)
-    const requestId = randomUUID()
-    const upstream = meteredVoiceUpstream(deps.upstream, () => {
-      accepted = true
+  const catalogEntry = (provider: unknown, model: unknown) =>
+    route
+      .offer()
+      ?.modelCatalog?.tts.find((entry) => entry.provider === provider && entry.model === model)
+  const { workingKey, speechKey, quota, run } = speechOperation(
+    deps,
+    catalogEntry,
+    route.markIfRefused,
+  )
+  const catalogRead = async (c: Context<AuthedEnv>, sent: unknown, text: string, limit: number) => {
+    const { provider, model, voice } = (sent ?? {}) as Record<string, unknown>
+    const option = catalogEntry(provider, model)
+
+    if (!option || typeof voice !== 'string' || !catalogVoiceMatches(option, voice))
+      throw modelChoiceInvalid()
+    if (option.maxChars && text.length > option.maxChars)
+      throw new AppError(413, 'voice_text_invalid', 'The text is too long to read aloud')
+    const stored = await speechKey(c.get('userId'), option.provider)
+
+    await quota(stored.userId)
+    if (option.accountVoices) {
+      if (!voiceProvider(option.provider)) throw modelChoiceInvalid()
+      if (
+        !(await route.account(stored.userId, option.provider)).some((entry) => entry.id === voice)
+      )
+        throw new AppError(422, 'voice_voice_unavailable', 'This voice is not in the account')
+    }
+    const audio = await run(stored, text, { model: option.model, voice }, c.req.raw.signal, {
+      limit,
+      catalog: true,
     })
-    const checkKey = async () => {
-      if ((await workingKey(userId, provider)).revision !== stored.revision)
-        throw new AppError(409, 'voice_key_missing', 'The voice key changed; try again')
-      signal.throwIfAborted()
-    }
 
-    await options?.reserve?.()
-    await checkKey()
-    const at = deps.now()
-
-    try {
-      audio = await synthesize(
-        provider,
-        key,
-        text,
-        upstream,
-        signal,
-        options?.limit ?? SPEECH_MAX_AUDIO_BYTES,
-        choice,
-      ).catch(route.markIfRefused(stored))
-
-      await checkKey().catch(async (error: unknown) => {
-        if (audio?.body instanceof ReadableStream) await audio.body.cancel().catch(() => {})
-        throw error
-      })
-
-      return audio
-    } finally {
-      if (accepted)
-        void deps.meterVoice?.({
-          requestId,
-          service: 'voice-speech',
-          provider,
-          model: choice.model,
-          payerUserId: userId,
-          ...(options?.bot ? { teamId: options.bot.teamId, botId: options.bot.botId } : {}),
-          units: { chars: text.length, ...audio?.usage },
-          ok: Boolean(audio),
-          at,
-        })
-    }
+    return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
   }
   const checkAccount = async (
     stored: StoredVoiceKey & { provider: VoiceProvider },
@@ -223,6 +200,19 @@ export function mountSpeechRoute(
     const voice = available()
     const userId = c.get('userId')
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
+
+    if (body?.catalogVersion !== undefined) {
+      if (
+        body.catalogVersion !== 1 ||
+        !voice.modelCatalog ||
+        Object.hasOwn(body, 'botId') ||
+        Object.hasOwn(body, 'reserveVersion') ||
+        Object.hasOwn(body, 'reserveRevision')
+      )
+        throw modelChoiceInvalid()
+
+      return catalogRead(c, body, speechText(body.text), SPEECH_MAX_AUDIO_BYTES)
+    }
     const revision = operationReserveRevision(
       typeof body?.reserveVersion === 'number' ? body.reserveVersion : undefined,
       body?.reserveRevision,
@@ -274,12 +264,22 @@ export function mountSpeechRoute(
   })
   app.post('/speech/preview', previewLimit, async (c) => {
     const voice = available()
+    const body = onlyFields(await c.req.json().catch(() => null), [
+      'choice',
+      'language',
+      'catalogVersion',
+    ])
+    const text = previewSentence(callLanguage(body.language))
+
+    if (body.catalogVersion !== undefined) {
+      if (body.catalogVersion !== 1 || !voice.modelCatalog) throw modelChoiceInvalid()
+
+      return catalogRead(c, body.choice, text, PREVIEW_MAX_BYTES)
+    }
 
     if (!voice.botVoiceAreas && !voice.reserve?.readAloud)
       throw new AppError(404, 'not_found', 'Voice preview is not available')
-    const body = onlyFields(await c.req.json().catch(() => null), ['choice', 'language'])
     const picked = sentCloudRead(body.choice, voice)
-    const text = previewSentence(callLanguage(body.language))
     const stored = await workingKey(c.get('userId'), picked.provider)
 
     await quota(stored.userId)
@@ -289,3 +289,6 @@ export function mountSpeechRoute(
     return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
   })
 }
+
+const catalogVoiceMatches = (option: VoiceModel, voice: string) =>
+  option.accountVoices ? ACCOUNT_VOICE_ID.test(voice) : option.voices?.includes(voice)

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -10,9 +11,11 @@ import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
+import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
+import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answer'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
@@ -67,15 +70,32 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const streamId = randomUUID()
   // Callers hold the session's run claim before an existing conversation runs.
   const compact = source === IDLE_COMPACTION_SOURCE
+  const topicQuestion = Boolean(params.botTopicQuestionIds?.length)
   const stored = await getConversationBySessionId(sessionId)
-  const publicSearch = isHeadlessPublicSearch(messages, stored, compact)
+  const publicSearch = !topicQuestion && isHeadlessPublicSearch(messages, stored, compact)
+
+  if (
+    topicQuestion &&
+    (!stored || stored.archivedAt || stored.userId !== userId || stored.teamId !== teamId)
+  )
+    return { status: 'completed', finishReason: 'bot_topic_answer_unavailable' }
+  if (
+    stored?.botTopicOf &&
+    ((!compact && !params.botTopicDelivery) ||
+      stored.userId !== userId ||
+      stored.teamId !== teamId ||
+      stored.archivedAt)
+  )
+    throw new AppError(404, 'not_found', 'Conversation not found')
 
   if (compact && (!stored || stored.archivedAt))
     return { status: 'failed', finishReason: 'compaction_session_unavailable' }
 
   const maybeNew = !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
   const existingConversation =
-    publicSearch || compact ? stored : await fallBackBeforeTurn(stored, userId, true)
+    publicSearch || compact || topicQuestion
+      ? stored
+      : await fallBackBeforeTurn(stored, userId, true)
   const chatRuntime = await resolveConversationChatRuntime(teamId, existingConversation, {
     userId,
     ownerUserId: conversationOwnerUserId,
@@ -87,7 +107,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   if (publicSearch && chatRuntime.endpoint.provider !== 'mexerica-engine')
     throw publicSearchUnavailable()
 
-  await restoreArchivedForTurn(existingConversation, params)
+  if (!topicQuestion) await restoreArchivedForTurn(existingConversation, params)
   // A conversation opened over MCP starts with the app's default selection, as a
   // new chat does; a Task under a Bot uses the Bot's instead.
   const mcpFirstTurn = source === 'mcp' && !existingConversation && !params.parentSessionId
@@ -147,6 +167,26 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   attachFrameSink(run)
 
   try {
+    if (params.botTopicQuestionIds?.length && chatRuntime.runtime !== 'mexerica-engine') {
+      const answered =
+        teamId &&
+        userId === conversationOwnerUserId &&
+        (await runRestrictedTopicAnswer(
+          { sessionId, userId, teamId, turnKey: requestId, locale },
+          { ...chatRuntime.endpoint, provider: chatRuntime.runtime },
+          params.botTopicQuestionIds,
+          run.abortController.signal,
+        ).catch(() => false))
+
+      chatSpan.end()
+      appendAgentRunDone(run)
+      finishAgentRun(run)
+
+      return {
+        status: 'completed',
+        finishReason: answered ? 'stop' : 'bot_topic_answer_unavailable',
+      }
+    }
     if (fullAccessDefault) await initializeSessionBypass(sessionId, userId, true)
     appendAgentRunPhase(run, 'saving-turn')
     const isNewConversationPromise = (
@@ -219,6 +259,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       userId: conversationOwnerUserId,
       actorUserId: userId,
       origin: params.origin ?? 'user',
+      botTopicQuestionIds: params.botTopicQuestionIds,
       scheduledTriggerId: params.scheduledTriggerId,
       ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,

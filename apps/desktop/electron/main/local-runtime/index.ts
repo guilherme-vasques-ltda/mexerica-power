@@ -391,6 +391,15 @@ export async function originalPdfTarget(
   return target && { instanceId, team, chat, ...target }
 }
 
+export function backgroundSummaryTarget(
+  instanceId: string,
+  team: string,
+  chat: string,
+  model: string,
+) {
+  return transport?.nativeTestTarget(instanceId, team, chat, model, true)
+}
+
 export const testNativeTool: NativeTest = async (input) => {
   const { instanceId, teamId, chatId, model, check } = input
   const target = await transport?.nativeTestTarget(instanceId, teamId, chatId, model)

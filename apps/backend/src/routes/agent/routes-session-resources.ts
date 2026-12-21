@@ -28,7 +28,10 @@ agent.get('/conversations/:sessionId/resources', async (c) => {
 
   return c.json({
     resources: withPrWatchDefaults(await sessionResources(conversation)),
-    canManage: !conversation.archivedAt && conversation.userId === c.get('userId'),
+    canManage:
+      !conversation.botTopicOf &&
+      !conversation.archivedAt &&
+      conversation.userId === c.get('userId'),
   })
 })
 

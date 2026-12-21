@@ -60,6 +60,7 @@ export function privateAppTask(
     !task.participantIds?.length &&
     !task.kind &&
     !isBot(task) &&
+    task.botTopicOf === undefined &&
     !task.parentSessionId &&
     !task.delegation &&
     !task.originChannelIds?.length

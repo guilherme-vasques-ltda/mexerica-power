@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { adminChannels } from './admin'
+import { botTopicsChannels } from './bot-topics'
 import { chatImageChannels } from './chat-images'
 import { connectAiChannels } from './connect-ai'
 import { engineChannels } from './engine-choice'
@@ -31,6 +32,7 @@ export const mexericaAgentChannels = {
   ...reactionChannels,
   ...supportChannels,
   ...sessionRecentsChannels,
+  ...botTopicsChannels,
   ...connectAiChannels,
   ...engineChannels,
   ...googleAccessChannels,

@@ -1,3 +1,8 @@
+import {
+  readSummarySettings,
+  summaryPreparationCycle,
+  summaryScope,
+} from './background-summary-settings.ts'
 import { claimToolCall, isManaged, unavailable } from './bindings.ts'
 import { runNativeToolTurn } from './native-tool-turn.ts'
 import { checkedTools } from './policy.ts'
@@ -18,6 +23,7 @@ type Ready = {
   account: string
   identity: Identity
   home: string
+  folder: string
   bytes: Buffer
   connection: {
     protocol: ProviderProtocol
@@ -65,6 +71,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
   if (turn.signal) signals.push(turn.signal)
   if (turn.grant) signals.push(turn.grant.signal)
   const signal = AbortSignal.any(signals)
+  const accountSignal = hooks.monitorAccount()
   const current = () => {
     signal.throwIfAborted()
     check()
@@ -126,6 +133,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
 
       return { coverage: undefined, usage: undefined }
     }
+    if (adapter || turn.attachments) session.summaries.cancel(turn.conversation, true)
     if (
       !adapter &&
       turn.attachments &&
@@ -172,6 +180,44 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
       ? checkedTools(workerTurn.tools, Boolean(workerTurn.planLedger))
       : tools
     const history = turnHistory(ready, workerTurn, allowedTools)
+    const { access, conversation } = turn
+    const scope =
+      accountSignal &&
+      access?.sessionEpoch &&
+      connection.protocol === 'openai-responses' &&
+      (binding.kind === undefined || binding.kind === 'card') &&
+      !turn.attachments
+        ? {
+            team: access.team,
+            chat: access.chat,
+            model: connection.model,
+            revision: binding.revision,
+          }
+        : undefined
+    const background =
+      scope && accountSignal
+        ? session.summaries.turn(
+            conversation,
+            JSON.stringify([summaryScope(scope), access!.sessionEpoch]),
+            readSummarySettings(ready.folder, scope),
+            connection.model,
+            async () => {
+              accountSignal.throwIfAborted()
+              check()
+              const saved = await hooks.currentBinding()
+
+              if (saved.revision !== binding.revision) return null
+              const value = await connection.key()
+
+              check()
+              accountSignal.throwIfAborted()
+
+              return value
+            },
+            accountSignal,
+            summaryPreparationCycle(ready.folder, scope),
+          )
+        : undefined
     const reply = await runSelectedTurn(
       hooks.responsesAttachments,
       ready,
@@ -181,10 +227,18 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
         home,
         bytes,
         signal,
-        monitorAccount: hooks.monitorAccount(),
+        monitorAccount: accountSignal,
         key,
         tools: allowedTools,
         ...history.launch,
+        ...(background &&
+          history.launch.responses && {
+            responses: {
+              ...history.launch.responses,
+              prepared: background.prepared,
+              prepareSummary: background.prepareSummary,
+            },
+          }),
         claimToolCall: (callId) => claimToolCall(session.toolCalls, history.id, callId),
         check: current,
       },
@@ -193,8 +247,14 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
 
     current()
     session.tokens += reply.tokens
+    const usage = history.finish(reply)
 
-    return { coverage: reply.coverage, usage: history.finish(reply) }
+    background?.finish(reply.preparation)
+
+    return { coverage: reply.coverage, usage }
+  } catch (error) {
+    session.summaries.cancel(turn.conversation, true)
+    throw error
   } finally {
     session.active.delete(slot)
     controller.abort()

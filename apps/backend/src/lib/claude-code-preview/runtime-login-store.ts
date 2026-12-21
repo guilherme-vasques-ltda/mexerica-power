@@ -11,7 +11,7 @@ import { config } from '@/config'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
-import type { RuntimeLoginStep } from './runtime-login-step'
+import type { RuntimeLoginModelState, RuntimeLoginStep } from './runtime-login-step'
 
 export type RuntimeLoginStatus = {
   attemptId: string
@@ -23,6 +23,7 @@ export type RuntimeLoginStatus = {
   authorizationUrl?: string
   /** What a stepped sign-in asks of the user now. */
   step?: RuntimeLoginStep
+  modelState?: RuntimeLoginModelState
   codeSubmitted?: boolean
   /** The computer is installing the agent's CLI first. */
   installing?: true
@@ -101,6 +102,7 @@ export function publicLogin(doc: RuntimeLoginDoc): RuntimeLoginStatus {
       ? { error: 'Sign-in expired. Start again.' }
       : {
           ...(doc.error ? { error: doc.error } : {}),
+          ...(doc.state === 'connected' && doc.modelState ? { modelState: doc.modelState } : {}),
           ...(doc.state === 'starting' && doc.installing ? { installing: true as const } : {}),
           ...(doc.state === 'awaiting_authorization'
             ? doc.step

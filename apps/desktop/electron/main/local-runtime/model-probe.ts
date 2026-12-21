@@ -244,7 +244,8 @@ export function probeLocalModels(options: {
         tried++
       }
       // Cursor keeps the last model set as its CLI default, so put the user's back.
-      if (Object.keys(controls).length > 1) await set(model.currentValue).catch(() => {})
+      if (model.currentValue && Object.keys(controls).length > 1)
+        await set(model.currentValue).catch(() => {})
       finish(null, listed())
     })().catch((error: unknown) => {
       finish(error instanceof Error ? error : new Error(String(error)))

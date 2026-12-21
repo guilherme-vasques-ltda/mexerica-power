@@ -307,6 +307,11 @@ struct SessionConfigState: Codable, Equatable, Sendable {
     /// Writes restore a dormant session, so its remembered settings stay editable.
     var isEditable: Bool { [.ready, .busy, .dormant].contains(status) && !options.isEmpty }
 
+    /// A Pi conversation names no model its runtime has not confirmed, saved or first.
+    func unconfirmedModelTitle(provider: RuntimeInstance.Provider?) -> String? {
+        provider == .pi && model?.currentValue.isEmpty == true ? String(localized: "Model not confirmed") : nil
+    }
+
     /// Show the model whenever one is known; "unavailable" means the agent is offline.
     var modelTitle: String {
         if let model, !model.currentValue.isEmpty { return model.currentLabel }

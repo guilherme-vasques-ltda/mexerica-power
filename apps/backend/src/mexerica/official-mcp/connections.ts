@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { normalizeName } from '../connection-name-text'
 
 import { accountsOf, otherNames } from './accounts'
-import { availableProvider, providerAvailable } from './availability'
+import { availableProvider, privateMediaEnabled, providerAvailable } from './availability'
 import { closeConnection, connectionView, discardPending } from './grants'
 import { currentEntry } from './membership'
 import { freeName } from './names'
@@ -74,6 +74,9 @@ export async function listForPerson(input: Person) {
       name: provider.name,
       available: providerAvailable(provider),
       broadOnly: provider.broadOnly,
+      ...(id === 'titanos' && privateMediaEnabled() && providerAvailable(provider)
+        ? { privateMedia: true }
+        : {}),
       ...(accounts[0] ? { connection: accounts[0] } : {}),
       connections: accounts,
     }
@@ -156,7 +159,7 @@ export async function renameAccount(
 }
 
 /** Whether every id is a live Bot of the person in this team. */
-async function ownBots(input: Person, botIds: string[]): Promise<boolean> {
+export async function ownBots(input: Person, botIds: string[]): Promise<boolean> {
   if (botIds.length === 0) return true
   const bots = await agentConversations()
     .find(

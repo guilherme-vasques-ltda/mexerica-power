@@ -43,6 +43,7 @@ function buildConvFilter(query: MessageSearchQuery): Record<string, unknown> {
   const filter: Record<string, unknown> = {
     teamId: query.teamId,
     $and: [readableByFilter(query.viewerUserId)],
+    botTopicOf: { $exists: false },
     external: { $exists: false },
     ...NOT_BERGA,
     'metadata.trigger.id': { $exists: false },

@@ -11,6 +11,7 @@ import {
   message,
   metadata,
 } from '../../../electron/main/mexerica/engine/test-transport.ts'
+import { topicRelayMeta } from '../../../electron/main/mexerica/engine/topic-relay.ts'
 
 const [back, team, mode, scene, program, legacyRoot] = process.argv.slice(2)
 const engine = legacyRoot
@@ -20,6 +21,7 @@ const { EngineHost } = await import(new URL('host.ts', engine))
 const { engineTransport } = await import(new URL('transport.ts', engine))
 const { vpsEngine } = await import(new URL('vps.ts', engine))
 const compatibility = scene === 'old-server' || !!legacyRoot
+const topicScope = scene === 'topic' || scene === 'answer' ? scene : undefined
 const prefix = ['read', 'refused', 'reverse'].includes(scene)
 const plan = 'plugin_propose'
 const root = mkdtempSync(path.join(tmpdir(), 'engine-plan-'))
@@ -46,19 +48,31 @@ const server = createServer(async (req, res) => {
       ['update_self', { instructions: 'Use short replies.' }],
     ]
 
-    assert.deepEqual(tools, [...actions.map(([name]) => name), ...(compatibility ? [] : [plan])])
+    const scopeTools = {
+      topic: ['send_bot_topic_note', 'cancel_bot_topic_question', 'request_user_decision'],
+      answer: ['answer_bot_topic_question'],
+    }
+
+    assert.deepEqual(
+      tools,
+      topicScope
+        ? scopeTools[topicScope]
+        : [...actions.map(([name]) => name), ...(compatibility ? [] : [plan])],
+    )
     assert.ok(!JSON.stringify(body).includes(planArgs.turnKey))
     providerCalls++
-    const calls = compatibility
-      ? actions.slice(providerCalls - 1, providerCalls)
-      : prefix && providerCalls === 1
-        ? [['channel_read', scene === 'refused' ? {} : { channelId: planArgs.chatId }]]
-        : scene === 'second'
-          ? [
-              [plan, planArgs.input],
-              [plan, planArgs.input],
-            ]
-          : [[plan, planArgs.input]]
+    const calls = topicScope
+      ? []
+      : compatibility
+        ? actions.slice(providerCalls - 1, providerCalls)
+        : prefix && providerCalls === 1
+          ? [['channel_read', scene === 'refused' ? {} : { channelId: planArgs.chatId }]]
+          : scene === 'second'
+            ? [
+                [plan, planArgs.input],
+                [plan, planArgs.input],
+              ]
+            : [[plan, planArgs.input]]
 
     res.writeHead(200, { 'content-type': 'text/event-stream' })
     const send = (delta, finish_reason = null) =>
@@ -160,6 +174,7 @@ try {
   const client = await connect(transport, instanceId)
   const meta = metadata({ NUPHOS_TOKEN: planArgs.token }, team)
 
+  if (topicScope) meta[topicRelayMeta] = { version: 1, scope: topicScope }
   meta['ai.nuphos/session'].env.NUPHOS_SESSION_ID = 'bento'
   const { sessionId } = await client.get('session/new', { _meta: meta })
   const reply = await client.call('session/prompt', message(sessionId, 'Prepare o plano.', meta))

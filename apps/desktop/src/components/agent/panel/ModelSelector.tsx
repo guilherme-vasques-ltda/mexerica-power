@@ -19,7 +19,14 @@ import { SummaryMenuNote, SummaryMenuRow, SummaryRow } from '../summary/ChatSumm
 import { ModelEffortPanel } from './ModelEffortPanel'
 import { ModelMenuFooter } from './ModelFooter'
 import { ModelMenu } from './ModelMenu'
-import { composerOf, effortName, modelHint, modelName, ownsShortcut } from './modelSelectorParts'
+import {
+  composerOf,
+  effortName,
+  modelHint,
+  modelName,
+  ownsShortcut,
+  unconfirmedModelName,
+} from './modelSelectorParts'
 
 import type { ChatEngine } from '../../../mexerica/chat/ChatEngineRow'
 import type { AgentProvider } from '../../../types/runtime'
@@ -91,7 +98,7 @@ export function ModelSelector({
   let name = slow ? t('Connecting…') : t('Model settings')
 
   if (error || status === 'offline') name = t('Model unavailable')
-  if (model) name = modelName(model) || name
+  if (model) name = unconfirmedModelName(provider, model) ?? (modelName(model) || name)
   const level = effortName(effort)
   const effortLevels = [
     ...new Set([level, ...effortStops(effort?.options ?? []).map((choice) => effortLabel(choice))]),

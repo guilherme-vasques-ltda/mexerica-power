@@ -336,6 +336,10 @@ describe.skipIf(!isolate)('native plan contract over the real authenticated MCP 
         expect(proposal?.structuredContent).toMatchObject({ approval: 'sent_by_rule' })
         expect(replay?.isError).toBe(true)
       }
+      if (scene === 'topic' || scene === 'answer')
+        expect(seen.map(({ name }) => name).filter((name) => name !== 'engine_authorize')).toEqual(
+          [],
+        )
       if (compatibility) {
         const actions = seen.filter(({ name }) => !name.startsWith('engine_'))
 
@@ -477,6 +481,8 @@ describe.skipIf(!isolate)('native plan contract over the real authenticated MCP 
       expect(await model(mode, 'arguments-only')).toBeUndefined()
       expect(await model(mode, 'old-host')).toBeUndefined()
       expect(await model(mode, 'old-server')).toBeUndefined()
+      expect(await model(mode, 'topic')).toBeUndefined()
+      expect(await model(mode, 'answer')).toBeUndefined()
       expect(h.launches).toEqual([])
     }, 65_000)
   }

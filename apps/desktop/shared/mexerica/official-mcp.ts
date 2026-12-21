@@ -30,6 +30,7 @@ export type OfficialMcpConnection = {
 }
 
 export type OfficialMcpProvider = {
+  privateMedia?: true
   id: OfficialMcpId
   name: string
   available: boolean
@@ -156,6 +157,9 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
         id: row.id,
         name: row.name,
         available: row.available,
+        ...(row.id === 'titanos' && row.privateMedia === true && row.available
+          ? { privateMedia: true as const }
+          : {}),
         broadOnly: row.broadOnly,
         ...(connections
           ? { connections, ...(connections[0] ? { connection: connections[0] } : {}) }
@@ -212,6 +216,64 @@ export function isAuthorizeUrl(id: OfficialMcpId, value: unknown): value is stri
     url.username === '' &&
     url.password === ''
   )
+}
+
+export type PrivateMedia = {
+  teamId: string
+  connection: string
+  botId: string
+  selection: string
+  step: string
+  bytes: Uint8Array
+}
+export type MediaResult =
+  | { status: 'completed'; assetId: string }
+  | { status: 'awaiting_confirmation' | 'processing'; uploadId: string }
+
+const mediaId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iu
+
+export function mediaRoute(input: PrivateMedia) {
+  const { teamId, connection, botId, selection, step, bytes } = input
+
+  if (
+    !/^[a-z0-9_-]{1,128}$/iu.test(teamId) ||
+    !/^[a-f0-9]{24}$/u.test(connection) ||
+    !/^[a-z0-9_-]{1,128}$/iu.test(botId) ||
+    !mediaId.test(selection) ||
+    (step !== 'prepare' && !mediaId.test(step)) ||
+    !(bytes instanceof Uint8Array) ||
+    !bytes.length ||
+    bytes.length > 5 * 1024 * 1024
+  )
+    throw new Error('Invalid selection')
+
+  return `/teams/${teamId}/official-mcp/titanos/connections/${connection}/bots/${botId}/media/${selection}/${step}`
+}
+
+export function mediaResult(value: unknown, step: string): MediaResult {
+  const row = record(value)
+
+  if (
+    step !== 'prepare' &&
+    row?.status === 'completed' &&
+    typeof row.assetId === 'string' &&
+    mediaId.test(row.assetId)
+  )
+    return { status: 'completed', assetId: row.assetId }
+  if (
+    (row?.status === 'awaiting_confirmation' || row?.status === 'processing') &&
+    typeof row.uploadId === 'string' &&
+    mediaId.test(row.uploadId) &&
+    (step === 'prepare' ? row.status === 'awaiting_confirmation' : step === row.uploadId)
+  )
+    return { status: row.status, uploadId: row.uploadId }
+  throw new Error('Invalid receipt')
+}
+
+export function mediaConfirmation(id: string) {
+  if (!mediaId.test(id)) throw new Error('Invalid selection')
+
+  return `https://${AUTHORIZE_HOST.titanos}/conta/mcp/autorizar?media_upload=${id}`
 }
 
 export type OfficialMcpError =

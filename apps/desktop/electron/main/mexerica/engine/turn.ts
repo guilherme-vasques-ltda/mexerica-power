@@ -9,77 +9,9 @@ import { expectedSettings } from './policy.ts'
 import { startWorker } from './worker-process.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
-import type { UsageEvent } from '../resource-monitor/worker.ts'
-import type { ManagedGrant } from './managed.ts'
-import type { NativeMessage } from './native-transcript.ts'
-import type { PlanLedger, SealedPlanTurn } from './plan-turn.ts'
-import type { AttachmentIntent } from './responses-attachment-host.ts'
-import type { ResponsesHistory } from './responses-history.ts'
-import type { ModelCallUsage } from './responses-turn-usage.ts'
+import type { Launch, Reply, Turn, WorkerEvent } from './turn-wire.ts'
 
-export type EngineTool = {
-  name: string
-  description: string
-  parameters: Record<string, unknown>
-  run: (args: unknown, signal: AbortSignal, plan?: SealedPlanTurn) => Promise<string>
-}
-
-export type Turn = {
-  conversation: string
-  model?: string
-  revision?: string
-  tools?: readonly EngineTool[]
-  planLedger?: PlanLedger
-  preparePlan?: (
-    signal: AbortSignal,
-  ) => Promise<Required<Pick<Turn, 'tools' | 'planLedger' | 'systemPrompt'>> | undefined>
-  systemPrompt?: string
-  prompt: string
-  text: (part: string) => void
-  history?: readonly NativeMessage[]
-  postedText?: () => readonly string[]
-  onModelCall?: (call: ModelCallUsage) => void
-  signal?: AbortSignal
-  monitorStop?: () => void
-  grant?: ManagedGrant
-  attachments?: AttachmentIntent
-  access?: {
-    team: string
-    chat: string
-    instanceId: string
-    sessionEpoch?: string
-    token: () => string
-    cancel: () => void
-  }
-}
-
-type Launch = {
-  home: string
-  bytes: Buffer
-  signal: AbortSignal
-  monitorAccount?: AbortSignal
-  protocol: ProviderProtocol
-  model: string
-  history?: unknown[]
-  responses?: Pick<ResponsesHistory, 'key' | 'checkpoint'>
-  claimToolCall?: (callId: string) => boolean
-  responsesInput?: (body: Record<string, unknown>) => void
-  tools: readonly EngineTool[]
-  check: () => void
-  key: () => Promise<string | null>
-}
-
-type Reply = { history: unknown[]; tokens: number; checkpoint?: unknown; operations?: unknown[] }
-type WorkerEvent =
-  | { kind: 'ready'; executable: string; version: string; home: string }
-  | { kind: 'settings'; settings: unknown }
-  | { kind: 'text'; text: string }
-  | { kind: 'modelCallUsage'; call: ModelCallUsage }
-  | { kind: 'tool'; name: string; args: unknown; id?: string; hasFollowers?: boolean }
-  | { kind: 'planBoundary'; name: string; started: boolean }
-  | UsageEvent
-  | ({ kind: 'done' } & Reply)
-  | { kind: 'error' }
+export type { EngineTool, Turn } from './turn-wire.ts'
 
 const IDLE_TIMEOUT_MS = 300_000
 const failed = () => new Error('The AI could not complete this request.')
@@ -198,6 +130,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             origin,
             protocol,
             model,
+            ...(turn?.topicScope && { topicScope: turn.topicScope }),
             ...(plan ? { planTurn: 1 } : {}),
             tools: tools.map(({ name, description, parameters }) => ({
               name,

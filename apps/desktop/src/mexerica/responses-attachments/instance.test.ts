@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { engineInstanceId } from './instance.ts'
+import { engineInstanceId } from '../../../shared/mexerica/engine-instance.ts'
 
 const uuid = '0b6f3f9e-2c1d-4e5a-9b7c-1a2b3c4d5e6f'
 

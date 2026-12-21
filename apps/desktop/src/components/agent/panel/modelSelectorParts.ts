@@ -34,6 +34,14 @@ export function modelName(option: SessionConfigOption) {
   )[1]
 }
 
+/** A Pi conversation whose model the runtime has not confirmed yet: never the saved or first one. */
+export function unconfirmedModelName(
+  provider: string | undefined,
+  option: Pick<SessionConfigOption, 'currentValue'> | undefined,
+) {
+  return provider === 'pi' && option && !option.currentValue ? t('Model not confirmed') : undefined
+}
+
 export function effortName(option: SessionConfigOption | undefined) {
   const level = option && resolvedEffort(option.options, option.currentValue)
   const choice = option?.options.find((candidate) => candidate.value === level)

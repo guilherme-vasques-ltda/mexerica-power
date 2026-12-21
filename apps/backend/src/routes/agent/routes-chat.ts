@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import { requestAgentRunCancellation } from '@/lib/agent/run-store'
+import { getActiveAgentRunForSession, requestAgentRunCancellation } from '@/lib/agent/run-store'
 import { logSpanError, startTraceSpan } from '@/lib/agent/tracing'
 import { logError, logEvent } from '@/lib/observability'
+import { isAgentCaller } from '@/mexerica/berga/guard'
+import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 
 import { agent } from './router'
 import { signalAgentRunCancellation } from './run-cancel'
@@ -37,6 +39,18 @@ agent.post('/chat/:streamId/abort', async (c) => {
   }
   const run = agentRuns.get(agentRunKey(userId, streamId))
 
+  if (isAgentCaller(c)) {
+    const sessionId = run?.sessionId ?? c.req.query('sessionId')
+    const matches =
+      run ||
+      (sessionId && (await getActiveAgentRunForSession(userId, sessionId))?.streamId === streamId)
+
+    if (!matches || !sessionId || (await isBotTopicSession(sessionId))) {
+      abortSpan.end()
+
+      return c.json({ ok: false, status: 'not_found' }, 404)
+    }
+  }
   traceAgentChatEvent(
     run && !run.done ? 'warn' : 'info',
     'agent.chat.abort_request.received',

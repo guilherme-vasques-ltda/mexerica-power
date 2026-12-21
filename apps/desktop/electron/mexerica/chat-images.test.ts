@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { mock, test } from 'node:test'
 
+import { CHAT_IMAGE_PROGRESS_CHANNEL } from '../../shared/mexerica/chat-image-advanced.ts'
+
+import type { ChatImageProgressEvent } from '../../shared/mexerica/chat-image-advanced.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 const owner = { userId: 'owner-fixture' }
@@ -14,7 +17,17 @@ const api = {
     ok: false,
     reason: 'unavailable',
   })),
-  run: mock.fn((_window: number, _approvalId: string) => ({ ok: false, reason: 'cancelled' })),
+  run: mock.fn(
+    (_window: number, _approvalId: string, _notify: (event: ChatImageProgressEvent) => void) => ({
+      ok: false,
+      reason: 'cancelled',
+    }),
+  ),
+  prepareAdvanced: mock.fn(() => null),
+  pickReferences: mock.fn(() => null),
+  referencePreview: mock.fn(() => null),
+  releaseReferences: mock.fn(),
+  abandon: mock.fn(),
   cancel: mock.fn<(windowId: number) => void>(),
   read: mock.fn(() => null),
   remove: mock.fn(() => true),
@@ -24,10 +37,15 @@ const sender = Object.assign(new EventEmitter(), {
   getType: () => 'window',
   id: 22,
   mainFrame: { url: process.env.VITE_DEV_SERVER_URL ?? 'app://./index.html' },
+  isDestroyed: () => false,
+  send: mock.fn(),
 })
 
 mock.module('electron', {
-  namedExports: { BrowserWindow: { fromWebContents: (contents: unknown) => contents === sender } },
+  namedExports: {
+    BrowserWindow: { fromWebContents: (contents: unknown) => contents === sender },
+    dialog: { showOpenDialog: mock.fn() },
+  },
 })
 mock.module('../main/local-runtime/index.ts', { namedExports: { chatImages: api } })
 mock.module('../agent/http.ts', { namedExports: { agentAccount: () => Promise.resolve(owner) } })
@@ -62,12 +80,28 @@ test('embedded frames cannot list, prepare, execute, read, cancel or delete imag
   })
   assert.equal(channels['mexerica:imageStudioRead'](guest, scope, 'file'), null)
   assert.equal(channels['mexerica:imageStudioDelete'](guest, scope, 'file'), false)
+  assert.deepEqual(channels['mexerica:imageStudioAdvancedPrepare'](guest, scope, {}), {
+    ok: false,
+    reason: 'unavailable',
+  })
+  assert.deepEqual(channels['mexerica:imageStudioChooseFiles'](guest, scope, 1), {
+    ok: false,
+    reason: 'unavailable',
+  })
+  assert.equal(channels['mexerica:imageStudioReferencePreview'](guest, scope, {}), null)
+  channels['mexerica:imageStudioReleaseFiles'](guest, scope, [])
+  channels['mexerica:imageStudioAbandon'](guest, scope)
   channels['mexerica:imageStudioCancel'](guest, 'approval')
   for (const method of [
     api.list,
     api.prepare,
     api.listDirect,
     api.prepareDirect,
+    api.prepareAdvanced,
+    api.pickReferences,
+    api.referencePreview,
+    api.releaseReferences,
+    api.abandon,
     api.run,
     api.cancel,
     api.read,
@@ -80,8 +114,20 @@ test('the invoking window owns the request and navigation cancels it', () => {
   channels['mexerica:imageStudioPrepare'](event, scope, {})
   channels['mexerica:imageStudioDirectPrepare'](event, scope, {})
   channels['mexerica:imageStudioRun'](event, 'approval')
+  const invocation = api.run.mock.calls[0]?.arguments
+  const progress = { approvalId: 'approval', elapsedMs: 50, stage: 'generating' } as const
+
+  assert.deepEqual(invocation?.slice(0, 2), [sender.id, 'approval'])
+  assert.ok(invocation?.[2])
+  invocation[2](progress)
+  assert.deepEqual(sender.send.mock.calls[0]?.arguments, [CHAT_IMAGE_PROGRESS_CHANNEL, progress])
   sender.emit('will-navigate')
-  assert.deepEqual(api.run.mock.calls[0]?.arguments, [sender.id, 'approval'])
+  const initial = sender.mainFrame.url
+
+  sender.mainFrame.url = 'https://fixture.invalid'
+  invocation[2](progress)
+  sender.mainFrame.url = initial
+  assert.equal(sender.send.mock.callCount(), 1)
   assert.deepEqual(api.prepareDirect.mock.calls[0]?.arguments, [sender.id, scope, {}])
   assert.deepEqual(api.cancel.mock.calls[0]?.arguments, [sender.id])
 })

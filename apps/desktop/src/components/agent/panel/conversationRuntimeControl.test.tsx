@@ -205,6 +205,10 @@ test('Bot and Task runtime controls preserve access, confirmation, and move dedu
     expect(
       render({ activeTab: { ...base.activeTab, foreign: true, canManage } })?.onSelect,
     ).toBeUndefined()
+  // A Bot's topic stays where it was made, its connection and model fixed.
+  expect(
+    render({ activeTab: { ...base.activeTab, botTopicOf: 'bot-1' } })?.onSelect,
+  ).toBeUndefined()
 
   notice = 'This moves the task to another computer'
   render()?.onSelect?.('next')

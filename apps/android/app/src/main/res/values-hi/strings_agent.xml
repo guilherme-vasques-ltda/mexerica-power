@@ -182,4 +182,10 @@
     <string name="agent_signin_paste_code">साइन इन करने के बाद पेज पर दिखने वाला कोड कॉपी कर यहाँ पेस्ट करें।</string>
     <string name="agent_signin_paste_address">साइन इन करने के बाद आपका ब्राउज़र एक ऐसा पेज खोलेगा जो लोड नहीं होगा। उसका पूरा पता कॉपी कर यहाँ पेस्ट करें।</string>
     <string name="agent_signin_model_provider">मॉडल प्रदाता</string>
+    <string name="agent_signin_select_model">मॉडल चुनें</string>
+    <string name="agent_signin_select_model_provider">मॉडल प्रदाता चुनें</string>
+    <string name="agent_signin_vendor_api_key">%1$s पहुँच कुंजी</string>
+    <string name="agent_signin_pi_failed">साइन इन पूरा नहीं हुआ। फिर से शुरू करें और साइन इन पूरा करें, या अगर आपने पहुँच कुंजी डाली है तो उसे जाँचें।</string>
+    <string name="agent_signin_saved_model_unavailable">सहेजा गया मॉडल उपलब्ध नहीं है</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s अभी उपलब्ध नहीं है। आपकी पसंद सहेजी हुई है। बदलने के लिए, बातचीत में कोई दूसरा मॉडल चुनें।</string>
 </resources>

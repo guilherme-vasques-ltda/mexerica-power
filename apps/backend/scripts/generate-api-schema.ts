@@ -121,8 +121,8 @@ function buildOpenApi() {
           }
         : {}),
       responses: {
-        200: {
-          description: 'OK',
+        [operation.successStatus ?? 200]: {
+          description: operation.successStatus === 201 ? 'Created' : 'OK',
           content: {
             'application/json': {
               schema: responseSchema,

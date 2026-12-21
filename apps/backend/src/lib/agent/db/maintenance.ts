@@ -100,7 +100,13 @@ export async function claimBotAvatar(
   actorId: string,
 ): Promise<boolean> {
   const result = await agentConversations().updateOne(
-    { sessionId, avatar: { $exists: false }, ...NOT_BERGA },
+    {
+      sessionId,
+      userId: actorId,
+      avatar: { $exists: false },
+      botTopicOf: { $exists: false },
+      ...NOT_BERGA,
+    },
     // `botGreeting`: its first chat opens with a word from it, not blank (`greetFromTask`).
     {
       $set: { avatar, botGreeting: 'pending' },
@@ -177,7 +183,7 @@ export async function setConversationParent(
   teamId: string | undefined,
   parentSessionId: string | null,
 ): Promise<'ok' | 'not_found' | 'invalid_parent'> {
-  const filter = withTeamScope({ sessionId, userId }, teamId)
+  const filter = withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId)
 
   if (parentSessionId !== null) await refuseBerga('reparent', sessionId, parentSessionId)
   if (parentSessionId === null) {
@@ -208,7 +214,7 @@ async function isValidParent(
 ): Promise<boolean> {
   const projection = { sessionId: 1, parentSessionId: 1, teamId: 1 }
   let next = await agentConversations().findOne(
-    { sessionId: parentSessionId, userId },
+    { sessionId: parentSessionId, userId, botTopicOf: { $exists: false } },
     { projection },
   )
 

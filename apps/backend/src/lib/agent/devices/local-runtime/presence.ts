@@ -28,6 +28,15 @@ export type LocalRuntimePresence = {
   usedAt?: number
 }
 
+function topicProfiles(status?: LocalRuntimeStatus) {
+  return (
+    status?.mexericaEngine?.profiles
+      .filter((profile) => profile.ready && profile.botTopicRelay === 1)
+      .map((profile) => profile.instanceId)
+      .sort() ?? []
+  )
+}
+
 /**
  * Whether a status is published at once rather than on the next heartbeat: a failed model
  * catalog became usable, an agent update started or ended, which its card reads back, or a
@@ -54,6 +63,7 @@ export function publishAtOnce(
     ) ||
     JSON.stringify(previousStatus?.agentUpdate) !== JSON.stringify(reported.agentUpdate) ||
     JSON.stringify(previousStatus?.stopMarks) !== JSON.stringify(reported.stopMarks) ||
+    JSON.stringify(topicProfiles(previousStatus)) !== JSON.stringify(topicProfiles(reported)) ||
     previousStatus?.computerPaused !== reported.computerPaused ||
     JSON.stringify(previousStatus?.computerPreferences) !==
       JSON.stringify(reported.computerPreferences)

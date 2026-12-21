@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { modelHint, modelName } from './modelSelectorParts.ts'
+import { modelHint, modelName, unconfirmedModelName } from './modelSelectorParts.ts'
 
 import type { SessionConfigOption } from '../../../api/session-config-types.ts'
 
@@ -60,4 +60,15 @@ test('a picker with nothing to set says why, and nothing without a reason', () =
   // Grok lists effort and no model: that effort applies when the session starts.
   assert.equal(modelHint('dormant', false, false, true, 'unreported'), undefined)
   assert.equal(modelHint('dormant', true, false, false, 'unreported'), undefined)
+})
+
+test('a Pi conversation without a confirmed model says so instead of naming the saved or first one', () => {
+  const unconfirmed = { ...model, currentValue: '' }
+
+  assert.equal(unconfirmedModelName('pi', unconfirmed), 'Model not confirmed')
+  assert.equal(unconfirmedModelName('pi', model), undefined)
+  assert.equal(unconfirmedModelName('pi', undefined), undefined)
+  for (const provider of ['opencode', 'hermes', 'claude-code', undefined])
+    assert.equal(unconfirmedModelName(provider, unconfirmed), undefined, String(provider))
+  assert.equal(modelName(unconfirmed), '', 'nothing from the list stands in for it')
 })

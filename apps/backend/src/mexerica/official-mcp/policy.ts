@@ -1,5 +1,7 @@
 import { readUniqueMcpMessages } from '../connection-policy-mcp'
 
+import { studioRead } from './titanos-studio'
+
 import type { OfficialMcpProvider } from './providers'
 
 const REQUESTS = new Set(['initialize', 'ping', 'tools/list'])
@@ -13,7 +15,13 @@ const NOTIFICATIONS = new Set([
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-export type BodyCheck = { allowed: true; calls: number } | { allowed: false; id: unknown }
+export type BodyCheck =
+  | {
+      allowed: true
+      calls: number
+      studio?: NonNullable<ReturnType<typeof studioRead>> & { id: unknown }
+    }
+  | { allowed: false; id: unknown }
 
 /** Whether one tool call stays inside what is classified as reading for this provider. */
 export function readCall(provider: OfficialMcpProvider, params: unknown): boolean {
@@ -38,7 +46,11 @@ export function readCall(provider: OfficialMcpProvider, params: unknown): boolea
  * calls pass; any other method, an unclassified or writing tool, or an unreadable body is refused
  * whole (a batch is one decision, so nothing of it is sent).
  */
-export function checkBody(provider: OfficialMcpProvider, body: Uint8Array): BodyCheck {
+export function checkBody(
+  provider: OfficialMcpProvider,
+  body: Uint8Array,
+  studioScopes: readonly string[] = [],
+): BodyCheck {
   const parsed = readUniqueMcpMessages(body)
 
   if (!parsed) return { allowed: false, id: null }
@@ -60,6 +72,16 @@ export function checkBody(provider: OfficialMcpProvider, body: Uint8Array): Body
       continue
     }
     if (REQUESTS.has(method)) continue
+    if (
+      method === 'tools/call' &&
+      provider.id === 'titanos' &&
+      !parsed.batch &&
+      studioScopes.length
+    ) {
+      const studio = studioRead(message.params, studioScopes)
+
+      if (studio) return { allowed: true, calls: 1, studio: { ...studio, id } }
+    }
     if (method === 'tools/call' && readCall(provider, message.params)) {
       calls += 1
       continue

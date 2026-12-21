@@ -5,6 +5,7 @@ import { isOfficialOpenAi } from '../compatible-provider-bridge.ts'
 
 import { engineProvider } from './inventory.ts'
 import { planToolName } from './plan-turn.ts'
+import { originalTopicRelayTool } from './topic-relay.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { EngineTool } from './turn.ts'
@@ -62,7 +63,12 @@ export function checkedTools(tools: readonly EngineTool[], negotiated = false) {
   if (
     !fixture &&
     (new Set(names).size !== names.length ||
-      names.some((name) => !chatTools.has(name) && !(negotiated && name === planToolName)))
+      tools.some(
+        (tool) =>
+          !chatTools.has(tool.name) &&
+          !originalTopicRelayTool(tool) &&
+          !(negotiated && tool.name === planToolName),
+      ))
   )
     throw invalid()
 
