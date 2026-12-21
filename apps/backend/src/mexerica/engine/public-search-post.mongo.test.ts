@@ -14,10 +14,10 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
-import { agentSessions } from '@/routes/agent-sessions'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { serializeMessageDoc } from '@/routes/agent/errors'
 import { createAgentRun } from '@/routes/agent/run-registry'
+import { agentSessions } from '@/routes/agent-sessions'
 
 import { publicSearchNoticeId } from './public-search-notice'
 import { confirmPublicSearch, previewPublicSearch } from './public-search-preview'
@@ -27,13 +27,20 @@ import type { AgentConversation } from '@/lib/agent/db'
 
 const userId = new ObjectId().toHexString()
 const teamId = new ObjectId().toHexString()
+const otherUserId = new ObjectId().toHexString()
+const otherTeamId = new ObjectId().toHexString()
 const connection = `engine-${randomUUID()}`
 const runtime = `local_${userId}_device_${ENGINE}_${connection}`
 const revision = randomUUID()
 const model = 'claude-haiku-4-5-20251001'
 const quotedAt = new Date('2026-12-20T12:00:00Z')
 
-useIdentity({ getTeamMembership: async () => ({ role: 'EDITOR', team: { id: teamId } }) })
+useIdentity({
+  getTeamMembership: async (actor, team) =>
+    [userId, otherUserId].includes(actor) && [teamId, otherTeamId].includes(team)
+      ? { role: 'EDITOR', team: { id: team } }
+      : null,
+})
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useTokenRevocation({ isTokenRevoked: async () => false })
 useRuntimeCatalog({
@@ -69,6 +76,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       throw new Error('Use an isolated test database.')
     const sessionId = randomUUID()
     const channelId = randomUUID()
+    const otherChannelId = randomUUID()
     const turn = randomUUID()
     const storedAt = quotedAt
     const shared = {
@@ -122,7 +130,16 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     })
 
     try {
-      await agentConversations().insertMany([bot, chat])
+      await agentConversations().insertMany([
+        bot,
+        chat,
+        {
+          ...chat,
+          sessionId: otherChannelId,
+          group: true,
+          participantIds: [userId, otherUserId],
+        },
+      ])
       const query = 'When does the library open?'
       const draft = { userId, teamId, signInId: randomUUID(), maxCostMicros: 3_000_000, query }
       const offer = await previewPublicSearch(chat, draft)
@@ -157,7 +174,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           endpoint: {
             provider: ENGINE,
             runtimeId: runtime,
-            url: 'ws://engine.invalid',
+            url: 'wss://engine.invalid',
             authKey: '',
           },
           messages: [
@@ -171,20 +188,24 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         },
         turn,
       )
-      const bearer = await mintPreviewMcpToken({
+      const engine = prepared.accessOptions.engine
+
+      if (!engine) throw new Error('Expected a public search grant.')
+      const tokenArgs = {
         userId,
         teamId,
         sessionId,
         conversationOwnerUserId: userId,
         apiOrigin: 'https://server.invalid',
         turnKey: turn,
-        turnOrigin: 'trigger',
-        engine: prepared.accessOptions.engine,
-      })
-      const request = (name: string, args: object) =>
-        agentSessions.request(`/${sessionId}/teams/${teamId}/mcp-tools`, {
+        turnOrigin: 'trigger' as const,
+        engine,
+      }
+      const bearer = await mintPreviewMcpToken(tokenArgs)
+      const request = (name: string, args: object, token = bearer, team = teamId) =>
+        agentSessions.request(`/${sessionId}/teams/${team}/mcp-tools`, {
           method: 'POST',
-          headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
           body: JSON.stringify({
             jsonrpc: '2.0',
             id: 1,
@@ -193,20 +214,99 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           }),
         })
 
-      const unrelated = await request('channel_post', { channelId: randomUUID(), text: markdown })
+      async function denied(response: Response) {
+        if (response.status === 200)
+          expect(await response.json()).toMatchObject({ result: { isError: true } })
+        else expect([401, 403]).toContain(response.status)
+      }
 
-      expect(await unrelated.json()).toMatchObject({ result: { isError: true } })
       const claim = { v: 1, runtime, connection, model, revision }
-      const claimed = await request('engine_public_search', claim)
-      const wasPosted = await request('channel_post', { channelId, text: markdown })
-
-      expect([await claimed.json(), await wasPosted.json()]).toMatchObject([
-        { id: 1, jsonrpc: '2.0', result: { structuredContent: { query, channel: channelId } } },
-        { id: 1, jsonrpc: '2.0', result: { content: [{ type: 'text', text: '{"posted":true}' }] } },
-      ])
-      expect(await (await request('engine_public_search', claim)).json()).toMatchObject({
-        result: { isError: true },
+      const post = { channelId, text: markdown }
+      const searchPost = { sessionId: channelId, messageId: offer.offerId }
+      const differentOwner = await mintPreviewMcpToken({
+        ...tokenArgs,
+        userId: otherUserId,
+        conversationOwnerUserId: otherUserId,
       })
+      const differentTeam = await mintPreviewMcpToken({ ...tokenArgs, teamId: otherTeamId })
+      const differentChannel = await mintPreviewMcpToken({
+        ...tokenArgs,
+        engine: { ...engine, channels: [otherChannelId] },
+      })
+      const unavailable = await mintPreviewMcpToken({
+        ...tokenArgs,
+        engine: { ...engine, publicSearch: 'blocked' },
+      })
+
+      await denied(await request('channel_post', post))
+      await denied(await request('channel_post', { ...post, channelId: otherChannelId }))
+      for (const [token, team, target] of [
+        [differentOwner, teamId, channelId],
+        [differentTeam, otherTeamId, channelId],
+        [differentChannel, teamId, otherChannelId],
+        [unavailable, teamId, channelId],
+      ]) {
+        await denied(await request('engine_public_search', claim, token, team))
+        await denied(await request('channel_post', { ...post, channelId: target }, token, team))
+      }
+      for (const name of [
+        'engine_authorize',
+        'channel_read',
+        'request_user_decision',
+        'update_self',
+        'plugin_destinations',
+      ]) {
+        expect(await (await request(name, { channelId, runtimeId: runtime })).json()).toMatchObject(
+          {
+            result: { isError: true, content: [{ type: 'text', text: `Unknown tool: ${name}` }] },
+          },
+        )
+      }
+
+      await agentMessages().updateOne(searchPost, { $unset: { publicSearchConsent: '' } })
+      await denied(await request('engine_public_search', claim))
+      await denied(await request('channel_post', post))
+      await agentMessages().updateOne(searchPost, { $set: { publicSearchConsent: consent } })
+
+      const claimed = await request('engine_public_search', claim)
+      const wasPosted = await request('channel_post', post)
+      const receipt = (await wasPosted.json()) as { result: { content: { text: string }[] } }
+
+      expect([await claimed.json(), receipt]).toMatchObject([
+        { id: 1, jsonrpc: '2.0', result: { structuredContent: { query, channel: channelId } } },
+        { id: 1, jsonrpc: '2.0', result: { structuredContent: { posted: true } } },
+      ])
+      expect(receipt.result.content).toEqual([expect.objectContaining({ type: 'text' })])
+      expect(JSON.parse(receipt.result.content[0]?.text ?? 'null')).toEqual({ posted: true })
+      expect(await agentMessages().findOne(searchPost)).toMatchObject({
+        publicSearchClaimed: true,
+        publicSearchClaimedTurn: turn,
+      })
+      await denied(await request('engine_public_search', claim))
+      await denied(await request('channel_post', { ...post, channelId: otherChannelId }))
+      await denied(
+        await request('channel_post', { ...post, channelId: otherChannelId }, differentChannel),
+      )
+      await agentMessages().updateOne(searchPost, { $unset: { publicSearchConsent: '' } })
+      await denied(await request('channel_post', post))
+      await agentMessages().updateOne(searchPost, { $set: { publicSearchConsent: consent } })
+      agentRuns.delete(run.key)
+      await denied(await request('channel_post', post))
+      agentRuns.set(run.key, run)
+
+      const nextTurn = randomUUID()
+      const nextBearer = await mintPreviewMcpToken({
+        ...tokenArgs,
+        turnKey: nextTurn,
+        engine: { ...engine, turn: nextTurn },
+      })
+
+      await agentConversations().updateOne(
+        { sessionId },
+        { $set: { 'claudeCodePreviewContext.activeTurnKey': nextTurn } },
+      )
+      await denied(await request('channel_post', post))
+      await denied(await request('channel_post', post, nextBearer))
       const channel = await getConversationWithMessages(channelId, userId, teamId)
       const timeline = channel?.messages.map(serializeMessageDoc)
 
@@ -225,7 +325,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           }),
         }),
       ])
-      expect(await agentMessages().countDocuments({ sessionId })).toBe(0)
+      expect(
+        await agentMessages().countDocuments({ sessionId: { $in: [sessionId, otherChannelId] } }),
+      ).toBe(0)
       expect(noFetch).not.toHaveBeenCalled()
     } finally {
       noFetch.mockRestore()
@@ -235,8 +337,10 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       config.mexericaDirectSearch = earlier.search
       config.mexericaWebsearch = earlier.policy
       setSystemTime()
-      await agentMessages().deleteMany({ sessionId: { $in: [sessionId, channelId] } })
-      await agentConversations().deleteMany({ sessionId: { $in: [sessionId, channelId] } })
+      const sessions = { sessionId: { $in: [sessionId, channelId, otherChannelId] } }
+
+      await agentMessages().deleteMany(sessions)
+      await agentConversations().deleteMany(sessions)
       await closeDb()
     }
   },

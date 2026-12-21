@@ -4,11 +4,7 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 import { DIRECT_SEARCH_MAX_COST_MICROS } from '@/config/mexerica-websearch'
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
-import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
-import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
-import { liveChannels } from '@/lib/agent/live-channels'
-import { activeRunForSession } from '@/lib/agent/run-admission'
+import { agentMessages } from '@/lib/agent/db/shared'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -21,7 +17,7 @@ import {
   searchDigest,
   searchQuery,
 } from './public-search-policy'
-import { ENGINE } from './report'
+import { livePublicSearchBot, searchTurn } from './public-search-scope'
 
 import type { ChatGrant } from './actions'
 import type { SearchConsent } from './public-search-policy'
@@ -107,32 +103,12 @@ export async function resolvePublicSearchOffer(
   }
 }
 
-export function eligiblePublicSearchBot(
-  bot: AgentConversation | null,
+async function requestPost(
+  channel: string,
   userId: string,
-  teamId: string,
-): bot is AgentConversation {
-  return (
-    isLiveBotOf(bot, userId, teamId) &&
-    bot.agentRuntime === ENGINE &&
-    !bot.workspace &&
-    !bot.external &&
-    !bot.webhookId &&
-    !bot.delegation &&
-    !bot.parentSessionId
-  )
-}
-
-function liveBot(bot: AgentConversation | null, userId: string, teamId: string, turn: string) {
-  return (
-    eligiblePublicSearchBot(bot, userId, teamId) &&
-    bot.claudeCodePreviewContext?.activeTurnKey === turn &&
-    bot.claudeCodePreviewContext.activeTurnOrigin === 'trigger' &&
-    !bot.claudeCodePreviewContext.activeScheduledTriggerId
-  )
-}
-
-async function requestPost(channel: string, userId: string, messageId: string) {
+  messageId: string,
+  claimedTurn?: string,
+) {
   const post = await agentMessages().findOne({
     sessionId: channel,
     userId,
@@ -145,6 +121,7 @@ async function requestPost(channel: string, userId: string, messageId: string) {
     'metadata.cliTokenId': { $exists: false },
     'metadata.unattested': { $exists: false },
     'metadata.replyTo': { $exists: false },
+    ...(claimedTurn ? { publicSearchClaimed: true, publicSearchClaimedTurn: claimedTurn } : {}),
   })
   const part = post?.parts.length === 1 ? post.parts[0] : undefined
   const query =
@@ -156,7 +133,7 @@ async function requestPost(channel: string, userId: string, messageId: string) {
   if (
     post?._id &&
     approved &&
-    approved.expiresAt > Date.now() &&
+    (claimedTurn || approved.expiresAt > Date.now()) &&
     searchQuery(query) &&
     searchDigest(query) === approved.queryDigest
   )
@@ -170,46 +147,40 @@ export async function requestedPublicSearch(
   const { userId, teamId, turn, stream } = scope
   const src = bot?.claudeCodePreviewContext?.notebookSource
 
-  if (!src?.channelId || src.streamId !== stream || !liveBot(bot, userId, teamId, turn)) return
+  if (!src?.channelId || src.streamId !== stream || !livePublicSearchBot(bot, userId, teamId, turn))
+    return
 
   return (await requestPost(src.channelId, userId, src.messageId))?.approved.revision
+}
+
+export async function canPostPublicSearch(
+  ctx: PreviewToolContext,
+  grant: ChatGrant,
+  channel: string,
+) {
+  const turn = await searchTurn(ctx, grant)
+
+  return (
+    turn?.channel === channel &&
+    Boolean(await requestPost(channel, ctx.userId, turn.messageId, grant.turn)) &&
+    (await turn.active())
+  )
 }
 
 export function authorizePublicSearch(ctx: PreviewToolContext, grant: ChatGrant): ToolHandler {
   return async (raw) => {
     const parsed = binding.safeParse(raw)
     const { userId, teamId, sessionId } = ctx
-    const channel = grant.channels[0]
 
-    if (
-      grant.publicSearch !== true ||
-      !parsed.success ||
-      parsed.data.runtime !== grant.runtime ||
-      ctx.conversationOwnerUserId !== userId ||
-      ctx.callerTurnKey !== grant.turn ||
-      ctx.turnOrigin !== 'trigger' ||
-      !channel ||
-      grant.channels.length !== 1
-    )
-      return denied()
+    if (!parsed.success || parsed.data.runtime !== grant.runtime) return denied()
 
     try {
-      const filter = { sessionId, userId, teamId }
-      const bot = await agentConversations().findOne(filter)
-      const source = bot?.claudeCodePreviewContext?.notebookSource
+      const turn = await searchTurn(ctx, grant)
 
-      if (
-        !source ||
-        source.channelId !== channel ||
-        !bot ||
-        !liveBot(bot, userId, teamId, grant.turn) ||
-        bot.runtimeId !== grant.runtime ||
-        (await ownerBotChat(sessionId, userId)) !== channel
-      )
-        return denied()
-
+      if (!turn) return denied()
+      const { bot, messageId, channel, active } = turn
       const { model, connection, revision } = parsed.data
-      const request = await requestPost(channel, userId, source.messageId)
+      const request = await requestPost(channel, userId, messageId)
       const current =
         request &&
         (
@@ -234,7 +205,7 @@ export function authorizePublicSearch(ctx: PreviewToolContext, grant: ChatGrant)
         return denied()
       const consumed = await agentMessages().updateOne(
         { _id: request.id, publicSearchClaimed: { $exists: false } },
-        { $set: { publicSearchClaimed: true } },
+        { $set: { publicSearchClaimed: true, publicSearchClaimedTurn: grant.turn } },
       )
 
       if (consumed.modifiedCount !== 1 || !(await active())) return denied()
@@ -262,27 +233,6 @@ export function authorizePublicSearch(ctx: PreviewToolContext, grant: ChatGrant)
         maxCostMicros: current.maxCostMicros,
         expiresAt,
       })
-
-      async function active() {
-        if (!source) return false
-        const count = await agentConversations().countDocuments(
-          {
-            ...filter,
-            runtimeId: grant.runtime,
-            archivedAt: { $exists: false },
-            'claudeCodePreviewContext.activeTurnKey': grant.turn,
-            'claudeCodePreviewContext.notebookSource.streamId': source.streamId,
-            'claudeCodePreviewContext.notebookSource.messageId': source.messageId,
-          },
-          { limit: 1 },
-        )
-        const run = count && (await activeRunForSession(userId, sessionId))
-
-        if (!run || run.actorUserId !== userId || run.streamId !== source.streamId) return false
-        const audience = await liveChannels(userId, run)
-
-        return audience?.length === 1 && audience[0] === channel
-      }
     } catch {
       return denied()
     }

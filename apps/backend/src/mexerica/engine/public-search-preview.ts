@@ -5,8 +5,9 @@ import { DIRECT_SEARCH_MAX_COST_MICROS } from '@/config/mexerica-websearch'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 
-import { eligiblePublicSearchBot, resolvePublicSearchOffer } from './public-search'
+import { resolvePublicSearchOffer } from './public-search'
 import { publicSearchUnavailable, searchDigest } from './public-search-policy'
+import { eligiblePublicSearchBot } from './public-search-scope'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
