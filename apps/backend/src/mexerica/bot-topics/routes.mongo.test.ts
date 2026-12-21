@@ -776,6 +776,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
 
     expect(created.status).toBe(201)
     const { sessionId: topic } = (await created.json()) as { sessionId: string }
+
     await agentConversations().insertOne({
       sessionId: room,
       userId,

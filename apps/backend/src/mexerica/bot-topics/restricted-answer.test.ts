@@ -28,11 +28,9 @@ const capabilities = {
 
 function fixture(initialized: Record<string, unknown>, output = 'Version two.') {
   type Client = Awaited<ReturnType<NonNullable<Parameters<typeof isolatedTopicAnswer>[1]>>>
-  const createSession = mock<Client['createSession']>(() =>
-    Promise.resolve({ sessionId: 'isolated' }),
-  )
-  const closeSession = mock(() => Promise.resolve())
-  const prompt = mock<Client['prompt']>(async (_id, text, delta, updates, onPermission) => {
+  const createSession = mock(() => Promise.resolve({ sessionId: 'isolated' }))
+  const closeSession = mock(() => Promise.resolve({}))
+  const reply: Client['prompt'] = async (_id, text, delta, updates, onPermission) => {
     expect(text).toContain(defaults.text)
     expect(updates).toBeUndefined()
     expect(
@@ -48,7 +46,8 @@ function fixture(initialized: Record<string, unknown>, output = 'Version two.') 
     delta(output)
 
     return { stopReason: 'end_turn' }
-  })
+  }
+  const prompt = mock(reply)
   const connect = mock(() =>
     Promise.resolve({
       initialize: () => Promise.resolve(initialized),

@@ -37,13 +37,12 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
-  topicReply?: true
+  topicReply?: (channel: AgentConversation, post: Post) => Promise<boolean>
 }
 
 /**
- * Records a message, with its `files` parts. A person's post wakes the channel's
- * agents now; an agent's (`authorSessionId`) waits for its turn to end, so all
- * it said that turn wakes the others once. A resent id is stored and announced once.
+ * Records a message and its files once. Ordinary human posts wake the channel's agents now;
+ * an agent's posts wake the others once when its turn ends.
  */
 export async function postChannelMessage(
   channel: AgentConversation,
@@ -53,6 +52,8 @@ export async function postChannelMessage(
   const teamId = channel.teamId
 
   if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, post.id))) return false
+  const topicReply = !authorSessionId && (await post.topicReply?.(channel, post))
+
   await appendConversationMessages({
     sessionId: channel.sessionId,
     userId: channel.userId,
@@ -76,7 +77,7 @@ export async function postChannelMessage(
       { sessionId: authorSessionId },
       { $addToSet: { channelWakes: channel.sessionId } },
     )
-  } else if (!post.topicReply && !(await reactedInChannel({ ...channel, teamId }, post)))
+  } else if (!topicReply && !(await reactedInChannel({ ...channel, teamId }, post)))
     await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true

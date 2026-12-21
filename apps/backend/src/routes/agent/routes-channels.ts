@@ -26,11 +26,11 @@ import { channelFacesField } from '@/lib/agent/channel-faces'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
-import { replyToBotTopicQuestion } from '@/mexerica/bot-topics/relay'
 import { resolveMentions } from '@/lib/agent/mentions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { teamDirectory } from '@/lib/agent/team-directory'
 import { AppError } from '@/lib/errors'
+import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { postAsBot, readAsBot } from './routes-channels-bot'
@@ -281,17 +281,6 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   if (mentions.length > 0) metadata.mentions = mentions
   // A reply quotes what it answers, as the server read it; an unknown id is no reply.
   const replyTo = await replyQuote(channel, body.replyTo)
-  const signedIn = Boolean(c.get('sessionId')) && !token && !c.get('agentRun')
-  const topicReply =
-    signedIn && replyTo?.id && !upload
-      ? await replyToBotTopicQuestion(
-          channel,
-          userId,
-          replyTo.id,
-          text,
-          c.req.header('X-Atlas-Locale') ?? 'en',
-        )
-      : false
 
   if (replyTo) metadata.replyTo = replyTo
   await postChannelMessage(channel, {
@@ -300,7 +289,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     metadata,
     files: upload ? [upload] : [],
     signedIn: Boolean(c.get('sessionId')),
-    ...(topicReply ? { topicReply: true } : {}),
+    topicReply: ownerTopicReply(c.req.header('X-Atlas-Locale'), !token && !c.get('agentRun')),
   })
   // Speaking in a channel is joining it, as it is anywhere else.
   if (userId !== channel.userId) await addConversationParticipants(channel.sessionId, [userId])
