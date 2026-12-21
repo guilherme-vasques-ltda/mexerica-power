@@ -17,6 +17,8 @@ export const ACTIVITY_OPERATIONS = [
   'secret_use',
   'storage',
   'fetch',
+  'job',
+  'event',
 ] as const
 export const ACTIVITY_OUTCOMES = ['started', 'ok', 'denied', 'failed'] as const
 export const ACTIVITY_REASONS = [
@@ -32,6 +34,12 @@ export const ACTIVITY_REASONS = [
   'stale_generation',
   'incompatible',
   'cleanup_pending',
+  'uncertain_effect',
+  'retry_later',
+  'late',
+  'chain_limit',
+  'not_authorized',
+  'duplicate',
   'error',
 ] as const
 

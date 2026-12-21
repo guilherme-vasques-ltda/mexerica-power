@@ -11,6 +11,7 @@ import { announced, setAutoRule } from './auto-dispatch'
 import { captainChat, isChatOp } from './captain-chat'
 import { invalid, knownServices, laterProviders, operation } from './contract'
 import { advance, startWorker } from './dispatch'
+import { platformJobsDeps, startPlatformWork } from './platform/jobs'
 import { createPlatformRoutes } from './platform/routes'
 import { services } from './runtime'
 import { grantOverview, projectOverview, projectThread } from './overview'
@@ -104,4 +105,12 @@ export function createPluginRoutes(deps: Services = services) {
   return app
 }
 
-export const startPluginWorker = () => startWorker(services)
+export const startPluginWorker = () => {
+  const stopDelegation = startWorker(services)
+  const stopPlatform = startPlatformWork(platformJobsDeps())
+
+  return () => {
+    stopDelegation()
+    stopPlatform()
+  }
+}

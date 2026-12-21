@@ -7,6 +7,7 @@ import {
 } from '../plugins/platform/activity'
 import { VALUES_COLLECTION } from '../plugins/platform/context'
 import { COLLECTION, pluginStore } from '../plugins/platform/store'
+import { DEDUPE_RETENTION_MS, WORK_COLLECTION } from '../plugins/platform/work'
 
 import { sameTeam } from './sign-in-erasure'
 
@@ -79,5 +80,17 @@ export const PLUGIN_PLATFORM_DATA: TeamDataEntry[] = [
         .collection(ACTIVITY_COLLECTION)
         .deleteMany({ actor: opaqueActor(userId) }),
     expiresWithin: `${ACTIVITY_RETENTION_DAYS} days`,
+  },
+  {
+    collection: WORK_COLLECTION,
+    holds:
+      'Scheduled plugin jobs with their lease and retry state, and short-lived keys that stop a repeated event or run',
+    exported: false,
+    why: 'Live jobs and leases belong to this server’s running processes and never travel; a restored plugin is inactive and schedules again when switched on',
+    eraseTeam: (teamId) =>
+      db()
+        .collection(WORK_COLLECTION)
+        .deleteMany({ teamId: sameTeam(teamId) }),
+    expiresWithin: `${DEDUPE_RETENTION_MS / 3_600_000} hours`,
   },
 ]

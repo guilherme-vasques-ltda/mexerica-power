@@ -50,6 +50,9 @@ export type LifecycleDeps = {
   module: (pluginId: string) => PluginModule | undefined
   activity: ActivitySink
   sealer?: Parameters<typeof secretsStatus>[2]
+  /** Called once an instance is active, and as soon as a switch-off has blocked it. Errors are ignored. */
+  onActive?: (key: InstanceKey) => Promise<unknown>
+  onStop?: (key: InstanceKey) => Promise<unknown>
 }
 
 export type Operation = { key: InstanceKey; operationId: string; actor: string }
@@ -200,6 +203,8 @@ export function createLifecycle(deps: LifecycleDeps) {
       throw error
     }
 
+    await deps.onActive?.(op.key).catch(() => {})
+
     return { state: 'active', reason: 'ok' }
   }
 
@@ -231,6 +236,7 @@ export function createLifecycle(deps: LifecycleDeps) {
       }
     }
     if (!blocked) return current(op.key, fingerprint, 'conflict')
+    await deps.onStop?.(op.key).catch(() => {})
     const left = await resources.release(id, base.generation)
 
     if (left) return { state: 'deactivating', reason: 'cleanup_pending', pending: left }
