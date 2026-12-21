@@ -535,7 +535,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       const person = { teamId, userId, provider: provider.id }
       const handler = createOfficialMcpProxyHandler({
         fetch: fetchAll,
-        upstream: (async (_url, init) => fetch(remote.url, init)),
+        upstream: async (_url, init) => fetch(remote.url, init),
         membership: (async () => ({ role: 'MEMBER' })) as never,
       })
       const hono = new Hono<{ Variables: { agent: AgentRef; teamId: string } }>()
