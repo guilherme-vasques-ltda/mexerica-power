@@ -209,7 +209,7 @@ export async function refreshGrant(
     fetchImpl,
   )
 
-  return grantOf(body, provider.scopes, input.grant, now)
+  return grantOf(body, input.grant.scopes, input.grant, now)
 }
 
 /** RFC 7009, best effort: a failure leaves the local deletion standing. */

@@ -27,6 +27,10 @@ Open **Connectors** from the bottom of the sidebar. In Desktop it opens as its o
 
 When separate authorization for Google Calendar is enabled on the server, a Bot also needs your approval through Google for that account. In the desktop app, open the connected account under Google Calendar to grant or remove read access for Bots. Connecting for yourself is not enough. Your per-Bot choices and hidden calendars still apply. Google can ask you to confirm a particular read in your direct conversation. Without your confirmation the requested read does not proceed. This optional mode does not allow Bots to create, edit or delete events, even by voice. You can still manage events yourself.
 
+### Titanos library and Studio (optional)
+
+When the server and Titanos both enable these reads, sign in again, grant library or Studio access and allow the specific Bot on that account. Ask it to list private media or projects, inspect an item by ID, check a project's progress or compare versions of a piece. To resume later, keep the project and piece IDs and use the same account. These reads do not generate, change, attach or publish anything. Never paste a private file link or file contents into the conversation.
+
 ### Per-Bot Connection Policies
 Connections are **never** blindly shared with every Bot. For each Bot you control access per connection: **Nothing**, **Custom** (`read`, `create`, `edit`, `delete` where actions are classified), or **Everything** (requires explicit confirmation). Unclassified connections use all-or-nothing. MCP approval cards offer `Approve once` / `Deny`.
 

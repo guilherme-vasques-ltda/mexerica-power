@@ -9,6 +9,7 @@ export function mexericaOfficialMcpConfig() {
   return {
     enabled: bool('MEXERICA_OFFICIAL_MCP', false),
     providers: optionalList('MEXERICA_OFFICIAL_MCP_PROVIDERS'),
+    titanosStudioRead: bool('MEXERICA_TITANOS_STUDIO_READ', false),
     encryptionKey: optional('MEXERICA_OFFICIAL_MCP_ENCRYPTION_KEY'),
     encryptionKeyPrevious: optional('MEXERICA_OFFICIAL_MCP_ENCRYPTION_KEY_PREVIOUS'),
     encryptionKeyId: optional('MEXERICA_OFFICIAL_MCP_ENCRYPTION_KEY_ID') ?? 'default',
