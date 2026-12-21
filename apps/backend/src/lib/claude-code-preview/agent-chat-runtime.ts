@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -6,6 +7,11 @@ import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { RunHandoff } from '@/lib/lifecycle'
 import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
 import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
+import {
+  confirmTopicPromptModel,
+  readTopicModel,
+  topicModelUnavailable,
+} from '@/mexerica/bot-topics/model'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
@@ -79,7 +85,16 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     throw new Error('Conversation id is invalid.')
   }
   await assertConversationRuntimeAvailable(args.conversationId)
-  const currentAttachment = await getConversationPreviewAttachment(args.conversationId, args.teamId)
+  const [currentAttachment, topicModel] = await Promise.all([
+    getConversationPreviewAttachment(args.conversationId, args.teamId),
+    readTopicModel({
+      sessionId: args.conversationId,
+      teamId: args.teamId,
+      userId: args.conversationOwnerUserId ?? args.userId,
+    }),
+  ])
+
+  if (topicModel && topicModel.runtimeId !== args.endpoint.runtimeId) throw topicModelUnavailable()
   const { compaction, captureCompletionSnapshot: capture } = args
   const compactionTarget = compaction?.target
 
@@ -181,6 +196,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     activeTurn.client = client
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     nextContext.runtime.defaults = await pendingTurnDefaults(client, session, currentAttachment)
+    if (topicModel)
+      nextContext.runtime.defaults = { ...nextContext.runtime.defaults, model: topicModel.modelId }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     // Even on the same transport a different actor needs fresh credentials and context.
     const rebind = session.client !== client || principalChanged
@@ -247,6 +264,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
       fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
     const fileTouchLead = await fileTouch?.lead()
 
+    if (topicModel)
+      await confirmTopicPromptModel(client, session.openabSessionId, topicModel.modelId)
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
@@ -270,6 +289,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
         {
           ...nextContext,
           instructionsUpdate: instructions,
+          engineTopicRelay: args.engineTopicRelay,
           projectMemory,
           computerWaitDelivery,
           triggerTimeoutMs: args.triggerTimeoutMs,

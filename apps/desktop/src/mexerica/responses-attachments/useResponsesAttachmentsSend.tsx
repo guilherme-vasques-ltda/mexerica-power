@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
+import { engineInstanceId } from '../../../shared/mexerica/engine-instance.ts'
 import { videoPath } from '../../../shared/mexerica/video-attachments.ts'
 import { modelName } from '../../components/agent/panel/modelSelectorParts'
 import { IconButton } from '../../components/ui/icon-button'
@@ -17,7 +18,6 @@ import {
   responsesCoverageOf,
   subscribeResponsesCoverage,
 } from './handoff.ts'
-import { engineInstanceId } from './instance.ts'
 import { isCandidatePath } from './selection.ts'
 import { useResponsesAttachmentsConsent } from './useResponsesAttachmentsConsent'
 

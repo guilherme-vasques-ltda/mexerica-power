@@ -273,3 +273,28 @@
   font-size: 14px;
   font-weight: 500;
 }
+.plugin-auto-rule {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plugin-auto-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.plugin-auto-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.plugin-auto-fields input {
+  width: 8rem;
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-appBg));
+  color: inherit;
+  border-radius: 8px;
+  padding: 6px 8px;
+}

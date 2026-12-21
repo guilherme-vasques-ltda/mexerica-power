@@ -15,7 +15,7 @@ export async function setConversationCredentialFields(
 ): Promise<AgentConversation | null> {
   const now = new Date()
   const result = await agentConversations().findOneAndUpdate(
-    withTeamScope({ sessionId, userId }, teamId),
+    withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId),
     {
       $set: {
         ...Object.fromEntries(

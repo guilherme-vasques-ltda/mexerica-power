@@ -22,6 +22,20 @@ export type Remote = {
   pr?: string
 }
 export type Grant = 'status' | 'approve'
+/** How a service's spend is counted; a later server may name one this app does not know. */
+export type SpendUnit = 'acu' | 'credits'
+/** A Bot's plans go without the card, within these caps (MEP-1421). */
+export type AutoRule = { maxSteps: number; maxPerDay: number; spendLimit?: number }
+export type HeldBy =
+  | 'no_rule'
+  | 'unattended'
+  | 'untrusted'
+  | 'destructive'
+  | 'refused'
+  | 'spend'
+  | 'steps'
+  | 'daily'
+  | 'unrecorded'
 export type Destination = {
   id: string
   name: string // project alias e.g. Checkout
@@ -31,6 +45,7 @@ export type Destination = {
   actions: ('followUp' | 'stop' | 'steer')[]
   overview?: string[] // botIds that may read everything running in the project
   mexericaProjectId?: string // the Mexerica project its work shows in (Projects area)
+  auto?: Record<string, AutoRule> // botId -> rule; absent on an older server
 }
 export type StepInput = {
   destination: string // destination.id or 'local'
@@ -43,6 +58,8 @@ export type Step = StepInput & {
   status: 'draft' | 'queued' | 'sending' | 'cancelled' | Remote['status']
   remote?: Remote
   error?: string
+  errorCode?: string
+  spend?: number
 }
 export type Plan = {
   id: string
@@ -55,6 +72,8 @@ export type Plan = {
   createdAt: string // ISO
   action?: 'followUp' | 'stop' // fixed existing destination in this case
   readOverview?: true // proposed after the Bot read conversations of a project
+  sentByRule?: true // sent by the connection's rule, without the card
+  heldBy?: HeldBy // why a connection with the rule still asked
 }
 export type Snapshot = {
   destinations: Destination[]
@@ -63,6 +82,7 @@ export type Snapshot = {
   services?: Provider[] // every service the server accepts; absent on an older server
   features?: string[] // absent on an older server
   overviewProviders?: Provider[]
+  spendUnits?: Partial<Record<Provider, string>> // with the 'autoDispatch' feature
 }
 export type PluginOp =
   | { kind: 'reauthorize'; id: string; endpoint: string; token: string }
@@ -70,6 +90,7 @@ export type PluginOp =
   | { kind: 'connect'; name: string; target: Target; token: string; grants: Record<string, Grant> }
   | { kind: 'access'; id: string; grants: Record<string, Grant> }
   | { kind: 'overview'; id: string; bots: string[] }
+  | { kind: 'autoDispatch'; id: string; botId: string; rule: AutoRule | null }
   | { kind: 'linkProject'; id: string; projectId: string | null } // the Mexerica project it shows in
   | { kind: 'projectOverview'; id: string } // the person's own read of the whole project
   | { kind: 'projectThread'; id: string; thread: string }

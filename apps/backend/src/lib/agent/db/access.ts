@@ -26,6 +26,7 @@ export type ReadGrants = {
   /** 'channel' for a chat. */
   kind?: string
   participantIds?: string[]
+  botTopicOf?: string
 }
 type AccessFields = ReadGrants & {
   userId: string
@@ -48,6 +49,7 @@ export const ACCESS_PROJECTION = {
   kind: 1,
   avatar: 1,
   external: 1,
+  botTopicOf: 1,
 } as const
 
 // Absent is every conversation from before access existed, which the whole
@@ -80,8 +82,9 @@ export function conversationAccess(
   if (!inTokenTeamScope(conversation.teamId)) return null
   // A Slack channel's record is its Bots' alone, not a Nuphos chat (#4936).
   if (conversation.external) return null
+  if (conversation.botTopicOf && tokenTeamScope()) return null
   if (conversation.userId === viewerId) return 'owner'
-  if (!conversation.teamId || isBot(conversation)) return null
+  if (!conversation.teamId || conversation.botTopicOf || isBot(conversation)) return null
   const invited = isParticipant(conversation, viewerId)
   const general = generalAccessOf(conversation)
 
@@ -106,8 +109,9 @@ export function canReply(access: ConversationAccess | null) {
 export function readableByFilter(viewerId: string) {
   return {
     $or: [
-      { userId: viewerId },
+      { userId: viewerId, ...(tokenTeamScope() ? { botTopicOf: { $exists: false } } : {}) },
       {
+        botTopicOf: { $exists: false },
         $nor: [BOT],
         $or: [{ generalAccess: { $ne: 'none' as const } }, { participantIds: viewerId }],
       },
@@ -134,6 +138,8 @@ export function initialGeneralAccess(source: string | undefined): GeneralAccess 
 
 /** What a new thread copies from its parent, so whoever can read the parent can read its threads. */
 export function threadReadGrants(parent: ReadGrants): ReadGrants {
+  if (parent.botTopicOf) return { generalAccess: 'none' }
+
   return {
     generalAccess: generalAccessOf(parent),
     ...(parent.participantIds?.length ? { participantIds: parent.participantIds } : {}),
@@ -156,7 +162,7 @@ export function readableConversationScope(
 ): Record<string, unknown> {
   // An agent token reads its own team's conversations, whatever the caller asked for.
   teamId = tokenTeamScope() ?? teamId
-  if (!teamId) return { ...base, userId: viewerUserId }
+  if (!teamId) return { ...base, userId: viewerUserId, botTopicOf: { $exists: false } }
 
   // A Slack channel's record is its Bots' alone, not a Nuphos chat (#4936).
   return { ...base, teamId, external: { $exists: false }, ...readableByFilter(viewerUserId) }

@@ -27,6 +27,7 @@ import { OFFICIAL_MCP_PROVIDERS } from './providers'
 import { createOfficialMcpProxyHandler } from './proxy'
 import { officialConversationMcpServers } from './session'
 import { officialMcpClients, officialMcpConnections, officialMcpPending } from './store'
+import { mediaAccess } from './titanos-upload-route'
 import { accessTokenFor } from './tokens'
 
 import type { OfficialMcpPending } from './store'
@@ -140,6 +141,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
       titanosStudioRead: false,
+      titanosPrivateMedia: false,
+      titanosProof: undefined,
       encryptionKey: '11'.repeat(32),
       encryptionKeyPrevious: undefined,
       encryptionKeyId: 'test',
@@ -724,6 +727,52 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
           })
         ).status
     }
+
+    test('private media requires personal consent, exact account, a live Bot and current membership', async () => {
+      await seed()
+      config.mexericaOfficialMcp.titanosPrivateMedia = true
+      config.mexericaOfficialMcp.titanosProof = 'fixture'.repeat(6)
+      const previous = await connect(titanos)
+
+      expect(previous.scopes).not.toContain('media:library:upload')
+      const person = { teamId, userId, provider: 'titanos', initiator }
+      const started = await startSignIn({ ...person, target: add, privateMedia: true }, deps())
+      const callback = await finishCallback(
+        'titanos',
+        titanosFake.approve(started.authorizeUrl),
+        deps(),
+      )
+
+      if (!('code' in callback)) throw new Error('Approval failed')
+      const current = await completeSignIn(
+        { ...person, state: callback.state, code: callback.code },
+        deps(),
+      )
+      const choice = {
+        teamId,
+        userId,
+        connection: current.id,
+        botId: bot,
+        selection: crypto.randomUUID(),
+      }
+
+      await expect(mediaAccess(choice)).rejects.toMatchObject({ code: 'forbidden' })
+      for (const connection of [previous.id, current.id])
+        await setAccountBot({ ...person, connection, botId: bot, allowed: true })
+      expect(Boolean((await mediaAccess(choice)).bearer)).toBe(true)
+      for (const other of [
+        { connection: previous.id },
+        { teamId: otherTeam },
+        { userId: otherId },
+        { botId: conversation },
+      ]) {
+        await expect(mediaAccess({ ...choice, ...other })).rejects.toMatchObject({
+          code: 'forbidden',
+        })
+      }
+      await setAccountBot({ ...person, connection: current.id, botId: bot, allowed: false })
+      await expect(mediaAccess(choice)).rejects.toMatchObject({ code: 'forbidden' })
+    })
 
     test('Studio needs a new grant, an explicit account and its allowed Bot', async () => {
       await seed()

@@ -27,6 +27,7 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
 
     if (
       !conversation ||
+      conversation.botTopicOf !== undefined ||
       conversation.sessionId !== ctx.sessionId ||
       conversation.teamId !== ctx.teamId ||
       conversation.userId !== (ctx.conversationOwnerUserId ?? ctx.userId) ||

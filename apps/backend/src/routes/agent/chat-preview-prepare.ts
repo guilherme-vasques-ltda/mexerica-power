@@ -27,6 +27,7 @@ import { todoNeedsLogin } from '@/lib/agent/todos'
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
@@ -43,6 +44,7 @@ import {
   resolveTurnOwnerRequestId,
   resolveTurnProvenanceToken,
 } from '@/mexerica/connector-provenance-turn'
+import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
@@ -283,13 +285,19 @@ export async function preparePreviewTurn(
   args: PreviewChatTurnArgs,
   requestId: string,
 ): Promise<PreparedPreviewTurn> {
+  if (args.botTopicQuestionIds?.length && args.endpoint.provider !== 'mexerica-engine')
+    throw new BotTopicPromptUnavailable()
   const messages = turnPromptMessages(args.messages, args.resume)
   const inputs = turnInputMessages(messages)
   const deliveredInputs = args.resume ? resumedInputs(messages) : inputs
   const searchNotice = (message: { metadata?: unknown }) =>
     isPublicSearchNotice(parseMessageMetadata(message.metadata))
 
-  if (deliveredInputs.some(searchNotice)) return preparePublicSearch(args, requestId, inputs)
+  if (deliveredInputs.some(searchNotice)) {
+    if (args.botTopicQuestionIds?.length) throw new BotTopicPromptUnavailable()
+
+    return preparePublicSearch(args, requestId, inputs)
+  }
   const { sessionId, userId, teamId } = args
   const actorUserId = args.actorUserId ?? userId
   const userTexts = getUserMessageTexts(args.messages)
@@ -298,33 +306,73 @@ export async function preparePreviewTurn(
   const directTurnNonce = randomUUID()
 
   await persistPreviewTurnContext(args, requestId, directTurnNonce)
-  const conversation = await getConversationBySessionId(sessionId).catch(() => null)
+  const conversation = await getConversationBySessionId(sessionId).catch(async () => {
+    const topic = await agentConversations().findOne(
+      { sessionId, botTopicOf: { $exists: true } },
+      { projection: { _id: 1 } },
+    )
+
+    if (topic) throw new BotTopicPromptUnavailable()
+
+    return null
+  })
+  const topic = conversation?.botTopicOf !== undefined
+  const engine =
+    args.endpoint.provider === 'mexerica-engine'
+      ? await nativeChatGrant(
+          {
+            turn: requestId,
+            runtime: args.endpoint.runtimeId ?? '',
+            channels: [...new Set(args.run.channelIds ?? [])],
+          },
+          {
+            sessionId,
+            teamId,
+            locale: args.locale,
+            userId: actorUserId,
+            conversationOwnerUserId: userId,
+            turnKey: requestId,
+            callerTurnKey: requestId,
+            turnOrigin: args.origin,
+            callerTurnOrigin: args.origin,
+            slackThread: args.slackThread,
+          },
+          topic,
+          args.botTopicQuestionIds,
+        )
+      : undefined
+  const answerOnly = engine?.botTopicRelay?.scope === 'answer'
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const berga = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
   const coordinationOnly = coordinationOnlyFor(berga)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
-      resolvePreviewTurnMemory({
-        sessionId,
-        userId: actorUserId,
-        teamId,
-        requestId,
-      }).catch((err: unknown): PreviewTurnMemory | null => {
-        traceAgentChatError('agent.chat.preview_memory.error', err, args.run.trace, {})
+      topic || answerOnly
+        ? null
+        : resolvePreviewTurnMemory({
+            sessionId,
+            userId: actorUserId,
+            teamId,
+            requestId,
+          }).catch((err: unknown): PreviewTurnMemory | null => {
+            traceAgentChatError('agent.chat.preview_memory.error', err, args.run.trace, {})
 
-        return null
-      }),
+            return null
+          }),
       buildPreviewSystemPrompt({
         ...(coordinationOnly ? { coordinationOnly } : {}),
         provider: args.endpoint.provider,
         runtimeId: args.endpoint.runtimeId,
+        engineTopicRelay: engine?.botTopicRelay,
         userId: actorUserId,
         conversationOwnerUserId: userId,
         teamId,
         sessionId,
+        ...(conversation ? { conversation } : {}),
         locale: args.locale,
         ...(args.slackThread ? { slackThread: args.slackThread } : {}),
       }).catch((err: unknown): string | undefined => {
+        if (topic || err instanceof BotTopicPromptUnavailable) throw err
         traceAgentChatError('agent.chat.preview_prompt.error', err, args.run.trace, {})
 
         return undefined
@@ -380,7 +428,8 @@ export async function preparePreviewTurn(
   )
   const onlyInput = inputs[0]
   const voice = heldForVoice
-    ? !args.resume &&
+    ? !topic &&
+      !args.resume &&
       !carried.length &&
       inputs.length === 1 &&
       onlyInput &&
@@ -407,7 +456,7 @@ export async function preparePreviewTurn(
     prior: messages.slice(0, messages.length - inputCount),
   })
   const attachments =
-    args.resume || heldForVoice
+    args.resume || heldForVoice || answerOnly
       ? []
       : await runtimeAttachments(
           inputs.flatMap((m) => m.parts),
@@ -425,6 +474,9 @@ export async function preparePreviewTurn(
           ...args,
           coordinationOnly,
           provider: args.endpoint.provider,
+          restrictedEngineTopic: Boolean(
+            engine?.botTopicRelay && engine.botTopicRelay.scope !== 'root',
+          ),
         }),
       ),
     }),
@@ -450,15 +502,7 @@ export async function preparePreviewTurn(
       turnKey: requestId,
       turnOrigin: args.origin,
       ...(coordinationOnly ? { coordinationOnly } : {}),
-      ...(args.endpoint.provider === 'mexerica-engine'
-        ? {
-            engine: {
-              turn: requestId,
-              runtime: args.endpoint.runtimeId ?? '',
-              channels: [...new Set(args.run.channelIds ?? [])],
-            },
-          }
-        : {}),
+      ...(engine ? { engine } : {}),
       toolsVersion,
       parentSessionId: conversation?.parentSessionId,
       sessionHomeEpoch: conversation?.sessionHomeEpoch,

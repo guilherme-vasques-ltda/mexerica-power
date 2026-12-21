@@ -113,6 +113,7 @@ export async function getConversationTranscriptForAgent(
   options: {
     teamId: string | undefined
     sessionId: string
+    requestingSessionId?: string
     fromIndex?: number
     limit?: number
     includeToolDetails?: boolean
@@ -138,7 +139,11 @@ export async function getConversationTranscriptForAgent(
     options.teamId,
   )
 
-  if (!conversation) return null
+  if (
+    !conversation ||
+    (conversation.botTopicOf && options.requestingSessionId !== options.sessionId)
+  )
+    return null
   const fromIndex = Math.max(options.fromIndex ?? 0, 0)
   const limit = Math.min(Math.max(options.limit ?? 40, 1), 200)
   const messages = await agentMessages()

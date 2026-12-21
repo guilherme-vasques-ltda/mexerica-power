@@ -4,7 +4,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { checkStart, placeSignIn, tooMany } from './accounts'
-import { availableProvider, callbackUri } from './availability'
+import { availableProvider, callbackUri, privateMediaEnabled } from './availability'
 import { clientFor } from './clients'
 import {
   closeConnection,
@@ -55,11 +55,16 @@ export async function startSignIn(
     provider: string
     initiator: string
     acceptBroad?: boolean
+    privateMedia?: boolean
     target?: NonNullable<OfficialMcpPending['target']>
   },
   deps: FlowDeps = {},
 ): Promise<{ authorizeUrl: string; expiresAt: string }> {
-  const provider = availableProvider(input.provider)
+  const service = availableProvider(input.provider)
+  const provider =
+    service.id === 'titanos' && input.privateMedia && privateMediaEnabled()
+      ? { ...service, scopes: [...service.scopes, 'media:library:upload'] }
+      : service
 
   if (!INITIATOR.test(input.initiator)) {
     throw new AppError(400, 'invalid_request', 'A sign-in needs the app instance proof')

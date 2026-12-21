@@ -131,7 +131,7 @@ export async function withAllExpanded(
 export async function effectiveCredentialAccess(
   conversation: Pick<
     AgentConversation,
-    'sessionId' | 'userId' | 'teamId' | 'parentSessionId' | 'credentialAccess'
+    'sessionId' | 'userId' | 'teamId' | 'parentSessionId' | 'botTopicOf' | 'credentialAccess'
   >,
 ) {
   const { credentialAccess } = await credentialSource(conversation)

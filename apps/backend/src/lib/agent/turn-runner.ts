@@ -15,6 +15,8 @@ export type AgentRunFrameSink = {
 }
 
 export type TriggerRunParams = {
+  botTopicDelivery?: true
+  botTopicQuestionIds?: string[]
   scheduledTriggerId?: string
   triggerTimeoutSeconds?: number
   // Actor for this turn. Tools and credentials always resolve as this user.

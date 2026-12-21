@@ -28,8 +28,24 @@ mock.module('../../components/agent/AgentPanel', () => ({
   },
 }))
 mock.module('../../hooks/useThisComputer.ts', () => ({ useThisComputer: () => null }))
-mock.module('../../components/agent/SessionParticipants', () => ({ SessionParticipants: none }))
-mock.module('../../components/agent/SessionHeaderMenu', () => ({ SessionHeaderMenu: none }))
+const marker = (name: string) => () => createElement('i', { 'data-mock': name })
+let titleProps: Record<string, unknown> = {}
+
+mock.module('../../components/agent/SessionParticipants', () => ({
+  SessionParticipants: marker('participants'),
+}))
+mock.module('../../components/agent/SessionHeaderMenu', () => ({
+  SessionHeaderMenu: marker('task-menu'),
+}))
+mock.module('../../components/agent/panel/ConversationTitleEditor', () => ({
+  EditableConversationTitle: (props: Record<string, unknown>) => {
+    titleProps = props
+
+    return null
+  },
+  RenameConversationDialog: none,
+}))
+mock.module('../../mexerica/bot-topics/BotTopicStrip', () => ({ BotTopicStrip: none }))
 mock.module('../../components/agent/summary/ChatSummaryPanel', () => ({ ChatSummaryPanel: none }))
 mock.module('../../components/agent/summary/ChatSummaryToggle', () => ({ ChatSummaryToggle: none }))
 mock.module('../../components/agent/summary/useSessionInputRequests', () => ({
@@ -41,7 +57,13 @@ mock.module('../../components/agent/summary/useSessionInputRequests', () => ({
   }),
 }))
 
-test('a new Task asks for its resources once stored, and its composer answers no question', async () => {
+type Pane = {
+  container: { querySelector: (selector: string) => unknown }
+  render: () => Promise<void>
+  requested: string[]
+}
+
+async function withPane(check: (pane: Pane) => Promise<void>) {
   const { Window } = await import('happy-dom')
   const { act } = await import('react')
   const { createRoot } = await import('react-dom/client')
@@ -51,6 +73,7 @@ test('a new Task asks for its resources once stored, and its composer answers no
   const values = {
     window: Object.assign(dom, {
       api: {
+        mexericaListBotTopics: async () => ({ topics: [] }),
         agentGetSessionResources: async (sessionId: string) => {
           requested.push(sessionId)
 
@@ -95,6 +118,21 @@ test('a new Task asks for its resources once stored, and its composer answers no
     )
 
   try {
+    await check({ container, render, requested })
+  } finally {
+    await act(() => root.unmount())
+    await dom.happyDOM.close()
+    for (const [key, descriptor] of original) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+  }
+}
+
+test('a new Task asks for its resources once stored, and its composer answers no question', () =>
+  withPane(async ({ container, render, requested }) => {
+    saved = false
+    reported = undefined
     // The first message is on its way and the backend has not stored the conversation yet.
     await render()
     await render()
@@ -108,12 +146,26 @@ test('a new Task asks for its resources once stored, and its composer answers no
     assert.deepEqual(panelProps.openQuestions, [{ id: 'q1', question: 'Publish now?' }])
     assert.equal(panelProps.decisionReplyTo, undefined)
     assert.equal(panelProps.replyTarget, undefined)
-  } finally {
-    await act(() => root.unmount())
-    await dom.happyDOM.close()
-    for (const [key, descriptor] of original) {
-      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
-      else Reflect.deleteProperty(globalThis, key)
+    assert.ok(container.querySelector('[data-mock="participants"]'))
+    assert.ok(container.querySelector('[data-mock="task-menu"]'))
+  }))
+
+test("a Bot's private topic offers no people, sharing or task menu, and is renamed by its title", () =>
+  withPane(async ({ container, render }) => {
+    const { noteTopicOf, resetBotTopicNotes } = await import('../../mexerica/bot-topics/topicOf')
+
+    saved = true
+    reported = undefined
+    const { act } = await import('react')
+
+    await act(() => noteTopicOf('new-task', 'bot-1'))
+    try {
+      await render()
+      await render()
+      assert.equal(container.querySelector('[data-mock="participants"]'), null)
+      assert.equal(container.querySelector('[data-mock="task-menu"]'), null)
+      assert.equal(titleProps.canRename, true)
+    } finally {
+      await act(() => resetBotTopicNotes())
     }
-  }
-})
+  }))

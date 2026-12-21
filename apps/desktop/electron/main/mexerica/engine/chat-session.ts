@@ -29,13 +29,14 @@ export function idleNativeSession(
   sessions: ReadonlyMap<string, Session>,
   scope: string,
   model: string,
+  allowActive = false,
 ) {
   const matches = [...sessions.values()].filter(
     (session) => session.scope === scope && session.model === model && session.owner,
   )
   const session = matches.at(0)
 
-  if (!session || matches.length !== 1 || session.active) return
+  if (!session || matches.length !== 1 || (!allowActive && session.active)) return
   const { revision, owner } = session
 
   return {
@@ -46,8 +47,7 @@ export function idleNativeSession(
         sessions.get(session.id) !== session ||
         session.owner !== owner ||
         session.model !== model ||
-        session.revision !== revision ||
-        session.active
+        (!allowActive && (session.revision !== revision || session.active))
       )
         throw unavailable()
     },
@@ -155,4 +155,18 @@ export async function prompt({
       })
     pushState()
   }
+}
+export function control(method: string, session: Session | undefined, params: Fields) {
+  switch (method) {
+    case '_openab/session/requests':
+      if (params.operation === 'list') return { waits: [] }
+      if (params.operation === 'read') return { wait: null, decision: null }
+      break
+    case '_openab/session/credentials':
+      if (!session?.active) throw unavailable()
+      session.active.refresh(params.expected, params.credentials)
+
+      return {}
+  }
+  throw unavailable()
 }

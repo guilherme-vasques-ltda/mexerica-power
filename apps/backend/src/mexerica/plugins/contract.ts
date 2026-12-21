@@ -5,9 +5,11 @@ import { AppError } from '@/lib/errors'
 
 import { PROJECT_ID } from '../projects/schema'
 
+import { autoRule } from './auto-policy'
 import { chatCursor } from './rest-capy-captains'
 
 import type { Remote, Target, Provider } from './adapter'
+import type { AutoReason, AutoRule, SpendUnit } from './auto-policy'
 
 export const providers = ['capy', 'devin', 'cursor', 'paradev', 't3', 'cloudroom'] as const
 /** Services an app lists only from `services`: an older app reads `providers` and never sees them. */
@@ -87,6 +89,9 @@ export const operation = z.discriminatedUnion('kind', [
     .object({ kind: z.literal('reauthorize'), id: uuid, endpoint: field, token: credential })
     .strict(),
   z.object({ kind: z.literal('access'), id: uuid, grants }).strict(),
+  z
+    .object({ kind: z.literal('autoDispatch'), id: uuid, botId: id, rule: autoRule.nullable() })
+    .strict(),
   z.object({ kind: z.literal('overview'), id: uuid, bots: z.array(id).max(100) }).strict(),
   z.object({ kind: z.literal('projectOverview'), id: uuid }).strict(),
   z.object({ kind: z.literal('projectThread'), id: uuid, thread: threadId }).strict(),
@@ -134,7 +139,16 @@ export type ChatOp = Extract<
 /** What `change` handles: everything but the reads, the project link and the side chat. */
 export type ChangeOp = Exclude<
   Operation,
-  | { kind: 'list' | 'refresh' | 'overview' | 'projectOverview' | 'projectThread' | 'linkProject' }
+  | {
+      kind:
+        | 'list'
+        | 'refresh'
+        | 'overview'
+        | 'projectOverview'
+        | 'projectThread'
+        | 'linkProject'
+        | 'autoDispatch'
+    }
   | ChatOp
 >
 export type StepInput = z.infer<typeof instructions>[number]
@@ -153,11 +167,13 @@ export type Destination = {
   overview?: string[]
   /** The person's Mexerica project this connection's work shows in (MEP-620). */
   mexericaProjectId?: string
+  auto?: Record<string, AutoRule> // Bots whose plans go without the card (MEP-1421)
 }
 export type Connection = Destination & { version: string; permits?: Record<string, string> }
 export const permit = (connection: Connection, botId: string) =>
   connection.permits?.[botId] ?? connection.version
-export type StepErrorCode = 'reauthorization_required' | 'insufficient_scope'
+export type StepErrorCode =
+  'reauthorization_required' | 'insufficient_scope' | 'spend_limit' | 'spend_unread'
 export type Step = StepInput & {
   label: string
   status: 'draft' | 'queued' | 'sending' | 'cancelled' | Remote['status']
@@ -165,6 +181,8 @@ export type Step = StepInput & {
   remote?: Remote
   error?: string
   errorCode?: StepErrorCode
+  spend?: number // spent so far, in the service's unit, when the rule sent it
+  spendMisses?: number
 }
 export type Plan = {
   id: string
@@ -178,6 +196,8 @@ export type Plan = {
   action?: 'followUp' | 'stop'
   /** Proposed in a turn that had read conversations of a project. */
   readOverview?: true
+  sentByRule?: true // sent by the connection's rule, without the card
+  heldBy?: AutoReason // why a connection with the rule still asked
 }
 export type Snapshot = {
   destinations: Destination[]
@@ -186,7 +206,8 @@ export type Snapshot = {
   /** Every service this server accepts, `laterProviders` included; absent on an older server. */
   services?: Provider[]
   /** What this server supports beyond the first version; an older app ignores it. */
-  features?: ('overview' | 'projectLink' | 'captainChat')[]
+  features?: ('overview' | 'projectLink' | 'captainChat' | 'autoDispatch')[]
+  spendUnits?: Partial<Record<Provider, SpendUnit>>
   /** Providers whose whole project can be read (`overview`). */
   overviewProviders?: Provider[]
 }
@@ -198,6 +219,7 @@ export type RecordPlan = Plan & {
   notified?: boolean
   approvedAt?: number
   source?: { planId: string; index: number; remote: Remote }
+  caps?: (number | null)[] // each step's spend cap when the rule sent it
 }
 export const missing = () =>
   new AppError(404, 'plugin_not_found', 'Destino ou tarefa indisponível.')
@@ -222,6 +244,8 @@ export const publicPlan = ({
   createdAt,
   action,
   readOverview,
+  sentByRule,
+  heldBy,
 }: RecordPlan): Plan => ({
   id,
   revision,
@@ -233,6 +257,8 @@ export const publicPlan = ({
   createdAt,
   ...(action ? { action } : {}),
   ...(readOverview ? { readOverview } : {}),
+  ...(sentByRule ? { sentByRule } : {}),
+  ...(heldBy ? { heldBy } : {}),
 })
 /** An app sees a later service's connections only when it named it; a Bot sees only what it was granted. */
 export const visibleTo = (
@@ -252,6 +278,7 @@ export const publicDestination = ({
   actions,
   overview,
   mexericaProjectId,
+  auto,
 }: Connection): Destination => ({
   id,
   name,
@@ -262,6 +289,7 @@ export const publicDestination = ({
     target.provider === 'cursor' && actions.includes('followUp') ? [...actions, 'steer'] : actions,
   ...(overview?.length ? { overview } : {}),
   ...(mexericaProjectId ? { mexericaProjectId } : {}),
+  ...(auto && Object.keys(auto).length ? { auto } : {}),
 })
 export const equalProject = (a: string, b: string) =>
   a.normalize().toLowerCase() === b.normalize().toLowerCase()

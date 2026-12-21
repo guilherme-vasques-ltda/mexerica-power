@@ -5,12 +5,13 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
+import { proposeInTurn } from './auto-dispatch'
 import { permit, instructions, missing, projectName, sharedBot, threadId } from './contract'
 import { finishLocal } from './dispatch'
 import { activeAudience, services } from './runtime'
 import { overviewTargets, projectOverview, projectThread } from './overview'
 import { markBots } from './private-bots'
-import { allowed, propose } from './service'
+import { allowed } from './service'
 import {
   isPluginPermissionError,
   isPluginReauthorizationError,
@@ -47,7 +48,7 @@ const descriptions: Record<Tool, string> = {
   plugin_destinations:
     'List coding plugins and project aliases available to this bot. Work in Mexerica by default. Only delegate on explicit request. Never request credentials.',
   plugin_propose:
-    'Prepare ONE human confirmation card. No execution. Use exact project and destination IDs from plugin_destinations or local for Mexerica. Only split on request. Optional after = earlier zero-based step index. Set result true only to request an authorized summary. Stop after the card. Do not send history or secrets.',
+    'Prepare ONE human confirmation card. No execution by you; the server may send it at once only where the owner set sendsWithoutCard, and the result says so. Use exact project and destination IDs from plugin_destinations or local for Mexerica. Only split on request. Optional after = earlier zero-based step index. Set result true only to request an authorized summary. Stop after the card. Do not send history or secrets.',
   plugin_status:
     'List recent coding plans or inspect one. Status only. Never assume a draft, timeout or unknown state means success.',
   plugin_result:
@@ -99,6 +100,7 @@ export async function botRequest(
   name: Tool,
   raw: unknown,
   turnKey?: string,
+  facts: Partial<PreviewToolContext> = {},
 ) {
   if (name === 'plugin_project_overview' || name === 'plugin_project_thread') {
     if (!turnKey) throw missing()
@@ -141,24 +143,15 @@ export async function botRequest(
         project: c.name,
         provider: c.target.provider,
         ...(c.grants[who.botId] ? { access: c.grants[who.botId] } : {}),
+        ...(c.auto?.[who.botId] ? { sendsWithoutCard: true } : {}),
         ...(readers.some((r) => r.id === c.id) ? { projectOverview: true } : {}),
       })),
     }
   }
   if (name === 'plugin_propose') {
     if (who.wake) throw missing()
-    const input = schemas.plugin_propose.parse(raw)
-    const read = turnKey ? await deps.store.readInTurn(who, turnKey) : false
-    const id = await propose(deps, who, input.project, input.steps, {
-      turnKey,
-      ...(read ? { readOverview: true as const } : {}),
-    })
 
-    return {
-      planId: id,
-      approval: 'pending',
-      note: 'Card prepared. Wait for the person. No task has been sent.',
-    }
+    return proposeInTurn(deps, who, schemas.plugin_propose.parse(raw), turnKey, facts)
   }
   if (name === 'plugin_local_finish') {
     const input = schemas.plugin_local_finish.parse(raw)
@@ -266,7 +259,7 @@ export async function pluginTools(
 
             if (live.botId !== audience.botId || live.sessionId !== audience.sessionId)
               throw missing()
-            const data = await botRequest(deps, live, name, raw, current.turnKey)
+            const data = await botRequest(deps, live, name, raw, current.turnKey, current)
             const check = await resolve(current)
 
             if (check.botId !== live.botId || check.sessionId !== live.sessionId) throw missing()

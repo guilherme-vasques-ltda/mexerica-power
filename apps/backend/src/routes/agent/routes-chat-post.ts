@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -56,10 +57,18 @@ agent.post('/chat', async (c) => {
   await assertNotHeldChat(body, teamId)
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
+
+  if (conversationForResume?.botTopicOf && isAgentCaller(c))
+    throw new AppError(404, 'not_found', 'Conversation not found')
+  if (conversationForResume?.botTopicModel) body.initialSessionConfig = undefined
   const runOwnerUserId = conversationForResume?.userId ?? userId
 
   if (runOwnerUserId === userId && shouldInitializePermissionMode(body, conversationForResume)) {
-    await initializeSessionBypass(id, userId, body.permissionMode === 'bypass' && !isAgentCaller(c))
+    await initializeSessionBypass(
+      id,
+      userId,
+      !conversationForResume?.botTopicOf && body.permissionMode === 'bypass' && !isAgentCaller(c),
+    )
   }
   const readOnlyResume = body.resume === true && runOwnerUserId !== userId
   const clientView = await acceptClientTail(
@@ -80,6 +89,7 @@ agent.post('/chat', async (c) => {
   const kubeContext = sanitizeKubeContextHeader(c.req.header('X-Atlas-Kube-Context'))
   const requestedCredentialAccess =
     body.credentialAccess !== undefined &&
+    !conversationForResume?.botTopicOf &&
     runOwnerUserId === userId &&
     !(isBerga(conversationForResume) || isAgentCaller(c))
       ? await resolveAgentCredentialAccess({

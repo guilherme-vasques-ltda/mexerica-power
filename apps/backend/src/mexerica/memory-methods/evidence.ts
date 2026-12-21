@@ -93,6 +93,7 @@ export async function recentTasks(owner: Owner, prefs: Preferences) {
         generalAccess: 'none',
         avatar: { $exists: false },
         kind: { $exists: false },
+        botTopicOf: { $exists: false },
         archivedAt: { $exists: false },
       },
       { projection: { sessionId: 1, title: 1 } },

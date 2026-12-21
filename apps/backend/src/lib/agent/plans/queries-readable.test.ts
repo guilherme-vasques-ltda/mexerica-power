@@ -29,6 +29,7 @@ describe('readablePlanStages', () => {
                 $or: [
                   { userId: 'viewer' },
                   {
+                    botTopicOf: { $exists: false },
                     $nor: [{ kind: { $ne: 'channel' }, avatar: { $exists: true } }],
                     $or: [{ generalAccess: { $ne: 'none' } }, { participantIds: 'viewer' }],
                   },

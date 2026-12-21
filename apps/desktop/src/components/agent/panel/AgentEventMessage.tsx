@@ -44,7 +44,7 @@ export function AgentEventMessage({
 }) {
   const [open, setOpen] = useState(false)
   const contentId = useId()
-  const fromAgent = metadata.source === 'agent.thread'
+  const fromThread = metadata.source === 'agent.thread'
   const { displayName } = metadata.sender
   const resourceProvider = (['github', 'linear', 'slack', 'discord'] as const).find(
     (provider) => provider === metadata.sender.id.toLowerCase(),
@@ -136,7 +136,7 @@ export function AgentEventMessage({
 
   let icon = <Avatar name={displayName} size={14} className="shrink-0 rounded-full" />
 
-  if (fromAgent)
+  if (fromThread && metadata.sender.type === 'agent')
     icon = (
       <AgentAvatar
         agentId={metadata.sourceSessionId ?? metadata.sender.id}
@@ -149,7 +149,7 @@ export function AgentEventMessage({
 
   return (
     <div>
-      {fromAgent ? (
+      {fromThread ? (
         <div className="min-w-0" title={new Date(metadata.sentAt).toLocaleString()}>
           <div className="flex min-w-0 items-center gap-2">
             {icon}

@@ -1,3 +1,5 @@
+import { botTopicOperations } from '@/mexerica/bot-topics/contract'
+
 import { conversationSettingsApiOperations } from './conversation-settings'
 import { credentialApiOperations } from './credentials'
 import { databaseConnectionApiOperations } from './database-connections'
@@ -11,6 +13,7 @@ import { zeaburProviderApiOperations } from './zeabur-providers'
 export const atlasApiOperations = [
   ...credentialApiOperations,
   ...conversationSettingsApiOperations,
+  ...botTopicOperations,
   ...zeaburProviderApiOperations,
   ...planApiOperations,
   ...databaseConnectionApiOperations,

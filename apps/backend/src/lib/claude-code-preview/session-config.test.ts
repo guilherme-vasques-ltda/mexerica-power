@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { OpenAbRpcError } from './openab-acp-errors'
 import {
   controlSessionConfig,
+  conversationSessionConfig,
   restoreSessionConfigForWrite,
   sessionConfigView,
   shouldPrewarm,
@@ -102,6 +103,30 @@ test('viewers cannot restore an owner session, and busy sessions are not restart
 })
 
 describe('OpenAB session model configuration', () => {
+  test('a private topic rejects a different model but accepts its saved pick', async () => {
+    const topic = {
+      sessionId: 'topic',
+      userId: 'owner',
+      title: '',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: new Date(),
+      lastActiveAt: new Date(),
+      botTopicOf: 'bot',
+      botTopicModel: { runtimeId: 'fixture-runtime', modelId: 'a' },
+    }
+
+    await expect(
+      conversationSessionConfig(topic, { configId: 'model', value: 'b' }),
+    ).rejects.toMatchObject({ status: 409, code: 'model_unavailable' })
+    await expect(
+      conversationSessionConfig(topic, { configId: 'model', value: 'a' }),
+    ).resolves.toEqual({ status: 'unsupported', options: [] })
+    await expect(
+      conversationSessionConfig(topic, { configId: 'reasoning_effort', value: 'b' }),
+    ).resolves.toEqual({ status: 'unsupported', options: [] })
+  })
+
   test('exposes actual models, effort and fast; excludes permission controls', () => {
     const options = parseSessionConfigOptions([
       model(),

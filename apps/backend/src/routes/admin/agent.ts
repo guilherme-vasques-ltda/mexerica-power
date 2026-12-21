@@ -8,6 +8,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
+import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import {
   cleanQuery,
   parseFilterOp,
@@ -30,6 +31,8 @@ export function registerAdminAgentRoutes(adminRoutes: Hono<{ Variables: AdminVar
     const conversationId = c.req.param('conversationId')
 
     if (!conversationId) throw new AppError(400, 'invalid_request', 'Missing conversationId')
+    if (await isBotTopicSession(conversationId))
+      throw new AppError(404, 'not_found', 'Conversation not found')
     let mongoEvents
 
     try {

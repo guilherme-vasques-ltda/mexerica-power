@@ -76,7 +76,7 @@ export async function getAdminConversations(options?: {
   hasMore: boolean
 }> {
   const limit = options?.limit ?? 50
-  const query: Record<string, unknown> = {}
+  const query: Record<string, unknown> = { botTopicOf: { $exists: false } }
   const clauses: Record<string, unknown>[] = []
 
   if (options?.cursor) clauses.push({ lastActiveAt: { $lt: new Date(options.cursor) } })
