@@ -12,7 +12,7 @@ import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
 import { ownDirectTurn } from './direct-turn'
-import { authorizePublicSearch, canPostPublicSearch } from './public-search'
+import { authorizePublicSearch, consumePublicSearchPost } from './public-search'
 import { publicSearchUnavailable } from './public-search-policy'
 import { checkTurn } from './turn-check'
 
@@ -112,7 +112,7 @@ export function engineChat(
   }
   const tools = engineActions(grant, {
     async authorize(id, privateOnly) {
-      if (search) return canPostPublicSearch(ctx, grant, id)
+      if (search) return consumePublicSearchPost(ctx, grant, id)
       const { self, channel } = await memberChannel(ctx, id)
 
       return (

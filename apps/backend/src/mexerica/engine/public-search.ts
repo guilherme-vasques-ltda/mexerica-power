@@ -153,18 +153,29 @@ export async function requestedPublicSearch(
   return (await requestPost(src.channelId, userId, src.messageId))?.approved.revision
 }
 
-export async function canPostPublicSearch(
+export async function consumePublicSearchPost(
   ctx: PreviewToolContext,
   grant: ChatGrant,
   channel: string,
 ) {
   const turn = await searchTurn(ctx, grant)
 
-  return (
-    turn?.channel === channel &&
-    Boolean(await requestPost(channel, ctx.userId, turn.messageId, grant.turn)) &&
-    (await turn.active())
+  if (turn?.channel !== channel) return false
+  const request = await requestPost(channel, ctx.userId, turn.messageId, grant.turn)
+
+  if (!request || !(await turn.active())) return false
+  const consumed = await agentMessages().updateOne(
+    {
+      _id: request.id,
+      publicSearchClaimed: true,
+      publicSearchClaimedTurn: grant.turn,
+      publicSearchPostConsumed: { $exists: false },
+      'publicSearchConsent.queryDigest': request.approved.queryDigest,
+    },
+    { $set: { publicSearchPostConsumed: true } },
   )
+
+  return consumed.modifiedCount === 1 && (await turn.active())
 }
 
 export function authorizePublicSearch(ctx: PreviewToolContext, grant: ChatGrant): ToolHandler {

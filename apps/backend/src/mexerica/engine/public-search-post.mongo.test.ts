@@ -4,7 +4,7 @@ import { expect, setSystemTime, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { postChannelMessage } from '@/lib/agent/channel-chat'
+import * as channelChat from '@/lib/agent/channel-chat'
 import { agentConversations, agentMessages, getConversationWithMessages } from '@/lib/agent/db'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { agentRuns } from '@/lib/agent/run-admission'
@@ -69,9 +69,8 @@ useRuntimeCatalog({
   }),
 })
 
-test.skipIf(!process.env.TEST_MONGODB_URI)(
-  'the MCP route claims an approved search and publishes its cited Markdown in a private Bot chat',
-  async () => {
+function publishSearch(loseAcknowledgement: boolean) {
+  return async () => {
     if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/iu.test(config.mongoDb))
       throw new Error('Use an isolated test database.')
     const sessionId = randomUUID()
@@ -148,7 +147,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       if (!offered) throw new Error('Expected the private chat.')
       const { consent } = await confirmPublicSearch(offered, { ...draft, offerId: offer.offerId })
 
-      await postChannelMessage(chat, {
+      await channelChat.postChannelMessage(chat, {
         id: offer.offerId,
         text: query,
         metadata: {
@@ -269,15 +268,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentMessages().updateOne(searchPost, { $set: { publicSearchConsent: consent } })
 
       const claimed = await request('engine_public_search', claim)
-      const wasPosted = await request('channel_post', post)
-      const receipt = (await wasPosted.json()) as { result: { content: { text: string }[] } }
 
-      expect([await claimed.json(), receipt]).toMatchObject([
-        { id: 1, jsonrpc: '2.0', result: { structuredContent: { query, channel: channelId } } },
-        { id: 1, jsonrpc: '2.0', result: { structuredContent: { posted: true } } },
-      ])
-      expect(receipt.result.content).toEqual([expect.objectContaining({ type: 'text' })])
-      expect(JSON.parse(receipt.result.content[0]?.text ?? 'null')).toEqual({ posted: true })
+      expect(await claimed.json()).toMatchObject({
+        id: 1,
+        jsonrpc: '2.0',
+        result: { structuredContent: { query, channel: channelId } },
+      })
       expect(await agentMessages().findOne(searchPost)).toMatchObject({
         publicSearchClaimed: true,
         publicSearchClaimedTurn: turn,
@@ -307,6 +303,54 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       )
       await denied(await request('channel_post', post))
       await denied(await request('channel_post', post, nextBearer))
+      await agentConversations().updateOne(
+        { sessionId },
+        { $set: { 'claudeCodePreviewContext.activeTurnKey': turn } },
+      )
+      expect(await agentMessages().findOne(searchPost)).not.toHaveProperty(
+        'publicSearchPostConsumed',
+      )
+
+      const realPost = channelChat.postAsAgent
+      const failedAcknowledgement = loseAcknowledgement
+        ? spyOn(channelChat, 'postAsAgent').mockImplementation(async (...args) => {
+            await realPost(...args)
+            throw new Error('Publication acknowledgement lost.')
+          })
+        : undefined
+
+      try {
+        const attempts = await Promise.all(
+          Array.from({ length: 4 }, () => request('channel_post', post)),
+        )
+        const replies = (await Promise.all(attempts.map((response) => response.json()))) as {
+          result: { content: { text: string }[]; isError?: boolean }
+        }[]
+        const receipts = replies.filter(({ result }) => result.isError !== true)
+
+        expect(receipts).toHaveLength(loseAcknowledgement ? 0 : 1)
+        expect(replies.filter(({ result }) => result.isError === true)).toHaveLength(
+          loseAcknowledgement ? 4 : 3,
+        )
+        if (failedAcknowledgement) expect(failedAcknowledgement).toHaveBeenCalledTimes(1)
+        else {
+          const [receipt] = receipts
+
+          expect(receipt).toMatchObject({
+            id: 1,
+            jsonrpc: '2.0',
+            result: { structuredContent: { posted: true } },
+          })
+          expect(receipt?.result.content).toEqual([expect.objectContaining({ type: 'text' })])
+          expect(JSON.parse(receipt?.result.content[0]?.text ?? 'null')).toEqual({ posted: true })
+        }
+      } finally {
+        failedAcknowledgement?.mockRestore()
+      }
+      await denied(await request('channel_post', post))
+      expect(await agentMessages().findOne(searchPost)).toMatchObject({
+        publicSearchPostConsumed: true,
+      })
       const channel = await getConversationWithMessages(channelId, userId, teamId)
       const timeline = channel?.messages.map(serializeMessageDoc)
 
@@ -343,5 +387,15 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentConversations().deleteMany(sessions)
       await closeDb()
     }
-  },
+  }
+}
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'the MCP route claims an approved search and publishes one cited post despite competing requests',
+  publishSearch(false),
+)
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'a search post cannot be repeated when its publication acknowledgement is lost',
+  publishSearch(true),
 )
