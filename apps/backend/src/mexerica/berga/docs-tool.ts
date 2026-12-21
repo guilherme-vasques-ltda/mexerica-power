@@ -29,6 +29,7 @@ export const BUNDLED_DOCS = [
   'memories-and-skills',
   'engines-ai-computers',
   'connectors-plugins-webhooks',
+  'keepa-precos',
   'voice-and-transcription',
   'skyberga',
   'whatsapp-meetings-channels',
