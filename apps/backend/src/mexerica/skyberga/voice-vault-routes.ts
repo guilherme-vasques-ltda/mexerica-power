@@ -5,8 +5,10 @@ import { decryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { redisEnabled } from '@/lib/redis'
+import { meterVoiceUse } from '@/mexerica/metering/sources'
 import { sessionIsLive } from '@/mexerica/session-tunnels'
 import { savedConsent } from '@/mexerica/voice/consent'
+import { mongoVoiceCostDeps, refuseOverCap } from '@/mexerica/voice/cost/cap'
 import {
   accountDeletionRequested,
   mongoVoiceKeyStore,
@@ -15,6 +17,7 @@ import {
 import { voiceKeyText } from '@/mexerica/voice/keys'
 
 import { createVoiceVault } from './voice-vault'
+import { VOICE_VAULT_MODEL } from './voice-vault-openai'
 import { VOICE_VAULT_PATH } from './voice-vault-privacy'
 import { redisVaultLeaseStore } from './voice-vault-store'
 
@@ -35,6 +38,7 @@ export const voiceVaultEnabled = () =>
 
 export function skybergaVoiceVault(on: () => boolean, prove: Proof) {
   const keys = mongoVoiceKeyStore()
+  const costs = mongoVoiceCostDeps()
 
   return createVoiceVault({
     enabled: () => on() && voiceVaultEnabled(),
@@ -57,7 +61,7 @@ export function skybergaVoiceVault(on: () => boolean, prove: Proof) {
       )
 
       return (
-        Boolean(row) &&
+        row !== null &&
         row.userId === userId &&
         !row.external &&
         row.kind !== 'channel' &&
@@ -78,12 +82,33 @@ export function skybergaVoiceVault(on: () => boolean, prove: Proof) {
     },
     invalidateKey: (userId, revision) =>
       keys.mark(userId, 'openai', revision, 'invalid', new Date()),
-    reserve: (userId, kind) =>
-      reserveKeyCheck(
+    meter: ({ userId, teamId }, requestId, seconds) =>
+      meterVoiceUse({
+        requestId,
+        service: 'voice-live',
+        provider: 'openai',
+        model: VOICE_VAULT_MODEL,
+        payerUserId: userId,
+        teamId,
+        units: { seconds },
+        at: new Date(),
+      }),
+    async reserve(userId, kind) {
+      if (kind === 'start') {
+        try {
+          await refuseOverCap(costs, userId, new Date())
+        } catch (error) {
+          if (error instanceof AppError && error.status === 429) return false
+          throw error
+        }
+      }
+
+      return reserveKeyCheck(
         `skyberga-voice-vault:${kind}:${userId}`,
         kind === 'offer' ? 12 : 3,
         kind === 'offer' ? 60_000 : 5 * 60_000,
-      ),
+      )
+    },
     store: redisVaultLeaseStore,
   })
 }

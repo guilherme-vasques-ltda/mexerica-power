@@ -46,7 +46,9 @@ type State = VoiceVaultProof &
     revision: string
     expiresAt: number
   } & (
-    { phase: 'offer' } | { phase: 'pending' } | { phase: 'call'; callId: string; endsAt: number }
+    | { phase: 'offer' }
+    | { phase: 'pending' }
+    | { phase: 'call'; callId: string; endsAt: number; countedAt: number }
   )
 
 type Deps = {
@@ -61,6 +63,7 @@ type Deps = {
   key: (userId: string) => Promise<VaultKey | null>
   invalidateKey: (userId: string, revision: string) => Promise<unknown>
   reserve: (userId: string, kind: 'offer' | 'start') => Promise<boolean>
+  meter: (actor: VoiceVaultActor, requestId: string, seconds: number) => Promise<unknown>
   store: VaultLeaseStore
   negotiate?: typeof negotiateVoice
   now?: () => number
@@ -206,6 +209,7 @@ export function createVoiceVault(deps: Deps) {
         ...pending,
         phase: 'call',
         callId: randomUUID(),
+        countedAt: now(),
         endsAt,
         expiresAt: Math.min(now() + LEASE_MS, endsAt),
       }
@@ -219,8 +223,19 @@ export function createVoiceVault(deps: Deps) {
     }
   }
 
+  async function checkpoint(state: Extract<State, { phase: 'call' }>, next?: typeof state) {
+    const until = Math.min(now(), state.expiresAt)
+    const seconds = Math.max(0, Math.floor((until - state.countedAt) / 1000))
+    const countedAt = state.countedAt + 1000 * seconds
+
+    if (!(await swap(state, JSON.stringify(state), next && { ...next, countedAt }))) return false
+    if (seconds) await deps.meter(state, `${state.callId}:${countedAt}`, seconds)
+
+    return true
+  }
+
   async function renew(actor: VoiceVaultActor, callId: string) {
-    const { raw, state } = await current(actor)
+    const { state } = await current(actor)
 
     if (state?.phase !== 'call' || state.callId !== callId || !sameActor(actor, state))
       return inactive()
@@ -230,24 +245,24 @@ export function createVoiceVault(deps: Deps) {
       (await deps.key(actor.userId))?.revision !== state.revision ||
       now() >= state.expiresAt
     ) {
-      await swap(actor, raw)
+      await checkpoint(state)
 
       return inactive()
     }
     const expiresAt = Math.min(now() + LEASE_MS, state.endsAt)
 
-    return (await swap(actor, raw, { ...state, expiresAt }))
+    return (await checkpoint(state, { ...state, expiresAt }))
       ? reply({ active: true, expiresAt })
       : inactive()
   }
 
   async function revoke(actor: VoiceVaultActor, callId: string) {
     for (let attempt = 0; attempt < 4; attempt++) {
-      const { raw, state } = await current(actor)
+      const { state } = await current(actor)
 
       if (state?.phase !== 'call' || state.callId !== callId || !sameActor(actor, state))
         return done()
-      if (await swap(actor, raw)) return done()
+      if (await checkpoint(state)) return done()
     }
 
     return unavailable()

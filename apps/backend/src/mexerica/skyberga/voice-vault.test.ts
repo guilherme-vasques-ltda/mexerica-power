@@ -28,7 +28,7 @@ const input = {
     maxFps: 0,
   },
   streamId: '00000000-0000-4000-8000-000000000001',
-}
+} as const
 const sdp = [
   'v=0',
   'm=audio 9 UDP/TLS/RTP/SAVPF 111',
@@ -54,6 +54,7 @@ function fixture() {
   }
   const calls: [VoiceVaultOperation, VoiceVaultProof][] = []
   const invalidated: string[] = []
+  const usage: number[] = []
   const records = new Map<string, { raw: string; expiresAt: number }>()
   const read = (user: string) => {
     if (!flags.storeWorking) throw new Error('offline')
@@ -73,6 +74,10 @@ function fixture() {
       return flags.proof
     },
     reserve: async () => !flags.limited,
+    meter: async ({ userId, teamId }, _requestId, seconds) => {
+      expect({ userId, teamId }).toEqual({ userId: actor.userId, teamId: actor.teamId })
+      usage.push(seconds)
+    },
     store: {
       read: async (user) => read(user),
       async swap(user, expected, next) {
@@ -165,6 +170,7 @@ function fixture() {
     flags,
     calls,
     invalidated,
+    usage,
     records,
     request,
     offer,
@@ -226,23 +232,26 @@ test('one consent opens one WebRTC negotiation, renews its lease, and revokes wi
     active: true,
     expiresAt: 120_000,
   })
+  f.advance(2_000)
   expect((await f.request('DELETE', session)).status).toBe(204)
   expect((await f.request('DELETE', session)).status).toBe(204)
+  expect(f.usage).toEqual([5, 2])
   expect(await (await f.request('GET', session)).json()).toEqual({ active: false })
   expect(f.upstreamCalls()).toBe(1)
 })
 
 test.each([
-  { origin: 'null' },
-  { origin: 'https://example.test' },
-  { 'sec-fetch-site': 'same-origin' },
-  { authorization: '' },
-  { 'x-unsigned': 'yes' },
-  { 'x-cli': 'yes' },
-  { 'x-agent-run': 'yes' },
-  { 'x-conversation-agent': 'yes' },
-])('refuses origins and non-person authentication: %o', async (headers) => {
+  ['origin', 'null'],
+  ['origin', 'https://example.test'],
+  ['sec-fetch-site', 'same-origin'],
+  ['authorization', ''],
+  ['x-unsigned', 'yes'],
+  ['x-cli', 'yes'],
+  ['x-agent-run', 'yes'],
+  ['x-conversation-agent', 'yes'],
+] as const)('refuses origins and non-person authentication: %s=%s', async (name, value) => {
   const f = fixture()
+  const headers = { [name]: value }
 
   expect((await f.request('GET', '/availability', undefined, headers)).status).toBe(403)
   expect((await f.request('POST', '/offer', input, headers)).status).toBe(403)
@@ -254,19 +263,18 @@ test('rejects another owner, team or login without consuming or stopping the rea
 
   expect((await f.request('POST', '/offer', input, { 'x-player': 'other' })).status).toBe(403)
   const { offerId } = await f.offer()
+  const otherActors = ['x-player', 'x-team', 'x-session']
 
-  for (const headers of [{ 'x-player': 'other' }, { 'x-team': 'other' }, { 'x-session': 'other' }])
-    expect((await f.start(offerId, {}, headers)).status).toBe(403)
+  for (const name of otherActors)
+    expect((await f.start(offerId, {}, { [name]: 'other' })).status).toBe(403)
   const good = await f.start(offerId)
 
   expect(good.status).toBe(200)
   const session = `/session/${((await good.json()) as { callId: string }).callId}`
 
-  for (const headers of [
-    { 'x-player': 'other' },
-    { 'x-team': 'other' },
-    { 'x-session': 'other' },
-  ]) {
+  for (const name of otherActors) {
+    const headers = { [name]: 'other' }
+
     expect(await (await f.request('GET', session, undefined, headers)).json()).toEqual({
       active: false,
     })
