@@ -127,6 +127,8 @@ export type ThisMac = {
   apps: Partial<Record<DeviceAppId, DeviceAppSystemStatus>>
 }
 
+export type LocalDeviceApps = ThisMac | { unsupported: true } | null
+
 /** The apps whose writes go only to the calendars, lists or Notes folders the person released on this device. */
 export const DESTINATION_APPS = ['calendar', 'reminders', 'notes'] as const
 export type DeviceDestinationApp = (typeof DESTINATION_APPS)[number]

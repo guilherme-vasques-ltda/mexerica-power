@@ -78,7 +78,7 @@ test('this Mac: its device id and what macOS says, read without asking', async (
   assert.deepEqual(asked, [])
 })
 
-test('Windows, Linux or no runtime yet: no "This Mac", no prompt, no settings', async () => {
+test('Windows and Linux report unsupported, while a Mac without the runtime is unverified', async () => {
   for (const over of [
     { platform: () => 'win32' as const },
     { platform: () => 'linux' as const },
@@ -86,7 +86,10 @@ test('Windows, Linux or no runtime yet: no "This Mac", no prompt, no settings', 
   ]) {
     const { channels, asked, opened } = world(over)
 
-    assert.equal(await channels['agent:mexericaDeviceAppsThisMac'](), null)
+    assert.deepEqual(
+      await channels['agent:mexericaDeviceAppsThisMac'](),
+      over.bundleRoot ? null : { unsupported: true },
+    )
     assert.equal(
       await channels['agent:mexericaDeviceAppsRequestAccess']({ sender: {} }, 'calendar'),
       'unsupported',

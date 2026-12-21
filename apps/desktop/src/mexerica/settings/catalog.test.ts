@@ -40,7 +40,6 @@ function everything(): SettingsNavGroup[] {
           botReactionsSetting: true,
         } as ReactionCapabilities),
       ),
-      true,
     ),
     true,
   )

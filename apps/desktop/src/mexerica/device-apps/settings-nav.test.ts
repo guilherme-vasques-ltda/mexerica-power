@@ -14,13 +14,6 @@ const groups = [
 
 const keys = (list: SettingsNavGroup[]) => list.flatMap((g) => g.items.map((i) => i.key))
 
-test('Device apps is listed under This computer on a Mac', () => {
-  assert.deepEqual(keys(withDeviceAppsSettings(groups, true)), [
-    'device.localExec',
-    DEVICE_APPS_SECTION,
-  ])
-})
-
-test('Device apps is not listed off a Mac', () => {
-  assert.deepEqual(keys(withDeviceAppsSettings(groups, false)), ['device.localExec'])
+test('Device apps is listed under This computer on Desktop', () => {
+  assert.deepEqual(keys(withDeviceAppsSettings(groups)), ['device.localExec', DEVICE_APPS_SECTION])
 })

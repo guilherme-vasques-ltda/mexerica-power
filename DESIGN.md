@@ -242,6 +242,8 @@ Os modelos do Vercel AI Gateway que estão no Vercel Token Pass aparecem no grup
 
 ### 5.4 Cartões de conector e Mexerica Plugins
 
+Em **Configurações → Computadores → Apps do dispositivo** (Desktop), o seletor de Bot fica acima de **Este computador**, onde ficam os controles locais. Os outros computadores pessoais do inventário autorizado aparecem em uma lista só de leitura, com o nome e, se conhecido, o estado da conexão. Não se deduz app pelo sistema: incompatibilidade comprovada, falta de acesso do Bot, apps não verificados e falha de consulta são mensagens diferentes. Só a conversa privada pode usar o acesso; nada é configurado à distância.
+
 `mexerica/plugins/*` (`PluginTile`, `ServiceCard`, `ConnectForm`) e os cartões de MCP. Logo do serviço em tamanho único, nome, uma frase do que faz e um estado em palavras (Conectado, Precisa reconectar, Indisponível). O nome visível do catálogo de integrações é sempre **Mexerica Plugins**. A ação é uma só (Conectar, Gerenciar).
 
 Serviço com endereço próprio nos Mexerica Plugins (T3 Code, Cloudroom): o `ConnectForm` pede o endereço `https://` com o rótulo do serviço ("Endereço do Cloudroom"). Quando o serviço precisa ser alcançado pelo servidor (Cloudroom), uma frase fixa em texto secundário, logo acima do acesso dos Bots, diz que um serviço que só escuta no computador da pessoa, numa rede privada ou numa VPN fica fora de alcance. A confirmação no cartão do serviço e no plano é texto do app, traduzido (`detailText` em `model.ts`), nunca a frase crua que o servidor gravou. Serviço que o servidor não anuncia em `services` não aparece na lista.

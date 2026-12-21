@@ -54,7 +54,7 @@ import type {
   DeviceAppsCapabilities,
   DeviceDestinationApp,
   DeviceDestinations,
-  ThisMac,
+  LocalDeviceApps,
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
 import type { DraftWindowApi } from './files/attachment-upload'
@@ -392,8 +392,8 @@ type MexericaBridge = AiBridge & {
     access: DeviceAppAccess
   }): Promise<{ app: DeviceAppId; access: DeviceAppAccess }>
   mexericaDeviceAppsDecide(cardId: string, decision: DeviceAppDecision): Promise<{ ok: boolean }>
-  /** Null on Windows, Linux, an older macOS or before the local runtime started. */
-  mexericaDeviceAppsThisMac(): Promise<ThisMac | null>
+  /** Null when status is not available yet, rather than confirmed unsupported. */
+  mexericaDeviceAppsThisMac(): Promise<LocalDeviceApps>
   /** The system prompt; `not_in_front` when the window is not the one in front. */
   mexericaDeviceAppsRequestAccess(app: DeviceAppId): Promise<string>
   mexericaDeviceAppsOpenSettings(app: DeviceAppId): Promise<boolean>

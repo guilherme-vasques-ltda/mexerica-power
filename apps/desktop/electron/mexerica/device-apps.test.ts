@@ -3,12 +3,20 @@ import { mock, test } from 'node:test'
 
 const calls: string[] = []
 const bodies: unknown[] = []
-let answer: () => unknown = () => {
-  throw new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code: 'route_not_found', message: 'x' })}`)
+
+class AtlasHttpError extends Error {
+  status: number
+
+  constructor(status: number) {
+    super(`HTTP ${status}`)
+    this.status = status
+  }
 }
+let answer: () => unknown
 
 mock.module('../agent/http.ts', {
   namedExports: {
+    AtlasHttpError,
     callJson: async (method: string, route: string, body?: unknown) => {
       calls.push(`${method} ${route}`)
       bodies.push(body)
@@ -22,15 +30,18 @@ const deviceApps = await import('./device-apps.ts')
 
 test('an old server answers 404: no device app', async () => {
   calls.length = 0
+  answer = () => {
+    throw new AtlasHttpError(404)
+  }
   assert.deepEqual(await deviceApps.readDeviceAppsCapabilities(), { apps: [] })
   assert.deepEqual(calls, ['GET /agent/mexerica-device-apps/capabilities'])
 })
 
-test('a network failure offers no device app either', async () => {
+test('a network failure is not an empty capability list', async () => {
   answer = () => {
     throw new Error('fetch failed')
   }
-  assert.deepEqual(await deviceApps.readDeviceAppsCapabilities(), { apps: [] })
+  await assert.rejects(deviceApps.readDeviceAppsCapabilities())
 })
 
 test('a server with the flag off answers {}: no device app', async () => {
@@ -62,6 +73,11 @@ test("a bot's grants are read for that bot, and anything unknown is left out", a
   )
   assert.deepEqual(calls, ['GET /agent/mexerica-device-apps/grants?botId=b%201'])
   assert.deepEqual(await deviceApps.readDeviceAppGrants(''), [])
+})
+
+test('an incomplete grant response is not a successful read with no grants', async () => {
+  answer = () => ({})
+  await assert.rejects(deviceApps.readDeviceAppGrants('bot'))
 })
 
 test('a grant is set with the closed set of values only', async () => {

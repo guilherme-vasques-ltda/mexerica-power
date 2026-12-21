@@ -5,7 +5,7 @@ import {
   parseDeviceAppGrants,
   parseDeviceAppsCapabilities,
 } from '../../src/mexerica/device-apps/contract.ts'
-import { callJson } from '../agent/http.ts'
+import { AtlasHttpError, callJson } from '../agent/http.ts'
 
 import type {
   DeviceAppAccess,
@@ -16,12 +16,13 @@ import type {
 
 const ROOT = '/agent/mexerica-device-apps'
 
-/** What the server announces; an old server (404), or any failure, offers no device app. */
+/** What the server announces; an old server (404) offers no device app. */
 export async function readDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities> {
   try {
     return parseDeviceAppsCapabilities(await callJson('GET', `${ROOT}/capabilities`))
-  } catch {
-    return NO_DEVICE_APPS
+  } catch (err) {
+    if (err instanceof AtlasHttpError && err.status === 404) return NO_DEVICE_APPS
+    throw err
   }
 }
 
@@ -34,9 +35,14 @@ export async function readDeviceAppGrants(botId: unknown): Promise<DeviceAppGran
 
   if (!bot) return []
 
-  return parseDeviceAppGrants(
-    await callJson('GET', `${ROOT}/grants?botId=${encodeURIComponent(bot)}`),
+  const response = await callJson<{ grants?: unknown }>(
+    'GET',
+    `${ROOT}/grants?botId=${encodeURIComponent(bot)}`,
   )
+
+  if (!Array.isArray(response?.grants)) throw new Error('Device app grants unavailable')
+
+  return parseDeviceAppGrants(response)
 }
 
 /** Sets what one bot may do with one app on one device; `none` takes it away. */
