@@ -1,5 +1,6 @@
 import { pluginActivity } from './activity'
 import { secretsStatus } from './context'
+import { ownedInstanceId } from './context-model'
 import { createLifecycleCore } from './lifecycle-core'
 import { Denied, stateOf } from './lifecycle-model'
 import { reconcileTeam } from './lifecycle-reconcile'
@@ -27,6 +28,10 @@ export function createLifecycle(deps: LifecycleDeps) {
       if (!manifest)
         return finish(op, 'install', { state: 'incompatible', reason: 'incompatible' }, 0)
       const fingerprint = declarationFingerprint(manifest)
+      const ownerUserId = op.key.subjectKind === 'user' ? op.key.subjectId : op.ownerUserId
+
+      if (op.key.subjectKind === 'bot' && !ownerUserId)
+        return finish(op, 'install', { state: 'available', reason: 'invalid_input' }, 0)
       const existing = await load(op.key)
 
       if (existing)
@@ -35,7 +40,7 @@ export function createLifecycle(deps: LifecycleDeps) {
       await store
         .create({
           ...op.key,
-          ...(op.key.subjectKind === 'user' ? { ownerUserId: op.key.subjectId } : {}),
+          ...(ownerUserId ? { ownerUserId } : {}),
           declaration: { version: manifest.version, fingerprint },
         })
         .catch(async (error) => {
@@ -117,7 +122,11 @@ export function createLifecycle(deps: LifecycleDeps) {
           row.revision,
         )
       }
-      const ns = { teamId: op.key.teamId, pluginId: op.key.pluginId, instanceId: op.key.instanceId }
+      const ns = {
+        teamId: op.key.teamId,
+        pluginId: op.key.pluginId,
+        instanceId: ownedInstanceId(op.key.instanceId, row.ownerUserId),
+      }
       const secrets = await secretsStatus(ns, manifest, deps.sealer)
 
       if (secrets !== 'ok') {

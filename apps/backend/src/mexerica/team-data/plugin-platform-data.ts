@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { escapeRegExp } from '@/lib/identity/shared'
 
 import {
   ACTIVITY_COLLECTION,
@@ -6,11 +7,13 @@ import {
   opaqueActor,
 } from '../plugins/platform/activity'
 import { VALUES_COLLECTION } from '../plugins/platform/context'
+import { OWNER_MARK } from '../plugins/platform/context-model'
 import { COLLECTION, pluginStore } from '../plugins/platform/store'
 import { DEDUPE_RETENTION_MS, WORK_COLLECTION } from '../plugins/platform/work'
 
 import { sameTeam } from './sign-in-erasure'
 
+import type { InstanceRow } from '../plugins/platform/store'
 import type { TeamDataEntry } from './registry'
 
 /** What may leave with a team: the team's own switches, never approvals, grants or consents. */
@@ -45,25 +48,38 @@ export const PLUGIN_PLATFORM_DATA: TeamDataEntry[] = [
   {
     collection: COLLECTION,
     holds:
-      'Which plugins a team switched on, who granted them to a person, Bot or channel, the approved declaration and limited consents',
+      'Which plugins a team switched on, who granted them to a person, Bot or channel, the approved declaration and the consents, which go with the person who gave them',
     exported: false,
     why: 'Approvals and grants are tied to this server’s members and Bots; a restored plugin starts inactive and is approved again',
     eraseTeam: (teamId) =>
       db()
         .collection(COLLECTION)
         .deleteMany({ teamId: sameTeam(teamId) }),
-    eraseAccount: (userId) => db().collection(COLLECTION).deleteMany({ ownerUserId: userId }),
+    eraseAccount: async (userId) => {
+      const rows = db().collection<InstanceRow>(COLLECTION)
+
+      await rows.updateMany(
+        { 'consents.by': userId },
+        { $pull: { consents: { by: userId } }, $inc: { revision: 1 } },
+      )
+
+      return rows.deleteMany({ ownerUserId: userId })
+    },
   },
   {
     collection: VALUES_COLLECTION,
     holds:
-      'What a plugin stores for a team: its settings, its data, and its credentials sealed with the server key',
+      'What a plugin stores for a team or, for a personal or Bot instance, for its owner: settings, data, and credentials sealed with the server key',
     exported: false,
     why: 'Plugin data may hold private content and sealed credentials tied to this server’s key; a restored plugin starts empty and its accounts are reconnected',
     eraseTeam: (teamId) =>
       db()
         .collection(VALUES_COLLECTION)
         .deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      db()
+        .collection(VALUES_COLLECTION)
+        .deleteMany({ instanceId: { $regex: `${escapeRegExp(`${OWNER_MARK}${userId}`)}$` } }),
   },
   {
     collection: ACTIVITY_COLLECTION,

@@ -48,7 +48,13 @@ export type LifecycleDeps = {
   onStop?: (key: InstanceKey) => Promise<unknown>
 }
 
-export type Operation = { key: InstanceKey; operationId: string; actor: string }
+/** `ownerUserId` names the person a Bot instance belongs to; a Bot instance without one is refused. */
+export type Operation = {
+  key: InstanceKey
+  operationId: string
+  actor: string
+  ownerUserId?: string
+}
 export type Consent = { by: string }
 
 export class Denied extends Error {

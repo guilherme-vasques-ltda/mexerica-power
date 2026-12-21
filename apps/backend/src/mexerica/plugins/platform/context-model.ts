@@ -66,6 +66,12 @@ export const defaultDeps = (): ContextDeps => ({
   fetch: denyFetch,
 })
 
+export const OWNER_MARK = ':owner:'
+
+/** A personal instance keeps its values apart under its owner, so closing the account can find them. */
+export const ownedInstanceId = (instanceId: string, ownerUserId?: string) =>
+  ownerUserId ? `${instanceId}${OWNER_MARK}${ownerUserId}` : instanceId
+
 export const nsOf = ({ teamId, pluginId, instanceId }: Namespace): Namespace => ({
   teamId,
   pluginId,

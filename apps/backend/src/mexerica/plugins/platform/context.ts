@@ -1,6 +1,6 @@
 import { PluginDenied } from '@mexerica/plugin-sdk'
 
-import { defaultDeps, FIELD, LOG_EVENT, SECRETS, SETTINGS } from './context-model'
+import { defaultDeps, FIELD, LOG_EVENT, ownedInstanceId, SECRETS, SETTINGS } from './context-model'
 import { openSecret, withSecret } from './context-secrets'
 import { collectionApi, getValue, putValue, readSettings, settingProblem } from './context-storage'
 
@@ -51,6 +51,8 @@ export type ContextOptions = {
   manifest: PluginManifest
   teamId: string
   instanceId: string
+  /** Set for a personal or Bot instance: its values are kept under, and erased with, this person. */
+  ownerUserId?: string
   signal: AbortSignal
   actor?: string
   deps?: Partial<ContextDeps>
@@ -60,13 +62,25 @@ export type ContextOptions = {
 export function createContext(options: ContextOptions): PluginContext {
   const { manifest, teamId, instanceId, signal } = options
   const deps = { ...defaultDeps(), ...options.deps }
-  const ns: Namespace = { teamId, pluginId: manifest.id, instanceId }
+  const ns: Namespace = {
+    teamId,
+    pluginId: manifest.id,
+    instanceId: ownedInstanceId(instanceId, options.ownerUserId),
+  }
   const audit = (
     operation: ActivityEntry['operation'],
     outcome: ActivityEntry['outcome'],
     reason: ActivityEntry['reason'],
   ) =>
-    deps.activity.record({ ...ns, actor: options.actor, operation, outcome, reason, revision: 0 })
+    deps.activity.record({
+      ...ns,
+      instanceId,
+      actor: options.actor,
+      operation,
+      outcome,
+      reason,
+      revision: 0,
+    })
   const live = () => {
     if (signal.aborted) throw new PluginDenied('cancelled')
   }
