@@ -150,6 +150,7 @@ export function createDirectConnectorWriteRoutes(deps: {
       c.req.header('Authorization') ?? '',
       'gmail',
       input.connectionId,
+      ['send'],
     )
     const credential = await teamCredentialFor(claims.own, 'gmail', claims.tid, claims.connectionId)
 

@@ -54,12 +54,18 @@ export const gmailSuspended = createGmailSuspension({
   store: pluginStore,
 })
 
+export type GmailOperation = 'read' | 'send'
+
+/** Refuses when any of the operations is switched off; a send-only denial must stop a send. */
 export async function requireGmailAvailable(
   asker: GmailAsker,
   suspended: GmailSuspension = gmailSuspended,
+  operations: readonly GmailOperation[] = ['read'],
 ): Promise<void> {
-  if (await suspended(asker)) {
-    throw new AppError(403, 'plugin_suspended', 'Gmail is switched off for this Bot')
+  for (const operation of operations) {
+    if (await suspended(asker, operation)) {
+      throw new AppError(403, 'plugin_suspended', 'Gmail is switched off for this Bot')
+    }
   }
 }
 

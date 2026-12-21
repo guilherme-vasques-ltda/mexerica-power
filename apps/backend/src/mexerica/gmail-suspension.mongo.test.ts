@@ -150,6 +150,28 @@ describe.skipIf(!mongoEnabled)('Gmail switched off by the plugin platform, in Mo
       },
     )
 
+    test('a send-only denial stops sends and the non-read-only tools but not reads', async () => {
+      const created = await pluginStore.create({
+        ...key('user', owner),
+        ownerUserId: owner,
+        denied: ['send:Gmail message'],
+        declaration: { version: '1.0.0', fingerprint: 'x' },
+      })
+
+      await pluginStore.update(key('user', owner), created.revision, {
+        desired: 'active',
+        effective: 'active',
+      })
+
+      expect((await ownerAccess(claims(), 'gmail')).connectionId).toBe(account)
+      expect(await reason(ownerAccess(claims(), 'gmail', undefined, ['send']))).toBe(
+        'plugin_suspended',
+      )
+      expect(await reason(ownerAccess(claims(), 'gmail', undefined, ['read', 'send']))).toBe(
+        'plugin_suspended',
+      )
+    })
+
     test('another account or team still works', async () => {
       await switchOff('channel', DENIED)
       expect((await ownerAccess(claims(), 'gmail')).connectionId).toBe(account)

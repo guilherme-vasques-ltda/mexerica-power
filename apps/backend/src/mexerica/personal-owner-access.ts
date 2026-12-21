@@ -13,8 +13,9 @@ import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 import { legacyGmailAccount } from './gmail-accounts'
 import { genericGmailAccount, gmailGenericEnabled } from './gmail-generic'
 import { gmailAccountId, legacyGmailId, requireGmailAccount } from './gmail-policy'
-import { requireGmailAvailable } from './gmail-suspension'
+import { gmailSuspended, requireGmailAvailable } from './gmail-suspension'
 
+import type { GmailOperation } from './gmail-suspension'
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 import type { PersonalCredentialProvider } from '@/models'
 
@@ -35,6 +36,7 @@ export async function ownerAccess<C extends OwnerAccessClaims>(
   claims: C,
   provider: PersonalCredentialProvider,
   requested?: string,
+  operations: readonly GmailOperation[] = ['read'],
 ) {
   const what = `Your own ${NAMES[provider]} credential`
 
@@ -77,12 +79,16 @@ export async function ownerAccess<C extends OwnerAccessClaims>(
           )
         : requireGmailAccount(grant, allowed, legacyId, requested)
 
-      await requireGmailAvailable({
-        teamId: claims.tid,
-        userId: claims.own,
-        botId: source.sessionId,
-        accountId: connectionId,
-      })
+      await requireGmailAvailable(
+        {
+          teamId: claims.tid,
+          userId: claims.own,
+          botId: source.sessionId,
+          accountId: connectionId,
+        },
+        gmailSuspended,
+        operations,
+      )
 
       return { ...claims, botId: source.sessionId, connectionId }
     }
@@ -100,12 +106,16 @@ export async function ownerAccess<C extends OwnerAccessClaims>(
   const botId = source?.sessionId ?? claims.sid
 
   if (provider === 'gmail') {
-    await requireGmailAvailable({
-      teamId: claims.tid,
-      userId: claims.own,
-      botId,
-      accountId: requested,
-    })
+    await requireGmailAvailable(
+      {
+        teamId: claims.tid,
+        userId: claims.own,
+        botId,
+        accountId: requested,
+      },
+      gmailSuspended,
+      operations,
+    )
   }
 
   return { ...claims, botId, connectionId: requested }
@@ -116,6 +126,7 @@ export async function ownerClaims(
   authorization: string,
   provider: PersonalCredentialProvider,
   requested?: string,
+  operations?: readonly GmailOperation[],
 ) {
   const claims = authorization.startsWith('Bearer ')
     ? verifyPreviewMcpToken(authorization.slice('Bearer '.length))
@@ -129,5 +140,5 @@ export async function ownerClaims(
     throw new AppError(403, 'forbidden', 'This token is limited to other credentials')
   }
 
-  return ownerAccess(claims, provider, requested)
+  return ownerAccess(claims, provider, requested, operations)
 }
