@@ -295,6 +295,7 @@ export async function preparePreviewTurn(
 
   if (deliveredInputs.some(searchNotice)) {
     if (args.botTopicQuestionIds?.length) throw new BotTopicPromptUnavailable()
+
     return preparePublicSearch(args, requestId, inputs)
   }
   const { sessionId, userId, teamId } = args
