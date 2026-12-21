@@ -51,5 +51,5 @@ export function turnDefaults(
   session: Pick<TeamSession, 'runtime'>,
   attachment: Parameters<typeof storedPick>[0] | null,
 ) {
-  return attachment ? storedPick(attachment) : session.runtime?.defaults
+  return attachment ? storedPick(attachment, session.runtime?.provider) : session.runtime?.defaults
 }
