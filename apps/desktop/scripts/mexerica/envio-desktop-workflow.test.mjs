@@ -31,6 +31,16 @@ test('the Mac jobs build the product commit and run the release tools of the wor
   assert.equal(tools.with.path, '.ferramentas')
   assert.equal(tools.with['persist-credentials'], false)
   assert.deepEqual(rest, [])
+  // The tools install from their own tree, so it carries every local package apps/desktop names.
+  const manifest = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
+  const local = Object.values({ ...manifest.dependencies, ...manifest.devDependencies })
+    .filter((spec) => /^(file|link):/u.test(spec))
+    .map((spec) => spec.replace(/^(file|link):\.\.\/\.\.\//u, ''))
+
+  assert.deepEqual(
+    tools.with['sparse-checkout'].trim().split('\n').sort(),
+    ['apps/desktop', ...local].sort(),
+  )
   for (const step of workflow.jobs.mac.steps) {
     if (!/scripts\/mexerica\//u.test(step.run ?? '')) continue
     assert.equal(step.env?.FERRAMENTAS, TOOLS, `"${step.name}" names FERRAMENTAS`)

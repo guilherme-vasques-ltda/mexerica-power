@@ -97,7 +97,9 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           path: .ferramentas
-          sparse-checkout: apps/desktop
+          sparse-checkout: |
+            apps/desktop
+            packages/chat-ui
           persist-credentials: false
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
         with:
