@@ -103,13 +103,15 @@ describe.skipIf(!database)('Plugins • the turn record decides the card (MEP-14
     expect(h.launches).toEqual(['Fix'])
   })
 
-  test('no runtime keeps such a record today, so every plan keeps the card', async () => {
+  test('declaring a runtime is not evidence for a plan drafted without a record', async () => {
     const h = fixture(teamId)
     const c = await h.connect('capy')
 
-    expect(turnRecords.runtimes).toEqual([])
+    const records = turnRecords(h.deps.store.find)
+
+    expect(records.runtimes).toEqual(['mexerica-engine@1'])
     await h.user({ kind: 'autoDispatch', id: c.id, botId: 'bento', rule })
-    const sent = await h.ask(c.name, [c.id], person, async () => false, turnRecords)
+    const sent = await h.ask(c.name, [c.id], person, async () => false, records)
 
     expect(sent.approval).toBe('pending')
     expect((await h.plan(sent.planId))?.heldBy).toBe('unrecorded')

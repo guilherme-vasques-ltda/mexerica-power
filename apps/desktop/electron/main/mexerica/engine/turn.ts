@@ -16,12 +16,13 @@ import type { NativeMessage } from './native-transcript.ts'
 import type { AttachmentIntent } from './responses-attachment-host.ts'
 import type { ResponsesHistory } from './responses-history.ts'
 import type { ModelCallUsage } from './responses-turn-usage.ts'
+import type { PlanLedger, SealedPlanTurn } from './plan-turn.ts'
 
 export type EngineTool = {
   name: string
   description: string
   parameters: Record<string, unknown>
-  run: (args: unknown, signal: AbortSignal) => Promise<string>
+  run: (args: unknown, signal: AbortSignal, plan?: SealedPlanTurn) => Promise<string>
 }
 
 export type Turn = {
@@ -29,6 +30,7 @@ export type Turn = {
   model?: string
   revision?: string
   tools?: readonly EngineTool[]
+  planLedger?: PlanLedger
   systemPrompt?: string
   prompt: string
   text: (part: string) => void
@@ -71,7 +73,8 @@ type WorkerEvent =
   | { kind: 'settings'; settings: unknown }
   | { kind: 'text'; text: string }
   | { kind: 'modelCallUsage'; call: ModelCallUsage }
-  | { kind: 'tool'; name: string; args: unknown; id?: string }
+  | { kind: 'tool'; name: string; args: unknown; id?: string; hasFollowers?: boolean }
+  | { kind: 'planBoundary'; name: string; started: boolean }
   | UsageEvent
   | ({ kind: 'done' } & Reply)
   | { kind: 'error' }
@@ -107,7 +110,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   const { home, signal, tools, check, model, protocol, monitorAccount } = launch
   const { origin } = bridge
   const expected = expectedSettings(origin, protocol, model, tools)
-
+  const plan = turn?.planLedger
   check()
   const child = startWorker(launch)
   let stage: 'ready' | 'settings' | 'active' | 'closed' = 'ready'
@@ -134,10 +137,14 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
         case 'modelCallUsage':
           if (protocol === 'openai-responses') request.onModelCall?.(message.call)
           break
+        case 'planBoundary':
+          if (!plan || typeof message.name !== 'string' || typeof message.started !== 'boolean')
+            return fail()
+          plan.boundary(message.name, message.started)
+          break
         case 'tool': {
           check()
           const tool = tools.find(({ name }) => name === message.name)
-
           if (!tool) return fail()
           if (
             protocol === 'openai-responses' &&
@@ -146,8 +153,15 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
               !launch.claimToolCall?.(message.id))
           )
             return fail()
+          plan?.executing(tool.name)
           void tool
-            .run(message.args, signal)
+            .run(
+              message.args,
+              signal,
+              tool.name === 'plugin_propose'
+                ? plan?.close(message.hasFollowers !== false)
+                : undefined,
+            )
             .then((value) => {
               check()
               if (stage !== 'active' || !child.connected) return
@@ -201,6 +215,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             origin,
             protocol,
             model,
+            ...(plan ? { planTurn: 1 } : {}),
             tools: tools.map(({ name, description, parameters }) => ({
               name,
               description,
@@ -217,7 +232,6 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           clearTimeout(timer)
           if (!turn) {
             stage = 'closed'
-
             return resolve({ history: [], tokens: 0 })
           }
           stage = 'active'
@@ -252,7 +266,6 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
     })
     child.stdin.end(launch.bytes)
   })
-
   return result.finally(() => {
     monitor?.close()
     clearTimeout(timer)

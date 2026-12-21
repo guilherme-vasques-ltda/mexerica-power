@@ -122,7 +122,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
 
       return { coverage: undefined, usage: undefined }
     }
-    const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
+    const allowedTools = turn.tools ? checkedTools(turn.tools, Boolean(turn.planLedger)) : tools
     const history = turnHistory(ready, turn, allowedTools)
     const reply = await runSelectedTurn(
       hooks.responsesAttachments,

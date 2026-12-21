@@ -3,6 +3,7 @@ import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { unavailable } from './bindings.ts'
 import { chatTools, fields } from './chat-tools.ts'
 import { managedPermission, managedTurn } from './grant.ts'
+import { negotiatePlan } from './plan-turn.ts'
 import { readAttachmentIntent, responsesAttachmentMeta } from './responses-attachment-host.ts'
 
 import type { EngineHost } from './host.ts'
@@ -145,6 +146,15 @@ export function chatTurn(
       attachments,
     },
     cancel,
+    async preparePlan() {
+      try {
+        return await negotiatePlan(identity.server, env, token, stop.signal)
+      } catch {
+        token()
+
+        return undefined
+      }
+    },
     refresh(expected: unknown, next: unknown) {
       if (token() !== credential(expected)) throw unavailable()
       try {

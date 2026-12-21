@@ -121,8 +121,14 @@ export async function prompt({
     if (fields(params._meta)['ai.nuphos/acknowledgePrompt'] === true)
       notify('_openab/session/prompt_accepted', { sessionId, requestId })
     pushState()
+    const plan = await turn.preparePlan()
     const { coverage, usage: turnUsage } = await host.turn(instanceId, {
       ...turn.request,
+      ...(plan && {
+        tools: [...turn.request.tools, plan.tool],
+        planLedger: plan.ledger,
+        systemPrompt: `${turn.request.systemPrompt.replace('the four provided actions', 'the provided actions')}\nFor a requested Mexerica Plugins plan, propose it directly using the given destinations. Do not post a separate reply; the app displays the card or the receipt.`,
+      }),
       text,
       onModelCall: (call) => {
         modelCalls.push(call)

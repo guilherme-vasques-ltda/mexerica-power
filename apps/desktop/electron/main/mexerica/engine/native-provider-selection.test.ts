@@ -11,7 +11,7 @@ import { originalChatTool } from './chat-tools.ts'
 import { nativeObservations } from './native-observations.ts'
 import { responsesAttachmentMeta } from './responses-attachment-host.ts'
 import { setup } from './test-host.ts'
-import { connect, message, metadata } from './test-transport.ts'
+import { connect, legacyPlanReply, message, metadata } from './test-transport.ts'
 
 import type { CapabilityClaim } from '../../../../shared/mexerica/model-profile/index.ts'
 import type { NativeProviderSource } from './native-provider-selection.ts'
@@ -213,6 +213,9 @@ async function fixture(
     const headers = new Headers(init.headers)
 
     if (url === 'https://example.invalid/agent-sessions/bot/teams/team/mcp-tools') {
+      const legacy = legacyPlanReply(body.params)
+
+      if (legacy) return legacy
       toolRequests.push(body.params)
       assert.notEqual(headers.get('authorization'), `Bearer ${key}`)
       if (options.revoke) {

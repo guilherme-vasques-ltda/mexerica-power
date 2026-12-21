@@ -12,6 +12,7 @@ import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
 import { ownDirectTurn } from './direct-turn'
+import { nativePlanTools } from './plan-turn'
 import { checkTurn } from './turn-check'
 
 import type { ChatGrant } from './actions'
@@ -30,7 +31,7 @@ export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant
     const ownerTurn =
       call && grant && config.mexericaEngineEnabled && (await ownDirectTurn(ctx, grant))
 
-    return engineChat(ctx, grant, call, Boolean(ownerTurn))
+    return engineChat(ctx, grant, call, Boolean(ownerTurn), payload)
   }
 
   return usesTools(payload)
@@ -56,6 +57,7 @@ export function engineChat(
   grant: ChatGrant | undefined,
   call?: string,
   direct = false,
+  payload?: unknown,
 ): { surface: McpSurface; tools: Record<string, ToolHandler> } {
   const surface = {
     serverName: 'mexerica-engine',
@@ -74,6 +76,9 @@ export function engineChat(
   // Only the host asks about the active turn. Keep it out of the model's four actions.
   if (call === 'engine_authorize')
     return { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
+  const plan = direct ? nativePlanTools(ctx, grant, payload) : undefined
+
+  if (plan) return { surface, tools: plan }
   const proposalCtx = {
     ...ctx,
     engineChannelId: grant.channels.length === 1 ? grant.channels[0] : undefined,
