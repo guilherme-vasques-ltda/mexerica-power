@@ -110,7 +110,7 @@ const relay = {
   geminiTerms: 1,
 }
 const key = (provider: string) => ({ provider, last4: 'f1x7', status: 'ok', checkedAt: null })
-const TABS = ['Reading and dictation', 'Live voice', 'Transcription and translation']
+const TABS = ['Reading and dictation', 'Live voice', 'Transcription and translation', 'Audio tools']
 
 function seed(voice: object | null, keys: object[] = []) {
   queryClient.setQueryData(at('capabilities'), voice)
@@ -125,15 +125,16 @@ function show(voice: object | null, keys: object[] = []) {
 
 let mounted: ReturnType<typeof createRoot> | undefined
 
-async function mount(voice: object | null, keys: object[] = []) {
+async function mount(voice: object | null, keys: object[] = [], teamId?: string) {
   seed(voice, keys)
+  if (teamId) queryClient.setQueryData(at('capabilities', teamId), voice)
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
   mounted = root
-  await act(async () => root.render(createElement(VoiceSettingsSection, { userId: USER })))
+  await act(async () => root.render(createElement(VoiceSettingsSection, { userId: USER, teamId })))
 
   return container
 }
@@ -180,10 +181,10 @@ afterEach(async () => {
   queryClient.clear()
 })
 
-test('a server that announces the new screen puts one shared action above three tabs', () => {
+test('a server that announces the new screen puts one shared action above the voice tabs', () => {
   const html = show({ ...offer, settingsV2: true })
   const places = order(html, [
-    'Bot voice',
+    'Voice settings',
     'Add connection',
     ...TABS,
     'Read aloud',
@@ -199,10 +200,60 @@ test('a server that announces the new screen puts one shared action above three 
     [...places].sort((a, b) => a - b),
   )
   assert.equal(html.split('Add connection').length, 2)
-  assert.equal(html.match(/role="tabpanel"/g)?.length, 3)
-  assert.equal(html.match(/hidden=""[^>]*role="tabpanel"/g)?.length, 2)
+  assert.equal(html.match(/role="tabpanel"/g)?.length, TABS.length)
+  assert.equal(html.match(/hidden=""[^>]*role="tabpanel"/g)?.length, TABS.length - 1)
   assert.ok(html.includes('costs more'), html)
   assert.ok(!html.includes('Engine'), html)
+})
+
+test('audio permissions and Bot voices each belong to a single panel', async () => {
+  const container = await mount({ ...offer, settingsV2: true, botVoice: true })
+  const tools = 'Audio tools for Bots'
+  const voices = "Bots' voices"
+
+  for (const tab of [...TABS, TABS[0]]) {
+    await click(tab)
+    assert.equal(activePanel().includes(tools), tab === 'Audio tools', tab)
+    assert.equal(activePanel().includes(voices), tab === 'Reading and dictation', tab)
+    assert.equal(container.textContent?.split(tools).length, 2)
+    assert.equal(container.textContent?.split(voices).length, 2)
+  }
+})
+
+test('the tools tab does not inherit the team Bot editor or grant access on connection', async () => {
+  queryClient.setQueryData(at('audio-tools', 'elevenlabs'), {
+    enabled: false,
+    tools: [],
+    bots: { mode: 'all', except: [] },
+    skill: false,
+  })
+  const container = await mount(
+    {
+      ...offer,
+      settingsV2: true,
+      botVoiceAreas: { version: 1, maxBots: 50, tuning: { readAloud: [], live: [] } },
+      audioTools: {
+        services: ['elevenlabs'],
+        tools: ['speech', 'sound_effects', 'clean_audio'],
+        dailyLimit: 20,
+      },
+    },
+    [key('elevenlabs')],
+    'team',
+  )
+
+  await click('Audio tools')
+  const editor = container.querySelector('aside')
+
+  assert.ok(editor?.closest('[hidden]'))
+  assert.match(activePanel(), /narrate a text, create a sound effect or remove noise/)
+  assert.doesNotMatch(activePanel(), /Dictation \(microphone\)|Live conversation/)
+  const toggle = container.querySelector('[role="tabpanel"]:not([inert]) [role="switch"]')
+
+  assert.equal(toggle?.getAttribute('aria-checked'), 'false')
+  await click('Live voice')
+  assert.equal(editor.closest('[hidden]'), null)
+  assert.doesNotMatch(activePanel(), /Audio tools for Bots/)
 })
 
 test('a server before it, or with its switch off, keeps the earlier screen', () => {

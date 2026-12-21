@@ -1,5 +1,5 @@
 import { Tabs } from '@base-ui/react/tabs'
-import { AudioLines, Languages, Phone } from 'lucide-react'
+import { AudioLines, Languages, Phone, SlidersHorizontal } from 'lucide-react'
 import { useId, useState, useSyncExternalStore } from 'react'
 
 import { t } from '../../../i18n'
@@ -81,7 +81,7 @@ export function VoiceBlocksScreen({
   const read = useVoiceCost(userId, Boolean(voice.cost))
   const cost = voice.cost ? read : undefined
   const liveCostId = useId()
-  const [tab, setTab] = useState<VoiceTab>('reading')
+  const [tab, setTab] = useState<VoiceTab | 'audio'>('reading')
   const [accountLiveOpen, setAccountLiveOpen] = useState(false)
   const scoped = Boolean(teamId && voice.botVoiceAreas)
   const reading = (
@@ -104,6 +104,7 @@ export function VoiceBlocksScreen({
       ) : (
         <GlobalDictationCard />
       )}
+      {voice.botVoice && !scoped && <BotVoicesRow />}
     </>
   )
   const live = (
@@ -142,18 +143,17 @@ export function VoiceBlocksScreen({
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[25px] font-bold leading-tight tracking-tight text-primary">
-            {t('Bot voice')}
+            {t('Voice settings')}
           </h1>
-          <p className="mt-1.5 max-w-prose text-[14px] text-secondary">
-            {t('Choose how each Bot speaks and what it can do with audio.')}
-          </p>
+          <div className="mt-1.5 max-w-prose">{intro}</div>
         </div>
         <ConnectedAccounts userId={userId} voice={voice} removable={removable} showMarks={scoped} />
       </header>
       <Tabs.Root
         value={tab}
         onValueChange={(next: unknown) => {
-          if (next !== 'reading' && next !== 'live' && next !== 'transcription') return
+          if (next !== 'reading' && next !== 'live' && next !== 'transcription' && next !== 'audio')
+            return
           stopVoiceSample()
           setTab(next)
         }}
@@ -177,8 +177,11 @@ export function VoiceBlocksScreen({
             <Languages aria-hidden className="size-4" />
             {t('Transcription and translation')}
           </Tabs.Tab>
+          <Tabs.Tab value="audio" className={tabClass}>
+            <SlidersHorizontal aria-hidden className="size-4" />
+            {t('Audio tools')}
+          </Tabs.Tab>
         </Tabs.List>
-        {!scoped && <div className="mt-4">{intro}</div>}
         {spendStatus}
         {teamId && voice.botVoiceAreas ? (
           <BotVoiceWorkspace
@@ -207,24 +210,17 @@ export function VoiceBlocksScreen({
             </Tabs.Panel>
           </>
         )}
+        <Tabs.Panel value="audio" className={panelClass} keepMounted>
+          {audioTools}
+        </Tabs.Panel>
       </Tabs.Root>
-      {voice.botVoice && !scoped && <BotVoicesRow />}
-      {scoped ? (
+      {cost && (
         <details className="mt-6 border-t border-line-control pt-3">
           <summary className="cursor-pointer text-[13px] font-semibold text-primary">
-            {t('Voice use and privacy')}
+            {t('Voice use this month')}
           </summary>
-          <div className="mt-3">
-            {intro}
-            {cost && <VoiceCostCard userId={userId} cost={cost} />}
-            {audioTools}
-          </div>
+          <VoiceCostCard userId={userId} cost={cost} />
         </details>
-      ) : (
-        <>
-          {audioTools}
-          {cost && <VoiceCostCard userId={userId} cost={cost} />}
-        </>
       )}
     </div>
   )
