@@ -16,15 +16,6 @@ const subject = {
 const signal = new AbortController().signal
 const target = ['team1', 'sess1', { _id: { toHexString: () => 'srv1' } }] as const
 const SECRET = 'sk-live-SECRET-VALUE'
-const call = (args: unknown = { api_key: SECRET, q: 'hello' }) =>
-  new TextEncoder().encode(
-    JSON.stringify({
-      jsonrpc: '2.0',
-      id: 7,
-      method: 'tools/call',
-      params: { name: 'list_invoices', arguments: args },
-    }),
-  )
 const json = (body: unknown, status = 200, type = 'application/json') =>
   new Response(typeof body === 'string' ? body : JSON.stringify(body), {
     status,
@@ -53,7 +44,7 @@ const drain = async (response: Response) => {
 describe('external calls', () => {
   test('success writes one row with a duration and no content, args or sizes', async () => {
     const { saved, deps } = harness()
-    const audited = externalCall(call(), ...target, deps)!
+    const audited = externalCall(...target, deps)!
 
     const out = await audited.around(signal, async () =>
       json({ jsonrpc: '2.0', id: 7, result: { content: [{ type: 'text', text: SECRET }] } }),
@@ -70,7 +61,7 @@ describe('external calls', () => {
 
   test('the reply is handed back as the very same object, never read', async () => {
     const { deps } = harness()
-    const audited = externalCall(call(), ...target, deps)!
+    const audited = externalCall(...target, deps)!
     const reply = json({ jsonrpc: '2.0', id: 7, result: {} })
     const out = await audited.around(signal, async () => reply)
 
@@ -80,7 +71,7 @@ describe('external calls', () => {
 
   test('an HTTP failure is failed with its class', async () => {
     const { saved, deps } = harness()
-    const audited = externalCall(call(), ...target, deps)!
+    const audited = externalCall(...target, deps)!
 
     await audited.around(signal, async () => json(SECRET, 503))
     await flush()
@@ -90,7 +81,7 @@ describe('external calls', () => {
 
   test('an upstream failure is classified without the error text or its cause', async () => {
     const { saved, deps } = harness()
-    const audited = externalCall(call(), ...target, deps)!
+    const audited = externalCall(...target, deps)!
     const cause = Object.assign(new Error(SECRET), { name: 'TimeoutError' })
 
     await expect(
@@ -106,7 +97,7 @@ describe('external calls', () => {
 
   test('approval wait is left out of the duration', async () => {
     const { saved, deps } = harness([0, 10, 110, 130])
-    const audited = externalCall(call(), ...target, deps)!
+    const audited = externalCall(...target, deps)!
     const hooks = audited.elicitation({ pauseTurn: () => () => undefined })
 
     await audited.around(signal, async () => {
@@ -120,7 +111,7 @@ describe('external calls', () => {
     expect(saved[0]!.durationMs).toBe(30)
   })
 
-  test('no audit work runs before the forward; it all follows the reply', async () => {
+  test('no audit work runs before the forward, and none ever reads or serializes a body', async () => {
     const { saved, deps } = harness()
     const decodeOriginal = Reflect.get(TextDecoder.prototype, 'decode') as TextDecoder['decode']
     const parse = JSON.parse
@@ -128,7 +119,6 @@ describe('external calls', () => {
     const work = { decode: 0, parse: 0, stringify: 0 }
     const during = { ...work, saved: -1 }
     const reply = json({})
-    const body = new Uint8Array(call())
 
     TextDecoder.prototype.decode = function (...args: Parameters<typeof decodeOriginal>) {
       work.decode++
@@ -146,17 +136,16 @@ describe('external calls', () => {
       return stringify(...args)
     }) as typeof JSON.stringify
     try {
-      const audited = externalCall(body, ...target, deps)!
+      const audited = externalCall(...target, deps)!
 
       await audited.around(signal, async () => {
         Object.assign(during, work, { saved: saved.length })
 
         return reply
       })
-      expect(work).toEqual({ decode: 0, parse: 0, stringify: 0 })
       await flush()
       expect(saved).toHaveLength(1)
-      expect(work.decode).toBeGreaterThan(0)
+      expect(work).toEqual({ decode: 0, parse: 0, stringify: 0 })
     } finally {
       TextDecoder.prototype.decode = decodeOriginal
       JSON.parse = parse
@@ -166,7 +155,7 @@ describe('external calls', () => {
   })
 
   test('a clock or a recorder that throws changes nothing about the reply', async () => {
-    const audited = externalCall(call(), ...target, {
+    const audited = externalCall(...target, {
       enabled: true,
       record: () => {
         throw new Error('SECRET-RECORDER')
@@ -183,24 +172,23 @@ describe('external calls', () => {
     await flush()
   })
 
-  test('off: no effect at all, the body is not read', () => {
-    const body = {
-      get length(): number {
-        throw new Error('read')
-      },
-    } as unknown as Uint8Array
-
-    expect(externalCall(body, ...target, { enabled: false })).toBeUndefined()
-  })
-
-  test('a request that is not a single tools/call writes nothing', async () => {
+  test('off, or on: the reply body is never read and the request body is never passed in', async () => {
+    const trap = () =>
+      Object.defineProperty(json({}), 'body', {
+        get() {
+          throw new Error('read')
+        },
+      })
     const { saved, deps } = harness()
-    const list = new TextEncoder().encode('{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
 
-    await externalCall(list, ...target, deps)!.around(signal, async () => json({}))
-    await externalCall(undefined, ...target, deps)!.around(signal, async () => json({}))
+    expect(externalCall(...target, { ...deps, enabled: false })).toBeUndefined()
+    const reply = trap()
+    const out = await externalCall(...target, deps)!.around(signal, async () => reply)
+
+    expect(out).toBe(reply)
     await flush()
-    expect(saved).toHaveLength(0)
+    expect(saved).toHaveLength(1)
+    expect(externalCall.length).toBeLessThanOrEqual(4)
   })
 })
 
@@ -304,15 +292,7 @@ describe('recordMcpCall', () => {
 
 test('an external tool name is never stored, whatever the server calls it', async () => {
   const { deps, saved } = harness()
-  const body = new TextEncoder().encode(
-    JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: { name: 'token-sk-live-ABC', arguments: {} },
-    }),
-  )
-  const audited = externalCall(body, ...target, deps)
+  const audited = externalCall(...target, deps)
   const reply = await audited!.around(signal, async () =>
     json({ jsonrpc: '2.0', id: 1, result: { content: [] } }),
   )

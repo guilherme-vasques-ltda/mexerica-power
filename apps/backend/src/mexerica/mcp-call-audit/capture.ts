@@ -1,5 +1,4 @@
 import { AppError } from '@/lib/errors'
-import { readUniqueMcpMessages } from '@/mexerica/connection-policy-mcp'
 import { pauseConversationTurnTimeout } from '@/mexerica/mcp-extras/turn-timeout-pause'
 
 import { mcpCallAuditActive } from './capabilities'
@@ -16,20 +15,6 @@ export type McpCallDeps = {
   record?: (input: unknown) => Promise<unknown>
   now?: () => number
   enabled?: boolean
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/** The id and tool name of the one `tools/call` a request body carries; read after the reply. */
-function toolsCallOf(body: Uint8Array | undefined) {
-  const parsed = body && readUniqueMcpMessages(body)
-
-  if (!parsed || parsed.batch) return false
-  const message = parsed.messages[0]
-
-  return isRecord(message) && message.jsonrpc === '2.0' && message.method === 'tools/call'
 }
 
 export function httpErrorClass(status: number): McpCallErrorClass {
@@ -67,12 +52,11 @@ export type ExternalCall = {
 }
 
 /**
- * Observes one request going to a team's own MCP server. Before the forward it does nothing but
- * keep references: the request body is read, and the record built, only after the reply is on
- * its way. The reply body is never read; the status comes from the HTTP status alone.
+ * Observes one `tools/call` going to a team's own MCP server; the proxy calls it only once it has
+ * itself identified the call. It never receives or reads the request body, and never reads the
+ * reply: the status comes from the HTTP status alone, and the record is built after the reply.
  */
 export function externalCall(
-  body: Uint8Array | undefined,
   teamId: string,
   sessionId: string,
   server: { _id: { toHexString(): string } },
@@ -91,8 +75,6 @@ export function externalCall(
     const end = measuredDuration ? now() : 0
 
     deferAudit(() => {
-      if (!toolsCallOf(body)) return
-
       return record({
         teamId,
         sessionId,

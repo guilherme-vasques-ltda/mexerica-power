@@ -127,7 +127,7 @@ const callBody = JSON.stringify({
   params: { name: 'list_invoices', arguments: { api_key: KEY } },
 })
 
-async function run(upstream: () => Promise<Response> | Response) {
+async function run(upstream: () => Promise<Response> | Response, requestBody = callBody) {
   const server = serverDoc({ name: 'billing' })
   const app = makeApp({
     selectedIds: [server._id.toHexString()],
@@ -137,7 +137,7 @@ async function run(upstream: () => Promise<Response> | Response) {
   rows.push(server)
   const res = await app.request(`/mcp-servers/${server._id.toHexString()}`, {
     method: 'POST',
-    body: callBody,
+    body: requestBody,
   })
 
   await res.text()
@@ -188,6 +188,14 @@ describe('MCP call audit through the proxy', () => {
     expect(recorded).toHaveLength(1)
     expect(recorded[0]).toMatchObject({ status: 'failed', errorClass: 'unreachable' })
     expect(JSON.stringify(recorded)).not.toContain('PRIVATE-TIMEOUT-TEXT')
+  })
+
+  test('a request that is not a tool call writes nothing', async () => {
+    await run(
+      () => new Response('{}', { headers: { 'Content-Type': 'application/json' } }),
+      JSON.stringify({ jsonrpc: '2.0', id: 'l1', method: 'tools/list' }),
+    )
+    expect(recorded).toHaveLength(0)
   })
 
   test('nothing is written when the audit is off', async () => {

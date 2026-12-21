@@ -50,15 +50,9 @@ describe('recording', () => {
 })
 
 describe('the audit never touches the call', () => {
-  test('off: the body is not read and the tools are the same object', () => {
-    const body = {
-      get length() {
-        throw new Error('read')
-      },
-    } as unknown as Uint8Array
-
+  test('off: nothing is observed and the tools are the same object', () => {
     expect(
-      externalCall(body, 't', 's', { _id: { toHexString: () => 'x' } }, { enabled: false }),
+      externalCall('t', 's', { _id: { toHexString: () => 'x' } }, { enabled: false }),
     ).toBeUndefined()
     const tools = { a: async () => ({}) }
 

@@ -174,7 +174,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     const body =
       method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
 
-    const audited = externalCall(body, teamId, c.get('agent').sessionId, server)
+    let audited: ReturnType<typeof externalCall>
 
     const forward = async (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) => {
       const send = async () => {
@@ -224,6 +224,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     const callId = checkedMcpCallId(nextBody)
 
     if (callId === undefined && method !== 'GET') return forward(headers, nextBody)
+    if (callId !== undefined) audited = externalCall(teamId, c.get('agent').sessionId, server)
     const locale = resolveLanguage({
       atlasLocale: c.req.header('X-Atlas-Locale'),
       acceptLanguage: c.req.header('Accept-Language'),
