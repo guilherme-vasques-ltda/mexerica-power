@@ -8,6 +8,9 @@
       "path": "./tsconfig.node.json"
     },
     {
+      "path": "./tsconfig.voice-media.json"
+    },
+    {
       "path": "./chrome-extension/tsconfig.json"
     }
   ]

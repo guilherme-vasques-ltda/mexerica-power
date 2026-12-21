@@ -1,15 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { canSendLiveAudio } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import {
+  canSendLiveAudio,
+  isVoiceConnectionConfig,
+} from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type {
   LiveAudioFacts,
   LiveConfig,
   LivePauseReason,
   LiveSnapshot,
   SkybergaGrant,
+  VoiceConnectionConsent,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { Audio, OpenAudio } from './live-audio.ts'
 import { LiveAudioFault } from './live-audio.ts'
-import { maxAudioBytes } from './live-transport.ts'
+import { LiveFault, maxAudioBytes } from './live-transport.ts'
 import type {
   Connect,
   Events,
@@ -26,6 +30,13 @@ export type LiveOptions = {
   consent?: (config: LiveConfig) => boolean
   blocked: (grant: SkybergaGrant, config: LiveConfig) => LivePauseReason | null
   connect: Connect
+  connectVoiceConnection?: (
+    grant: SkybergaGrant,
+    config: LiveConfig,
+    consent: VoiceConnectionConsent,
+    signal: AbortSignal,
+    events: Events,
+  ) => Promise<LiveTransport>
   openAudio: OpenAudio
   capture: (grant: SkybergaGrant, signal: AbortSignal) => Promise<MaskedFrame | null>
   tool: (
@@ -77,7 +88,9 @@ export async function connectMedia(
     if (done && drained && options.current()) options.speaking(false)
   }
 
-  if (config.voiceEnabled) {
+  const direct = isVoiceConnectionConfig(config)
+
+  if (config.voiceEnabled && !direct) {
     let audio: Audio
 
     try {
@@ -137,7 +150,10 @@ export async function connectMedia(
       done = true
       ended()
     },
-    disconnected: () => options.pause('provider_disconnected'),
+    disconnected: (reason) => options.pause(reason ?? 'provider_disconnected'),
+    speaking(value) {
+      if (options.check()) options.speaking(value)
+    },
     tool: options.tool,
     caption: options.caption,
     duplexUsage: options.duplexUsage,
@@ -150,6 +166,18 @@ export async function connectMedia(
   }
   media.transport = transport
   options.connected()
+  if (direct) {
+    const audio = transport.directAudio
+
+    if (!audio) throw new LiveFault('openai_live_disconnected')
+
+    return () => {
+      if (signal.aborted || !options.check()) return
+      media.timer = setInterval(options.check, 100)
+      media.timer.unref()
+      audio.activate()
+    }
+  }
   const video = createLiveVideo(
     options.snapshot,
     options.admitted,

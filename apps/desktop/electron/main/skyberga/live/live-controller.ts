@@ -5,6 +5,7 @@ import {
   isLiveCommand,
   isLiveErrorFor,
   isLiveStartReplyFor,
+  isVoiceConnectionConfig,
   resolveLiveConfig,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type {
@@ -15,6 +16,7 @@ import type {
   LivePauseReason,
   LiveSnapshot,
   SkybergaGrant,
+  VoiceConnectionConsent,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 
 import {
@@ -165,9 +167,15 @@ export function createLiveController(options: LiveOptions) {
     grant: SkybergaGrant,
     selected: LiveConfig,
     keepMuted = false,
+    voiceConsent?: VoiceConnectionConsent,
   ): Promise<LiveCommandReply> {
     if (stream) return fail('live_policy_denied')
     if (options.consent && !options.consent(selected)) return fail('live_consent_revoked')
+    const direct = isVoiceConnectionConfig(selected)
+
+    if (direct && (!voiceConsent || !options.connectVoiceConnection))
+      return fail('live_consent_revoked')
+    if (!direct && voiceConsent) return fail('live_policy_denied')
     if (meter.reached(selected)) return fail('live_cost_cap')
     config = selected
     pause = null
@@ -198,7 +206,10 @@ export function createLiveController(options: LiveOptions) {
       const activate = await connectMedia(active, selected, signal, {
         check: () => check(active, selected),
         current: () => active === stream,
-        connect: options.connect,
+        connect: direct
+          ? (config, signal, events) =>
+              options.connectVoiceConnection!(grant, config, voiceConsent!, signal, events)
+          : options.connect,
         openAudio: options.openAudio,
         capture: (captureSignal) => options.capture(grant, captureSignal),
         admitted,
@@ -284,7 +295,15 @@ export function createLiveController(options: LiveOptions) {
     resume(reason: LivePauseReason) {
       const grant = options.grant()
 
-      if (pause !== reason || !config || stream || !grant || !sameScope(scope, grant)) return
+      if (
+        pause !== reason ||
+        !config ||
+        isVoiceConnectionConfig(config) ||
+        stream ||
+        !grant ||
+        !sameScope(scope, grant)
+      )
+        return
       if (options.consent && !options.consent(config)) pause = 'consent_revoked'
       else if (meter.reached(config)) pause = 'cost_cap'
       else return void start(grant, config, true)
@@ -308,6 +327,29 @@ export function createLiveController(options: LiveOptions) {
         check(stream, selected)
       )
     },
+    admitsVoiceOffer(request: Scope, selected: LiveConfig) {
+      const grant = options.grant()
+
+      return grant &&
+        sameScope(request, scope) &&
+        sameScope(request, grant) &&
+        !stream &&
+        isVoiceConnectionConfig(selected) &&
+        options.consent?.(selected) &&
+        !options.blocked(grant, selected) &&
+        !meter.reached(selected)
+        ? grant
+        : null
+    },
+    voiceStreamFor(grant: SkybergaGrant, selected: LiveConfig) {
+      return (
+        !!stream &&
+        isVoiceConnectionConfig(config) &&
+        isDeepStrictEqual(stream.grant, grant) &&
+        isDeepStrictEqual(config, resolveLiveConfig(selected)) &&
+        check(stream, selected)
+      )
+    },
     async command(command: unknown): Promise<LiveCommandReply> {
       if (!isLiveCommand(command)) return fail('live_policy_denied')
       if (!sameScope(command, scope)) return fail('live_stale_generation')
@@ -319,7 +361,7 @@ export function createLiveController(options: LiveOptions) {
         const keepMuted = pause !== null && isDeepStrictEqual(config, selected)
 
         if (keepMuted && muted && !selected.videoEnabled) return fail(pauseError(pause))
-        const result = await start(grant, selected, keepMuted)
+        const result = await start(grant, selected, keepMuted, command.voiceConnectionConsent)
 
         return isLiveStartReplyFor(command, result) ? result : fail('live_comm_error')
       }
@@ -335,16 +377,22 @@ export function createLiveController(options: LiveOptions) {
         grant &&
         sameScope(command, grant)
       )
-        return start(grant, config)
+        return start(grant, config, false, command.voiceConnectionConsent)
       else {
         const active = stream
 
-        if (connecting || !active?.audio || !config || !check(active, config))
+        if (
+          connecting ||
+          !active ||
+          !(active.audio || active.transport?.directAudio) ||
+          !config ||
+          !check(active, config)
+        )
           return fail(pauseError(pause))
         muted = command.type === 'muteMic'
         if (muted && !config.videoEnabled) suspend('mic_muted')
         else {
-          active.audio.mute(muted)
+          active.audio?.mute(muted)
           if (active !== stream) return fail(pauseError(pause))
           if (muted) active.transport?.mute()
         }

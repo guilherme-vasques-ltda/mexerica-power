@@ -20,6 +20,7 @@ import type {
   SkybergaSettingsState,
 } from './settings-wire.ts'
 import type { Dialog, WebContents, Protocol } from 'electron'
+import type { VoiceConnectionAvailability } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { OpenCredentialDialog } from './credential-window.ts'
 
 import type { SessionOwner as Owner, SkybergaSessionController } from './session-controller.ts'
@@ -42,6 +43,7 @@ export type SettingsOptions = {
     set: (account: string, value: string) => Promise<void>
   }
   liveKeys?: () => Promise<{ geminiLiveKeySaved: boolean; openaiRealtimeKeySaved: boolean }>
+  voiceConnection?: (sender: WebContents, refresh: boolean) => Promise<VoiceConnectionAvailability>
   credentials?: ReturnType<typeof import('./decision-credentials.ts').createDecisionCredentials>
   manageDecisionKey?: (
     sender: WebContents,
@@ -134,7 +136,10 @@ export async function settingsView(
   user: Owner,
   mandatoryApps: readonly ProtectedApp[],
   mandatory: ReadonlySet<string>,
+  sender?: WebContents,
+  refresh = false,
 ): Promise<SkybergaSettingsState> {
+  const availability = sender && options.voiceConnection?.(sender, refresh)
   const keys = options.manageDecisionKey
     ? await installedKeyStatus(options.keychain)
     : options.credentials
@@ -145,6 +150,7 @@ export async function settingsView(
         }
   const liveKeys = await options.liveKeys?.()
   const values = await options.load(user)
+  const openaiLiveVoiceConnection = await availability
   const value = {
     ...Object.fromEntries(
       keyStatusFields.filter((key) => Object.hasOwn(keys, key)).map((key) => [key, keys[key]]),
@@ -160,6 +166,7 @@ export async function settingsView(
     }),
     liveConfig: values.liveConfig ?? null,
     liveConsent: values.liveConsent === true,
+    ...(openaiLiveVoiceConnection && { openaiLiveVoiceConnection }),
     ...(values.liveCapCents !== undefined && { liveCapCents: values.liveCapCents }),
     quick: { ...DEFAULT_QUICK_SETTINGS, ...values.quick },
     enabled: values.enabled,

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.voice-media.tsbuildinfo",
+    "lib": ["ES2023", "DOM"],
+    "strict": true
+  },
+  "include": ["electron/mexerica/skyberga/voice-media/**/*.ts"],
+  "exclude": []
+}

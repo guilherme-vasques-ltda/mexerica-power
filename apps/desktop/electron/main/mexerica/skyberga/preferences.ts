@@ -77,7 +77,9 @@ export function preferences(dir: string) {
 
         if (
           isSettingsState({ ...value, mandatoryApps: [], keySaved: false }) &&
-          ![...keyStatusFields, ...liveKeyFields].some((key) => Object.hasOwn(value, key))
+          ![...keyStatusFields, ...liveKeyFields, 'openaiLiveVoiceConnection'].some((key) =>
+            Object.hasOwn(value, key),
+          )
         ) {
           current = {
             ...defaults(),

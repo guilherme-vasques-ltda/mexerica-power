@@ -8,6 +8,7 @@ import {
   LIVE_BARGE_IN_CAUSES,
   LIVE_ERRORS,
   LIVE_PROVIDERS,
+  VOICE_CONNECTION_PAYER,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type {
   LiveConfig,
@@ -113,6 +114,68 @@ function rig(params: Partial<Parameters<typeof createLiveController>[0]> = {}) {
     },
   }
 }
+
+test('voice connection uses no native PCM or screen and reopening after mute needs a new consent', async (t) => {
+  const accepted: string[] = []
+  let active = false
+  const r = rig({
+    consent: () => true,
+    connect: async () => assert.fail('the keyed transport must not run'),
+    openAudio: async () => assert.fail('direct WebRTC must not open the native PCM helper'),
+    capture: async () => assert.fail('voice connection is audio only'),
+    connectVoiceConnection: async (_, __, proof) => {
+      assert.ok(!accepted.includes(proof.offerId))
+      accepted.push(proof.offerId)
+
+      return {
+        directAudio: {
+          activate() {
+            active = true
+          },
+        },
+        audio: () => false,
+        frame: () => false,
+        mute() {},
+        interrupt() {},
+        close() {
+          active = false
+        },
+      }
+    },
+  })
+  const managed = {
+    provider: 'openai_live',
+    credentialSource: 'voice_connection',
+    voiceEnabled: true,
+    videoEnabled: false,
+    maxFps: 0,
+  } as const
+  const command = { ...start, config: managed }
+  const proof = { offerId: 'first-fixture', payer: VOICE_CONNECTION_PAYER }
+
+  t.after(r.live.dispose)
+  assert.equal((await r.live.command(command)).ok, false)
+  assert.equal((await r.live.command({ ...command, voiceConnectionConsent: proof })).ok, true)
+  assert.equal(active, true)
+  assert.equal((await r.live.command({ ...scope, type: 'muteMic' })).ok, true)
+  assert.equal(active, false)
+  assert.equal((await r.live.command({ ...scope, type: 'unmuteMic' })).ok, false)
+  r.live.resume('mic_muted')
+  assert.deepEqual(accepted, ['first-fixture'])
+  assert.equal(
+    (
+      await r.live.command({
+        ...scope,
+        type: 'unmuteMic',
+        voiceConnectionConsent: { ...proof, offerId: 'second-fixture' },
+      })
+    ).ok,
+    true,
+  )
+  assert.equal(active, true)
+  await r.live.command({ ...scope, type: 'stopLive' })
+  assert.equal(active, false)
+})
 
 test('Live publishes valid lifecycle snapshots, invalidates stale generations and gates mute', async (t) => {
   const r = rig()
