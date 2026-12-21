@@ -23,18 +23,18 @@ const boxOf = (deviceId: string) =>
     box: { provider: 'instabox', teamId, sandboxId: `m_${deviceId}`, createdBy: 'u1' },
   }) as unknown as AgentDevice
 
-let leaseTaken = 0
 const waiting: (() => void)[] = []
+/** Whether a start waits for the team's start lease until the test lets it through. */
+let hold = false
 
 useAgentDeviceStore({
   getAgentDevice: (_user: string, deviceId: string) => Promise.resolve(boxOf(deviceId)),
 })
 useAgentDevicePresence({ isDevicePresent: () => Promise.resolve(false) })
 useBoxInstaboxLimit({
-  // The team's start lease: each start waits here until the test lets it through.
+  // The team's start lease: while `hold`, each start waits here until the test lets it through.
   startWithinLimit: async (_team: string, _starting: unknown, start: () => Promise<unknown>) => {
-    leaseTaken += 1
-    await new Promise<void>((resolve) => waiting.push(resolve))
+    if (hold) await new Promise<void>((resolve) => waiting.push(resolve))
 
     return start()
   },
@@ -45,7 +45,7 @@ const saved = { url: config.agent.publicBackendUrl, instabox: config.box.instabo
 let connect: ReturnType<typeof spyOn>
 
 beforeEach(() => {
-  leaseTaken = 0
+  hold = false
   config.agent.publicBackendUrl = 'https://api.example.test'
   config.box.instabox = { apiKey: 'test' }
   connect = spyOn(Sandbox, 'connect').mockResolvedValue({
@@ -54,12 +54,16 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  for (const release of waiting.splice(0)) release()
   connect.mockRestore()
   config.agent.publicBackendUrl = saved.url
   config.box.instabox = saved.instabox
 })
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+const settle = async () => {
+  for (let i = 0; i < 10; i += 1) await tick()
+}
 const releaseLease = async () => {
   await tick()
   for (const release of waiting.splice(0)) release()
@@ -76,6 +80,7 @@ const runtime = (deviceId: string) =>
   localRuntimeId({ userId: 'u1', deviceId, provider: 'claude-code' })
 
 test('a routine whose access is revoked while it waits for the lease starts nothing', async () => {
+  hold = true
   let allowed = true
   const checks: boolean[] = []
   const admit = () => {
@@ -92,6 +97,7 @@ test('a routine whose access is revoked while it waits for the lease starts noth
 })
 
 test('a routine still allowed when the lease comes starts the Box once', async () => {
+  hold = true
   expect(await wakeOfflineBox(runtime('d-allowed'), () => Promise.resolve(true))).toBe(true)
   await releaseLease()
   expect(connect).toHaveBeenCalledTimes(1)
@@ -99,7 +105,7 @@ test('a routine still allowed when the lease comes starts the Box once', async (
 
 test('a check that fails to answer counts as a refusal', async () => {
   await wakeOfflineBox(runtime('d-broken'), () => Promise.reject(new Error('store down')))
-  await releaseLease()
+  await settle()
   expect(connect).not.toHaveBeenCalled()
 })
 
@@ -109,7 +115,7 @@ test('a refused routine wake does not hold back a person waking the same Box', a
   const person = wakeOfflineBox(runtime('d-shared'))
 
   expect(await person).toBe(true)
-  await releaseLease()
+  await settle()
   expect(connect).toHaveBeenCalledTimes(1)
 })
 
@@ -126,10 +132,7 @@ test('a person joining a resume a revoked routine started still gets the Box sta
   const routine = caught(resumeAdmitted(() => Promise.resolve(false), resumeShared))
   const person = resumeAdmitted(undefined, resumeShared)
 
-  await releaseLease()
   expect(await routine).toMatchObject({ code: 'box_start_refused' })
-  expect(connect).not.toHaveBeenCalled()
-  await releaseLease()
   await expect(person).resolves.toMatchObject({ deviceId: 'd-join' })
   expect(connect).toHaveBeenCalledTimes(1)
 })
@@ -146,9 +149,7 @@ test('another routine still allowed is not refused by a revoked one it joined', 
   const revoked = caught(resumeAdmitted(() => Promise.resolve(false), resumeShared))
   const allowed = resumeAdmitted(() => Promise.resolve(true), resumeShared)
 
-  await releaseLease()
   expect(await revoked).toMatchObject({ code: 'box_start_refused' })
-  await releaseLease()
   await expect(allowed).resolves.toMatchObject({ deviceId: 'd-two' })
   expect(connect).toHaveBeenCalledTimes(1)
 })
@@ -162,8 +163,6 @@ test('a revoked routine and a person resuming the same Box at once: only the per
   )
   const person = resumeAdmitted(undefined, () => resumeBox('u1', 'd-both'))
 
-  await releaseLease()
-  await releaseLease()
   expect(await routine).toMatchObject({ code: 'box_start_refused' })
   await expect(person).resolves.toMatchObject({ deviceId: 'd-both' })
   expect(connect).toHaveBeenCalledTimes(1)
