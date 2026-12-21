@@ -529,12 +529,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       const provider = OFFICIAL_MCP_PROVIDERS.keepa
       const oauth = fakeProvider(provider)
       const remote = fakeKeepaProtocol()
+
       newProviders.set(provider.issuer, oauth)
       config.mexericaOfficialMcp.providers = [provider.id]
       const person = { teamId, userId, provider: provider.id }
       const handler = createOfficialMcpProxyHandler({
         fetch: fetchAll,
-        upstream: (async (_url, init) => fetch(remote.url, init)) as McpProxyFetch,
+        upstream: (async (_url, init) => fetch(remote.url, init)),
         membership: (async () => ({ role: 'MEMBER' })) as never,
       })
       const hono = new Hono<{ Variables: { agent: AgentRef; teamId: string } }>()
@@ -561,9 +562,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         await renameAccount({ ...person, connection: first.id, name: 'Loja Norte' })
         await renameAccount({ ...person, connection: second.id, name: 'Loja Sul' })
         const accounts = (await listForPerson({ teamId, userId })).find((p) => p.id === 'keepa')
+
         expect(accounts?.connections.map((c) => c.name)).toEqual(['Loja Norte', 'Loja Sul'])
 
         const initialized = await send(first.id, { jsonrpc: '2.0', id: 1, method: 'initialize' })
+
         expect(await initialized.json()).toMatchObject({
           jsonrpc: '2.0',
           id: 1,
@@ -574,9 +577,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         ).toBe(202)
         const listed = await send(first.id, { jsonrpc: '2.0', id: 2, method: 'tools/list' })
         const listing = (await listed.json()) as { result: { tools: { name: string }[] } }
+
         expect(listing.result.tools.map((tool) => tool.name)).toEqual(remote.names)
         expect(remote.names).toHaveLength(27)
         const read = await send(first.id, call('get_products'))
+
         expect(await read.json()).toMatchObject({
           id: 9,
           result: { content: [{ type: 'text', text: 'Resultado fictício.' }] },
@@ -588,11 +593,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
           'tracking_get_notifications',
         ]) {
           const denied = await send(first.id, call(name))
+
           expect(await denied.json()).toMatchObject({ id: 9, error: { code: -32001 } })
         }
         expect(remote.calls).toEqual(['get_products'])
         for (const name of provider.readTools) {
           const response = await send(first.id, call(name))
+
           expect(await response.json()).toMatchObject({
             result: { content: [{ type: 'text', text: 'Resultado fictício.' }] },
           })
@@ -610,6 +617,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         expect((await send(second.id, call('get_products'))).status).toBe(429)
         remote.stop()
         const unavailable = await send(second.id, call('get_products'))
+
         expect(unavailable.status).toBe(503)
         expect(await unavailable.json()).toMatchObject({
           error: { code: 'mcp_upstream_error', message: 'Remote MCP server request failed.' },
