@@ -51,6 +51,11 @@ export function fakePackDeps(
         return Promise.resolve()
       },
       loaded: ({ botId }, sessionId) => Promise.resolve(loaded.get(`${botId}:${sessionId}`) ?? []),
+      clearLoaded: ({ botId }) => {
+        for (const key of [...loaded.keys()]) if (key.startsWith(`${botId}:`)) loaded.delete(key)
+
+        return Promise.resolve()
+      },
       saveLoaded: ({ botId }, sessionId, next) => {
         loaded.set(`${botId}:${sessionId}`, next)
 

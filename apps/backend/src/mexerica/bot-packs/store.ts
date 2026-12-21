@@ -37,6 +37,8 @@ export type PackStore = {
   saveStates(bot: Titular, states: PackStates, now: Date): Promise<void>
   loaded(bot: Titular, sessionId: string): Promise<LoadedPack[]>
   saveLoaded(bot: Titular, sessionId: string, loaded: LoadedPack[], now: Date): Promise<void>
+  /** Forgets what every session of the Bot loaded: a new choice of states starts them clean. */
+  clearLoaded(bot: Titular): Promise<void>
 }
 
 const sessionKey = (botId: string, sessionId: string) => `${botId}:${sessionId}`
@@ -63,6 +65,9 @@ export const mongoPackStore: PackStore = {
     })
 
     return row?.loaded ?? []
+  },
+  async clearLoaded({ botId }) {
+    await botPackSessions().deleteMany({ botId })
   },
   async saveLoaded({ botId, ownerId, teamId }, sessionId, loaded, now) {
     const _id = sessionKey(botId, sessionId)

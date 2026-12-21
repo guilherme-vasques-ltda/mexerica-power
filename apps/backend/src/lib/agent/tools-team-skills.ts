@@ -3,6 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
+import { offSkillNames } from '@/mexerica/bot-packs/call-guard'
 import { HELD_EDIT_NOTE, listedSkillManifest } from '@/mexerica/skill-approval/listed'
 import { deleteSkillByName } from '@/mexerica/skill-packs/agent-writes'
 
@@ -34,7 +35,7 @@ import type { ScopeNeed, SkillScopeName } from './tools-team-skills-access'
 
 type ScopeAccess = (scope: SkillScopeName, need: ScopeNeed) => ReturnType<typeof requireScopeAccess>
 
-function createSkillListTool(access: ScopeAccess) {
+function createSkillListTool(access: ScopeAccess, hidden: () => Promise<ReadonlySet<string>>) {
   return tool({
     description:
       'List the skills stored in one scope: the team store (default) or, with `scope: "personal"`, the conversation owner\'s personal skills. Read-only. ' +
@@ -46,15 +47,18 @@ function createSkillListTool(access: ScopeAccess) {
 
         if (!resolved.ok) return resolved
         const manifest = await listedSkillManifest(resolved.scope)
+        const off = input.scope === 'personal' ? new Set<string>() : await hidden()
 
         return {
           ok: true,
           scope: resolved.scope,
-          skills: manifest.skills.map((skill) => ({
-            name: skill.name,
-            description: skill.description,
-            fileCount: skill.fileCount,
-          })),
+          skills: manifest.skills
+            .filter((skill) => !off.has(skill.name))
+            .map((skill) => ({
+              name: skill.name,
+              description: skill.description,
+              fileCount: skill.fileCount,
+            })),
           truncated: manifest.truncated,
         }
       }),
@@ -295,5 +299,14 @@ export function createTeamSkillTools(
       }),
   })
 
-  return { skill_list: createSkillListTool(access), skill_create, skill_upsert, skill_delete }
+  return {
+    skill_list: createSkillListTool(access, async () =>
+      auditContext?.conversationId
+        ? offSkillNames(auditContext.conversationId, teamId)
+        : new Set<string>(),
+    ),
+    skill_create,
+    skill_upsert,
+    skill_delete,
+  }
 }

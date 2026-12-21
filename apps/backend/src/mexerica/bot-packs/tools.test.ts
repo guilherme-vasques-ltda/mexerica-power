@@ -155,4 +155,15 @@ describe('use_pack grants nothing', () => {
     expect(kept.every((id) => selected.includes(id))).toBe(true)
     expect(kept).toEqual([])
   })
+
+  test('use_pack refuses a pack that was not offered when the turn began', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'off', [skill]: 'catalog' } } })
+
+    await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1' }, deps)
+    deps.stateMap.set(BOT, { [mcpB]: 'catalog', [skill]: 'catalog' })
+    const out = await call(deps, 'use_pack', 'billing', 't1')
+
+    expect(out.isError).toBe(true)
+    expect(out.content[0]!.text).toContain('pack_not_found')
+  })
 })

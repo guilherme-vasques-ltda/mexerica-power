@@ -7,12 +7,15 @@ import { config } from '@/config'
 import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { errorHandler } from '@/lib/errors'
 import { OutboundBlockedError } from '@/lib/net/safe-outbound'
+import { withoutHiddenMcp } from '@/mexerica/bot-packs/call-guard'
+import { fakePackDeps } from '@/mexerica/bot-packs/test-support'
 import { useDb } from '@/lib/test/doubles/db'
 import { withOrdinaryCatalogForward } from '@/mexerica/mcp-discovery/forward-scope'
 import { readOrdinaryReply } from '@/mexerica/mcp-discovery/ordinary-reply'
 
 import { createTeamMcpProxyHandler } from './proxy'
 
+import type { GuardDeps } from '@/mexerica/bot-packs/call-guard'
 import type { TeamMcpServer } from './team-servers'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 
@@ -65,6 +68,7 @@ function makeApp(options: {
   ordinaryTransport?: NonNullable<
     NonNullable<Parameters<typeof createTeamMcpProxyHandler>[0]>['ordinaryTransport']
   >
+  packs?: GuardDeps
 }) {
   const app = new Hono()
 
@@ -80,9 +84,12 @@ function makeApp(options: {
     discovery: options.discovery,
     ordinaryTransport: options.ordinaryTransport,
     getAccess: async () =>
-      ({
-        mcpServerIds: options.selectedIds,
-      }) as never,
+      (await withoutHiddenMcp(
+        { mcpServerIds: options.selectedIds },
+        'conv-1',
+        'team-1',
+        options.packs,
+      )) as never,
   })
 
   app.post('/mcp-servers/:serverId', handler)
@@ -525,5 +532,54 @@ describe('createTeamMcpProxyHandler', () => {
 
     expect(res.status).toBe(413)
     expect(await res.text()).toContain('payload_too_large')
+  })
+
+  describe('Bot packs at the moment of the call', () => {
+    const call = async (state: 'off' | 'catalog' | undefined, loaded = false) => {
+      const server = serverDoc()
+      const id = server._id.toHexString()
+      let upstream = 0
+
+      rows.push(server)
+      const packs = fakePackDeps({
+        sources: {
+          'conv-1': { sessionId: 'conv-1', userId: 'owner', teamId: 'team-1', mcpServerIds: [id] },
+        },
+        states: { 'conv-1': state ? { [`mcp:${id}`]: state } : {} },
+      })
+
+      if (loaded) packs.loadedMap.set('conv-1:conv-1', [{ id: `mcp:${id}`, since: 'older' }])
+      const app = makeApp({
+        selectedIds: [id],
+        packs,
+        fetch: () => {
+          upstream++
+
+          return Promise.resolve(new Response('{}', { status: 200 }))
+        },
+      })
+      const response = await app.request(`/mcp-servers/${id}`, {
+        method: 'POST',
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      })
+
+      return { status: response.status, upstream }
+    }
+
+    test('an off server is refused and never reached', async () => {
+      expect(await call('off')).toEqual({ status: 403, upstream: 0 })
+    })
+
+    test('a catalog server that is not loaded is refused and never reached', async () => {
+      expect(await call('catalog')).toEqual({ status: 403, upstream: 0 })
+    })
+
+    test('a catalog server loaded earlier in the session is served', async () => {
+      expect((await call('catalog', true)).status).not.toBe(403)
+    })
+
+    test('a server with no pack choice is served as before', async () => {
+      expect((await call(undefined)).status).not.toBe(403)
+    })
   })
 })

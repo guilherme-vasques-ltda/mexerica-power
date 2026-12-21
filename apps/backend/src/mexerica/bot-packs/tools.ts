@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
-import { livePackDeps, readPackContext } from './context'
+import { botPacksForTurn, livePackDeps, readPackContext } from './context'
 import { matchPack, stateOf, MAX_LOADED } from './model'
 
 import type { PackDeps } from './context'
@@ -56,6 +56,7 @@ async function handle(
   if (ambiguous) return toolError('pack_ambiguous: use the kind:name form shown in the catalog')
   if (!match) return toolError('pack_not_found: this pack is not in the catalog')
   const turn = turnOf(ctx)
+
   const loaded = await deps.store.loaded(bot, ctx.sessionId)
   const entry = loaded.find((candidate) => candidate.id === match.id)
   const save = (next: typeof loaded) => deps.store.saveLoaded(bot, ctx.sessionId, next, deps.now())
@@ -70,6 +71,15 @@ async function handle(
     return toolResult({ ok: true, pack: match.name, note: 'It is already available.' })
   if (entry && entry.dropTurn === undefined)
     return toolResult({ ok: true, pack: match.name, note: 'It is already loaded.' })
+  if (action === 'use' && turn) {
+    const frozen = await botPacksForTurn(
+      { sessionId: ctx.sessionId, teamId: ctx.teamId, turn },
+      deps,
+    )
+
+    if (!frozen?.listed.has(match.id))
+      return toolError('pack_not_found: this pack is not in the catalog')
+  }
   const next = entry
     ? loaded.map((c) => (c === entry ? { id: c.id, since: c.since } : c))
     : [...loaded, { id: match.id, since: turn }]

@@ -1,12 +1,12 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { getSkillManifest, teamSkillsScope } from '@/lib/agent/skill-store/service'
 import { isSkillsStoreConfigured } from '@/lib/agent/skill-store/sync'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { heldSkillNames } from '@/mexerica/skill-approval/gate'
 
+import { liveSource } from './call-guard'
 import { packId, resolvePacks, renderCatalog } from './model'
 import { mongoPackStore } from './store'
 
@@ -35,18 +35,7 @@ const HEX = /^[a-f0-9]{24}$/iu
 
 export const livePackDeps: PackDeps = {
   enabled: () => config.mexericaBotPacks.enabled,
-  async source(sessionId) {
-    const source = await credentialSourceOf(sessionId)
-
-    return source?.teamId
-      ? {
-          sessionId: source.sessionId,
-          userId: source.userId,
-          teamId: source.teamId,
-          mcpServerIds: source.credentialAccess?.mcpServerIds ?? [],
-        }
-      : null
-  },
+  source: liveSource,
   async servers(teamId, ids) {
     const found = ids.filter((id) => HEX.test(id)).map((id) => new ObjectId(id))
 
@@ -114,16 +103,42 @@ export type BotPacksTurn = {
   hiddenMcpIds: ReadonlySet<string>
   hiddenSkills: string[]
   catalogBlock: string
+  /** The packs the catalog offered this turn: the only ones `use_pack` may load during it. */
+  listed: ReadonlySet<string>
 }
 
 /**
  * The turn's view of a Bot's packs, or null when nothing differs from today: the feature is off, the
- * conversation is not under a Bot, or every pack is `always`. Pack loads and drops of the running
+ * conversation is not under a Bot, or every pack is `always`. The first read of a turn is kept for
+ * all its later reads, so the prompt, the servers and `use_pack` see one view. Pack loads and drops of the running
  * turn show from the next one, and stale loads (revoked, off, dropped) are pruned here.
  */
-export async function botPacksForTurn(
+export function botPacksForTurn(
   input: { sessionId: string; teamId: string; turn?: string },
   deps: PackDeps = livePackDeps,
+): Promise<BotPacksTurn | null> {
+  if (!input.turn) return computeTurn(input, deps)
+  const frozen = FROZEN.get(deps) ?? new Map<string, Promise<BotPacksTurn | null>>()
+  const key = `${input.sessionId}\0${input.teamId}\0${input.turn}`
+  const known = frozen.get(key)
+
+  if (known) return known
+  const pending = computeTurn(input, deps)
+
+  FROZEN.set(deps, frozen)
+  frozen.set(key, pending)
+  pending.catch(() => frozen.delete(key))
+  if (frozen.size > FROZEN_MAX) frozen.delete(frozen.keys().next().value as string)
+
+  return pending
+}
+
+const FROZEN = new WeakMap<PackDeps, Map<string, Promise<BotPacksTurn | null>>>()
+const FROZEN_MAX = 256
+
+async function computeTurn(
+  input: { sessionId: string; teamId: string; turn?: string },
+  deps: PackDeps,
 ): Promise<BotPacksTurn | null> {
   const context = await readPackContext(input.sessionId, input.teamId, deps)
 
@@ -145,5 +160,16 @@ export async function botPacksForTurn(
     ),
     hiddenSkills: resolved.hidden.filter((item) => item.kind === 'skill').map((item) => item.name),
     catalogBlock: renderCatalog(resolved.catalog),
+    listed: new Set(resolved.catalog.map((item) => item.id)),
   }
+}
+
+/** A new choice of states replaces the old one and wipes every load: an old load never revives with a new state. */
+export async function saveBotStates(
+  bot: PackContext['bot'],
+  states: PackStates,
+  deps: Pick<PackDeps, 'store' | 'now'>,
+) {
+  await deps.store.saveStates(bot, states, deps.now())
+  await deps.store.clearLoaded(bot)
 }

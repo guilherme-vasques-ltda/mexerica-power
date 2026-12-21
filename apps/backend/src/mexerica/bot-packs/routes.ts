@@ -9,7 +9,7 @@ import { zv } from '@/lib/validate'
 import { ownBot } from '@/mexerica/transcription/bot-tools-routes'
 import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 
-import { livePackDeps, readPackContext } from './context'
+import { livePackDeps, readPackContext, saveBotStates } from './context'
 import { CATALOG_MAX_BYTES, CATALOG_MAX_ITEMS, MAX_STATES, parsePackStates, stateOf } from './model'
 
 import type { PackDeps } from './context'
@@ -72,7 +72,7 @@ export function createBotPackRoutes(deps: PackDeps = livePackDeps) {
 
     if (Object.keys(states).some((id) => !known.has(id)))
       throw new AppError(400, 'packs_unknown', 'A pack is not one this Bot may use')
-    await deps.store.saveStates(bot, states, deps.now())
+    await saveBotStates(bot, states, deps)
 
     return c.json(await view(bot.botId, bot.teamId))
   })
