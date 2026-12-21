@@ -71,7 +71,7 @@ let saving: Promise<unknown> = Promise.resolve()
 type Ready = () => Promise<{ userId: string | null } | undefined>
 
 /** One change at a time, on what the file holds now. With `ready`, the file is that account's and
- *  the yes is checked again right before it is written. */
+ *  the yes is checked again once the new content is ready, right before it takes the file's place. */
 function update<T>(
   change: (now: TrustRecord) => { next: TrustRecord; out: T },
   forUser?: string,
@@ -81,8 +81,7 @@ function update<T>(
     const at = await file(forUser ?? (await ready?.())?.userId ?? undefined)
     const { next, out } = change((await readYaml<TrustRecord>(at)) ?? {})
 
-    await ready?.()
-    await writeYaml(at, next)
+    await writeYaml(at, next, ready)
 
     return out
   })

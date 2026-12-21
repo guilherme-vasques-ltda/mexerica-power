@@ -708,3 +708,56 @@ test('confirming a device: what a lock stopped keeps waiting and is handed over 
   assert.deepEqual(holders('token'), [mine, phone.device.id])
   assert.deepEqual(await waitingFor(phone.device.id), [])
 })
+
+test('confirming a device: a lock while the trust file is being written leaves no trust, no temp file and what waits', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const print = fingerprint(Buffer.from(phone.device.publicKey, 'base64'))
+  const temps = () =>
+    fs.readdirSync(dir).filter((f) => f.startsWith('vault-trust-') && f.endsWith('.tmp'))
+
+  await vault.setItem('token', 'secret', [mine, phone.device.id], null)
+  backend.calls = []
+  const trustFile = path.join(dir, 'vault-trust-u1.yaml')
+  const before = fs.readFileSync(trustFile, 'utf-8')
+  const { sys, gate } = confirmedWrites()
+  const seenTemps: number[] = []
+
+  await assert.rejects(
+    confirmDevice(phone.device.id, print, {
+      confirm: async (device) => {
+        const still = await gate.require(7, `trust ${device}`)
+        let checks = 0
+
+        return async () => {
+          // The third check runs with the new trust already written beside the file: lock then.
+          if (++checks === 3) {
+            seenTemps.push(temps().length)
+            sys.lock()
+          }
+
+          return still()
+        }
+      },
+    }),
+    /mexerica-vault-confirm-declined/,
+  )
+  assert.deepEqual(seenTemps, [1])
+  assert.deepEqual(temps(), [])
+  assert.equal(fs.readFileSync(trustFile, 'utf-8'), before)
+  assert.deepEqual(await confirmedDeviceIds(), [mine])
+  assert.deepEqual(await waitingFor(phone.device.id), ['item:token'])
+  noPut()
+  // With a yes that holds, the same confirmation trusts it and hands it what waited.
+  const again = confirmedWrites()
+
+  assert.equal(
+    await confirmDevice(phone.device.id, print, {
+      confirm: (device) => again.gate.require(7, `trust ${device}`),
+    }),
+    1,
+  )
+  assert.deepEqual(await confirmedDeviceIds(), [mine, phone.device.id])
+  assert.deepEqual(await waitingFor(phone.device.id), [])
+  assert.deepEqual(temps(), [])
+})
