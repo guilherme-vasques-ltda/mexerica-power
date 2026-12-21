@@ -244,6 +244,7 @@ chat_sources=(
   nuphos-ios/Services/WorkspaceAPI.swift \
   nuphos-ios/Services/Chat/OpenQuestions.swift \
   nuphos-ios/Services/BotFaces.swift \
+  nuphos-ios/Mexerica/Notifications/NotifyOnCompletion.swift \
   nuphos-ios/Services/Chat/AgentChatAPI.swift \
   nuphos-ios/Models/SessionAccess.swift \
   nuphos-ios/Services/LaunchCache.swift \
@@ -302,6 +303,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   BotAvatars/BotWidgetSnapshot.swift \
   nuphos-ios/Services/AgentStore.swift \
   nuphos-ios/Services/Chat/ChatSession.swift \
+  nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \
   nuphos-ios/Services/Chat/UIStreamReducer.swift \

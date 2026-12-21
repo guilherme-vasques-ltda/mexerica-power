@@ -12,7 +12,13 @@ import type {
 
 export type { WorkspaceSetRecord, WorktreeRecord, WorktreeStatus }
 
-type ProjectGrant = { id: string; path: string; identity: string; revoked?: boolean }
+type ProjectGrant = {
+  id: string
+  path: string
+  identity: string
+  revoked?: boolean
+  parentId?: string
+}
 export type StoredWorktree = WorktreeRecord & { identity: string | null }
 type Binding = { id: string; sessionId: string }
 export type StoredSet = {
@@ -43,7 +49,9 @@ function validGrant(value: unknown): value is ProjectGrant {
     path.isAbsolute(value.path) &&
     typeof value.identity === 'string' &&
     hashPattern.test(value.identity) &&
-    (value.revoked === undefined || typeof value.revoked === 'boolean')
+    (value.revoked === undefined || typeof value.revoked === 'boolean') &&
+    (value.parentId === undefined ||
+      (typeof value.parentId === 'string' && uuidPattern.test(value.parentId)))
   )
 }
 function validWorktree(value: unknown): value is StoredWorktree {
