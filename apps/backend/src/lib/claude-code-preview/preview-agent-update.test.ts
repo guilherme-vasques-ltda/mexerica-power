@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { parsePlanUpdate } from './plan-update'
 import { isToolSearchTitle, parseToolUpdate, prettifyToolTitle } from './preview-agent-update'
 
 describe('prettifyToolTitle', () => {
@@ -168,5 +169,44 @@ describe('prettifyToolTitle', () => {
       rawInput: { path: 'x' },
       rawOutput: 'ok',
     })
+  })
+})
+
+describe('parsePlanUpdate', () => {
+  const entry = (status: string, content = 'Step') => ({ content, status, priority: 'medium' })
+
+  test("keeps each step's text and status in order, and drops the rest", () => {
+    expect(
+      parsePlanUpdate({ entries: [entry('completed', 'A'), entry('in_progress', 'B')] }),
+    ).toEqual({
+      kind: 'agent',
+      update: {
+        kind: 'plan',
+        entries: [
+          { content: 'A', status: 'completed' },
+          { content: 'B', status: 'in_progress' },
+        ],
+      },
+    })
+  })
+
+  test('an empty list is a cleared list; anything unreadable is ignored', () => {
+    expect(parsePlanUpdate({ entries: [] })).toEqual({
+      kind: 'agent',
+      update: { kind: 'plan', entries: [] },
+    })
+    expect(parsePlanUpdate({})).toBeNull()
+    expect(parsePlanUpdate({ entries: [entry('started')] })).toBeNull()
+    expect(parsePlanUpdate({ entries: [{ status: 'pending' }] })).toBeNull()
+    expect(parsePlanUpdate({ entries: [{ content: 4, status: 'pending' }] })).toBeNull()
+  })
+
+  test("a sub-agent's list is not the agent's", () => {
+    expect(
+      parsePlanUpdate({
+        entries: [entry('pending')],
+        _meta: { claudeCode: { parentToolUseId: 'toolu-1' } },
+      }),
+    ).toBeNull()
   })
 })

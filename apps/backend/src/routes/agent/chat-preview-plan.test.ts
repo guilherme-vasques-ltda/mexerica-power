@@ -1,0 +1,289 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import '@/routes/agent'
+
+import { expect, test } from 'bun:test'
+
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useAgentTranscript } from '@/lib/test/doubles/agent-transcript'
+import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
+import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
+import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import { useDb } from '@/lib/test/doubles/db'
+import { connect, promptId, update } from '@/mexerica/turn-guards/scripted-runtime'
+
+import type { UIMessage } from 'ai'
+
+type Script = (send: (body: Record<string, unknown>) => void) => void | Promise<void>
+
+const userId = 'user-plan'
+const teamId = 'team-plan'
+const sessionId = 'conv-plan'
+const endpoint = { url: 'wss://runtime.invalid/acp', authKey: 'fixture-key' }
+const messages: UIMessage[] = [
+  { id: 'm1', role: 'user', parts: [{ type: 'text', text: 'Check the records' }] },
+]
+const done = () => Promise.resolve()
+let script: Script
+let finished: Record<string, unknown>[] = []
+let turns = 0
+
+useDb({
+  db: () => ({ collection: () => ({ updateOne: done, findOne: () => Promise.resolve(null) }) }),
+})
+useAgentDb({ getConversationBySessionId: () => Promise.resolve(null) })
+useAgentTranscript({ persistAcceptedConversationTurn: () => Promise.resolve({ isNew: false }) })
+useChatPreviewPrepare({
+  preparePreviewTurn: () =>
+    Promise.resolve({
+      memory: null,
+      systemPrompt: undefined,
+      message: 'Organize the release',
+      freshSessionMessage: () => 'Organize the release',
+      carried: [],
+      openPromptSuggestion: done,
+      clearActiveTurn: done,
+    }),
+})
+useChatPreviewFinish({
+  finishPreviewTurn: (args) => {
+    finished = [...(args.orderedParts as Record<string, unknown>[])]
+    args.onRuntimeComplete?.()
+
+    return Promise.resolve()
+  },
+})
+useClaudeCodePreviewRuntime({
+  resolveConversationChatRuntime: () => Promise.resolve({ runtime: 'claude-code', endpoint }),
+  runClaudeCodePreviewPrompt: async (args) => {
+    const { client, socket } = await connect({
+      promptTimeoutMs: 2000,
+      promptProgressTimeoutMs: 2000,
+    })
+    const prompting = client.prompt(sessionId, args.message, args.onTextDelta, args.onAgentUpdate)
+
+    try {
+      const id = await promptId(socket)
+
+      await script((body) => socket.receive(update(sessionId, body)))
+      socket.receive({ jsonrpc: '2.0', id, result: { stopReason: 'end_turn' } })
+
+      return await prompting
+    } finally {
+      client.close()
+    }
+  },
+})
+
+const { runClaudeCodePreviewChatTurn } = await import('./chat-preview-turn')
+const { createAgentRun } = await import('./run-registry')
+
+async function turn(updates: Script) {
+  script = updates
+  const run = createAgentRun(userId, sessionId, `stream-plan-${String(++turns)}`)
+
+  await runClaudeCodePreviewChatTurn({
+    run,
+    sessionId,
+    teamId,
+    userId,
+    messages,
+    firstMessage: 'Organize the release',
+    endpoint,
+    locale: 'en-US',
+    origin: 'user',
+    humanTurn: true,
+  })
+
+  return run.frames.map(
+    (line) => JSON.parse(line.slice('data: '.length)) as Record<string, unknown>,
+  )
+}
+
+// claude-agent-acp 0.74.0: TodoWrite and the Task tools arrive as `plan` with content, status and priority.
+const claudePlan = (...statuses: string[]) => ({
+  sessionUpdate: 'plan',
+  entries: statuses.map((status, i) => ({
+    content: `Step ${String(i + 1)}`,
+    status,
+    priority: 'medium',
+  })),
+})
+const shown = (frames: Record<string, unknown>[]) =>
+  frames.filter(
+    (frame) => frame.type === 'tool-input-available' || frame.type === 'tool-output-available',
+  )
+const plans = (frames: Record<string, unknown>[]) =>
+  shown(frames)
+    .filter((frame) => frame.type === 'tool-input-available')
+    .map((frame) => (frame.input as { todos: unknown }).todos)
+const guards = (frames: Record<string, unknown>[]) =>
+  frames.filter((frame) => String(frame.type).startsWith('atlas-turn-guard'))
+
+test('a Claude plan reaches the stream as the list the desktop reads, without its priority', async () => {
+  const frames = await turn((send) => send(claudePlan('in_progress', 'pending')))
+
+  expect(shown(frames)).toEqual([
+    expect.objectContaining({
+      type: 'tool-input-available',
+      toolCallId: 'acp-plan',
+      toolName: 'TodoWrite',
+      input: {
+        todos: [
+          { content: 'Step 1', status: 'in_progress' },
+          { content: 'Step 2', status: 'pending' },
+        ],
+      },
+    }),
+    expect.objectContaining({ type: 'tool-output-available', toolCallId: 'acp-plan' }),
+  ])
+})
+
+test('a Codex plan, already normalized by its adapter, reads the same way', async () => {
+  const frames = await turn((send) =>
+    send({
+      sessionUpdate: 'plan',
+      entries: [
+        { content: 'Read the code', status: 'completed', priority: 'medium' },
+        { content: 'Write the fix', status: 'in_progress', priority: 'medium' },
+        { content: 'Run the tests', status: 'pending', priority: 'medium' },
+      ],
+    }),
+  )
+
+  expect(plans(frames)).toEqual([
+    [
+      { content: 'Read the code', status: 'completed' },
+      { content: 'Write the fix', status: 'in_progress' },
+      { content: 'Run the tests', status: 'pending' },
+    ],
+  ])
+})
+
+test('the next plan replaces the previous one in the stream and in the saved turn', async () => {
+  const frames = await turn((send) => {
+    send({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Starting.' } })
+    send(claudePlan('in_progress', 'pending'))
+    send({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Midway.' } })
+    send(claudePlan('completed', 'in_progress'))
+    send(claudePlan('completed', 'completed'))
+  })
+
+  expect(
+    plans(frames).map((todos) => (todos as { status: string }[]).map((t) => t.status)),
+  ).toEqual([
+    ['in_progress', 'pending'],
+    ['completed', 'in_progress'],
+    ['completed', 'completed'],
+  ])
+  const saved = finished.filter((part) => part.type === 'tool-TodoWrite')
+
+  expect(saved).toHaveLength(1)
+  expect(saved[0]).toMatchObject({
+    toolCallId: 'acp-plan',
+    input: {
+      todos: [
+        { content: 'Step 1', status: 'completed' },
+        { content: 'Step 2', status: 'completed' },
+      ],
+    },
+  })
+  expect(finished.map((part) => part.type)).toEqual(['text', saved[0]!.type, 'text'])
+})
+
+test('a plan from the next turn starts from nothing', async () => {
+  await turn((send) => send(claudePlan('in_progress', 'pending')))
+  const frames = await turn((send) =>
+    send({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Done.' } }),
+  )
+
+  expect(plans(frames)).toEqual([])
+  expect(finished.every((part) => part.type === 'text')).toBe(true)
+})
+
+test('an empty plan clears the list', async () => {
+  const frames = await turn((send) => {
+    send(claudePlan('pending'))
+    send({ sessionUpdate: 'plan', entries: [] })
+  })
+
+  expect(plans(frames)).toEqual([[{ content: 'Step 1', status: 'pending' }], []])
+})
+
+test('a plan that cannot be read, or that a sub-agent reports, shows nothing', async () => {
+  const frames = await turn((send) => {
+    send({ sessionUpdate: 'plan' })
+    send({ sessionUpdate: 'plan', entries: 'Step 1' })
+    send({ sessionUpdate: 'plan', entries: [{ content: 'Step 1', status: 'started' }] })
+    send({ sessionUpdate: 'plan', entries: [{ content: 'Step 1' }] })
+    send({ sessionUpdate: 'plan', entries: [null] })
+    send({
+      ...claudePlan('pending'),
+      _meta: { claudeCode: { parentToolUseId: 'toolu-subagent' } },
+    })
+  })
+
+  expect(shown(frames)).toEqual([])
+  expect(finished).toEqual([])
+})
+
+test('a step is shortened, tidied and bounded before it is shown', async () => {
+  const long = 'x'.repeat(500)
+  const frames = await turn((send) =>
+    send({
+      sessionUpdate: 'plan',
+      entries: [
+        { content: long, status: 'pending', priority: 'low' },
+        { content: '  Two\n\n lines  ', status: 'pending', priority: 'low' },
+        { content: '   ', status: 'pending', priority: 'low' },
+        ...Array.from({ length: 80 }, (_, i) => ({
+          content: `Extra ${String(i)}`,
+          status: 'pending',
+          priority: 'low',
+        })),
+      ],
+    }),
+  )
+  const [todos] = plans(frames) as { content: string }[][]
+
+  expect(todos).toHaveLength(50)
+  expect(todos![0]!.content).toHaveLength(200)
+  expect(todos![1]!.content).toBe('Two lines')
+  expect(todos![2]!.content).toBe('Extra 0')
+})
+
+test('a plan is not a tool call: no guard, approval or call record reacts to it', async () => {
+  const frames = await turn((send) => {
+    for (let i = 0; i < 8; i++) send(claudePlan('in_progress', 'pending'))
+  })
+
+  expect(plans(frames)).toHaveLength(8)
+  expect(guards(frames)).toEqual([])
+  expect(frames.filter((frame) => frame.type === 'tool-approval-request')).toEqual([])
+  expect(frames.filter((frame) => frame.type === 'tool-output-error')).toEqual([])
+})
+
+test('a real tool call keeps its own card beside the plan', async () => {
+  const frames = await turn((send) => {
+    send(claudePlan('in_progress'))
+    send({
+      sessionUpdate: 'tool_call',
+      toolCallId: 'call-1',
+      title: 'mcp__records__search',
+      status: 'pending',
+      rawInput: { query: 'a' },
+    })
+    send({
+      sessionUpdate: 'tool_call_update',
+      toolCallId: 'call-1',
+      status: 'completed',
+      rawOutput: 'ok',
+    })
+  })
+
+  expect(shown(frames).map((frame) => [frame.type, frame.toolCallId])).toEqual([
+    ['tool-input-available', 'acp-plan'],
+    ['tool-output-available', 'acp-plan'],
+    ['tool-input-available', 'call-1'],
+    ['tool-output-available', 'call-1'],
+  ])
+})

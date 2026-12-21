@@ -6,6 +6,7 @@ import { bashTerminalEvidence } from './bash-terminal-evidence'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
 import type { BashTerminalEvidence } from './bash-terminal-evidence'
+import type { PlanEntry } from './plan-update'
 
 export type PreviewTextMetadata = {
   messageId?: string
@@ -14,6 +15,12 @@ export type PreviewTextMetadata = {
 
 export type PreviewAgentUpdate =
   | { kind: 'thought'; text: string }
+  /**
+   * The checklist the agent reports for its own turn, as the ACP `plan` update
+   * (Claude Code's TodoWrite, Codex's plan). It is data to show, never a call
+   * the agent ran: no tool consumer sees it. Each one replaces the previous.
+   */
+  | { kind: 'plan'; entries: PlanEntry[] }
   | { kind: 'steering'; id: string; text: string; quiet?: true }
   | {
       kind: 'runtime-state'

@@ -66,6 +66,7 @@ import {
   lostToReattach,
 } from './chat-preview-handoff'
 import { turnPermissions } from './chat-preview-permission'
+import { showPreviewPlan } from './chat-preview-plan'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
@@ -330,6 +331,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         }
         diagnostic.progress()
         handOff.take()
+        if (update.kind === 'plan') {
+          todoAdoption?.plan()
+          orderedParts.appendTool(showPreviewPlan(state.emit, toolLog, update))
+
+          return
+        }
         if (update.kind === 'thought') {
           acc.reasoning += update.text
           orderedParts.appendReasoning(update.text)

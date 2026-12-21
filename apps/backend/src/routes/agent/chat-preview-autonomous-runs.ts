@@ -13,6 +13,7 @@ import { createTurnRepeatGuard } from '@/mexerica/turn-guards/frames'
 
 import { createClaudeCodeAutonomousUpdateHandler } from './chat-preview-autonomous'
 import { registerBackgroundToolPersistence } from './chat-preview-background-tools'
+import { showPreviewPlan } from './chat-preview-plan'
 import { createPreviewRunState, createPreviewToolLog } from './chat-preview-run'
 import { consumePreviewToolPresentation, handlePreviewToolUpdate } from './chat-preview-tool-update'
 import { createAgentRun, registerAgentRun } from './run-registry'
@@ -69,6 +70,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
         repeats.tool(toolUpdate)
         handlePreviewToolUpdate(state.emit, tools, toolUpdate)
       },
+      showPlan: (plan) => showPreviewPlan(state.emit, tools, plan),
       toolSteps: tools.list,
       knownTool: (toolCallId) => tools.states.get(toolCallId),
     }

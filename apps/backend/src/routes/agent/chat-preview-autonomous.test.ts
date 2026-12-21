@@ -57,6 +57,7 @@ function harness(steps: PreviewToolStep[] = []) {
           calls.push('finish')
         },
         handleTool: () => {},
+        showPlan: () => 'acp-plan',
         toolSteps: () => steps,
       }
     },
@@ -93,6 +94,7 @@ describe('autonomous turn permission routing', () => {
         emit: () => {},
         finish: () => {},
         handleTool: () => {},
+        showPlan: () => 'acp-plan',
         toolSteps: () => [],
         knownTool: (toolCallId) => (toolCallId === 'tool-1' ? known : undefined),
       }),
@@ -202,6 +204,44 @@ describe('autonomous turn interruption', () => {
 
     expect(h.calls).toEqual(['emit', 'finish'])
   })
+})
+
+test('a plan in a turn the runtime started opens it and is placed between the text around it', async () => {
+  const shown: unknown[] = []
+  const handler = createClaudeCodeAutonomousUpdateHandler({
+    begin: () => ({
+      emit: () => {},
+      finish: () => {},
+      handleTool: () => {
+        throw new Error('a plan is not a tool call')
+      },
+      showPlan: (plan) => {
+        shown.push(plan)
+
+        return 'acp-plan'
+      },
+      toolSteps: () => [{ toolCallId: 'acp-plan', toolName: 'TodoWrite', input: {} }],
+    }),
+  })
+  const before = persistedParts.length
+
+  await handler.update({ ...context, update: { kind: 'text', text: 'Before.' } })
+  await handler.update({
+    ...context,
+    update: {
+      kind: 'agent',
+      update: { kind: 'plan', entries: [{ content: 'Step 1', status: 'pending' }] },
+    },
+  })
+  await handler.update({ ...context, update: { kind: 'text', text: 'After.' } })
+  await handler.update({ ...context, update: { kind: 'complete' } })
+
+  expect(shown).toEqual([{ kind: 'plan', entries: [{ content: 'Step 1', status: 'pending' }] }])
+  expect((persistedParts[before] as { type: string }[]).map((part) => part.type)).toEqual([
+    'text',
+    'tool-TodoWrite',
+    'text',
+  ])
 })
 
 test('actual output opens a turn, and idle closes it without waiting for storage', async () => {

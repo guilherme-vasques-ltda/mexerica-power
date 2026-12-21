@@ -78,3 +78,46 @@ test('an automatic continuation, once stored and read back, does not take the ea
   assert.equal(endedTurnPlan(after, 'a2'), null)
   assert.equal(endedTurnPlan(after, 'a1')?.length, 2)
 })
+
+const reported = (...rows: [string, string][]) =>
+  [
+    {
+      type: 'tool-input-available',
+      toolCallId: 'acp-plan',
+      toolName: 'TodoWrite',
+      input: { todos: rows.map(([content, status]) => ({ content, status })) },
+    },
+    { type: 'tool-output-available', toolCallId: 'acp-plan', output: null },
+  ] as const
+
+test('the list the server sends for an agent plan replaces itself, ends the turn and survives a reload', () => {
+  const stream = [
+    ...reported(['Ler o contrato', 'in_progress'], ['Escrever o resumo', 'pending']),
+    ...reported(['Ler o contrato', 'completed'], ['Escrever o resumo', 'in_progress']),
+  ].reduce(applyEvent, [] as ReturnType<typeof applyEvent>)
+  const live: Message[] = [
+    person,
+    { id: 'a1', role: 'assistant', parts: [...stream, { type: 'text', text: 'Pronto.' }] },
+  ]
+  const expected = [
+    { text: 'Ler o contrato', status: 'completed' },
+    { text: 'Escrever o resumo', status: 'in_progress' },
+  ]
+
+  assert.equal(stream.filter((part) => part.type === 'tool').length, 1)
+  assert.deepEqual(liveTurnPlan(live), expected)
+  assert.deepEqual(endedTurnPlan(live, 'a1'), expected)
+  assert.deepEqual(liveTurnPlan(reloaded(live)), expected)
+  assert.deepEqual(endedTurnPlan(reloaded(live), 'a1'), expected)
+})
+
+test('an emptied agent plan clears the list, live and after a reload', () => {
+  const stream = [...reported(['Ler o contrato', 'pending']), ...reported()].reduce(
+    applyEvent,
+    [] as ReturnType<typeof applyEvent>,
+  )
+  const live: Message[] = [person, { id: 'a1', role: 'assistant', parts: stream }]
+
+  assert.equal(liveTurnPlan(live), null)
+  assert.equal(liveTurnPlan(reloaded(live)), null)
+})
