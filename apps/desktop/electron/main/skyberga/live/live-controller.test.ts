@@ -40,6 +40,16 @@ const config: LiveConfig = {
   maxFps: 1,
 }
 const start = { ...scope, type: 'startLive', config } as const
+const voiceConnectionStart = {
+  ...start,
+  config: {
+    provider: 'openai_live',
+    credentialSource: 'voice_connection',
+    voiceEnabled: true,
+    videoEnabled: false,
+    maxFps: 0,
+  },
+} as const
 
 function rig(params: Partial<Parameters<typeof createLiveController>[0]> = {}) {
   let clock = 0
@@ -143,19 +153,14 @@ test('voice connection uses no native PCM or screen and reopening after mute nee
       }
     },
   })
-  const managed = {
-    provider: 'openai_live',
-    credentialSource: 'voice_connection',
-    voiceEnabled: true,
-    videoEnabled: false,
-    maxFps: 0,
-  } as const
-  const command = { ...start, config: managed }
   const proof = { offerId: 'first-fixture', payer: VOICE_CONNECTION_PAYER }
 
   t.after(r.live.dispose)
-  assert.equal((await r.live.command(command)).ok, false)
-  assert.equal((await r.live.command({ ...command, voiceConnectionConsent: proof })).ok, true)
+  assert.equal((await r.live.command(voiceConnectionStart)).ok, false)
+  assert.equal(
+    (await r.live.command({ ...voiceConnectionStart, voiceConnectionConsent: proof })).ok,
+    true,
+  )
   assert.equal(active, true)
   assert.equal((await r.live.command({ ...scope, type: 'muteMic' })).ok, true)
   assert.equal(active, false)
@@ -175,6 +180,33 @@ test('voice connection uses no native PCM or screen and reopening after mute nee
   assert.equal(active, true)
   await r.live.command({ ...scope, type: 'stopLive' })
   assert.equal(active, false)
+})
+
+test('a voice connection without direct media closes without announcing Live or using native audio', async (t) => {
+  const r = rig({
+    connect: async () => assert.fail('the keyed transport must not run'),
+    openAudio: async () => assert.fail('direct WebRTC must not open the native PCM helper'),
+    connectVoiceConnection: async () => ({
+      audio: () => false,
+      frame: () => false,
+      mute() {},
+      interrupt() {},
+      close: () => {
+        r.calls.closed++
+      },
+    }),
+  })
+
+  t.after(r.live.dispose)
+  assert.deepEqual(
+    await r.live.command({
+      ...voiceConnectionStart,
+      voiceConnectionConsent: { offerId: 'missing-media-fixture', payer: VOICE_CONNECTION_PAYER },
+    }),
+    { ok: false, error: 'openai_live_disconnected' },
+  )
+  assert.equal(r.calls.closed, 1)
+  assert.ok(!r.observed.includes('live_listening') && !r.observed.includes('live_speaking'))
 })
 
 test('Live publishes valid lifecycle snapshots, invalidates stale generations and gates mute', async (t) => {

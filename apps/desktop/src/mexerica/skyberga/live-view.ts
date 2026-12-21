@@ -5,6 +5,7 @@ import {
   formatAired,
   formatUsd as formatMicroUsd,
   LIVE_CAP_WARN,
+  LIVE_PAUSE_ERRORS,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import { skyLanguage } from './copy.ts'
@@ -18,6 +19,7 @@ import {
 
 import type {
   LiveConfig,
+  LiveError,
   LivePauseReason,
   LiveSnapshot,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
@@ -56,6 +58,26 @@ export type LiveView = {
   pause: { reason: LivePauseReason; title: string; line: string; actions: LiveAction[] } | null
   /** Time on the air and the estimated spend of the session, while something is on the air. */
   meter: { line: string; near: boolean } | null
+}
+
+const PAUSE_ECHOES = new Set<string>(Object.values(LIVE_PAUSE_ERRORS))
+
+/**
+ * A start a pause stopped answers with that pause's error. While the pause notice shows, or once
+ * the stream runs again, that error says nothing new, so only the pause notice speaks.
+ */
+export function echoesLivePause(
+  code: LiveError,
+  view: LiveView,
+  config: LiveConfig | null,
+): boolean {
+  if (view.pause)
+    return (
+      code === (LIVE_PAUSE_ERRORS[view.pause.reason] ?? 'live_policy_denied') ||
+      (view.pause.reason === 'provider_disconnected' && code === `${config?.provider}_disconnected`)
+    )
+
+  return PAUSE_ECHOES.has(code) && (view.phase === 'listening' || view.phase === 'speaking')
 }
 
 const PHASES = {
