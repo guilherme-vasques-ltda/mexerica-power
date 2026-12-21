@@ -2,7 +2,6 @@ import { readBinding, unavailable } from './bindings.ts'
 import { advertisedModels, connectionModels } from './catalog-models.ts'
 import {
   adoptLegacyProfile,
-  advertisedProfiles,
   availableLegacy,
   checked,
   connectProfile,
@@ -10,6 +9,7 @@ import {
   profileProtocol,
   renameProfile,
 } from './catalog-profile.ts'
+import { advertisedProfiles } from './catalog-report.ts'
 import { connectedImage } from './image-cards.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'

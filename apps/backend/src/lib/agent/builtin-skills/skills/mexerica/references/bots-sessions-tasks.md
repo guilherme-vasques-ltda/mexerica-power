@@ -19,7 +19,9 @@ You can choose a model and add instructions just for the new topic. To start wor
 
 While you stay in the main conversation, a topic can send a short result, ask the Bot for a specific detail or ask you to decide. Check the topic name on each question before answering. Your answer goes back to that topic, even if you answer a newer question first. The Bot can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
 
-Topics require a connection that can use the server’s tools. Supported programs are Claude Code, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy, MiniMax Code and compatible custom programs. Availability depends on the computer and the connection. Direct built-in connections are not supported.
+Topics work with Claude Code, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy, MiniMax Code and compatible custom programs that can use the server’s tools. Availability depends on the computer and the connection.
+
+For a built-in provider, both the server and the connected Desktop must support topics. Choose a model available on that connection. In a built-in topic the Bot can send results, ask for information, withdraw an unanswered information request or ask you for a decision. When the main Bot answers an information request, it can only send the reply. This does not enable other actions. If Desktop asks for permission, review the message before allowing it.
 
 ## Bots editing in the same folder
 - When two running Tasks under the same account share a project folder on the same computer, Mexerica can tell a Bot that another Bot edited a file it recently read or edited. The Bot gets a stronger notice if the lines overlap or the changed lines are unknown. With known, separate line ranges, the notice only says that the file is shared.
