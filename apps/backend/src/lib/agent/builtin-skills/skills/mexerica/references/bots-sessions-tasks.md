@@ -10,6 +10,10 @@
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
 
+## Check for a reply after a connection problem (Desktop)
+
+If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new task. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Bot’s computer is offline.
+
 ## Topics with the same Bot (Desktop)
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.

@@ -159,7 +159,7 @@ test('a runtime refusal in an error frame parks the message like the HTTP refusa
   ])
 })
 
-test('ordinary internal errors remain eligible for the existing fresh-retry policy', async () => {
+test('ordinary internal errors remain eligible to follow the existing run', async () => {
   const result = await consumeChatStream(
     {
       streamId: 'stream-1',
@@ -200,7 +200,7 @@ function retryContext() {
   return { ctx, emitted }
 }
 
-test('a recoverable failed attempt never emits Turn failed into its successful retry', async () => {
+test('a recoverable failed attempt never replaces a successful follow with Turn failed', async () => {
   const { ctx, emitted } = retryContext()
   const read = await consumeChatStream(
     ctx,
@@ -214,7 +214,12 @@ test('a recoverable failed attempt never emits Turn failed into its successful r
 
   assert.equal(read.kind, 'read')
   if (read.kind !== 'read') throw new Error('expected read')
-  assert.equal(await resolveStreamOutcome(ctx, read, false, Date.now(), true), 'retry')
+  await assert.rejects(
+    () => resolveStreamOutcome(ctx, read, false, Date.now(), true),
+    /Session is not attached to this connection/,
+  )
+  assert.equal(ctx.state.forceFreshStart, false)
+  assert.equal(ctx.state.resumeFrom, 2)
   const success = await consumeChatStream(
     ctx,
     sse(
@@ -222,14 +227,14 @@ test('a recoverable failed attempt never emits Turn failed into its successful r
       { type: 'atlas-turn-complete' },
       { type: 'atlas-stream-done' },
     ),
-    false,
+    true,
   )
 
   if (success.kind !== 'read') throw new Error('expected read')
-  assert.equal(await resolveStreamOutcome(ctx, success, false, Date.now(), true), 'completed')
+  assert.equal(await resolveStreamOutcome(ctx, success, true, Date.now(), true), 'completed')
   assert.equal(
     emitted.some((e) => e.type === 'reset-partial'),
-    true,
+    false,
   )
   assert.equal(
     emitted.some((e) => e.data?.type === 'turn-interrupted'),
@@ -300,7 +305,7 @@ test('a resume whose run stream expired stops at once instead of resuming again'
     emitted.some((e) => e.type === 'reset-partial'),
     false,
   )
-  assert.equal(emitted.filter((e) => e.type === 'error').length, 1)
+  assert.deepEqual(emitted, [{ type: 'chat-unconfirmed' }])
 })
 
 test('a message over the runtime frame limit stops at once instead of resending it', async () => {
@@ -386,7 +391,6 @@ test('an error frame after tool execution resumes the live run instead of failin
     const { ctx, emitted } = retryContext()
 
     ctx.explicitResume = explicitResume
-    ctx.state.turnRan = !explicitResume
     const read = await consumeChatStream(
       ctx,
       sse(interruption, { type: 'error', errorText: 'Session is not attached to this connection' }),
@@ -421,7 +425,6 @@ test('an error frame after tool execution resumes the live run instead of failin
 test('a stream that flaps between a frame and an error frame converges to one error', async () => {
   const { ctx, emitted } = retryContext()
 
-  ctx.state.turnRan = true
   // Every legitimate frame resets reconnectAttempts, so the transport budget
   // alone would never trip on this pattern — the per-turn breakage budget must.
   for (let cycle = 1; cycle <= 4; cycle += 1) {
@@ -439,7 +442,7 @@ test('a stream that flaps between a frame and an error frame converges to one er
       assert.equal(await resolveStreamOutcome(ctx, read, true, Date.now(), true), 'stop')
     }
   }
-  assert.equal(emitted.filter((e) => e.type === 'error').length, 1)
+  assert.equal(emitted.filter((e) => e.type === 'chat-unconfirmed').length, 1)
 })
 
 test('a trailing error frame of any code cannot reopen a delivered turn', async () => {

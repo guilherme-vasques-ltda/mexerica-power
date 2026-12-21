@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "पुष्टि नहीं हो सकी कि इस संदेश का क्या हुआ।",
+  "Could not refresh the conversation.": "बातचीत रीफ़्रेश नहीं हो सकी।",
+  "Refresh conversation": "बातचीत रीफ़्रेश करें",
+  "The reply took too long.": "जवाब आने में बहुत देर हुई।",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" इस Pages प्रोजेक्ट की सेवा बंद कर देगा।",
   "\"{key}\" will be permanently deleted.": "\"{key}\" स्थायी रूप से हटा दिया जाएगा.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" और इसके सभी पैनल, स्नैपशॉट और अलर्ट स्थायी रूप से हटा दिए जाएंगे।",

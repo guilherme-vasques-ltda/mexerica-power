@@ -104,7 +104,7 @@ export function QueuedStrip({
                 <div className="flex flex-wrap gap-x-2 text-[11px] text-tertiary">
                   {item.failed && (
                     <span role="status" className="text-error">
-                      {item.pendingComputerWait
+                      {item.pendingComputerWait || item.deliveryUnconfirmed
                         ? t('Delivery could not be confirmed.')
                         : t('Your message was not sent: {reason}', { reason: item.failed })}
                     </span>
@@ -169,6 +169,7 @@ export function QueuedStrip({
               {/* A held send runs on its own turn: no retry or steer, only cancel (MEP-796). */}
               {!item.computerWait &&
                 !item.pendingComputerWait &&
+                !item.deliveryUnconfirmed &&
                 (item.failed ? (
                   <button
                     type="button"
@@ -200,6 +201,7 @@ export function QueuedStrip({
                 onClick={() => onRemove(item.id)}
                 disabled={
                   item.pendingComputerWait ||
+                  item.deliveryUnconfirmed ||
                   item.cancellingComputerWait ||
                   item.computerWait?.sending
                 }

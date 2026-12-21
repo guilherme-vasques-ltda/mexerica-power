@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "ยืนยันไม่ได้ว่าเกิดอะไรขึ้นกับข้อความนี้",
+  "Could not refresh the conversation.": "รีเฟรชการสนทนาไม่ได้",
+  "Refresh conversation": "รีเฟรชการสนทนา",
+  "The reply took too long.": "ใช้เวลาตอบนานเกินไป",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" จะหยุดให้บริการโปรเจกต์ Pages นี้",
   "\"{key}\" will be permanently deleted.": "\"{key}\" จะถูกลบอย่างถาวร",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" รวมถึงแผง สแนปช็อต และการแจ้งเตือนทั้งหมดจะถูกลบอย่างถาวร",

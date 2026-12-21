@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "無法確認這則訊息的處理情況。",
+  "Could not refresh the conversation.": "無法重新整理對話。",
+  "Refresh conversation": "重新整理對話",
+  "The reply took too long.": "回覆時間過長。",
   "\"{domain}\" will stop serving this Pages project.": "「{domain}」將不再提供此 Pages 專案的服務。",
   "\"{key}\" will be permanently deleted.": "「{key}」將被永久刪除。",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "「{name}」及其所有面板、快照與警示將被永久刪除。",

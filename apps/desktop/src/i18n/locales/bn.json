@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "এই বার্তাটির কী হয়েছে তা নিশ্চিত করা যায়নি।",
+  "Could not refresh the conversation.": "কথোপকথন হালনাগাদ করা যায়নি।",
+  "Refresh conversation": "কথোপকথন হালনাগাদ করুন",
+  "The reply took too long.": "উত্তর আসতে অনেক দেরি হয়েছে।",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" এই Pages প্রকল্পটি পরিবেশন করা বন্ধ করবে৷",
   "\"{key}\" will be permanently deleted.": "\"{key}\" স্থায়ীভাবে মুছে ফেলা হবে৷",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" এবং এর সমস্ত প্যানেল, স্ন্যাপশট এবং সতর্কতাগুলি স্থায়ীভাবে মুছে ফেলা হবে৷",

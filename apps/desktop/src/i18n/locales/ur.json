@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "تصدیق نہیں ہو سکی کہ اس پیغام کے ساتھ کیا ہوا۔",
+  "Could not refresh the conversation.": "گفتگو تازہ نہیں ہو سکی۔",
+  "Refresh conversation": "گفتگو تازہ کریں",
+  "The reply took too long.": "جواب میں بہت زیادہ وقت لگا۔",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" اس Pages پروجیکٹ کو پیش کرنا بند کر دے گا۔",
   "\"{key}\" will be permanently deleted.": "\"{key}\" کو مستقل طور پر حذف کر دیا جائے گا۔",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" اور اس کے تمام پینلز، سنیپ شاٹس، اور الرٹس مستقل طور پر حذف کر دیے جائیں گے۔",

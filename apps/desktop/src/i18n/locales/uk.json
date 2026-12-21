@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "Не вдалося підтвердити, що сталося з цим повідомленням.",
+  "Could not refresh the conversation.": "Не вдалося оновити розмову.",
+  "Refresh conversation": "Оновити розмову",
+  "The reply took too long.": "Відповідь тривала надто довго.",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" припинить обслуговування цього проекту Pages.",
   "\"{key}\" will be permanently deleted.": "\"{key}\" буде остаточно видалено.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" та всі його панелі, знімки та сповіщення буде остаточно видалено.",

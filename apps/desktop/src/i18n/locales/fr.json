@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "Impossible de confirmer ce qu’il est advenu de ce message.",
+  "Could not refresh the conversation.": "Impossible d’actualiser la conversation.",
+  "Refresh conversation": "Actualiser la conversation",
+  "The reply took too long.": "La réponse a pris trop de temps.",
   "\"{domain}\" will stop serving this Pages project.": "« {domain} » ne servira plus ce projet Pages.",
   "\"{key}\" will be permanently deleted.": "« {key} » sera définitivement supprimé.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "« {name} » et tous ses panneaux, instantanés et alertes seront définitivement supprimés.",

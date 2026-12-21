@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "このメッセージがどうなったか確認できませんでした。",
+  "Could not refresh the conversation.": "会話を更新できませんでした。",
+  "Refresh conversation": "会話を更新",
+  "The reply took too long.": "応答に時間がかかりすぎました。",
   "\"{domain}\" will stop serving this Pages project.": "「{domain}」はこの Pages プロジェクトを配信しなくなります。",
   "\"{key}\" will be permanently deleted.": "「{key}」は完全に削除されます。",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "「{name}」とそのすべてのパネル、スナップショット、アラートは完全に削除されます。",

@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "Ndaikatúi oñemoañete mba’épa oiko ko marandu rehe.",
+  "Could not refresh the conversation.": "Ndaikatúi oñembohekopyahu ñomongeta.",
+  "Refresh conversation": "Embohekopyahu ñomongeta",
+  "The reply took too long.": "Pe ñembohovái hi’areterei.",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" ndoservimo'ãvéima ko proyecto Páginas-pe.",
   "\"{key}\" will be permanently deleted.": "\"{key}\" oñemboguepáta tapiaite g̃uarã.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" ha opaite ipanel, taꞌãngamýi ha alerta oñemboguepáta tapiaite g̃uarã.",

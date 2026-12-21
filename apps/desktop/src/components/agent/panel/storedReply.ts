@@ -1,0 +1,65 @@
+import { wakeupTranscriptTail } from '../../../lib/runtimeWakeup.ts'
+
+import {
+  fetchWakeupTranscriptTail,
+  hasStoredReply,
+  unconfirmedChatNotice,
+} from './conversationCatchUp.ts'
+import { fromPersistedMessages } from './persistence.ts'
+import { CONVERSATION_TAIL_LIMIT } from './taskTranscript.ts'
+
+import type { AgentConversationDetail } from '../../../api/agent-types.ts'
+import type { Message } from './model.ts'
+
+export async function readStoredReply<
+  T extends {
+    streaming: boolean
+    historyBaseIndex?: number
+    messages: Message[]
+    error: string | null
+  },
+>(options: {
+  current: T
+  readTab: () => T | undefined
+  load: (tail: number) => Promise<AgentConversationDetail>
+  messageCount: number
+  contentChanged: boolean
+  manual: boolean
+}) {
+  const { current, readTab, load, messageCount, contentChanged, manual } = options
+  const tail = manual
+    ? CONVERSATION_TAIL_LIMIT
+    : wakeupTranscriptTail(
+        messageCount,
+        current.historyBaseIndex,
+        current.messages.length,
+        CONVERSATION_TAIL_LIMIT,
+        contentChanged,
+      )
+
+  if (tail === 0) return null
+  const fetched = await fetchWakeupTranscriptTail(readTab, load, tail, CONVERSATION_TAIL_LIMIT)
+
+  if (!fetched) return null
+  const { detail, latest } = fetched
+  const serverTail = fromPersistedMessages(detail.messages)
+
+  if (current.error === unconfirmedChatNotice() && !hasStoredReply(latest.messages, serverTail))
+    return { kind: 'no-reply' as const }
+  const currentBase = latest.historyBaseIndex ?? 0
+  const serverBase = detail.messagesFirstIndex ?? 0
+  const retainedPrefixCount = Math.max(0, serverBase - currentBase)
+  const keepPrefix = retainedPrefixCount > 0 && latest.messages.length >= retainedPrefixCount
+
+  return {
+    kind: 'stored' as const,
+    latest,
+    revision: detail.transcriptUpdatedAt,
+    transcript: {
+      messages: keepPrefix
+        ? [...latest.messages.slice(0, retainedPrefixCount), ...serverTail]
+        : serverTail,
+      historyBaseIndex: keepPrefix ? currentBase : serverBase,
+    },
+  }
+}

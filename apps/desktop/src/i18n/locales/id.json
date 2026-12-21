@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "Tidak dapat memastikan apa yang terjadi pada pesan ini.",
+  "Could not refresh the conversation.": "Percakapan tidak dapat disegarkan.",
+  "Refresh conversation": "Segarkan percakapan",
+  "The reply took too long.": "Balasan terlalu lama.",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" akan berhenti melayani proyek Pages ini.",
   "\"{key}\" will be permanently deleted.": "\"{key}\" akan dihapus secara permanen.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" beserta semua panel, snapshot, dan peringatannya akan dihapus secara permanen.",

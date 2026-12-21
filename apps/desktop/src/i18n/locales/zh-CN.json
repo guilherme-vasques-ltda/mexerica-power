@@ -1,4 +1,8 @@
 {
+  "Could not confirm what happened to this message.": "无法确认这条消息的处理情况。",
+  "Could not refresh the conversation.": "无法刷新对话。",
+  "Refresh conversation": "刷新对话",
+  "The reply took too long.": "回复用时过长。",
   "\"{domain}\" will stop serving this Pages project.": "“{domain}”将不再为此 Pages 项目提供服务。",
   "\"{key}\" will be permanently deleted.": "“{key}”将被永久删除。",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "“{name}”及其所有面板、快照和告警将被永久删除。",
