@@ -4,22 +4,24 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-import { EngineHost } from '../../../electron/main/mexerica/engine/host.ts'
-import { engineTransport } from '../../../electron/main/mexerica/engine/transport.ts'
 import {
   connect,
   message,
   metadata,
 } from '../../../electron/main/mexerica/engine/test-transport.ts'
-import { vpsEngine } from '../../../electron/main/mexerica/engine/vps.ts'
 
-const [back, team, mode, scene, builtCore] = process.argv.slice(2)
-const program =
-  builtCore ??
-  decodeURIComponent(
-    new URL('../../../node_modules/.cache/mexerica-engine/core.mjs', import.meta.url).pathname,
-  )
+const [back, team, mode, scene, program, legacyRoot] = process.argv.slice(2)
+const engine = legacyRoot
+  ? pathToFileURL(path.join(legacyRoot, 'apps/desktop/electron/main/mexerica/engine') + path.sep)
+  : new URL('../../../electron/main/mexerica/engine/', import.meta.url)
+const { EngineHost } = await import(new URL('host.ts', engine))
+const { engineTransport } = await import(new URL('transport.ts', engine))
+const { vpsEngine } = await import(new URL('vps.ts', engine))
+const compatibility = scene === 'old-server' || !!legacyRoot
+const prefix = ['read', 'refused', 'reverse'].includes(scene)
+const plan = 'plugin_propose'
 const root = mkdtempSync(path.join(tmpdir(), 'engine-plan-'))
 const key = 'test-model-only'
 let providerCalls = 0
@@ -34,21 +36,21 @@ const server = createServer(async (req, res) => {
     for await (const part of req) parts.push(part)
     const body = JSON.parse(Buffer.concat(parts).toString())
     const tools = body.tools.map((item) => item.function.name)
-    const legacy = scene === 'legacy'
-    const plan = 'plugin_propose'
+    const actions = [
+      ['channel_read', { channelId: planArgs.chatId }],
+      ['channel_post', { channelId: planArgs.chatId, text: 'Fixture reply' }],
+      [
+        'request_user_decision',
+        { title: 'Reply style', body: 'Which style should I use?', options: ['Short', 'Long'] },
+      ],
+      ['update_self', { instructions: 'Use short replies.' }],
+    ]
 
-    assert.deepEqual(tools, [
-      'channel_read',
-      'channel_post',
-      'request_user_decision',
-      'update_self',
-      ...(legacy ? [] : [plan]),
-    ])
+    assert.deepEqual(tools, [...actions.map(([name]) => name), ...(compatibility ? [] : [plan])])
     assert.ok(!JSON.stringify(body).includes(planArgs.turnKey))
     providerCalls++
-    const prefix = scene === 'read' || scene === 'refused'
-    const calls = legacy
-      ? []
+    const calls = compatibility
+      ? actions.slice(providerCalls - 1, providerCalls)
       : prefix && providerCalls === 1
         ? [['channel_read', scene === 'refused' ? {} : { channelId: planArgs.chatId }]]
         : scene === 'second'
@@ -164,7 +166,7 @@ try {
 
   if (providerError) throw providerError
   assert.deepEqual(reply.result, { stopReason: 'end_turn' })
-  assert.equal(providerCalls, scene === 'read' || scene === 'refused' ? 2 : 1)
+  assert.equal(providerCalls, compatibility ? 5 : prefix ? 2 : 1)
 } finally {
   transport?.close()
   host?.close()
