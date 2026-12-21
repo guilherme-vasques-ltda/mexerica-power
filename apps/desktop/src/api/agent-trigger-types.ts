@@ -34,6 +34,9 @@ export type AgentTriggerReadsGateInput = {
   ownerConsent: true
 }
 
+/** Takes the person's permission back: the check stays and stops, until it is saved again or removed. */
+export type AgentTriggerReadsRevokeInput = { kind: 'reads'; ownerConsent: false }
+
 /** What the server keeps of any check before waking; the editor reads only the `reads` kind. */
 export type AgentTriggerScheduledGate = { kind: string; [field: string]: unknown }
 
@@ -132,7 +135,7 @@ export type UpdateAgentTriggerInput = {
   expiresAt?: string | null
   timeoutSeconds?: number | null
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
-  scheduledGate?: AgentTriggerReadsGateInput | null
+  scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
   enabled?: boolean
 }
 

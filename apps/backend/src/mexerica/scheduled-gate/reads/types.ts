@@ -67,6 +67,7 @@ export type ReadsReason =
   | 'reads_gates_disabled'
   | 'owner_consent_missing'
   | 'owner_consent_revoked'
+  | 'destination_shared'
   | 'source_inactive'
   | 'team_missing'
   | 'invalid_gate'

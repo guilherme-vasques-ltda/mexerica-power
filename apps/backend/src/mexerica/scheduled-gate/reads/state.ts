@@ -1,6 +1,6 @@
 // Mexerica (MEP-1574, slice 7): what a reads gate remembers between runs, one small row per gate.
 // Keys are fixed (`s0`..`s3`), each value is capped, and the whole row stays under a byte limit.
-// The row is dropped when consent is revoked or the Trigger / Loop is removed, and expires on its own.
+// The row is dropped when consent is revoked or the Trigger is removed, and expires on its own.
 import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
@@ -14,7 +14,7 @@ import {
 
 import type { ReadsGate, ReadsGateStateRecord, ReadsReason } from './types'
 
-export type GateSource = 'trigger' | 'loop'
+export type GateSource = 'trigger'
 
 export type GateLastResult = {
   at: Date
@@ -30,6 +30,8 @@ export type GateReadsStateDoc = {
   userId: string
   teamId: string
   configHash: string
+  /** Who agreed and when: state saved under another consent is never read back. */
+  consentStamp?: string
   steps: ReadsGateStateRecord
   /** Errors in a row; reset by a run that read cleanly and when the gate pauses its owner's work. */
   errorStreak: number
@@ -49,6 +51,7 @@ export type GateStateStore = {
   saveClean: (
     owner: GateOwnerRef,
     configHash: string,
+    consentStamp: string,
     steps: ReadsGateStateRecord,
     result: GateLastResult,
     now: Date,
@@ -88,6 +91,10 @@ export function readsConfigHash(gate: Pick<ReadsGate, 'steps' | 'combine'>): str
     .slice(0, 32)
 }
 
+/** The consent a gate was saved with; a gate saved again has a new one, so old state is dropped. */
+export const consentStampOf = (gate: Pick<ReadsGate, 'ownerConsent'>): string =>
+  `${gate.ownerConsent?.approvedBy ?? ''}:${String(new Date(gate.ownerConsent?.approvedAt ?? 0).getTime())}`
+
 export const stepKey = (index: number) => `s${String(index)}`
 
 /** Keys, value length and total size are bounded, so a row can never grow from what was read. */
@@ -108,7 +115,7 @@ const expiry = (now: Date) => new Date(now.getTime() + READS_STATE_TTL_MS)
 
 export const mongoGateStateStore: GateStateStore = {
   load: (key) => gateStateCollection().findOne({ _id: key }),
-  async saveClean(owner, configHash, steps, result, now) {
+  async saveClean(owner, configHash, consentStamp, steps, result, now) {
     await gateStateCollection().updateOne(
       { _id: gateStateKey(owner.source, owner.sourceId) },
       {
@@ -118,6 +125,7 @@ export const mongoGateStateStore: GateStateStore = {
           userId: owner.userId,
           teamId: owner.teamId,
           configHash,
+          consentStamp,
           steps,
           errorStreak: 0,
           lastResult: result,

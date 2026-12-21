@@ -14,6 +14,8 @@ export function readsReasonText(reason: string): string {
     case 'owner_consent_missing':
     case 'owner_consent_revoked':
       return t('Your permission for this check is missing. Save the check again to give it.')
+    case 'destination_shared':
+      return t('The check needs a conversation that only you can read.')
     case 'target_not_accessible':
       return t('A conversation or task in the check is not available to you.')
     case 'area_disabled':

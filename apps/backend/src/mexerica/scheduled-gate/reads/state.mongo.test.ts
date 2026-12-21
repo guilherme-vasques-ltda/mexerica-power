@@ -1,12 +1,10 @@
 // The state of a reads gate against a real MongoDB: one small row per gate, counted errors, one notice,
-// and gone when consent is revoked, the Loop ends or the account or team is erased. Runs when
+// and gone when consent is revoked, the Trigger is removed or the account or team is erased. Runs when
 // TEST_MONGODB_URI is set.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
-import { endLoop } from '@/mexerica/loops/checks'
-import { loops } from '@/mexerica/loops/store'
 import { GATE_READS_TEAM_DATA } from '@/mexerica/team-data/gate-reads-data'
 
 import {
@@ -43,6 +41,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     await store.saveClean(
       ref,
       'hash',
+      'stamp',
       { s0: { cursor: now.toISOString() } },
       { at: now, decision: 'pass', reason: 'condition_met' },
       now,
@@ -52,6 +51,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     expect(row).toMatchObject({
       errorStreak: 0,
       configHash: 'hash',
+      consentStamp: 'stamp',
       steps: { s0: { cursor: now.toISOString() } },
     })
     expect(row?.lastResult?.decision).toBe('pass')
@@ -69,49 +69,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     expect((await store.recordError(ref, result, now)).notified).toBe(true)
   })
 
-  test('discarding drops the row, and an ended Loop with a reads gate drops its own', async () => {
-    await store.saveClean(ref, 'h', {}, { at: now, decision: 'skip', reason: 'no_change' }, now)
+  test('discarding drops the row', async () => {
+    await store.saveClean(
+      ref,
+      'h',
+      's',
+      {},
+      { at: now, decision: 'skip', reason: 'no_change' },
+      now,
+    )
     await discardReadsGateState('trigger', sourceId)
     expect(await store.load(key)).toBeNull()
-
-    const loopId = new ObjectId()
-    const loopRef = { ...ref, source: 'loop' as const, sourceId: loopId.toHexString() }
-
-    await loops().insertOne({
-      _id: loopId,
-      userId,
-      teamId,
-      sessionId: 'chat',
-      requestedBy: userId,
-      reason: 'r',
-      check: 'c',
-      status: 'active',
-      maxChecks: 3,
-      checks: 0,
-      scheduledGate: {
-        kind: 'reads',
-        steps: [{ op: 'notes_changed' }],
-        ownerConsent: { approvedBy: userId, approvedAt: now },
-      },
-      deadlineAt: now,
-      wakes: [],
-      tokens: 0,
-      createdAt: now,
-      updatedAt: now,
-    })
-    await store.saveClean(loopRef, 'h', {}, { at: now, decision: 'skip', reason: 'no_change' }, now)
-    await endLoop({ _id: loopId }, 'cancelled', 'removed', now)
-    expect(await store.load(gateStateKey('loop', loopRef.sourceId))).toBeNull()
-    await loops().deleteOne({ _id: loopId })
   })
 
   test('team deletion and account erasure remove the rows', async () => {
     const [entry] = GATE_READS_TEAM_DATA
 
-    await store.saveClean(ref, 'h', {}, { at: now, decision: 'skip', reason: 'no_change' }, now)
+    await store.saveClean(
+      ref,
+      'h',
+      's',
+      {},
+      { at: now, decision: 'skip', reason: 'no_change' },
+      now,
+    )
     await entry!.eraseTeam?.(teamId)
     expect(await store.load(key)).toBeNull()
-    await store.saveClean(ref, 'h', {}, { at: now, decision: 'skip', reason: 'no_change' }, now)
+    await store.saveClean(
+      ref,
+      'h',
+      's',
+      {},
+      { at: now, decision: 'skip', reason: 'no_change' },
+      now,
+    )
     await entry!.eraseAccount?.(userId)
     expect(await store.load(key)).toBeNull()
   })

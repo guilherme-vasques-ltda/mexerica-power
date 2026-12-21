@@ -129,7 +129,8 @@ export async function writeTrigger(
     before &&
     after &&
     JSON.stringify(config(before)) === JSON.stringify(config(after)) &&
-    JSON.stringify(before.precheck ?? null) === JSON.stringify(after.precheck ?? null)
+    JSON.stringify(before.precheck ?? null) === JSON.stringify(after.precheck ?? null) &&
+    JSON.stringify(before.scheduledGate ?? null) === JSON.stringify(after.scheduledGate ?? null)
   let applied = false
 
   await withTransaction(async (session) => {

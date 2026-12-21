@@ -169,6 +169,8 @@ const RETIRED_TRIGGER_FIELDS = [
 export type SerializeTriggerOptions = {
   exposeSecret?: boolean
   exposePrecheckUrl?: boolean
+  /** Mexerica (MEP-1574): the owner's own view shows what a check by reads watches. */
+  exposeReadsGate?: boolean
 }
 
 export function serializeTrigger(
@@ -178,6 +180,7 @@ export function serializeTrigger(
   const exposeSecret = typeof options === 'boolean' ? options : Boolean(options.exposeSecret)
   const exposePrecheckUrl =
     typeof options === 'boolean' ? options : Boolean(options.exposePrecheckUrl)
+  const exposeReadsGate = typeof options === 'boolean' ? options : Boolean(options.exposeReadsGate)
   const {
     _id,
     webhookSecret,
@@ -214,7 +217,11 @@ export function serializeTrigger(
     ...rest,
     timeoutSeconds: rest.timeoutSeconds ?? null,
     ...(rest.scheduledGate
-      ? { scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate) }
+      ? {
+          scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate, {
+            exposeReads: exposeReadsGate,
+          }),
+        }
       : {}),
     ...(composio ? { composio } : {}),
     ...(webhookSigningSecret ? { hasWebhookSigningSecret: true } : {}),

@@ -5,7 +5,9 @@ import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cr
 import { AppError } from '@/lib/errors'
 
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
+import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
 import { discardReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
+import { revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -49,6 +51,7 @@ export async function updateTrigger(
 ): Promise<SerializedTrigger> {
   const _id = parseTriggerId(triggerId)
   const trigger = await findManagedTrigger(_id)
+  const actorId = typeof actor === 'string' ? actor : actor.userId
 
   if (
     patch.timeZone !== undefined &&
@@ -122,10 +125,18 @@ export async function updateTrigger(
         'invalid_scheduled_gate',
         'scheduledGate is only valid for cron triggers',
       )
-    nextGate =
-      patch.scheduledGate === null
-        ? undefined
-        : parseScheduledGate(patch.scheduledGate, actor, trigger.userId, { allowReads: true })
+    // Mexerica (MEP-1574): taking the consent back keeps the check and stops it, until its owner decides.
+    const revoked = revokeReadsConsent(patch.scheduledGate, trigger.scheduledGate)
+
+    if (revoked) nextGate = revoked
+    else {
+      nextGate =
+        patch.scheduledGate === null
+          ? undefined
+          : parseScheduledGate(patch.scheduledGate, actor, trigger.userId, { allowReads: true })
+      if (nextGate?.kind === 'reads' && trigger.teamId)
+        await assertReadsDestinationPrivate(trigger.userId, trigger.teamId, trigger.targetSessionId)
+    }
   }
   let nextCronExpression = trigger.cronExpression
 
@@ -179,7 +190,10 @@ export async function updateTrigger(
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
 
   if (!nameChanged && !enabledChanged && !substantiveChanged) {
-    return serializeTrigger(trigger, { exposePrecheckUrl: true })
+    return serializeTrigger(trigger, {
+      exposePrecheckUrl: true,
+      exposeReadsGate: trigger.userId === actorId,
+    })
   }
 
   const currentConfigRevision = trigger.configRevision ?? 0
@@ -319,5 +333,8 @@ export async function updateTrigger(
     update,
   })
 
-  return serializeTrigger(updated, { exposePrecheckUrl: true })
+  return serializeTrigger(updated, {
+    exposePrecheckUrl: true,
+    exposeReadsGate: updated.userId === actorId,
+  })
 }

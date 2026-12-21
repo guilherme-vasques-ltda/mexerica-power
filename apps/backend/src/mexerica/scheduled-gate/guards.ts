@@ -74,7 +74,12 @@ export function isCommandInAllowlist(command: string, allowlist: readonly string
 }
 
 /** Drops header values a gate stored before headers were removed, so they are never exposed. */
-export function sanitizeScheduledGateForRead(gate: ScheduledGate): ScheduledGate {
+export function sanitizeScheduledGateForRead(
+  gate: ScheduledGate,
+  options: { exposeReads?: boolean } = {},
+): ScheduledGate | { kind: 'reads' } {
+  // Mexerica (MEP-1574): what a reads gate watches is the owner's alone; others see only that it exists.
+  if (gate.kind === 'reads') return options.exposeReads ? gate : { kind: 'reads' }
   if (gate.kind !== 'http' || !('headers' in gate)) return gate
   const { headers: _headers, ...rest } = gate as HttpGate & { headers?: unknown }
 

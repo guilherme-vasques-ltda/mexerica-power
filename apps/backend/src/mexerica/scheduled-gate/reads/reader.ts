@@ -1,9 +1,11 @@
 // Mexerica (MEP-1574, slice 7): the real reads behind the closed list of steps. Each one goes through
 // a function the product already has for its area, so it keeps that area's own access rules:
-// the conversation must be the owner's own in a team they belong to, and Notes and Tasks answer
-// only for the owner's own account and only while the area is on.
+// the conversation must be the owner's own in a team they belong to and readable under the same
+// policy as the product (an outside chat is not), and Notes and Tasks answer only for the owner's
+// own account and only while the area is on.
 import { config } from '@/config'
 import { agentMessages } from '@/lib/agent/db'
+import { conversationAccess } from '@/lib/agent/db/access'
 import { ownConversation } from '@/lib/agent/reminders'
 
 import { areaOn } from '../../personal-areas-tools/gate'
@@ -19,7 +21,9 @@ const personal = (owner: ReadsOwner) => ({
 
 export const liveReadsPort: ReadsPort = {
   async conversationNewMessages(owner, sessionId, since, until) {
-    if (!(await ownConversation(owner.userId, sessionId, owner.teamId))) return null
+    const conversation = await ownConversation(owner.userId, sessionId, owner.teamId)
+
+    if (!conversation || conversationAccess(conversation, owner.userId) !== 'owner') return null
 
     return agentMessages().countDocuments({
       sessionId,

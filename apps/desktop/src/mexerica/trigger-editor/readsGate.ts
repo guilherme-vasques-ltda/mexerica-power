@@ -1,6 +1,7 @@
 import type {
   AgentTrigger,
   AgentTriggerReadsGateInput,
+  AgentTriggerReadsRevokeInput,
   AgentTriggerReadsStep,
 } from '../../api/agent-trigger-types.ts'
 
@@ -136,17 +137,23 @@ export const readsGateChanged = (before: ReadsGateDraft | null, after: ReadsGate
 
 /**
  * The part of the save that concerns the check: nothing when it did not change, `null` to take it
- * away, or the new check with the person's consent, which must be ticked for any saved check.
+ * away, the permission taken back when it was ticked and no longer is (the check stays and stops),
+ * or the new check with the person's consent, which must be ticked for any saved check.
  */
 export function readsGatePatch(
   before: ReadsGateDraft | null,
   after: ReadsGateDraft | null,
 ):
   | { patch?: undefined; problem?: never }
-  | { patch: { scheduledGate: AgentTriggerReadsGateInput | null }; problem?: never }
+  | {
+      patch: { scheduledGate: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null }
+      problem?: never
+    }
   | { patch?: never; problem: GateProblem } {
   if (!readsGateChanged(before, after)) return {}
   if (!after) return { patch: { scheduledGate: null } }
+  if (before?.consent && !after.consent)
+    return { patch: { scheduledGate: { kind: 'reads', ownerConsent: false } } }
   const input = readsGateInput(after, { needsConsent: true })
 
   if (input.problem) return { problem: input.problem }

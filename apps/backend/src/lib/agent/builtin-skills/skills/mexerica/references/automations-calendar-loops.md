@@ -37,10 +37,11 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 A scheduled automation can look at your own data first and wake the Bot only if something changed. When nothing changed, the Bot is not woken, no turn starts and no tokens are spent. It is part of **Edit**, under **Check before waking**, and appears only when the server has it turned on (it is off by default, and a server that does not have it simply hides the option).
 - **What it can look at (up to 4 steps):** new messages in one of your own conversations, notes you added or changed (optionally in one category), and a task of yours that changed status (optionally to one status). It reads only what you own, and only reads: it never changes anything and it runs no code, written by you or by a Bot.
 - **How steps combine:** wake the Bot when any step matches (default) or only when every step matches. The first check only notes where things stand and never wakes the Bot.
-- **Your permission:** you must tick the permission box when you save the check. Only you can set it, not a Bot. If you take the permission back, the check reads nothing and the Bot is not woken until you save it again.
+- **Your permission:** you must tick the permission box when you save the check. Only you can set it, not a Bot. If you untick it on a saved check and save, the check stays but stops: it reads nothing and the Bot is not woken until you tick it and save again. Only choosing **None** and saving removes the check, and the editor then warns that every scheduled run will wake the Bot.
+- **Where it wakes the Bot:** only a conversation that is yours alone (not shared, not a team chat and not a Slack channel). If the conversation is shared later, the check stops until you fix it. The waking message carries one fixed sentence, never what was read, and only you see what the check watches.
 - **Test check:** shows what would happen now. A test never wakes the Bot, never spends tokens and never changes what the check remembers.
 - **If a read fails:** the Bot is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
-- **Loops:** a Loop can carry the same kind of check; there is no screen to set it yet.
+- **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
 
 ### Safety rules & limits
 - **Draft off by default:** any trigger created by a Bot (or shipped with a Bot template) starts as a **disabled draft** (`enabled: false`). A Bot can **never** enable a trigger on its own, and once you arm a trigger it becomes read-only to Bots.

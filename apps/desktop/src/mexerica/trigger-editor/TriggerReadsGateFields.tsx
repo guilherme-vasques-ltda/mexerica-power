@@ -134,6 +134,7 @@ export function TriggerReadsGateFields({
   problem,
   disabled,
   paused,
+  removing,
 }: {
   teamId: string
   triggerId: string
@@ -143,6 +144,8 @@ export function TriggerReadsGateFields({
   disabled: boolean
   /** The Trigger is off, so a pause by repeated errors is worth saying. */
   paused: boolean
+  /** The saved check is being taken away, so every run will wake the Bot. */
+  removing: boolean
 }) {
   const modeId = useId()
   const status = useQuery(gateStatusQuery(teamId, triggerId, true))
@@ -169,6 +172,11 @@ export function TriggerReadsGateFields({
           )
         }}
       />
+      {removing && (
+        <p role="status" className="text-xs text-status-warning">
+          {t('Without a check, every scheduled run wakes the Bot.')}
+        </p>
+      )}
       {draft && (
         <>
           <p className="text-xs leading-5 text-secondary">

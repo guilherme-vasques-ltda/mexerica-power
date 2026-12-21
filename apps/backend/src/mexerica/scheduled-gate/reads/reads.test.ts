@@ -3,15 +3,16 @@
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { skipLoopAlarmByGate } from '../loop-hook'
 import { shouldRunScheduledTrigger } from '../trigger-hook'
 import { parseScheduledGate } from '../validate'
 
 import { GATE_PAUSE_REASON, pauseAfterErrors } from './auto-pause'
+import { isPrivateDestination } from './destination'
 import { testReadsGate } from './dry-run'
 import { runReadsGate } from './runner'
-import { checkStateSize, gateStateKey, readsConfigHash } from './state'
-import { parseReadsGate, parseReadsGateBody } from './validate'
+import { checkStateSize, consentStampOf, gateStateKey, readsConfigHash } from './state'
+import { WAKE_NOTE } from './steps'
+import { parseReadsGate, parseReadsGateBody, revokeReadsConsent } from './validate'
 
 import type { ReadsDeps } from './runner'
 import type { GateReadsStateDoc, GateStateStore } from './state'
@@ -38,18 +39,20 @@ function gateOf(steps: ReadsStep[] = [conversation], extra: Partial<ReadsGate> =
   }
 }
 
-function fakeStore() {
+function fakeStore(failSave = false) {
   const rows = new Map<string, GateReadsStateDoc>()
   const calls = { saveClean: 0, recordError: 0, markPaused: 0, discard: 0 }
   const expireAt = new Date(T0.getTime() + 1e9)
   const store: GateStateStore = {
     load: (key) => Promise.resolve(rows.get(key) ?? null),
-    saveClean(owner, configHash, steps, result, now) {
+    saveClean(owner, configHash, consentStamp, steps, result, now) {
       calls.saveClean += 1
+      if (failSave) return Promise.reject(new Error('disk full'))
       rows.set(gateStateKey(owner.source, owner.sourceId), {
         _id: gateStateKey(owner.source, owner.sourceId),
         ...owner,
         configHash,
+        consentStamp,
         steps,
         errorStreak: 0,
         lastResult: result,
@@ -118,6 +121,10 @@ type Fixtures = {
   fail?: boolean
   hang?: boolean
   timeoutMs?: number
+  shared?: boolean
+  failSave?: boolean
+  /** Runs in the middle of a read: what a person does while the check is reading. */
+  during?: () => void
 }
 
 function setup(fixtures: Fixtures = {}) {
@@ -129,11 +136,12 @@ function setup(fixtures: Fixtures = {}) {
     active: true,
     ...fixtures,
   }
-  const state = fakeStore()
+  const state = fakeStore(fixtures.failSave)
   const reads = { messages: 0, notes: 0, task: 0 }
   const port: ReadsPort = {
     conversationNewMessages: () => {
       reads.messages += 1
+      fx.during?.()
       if (fx.fail) return Promise.reject(new Error('boom: secret-token'))
       if (fx.hang) return new Promise(() => undefined)
 
@@ -164,12 +172,13 @@ function setup(fixtures: Fixtures = {}) {
     language: () => Promise.resolve('en'),
   }
   let clock = T0
-  const live = { gate: fx.gate ?? gateOf(), userId: OWNER, teamId: TEAM }
+  const live = { gate: fx.gate ?? gateOf(), userId: OWNER, teamId: TEAM, targetSessionId: 'chat-1' }
   const deps: ReadsDeps = {
     port,
     store: state.store,
-    loadSource: () => Promise.resolve(fx.active ? live : null),
+    loadSource: () => Promise.resolve(fx.active ? { ...live } : null),
     isMember: () => Promise.resolve(fx.member),
+    destinationPrivate: () => Promise.resolve(!fx.shared),
     pauseDeps,
     now: () => clock,
     ...(fx.timeoutMs ? { timeoutMs: fx.timeoutMs } : {}),
@@ -268,7 +277,7 @@ describe('validation of the closed list of steps', () => {
     ).toThrow()
   })
 
-  test('a workflow stage cannot hold one: only Triggers and Loops ask for reads', () => {
+  test('a workflow stage cannot hold one: only a Trigger asks for reads', () => {
     const raw = { kind: 'reads', steps: [{ op: 'notes_changed' }], ownerConsent: true }
 
     expect(() =>
@@ -324,7 +333,7 @@ describe('a run of the gate', () => {
     const passed = await t.run()
 
     expect(passed).toMatchObject({ decision: 'pass', reason: 'condition_met' })
-    expect(passed.wakeNote).toBe('Checked before waking: 3 new messages in the watched chat.')
+    expect(passed.wakeNote).toBe(WAKE_NOTE)
     expect(t.rows.get(gateStateKey('trigger', TRIGGER_ID))?.steps.s0?.cursor).toBe(
       minutes(20).toISOString(),
     )
@@ -353,25 +362,23 @@ describe('a run of the gate', () => {
     const passed = await t.run()
 
     expect(passed.decision).toBe('pass')
-    expect(passed.wakeNote).toBe('Checked before waking: a watched task is now completed.')
+    expect(passed.wakeNote).toBe(WAKE_NOTE)
     expect((await t.run()).reason).toBe('no_change')
   })
 
-  test('the wake sentence holds only counts and statuses, never text from the data', async () => {
+  test('the wake sentence is fixed: no count, status, id or category from the data', async () => {
     const t = setup({
       gate: gateOf([{ op: 'notes_changed', category: 'Secret plans' }, conversation]),
     })
 
     await t.run()
     t.advance(5)
-    t.fx.notes = 1
+    t.fx.notes = 7
     t.fx.messages = 2
     const { wakeNote } = await t.run()
 
-    expect(wakeNote).toBe(
-      'Checked before waking: 1 note added or edited; 2 new messages in the watched chat.',
-    )
-    expect(wakeNote).not.toContain('Secret')
+    expect(wakeNote).toBe(WAKE_NOTE)
+    expect(wakeNote).not.toMatch(/Secret|\d/u)
   })
 
   test('"all" needs every step to match; "any" one', async () => {
@@ -488,10 +495,12 @@ describe('a run of the gate', () => {
     expect(t.calls.recordError).toBe(0)
   })
 
-  test('a workflow stage is not a source', async () => {
+  test('only a Trigger is a source: a Loop or a workflow stage reads nothing', async () => {
     const t = setup()
 
-    expect((await t.run(t.live.gate, { source: 'workflow' })).reason).toBe('unsupported_source')
+    for (const source of ['workflow', 'loop'] as const)
+      expect((await t.run(t.live.gate, { source })).reason).toBe('unsupported_source')
+    expect(t.reads.messages).toBe(0)
   })
 
   test('a stored gate that no longer validates skips as invalid', async () => {
@@ -514,6 +523,143 @@ describe('a run of the gate', () => {
 
     expect(result).toMatchObject({ decision: 'skip', reason: 'read_failed', errored: true })
     expect(JSON.stringify(result)).not.toContain('secret-token')
+  })
+})
+
+describe('who may be told, and what is checked again before it counts', () => {
+  const key = gateStateKey('trigger', TRIGGER_ID)
+
+  test('a destination that others can read is refused: nothing is read and nothing is saved', async () => {
+    const t = setup({ shared: true })
+    const result = await t.run()
+
+    expect(result).toMatchObject({ decision: 'skip', reason: 'destination_shared', errored: true })
+    expect(t.reads.messages).toBe(0)
+    expect(t.calls.saveClean).toBe(0)
+  })
+
+  test('the destination is judged again at every run: sharing it later stops a gate that worked', async () => {
+    const t = setup()
+
+    await t.run()
+    t.advance(5)
+    t.fx.messages = 5
+    t.fx.shared = true
+    expect((await t.run()).decision).toBe('skip')
+    t.fx.shared = false
+    expect((await t.run()).decision).toBe('pass')
+  })
+
+  test('a destination is private only when it is the owner’s own, uninvited and closed to the team', () => {
+    const own = { userId: OWNER, teamId: TEAM, generalAccess: 'none' as const }
+    const check = (extra: Record<string, unknown>, team: string | undefined = TEAM) =>
+      isPrivateDestination({ ...own, ...extra } as never, OWNER, team)
+
+    expect(check({})).toBe(true)
+    expect(isPrivateDestination(null, OWNER, TEAM)).toBe(false)
+    expect(check({ generalAccess: 'view' })).toBe(false)
+    expect(check({ generalAccess: undefined })).toBe(false)
+    expect(check({ participantIds: [OTHER] })).toBe(false)
+    expect(check({ kind: 'channel' })).toBe(false)
+    expect(check({ external: 'slack' })).toBe(false)
+    expect(check({ botTopicOf: 'x' })).toBe(false)
+    expect(check({ archivedAt: T0 })).toBe(false)
+    expect(check({ userId: OTHER })).toBe(false)
+    expect(check({ teamId: OTHER })).toBe(false)
+    expect(isPrivateDestination({ ...own } as never, OWNER, undefined)).toBe(false)
+  })
+
+  test('a consent taken back during the reads saves nothing and does not wake the Bot', async () => {
+    const t = setup()
+
+    await t.run()
+    t.advance(5)
+    t.fx.messages = 4
+    t.fx.during = () => {
+      t.live.gate = gateOf([conversation], {
+        ownerConsent: { approvedBy: OWNER, approvedAt: T0, revokedAt: minutes(6) },
+      })
+    }
+    const result = await t.run()
+
+    expect(result).toMatchObject({ decision: 'skip', reason: 'owner_consent_revoked' })
+    expect(result.wakeNote).toBeUndefined()
+    expect(t.rows.has(key)).toBe(false)
+  })
+
+  test('a Trigger removed or paused during the reads is not woken and leaves no state behind', async () => {
+    const t = setup()
+
+    t.fx.during = () => {
+      t.fx.active = false
+    }
+    const result = await t.run()
+
+    expect(result).toMatchObject({ decision: 'skip', reason: 'source_inactive' })
+    expect(t.rows.has(key)).toBe(false)
+    expect(t.calls.saveClean).toBe(0)
+  })
+
+  test('a state written just before a revocation is dropped again, never left to come back', async () => {
+    const t = setup()
+    let reads = 0
+
+    await t.run()
+    t.advance(5)
+    t.fx.messages = 4
+    const originalSave = t.store.saveClean.bind(t.store)
+
+    t.store.saveClean = async (...args) => {
+      await originalSave(...args)
+      reads += 1
+      t.live.gate = gateOf([conversation], {
+        ownerConsent: { approvedBy: OWNER, approvedAt: T0, revokedAt: minutes(6) },
+      })
+    }
+    const result = await t.run()
+
+    expect(reads).toBe(1)
+    expect(result).toMatchObject({ decision: 'skip', reason: 'owner_consent_revoked' })
+    expect(result.wakeNote).toBeUndefined()
+    expect(t.rows.has(key)).toBe(false)
+  })
+
+  test('a gate saved again with a new consent never reads what the old consent left behind', async () => {
+    const t = setup()
+
+    await t.run()
+    t.advance(5)
+    t.fx.messages = 9
+    t.live.gate = gateOf([conversation], {
+      ownerConsent: { approvedBy: OWNER, approvedAt: minutes(3) },
+    })
+    expect(consentStampOf(t.live.gate)).not.toBe(consentStampOf(gateOf()))
+    expect((await t.run(t.live.gate)).reason).toBe('baseline_recorded')
+  })
+
+  test('three failures to save the state in a row pause the work like any other error', async () => {
+    const t = setup({ failSave: true })
+
+    for (let run = 0; run < 2; run += 1)
+      expect(await t.run()).toMatchObject({ reason: 'state_error', errored: true })
+    expect(t.paused).toHaveLength(0)
+    await t.run()
+    expect(t.paused).toHaveLength(1)
+  })
+
+  test('only the word "no" on a saved gate takes the consent back, and the gate stays blocked', () => {
+    const saved = gateOf()
+    const revoked = revokeReadsConsent({ kind: 'reads', ownerConsent: false }, saved)
+
+    expect(revoked?.steps).toEqual(saved.steps)
+    expect(revoked?.ownerConsent.approvedBy).toBe(OWNER)
+    expect(revoked?.ownerConsent.revokedAt).toBeInstanceOf(Date)
+    expect(revokeReadsConsent({ kind: 'reads', ownerConsent: true }, saved)).toBeNull()
+    expect(revokeReadsConsent({ kind: 'reads', ownerConsent: false }, undefined)).toBeNull()
+    expect(
+      revokeReadsConsent({ kind: 'http', ownerConsent: false }, { kind: 'http', url: 'x' }),
+    ).toBeNull()
+    expect(revokeReadsConsent(null, saved)).toBeNull()
   })
 })
 
@@ -598,7 +744,7 @@ describe('the test run (dry run)', () => {
       turnsStarted: 0,
       stateWritten: false,
     })
-    expect(result.wakeNote).toBe('Checked before waking: 4 new messages in the watched chat.')
+    expect(result.wakeNote).toBe(WAKE_NOTE)
     expect(t.calls).toEqual(before)
     expect(t.paused).toHaveLength(0)
     expect(t.notified).toHaveLength(0)
@@ -647,7 +793,7 @@ describe('the test run (dry run)', () => {
   })
 })
 
-describe('the Trigger and Loop hooks', () => {
+describe('the Trigger hook', () => {
   const trigger = (gate: ReadsGate) => ({
     _id: new ObjectId(TRIGGER_ID),
     userId: OWNER,
@@ -666,9 +812,7 @@ describe('the Trigger and Loop hooks', () => {
     const passed = await shouldRunScheduledTrigger(trigger(t.live.gate), 'scheduled', overrides)
 
     expect(passed.run).toBe(true)
-    expect(passed.result?.wakeNote).toBe(
-      'Checked before waking: 2 new messages in the watched chat.',
-    )
+    expect(passed.result?.wakeNote).toBe(WAKE_NOTE)
   })
 
   test('Run now and webhooks bypass the gate and read nothing', async () => {
@@ -683,37 +827,5 @@ describe('the Trigger and Loop hooks', () => {
       expect(outcome).toEqual({ run: true })
     }
     expect(t.reads.messages).toBe(0)
-  })
-
-  test('a Loop alarm is settled without a turn on skip, and hands the note on pass', async () => {
-    const t = setup()
-    const id = new ObjectId()
-    const reminder = { _id: id, kind: 'alarm' as const, dedupeKey: 'loop-abc-1' }
-    const loop = { _id: new ObjectId(TRIGGER_ID), userId: OWNER, scheduledGate: t.live.gate }
-    const settled: ObjectId[] = []
-    const notes: string[] = []
-    const deps = {
-      findLoop: () => Promise.resolve(loop),
-      markSkipped: (reminderId: ObjectId) => {
-        settled.push(reminderId)
-
-        return Promise.resolve()
-      },
-      onPass: (note: string) => notes.push(note),
-    }
-    const overrides = {
-      readsGatesEnabled: true,
-      reads: {
-        ...t.deps,
-        loadSource: () => Promise.resolve({ gate: t.live.gate, userId: OWNER, teamId: TEAM }),
-      },
-    }
-
-    expect(await skipLoopAlarmByGate(reminder, T0, overrides, deps)).toBe(true)
-    expect(settled).toEqual([id])
-    t.advance(5)
-    t.fx.messages = 1
-    expect(await skipLoopAlarmByGate(reminder, T0, overrides, deps)).toBe(false)
-    expect(notes).toEqual(['Checked before waking: 1 new message in the watched chat.'])
   })
 })

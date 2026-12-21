@@ -1,6 +1,6 @@
 // Mexerica (MEP-1574, slice 7): the Trigger editor's "Check before waking" by reads, mounted by the
 // apps' home at /teams/:teamId/mexerica-home/trigger-gate-reads: the last result and pause reason, and
-// a dry test. Only the Trigger's owner, as a person, may test; a test never wakes the Bot, never
+// a dry test. Only the Trigger's owner may read the status, and only as a person may test; a test never wakes the Bot, never
 // writes the state and never counts an error.
 import { Hono } from 'hono'
 
@@ -28,6 +28,9 @@ export function createGateReadsRoutes(
   app.get('/:triggerId', async (c) => {
     const triggerId = c.req.param('triggerId')
     const trigger = await getTrigger(triggerId, actorOf(c))
+
+    if (trigger.userId !== c.get('userId'))
+      throw new AppError(403, 'trigger_access_denied', 'Only the owner can see this check')
     const row = await mongoGateStateStore.load(gateStateKey('trigger', triggerId))
 
     return c.json({

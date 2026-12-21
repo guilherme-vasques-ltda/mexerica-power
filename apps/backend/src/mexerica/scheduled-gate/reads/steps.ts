@@ -115,22 +115,8 @@ export async function evaluateSteps(
   return { outcome: matched ? 'match' : 'no_match', next, outcomes }
 }
 
-const plural = (count: number, one: string, many: string) =>
-  `${String(count)} ${count === 1 ? one : many}`
-
-/** The sentence that rides with a waking message: only counts and statuses, never the data's text. */
-export function wakeNoteFor(gate: Pick<ReadsGate, 'steps'>, outcomes: StepOutcome[]): string {
-  const parts = gate.steps.flatMap((step, index) => {
-    const outcome = outcomes[index]
-
-    if (!outcome?.matched) return []
-    if (step.op === 'conversation_new_messages')
-      return [`${plural(outcome.count ?? 0, 'new message', 'new messages')} in the watched chat`]
-    if (step.op === 'notes_changed')
-      return [`${plural(outcome.count ?? 0, 'note', 'notes')} added or edited`]
-
-    return [`a watched task is now ${outcome.status ?? 'changed'}`]
-  })
-
-  return `Checked before waking: ${parts.join('; ')}.`
-}
+/**
+ * The one sentence that rides with a waking message. It is fixed on purpose: no count, status, id or
+ * category, because the message lands in a conversation other people may be able to read.
+ */
+export const WAKE_NOTE = 'Checked before waking: the condition set for this automation was met.'

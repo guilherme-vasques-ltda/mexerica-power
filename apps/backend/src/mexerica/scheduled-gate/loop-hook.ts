@@ -16,8 +16,6 @@ type LoopGateRow = { _id: ObjectId; userId: string; scheduledGate?: ScheduledGat
 export type LoopHookDeps = {
   findLoop?: (reminderId: string) => Promise<LoopGateRow | null>
   markSkipped?: (reminderId: ObjectId, now: Date) => Promise<void>
-  /** Receives the fixed sentence of a reads gate that passed, to add to the waking prompt. */
-  onPass?: (note: string) => void
 }
 
 export async function skipLoopAlarmByGate(
@@ -44,11 +42,7 @@ export async function skipLoopAlarmByGate(
     ...overrides,
   })
 
-  if (result.decision !== 'skip') {
-    if (result.wakeNote) deps.onPass?.(result.wakeNote)
-
-    return false
-  }
+  if (result.decision !== 'skip') return false
 
   if (deps.markSkipped) {
     await deps.markSkipped(reminder._id, now)

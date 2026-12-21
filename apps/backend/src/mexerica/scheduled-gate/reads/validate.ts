@@ -107,3 +107,19 @@ export function parseReadsGate(
     ownerConsent: { approvedBy: ownerUserId, approvedAt: new Date() },
   }
 }
+
+/**
+ * A body that only says `ownerConsent: false` on a saved reads gate takes the consent back: the gate
+ * stays, now marked revoked, and reads nothing until its owner saves it again or removes it.
+ */
+export function revokeReadsConsent(raw: unknown, current: unknown): ReadsGate | null {
+  const body = raw as { kind?: unknown; ownerConsent?: unknown } | null
+  const gate = current as ReadsGate | undefined
+
+  if (body?.kind !== 'reads' || body.ownerConsent !== false || gate?.kind !== 'reads') return null
+
+  return {
+    ...gate,
+    ownerConsent: { ...gate.ownerConsent, revokedAt: gate.ownerConsent?.revokedAt ?? new Date() },
+  }
+}

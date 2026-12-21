@@ -7,7 +7,7 @@ import { releaseGateSlot, tryAcquireGateSlot } from '../concurrency'
 
 import { ReadsFailure } from './failure'
 import { gateStateKey, readsConfigHash } from './state'
-import { evaluateSteps, wakeNoteFor } from './steps'
+import { evaluateSteps, WAKE_NOTE } from './steps'
 import { READS_DEFAULT_TIMEOUT_MS } from './types'
 
 import type { ReadsDeps } from './runner'
@@ -48,8 +48,8 @@ export type ReadsTestInput = {
   gate: ReadsGateBody
   userId: string
   teamId: string
-  /** The Trigger or Loop being edited, so the test compares with what its real runs saw. */
-  source?: { source: 'trigger' | 'loop'; sourceId: string }
+  /** The Trigger being edited, so the test compares with what its real runs saw. */
+  source?: { source: 'trigger'; sourceId: string }
   enabled: boolean
   deps: ReadsDeps
 }
@@ -89,10 +89,7 @@ export async function testReadsGate(input: ReadsTestInput): Promise<ReadsTestRes
     if (evaluated.outcome === 'baseline') return result('skip', 'baseline_recorded', { steps })
     if (evaluated.outcome === 'no_match') return result('skip', 'no_change', { steps })
 
-    return result('pass', 'condition_met', {
-      steps,
-      wakeNote: wakeNoteFor(gate, evaluated.outcomes),
-    })
+    return result('pass', 'condition_met', { steps, wakeNote: WAKE_NOTE })
   } catch (error) {
     return result('skip', error instanceof ReadsFailure ? error.reason : 'read_failed')
   } finally {

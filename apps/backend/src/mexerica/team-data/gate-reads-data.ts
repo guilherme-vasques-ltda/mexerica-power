@@ -11,7 +11,7 @@ export const GATE_READS_TEAM_DATA: TeamDataEntry[] = [
     holds:
       'Where each check before waking left off (a time or a status, a few bytes) and its last result',
     exported: false,
-    why: 'It belongs to a Trigger or Loop of this server, which is not migrated',
+    why: 'It belongs to a Trigger of this server, which is not migrated',
     eraseTeam: (teamId) => gateStateCollection().deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => gateStateCollection().deleteMany({ userId }),
     expiresWithin: '180 days after the last check',

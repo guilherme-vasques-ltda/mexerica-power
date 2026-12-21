@@ -130,7 +130,13 @@ test('the save carries the check only when it changed, always with the permissio
       },
     },
   })
-  assert.deepEqual(readsGatePatch(before, { ...next, consent: false }), { problem: 'consent' })
+  assert.deepEqual(readsGatePatch(before, { ...next, consent: false }), {
+    patch: { scheduledGate: { kind: 'reads', ownerConsent: false } },
+  })
+  const revoked = { ...before!, consent: false }
+
+  assert.deepEqual(readsGatePatch(revoked, revoked), {})
+  assert.deepEqual(readsGatePatch(revoked, { ...revoked, combine: 'all' }), { problem: 'consent' })
   assert.equal(readsGateChanged(before, { ...before!, combine: 'all' }), true)
   assert.deepEqual(readsGatePatch(null, { steps: [emptyStep()], combine: 'any', consent: false }), {
     problem: 'consent',

@@ -47,6 +47,7 @@ export function useReadsGateEditor(teamId: string, trigger: AgentTrigger, disabl
         problem={problem}
         disabled={disabled}
         paused={!trigger.enabled}
+        removing={baseline !== null && draft === null}
         onChange={(next) => {
           setProblem(undefined)
           setDraft(next)

@@ -1,7 +1,6 @@
 // Loops (MEP-994): the writes shared by the owner's actions and the sweep: put a loop's next check
 // in the reminders, take it back, end the loop.
 import { cancelReminder, createReminder } from '@/lib/agent/reminders'
-import { discardReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
 
 import { checkPrompt, MAX_OUTCOME, OPEN_STATUSES } from './policy'
 import { endedExpiry, loops } from './store'
@@ -51,7 +50,7 @@ export async function endLoop(
   verdict?: LoopVerdictRecord,
   expectedUpdatedAt?: Date,
 ): Promise<Loop | null> {
-  const ended = await loops().findOneAndUpdate(
+  return loops().findOneAndUpdate(
     {
       _id: loop._id,
       status: { $in: from },
@@ -70,12 +69,6 @@ export async function endLoop(
     },
     { returnDocument: 'after' },
   )
-
-  // Mexerica (MEP-1574): an ended loop leaves nothing its reads gate remembered.
-  if (ended?.scheduledGate?.kind === 'reads')
-    await discardReadsGateState('loop', loop._id.toHexString()).catch(() => undefined)
-
-  return ended
 }
 
 /**

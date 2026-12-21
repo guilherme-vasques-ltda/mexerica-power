@@ -51,21 +51,7 @@ export async function dispatchTask(reminder: Reminder, now: Date): Promise<void>
   if (!conversation)
     throw new PermanentFailure('The conversation is gone, archived or not yours any more')
   // Mexerica (MEP-1207): loop alarms with a scheduled gate skip waking the Bot on no-change.
-  let gateNote: string | undefined
-
-  if (
-    await skipLoopAlarmByGate(
-      reminder,
-      now,
-      {},
-      {
-        onPass: (note) => {
-          gateNote = note
-        },
-      },
-    )
-  )
-    return
+  if (await skipLoopAlarmByGate(reminder, now)) return
   const { startConversationTurn } = await import('./conversation-turn')
 
   const { run } = await startConversationTurn(
@@ -77,7 +63,7 @@ export async function dispatchTask(reminder: Reminder, now: Date): Promise<void>
       locale: conversation.metadata?.locale ?? 'en-US',
     },
     conversation,
-    gateNote ? `${taskPrompt(reminder)}\n\n${gateNote}` : taskPrompt(reminder),
+    taskPrompt(reminder),
     'agent.resource',
     systemSender(
       `${SCHEDULED_WORK_SENDER}${reminder._id.toHexString()}`,
