@@ -9,6 +9,7 @@ import { serving } from '@/lib/event-loop-stall'
 import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { berga } from '@/mexerica/berga/hooks'
+import { countingTriggerFailures } from '@/mexerica/trigger-auto-pause'
 import {
   BOX_PREWAKE_JOB,
   cancelPrewakes,
@@ -16,7 +17,6 @@ import {
   reschedulePrewake,
   runPrewake,
 } from '@/mexerica/trigger-box-prewake'
-import { countingTriggerFailures } from '@/mexerica/trigger-auto-pause'
 import { dispatchCronWithPrecheck } from '@/mexerica/trigger-precheck'
 
 import { taskReports } from './task-reports'
@@ -34,6 +34,8 @@ import { AGENT_TRIGGER_QUEUE, buildBullMQConnection } from './trigger-scheduler-
 // (it schedules through us, we sweep through it) — both sides defer usage to
 // call time, so module eval is safe.
 import { expireTriggers } from './trigger-service/read'
+
+import type { BoxPrewakeData } from '@/mexerica/trigger-box-prewake'
 
 export { buildBullMQConnection } from './trigger-scheduler-setup'
 
@@ -115,7 +117,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
           return
         }
         if (job.name === BOX_PREWAKE_JOB) {
-          await runPrewake(job.data as { triggerId: string; fireAt: string })
+          await runPrewake(job.data as BoxPrewakeData)
 
           return
         }
@@ -134,7 +136,9 @@ export async function initTriggerScheduler(): Promise<boolean> {
         // fire that races it must not execute an already-expired trigger.
         if (trigger.expiresAt && trigger.expiresAt.getTime() <= Date.now()) return
         if (trigger.triggerType !== 'cron') return
-        await prepareBoxForFire(_queue!, trigger)
+        void prepareBoxForFire(_queue!, trigger).catch((error: unknown) => {
+          logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
+        })
         if (trigger.precheck) {
           await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
             fireTrigger(trigger, undefined, { ...scheduledFireOf(job), fireId: deliveryKey }),
@@ -153,14 +157,14 @@ export async function initTriggerScheduler(): Promise<boolean> {
   )
 
   _worker.on('failed', (job, err) => {
-    void whoseJob(job).then((owner) =>
+    void whoseJob(job).then((owner) => {
       logError('agent.trigger_scheduler.job_failed', err, {
         job_id: job?.id,
         job_name: job?.name,
         attempt: job?.attemptsMade,
         ...owner,
-      }),
-    )
+      })
+    })
     if (job?.name === 'task-report') {
       void taskReports()
         .updateOne(

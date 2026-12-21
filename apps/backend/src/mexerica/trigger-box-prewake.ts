@@ -5,6 +5,8 @@
 // Box, only while it is offline, within the team's vCPU limit; never another kind of computer.
 // Each fire schedules the wake for the next one, so a lost job only loses one early wake: the
 // fire itself still wakes the Box, as the queue did before.
+// The job carries `prewakeOf`, never `triggerId`: a worker from before this change reads a job it
+// does not know as a cron fire by its `triggerId`, and would run the routine early.
 // Nothing here pauses a Box again. The free Box sweep pauses one nobody used for 30 minutes and
 // whose agents are not mid-turn (box-free-sweep); a Box on a plan stays on until a person pauses
 // it, exactly as it does today after a turn or a queued message wakes it.
@@ -18,7 +20,7 @@ import type { AgentTrigger } from '@/lib/agent/trigger-db'
 export const BOX_PREWAKE_JOB = 'box-prewake'
 export const BOX_PREWAKE_LEAD_MS = 2 * 60_000
 
-export type BoxPrewakeData = { triggerId: string; fireAt: string }
+export type BoxPrewakeData = { prewakeOf: string; fireAt: string }
 
 type PrewakeJob = { id?: string; name: string; data: unknown; remove: () => Promise<void> }
 
@@ -44,8 +46,11 @@ export type PrewakeDeps = {
   /** Whether this deployment can start an existing Box at all. */
   boxes: () => boolean
   trigger: (triggerId: string) => Promise<AgentTrigger | null>
-  /** The runtime the Trigger's conversation runs on. */
-  runtimeOf: (sessionId: string) => Promise<string | undefined>
+  /**
+   * The runtime the Trigger's Task runs on, only while the fire would be authorized: the Task is
+   * the Trigger's team's, not archived, and its owner still a member (trigger-executor-authorization).
+   */
+  runtimeOf: (trigger: AgentTrigger) => Promise<string | undefined>
   /** Whether that runtime is on a Box (a machine Mexerica rents), not a person's computer. */
   onBox: (runtimeId: string | undefined) => Promise<boolean>
   /** wakeOfflineBox: true when it started waking an offline Box. */
@@ -63,10 +68,17 @@ const defaultDeps: PrewakeDeps = {
       ? agentTriggers().findOne({ _id: new ObjectId(triggerId) })
       : null
   },
-  runtimeOf: async (sessionId) => {
+  runtimeOf: async (trigger) => {
     const { getConversationBySessionId } = await import('@/lib/agent/db/conversations')
+    const { getTeamMembership } = await import('@/lib/identity')
+    const target = trigger.targetSessionId
+      ? await getConversationBySessionId(trigger.targetSessionId)
+      : null
 
-    return (await getConversationBySessionId(sessionId))?.runtimeId
+    if (!target?.teamId || target.teamId !== trigger.teamId || target.archivedAt) return
+    if (!(await getTeamMembership(target.userId, target.teamId))) return
+
+    return target.runtimeId
   },
   onBox: async (runtimeId) => {
     const { parseLocalRuntimeId } = await import('@/lib/agent/devices/local-runtime/address')
@@ -101,7 +113,7 @@ export function nextFireAt({ triggerId, cronExpression, timeZone }: CronTrigger,
       .next()
       .toDate()
   } catch {
-    return undefined
+    return
   }
 }
 
@@ -152,12 +164,12 @@ export async function schedulePrewake(
   const delay = fireAt.getTime() - BOX_PREWAKE_LEAD_MS - now
 
   if (atFire && delay <= 0) return undefined
-  if (!(await deps.onBox(await deps.runtimeOf(trigger.targetSessionId)))) return undefined
+  if (!(await deps.onBox(await deps.runtimeOf(trigger)))) return undefined
   const jobId = prewakeJobId(triggerId, fireAt)
 
   await queue.add(
     BOX_PREWAKE_JOB,
-    { triggerId, fireAt: fireAt.toISOString() },
+    { prewakeOf: triggerId, fireAt: fireAt.toISOString() },
     // A fire less than 2 minutes away is woken for now.
     { jobId, delay: Math.max(0, delay), attempts: 1, removeOnComplete: 100, removeOnFail: 50 },
   )
@@ -175,7 +187,7 @@ export async function dropPrewakes(
 
   for (const job of await queue.getDelayed()) {
     if (job.name !== BOX_PREWAKE_JOB || job.id === keep) continue
-    if ((job.data as Partial<BoxPrewakeData>).triggerId !== triggerId) continue
+    if ((job.data as Partial<BoxPrewakeData>).prewakeOf !== triggerId) continue
     await job.remove()
     dropped += 1
   }
@@ -210,9 +222,13 @@ export async function cancelPrewakes(queue: PrewakeQueue, triggerId: string): Pr
 
 export type PrewakeOutcome = 'woken' | 'not-needed' | 'not-due' | 'stale' | 'refused' | 'failed'
 
-async function wakeTarget(triggerId: string, sessionId: string): Promise<PrewakeOutcome> {
+async function wakeTarget(triggerId: string, trigger: AgentTrigger): Promise<PrewakeOutcome> {
   try {
-    return (await deps.wake(await deps.runtimeOf(sessionId))) ? 'woken' : 'not-needed'
+    const runtimeId = await deps.runtimeOf(trigger)
+
+    if (!runtimeId) return 'not-needed'
+
+    return (await deps.wake(runtimeId)) ? 'woken' : 'not-needed'
   } catch (error) {
     // The team's limit or the provider said no: the fire meets the same answer and reports it.
     if (
@@ -231,7 +247,10 @@ async function wakeTarget(triggerId: string, sessionId: string): Promise<Prewake
  * disabled, deleted, expired, gated or moved since, or a job that ran after its fire, wakes
  * nothing. Never throws, and never schedules: the fire schedules the next wake.
  */
-export async function runPrewake({ triggerId, fireAt }: BoxPrewakeData): Promise<PrewakeOutcome> {
+export async function runPrewake({
+  prewakeOf: triggerId,
+  fireAt,
+}: BoxPrewakeData): Promise<PrewakeOutcome> {
   const now = deps.now()
   const trigger = await deps.trigger(triggerId)
   let outcome: PrewakeOutcome = 'not-due'
@@ -242,10 +261,7 @@ export async function runPrewake({ triggerId, fireAt }: BoxPrewakeData): Promise
       new Date(now),
     )
 
-    outcome =
-      next?.toISOString() === fireAt
-        ? await wakeTarget(triggerId, trigger.targetSessionId)
-        : 'stale'
+    outcome = next?.toISOString() === fireAt ? await wakeTarget(triggerId, trigger) : 'stale'
   }
   logEvent('info', 'agent.trigger.box_prewake', { trigger_id: triggerId, fire_at: fireAt, outcome })
 
@@ -254,8 +270,9 @@ export async function runPrewake({ triggerId, fireAt }: BoxPrewakeData): Promise
 
 /**
  * At the fire: the wake for the next slot, and this one's Box woken now if the early wake missed
- * it (scheduled less than 2 minutes before, or lost). Never throws: the fire goes on as before,
- * and a Box that does not come back still ends as a missed run.
+ * it (scheduled less than 2 minutes before, or lost). Never throws, and the fire does not wait
+ * for it: a slow store or provider never holds the turn, and a Box that does not come back
+ * still ends as a missed run.
  */
 export async function prepareBoxForFire(queue: PrewakeQueue, trigger: AgentTrigger): Promise<void> {
   const triggerId = trigger._id?.toHexString()
@@ -266,7 +283,7 @@ export async function prepareBoxForFire(queue: PrewakeQueue, trigger: AgentTrigg
   } catch (error) {
     logError('agent.trigger.box_prewake_schedule_failed', error, { trigger_id: triggerId })
   }
-  const outcome = await wakeTarget(triggerId, trigger.targetSessionId)
+  const outcome = await wakeTarget(triggerId, trigger)
 
   if (outcome === 'woken')
     logEvent('info', 'agent.trigger.box_woken_at_fire', { trigger_id: triggerId })

@@ -26,7 +26,7 @@ const LAPTOP_RUNTIME = 'local:user-1:laptop-1:claude'
 
 type Added = {
   name: string
-  data: { triggerId: string; fireAt: string }
+  data: { prewakeOf: string; fireAt: string }
   jobId: string
   delay: number
 }
@@ -123,7 +123,7 @@ test('a daily routine on a Box gets one wake 2 minutes before its fire, with an 
   expect([...jobs.values()]).toEqual([
     {
       name: BOX_PREWAKE_JOB,
-      data: { triggerId, fireAt: fireAt.toISOString() },
+      data: { prewakeOf: triggerId, fireAt: fireAt.toISOString() },
       jobId: jobId!,
       delay: fireAt.getTime() - 120_000 - now,
     },
@@ -265,7 +265,7 @@ test('changing the time moves the wake; disabling or deleting removes it', async
   // Another Trigger's wake stays.
   await queue.add(
     BOX_PREWAKE_JOB,
-    { triggerId: 'other', fireAt: '2026-12-21T10:00:00.000Z' },
+    { prewakeOf: 'other', fireAt: '2026-12-21T10:00:00.000Z' },
     { jobId: 'box-prewake-other-1', delay: 1, attempts: 1, removeOnComplete: 1, removeOnFail: 1 },
   )
   await cancelPrewakes(queue, triggerId)
@@ -286,28 +286,53 @@ test('the job wakes the Box once for its slot, and nothing for a slot that moved
   const fireAt = fireOf('0 8 * * *').toISOString()
 
   now = Date.parse(fireAt) - 120_000
-  expect(await runPrewake({ triggerId, fireAt })).toBe('woken')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('woken')
   expect(wakes).toEqual([BOX_RUNTIME])
 
   // Already up: wakeOfflineBox answers false and nothing starts.
   wakeAnswer = () => Promise.resolve(false)
-  expect(await runPrewake({ triggerId, fireAt })).toBe('not-needed')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('not-needed')
 
   // The routine moved to 09:30 since: the 08:00 job is stale.
   trigger = cron('30 9 * * *')
   wakes = []
-  expect(await runPrewake({ triggerId, fireAt })).toBe('stale')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('stale')
   // A job that runs after its fire (worker down) wakes nothing: the fire did.
   trigger = cron('0 8 * * *')
   now = Date.parse(fireAt) + 60_000
-  expect(await runPrewake({ triggerId, fireAt })).toBe('stale')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('stale')
   // Disabled or deleted since.
   now = Date.parse(fireAt) - 120_000
   trigger = cron('0 8 * * *', { enabled: false })
-  expect(await runPrewake({ triggerId, fireAt })).toBe('not-due')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('not-due')
   trigger = null
-  expect(await runPrewake({ triggerId, fireAt })).toBe('not-due')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('not-due')
   expect(wakes).toEqual([])
+})
+
+test('a job never carries triggerId, so a worker from before it cannot take it for a cron fire', async () => {
+  const { queue, jobs } = fakeQueue()
+
+  await schedulePrewake(queue, { triggerId })
+  const [job] = [...jobs.values()]
+
+  expect(job?.data).toEqual({ prewakeOf: triggerId, fireAt: expect.any(String) })
+  expect('triggerId' in (job?.data ?? {})).toBe(false)
+})
+
+test('a Task whose fire would not be authorized gets no wake, early or at the fire', async () => {
+  const { queue, jobs } = fakeQueue()
+  const fireAt = fireOf('0 8 * * *').toISOString()
+
+  // Archived, moved to another team or its owner left: the authorized runtime is none.
+  runtime = undefined
+  expect(await schedulePrewake(queue, { triggerId })).toBeUndefined()
+  now = Date.parse(fireAt) - 120_000
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('not-needed')
+  now = Date.parse(fireAt)
+  await prepareBoxForFire(queue, cron('0 8 * * *'))
+  expect(wakes).toEqual([])
+  expect(jobs.size).toBe(0)
 })
 
 test('a vCPU limit or provider refusal is reported, not thrown, and does not loop', async () => {
@@ -315,11 +340,11 @@ test('a vCPU limit or provider refusal is reported, not thrown, and does not loo
 
   now = Date.parse(fireAt) - 120_000
   wakeAnswer = () => Promise.reject(new AppError(402, 'box_vcpu_limit', 'Over the limit'))
-  expect(await runPrewake({ triggerId, fireAt })).toBe('refused')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('refused')
   wakeAnswer = () => Promise.reject(new AppError(503, 'box_unavailable', 'Down'))
-  expect(await runPrewake({ triggerId, fireAt })).toBe('refused')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('refused')
   wakeAnswer = () => Promise.reject(new Error('unexpected'))
-  expect(await runPrewake({ triggerId, fireAt })).toBe('failed')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('failed')
   expect(wakes).toHaveLength(3)
 })
 
