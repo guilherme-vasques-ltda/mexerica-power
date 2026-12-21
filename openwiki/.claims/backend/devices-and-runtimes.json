@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/router.ts",
-          "version": "repo-file-v1:sha256:45ab7ececd314cff4bc5bf8b44c243fc73792bd47040a699d60a61f8995f1282"
+          "version": "repo-file-v1:sha256:c768f71e397ce9f01cb7541d3d4a15fc698ebd7ca362e778164e3c30de8b9a57"
         }
       ]
     },
@@ -120,7 +120,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/report.ts",
-          "version": "repo-file-v1:sha256:214069a6b765de8588504467a9e18e4fb580e001ceaf3aaa2b213e78c324ac52"
+          "version": "repo-file-v1:sha256:66f80a9d4600490636a82ef939cb557c55cc5dad312c30da6a34fb82793433b3"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
@@ -327,6 +327,16 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts#L53-L58",
           "version": "repo-lines-v1:sha256:c9c1f5f7e5a1065db0fd31398d7f734991e0510f1add7df6a364dae8394d76b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU4YmU4MmU4NTg4ODg5ZjRhMTQ0MzhiNWY0ZWI0MjUxMDQ0MmI0NGIyZjFmNjJjYTExYjRjY2FiYzY3NjM0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQwZDU5MDU2MzQxZWQwMzVmOGFjNjk1MWZmZmU3MGFjNjAyYjE0Y2U1OWU4ZTcyZDgyNTM5ZmE3NDdhZTFhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIwYWJiY2ZiYWYxOWEwNjdhZjFiNTViMzdmNTZmNjUzNjllOTI2NTkzMGU3OTU5OTI0NDBhNDU0M2UwMTRkZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_20c633c4e13e5925675dfc2d099abb58",
+      "statement": "A device credential is accepted only on its own /agent/devices/:deviceId/runtime-tunnel path and for its owner's vault; a person's computer stops when its owner signs out everywhere while a Box has no owner session.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/router.ts",
+          "version": "repo-file-v1:sha256:c768f71e397ce9f01cb7541d3d4a15fc698ebd7ca362e778164e3c30de8b9a57"
         }
       ]
     }

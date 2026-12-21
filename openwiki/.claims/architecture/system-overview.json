@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:c1e7d253db467a37fb348c29b69de9ead1c8520d476fc8e335b8406c9610ba88"
+          "version": "repo-file-v1:sha256:59425d7b8a66ca4e652ae9c3eb0f18952253777409c8b6b5b5d47643baf9351f"
         }
       ]
     },
@@ -1036,7 +1036,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:c1e7d253db467a37fb348c29b69de9ead1c8520d476fc8e335b8406c9610ba88"
+          "version": "repo-file-v1:sha256:59425d7b8a66ca4e652ae9c3eb0f18952253777409c8b6b5b5d47643baf9351f"
         }
       ]
     },

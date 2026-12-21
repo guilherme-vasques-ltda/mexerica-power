@@ -134,7 +134,7 @@
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:e8b68fad76ba809611500d004536da298f6ff4a6baf81ad1d8d2b5ec23340d03"
+          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
@@ -166,7 +166,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:e8b68fad76ba809611500d004536da298f6ff4a6baf81ad1d8d2b5ec23340d03"
+          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
         },
         {
           "resource": "repo://apps/runtime/image/opencode-session.mjs",
@@ -174,7 +174,7 @@
         },
         {
           "resource": "repo://apps/runtime/test/acp-shim.test.mjs",
-          "version": "repo-file-v1:sha256:0fe9c872b9c473ad0a00f2f6a6ddc518f1fb13ca25b7473bc611736fc066dade"
+          "version": "repo-file-v1:sha256:36c9513af8d817c967494a930e0ad54a7bfa624ca2fb4622d86b109eabee3b26"
         },
         {
           "resource": "repo://apps/runtime/test/opencode-initialize-cache.test.mjs",
@@ -290,7 +290,7 @@
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:e8b68fad76ba809611500d004536da298f6ff4a6baf81ad1d8d2b5ec23340d03"
+          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
