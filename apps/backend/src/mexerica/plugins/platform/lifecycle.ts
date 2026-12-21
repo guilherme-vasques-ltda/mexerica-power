@@ -1,6 +1,8 @@
 import { pluginActivity } from './activity'
+import { createApprovals } from './approvals'
 import { secretsStatus } from './context'
 import { ownedInstanceId } from './context-model'
+import { createJobs } from './jobs-engine'
 import { createLifecycleCore } from './lifecycle-core'
 import { Denied, stateOf } from './lifecycle-model'
 import { reconcileTeam } from './lifecycle-reconcile'
@@ -251,4 +253,17 @@ export const defaultLifecycle = (
     manifest,
     module,
     activity: pluginActivity,
+    onStop: async (key) => {
+      const stopped = await Promise.allSettled([
+        createApprovals().invalidateInstance(key),
+        createJobs({
+          manifest,
+          instance: async () => undefined,
+          run: async () => {},
+        }).cancelInstance(key),
+      ])
+      const failed = stopped.find((r) => r.status === 'rejected')
+
+      if (failed) throw failed.reason
+    },
   })
