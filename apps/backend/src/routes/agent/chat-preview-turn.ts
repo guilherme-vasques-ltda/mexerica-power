@@ -110,6 +110,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     sessionId,
     actorUserId,
     byPerson: startedByPerson(args),
+    source: args.turnSource,
   })
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).

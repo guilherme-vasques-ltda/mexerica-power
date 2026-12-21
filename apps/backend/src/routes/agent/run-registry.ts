@@ -8,7 +8,6 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/schedule'
 import { createIdleReplay } from '@/mexerica/idle-replay/replay'
-import { queueHeldByPause } from '@/mexerica/turn-pause/admission'
 
 import { claimAgentRunOrEnqueue } from './claim-or-enqueue'
 import { AGENT_RUN_TTL_MS } from './constants'
@@ -199,15 +198,10 @@ export async function awaitQueuedTurn(
   args: { userId: string; sessionId: string; messageId: string; actorUserId?: string },
   timing: QueuedTurnTiming = { pollMs: QUEUED_TURN_POLL_MS, timeoutMs: QUEUED_TURN_TIMEOUT_MS },
 ): Promise<QueuedTurnResult> {
-  let deadline = Date.now() + timing.timeoutMs
+  const deadline = Date.now() + timing.timeoutMs
 
   while (await hasPendingUserMessage(args.userId, args.sessionId, args.messageId)) {
-    // A pause holds a queued post until the person decides or it expires, however long that is:
-    // the post stays in the queue and its wait does not run out meanwhile (MEP-1574).
-    const held = await queueHeldByPause(args.sessionId)
-
-    if (held) deadline = Date.now() + timing.timeoutMs
-    const release = held ? null : await claimAgentRunForSession(args.userId, args.sessionId)
+    const release = await claimAgentRunForSession(args.userId, args.sessionId)
 
     if (release) {
       try {

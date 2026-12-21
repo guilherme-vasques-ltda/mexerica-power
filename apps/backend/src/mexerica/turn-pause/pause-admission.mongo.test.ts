@@ -28,7 +28,8 @@ const store = await import('./store')
 const { runTurn } = await import('@/lib/agent/conversation-turn')
 const { stopConversationTurn } = await import('@/routes/agent/run-cancel')
 const { admitQueueableChat } = await import('@/routes/agent/session-queue-turn')
-const { admitChannelTurn, awaitQueuedTurn } = await import('@/routes/agent/run-registry')
+const { admitChannelTurn, claimAgentRunForSession } = await import('@/routes/agent/run-registry')
+const { listPendingUserMessages } = await import('@/lib/agent/pending-queue')
 const { enqueuePendingUserMessage } = await import('@/lib/agent/pending-messages')
 const { clearPendingUserMessages, hasPendingUserMessage } =
   await import('@/lib/agent/pending-messages')
@@ -536,104 +537,148 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
       })
 
-      test('a post waiting in the queue is not taken while the pause lasts, and its wait does not run out', async () => {
-        const waiting = buildPendingUserMessage({
-          renderedText: 'queued before the pause',
-          source: 'slack',
-          actorUserId: owner,
+      describe('the chat channels stay outside the pause', () => {
+        const channels = ['slack', 'lark', 'discord', 'whatsapp']
+        const timing = { pollMs: 5, timeoutMs: 80 }
+        const post = (source: string) =>
+          buildPendingUserMessage({ renderedText: `a ${source} post`, source, actorUserId: owner })
+
+        /** What a post does on an idle session and behind a busy one, with the pause on or off. */
+        async function observe(source: string, pause: boolean) {
+          config.mexericaTurnPause.enabled = pause
+          if (pause) await open()
+          else await store.turnPauses().deleteMany({ teamId })
+          await clearPendingUserMessages(owner, bot)
+          let idleNotices = 0
+          const idle = await admitChannelTurn(
+            {
+              userId: owner,
+              sessionId: bot,
+              message: post(source),
+              actorUserId: owner,
+              onQueued: async () => {
+                idleNotices++
+              },
+            },
+            timing,
+          )
+
+          if (idle.mode === 'run') idle.release()
+          const busy = await claimAgentRunForSession(owner, bot)
+          let notices = 0
+          const started = Date.now()
+          const expired = await admitChannelTurn(
+            {
+              userId: owner,
+              sessionId: bot,
+              message: post(source),
+              actorUserId: owner,
+              onQueued: async () => {
+                notices++
+              },
+            },
+            timing,
+          )
+          const waited = Date.now() - started
+          const lateMessage = post(source)
+          const late = admitChannelTurn(
+            { userId: owner, sessionId: bot, message: lateMessage, actorUserId: owner },
+            { pollMs: 5, timeoutMs: 2_000 },
+          )
+
+          await new Promise((resolve) => setTimeout(resolve, 40))
+          busy?.()
+          const later = await late
+
+          if (later.mode === 'run') later.release()
+
+          return {
+            idleNotices,
+            idle: idle.mode === 'run' ? { mode: idle.mode, carried: idle.carried } : idle,
+            expired: expired.mode,
+            notices,
+            promptly: waited < 1_000,
+            later:
+              later.mode === 'run' ? { mode: later.mode, carried: later.carried.length } : later,
+            left: (await listPendingUserMessages(owner, bot)).length,
+          }
+        }
+
+        for (const source of channels) {
+          test(`a ${source} post goes the way it went before the pause: same result with the flag off and with it on and a pause open`, async () => {
+            const off = await observe(source, false)
+            const on = await observe(source, true)
+
+            expect(on).toEqual(off)
+            expect(off.idle).toEqual({ mode: 'run', carried: [] })
+            expect(off.idleNotices).toBe(0)
+            expect(off.expired).toBe('expired')
+            expect(off.promptly).toBe(true)
+            expect(off.later).toEqual({ mode: 'run', carried: 0 })
+            expect(off.left).toBe(0)
+          })
+        }
+
+        test('a channel’s post neither waits for the pause nor decides it, and its turn is admitted', async () => {
+          const pause = await open()
+          const result = await admitChannelTurn(
+            { userId: owner, sessionId: bot, message: post('slack'), actorUserId: owner },
+            timing,
+          )
+
+          expect(result.mode).toBe('run')
+          if (result.mode === 'run') result.release()
+          for (const source of ['slack.agent', 'lark.agent', 'discord.agent', 'whatsapp.agent']) {
+            await admitTurnToPause({ sessionId: bot, actorUserId: owner, byPerson: false, source })
+          }
+          expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
+          expect(await queueHeldByPause(bot, 'slack')).toBe(false)
         })
+
+        test('every other source stays held or refused while the pause lasts', async () => {
+          await open()
+          for (const source of [
+            'app',
+            'agent.thread',
+            'agent.resource',
+            'mcp',
+            'app.computer_wait',
+          ]) {
+            expect(await queueHeldByPause(bot, source)).toBe(true)
+            await expect(
+              admitTurnToPause({ sessionId: bot, actorUserId: owner, byPerson: false, source }),
+            ).rejects.toMatchObject({ status: 409, code: 'turn_paused' })
+          }
+        })
+      })
+
+      test('what waits in the durable queue for the pause is found and run after a restart, with no waiter in memory', async () => {
+        const delivered = capture()
+        const { startQueuedTurn } = await import('@/lib/agent/queued-turn')
+        const { scanQueuedSessions } = await import('@/lib/agent/pending-queue')
+        const pause = await open()
+        const waiting = {
+          ...buildPendingUserMessage({
+            renderedText: 'queued during the pause',
+            source: 'agent.resource',
+            actorUserId: owner,
+            metadata: { sender: { ...systemSender('someone', 'Someone').sender } } as never,
+          }),
+        }
 
         await enqueuePendingUserMessage(owner, bot, waiting)
-        const pause = await open()
-        const timing = { pollMs: 5, timeoutMs: 60 }
-        const wait = awaitQueuedTurn(
-          { userId: owner, sessionId: bot, messageId: waiting.id },
-          timing,
-        )
-        const state = { mode: 'waiting' as string }
+        // The sweep that restarts queues after a restart finds the session; the pause holds it.
+        const found = await scanQueuedSessions('0', false)
 
-        void wait.then((result) => {
-          state.mode = result.mode
-        })
-        await new Promise((resolve) => setTimeout(resolve, 250))
-        expect(state.mode).toBe('waiting')
+        expect(found.sessions).toContainEqual({ userId: owner, sessionId: bot })
+        await startQueuedTurn(owner, bot)
+        expect(delivered).toHaveLength(0)
         expect(await hasPendingUserMessage(owner, bot, waiting.id)).toBe(true)
         await store.settleOpenPauses(bot, 'resumed', { userId: owner, via: 'button' })
         expect((await store.findTurnPause(pause._id))?.status).toBe('resumed')
-        const freed = await wait
-
-        expect(freed.mode).toBe('run')
+        await startQueuedTurn(owner, bot)
+        expect(delivered).toHaveLength(1)
         expect(await hasPendingUserMessage(owner, bot, waiting.id)).toBe(false)
-        if (freed.mode === 'run') freed.release()
-      })
-
-      test('a channel post that comes while the pause lasts is kept, does not decide it, and is delivered once after the decision', async () => {
-        const pause = await open()
-        const message = buildPendingUserMessage({
-          renderedText: 'a post in the channel',
-          source: 'slack',
-          actorUserId: guest,
-        })
-        const timing = { pollMs: 5, timeoutMs: 60 }
-        let queuedNotice = 0
-        const first = admitChannelTurn(
-          {
-            userId: owner,
-            sessionId: bot,
-            message,
-            actorUserId: guest,
-            onQueued: async () => {
-              queuedNotice++
-            },
-          },
-          timing,
-        )
-        const state = { mode: 'waiting' as string }
-
-        void first.then((result) => {
-          state.mode = result.mode
-        })
-        await new Promise((resolve) => setTimeout(resolve, 250))
-        expect(state.mode).toBe('waiting')
-        expect(queuedNotice).toBe(1)
-        expect(await hasPendingUserMessage(owner, bot, message.id)).toBe(true)
-        expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
-        // The person's Cancel decides it; the post then runs once, as its own sender's turn.
-        await cancelPause(conv, pause._id, owner, {
-          now: () => new Date(),
-          stop: async () => {},
-          startTurn: async () => {},
-          released: () => {},
-          readTarget: async () => null,
-          candidates: async () => [],
-        })
-        const delivered = await first
-
-        expect(delivered.mode).toBe('run')
-        expect(await hasPendingUserMessage(owner, bot, message.id)).toBe(false)
-        if (delivered.mode === 'run') delivered.release()
-        const again = await awaitQueuedTurn(
-          { userId: owner, sessionId: bot, messageId: message.id },
-          timing,
-        )
-
-        expect(again.mode).toBe('taken')
-      })
-
-      test('a post left in the queue when the pause expires runs without anyone deciding', async () => {
-        await open({ expiresAt: new Date(Date.now() + 120) })
-        const message = buildPendingUserMessage({
-          renderedText: 'a post in the channel',
-          source: 'slack',
-          actorUserId: owner,
-        })
-        const result = await admitChannelTurn(
-          { userId: owner, sessionId: bot, message, actorUserId: owner },
-          { pollMs: 5, timeoutMs: 60 },
-        )
-
-        expect(result.mode).toBe('run')
-        if (result.mode === 'run') result.release()
       })
     })
   },

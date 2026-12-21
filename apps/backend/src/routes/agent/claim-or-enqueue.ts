@@ -24,11 +24,11 @@ export async function claimAgentRunOrEnqueue(
 ): Promise<ClaimOrEnqueueResult> {
   // A transcript message never overtakes one already waiting in the queue.
   const fifo = (TRANSCRIPT_SOURCES as readonly string[]).includes(args.message.source)
-  // A paused turn holds the session for the person's decision: a post waits in the queue, kept
-  // and delivered once, however long that takes (MEP-1574).
+  // A paused turn holds the session for the person's decision, except for a chat channel's post
+  // (MEP-1574).
   const barrier =
     (await computerWaitBarrier(args.userId, args.sessionId)) ||
-    (await queueHeldByPause(args.sessionId))
+    (await queueHeldByPause(args.sessionId, args.message.source))
   const claim =
     barrier || (fifo && (await hasQueuedTranscriptMessage(args.userId, args.sessionId)))
       ? null
