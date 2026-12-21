@@ -18,8 +18,13 @@ export async function readYaml<T extends object>(at: string): Promise<T | null> 
   }
 }
 
-/** Writes the file readable only by this user. */
-export async function writeYaml(at: string, value: object): Promise<void> {
+/** Writes the file readable only by this user. Mexerica (MEP-1568): `beforeRename`, when given,
+ *  runs once the new content is on disk and can stop it from taking the file's place. */
+export async function writeYaml(
+  at: string,
+  value: object,
+  beforeRename?: () => Promise<unknown>,
+): Promise<void> {
   mexericaPath(at, 'Sign-in storage')
   const dir = mexericaPath(path.dirname(at), 'Sign-in storage')
   const file = path.join(dir, path.basename(at))
@@ -35,6 +40,7 @@ export async function writeYaml(at: string, value: object): Promise<void> {
       encoding: 'utf-8',
       mode: 0o600,
     })
+    await beforeRename?.()
     await fs.rename(temp, file)
   } catch (e) {
     await fs.rm(temp, { force: true })

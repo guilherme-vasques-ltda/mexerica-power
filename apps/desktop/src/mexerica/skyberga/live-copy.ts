@@ -44,6 +44,11 @@ export const LIVE_CREDENTIAL_COPY: Record<
     via: 'with your own key',
     text: 'Your own key for the chosen provider, kept in the macOS Keychain. The provider bills you.',
   },
+  voice_connection: {
+    name: 'Saved Voice connection',
+    via: 'through your saved Voice connection',
+    text: 'Reuse your OpenAI connection without entering the key again.',
+  },
 }
 
 /** What a button inside a Live notice asks for. The panel reports it; nothing happens alone. */

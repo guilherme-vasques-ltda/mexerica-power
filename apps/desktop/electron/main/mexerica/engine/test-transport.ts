@@ -28,6 +28,21 @@ export function metadata(credentials: Credentials, team = 'team') {
   }
 }
 
+export function legacyPlanReply(params: unknown) {
+  if (typeof params !== 'object' || !params || !('name' in params)) return
+  if (params.name !== 'engine_plan_capabilities') return
+  assert.deepEqual(params, { name: params.name, arguments: { versions: [1] } })
+
+  return Response.json({
+    jsonrpc: '2.0',
+    id: 1,
+    result: {
+      isError: true,
+      content: [{ type: 'text', text: `Unknown tool: ${params.name}` }],
+    },
+  })
+}
+
 export function message(sessionId: string, text: string, meta: Fields) {
   return {
     sessionId,

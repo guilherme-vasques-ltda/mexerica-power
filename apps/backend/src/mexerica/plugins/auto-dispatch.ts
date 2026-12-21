@@ -28,7 +28,7 @@ type Checks = {
   held?: (sessionId: string) => Promise<boolean>
   store?: typeof autoStore
   onlyReads?: typeof turnOnlyReads
-  records?: typeof turnRecords
+  records?: ReturnType<typeof turnRecords>
 }
 
 /** Devin holds its own ACU limit; any other service must let the worker read and stop it. */
@@ -54,12 +54,10 @@ const sends = (plan: RecordPlan) => {
  * The server says it can send by rule, and for which services; an older app ignores both. Only
  * while some runtime keeps a full record of its turns, so the app never offers what cannot happen.
  */
-export const announced = (view: Snapshot, records = turnRecords): Snapshot => ({
+export const announced = (view: Snapshot, eligible: readonly string[] = []): Snapshot => ({
   ...view,
-  features: [
-    ...(view.features ?? []),
-    ...(records.runtimes.length ? ['autoDispatch' as const] : []),
-  ],
+  ...(eligible.length ? { autoDispatchBots: eligible } : {}),
+  features: [...(view.features ?? []), ...(eligible.length ? ['autoDispatch' as const] : [])],
   spendUnits: spendUnitsOf(view.services ?? view.providers),
 })
 
@@ -99,7 +97,7 @@ export async function sendByRule(
     held = heldByVoice,
     store = autoStore,
     onlyReads = turnOnlyReads,
-    records = turnRecords,
+    records = turnRecords((scope, id) => deps.store.find(scope, id)),
   }: Checks = {},
 ): Promise<AutoDecision> {
   const connections = await allowed(deps, who, who.botId)
@@ -142,7 +140,16 @@ export async function sendByRule(
       untrustedRead: await untrusted(),
       onlyPlanTools: onlyPlanTools(
         await records
-          .read({ sessionId: facts.sessionId ?? who.sessionId, turnKey })
+          .read({
+            userId: who.userId,
+            teamId: who.teamId,
+            botId: who.botId,
+            sessionId: facts.sessionId ?? who.sessionId,
+            chatId: who.sessionId,
+            planId: plan.id,
+            turnKey,
+            ...(plan.nativeTurn ? { proposalId: plan.nativeTurn.proposalId } : {}),
+          })
           .catch(() => undefined),
         records.runtimes,
       ),
@@ -199,11 +206,13 @@ export async function proposeInTurn(
   turnKey: string | undefined,
   facts: TurnFacts,
   checks?: Checks,
+  nativeTurn?: RecordPlan['nativeTurn'],
 ) {
   const read = turnKey ? await deps.store.readInTurn(who, turnKey) : false
   const planId = await propose(deps, who, input.project, input.steps, {
     turnKey,
     ...(read ? { readOverview: true as const } : {}),
+    ...(nativeTurn ? { nativeTurn } : {}),
   })
   const plan = await deps.store.find(who, planId)
   const decision = await sendByRule(deps, who, plan, facts, checks).catch((): AutoDecision => ({

@@ -29,7 +29,14 @@ type PlanRow = PrivateRow & {
 }
 export const pluginConnections = () => db().collection<ConnectionRow>('mexerica_coding_connections')
 export const pluginPlans = () => db().collection<PlanRow>('mexerica_coding_plans')
-type ReadRow = Scope & { _id: string; expiresAt: Date; at?: Date }
+type ReadRow = Scope & {
+  _id: string
+  expiresAt: Date
+  at?: Date
+  planOffer?: { proposalId: string; targets: { id: string; project: string }[] }
+  negotiations?: number
+  planRuntime?: string
+}
 /** Turns that read conversations of a project: ids and a digest only, gone after a day. */
 export const pluginReads = () => db().collection<ReadRow>('mexerica_coding_reads')
 const turnDigest = ({ teamId, userId }: Scope, turnKey: string) =>

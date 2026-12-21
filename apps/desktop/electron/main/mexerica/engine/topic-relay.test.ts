@@ -7,6 +7,7 @@ import { chatTools, originalChatTool } from './chat-tools.ts'
 import { chatTurn } from './chat-turn.ts'
 import { checkedTools } from './policy.ts'
 import { responsesAttachmentMeta } from './responses-attachment-host.ts'
+import { legacyPlanReply } from './test-transport.ts'
 import { topicRelayMeta } from './topic-relay.ts'
 
 import type { Runtime } from './chat-turn.ts'
@@ -101,6 +102,34 @@ test('only a regular turn can use an attachment receipt', () => {
     assert.deepEqual(regular.request.attachments, attachment)
     regular.cancel()
   }
+})
+
+test('topic and answer cannot negotiate or expose a Plugins plan, but the root can negotiate', async (t) => {
+  const calls: string[] = []
+
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    const { params } = JSON.parse(String(init.body))
+
+    calls.push(params.name)
+
+    return legacyPlanReply(params)
+  })
+  for (const scope of ['topic', 'answer'] as const) {
+    const { request, cancel } = turn({ [topicRelayMeta]: { version: 1, scope } })
+
+    assert.equal(await request.preparePlan?.(signal), undefined)
+    assert.equal(
+      request.tools.some(({ name }) => name === 'plugin_propose'),
+      false,
+    )
+    cancel()
+  }
+  assert.deepEqual(calls, [])
+  const root = turn({ [topicRelayMeta]: { version: 1, scope: 'root' } })
+
+  assert.equal(await root.request.preparePlan?.(signal), undefined)
+  assert.deepEqual(calls, ['engine_plan_capabilities'])
+  root.cancel()
 })
 
 test('future, malformed and augmented grants fail before opening the model', () => {

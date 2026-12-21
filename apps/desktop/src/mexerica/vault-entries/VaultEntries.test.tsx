@@ -334,3 +334,34 @@ test('the login form never asks for a one-time code: it is set up after saving',
   assert.ok(!host.textContent?.includes('One-time code'))
   assert.ok(!host.textContent?.includes('otpauth'))
 })
+
+test('a declined confirmation shows no value and no toast; a real error still does', async () => {
+  const { toast } = await import('../../components/ui/toast')
+  const shown: unknown[][] = []
+  const original = toast.apiError
+
+  toast.apiError = ((...args: unknown[]) => void shown.push(args)) as never
+  let fail: Error = new Error('mexerica-vault-confirm-declined')
+
+  loginApi(() => ({ state: 'absent' }))
+  Object.assign(api, {
+    vaultEntryReveal: async () => {
+      throw fail
+    },
+  })
+  try {
+    const { host } = await detail()
+
+    await shows(host, 'ana')
+    await click('Show')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.ok(host.textContent?.includes('••••••••'))
+    assert.deepEqual(shown, [])
+    assert.ok(named('Show'))
+    fail = new Error('network down')
+    await click('Show')
+    await waitFor(() => shown.length === 1, 'the error toast')
+  } finally {
+    toast.apiError = original
+  }
+})

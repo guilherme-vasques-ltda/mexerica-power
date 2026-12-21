@@ -128,11 +128,31 @@ export async function pauseBox(userId: string, deviceId: string): Promise<AgentD
   return device
 }
 
+const resuming = new Map<string, Promise<AgentDevice>>()
+
 /**
  * Resumes the machine and makes sure the host runs: a machine resumed from a stop has lost
  * its processes. An update runs BOX_UPDATE_COMMAND, which restarts the host on the newest CLI.
+ * A resume asked again while one is under way (Try again, a queued turn, a heal) joins it:
+ * the machine is started, and counted against the team's limit, once.
  */
-export async function resumeBox(userId: string, deviceId: string, command = AGENT_COMMAND) {
+export function resumeBox(
+  userId: string,
+  deviceId: string,
+  command = AGENT_COMMAND,
+): Promise<AgentDevice> {
+  const key = `${deviceId}\n${command}`
+  const underway = resuming.get(key)
+
+  if (underway) return underway
+  const started = startHost(userId, deviceId, command).finally(() => resuming.delete(key))
+
+  resuming.set(key, started)
+
+  return started
+}
+
+async function startHost(userId: string, deviceId: string, command: string) {
   requireBoxesAvailable(command === AGENT_COMMAND ? boxesReachable() : boxesAvailable())
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
   const sandboxId = requireMachine(device)

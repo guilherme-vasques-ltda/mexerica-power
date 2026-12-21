@@ -77,6 +77,24 @@ test('a request made by a signed-in user logs who made it', async () => {
   expect(lines[1]?.user_id).toBeUndefined()
 })
 
+test('Skyberga voice authorization and signaling never enter the request log', async () => {
+  const lines: Record<string, unknown>[] = []
+  const app = buildApp(lines)
+  const path = '/teams/team/skyberga/live/voice-vault'
+
+  app.post(`${path}/session`, signIn, (c) => c.json({ ok: true }))
+  app.get(`${path}/session/:callId`, signIn, () => {
+    throw new Error('private failure details')
+  })
+
+  expect((await app.request(`${path}/session`, { method: 'POST' })).status).toBe(200)
+  const failure = await app.request(`${path}/session/private-call`)
+
+  expect(failure.status).toBe(503)
+  expect(await failure.text()).not.toContain('private failure details')
+  expect(lines).toEqual([])
+})
+
 test('an MCP tool call logs which tool it was', async () => {
   const lines: Record<string, unknown>[] = []
   const app = buildApp(lines)

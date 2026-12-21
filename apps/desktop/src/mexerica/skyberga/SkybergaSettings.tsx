@@ -16,6 +16,7 @@ import { LiveSettings } from './LiveSettings'
 import { ProtectedApps } from './ProtectedApps'
 import { QuickSettings } from './QuickSettings'
 import { ShortcutKeys, ShortcutRecorder } from './ShortcutRecorder'
+import { useVoiceRefresh } from './useVoiceRefresh.ts'
 
 import type {
   JevKeySource,
@@ -167,6 +168,8 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
     }
   }, [bridge, given])
 
+  const voiceRevision = useVoiceRefresh(bridge, revision, setSettings)
+
   function save(patch: SkybergaSettingsPatch) {
     const request = ++revision.current
 
@@ -271,6 +274,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
           <div id="skyberga-live" />
           <LiveSettings
             settings={settings}
+            voiceRevision={voiceRevision}
             disabled={off}
             onSave={save}
             onAskKey={async (provider) => {

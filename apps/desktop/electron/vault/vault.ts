@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; MEP-1568 adds the check right before a write */
 // Vault for Desktop, as the CLI's `nuphos vault` (`apps/cli/src/vault.rs`).
 // This app enrolls as a device of its own, and its private key never leaves
 // the main process: the renderer gets fingerprints, names and the one value it
@@ -34,6 +35,7 @@ import {
 } from './crypto.ts'
 
 import type { VaultDevice, VaultItemSummary, VaultStatus } from '../../src/types/vault'
+import type { SignedIn } from '../account-request.ts'
 
 export type RemoteDevice = {
   id: string
@@ -270,6 +272,7 @@ export async function setItem(
   value: string,
   ids: string[],
   seen: string | null,
+  ready?: Ready,
 ): Promise<void> {
   checkName(name)
   await enrolledKey()
@@ -279,20 +282,43 @@ export async function setItem(
     throw fail(`A vault item holds at most ${String(MAX_VALUE / 1024)} KiB.`)
   const key = randomBytes(32)
 
-  await putItem(name, seal(key, name, plain), await wrapFor(name, () => key, ids, []), seen)
+  await putItem(name, seal(key, name, plain), await wrapFor(name, () => key, ids, []), seen, ready)
 }
 
+/** Mexerica (MEP-1568): rejects when the device's yes no longer holds; else the account the PUT
+ *  goes out under, with nothing awaited in between. */
+export type Ready = () => Promise<SignedIn | undefined>
+
 /** `seen` is the item's `updatedAt` as last read, null for a new one: a changed item is refused. */
-const putItem = (name: string, ciphertext: string, keys: Item['keys'], seen: string | null) =>
-  call('PUT', `/vault/items/${name}`, { ciphertext, keys, updatedAt: seen }, { retry: false })
+const putItem = async (
+  name: string,
+  ciphertext: string,
+  keys: Item['keys'],
+  seen: string | null,
+  ready?: Ready,
+) => {
+  const account = await ready?.()
+
+  return call(
+    'PUT',
+    `/vault/items/${name}`,
+    { ciphertext, keys, updatedAt: seen },
+    { retry: false, account },
+  )
+}
 
 /** Shares an item with exactly `ids`; one left out keeps what it read until `setItem`. */
-export async function shareItem(name: string, ids: string[], seen: string): Promise<void> {
+export async function shareItem(
+  name: string,
+  ids: string[],
+  seen: string,
+  ready?: Ready,
+): Promise<void> {
   const mine = await enrolledKey()
   const found = await item(checkName(name))
   const keys = await wrapFor(name, () => itemKey(name, found, mine), ids, found.keys)
 
-  await putItem(name, found.ciphertext, keys, seen)
+  await putItem(name, found.ciphertext, keys, seen, ready)
 }
 
 export async function deleteItem(name: string): Promise<void> {
