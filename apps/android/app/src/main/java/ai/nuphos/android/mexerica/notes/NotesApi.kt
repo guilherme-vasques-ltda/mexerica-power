@@ -94,7 +94,7 @@ class NotesApi(
     } catch (e: AgentChatApi.Conflict.Other) {
         when {
             e.status == 403 || e.status == 404 -> throw NotesError.Unavailable
-            e.status == 409 && e.code == "personal_notes_conflict" -> throw NotesError.Conflict
+            e.status == 409 && e.code in setOf("personal_notes_conflict", "personal_notes_duplicate") -> throw NotesError.Conflict
             e.status == 409 && e.code == "personal_notes_gone" -> throw NotesError.Gone
             else -> throw NotesError.Failed(e.serverMessage)
         }

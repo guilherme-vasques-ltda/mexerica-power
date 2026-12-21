@@ -70,7 +70,7 @@ struct MexericaBergaTests {
         var reads = 0
 
         func supported() async -> Bool { supports }
-        func waiting() async throws -> BergaWaiting { reads += 1; return waitingNow }
+        func waiting(cursor: String?) async throws -> BergaWaiting { reads += 1; return waitingNow }
         func openChat(locale: String) async throws -> String { try chat.get() }
         func answer(_ proposalId: String, accept: Bool) async throws {
             if refuse { throw BergaSourceError.unavailable }

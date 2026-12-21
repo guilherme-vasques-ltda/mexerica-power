@@ -51,6 +51,11 @@ data class PersonDate(val id: String, val label: String, val month: Int, val day
 data class PersonRoutine(val id: String, val label: String, val unit: String, val every: Int, val start: String, val lastDone: String?, val paused: Boolean)
 data class PersonLogEntry(val id: String, val at: String, val text: String, val sessionId: String?)
 
+class HistoryDraft(text: String) {
+    val opId = PeopleApi.newOpId()
+    val entry = PersonLogEntry(PeopleApi.newId(), Instant.now().toString(), text.trim(), null)
+}
+
 data class PersonalPerson(
     val id: String,
     val rev: Int,
@@ -102,8 +107,9 @@ class PeopleApi(
         throw e
     } catch (e: AgentChatApi.Conflict.Other) {
         when {
+            route == "apply" && e.status == 404 && e.code == "not_found" -> throw PeopleError.Conflict
             e.status == 403 || e.status == 404 -> throw PeopleError.Unavailable
-            e.status == 409 && e.code == "personal_people_conflict" -> throw PeopleError.Conflict
+            e.status == 409 && e.code in setOf("personal_people_conflict", "personal_people_duplicate") -> throw PeopleError.Conflict
             else -> throw PeopleError.Failed(e.serverMessage)
         }
     } catch (e: PeopleError) {
@@ -127,8 +133,8 @@ class PeopleApi(
     }
 
     suspend fun snapshot(): List<PersonalPerson> {
-        val json = call("GET", "snapshot") ?: return emptyList()
-        return json["people"]?.arrayValue.orEmpty().mapNotNull(::parsePerson)
+        val rows = call("GET", "snapshot")?.get("people")?.arrayValue ?: throw PeopleError.Failed("snapshot")
+        return rows.map { parsePerson(it) ?: throw PeopleError.Failed("person") }
     }
 
     suspend fun create(id: String, opId: String, name: String, relation: String, contact: String, notes: String, caps: PeopleCapabilities) {
@@ -139,21 +145,15 @@ class PeopleApi(
         call("POST", "apply", encodeEdit(existing, opId, name, relation, contact, notes, caps))
     }
 
-    suspend fun addHistory(existing: PersonalPerson, opId: String, text: String, caps: PeopleCapabilities) {
-        val entry = PersonLogEntry(
-            id = UUID.randomUUID().toString().lowercase(),
-            at = Instant.now().toString(),
-            text = text.trim(),
-            sessionId = null,
-        )
-        val updatedLog = (listOf(entry) + existing.log).take(PeopleLimits.MAX_LOG_ENTRIES)
+    suspend fun addHistory(existing: PersonalPerson, draft: HistoryDraft, caps: PeopleCapabilities) {
+        val updatedLog = (listOf(draft.entry) + existing.log).take(PeopleLimits.MAX_LOG_ENTRIES)
         call(
             "POST",
             "apply",
             JsonValue.obj(
                 "kind" to JsonValue.Str("person.edit"),
                 "id" to JsonValue.Str(existing.id),
-                "opId" to JsonValue.Str(opId),
+                "opId" to JsonValue.Str(draft.opId),
                 "baseRev" to JsonValue.Number(existing.rev.toDouble()),
                 "fields" to fieldsJson(existing.name, existing.relation, existing.contact.orEmpty(), existing.notes, existing.dates, existing.routines, updatedLog, caps),
             ),

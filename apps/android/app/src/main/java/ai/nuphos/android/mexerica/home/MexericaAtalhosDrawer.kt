@@ -188,10 +188,10 @@ fun MexericaAtalhosDrawer(
                                         HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.6f))
                                     }
                                 }
-                                if (teams.size > 3) {
+                                if (actions.onSwitchSpace != null) {
                                     HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.6f))
                                     Row(
-                                        Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable {
+                                        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("home-workspace-picker").clickable {
                                             onDismiss()
                                             actions.onSwitchSpace?.invoke()
                                         }.padding(horizontal = 12.dp),

@@ -6,6 +6,26 @@ import Testing
 struct MexericaPersonalAreasTests {
     private let opIdRegex = /^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
+    @Test func limitsCountTheSameUnitsAsTheServer() {
+        #expect(MexericaNotesLimits.validate(title: String(repeating: "🍊", count: 101), body: "", category: "") == .titleTooLong(202))
+        #expect(MexericaPeopleLimits.validateHistory(String(repeating: "a\u{301}", count: 201)) == .historyTooLong(402))
+    }
+
+    @Test func historyRetryUsesTheSameEntryAndOperation() throws {
+        let draft = MexericaHistoryDraft(text: "  Confirmar horário  ")
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        func payload(_ draft: MexericaHistoryDraft) throws -> Data {
+            let fields = MexericaPersonFields(name: "Exemplo", relation: "", notes: "", contact: nil,
+                                              dates: [], routines: [], log: [draft.entry])
+            return try encoder.encode(MexericaPeopleAPI.EditBody(id: "p1", opId: draft.opId, baseRev: 1, fields: fields))
+        }
+        #expect(draft.entry.text == "Confirmar horário")
+        let first = try payload(draft)
+        #expect(try payload(draft) == first)
+        #expect(try payload(MexericaHistoryDraft(text: "Outro horário")) != first)
+    }
+
     @Test func notesLimitsRejectOversizedInputWithoutTruncating() {
         #expect(MexericaNotesLimits.validate(title: "   ", body: "  ", category: "") == .empty)
         #expect(MexericaNotesLimits.validate(title: String(repeating: "a", count: 201), body: "ok", category: "") == .titleTooLong(201))
@@ -88,9 +108,11 @@ struct MexericaPersonalAreasTests {
         final class FailingSource: BergaSource, @unchecked Sendable {
             var fail = true
             func supported() async -> Bool { true }
-            func waiting() async throws -> BergaWaiting {
+            func waiting(cursor: String?) async throws -> BergaWaiting {
                 if fail { throw URLError(.timedOut) }
-                return .none
+                if cursor == nil { return BergaWaiting(nextCursor: "c2") }
+                #expect(cursor == "c2")
+                return BergaWaiting(attention: [BergaAttention(id: "task:t2", title: "Roteiro", sessionId: "t2")])
             }
             func openChat(locale: String) async throws -> String { "s1" }
             func answer(_ proposalId: String, accept: Bool) async throws {}
@@ -108,5 +130,13 @@ struct MexericaPersonalAreasTests {
         source.fail = false
         await store.refresh()
         #expect(store.lastReadFailed == false)
+        #expect(store.waiting.hasMore)
+        source.fail = true
+        await store.loadMore()
+        #expect(store.lastReadFailed && store.waiting.hasMore)
+        source.fail = false
+        await store.loadMore()
+        #expect(store.waiting.attention.map(\.sessionId) == ["t2"])
+        #expect(!store.lastReadFailed && !store.waiting.hasMore)
     }
 }

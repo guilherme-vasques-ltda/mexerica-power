@@ -18,10 +18,17 @@ data class BergaAttention(val key: String, val title: String, val sessionId: Str
 
 /** What the Bots list shows of Berga: the proposals to answer and the work that needs the person. */
 data class BergaWaiting(val proposals: List<BergaProposal>, val attention: List<BergaAttention>,
-                        val requests: List<BergaRequest> = emptyList(), val hasMore: Boolean = false) {
+                        val requests: List<BergaRequest> = emptyList(), val nextCursor: String? = null) {
+    val hasMore: Boolean get() = nextCursor != null
     /** The count Desktop's Berga row shows: proposals, plus work and requests that need the person. */
     val count: Int get() = proposals.size + attention.size
     val hasContent: Boolean get() = count > 0 || requests.isNotEmpty()
+
+    fun appending(page: BergaWaiting): BergaWaiting {
+        require(page.nextCursor != nextCursor)
+        val tasks = attention.filter { it.key.startsWith("task:") }
+        return page.copy(attention = (tasks + page.attention).distinctBy { it.key })
+    }
 
     companion object {
         val None = BergaWaiting(emptyList(), emptyList())
@@ -70,7 +77,7 @@ object BergaContract {
         }
         val controlled = if (allowPause && json["requestPause"]?.numberValue == 1.0)
             requests.mapNotNull(::parseBergaRequest) else emptyList()
-        return BergaWaiting(proposals, items + waitingRequests, controlled, hasMore = json.text("nextCursor") != null)
+        return BergaWaiting(proposals, items + waitingRequests, controlled, nextCursor = json.text("nextCursor"))
     }
 
     fun parseChat(json: JsonValue?): String = json?.text("sessionId") ?: throw IllegalStateException("No session")

@@ -25,6 +25,8 @@ struct MexericaTowerView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Theme.canvas)
+                } else if !berga.enabled && berga.lastReadFailed {
+                    loadError
                 } else if !berga.enabled {
                     VStack(spacing: 14) {
                         MexericaIcon("tower", size: 36)
@@ -192,25 +194,20 @@ struct MexericaTowerView: View {
                 }
 
                 if berga.waiting.hasMore {
-                    Text("Showing the first page of items.")
-                        .font(.caption)
-                        .foregroundStyle(Theme.muted)
-                        .padding(.horizontal, 4)
+                    Button("Load more") {
+                        Task {
+                            refreshing = true
+                            await berga.loadMore()
+                            refreshing = false
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .disabled(refreshing || berga.changing)
                 }
 
                 if berga.lastReadFailed && !berga.waiting.hasContent {
-                    VStack(spacing: 12) {
-                        MexericaIcon("tower", size: 32)
-                            .foregroundStyle(Theme.muted)
-                        Text("Couldn't load Control Tower.")
-                            .font(.headline)
-                            .foregroundStyle(Theme.heading)
-                        Button("Try again") { Task { await berga.refresh() } }
-                            .prominentButton()
-                    }
-                    .padding(28)
-                    .frame(maxWidth: .infinity)
-                } else if !berga.waiting.hasContent {
+                    loadError
+                } else if !berga.waiting.hasContent && !berga.waiting.hasMore {
                     VStack(spacing: 10) {
                         MexericaIcon("tower", size: 32)
                             .foregroundStyle(Theme.muted)
@@ -230,6 +227,20 @@ struct MexericaTowerView: View {
         }
         .background(Theme.canvas)
         .refreshable { await berga.refresh() }
+    }
+
+    private var loadError: some View {
+        VStack(spacing: 12) {
+            MexericaIcon("tower", size: 32)
+                .foregroundStyle(Theme.muted)
+            Text("Couldn't load Control Tower.")
+                .font(.headline)
+                .foregroundStyle(Theme.heading)
+            Button("Try again") { Task { await berga.refresh() } }
+                .prominentButton()
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity)
     }
 
     private var summaryLine: String {

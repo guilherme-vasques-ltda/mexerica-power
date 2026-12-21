@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -86,6 +88,7 @@ fun MexericaNotesPage(
     var notice by remember(api) { mutableStateOf<String?>(null) }
     var creating by remember(api) { mutableStateOf(false) }
     var editing by remember(api) { mutableStateOf<PersonalNote?>(null) }
+    val listState = rememberLazyListState()
     var busy by remember(api) { mutableStateOf(false) }
 
     val loadErrorText = stringResource(R.string.mexerica_notes_load_error)
@@ -151,7 +154,13 @@ fun MexericaNotesPage(
                             api.create(draftId, draftOpId, title, body, category, pinned, capabilities?.extras == true)
                         }
                     } catch (_: NotesError.Conflict) {
-                        val latest = current?.let { runCatching { api.read(it.id) }.getOrNull() }
+                        val latest = try {
+                            api.read(current?.id ?: draftId)
+                        } catch (_: NotesError.Gone) {
+                            return@NoteEditorPage NoteWriteOutcome.Gone
+                        } catch (_: Exception) {
+                            return@NoteEditorPage NoteWriteOutcome.Failed(saveErrorText)
+                        }
                         refreshListQuietly()
                         return@NoteEditorPage NoteWriteOutcome.Conflict(latest)
                     } catch (_: NotesError.Gone) {
@@ -314,6 +323,7 @@ fun MexericaNotesPage(
                     } else {
                         LazyColumn(
                             Modifier.fillMaxSize().navigationBarsPadding(),
+                            state = listState,
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                         ) {
@@ -412,6 +422,7 @@ private fun NoteEditorPage(
     }
 
     fun triggerSave() {
+        if (busy || problem != null) return
         editorError = null
         scope.launch {
             handleOutcome(onSave(currentNote, draftId, draftOpId, title, body, category, pinned))
@@ -420,7 +431,7 @@ private fun NoteEditorPage(
 
     PushedPage(
         title = stringResource(if (currentNote == null) R.string.mexerica_notes_new else R.string.mexerica_notes_edit),
-        onBack = onBack,
+        onBack = { if (!busy) onBack() },
         actions = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (currentNote != null) {
@@ -439,7 +450,7 @@ private fun NoteEditorPage(
         },
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             editorError?.let { errorText ->
@@ -451,7 +462,7 @@ private fun NoteEditorPage(
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(errorText, color = LocalAttention.current, style = MaterialTheme.typography.bodySmall)
                         conflictLatest?.let { latest ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(onClick = {
                                     currentNote = latest
                                     title = latest.title
@@ -464,8 +475,7 @@ private fun NoteEditorPage(
                                 }) {
                                     Text(stringResource(R.string.mexerica_load_latest))
                                 }
-                                Spacer(Modifier.weight(1f))
-                                Button(onClick = {
+                                Button(enabled = !busy && problem == null, onClick = {
                                     currentNote = latest
                                     draftOpId = NotesApi.newOpId()
                                     conflictLatest = null
@@ -477,7 +487,7 @@ private fun NoteEditorPage(
                             }
                         }
                         if (noteGone) {
-                            Button(onClick = {
+                            Button(enabled = !busy && problem == null, onClick = {
                                 currentNote = null
                                 draftId = NotesApi.newId()
                                 draftOpId = NotesApi.newOpId()
@@ -494,6 +504,7 @@ private fun NoteEditorPage(
 
             val titleOver = title.trim().length > NotesLimits.MAX_TITLE
             OutlinedTextField(
+                enabled = !busy,
                 value = title,
                 onValueChange = { title = it },
                 label = { Text(stringResource(R.string.mexerica_notes_title_label)) },
@@ -507,6 +518,7 @@ private fun NoteEditorPage(
 
             val catOver = category.trim().length > NotesLimits.MAX_CATEGORY
             OutlinedTextField(
+                enabled = !busy,
                 value = category,
                 onValueChange = { category = it },
                 label = { Text(stringResource(R.string.mexerica_notes_category_label)) },
@@ -520,12 +532,13 @@ private fun NoteEditorPage(
             if (extras) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.mexerica_notes_pin), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Switch(checked = pinned, onCheckedChange = { pinned = it })
+                    Switch(checked = pinned, enabled = !busy, onCheckedChange = { pinned = it })
                 }
             }
 
             val bodyOver = body.length > NotesLimits.MAX_BODY
             OutlinedTextField(
+                enabled = !busy,
                 value = body,
                 onValueChange = { body = it },
                 label = { Text(stringResource(R.string.mexerica_notes_body_label)) },

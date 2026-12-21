@@ -116,6 +116,15 @@ fun MexericaTowerPage(
                 CircularProgressIndicator()
             }
 
+            !state.enabled && state.lastReadFailed -> Column(
+                Modifier.fillMaxSize().padding(32.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(stringResource(R.string.mexerica_tower_load_error), style = MaterialTheme.typography.titleMedium)
+                Button(onClick = { scope.launch { state.refresh() } }) { Text(stringResource(R.string.try_again)) }
+            }
+
             !state.enabled -> Column(
                 Modifier.fillMaxSize().padding(32.dp),
                 verticalArrangement = Arrangement.Center,
@@ -316,12 +325,17 @@ fun MexericaTowerPage(
                 }
 
                 if (state.waiting.hasMore) {
-                    Text(
-                        stringResource(R.string.mexerica_tower_first_page),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
+                    TextButton(
+                        enabled = !refreshing && !state.changing,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        onClick = {
+                            scope.launch {
+                                refreshing = true
+                                state.loadMore()
+                                refreshing = false
+                            }
+                        },
+                    ) { Text(stringResource(R.string.agent_load_more)) }
                 }
 
                 if (state.lastReadFailed && !state.waiting.hasContent) {
@@ -336,7 +350,7 @@ fun MexericaTowerPage(
                             Text(stringResource(R.string.try_again))
                         }
                     }
-                } else if (!state.waiting.hasContent) {
+                } else if (!state.waiting.hasContent && !state.waiting.hasMore) {
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = 28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,

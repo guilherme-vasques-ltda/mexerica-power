@@ -23,17 +23,17 @@ enum MexericaPeopleLimits {
         let trimmedRelation = relation.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedContact = contact.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedName.isEmpty { return .emptyName }
-        if trimmedName.count > maxName { return .nameTooLong(trimmedName.count) }
-        if trimmedRelation.count > maxRelation { return .relationTooLong(trimmedRelation.count) }
-        if trimmedContact.count > maxContact { return .contactTooLong(trimmedContact.count) }
-        if notes.count > maxNotes { return .notesTooLong(notes.count) }
+        if trimmedName.utf16.count > maxName { return .nameTooLong(trimmedName.utf16.count) }
+        if trimmedRelation.utf16.count > maxRelation { return .relationTooLong(trimmedRelation.utf16.count) }
+        if trimmedContact.utf16.count > maxContact { return .contactTooLong(trimmedContact.utf16.count) }
+        if notes.utf16.count > maxNotes { return .notesTooLong(notes.utf16.count) }
         return nil
     }
 
     static func validateHistory(_ text: String) -> Problem? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return .emptyHistory }
-        if trimmed.count > maxLogText { return .historyTooLong(trimmed.count) }
+        if trimmed.utf16.count > maxLogText { return .historyTooLong(trimmed.utf16.count) }
         return nil
     }
 }
@@ -188,6 +188,20 @@ struct MexericaPersonFields: Encodable, Equatable, Sendable {
     }
 }
 
+struct MexericaHistoryDraft {
+    let opId = MexericaPeopleAPI.newOpId()
+    let entry: MexericaPersonLogEntry
+
+    init(text: String) {
+        entry = MexericaPersonLogEntry(
+            id: UUID().uuidString.lowercased(),
+            at: ISO8601DateFormatter().string(from: Date()),
+            text: text.trimmingCharacters(in: .whitespacesAndNewlines),
+            sessionId: nil
+        )
+    }
+}
+
 enum MexericaPeopleError: Error, Equatable {
     case unavailable
     case conflict
@@ -274,10 +288,12 @@ struct MexericaPeopleAPI: Sendable {
     private func send<B: Encodable>(_ method: String, _ route: String, body: B?, timeout: TimeInterval = 20) async throws -> Data {
         do {
             return try await AgentChatAPI.send(method, "\(base)/\(route)", token: token, body: body, timeout: timeout, headers: headers)
+        } catch AgentChatAPI.Conflict.other(let code, _, 404) where route == "apply" && code == "not_found" {
+            throw MexericaPeopleError.conflict
         } catch AgentChatAPI.Conflict.other(_, _, let status) where status == 403 || status == 404 {
             throw MexericaPeopleError.unavailable
         } catch AgentChatAPI.Conflict.other(let code, let message, let status) where status == 409 {
-            if code == "personal_people_conflict" { throw MexericaPeopleError.conflict }
+            if code == "personal_people_conflict" || code == "personal_people_duplicate" { throw MexericaPeopleError.conflict }
             throw MexericaPeopleError.failed(message)
         } catch {
             throw MexericaPeopleError.failed(error.localizedDescription)

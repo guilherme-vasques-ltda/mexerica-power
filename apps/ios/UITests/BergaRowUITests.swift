@@ -35,6 +35,97 @@ final class BergaRowUITests: XCTestCase {
         }
     }
 
+    func testMobileShortcutsLight() throws { try mobileShortcuts(style: "Light") }
+    func testMobileShortcutsDark() throws { try mobileShortcuts(style: "Dark") }
+
+    private func mobileShortcuts(style: String) throws {
+        var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: live)) as? [String: Any])
+        let tower = try XCTUnwrap(responses.keys.first { $0.hasSuffix("/berga/tower") })
+        let team = String(tower.dropFirst(4).dropLast("berga/tower".count))
+        let notes = team + "personal-notes/v1/"
+        let people = team + "personal-people/v1/"
+        func response(_ key: String, _ body: [String: Any], status: Int = 200) {
+            responses[key] = ["status": status, "body": body]
+        }
+        func update() throws { try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic) }
+        func tap(_ element: XCUIElement) {
+            XCTAssertTrue(element.waitForExistence(timeout: 10))
+            element.tap()
+        }
+        func button(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        }
+        func open(_ title: String) {
+            tap(app.buttons["home.shortcuts.button"])
+            tap(app.buttons[title].firstMatch)
+        }
+        func shot(_ name: String) {
+            let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            image.name = "\(style)-\(name)"
+            image.lifetime = .keepAlways
+            add(image)
+        }
+        let note: [String: Any] = ["id": "n1", "rev": 1, "title": "Market", "body": "Fruit and flowers", "category": "Shopping"]
+        let person: [String: Any] = ["id": "p1", "rev": 1, "name": "Example contact", "notes": "Confirm location", "relation": "Market team"]
+        response("GET \(notes)capability", ["personalNotes": true, "version": 1, "noteExtras": 1])
+        response("GET \(notes)notes", ["notes": [note]])
+        response("GET \(notes)notes/n1", note)
+        response("POST \(notes)apply", [:], status: 503)
+        response("GET \(people)capability", ["personalPeople": true, "version": 1, "personExtras": 1, "personLog": 1])
+        response("GET \(people)snapshot", ["people": [person], "revision": 1])
+        response("POST \(people)apply", ["revision": 2])
+        response(tower, ["items": [], "nextCursor": "second"])
+        response("\(tower)?cursor=second", ["items": [["sessionId": "berga-chat", "status": "attention", "title": "Check the schedule"]]])
+        try update()
+        launch(language: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-AppleInterfaceStyle", style])
+        open("Notes")
+        XCTAssertTrue(button("Market").waitForExistence(timeout: 10))
+        shot("notes")
+        tap(button("Market"))
+        let title = app.textFields["Title"]
+        tap(title)
+        title.typeText(" day")
+        tap(app.buttons["Save"])
+        XCTAssertTrue(app.staticTexts["Couldn't save your note. Try again."].waitForExistence(timeout: 10))
+        XCTAssertEqual(title.value as? String, "Market day")
+        shot("note-error")
+        response("POST \(notes)apply", ["revision": 2])
+        response("GET \(notes)notes", ["notes": [note.merging(["title": "Market day", "rev": 2]) { _, new in new }]])
+        try update()
+        tap(app.buttons["Save"])
+        XCTAssertTrue(button("Market day").waitForExistence(timeout: 10))
+        let edits = requests().filter { $0["request"] as? String == "POST \(notes)apply" }.compactMap { $0["body"] as? NSDictionary }
+        XCTAssertGreaterThanOrEqual(edits.count, 2)
+        XCTAssertEqual(edits.first, edits.last)
+        tap(app.buttons["Close"].firstMatch)
+        open("People")
+        XCTAssertTrue(button("Example contact").waitForExistence(timeout: 10))
+        shot("people")
+        tap(button("Example contact"))
+        XCTAssertTrue(app.staticTexts["Confirm location"].waitForExistence(timeout: 10))
+        shot("person")
+        tap(app.buttons["Edit"])
+        tap(app.textFields["Name"])
+        app.textFields["Name"].typeText(" A")
+        shot("person-edit")
+        response("GET \(people)snapshot", ["people": [person.merging(["name": "Example contact A", "rev": 2]) { _, new in new }], "revision": 2])
+        try update()
+        tap(app.buttons["Save"])
+        XCTAssertTrue(app.navigationBars["Example contact A"].waitForExistence(timeout: 10))
+        XCTAssertTrue(requests().contains { $0["request"] as? String == "POST \(people)apply" })
+        tap(app.navigationBars["Example contact A"].buttons.firstMatch)
+        tap(app.buttons["Close"].firstMatch)
+        open("Tower")
+        XCTAssertTrue(app.buttons["Load more"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["All clear"].exists)
+        tap(app.buttons["Load more"])
+        XCTAssertTrue(button("Check the schedule").waitForExistence(timeout: 10))
+        shot("tower")
+        tap(button("Check the schedule"))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'separar os horários'")).firstMatch.waitForExistence(timeout: 10))
+        shot("tower-task")
+    }
+
     func testTheRowCountsWhatWaitsAndAProposalIsAnsweredFromTheList() throws {
         launch()
         let row = app.buttons["berga.row"]

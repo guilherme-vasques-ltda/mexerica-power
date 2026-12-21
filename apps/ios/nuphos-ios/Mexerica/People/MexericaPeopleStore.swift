@@ -110,8 +110,11 @@ final class MexericaPeopleStore {
                 try await api.create(id: draftId, opId: draftOpId, fields: fields)
             }
         } catch MexericaPeopleError.conflict {
-            await refreshSnapshotQuietly()
-            return .conflict(latest: existing.flatMap { person(id: $0.id) })
+            guard let snapshot = try? await api.snapshot() else {
+                return .failed(String(localized: "Couldn't save this contact. Try again."))
+            }
+            people = snapshot.people
+            return .conflict(latest: person(id: existing?.id ?? draftId))
         } catch {
             return .failed(String(localized: "Couldn't save this contact. Try again."))
         }
@@ -126,20 +129,13 @@ final class MexericaPeopleStore {
         return .saved
     }
 
-    func addHistoryEntry(to person: MexericaPerson, text: String, opId: String) async -> WriteOutcome {
-        if let problem = MexericaPeopleLimits.validateHistory(text) {
+    func addHistoryEntry(to person: MexericaPerson, draft: MexericaHistoryDraft) async -> WriteOutcome {
+        if let problem = MexericaPeopleLimits.validateHistory(draft.entry.text) {
             return .validationError(Self.validationMessage(for: problem))
         }
-        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         busy = true
         defer { busy = false }
-        let entry = MexericaPersonLogEntry(
-            id: UUID().uuidString.lowercased(),
-            at: ISO8601DateFormatter().string(from: Date()),
-            text: clean,
-            sessionId: nil
-        )
-        let updatedLog = Array(([entry] + person.log).prefix(MexericaPeopleLimits.maxLogEntries))
+        let updatedLog = Array(([draft.entry] + person.log).prefix(MexericaPeopleLimits.maxLogEntries))
         let fields = MexericaPersonFields(
             name: person.name,
             relation: person.relation,
@@ -150,9 +146,12 @@ final class MexericaPeopleStore {
             log: updatedLog
         )
         do {
-            try await api.edit(id: person.id, opId: opId, baseRev: person.rev, fields: fields)
+            try await api.edit(id: person.id, opId: draft.opId, baseRev: person.rev, fields: fields)
         } catch MexericaPeopleError.conflict {
-            await refreshSnapshotQuietly()
+            guard let snapshot = try? await api.snapshot() else {
+                return .failed(String(localized: "Couldn't add to history. Try again."))
+            }
+            people = snapshot.people
             return .conflict(latest: self.person(id: person.id))
         } catch {
             return .failed(String(localized: "Couldn't add to history. Try again."))

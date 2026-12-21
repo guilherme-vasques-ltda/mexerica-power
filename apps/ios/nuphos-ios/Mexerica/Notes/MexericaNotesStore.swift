@@ -133,7 +133,14 @@ final class MexericaNotesStore {
                 try await api.create(id: draftId, opId: draftOpId, fields: fields)
             }
         } catch MexericaNotesError.conflict {
-            let latest = existing != nil ? (try? await api.read(id: existing!.id)) : nil
+            let latest: MexericaNote
+            do {
+                latest = try await api.read(id: existing?.id ?? draftId)
+            } catch MexericaNotesError.gone {
+                return .gone
+            } catch {
+                return .failed(String(localized: "Couldn't save your note. Try again."))
+            }
             await refreshListQuietly()
             return .conflict(latest: latest)
         } catch MexericaNotesError.gone {

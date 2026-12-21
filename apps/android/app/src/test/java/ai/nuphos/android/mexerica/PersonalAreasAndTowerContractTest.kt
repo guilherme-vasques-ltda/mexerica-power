@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.mexerica.berga.BergaAction
+import ai.nuphos.android.mexerica.berga.BergaApi
 import ai.nuphos.android.mexerica.berga.BergaContract
 import ai.nuphos.android.mexerica.berga.BergaRequest
 import ai.nuphos.android.mexerica.berga.BergaSource
@@ -15,6 +16,7 @@ import ai.nuphos.android.mexerica.people.PeopleApi
 import ai.nuphos.android.mexerica.people.PeopleCapabilities
 import ai.nuphos.android.mexerica.people.PeopleError
 import ai.nuphos.android.mexerica.people.PeopleLimits
+import ai.nuphos.android.mexerica.people.HistoryDraft
 import ai.nuphos.android.mexerica.people.PersonDate
 import ai.nuphos.android.mexerica.people.PersonLogEntry
 import ai.nuphos.android.mexerica.people.PersonRoutine
@@ -28,6 +30,30 @@ import org.junit.Test
 
 class PersonalAreasAndTowerContractTest {
     private val opIdPattern = Regex("^\\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+
+    @Test
+    fun lostRepliesPreserveTheHistoryCommandAndReconcileChangedWrites() = runTest {
+        val bodies = mutableListOf<String>()
+        val caps = PeopleCapabilities(null, true, true)
+        val person = PersonalPerson("p1", 1, "Contato")
+        val draft = HistoryDraft("Primeiro encontro")
+        val api = PeopleApi("team", "user") { _, _, body, _ ->
+            bodies += body.toString()
+            if (bodies.size == 1) error("timeout")
+            "{}"
+        }
+        assertTrue(runCatching { api.addHistory(person, draft, caps) }.exceptionOrNull() is PeopleError.Failed)
+        api.addHistory(person, draft, caps)
+        assertEquals(bodies.first(), bodies.last())
+        val edited = NotesApi("team", "user") { _, _, _, _ ->
+            throw AgentChatApi.Conflict.Other("personal_notes_duplicate", "Changed", 409)
+        }
+        assertTrue(runCatching { edited.create("n1", "op", "B", "", "", false, false) }.exceptionOrNull() is NotesError.Conflict)
+        val removed = PeopleApi("team", "user") { _, _, _, _ ->
+            throw AgentChatApi.Conflict.Other("not_found", "Removed", 404)
+        }
+        assertTrue(runCatching { removed.edit(person, "op", "B", "", "", "", caps) }.exceptionOrNull() is PeopleError.Conflict)
+    }
 
     @Test
     fun notesLimitsRejectOversizedInputWithoutTruncating() {
@@ -139,6 +165,37 @@ class PersonalAreasAndTowerContractTest {
     }
 
     @Test
+    fun towerRetriesCapabilityAndReachesLaterTasksWithoutDuplicatingRequests() = runTest {
+        var offline = true
+        val state = BergaState(BergaApi("team") { method, path, _, query ->
+            assertEquals("GET", method)
+            if (offline) error("offline")
+            when {
+                path.endsWith("/capabilities") -> """{"berga":1}"""
+                query.isEmpty() -> """{"items":[],"nextCursor":"c+2"}"""
+                else -> {
+                    assertEquals(listOf("cursor" to "c+2"), query)
+                    """{"items":[{"sessionId":"t2","status":"attention"}],"nextCursor":null}"""
+                }
+            }
+        })
+        state.refresh()
+        assertTrue(state.lastReadFailed)
+        offline = false
+        state.refresh()
+        assertTrue(state.waiting.hasMore)
+        offline = true
+        state.loadMore()
+        assertTrue(state.lastReadFailed)
+        assertTrue(state.waiting.hasMore)
+        offline = false
+        state.loadMore()
+        assertEquals("t2", state.waiting.attention.single().sessionId)
+        assertFalse(state.waiting.hasMore)
+        assertFalse(state.lastReadFailed)
+    }
+
+    @Test
     fun towerParsesNextCursorAndTracksReadFailureInsteadOfAllClear() = runTest {
         val paged = BergaContract.parseTower(JsonValue.parse("""{"items":[],"proposals":[],"requests":[],"nextCursor":"c2"}"""))
         assertTrue(paged.hasMore)
@@ -148,7 +205,7 @@ class PersonalAreasAndTowerContractTest {
         var failReads = true
         val state = BergaState(object : BergaSource {
             override suspend fun supported() = true
-            override suspend fun waiting(): BergaWaiting {
+            override suspend fun waiting(cursor: String?): BergaWaiting {
                 if (failReads) throw IllegalStateException("timeout")
                 return BergaWaiting.None
             }

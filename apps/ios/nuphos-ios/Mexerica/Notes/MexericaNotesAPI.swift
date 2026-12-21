@@ -18,9 +18,9 @@ enum MexericaNotesLimits {
         if trimmedTitle.isEmpty && body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return .empty
         }
-        if trimmedTitle.count > maxTitle { return .titleTooLong(trimmedTitle.count) }
-        if trimmedCategory.count > maxCategory { return .categoryTooLong(trimmedCategory.count) }
-        if body.count > maxBody { return .bodyTooLong(body.count) }
+        if trimmedTitle.utf16.count > maxTitle { return .titleTooLong(trimmedTitle.utf16.count) }
+        if trimmedCategory.utf16.count > maxCategory { return .categoryTooLong(trimmedCategory.utf16.count) }
+        if body.utf16.count > maxBody { return .bodyTooLong(body.utf16.count) }
         return nil
     }
 }
@@ -248,7 +248,7 @@ struct MexericaNotesAPI: Sendable {
         } catch AgentChatAPI.Conflict.other(_, _, let status) where status == 403 || status == 404 {
             throw MexericaNotesError.unavailable
         } catch AgentChatAPI.Conflict.other(let code, let message, let status) where status == 409 {
-            if code == "personal_notes_conflict" { throw MexericaNotesError.conflict }
+            if code == "personal_notes_conflict" || code == "personal_notes_duplicate" { throw MexericaNotesError.conflict }
             if code == "personal_notes_gone" { throw MexericaNotesError.gone }
             throw MexericaNotesError.failed(message)
         } catch {

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,6 +96,7 @@ fun MexericaPeoplePage(
     var selectedId by remember(api) { mutableStateOf<String?>(null) }
     var creating by remember(api) { mutableStateOf(false) }
     var editing by remember(api) { mutableStateOf<PersonalPerson?>(null) }
+    val listState = rememberLazyListState()
     var busy by remember(api) { mutableStateOf(false) }
 
     val loadErrorText = stringResource(R.string.mexerica_people_load_error)
@@ -140,8 +143,8 @@ fun MexericaPeoplePage(
                             api.create(draftId, draftOpId, name, relation, contact, notes, caps)
                         }
                     } catch (_: PeopleError.Conflict) {
-                        val updated = refreshSnapshotQuietly()
-                        val latest = current?.let { c -> (updated ?: people).firstOrNull { it.id == c.id } }
+                        val updated = refreshSnapshotQuietly() ?: return@PersonEditorPage PersonWriteOutcome.Failed(saveErrorText)
+                        val latest = updated.firstOrNull { it.id == (current?.id ?: draftId) }
                         return@PersonEditorPage PersonWriteOutcome.Conflict(latest)
                     } catch (_: Exception) {
                         return@PersonEditorPage PersonWriteOutcome.Failed(saveErrorText)
@@ -174,14 +177,14 @@ fun MexericaPeoplePage(
             busy = busy,
             onBack = { selectedId = null },
             onEdit = { editing = opened },
-            onAddHistory = { text, opId ->
+            onAddHistory = { draft ->
                 busy = true
                 try {
                     try {
-                        api.addHistory(opened, opId, text, caps)
+                        api.addHistory(opened, draft, caps)
                     } catch (_: PeopleError.Conflict) {
-                        val updated = refreshSnapshotQuietly()
-                        return@PersonDetailPage PersonWriteOutcome.Conflict((updated ?: people).firstOrNull { it.id == opened.id })
+                        val updated = refreshSnapshotQuietly() ?: return@PersonDetailPage PersonWriteOutcome.Failed(saveErrorText)
+                        return@PersonDetailPage PersonWriteOutcome.Conflict(updated.firstOrNull { it.id == opened.id })
                     } catch (_: Exception) {
                         return@PersonDetailPage PersonWriteOutcome.Failed(saveErrorText)
                     }
@@ -314,6 +317,7 @@ fun MexericaPeoplePage(
                     } else {
                         LazyColumn(
                             Modifier.fillMaxSize().navigationBarsPadding(),
+                            state = listState,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                         ) {
@@ -365,13 +369,13 @@ private fun PersonDetailPage(
     busy: Boolean,
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onAddHistory: suspend (text: String, opId: String) -> PersonWriteOutcome,
+    onAddHistory: suspend (draft: HistoryDraft) -> PersonWriteOutcome,
     onOpenConversation: (String) -> Unit,
     onDelete: suspend (opId: String) -> PersonWriteOutcome,
 ) {
     val scope = rememberCoroutineScope()
     var historyDraft by remember(person.id) { mutableStateOf("") }
-    var historyOpId by remember(person.id) { mutableStateOf(PeopleApi.newOpId()) }
+    var pendingHistory by remember(person.id) { mutableStateOf<HistoryDraft?>(null) }
     var detailError by remember(person.id) { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
@@ -382,7 +386,7 @@ private fun PersonDetailPage(
 
     PushedPage(
         title = person.name,
-        onBack = onBack,
+        onBack = { if (!busy) onBack() },
         actions = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onEdit, enabled = !busy) {
@@ -395,7 +399,7 @@ private fun PersonDetailPage(
         },
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             detailError?.let { message ->
@@ -429,6 +433,7 @@ private fun PersonDetailPage(
                         if (caps.history) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 OutlinedTextField(
+                                    enabled = !busy,
                                     value = historyDraft,
                                     onValueChange = { historyDraft = it },
                                     placeholder = { Text(stringResource(R.string.mexerica_people_add_history)) },
@@ -438,17 +443,19 @@ private fun PersonDetailPage(
                                 )
                                 Button(
                                     onClick = {
-                                        val draft = historyDraft
+                                        val draft = pendingHistory?.takeIf { it.entry.text == historyDraft.trim() }
+                                            ?: HistoryDraft(historyDraft)
+                                        pendingHistory = draft
                                         detailError = null
                                         scope.launch {
-                                            when (val outcome = onAddHistory(draft, historyOpId)) {
+                                            when (val outcome = onAddHistory(draft)) {
                                                 PersonWriteOutcome.Saved -> {
-                                                    historyDraft = ""
-                                                    historyOpId = PeopleApi.newOpId()
+                                                    if (historyDraft.trim() == draft.entry.text) historyDraft = ""
+                                                    pendingHistory = null
                                                     detailError = null
                                                 }
                                                 is PersonWriteOutcome.Conflict -> {
-                                                    historyOpId = PeopleApi.newOpId()
+                                                    pendingHistory = null
                                                     detailError = historyConflictText
                                                 }
                                                 is PersonWriteOutcome.Failed -> {
@@ -563,6 +570,7 @@ private fun PersonEditorPage(
     val goneDraftText = stringResource(R.string.mexerica_people_gone_draft)
 
     fun triggerSave() {
+        if (busy || problem != null) return
         editorError = null
         scope.launch {
             when (val outcome = onSave(currentPerson, draftId, draftOpId, name, relation, contact, notes)) {
@@ -579,7 +587,7 @@ private fun PersonEditorPage(
 
     PushedPage(
         title = stringResource(if (currentPerson == null) R.string.mexerica_people_new else R.string.mexerica_people_edit),
-        onBack = onBack,
+        onBack = { if (!busy) onBack() },
         actions = {
             TextButton(
                 onClick = { triggerSave() },
@@ -591,7 +599,7 @@ private fun PersonEditorPage(
         },
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             editorError?.let { errorText ->
@@ -603,7 +611,7 @@ private fun PersonEditorPage(
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(errorText, color = LocalAttention.current, style = MaterialTheme.typography.bodySmall)
                         conflictLatest?.let { latest ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(onClick = {
                                     currentPerson = latest
                                     name = latest.name
@@ -616,8 +624,7 @@ private fun PersonEditorPage(
                                 }) {
                                     Text(stringResource(R.string.mexerica_load_latest))
                                 }
-                                Spacer(Modifier.weight(1f))
-                                Button(onClick = {
+                                Button(enabled = !busy && problem == null, onClick = {
                                     currentPerson = latest
                                     draftOpId = PeopleApi.newOpId()
                                     conflictLatest = null
@@ -629,7 +636,7 @@ private fun PersonEditorPage(
                             }
                         }
                         if (removedElsewhere) {
-                            Button(onClick = {
+                            Button(enabled = !busy && problem == null, onClick = {
                                 currentPerson = null
                                 draftId = PeopleApi.newId()
                                 draftOpId = PeopleApi.newOpId()
@@ -646,6 +653,7 @@ private fun PersonEditorPage(
 
             val nameOver = name.trim().length > PeopleLimits.MAX_NAME
             OutlinedTextField(
+                enabled = !busy,
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.mexerica_people_name_label)) },
@@ -659,6 +667,7 @@ private fun PersonEditorPage(
 
             val relOver = relation.trim().length > PeopleLimits.MAX_RELATION
             OutlinedTextField(
+                enabled = !busy,
                 value = relation,
                 onValueChange = { relation = it },
                 label = { Text(stringResource(R.string.mexerica_people_relation_label)) },
@@ -673,6 +682,7 @@ private fun PersonEditorPage(
             if (extras) {
                 val contactOver = contact.trim().length > PeopleLimits.MAX_CONTACT
                 OutlinedTextField(
+                    enabled = !busy,
                     value = contact,
                     onValueChange = { contact = it },
                     label = { Text(stringResource(R.string.mexerica_people_contact_label)) },
@@ -687,6 +697,7 @@ private fun PersonEditorPage(
 
             val notesOver = notes.length > PeopleLimits.MAX_NOTES
             OutlinedTextField(
+                enabled = !busy,
                 value = notes,
                 onValueChange = { notes = it },
                 label = { Text(stringResource(R.string.mexerica_drawer_notes)) },

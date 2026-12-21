@@ -44,8 +44,18 @@ struct BergaWaiting: Equatable, Sendable {
     var proposals: [BergaProposal] = []
     var attention: [BergaAttention] = []
     var requests: [BergaRequest] = []
-    var hasMore: Bool = false
+    var nextCursor: String?
+    var hasMore: Bool { nextCursor != nil }
     var hasContent: Bool { count > 0 || !requests.isEmpty }
+
+    func appending(_ page: BergaWaiting) throws -> BergaWaiting {
+        guard page.nextCursor != nextCursor else { throw BergaContract.Invalid() }
+        var result = page
+        var seen = Set<String>()
+        let tasks = attention.filter { $0.id.hasPrefix("task:") }
+        result.attention = (tasks + page.attention).filter { seen.insert($0.id).inserted }
+        return result
+    }
 
     /// The count Desktop's Berga row shows: proposals, plus work and requests that need the person.
     var count: Int { proposals.count + attention.count }
@@ -136,7 +146,7 @@ enum BergaContract {
             return BergaAttention(id: "request:\(id)", title: text(raw, "title") ?? "", sessionId: open)
         }
         let controlled = allowPause && count(json["requestPause"]) == 1 ? requests.compactMap(request) : []
-        return BergaWaiting(proposals: proposals, attention: items + waitingRequests, requests: controlled, hasMore: text(json, "nextCursor") != nil)
+        return BergaWaiting(proposals: proposals, attention: items + waitingRequests, requests: controlled, nextCursor: text(json, "nextCursor"))
     }
 
     static func sessionId(_ data: Data) -> String? {
@@ -148,8 +158,8 @@ enum BergaContract {
 
 /// What the store asks of the server; the app's transport, or a test's fake.
 protocol BergaSource: Sendable {
-    func supported() async -> Bool
-    func waiting() async throws -> BergaWaiting
+    func supported() async throws -> Bool
+    func waiting(cursor: String?) async throws -> BergaWaiting
     /// The person's private Berga conversation, made on the first open.
     func openChat(locale: String) async throws -> String
     func answer(_ proposalId: String, accept: Bool) async throws
@@ -220,20 +230,26 @@ final class MexericaBergaStore {
         await readWaiting()
     }
 
-    private func readWaiting() async {
+    func loadMore() async {
+        guard enabled, !changing, let cursor = waiting.nextCursor else { return }
+        await readWaiting(cursor: cursor)
+    }
+
+    private func readWaiting(cursor: String? = nil) async {
         guard let source else { return }
         generation += 1
         let readGeneration = generation
-        if !enabled {
-            let supported = await source.supported()
-            guard readGeneration == generation else { return }
-            enabled = supported
-        }
-        guard enabled else { return }
         do {
-            let read = try await source.waiting()
+            if !enabled {
+                let supported = try await source.supported()
+                guard readGeneration == generation else { return }
+                lastReadFailed = false
+                enabled = supported
+                guard enabled else { return }
+            }
+            let read = try await source.waiting(cursor: cursor)
             guard readGeneration == generation else { return }
-            waiting = read
+            waiting = cursor == nil ? read : try waiting.appending(read)
             lastReadFailed = false
         } catch BergaSourceError.unavailable {
             guard readGeneration == generation else { return }

@@ -275,7 +275,7 @@ private struct MexericaNoteEditorSheet: View {
                                 .font(.footnote)
                                 .foregroundStyle(Theme.attention)
                             if let latest = conflictLatest {
-                                HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 8) {
                                     Button("Load latest version") {
                                         currentNote = latest
                                         title = latest.title
@@ -289,8 +289,6 @@ private struct MexericaNoteEditorSheet: View {
                                     .font(.footnote.weight(.medium))
                                     .foregroundStyle(Theme.link)
 
-                                    Spacer()
-
                                     Button("Save my version") {
                                         currentNote = latest
                                         draftOpId = MexericaNotesAPI.newOpId()
@@ -300,6 +298,7 @@ private struct MexericaNoteEditorSheet: View {
                                     }
                                     .font(.footnote.weight(.semibold))
                                     .foregroundStyle(Theme.actionPrimary)
+                                    .disabled(validationProblem != nil)
                                 }
                             } else if noteGone {
                                 Button("Save as new note") {
@@ -312,6 +311,7 @@ private struct MexericaNoteEditorSheet: View {
                                 }
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(Theme.actionPrimary)
+                                .disabled(validationProblem != nil)
                             }
                         }
                     }
@@ -320,15 +320,15 @@ private struct MexericaNoteEditorSheet: View {
                 Section {
                     TextField("Title", text: $title)
                         .font(.headline)
-                    if title.trimmingCharacters(in: .whitespacesAndNewlines).count > MexericaNotesLimits.maxTitle {
-                        Text(MexericaNotesStore.validationMessage(for: .titleTooLong(title.trimmingCharacters(in: .whitespacesAndNewlines).count)))
+                    if title.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count > MexericaNotesLimits.maxTitle {
+                        Text(MexericaNotesStore.validationMessage(for: .titleTooLong(title.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count)))
                             .font(.caption)
                             .foregroundStyle(Theme.danger)
                     }
                     TextField("Category", text: $category)
                         .font(.subheadline)
-                    if category.trimmingCharacters(in: .whitespacesAndNewlines).count > MexericaNotesLimits.maxCategory {
-                        Text(MexericaNotesStore.validationMessage(for: .categoryTooLong(category.trimmingCharacters(in: .whitespacesAndNewlines).count)))
+                    if category.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count > MexericaNotesLimits.maxCategory {
+                        Text(MexericaNotesStore.validationMessage(for: .categoryTooLong(category.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count)))
                             .font(.caption)
                             .foregroundStyle(Theme.danger)
                     }
@@ -340,8 +340,8 @@ private struct MexericaNoteEditorSheet: View {
                 Section("Content") {
                     TextEditor(text: $bodyText)
                         .frame(minHeight: 220)
-                    if bodyText.count > MexericaNotesLimits.maxBody {
-                        Text(MexericaNotesStore.validationMessage(for: .bodyTooLong(bodyText.count)))
+                    if bodyText.utf16.count > MexericaNotesLimits.maxBody {
+                        Text(MexericaNotesStore.validationMessage(for: .bodyTooLong(bodyText.utf16.count)))
                             .font(.caption)
                             .foregroundStyle(Theme.danger)
                     }
@@ -354,11 +354,13 @@ private struct MexericaNoteEditorSheet: View {
                     }
                 }
             }
+            .disabled(store.busy)
+            .interactiveDismissDisabled(store.busy)
             .navigationTitle(currentNote == nil ? "New note" : "Edit note")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onDismiss)
+                    Button("Cancel", action: onDismiss).disabled(store.busy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -380,6 +382,7 @@ private struct MexericaNoteEditorSheet: View {
     }
 
     private func performSave() async {
+        guard !store.busy, validationProblem == nil else { return }
         editorError = nil
         let outcome = await store.save(
             existing: currentNote,
