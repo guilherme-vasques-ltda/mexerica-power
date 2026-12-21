@@ -10,6 +10,7 @@ import { leaveMeetingByBotId } from '@/lib/meetings/leave'
 import { logError } from '@/lib/observability'
 import { cancelBotTopicRelays } from '@/mexerica/bot-topics/relay'
 import { cancelApprovalWaits } from '@/mexerica/decision-cards/store'
+import { settleOpenPauses } from '@/mexerica/turn-pause/store'
 
 import { agentRunKey, agentRuns } from './run-registry'
 
@@ -68,6 +69,12 @@ export async function stopConversationTurn(
     userId,
     conversation.teamId,
     conversation.sessionId,
+  )
+  // A paused turn has nothing left to stop, so Stop is its Cancel (MEP-1574).
+  await settleOpenPauses(sessionId, 'cancelled', { userId, via: 'stop' }).catch(
+    (error: unknown) => {
+      logError('agent.turn_pause.settle_failed', error, { session_id: sessionId })
+    },
   )
   const runStopped = await cancelSessionRun(userId, sessionId)
 

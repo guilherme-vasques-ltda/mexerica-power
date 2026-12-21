@@ -44,6 +44,7 @@ import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
+import { createTurnPauseRoutes } from '@/mexerica/turn-pause/routes'
 
 import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
 import { agent } from './agent/router'
@@ -67,6 +68,7 @@ agent.route('/', channelRoutes)
 agent.route('/', publicSearchRoutes)
 agent.route('/', createMessageQueueRoutes())
 agent.route('/', createComputerWaitRoutes())
+agent.route('/', createTurnPauseRoutes())
 agent.route('/', createBotStorageRoutes())
 agent.route('/', createDeviceAppsRoutes())
 agent.route('/', createNotebookRoutes())

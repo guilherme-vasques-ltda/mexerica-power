@@ -146,6 +146,13 @@ Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Vault secret card (`Save secret to Vault`):** when a Bot requests a key, token, or password, you type it directly into the encrypted card — **it never appears in the chat or reaches the AI**. Requires Vault enabled on this computer (`Settings → Vault`).
 - **Mentions** in shared channels and **Snooze** (`1 hour`, `Tomorrow, 9:00`, `Next Monday, 9:00`), plus **Dismiss all**.
 
+## A Bot that stops and waits for you (Desktop; coming soon, behind a server setting)
+When a Bot keeps doing the same thing and gets nowhere, a server where this is turned on stops the Bot for you instead of letting it run on. The Bot stops in these cases: it repeats the same action 12 times, goes back and forth between the same steps 6 times, or runs into the same error 8 times. Nothing is lost: what the Bot already wrote and did stays in the conversation, and a card above the message box says what happened with three choices.
+- **Continue:** the Bot picks the work up again in the same conversation, knowing it stopped and that it should try another way or ask you.
+- **Reassign:** in a Group Chat task, hands the task to another Bot of that group, with a short summary of what happened. It is not offered for a task outside a group.
+- **Cancel:** ends the work. **Stop** in the message box does the same thing.
+While the card is waiting, messages you send wait in the queue and do not start by themselves. Sending a new message in the conversation also carries the work on. A card nobody answers is let go after 24 hours and the queue moves again. The Bot never stops while it waits for your approval, a question or a form, and runs started by a schedule or trigger, with nobody watching, only show the warning. If your server or app does not offer this yet, the Bot only shows the line saying it repeated the action.
+
 ## Technical activity display (Desktop)
 Conversations show technical steps by default, and each device can choose how much to show under **Settings → Appearance → Technical activity** or from the eye menu in the conversation header: **Show everything** (the default), **Hide successful steps** (keeps running steps, failures, approvals and questions), **Hide technical steps** (shows a working indicator during the turn and the final answer after), and **Zen mode** (only your requests, final answers and interactive cards). Approvals, questions, Vault cards, rich cards, errors and interrupted turns always stay visible. A small **Show N hidden steps** button opens hidden steps, and searching in the conversation (⌘F) or jumping to a search result reveals the matching hidden steps for a moment.
 

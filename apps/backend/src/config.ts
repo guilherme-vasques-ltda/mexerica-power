@@ -28,6 +28,7 @@ import {
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
+import { mexericaTurnPauseConfig } from './config/mexerica-turn-pause'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
@@ -127,6 +128,7 @@ export const config = {
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
+  mexericaTurnPause: mexericaTurnPauseConfig(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),

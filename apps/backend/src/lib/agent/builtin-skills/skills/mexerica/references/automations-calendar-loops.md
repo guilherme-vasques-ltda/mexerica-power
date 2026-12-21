@@ -40,6 +40,7 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
   - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
   - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).
 - **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter.
+- **No stop for your decision:** a run started by a schedule or trigger, with nobody watching, never stops to ask you what to do when a Bot repeats itself; it keeps only the warning in the conversation (see "A Bot that stops and waits for you" in the Bots guide).
 - **Warm compaction between runs:** when a scheduled trigger or a Loop keeps a long Claude conversation and the next run comes after the model's prompt cache expires, the server compacts the conversation while the cache is still warm, so the next run starts lighter and cheaper. It only runs when the conversation is idle and is skipped if someone writes in it. It is on by default; the server administrator can turn it off.
 
 ## Loops

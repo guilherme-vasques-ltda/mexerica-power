@@ -1,0 +1,137 @@
+// MEP-1574: the routes behind a paused turn's card. The server announces what it can do on
+// /agent/mexerica-turn-pause/capabilities; an app that does not find them keeps the plain warning.
+import { Hono } from 'hono'
+import { z } from 'zod'
+
+import { config } from '@/config'
+import { getReadableConversation } from '@/lib/agent/db'
+import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { AppError } from '@/lib/errors'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
+
+import { cancelPause, continuePause, reassignPause } from './actions'
+import { livePauseActions } from './live'
+import { findTurnPause, openPauseOfSession } from './store'
+
+import type { PauseActionDeps, PauseOutcome } from './actions'
+import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
+
+/** What this server says about paused turns; each key present only when on. */
+export const turnPauseCapabilities = (enabled: boolean) =>
+  enabled ? { turnPause: { version: 1, continue: true, cancel: true, reassign: true } } : {}
+
+const reassignBody = z.object({ targetSessionId: z.string().min(1).max(128) })
+
+/** A person who may send in the conversation, as for its Stop. */
+async function actingScope(c: Context<{ Variables: AuthVariables }>) {
+  const userId = c.get('userId')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const conversation = await getReadableConversation(c.req.param('sessionId') ?? '', userId, teamId)
+
+  if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
+  if (!(await canReplyIn(conversation, userId)))
+    throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+
+  return { userId, conversation }
+}
+
+function answer(c: Context, outcome: PauseOutcome | { kind: 'not_allowed' }) {
+  if (outcome.kind === 'done' || outcome.kind === 'already')
+    return c.json({ ok: true, status: outcome.pause.status, already: outcome.kind === 'already' })
+  if (outcome.kind === 'conflict')
+    return c.json(
+      {
+        error: {
+          code: 'turn_pause_settled',
+          message: 'This pause was already handled.',
+          status: outcome.pause.status,
+        },
+      },
+      409,
+    )
+  if (outcome.kind === 'expired')
+    throw new AppError(410, 'turn_pause_expired', 'This pause expired and was let go.')
+  if (outcome.kind === 'not_allowed')
+    throw new AppError(403, 'turn_pause_reassign_refused', 'That Bot cannot take this task.')
+  throw new AppError(404, 'not_found', 'This pause no longer exists')
+}
+
+export function createTurnPauseRoutes(
+  enabled: () => boolean = () => config.mexericaTurnPause.enabled,
+  deps: PauseActionDeps = livePauseActions,
+) {
+  const app = new Hono<{ Variables: AuthVariables }>()
+
+  app.get('/mexerica-turn-pause/capabilities', (c) => {
+    c.header('Cache-Control', 'no-store')
+
+    return c.json(turnPauseCapabilities(enabled()))
+  })
+
+  // What a reload shows again: derived from the database, never from the stream.
+  app.get('/conversations/:sessionId/mexerica-turn-pause', async (c) => {
+    const { userId, conversation } = await actingScope(c)
+    const pause = await openPauseOfSession(conversation.sessionId)
+
+    c.header('Cache-Control', 'no-store')
+    if (!pause) return c.json({ pause: null })
+
+    return c.json({
+      pause: {
+        id: pause._id,
+        status: pause.status,
+        code: pause.code,
+        count: pause.count,
+        tool: pause.tool,
+        steps: pause.summary.steps,
+        failed: pause.summary.failed,
+        pausedAt: pause.pausedAt.toISOString(),
+        expiresAt: pause.expiresAt.toISOString(),
+        candidates: (await deps.candidates(pause, userId)).slice(0, 20),
+      },
+    })
+  })
+
+  const scoped = async (c: Context<{ Variables: AuthVariables }>) => {
+    const scope = await actingScope(c)
+    const pause = await findTurnPause(c.req.param('pauseId') ?? '')
+
+    if (!pause || pause.sessionId !== scope.conversation.sessionId)
+      throw new AppError(404, 'not_found', 'This pause no longer exists')
+
+    return scope
+  }
+
+  app.post('/conversations/:sessionId/mexerica-turn-pause/:pauseId/continue', async (c) => {
+    const { userId, conversation } = await scoped(c)
+
+    return answer(c, await continuePause(conversation, c.req.param('pauseId'), userId, deps))
+  })
+
+  app.post('/conversations/:sessionId/mexerica-turn-pause/:pauseId/cancel', async (c) => {
+    const { userId, conversation } = await scoped(c)
+
+    return answer(c, await cancelPause(conversation, c.req.param('pauseId'), userId, deps))
+  })
+
+  app.post('/conversations/:sessionId/mexerica-turn-pause/:pauseId/reassign', async (c) => {
+    const { userId, conversation } = await scoped(c)
+    const body = reassignBody.safeParse(await c.req.json().catch(() => null))
+
+    if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid request')
+
+    return answer(
+      c,
+      await reassignPause(
+        conversation,
+        c.req.param('pauseId'),
+        body.data.targetSessionId,
+        userId,
+        deps,
+      ),
+    )
+  })
+
+  return app
+}

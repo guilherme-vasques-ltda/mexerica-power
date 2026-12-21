@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file (300 lines) plus the Mexerica pause gate */
 // Starts a session's next turn from its queue, in arrival order.
 
+import { config } from '@/config'
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
 import { isRuntimeRefusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
@@ -10,6 +12,7 @@ import { logEvent } from '@/lib/observability'
 import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
 import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
+import { pauseHoldsQueue } from '@/mexerica/turn-pause/store'
 
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
@@ -148,6 +151,8 @@ export async function startQueuedTurn(
 
   await recoverQueuedCardReplies(target, pending)
   if (waitingOutRefusal(queueHead(pending, userId)[0], released)) return
+  // A paused turn keeps its queue for the person to decide (MEP-1574).
+  if (config.mexericaTurnPause.enabled && (await pauseHoldsQueue(sessionId))) return
   const runtime = await ready(userId, sessionId, target)
 
   if (!runtime) return

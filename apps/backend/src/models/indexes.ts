@@ -61,6 +61,7 @@ import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
+import { setupTurnPauseIndexes } from '@/mexerica/turn-pause/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
 import { setupOpenAIAsyncIndexes } from '@/mexerica/openai-async/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
@@ -122,6 +123,7 @@ export async function setupIndexes(): Promise<void> {
     ['berga', setupBergaIndexes],
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
+    ['mexerica-turn-pauses', setupTurnPauseIndexes],
     ['mexerica-loops', setupLoopIndexes],
     ['mexerica-workflows', setupWorkflowIndexes],
     ['personal-tasks', setupPersonalTasksIndexes],

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import './chat-preview-autonomous-runs'
 
+import { config } from '@/config'
 import { isAutomationQueueEntry } from '@/lib/agent/automation-input'
 import { recordLocalRuntimeTurn } from '@/lib/agent/devices/local-runtime/activity'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
@@ -48,6 +49,8 @@ import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-regi
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
+import { settleOpenPauses } from '@/mexerica/turn-pause/store'
+import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
@@ -111,6 +114,18 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const repeats = createTurnRepeatGuard((frame) => {
     state.emit(frame)
   }, args.observeRepeatedFailures)
+  const pausing = turnPausing({
+    teamId,
+    userId,
+    sessionId,
+    turnKey: requestId,
+    channelIds: run.channelIds ?? [],
+    // Nobody is there to decide a headless or scheduled run: it keeps only the warnings.
+    unattended: Boolean(
+      args.observeRepeatedFailures || args.scheduledTriggerId || args.isolatedAutomation,
+    ),
+    state: () => state,
+  })
   const state = createPreviewRunState({
     run,
     userId,
@@ -120,8 +135,17 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         repeats.stopFailures()
         observeElicitationTurnFrame(teamId, sessionId, frame)
       }
+      pausing.frame(frame)
     },
   })
+
+  // A new message in the session carries on the work a pause was waiting to decide.
+  if (config.mexericaTurnPause.enabled)
+    void settleOpenPauses(sessionId, 'resumed', { userId: actorUserId, via: 'message' }).catch(
+      (error: unknown) => {
+        logError('agent.turn_pause.settle_failed', error, { session_id: sessionId })
+      },
+    )
 
   state.signal.addEventListener('abort', repeats.stopFailures, { once: true })
   const tracking = turnSnapshots(run, { sessionId, runtimeId: args.endpoint.runtimeId })
@@ -157,6 +181,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const restricted = prepared.voice !== undefined
   const isolated = restricted || Boolean(prepared.publicSearchRevision)
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
+
+  if (isolated || compact || isCompactCommandText(prepared.text)) pausing.dispose()
   const todoAdoption =
     isolated || compact || isCompactCommandText(prepared.text)
       ? undefined
@@ -182,15 +208,18 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     signal: pauses.signal,
     onPause: (wait) => {
       repeats.stopFailures()
+      pausing.decision(wait.waitId, false)
       state.onPause(wait)
     },
-    onResume: (_wait, decision) => {
+    onResume: (wait, decision) => {
+      pausing.decision(wait.waitId, true)
       adopt(decision)
     },
   })
 
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
+    pausing.tool(update)
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
@@ -301,6 +330,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         }
         if (update.kind === 'runtime-state') {
           if (update.snapshot.requests?.length) repeats.stopFailures()
+          pausing.requests(update.snapshot.requests?.length ?? 0)
           diagnostic.observe()
           state.emit({ type: 'runtime-state', snapshot: desktops.with(update.snapshot) })
 
@@ -339,10 +369,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         }
         handleTool(update)
       },
-      onPermissionRequest: turnPermissions(args, state, access.mcpServers, toolLog, {
-        handleTool,
-        onDecision: adopt,
-      }),
+      onPermissionRequest: pausing.permission(
+        turnPermissions(args, state, access.mcpServers, toolLog, {
+          handleTool,
+          onDecision: adopt,
+        }),
+      ),
     })
 
   const persistInterrupted = async (error: unknown) =>
@@ -377,6 +409,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const prompt = promptOnce()
 
   void prompt.then(repeats.clear, repeats.clear)
+  void prompt.then(pausing.dispose, pausing.dispose)
 
   try {
     if ((await Promise.race([prompt, handedOff(state.signal)])) === HANDED_OFF) {

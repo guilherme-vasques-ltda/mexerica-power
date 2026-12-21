@@ -9,6 +9,7 @@ import {
 
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
+import { autoCompactionPreloadApi } from './auto-compaction-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
@@ -20,7 +21,6 @@ import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
-import { autoCompactionPreloadApi } from './auto-compaction-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -42,6 +42,7 @@ import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { storagePreloadApi } from './storage-preload'
 import { supportPreloadApi } from './support-preload'
 import { transcriptionPreloadApi } from './transcription-preload'
+import { turnPausePreloadApi } from './turn-pause-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
@@ -356,6 +357,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sessionRecentsPreloadApi,
     ...botTopicsPreloadApi,
     ...computerWaitPreloadApi,
+    ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,

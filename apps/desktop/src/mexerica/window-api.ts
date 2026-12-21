@@ -1,11 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
-import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
-import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
-import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
+import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
@@ -18,8 +17,13 @@ import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-com
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
+import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
 import type { Area, CloudRead, Pace, Tone } from '../../shared/mexerica/voice/bot-voice-areas'
+import type {
+  VoiceKeyProvider,
+  VoiceModelProvider,
+} from '../../shared/mexerica/voice/model-catalog'
 import type { ReserveArea, ReserveChange } from '../../shared/mexerica/voice/voice-reserve'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
@@ -83,15 +87,12 @@ import type {
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
+import type { TurnPauseWindowApi } from './turn-pause/window-api'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
-import type {
-  VoiceKeyProvider,
-  VoiceModelProvider,
-} from '../../shared/mexerica/voice/model-catalog'
-import type { ReadingModelSelection } from './voice/model-selection'
 import type { VoiceCostWindowApi } from './voice/cost-window-api'
+import type { ReadingModelSelection } from './voice/model-selection'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
@@ -112,6 +113,7 @@ export type MexericaWindowApi = SealedWindowApi &
   CatalogWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
+  TurnPauseWindowApi &
   AudioToolsWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
