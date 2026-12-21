@@ -65,15 +65,63 @@ describe('one view for a whole turn', () => {
     expect((await botPacksForTurn({ ...input, turn: 't2' }, deps))?.listed.has(mcpB)).toBe(true)
   })
 
-  test('a new choice of states wipes the loads so an old one never comes back', async () => {
+  test('a new choice of states voids the loads so an old one never comes back', async () => {
     const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
     const context = await readPackContext(BOT, 'team', deps)
 
-    deps.loadedMap.set(`${BOT}:${BOT}`, [{ id: mcpB, since: 't1' }])
+    await deps.store.load(
+      context!.bot,
+      BOT,
+      context!.generation,
+      { id: mcpB, since: 't1' },
+      new Date(0),
+    )
     await saveBotStates(context!.bot, { [mcpB]: 'off' }, deps)
     await saveBotStates(context!.bot, { [mcpB]: 'catalog' }, deps)
     const turn = await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't9' }, deps)
 
     expect(turn?.hiddenMcpIds.has(SERVER_B)).toBe(true)
+    expect((await hiddenMcpAtCall(BOT, 'team', deps)).has(SERVER_B)).toBe(true)
+  })
+})
+
+describe('one rule for loads and drops, in the view and at the call', () => {
+  const load = async (deps: ReturnType<typeof fakePackDeps>, turn: string) => {
+    const context = (await readPackContext(BOT, 'team', deps))!
+
+    await deps.store.load(
+      context.bot,
+      BOT,
+      context.generation,
+      { id: mcpB, since: turn },
+      new Date(0),
+    )
+
+    return context
+  }
+
+  test('a load counts from the next turn, in the view and at the call', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+
+    await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1' }, deps)
+    await load(deps, 't1')
+    expect((await hiddenMcpAtCall(BOT, 'team', deps)).has(SERVER_B)).toBe(true)
+    expect(
+      (
+        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1' }, deps)
+      )?.hiddenMcpIds.has(SERVER_B),
+    ).toBe(true)
+    await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't2' }, deps)
+    expect((await hiddenMcpAtCall(BOT, 'team', deps)).has(SERVER_B)).toBe(false)
+  })
+
+  test('a drop blocks the call at once, while the view keeps it until the turn ends', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+    const context = await load(deps, 't1')
+
+    await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't2' }, deps)
+    expect((await hiddenMcpAtCall(BOT, 'team', deps)).has(SERVER_B)).toBe(false)
+    await deps.store.drop(context.bot, BOT, context.generation, mcpB, 't2', new Date(0))
+    expect((await hiddenMcpAtCall(BOT, 'team', deps)).has(SERVER_B)).toBe(true)
   })
 })

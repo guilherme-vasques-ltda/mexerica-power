@@ -7,7 +7,7 @@ import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { heldSkillNames } from '@/mexerica/skill-approval/gate'
 
 import { liveSource } from './call-guard'
-import { packId, resolvePacks, renderCatalog } from './model'
+import { packId, resolvePacks, renderCatalog, shownCatalog } from './model'
 import { mongoPackStore } from './store'
 
 import type { PackItem, PackStates } from './model'
@@ -63,6 +63,8 @@ export type PackContext = {
   bot: { botId: string; teamId: string; ownerId: string }
   items: PackItem[]
   states: PackStates
+  /** Read before the states, so a load made under it is void if the states change meanwhile. */
+  generation: number
 }
 
 /** What the Bot may use now, as packs: its selected servers and its approved team skills. Nothing else. */
@@ -76,6 +78,7 @@ export async function readPackContext(
 
   if (source?.teamId !== teamId) return null
   const bot = { botId: source.sessionId, teamId, ownerId: source.userId }
+  const generation = await deps.store.generation(bot)
   const [servers, skills, states] = await Promise.all([
     deps.servers(teamId, source.mcpServerIds),
     deps.skills(teamId),
@@ -96,7 +99,7 @@ export async function readPackContext(
     })),
   ]
 
-  return { bot, items, states }
+  return { bot, items, states, generation }
 }
 
 export type BotPacksTurn = {
@@ -143,13 +146,21 @@ async function computeTurn(
   const context = await readPackContext(input.sessionId, input.teamId, deps)
 
   if (!context || Object.keys(context.states).length === 0) return null
-  const { bot, items, states } = context
+  const { bot, items, states, generation } = context
   const turn = input.turn ?? ''
-  const loaded = await deps.store.loaded(bot, input.sessionId)
+
+  if (turn) await deps.store.markTurn(bot, input.sessionId, turn, deps.now())
+  const loaded = await deps.store.loaded(bot, input.sessionId, generation)
   const resolved = resolvePacks({ items, states, loaded, turn })
 
   if (resolved.changed) {
-    await deps.store.saveLoaded(bot, input.sessionId, resolved.keep, deps.now())
+    const kept = new Set(resolved.keep)
+
+    await deps.store.forget(
+      bot,
+      input.sessionId,
+      loaded.filter((entry) => !kept.has(entry)),
+    )
   }
 
   return {
@@ -160,16 +171,13 @@ async function computeTurn(
     ),
     hiddenSkills: resolved.hidden.filter((item) => item.kind === 'skill').map((item) => item.name),
     catalogBlock: renderCatalog(resolved.catalog),
-    listed: new Set(resolved.catalog.map((item) => item.id)),
+    listed: new Set(shownCatalog(resolved.catalog).items.map((item) => item.id)),
   }
 }
 
-/** A new choice of states replaces the old one and wipes every load: an old load never revives with a new state. */
-export async function saveBotStates(
+/** A new choice of states replaces the old one and starts a new generation: an old load never revives with it. */
+export const saveBotStates = (
   bot: PackContext['bot'],
   states: PackStates,
   deps: Pick<PackDeps, 'store' | 'now'>,
-) {
-  await deps.store.saveStates(bot, states, deps.now())
-  await deps.store.clearLoaded(bot)
-}
+) => deps.store.saveStates(bot, states, deps.now())

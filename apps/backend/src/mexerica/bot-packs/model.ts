@@ -96,25 +96,34 @@ const HEADER = [
   'These packs are available on request and are not loaded now. Call `use_pack` with a name to load one from your next message and `drop_pack` to unload it. Loading a pack gives no new access.',
 ]
 
-/** The short catalog block for the system prompt; empty when nothing is listed. Sorted, so it only changes with the states. */
-export function renderCatalog(catalog: readonly PackItem[]): string {
-  if (catalog.length === 0) return ''
-  const lines: string[] = [...HEADER, '']
-  const ordered = sorted(catalog)
-  let bytes = Buffer.byteLength(lines.join('\n'))
-  let shown = 0
+/** The catalog entries the block has room for: the same ones it prints, and the only ones `use_pack` accepts. */
+export function shownCatalog(catalog: readonly PackItem[]): { items: PackItem[]; lines: string[] } {
+  const lines: string[] = []
+  const items: PackItem[] = []
+  let bytes = Buffer.byteLength(HEADER.join('\n')) + 1
 
-  for (const item of ordered.slice(0, CATALOG_MAX_ITEMS)) {
+  for (const item of sorted(catalog).slice(0, CATALOG_MAX_ITEMS)) {
     const next = line(item)
 
     if (bytes + Buffer.byteLength(next) + 1 > CATALOG_MAX_BYTES) break
     lines.push(next)
+    items.push(item)
     bytes += Buffer.byteLength(next) + 1
-    shown += 1
   }
-  if (shown < ordered.length) lines.push(`- (${String(ordered.length - shown)} more not listed)`)
 
-  return lines.join('\n')
+  return { items, lines }
+}
+
+/** The short catalog block for the system prompt; empty when nothing is listed. Sorted, so it only changes with the states. */
+export function renderCatalog(catalog: readonly PackItem[]): string {
+  if (catalog.length === 0) return ''
+  const { items, lines } = shownCatalog(catalog)
+  const out = [...HEADER, '', ...lines]
+
+  if (items.length < catalog.length)
+    out.push(`- (${String(catalog.length - items.length)} more not listed)`)
+
+  return out.join('\n')
 }
 
 /** The pack a model-given name means: `kind:name` or a name that only one pack has. */

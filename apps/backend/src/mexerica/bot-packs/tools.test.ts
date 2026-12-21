@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { botPacksForTurn } from './context'
+import { botPacksForTurn, readPackContext, saveBotStates } from './context'
 import { SERVER_A, SERVER_B, fakePackDeps } from './test-support'
 import { botPacksToolModule } from './tools'
 
@@ -165,5 +165,59 @@ describe('use_pack grants nothing', () => {
 
     expect(out.isError).toBe(true)
     expect(out.content[0]!.text).toContain('pack_not_found')
+  })
+
+  test('two drops at once both land, and a load beside a drop keeps both', async () => {
+    const deps = fakePackDeps({
+      states: { [BOT]: { [mcpA]: 'catalog', [mcpB]: 'catalog', [skill]: 'catalog' } },
+    })
+
+    await call(deps, 'use_pack', 'crm', 't1')
+    await call(deps, 'use_pack', 'billing', 't1')
+    await Promise.all([
+      call(deps, 'drop_pack', 'crm', 't2'),
+      call(deps, 'drop_pack', 'billing', 't2'),
+      call(deps, 'use_pack', 'deploy-checklist', 't2'),
+    ])
+    const rows = deps.loadedMap.get(`${BOT}:${BOT}`) ?? []
+
+    expect(rows.find((r) => r.id === mcpA)?.dropTurn).toBe('t2')
+    expect(rows.find((r) => r.id === mcpB)?.dropTurn).toBe('t2')
+    expect(rows.find((r) => r.id === skill)?.dropTurn).toBeUndefined()
+  })
+
+  test('a load that races a new choice of states does not survive it', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+    const context = (await readPackContext(BOT, 'team', deps))!
+
+    await Promise.all([
+      call(deps, 'use_pack', 'billing', 't1'),
+      saveBotStates(context.bot, { [mcpB]: 'catalog' }, deps),
+    ])
+    await saveBotStates(context.bot, { [mcpB]: 'catalog' }, deps)
+    expect(
+      (
+        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't9' }, deps)
+      )?.hiddenMcpIds.has(SERVER_B),
+    ).toBe(true)
+  })
+
+  test('use_pack accepts only what the catalog block printed, not what the limits cut', async () => {
+    const skills = Array.from({ length: 45 }, (_, n) => ({
+      name: `skill-${String(n).padStart(2, '0')}`,
+      description: 'x',
+    }))
+    const deps = fakePackDeps({
+      skills,
+      states: {
+        [BOT]: Object.fromEntries(skills.map((s) => [`skill:${s.name}`, 'catalog' as const])),
+      },
+    })
+
+    expect((await call(deps, 'use_pack', 'skill-00', 't1')).isError).toBeFalsy()
+    const cut = await call(deps, 'use_pack', 'skill-44', 't1')
+
+    expect(cut.isError).toBe(true)
+    expect(cut.content[0]!.text).toContain('pack_not_found')
   })
 })

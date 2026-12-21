@@ -11,7 +11,7 @@ import type { PackStore } from './store'
 export type GuardDeps = {
   enabled: () => boolean
   source: (sessionId: string) => Promise<PackSource | null>
-  store: Pick<PackStore, 'states' | 'loaded'>
+  store: Pick<PackStore, 'states' | 'generation' | 'loaded' | 'turn'>
 }
 
 export const liveSource: GuardDeps['source'] = async (sessionId) => {
@@ -46,7 +46,8 @@ async function statesOf(sessionId: string, teamId: string, deps: GuardDeps) {
 
 /**
  * The connected servers a Bot may not use right now: `off`, or `catalog` and not loaded in this
- * session. It is read at the moment of the call, so a drop or a change of state counts at once.
+ * session. It is read at the moment of the call and follows the turn's own rule: a load counts from
+ * the turn after the one that made it, and a drop counts at once.
  */
 export async function hiddenMcpAtCall(
   sessionId: string,
@@ -62,8 +63,14 @@ export async function hiddenMcpAtCall(
     name: id,
     description: '',
   }))
-  const loaded = await deps.store.loaded(known.bot, sessionId)
-  const { hidden } = resolvePacks({ items, states: known.states, loaded, turn: '' })
+  const [generation, turn] = await Promise.all([
+    deps.store.generation(known.bot),
+    deps.store.turn(known.bot, sessionId),
+  ])
+  const loaded = (await deps.store.loaded(known.bot, sessionId, generation)).filter(
+    (entry) => entry.dropTurn === undefined,
+  )
+  const { hidden } = resolvePacks({ items, states: known.states, loaded, turn: turn ?? '' })
 
   return new Set(hidden.map((item) => item.id.slice('mcp:'.length)))
 }

@@ -19,6 +19,7 @@ import type {
 
 const input = z.object({ name: z.string().trim().min(1).max(200) }).strict()
 const NEXT_TURN = 'It shows from your next message; nothing changes for the rest of this turn.'
+const DROPPED = 'It stops working now and leaves your instructions from your next message.'
 
 const USE = {
   name: 'use_pack',
@@ -49,7 +50,7 @@ async function handle(
   const context = await readPackContext(ctx.sessionId, ctx.teamId, deps)
 
   if (!context) return toolError('pack_not_found: there is no pack catalog here')
-  const { bot, items, states } = context
+  const { bot, items, states, generation } = context
   const offered = items.filter((item) => stateOf(states, item.id) !== 'off')
   const { pack: match, ambiguous } = matchPack(offered, parsed.data.name)
 
@@ -57,15 +58,15 @@ async function handle(
   if (!match) return toolError('pack_not_found: this pack is not in the catalog')
   const turn = turnOf(ctx)
 
-  const loaded = await deps.store.loaded(bot, ctx.sessionId)
-  const entry = loaded.find((candidate) => candidate.id === match.id)
-  const save = (next: typeof loaded) => deps.store.saveLoaded(bot, ctx.sessionId, next, deps.now())
+  const entry = (await deps.store.loaded(bot, ctx.sessionId, generation)).find(
+    (candidate) => candidate.id === match.id,
+  )
 
   if (action === 'drop') {
     if (!entry) return toolError('pack_not_loaded: this pack is not loaded')
-    await save(loaded.map((c) => (c === entry ? { ...c, dropTurn: turn } : c)))
+    await deps.store.drop(bot, ctx.sessionId, generation, match.id, turn, deps.now())
 
-    return toolResult({ ok: true, pack: match.name, note: 'It leaves when this turn ends.' })
+    return toolResult({ ok: true, pack: match.name, note: DROPPED })
   }
   if (stateOf(states, match.id) === 'always')
     return toolResult({ ok: true, pack: match.name, note: 'It is already available.' })
@@ -80,12 +81,10 @@ async function handle(
     if (!frozen?.listed.has(match.id))
       return toolError('pack_not_found: this pack is not in the catalog')
   }
-  const next = entry
-    ? loaded.map((c) => (c === entry ? { id: c.id, since: c.since } : c))
-    : [...loaded, { id: match.id, since: turn }]
+  const count = (await deps.store.loaded(bot, ctx.sessionId, generation)).length
 
-  if (next.length > MAX_LOADED) return toolError('pack_limit: drop a pack first')
-  await save(next)
+  if (!entry && count >= MAX_LOADED) return toolError('pack_limit: drop a pack first')
+  await deps.store.load(bot, ctx.sessionId, generation, { id: match.id, since: turn }, deps.now())
 
   return toolResult({ ok: true, pack: match.name, note: NEXT_TURN })
 }
