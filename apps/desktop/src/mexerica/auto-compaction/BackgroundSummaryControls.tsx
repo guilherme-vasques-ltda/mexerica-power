@@ -51,6 +51,7 @@ export function BackgroundSummaryControls({
       queryKey: key,
       queryFn: () => window.api.mexericaBackgroundSummary(target!),
       enabled: target !== null && typeof window.api?.mexericaBackgroundSummary === 'function',
+      refetchOnMount: 'always',
       refetchInterval: (query) => {
         const phase = query.state.data?.phase
 

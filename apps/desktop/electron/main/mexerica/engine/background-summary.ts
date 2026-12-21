@@ -11,6 +11,7 @@ import type {
   SummaryOffer,
 } from '../../../../shared/mexerica/openai-background-summary.ts'
 import type { PreparedSummary, SummarySource } from './background-summary-request.ts'
+import type { summaryPreparationCycle } from './background-summary-settings.ts'
 
 export type SummaryReading = {
   used: number
@@ -27,7 +28,7 @@ type SummaryTurn = {
 }
 type State = {
   scope: string
-  used: number
+  used?: number
   maxApplyAt: number
   attempted: boolean
   failed: boolean
@@ -71,7 +72,7 @@ export class BackgroundSummaries {
 
     if (existing?.scope === scope) return existing
     this.cancel(id)
-    const entry: State = { scope, used: 0, maxApplyAt: 0, attempted: false, failed: false }
+    const entry: State = { scope, maxApplyAt: 0, attempted: false, failed: false }
 
     this.states.set(id, entry)
 
@@ -108,7 +109,7 @@ export class BackgroundSummaries {
     model: string,
     key: () => Promise<string | null>,
     account: AbortSignal,
-    claim: (digest: string) => boolean = () => true,
+    cycle?: ReturnType<typeof summaryPreparationCycle>,
   ): SummaryTurn {
     const state = this.state(id, scope)
     const enabled = validSummaryLimits(limits, state.maxApplyAt)
@@ -116,13 +117,13 @@ export class BackgroundSummaries {
     if (!enabled && (state.running || state.ready || state.applied)) {
       this.cancel(id, true)
 
-      return this.turn(id, scope, null, model, key, account, claim)
+      return this.turn(id, scope, null, model, key, account, cycle)
     }
     if (state.ready && state.ready.expires <= this.now()) {
       state.ready = undefined
       state.failed = true
     }
-    const proposed = enabled && state.used >= limits.applyAt ? state.ready : undefined
+    const proposed = enabled && (state.used ?? 0) >= limits.applyAt ? state.ready : undefined
     const prepared = proposed?.prepared ?? (enabled ? state.applied : undefined)
 
     if (proposed) state.ready = undefined
@@ -131,27 +132,36 @@ export class BackgroundSummaries {
       prepareSummary: enabled ? limits.prepareAt : undefined,
       prepared,
       finish: (reading?: SummaryReading) => {
-        if (this.states.get(id) !== state || account.aborted || !reading) return
-        state.used = reading.used
+        if (this.states.get(id) !== state || account.aborted) return
+        state.used = reading?.used
+        if (!reading) return
         state.maxApplyAt = maxSummaryApply(reading.nativeAt)
         if (prepared) state.applied = reading.usedPrepared ? prepared : undefined
-        if (!enabled || !validSummaryLimits(limits, state.maxApplyAt)) return
+        if (!validSummaryLimits(limits, state.maxApplyAt)) return
         if (reading.nativeCompacted || reading.used >= reading.nativeAt) {
           state.running?.abort()
           state.ready = undefined
           state.applied = undefined
         }
-        if (reading.used < limits.prepareAt) {
+        if (reading.used < limits.prepareAt || reading.nativeCompacted) {
+          state.running?.abort()
+          state.running = undefined
+          state.ready = undefined
           state.attempted = false
           state.failed = false
+          try {
+            cycle?.reset()
+          } catch {
+            state.failed = true
+          }
 
           return
         }
         if (
+          !enabled ||
           state.running ||
           state.attempted ||
           state.ready ||
-          reading.nativeCompacted ||
           reading.used > state.maxApplyAt ||
           !reading.source
         )
@@ -164,18 +174,17 @@ export class BackgroundSummaries {
         const source = reading.source
 
         void new Promise<void>((resolve) => setImmediate(resolve))
-          .then(() => {
+          .then(async () => {
             signal.throwIfAborted()
+            if (cycle && !cycle.claim()) return
+            const result = await this.prepare(source, model, key, signal)
 
-            if (claim(source.digest)) return this.prepare(source, model, key, signal)
-          })
-          .then((result) => {
             if (signal.aborted) return
             if (result) state.ready = { prepared: result, expires: this.now() + FRESHNESS }
             else state.failed = true
           })
           .catch(() => {
-            state.failed = !controller.signal.aborted && !account.aborted
+            if (!controller.signal.aborted && !account.aborted) state.failed = true
           })
           .finally(() => {
             if (state.running === controller) state.running = undefined

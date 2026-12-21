@@ -7,7 +7,7 @@ import { validSummaryLimits } from '../../../../shared/mexerica/openai-backgroun
 import type { SummaryLimits } from '../../../../shared/mexerica/openai-background-summary.ts'
 
 type Scope = { team: string; chat: string; model: string; revision: string }
-type Decision = { limits: SummaryLimits | null; lastAttempt?: string }
+type Decision = { limits: SummaryLimits | null; attempted?: boolean }
 
 export const summaryScope = ({ team, chat, model, revision }: Scope) =>
   JSON.stringify([team, chat, model, revision])
@@ -26,14 +26,14 @@ function readDecision(folder: string, scope: Scope): Decision {
     const stat = lstatSync(file)
 
     if (!stat.isFile() || stat.nlink !== 1 || stat.size > 1024) return { limits: null }
-    const { model, revision, limits, lastAttempt } = JSON.parse(readFileSync(file, 'utf8'))
+    const { model, revision, limits, attempted } = JSON.parse(readFileSync(file, 'utf8'))
 
     if (model === scope.model && revision === scope.revision)
       return {
         limits: validSummaryLimits(limits, 1e6)
           ? { prepareAt: limits.prepareAt, applyAt: limits.applyAt }
           : null,
-        lastAttempt: typeof lastAttempt === 'string' ? lastAttempt : undefined,
+        attempted: attempted === true,
       }
   } catch {
     return { limits: null }
@@ -66,20 +66,28 @@ function writeDecision(folder: string, scope: Scope, decision: Decision) {
 }
 
 export function saveSummarySettings(folder: string, scope: Scope, limits: SummaryLimits | null) {
-  const { lastAttempt } = readDecision(folder, scope)
+  const { attempted } = readDecision(folder, scope)
 
   writeDecision(folder, scope, {
     limits: limits && { prepareAt: limits.prepareAt, applyAt: limits.applyAt },
-    lastAttempt,
+    attempted,
   })
 }
 
-export function claimSummaryPreparation(folder: string, scope: Scope, digest: string) {
-  if (!/^[a-f0-9]{64}$/u.test(digest)) return false
-  const { limits, lastAttempt } = readDecision(folder, scope)
+export function summaryPreparationCycle(folder: string, scope: Scope) {
+  return {
+    claim() {
+      const { limits, attempted } = readDecision(folder, scope)
 
-  if (!limits || lastAttempt === digest) return false
-  writeDecision(folder, scope, { limits, lastAttempt: digest })
+      if (!limits || attempted) return false
+      writeDecision(folder, scope, { limits, attempted: true })
 
-  return true
+      return true
+    },
+    reset() {
+      const { limits, attempted } = readDecision(folder, scope)
+
+      if (limits && attempted) writeDecision(folder, scope, { limits })
+    },
+  }
 }

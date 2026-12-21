@@ -1,6 +1,6 @@
 import {
-  claimSummaryPreparation,
   readSummarySettings,
+  summaryPreparationCycle,
   summaryScope,
 } from './background-summary-settings.ts'
 import { claimToolCall, isManaged, unavailable } from './bindings.ts'
@@ -91,6 +91,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
   session.active.set(slot, controller)
   try {
     current()
+    if (adapter || turn.attachments) session.summaries.cancel(turn.conversation, true)
     if (
       !adapter &&
       turn.attachments &&
@@ -166,7 +167,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
               return value
             },
             accountSignal,
-            (digest) => claimSummaryPreparation(ready.folder, scope, digest),
+            summaryPreparationCycle(ready.folder, scope),
           )
         : undefined
     const reply = await runSelectedTurn(

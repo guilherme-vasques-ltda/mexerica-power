@@ -196,6 +196,25 @@ test('expiry and native compaction discard preparation without a repeat request'
   }
 })
 
+test('does not promote a new summary after an unmeasured reply until usage is measured again', async () => {
+  const delayed = Promise.withResolvers()
+  const summaries = new BackgroundSummaries(() => delayed.promise)
+  const limits = { prepareAt: 150_000, applyAt: 200_000 }
+  const turn = () => summaries.turn('chat', scope, limits, model, key, account.signal)
+  const reading = { nativeAt: beforeNative, used: 150_000, source: {} }
+
+  turn().finish(reading)
+  turn().finish(reading)
+  await tick()
+  turn().finish({ ...reading, used: 200_000 })
+  turn().finish()
+  delayed.resolve({ authority: 'fixture', digest: 'fixture', length: 3, items: [opaque] })
+  await tick()
+  assert.equal(turn().prepared, undefined)
+  turn().finish({ ...reading, used: 200_000 })
+  assert.ok(turn().prepared)
+})
+
 test('a new prefix or model does not accept the prepared result', async () => {
   const context = create({ prepareSummary: 150_000 })
   await context.prepare({ ...options, input: original })
