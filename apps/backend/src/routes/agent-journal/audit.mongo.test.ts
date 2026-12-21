@@ -3,8 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { Hono } from 'hono'
 import { MongoClient, ObjectId } from 'mongodb'
 
-import { AppError, errorHandler } from '@/lib/errors'
 import { journalPlanDecision } from '@/lib/agent/journal-capture'
+import { AppError, errorHandler } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 
 import type { NuphosTeamDoc } from '@/lib/identity/shared'
@@ -35,7 +35,7 @@ const connection = {
 } as DatabaseConnection
 
 describe.skipIf(!uri)('audit journal against MongoDB', () => {
-  let client: MongoClient
+  let client: MongoClient | undefined
   let database: Db
   let app: Hono<{ Variables: AuthVariables }>
   let decisions: Hono<{ Variables: ConnectionVariables }>
@@ -111,7 +111,7 @@ describe.skipIf(!uri)('audit journal against MongoDB', () => {
 
   afterAll(async () => {
     try {
-      await database?.dropDatabase()
+      if (client) await database.dropDatabase()
     } finally {
       await client?.close()
     }
@@ -228,6 +228,7 @@ describe.skipIf(!uri)('audit journal against MongoDB', () => {
 
     const exportedSessions = async (scopeTeamId: string, actor: string) => {
       const response = await get(`/export?scope=team&teamId=${scopeTeamId}`, actor)
+
       expect(response.status).toBe(200)
       const bundle = (await response.json()) as ComplianceExportBundle
 

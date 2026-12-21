@@ -85,6 +85,7 @@ export function registerAgentJournalExportRoute(agentJournal: Hono<{ Variables: 
     }
 
     const { from, to } = normalizeJournalRange(c.req.query('from'), c.req.query('to'))
+
     if (explicitSessionIds.length === 0 && (from || to)) {
       selected.ts = { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) }
     }
