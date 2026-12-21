@@ -69,8 +69,10 @@ describe('platform catalog routes (flag off)', () => {
     expect((await get(`/v1/${TEAM}/capabilities`)).status).toBe(404)
   })
 
-  test('callers without a session still get the sign-in answer, not a hint', async () => {
-    expect((await get(`/v1/${TEAM}/catalog`, null)).status).toBe(401)
+  test('with the flag off the routes do not exist for anyone, whatever the session or team', async () => {
+    expect((await get(`/v1/${TEAM}/catalog`, null)).status).toBe(404)
+    expect((await get(`/v1/${OTHER_TEAM}/catalog`)).status).toBe(404)
+    expect((await get(`/v1/not-an-id/capabilities`)).status).toBe(404)
   })
 })
 

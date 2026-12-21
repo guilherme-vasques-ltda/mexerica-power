@@ -116,8 +116,13 @@ function indexes() {
   return ready
 }
 
-const keyOf = (key: InstanceKey): InstanceKey =>
-  Object.fromEntries(KEY_FIELDS.map((field) => [field, key[field]])) as InstanceKey
+/** Team ids are stored in their canonical lowercase form, whatever case the caller wrote. */
+export const canonicalTeam = (teamId: string) => teamId.toLowerCase()
+
+const keyOf = (key: InstanceKey): InstanceKey => ({
+  ...(Object.fromEntries(KEY_FIELDS.map((field) => [field, key[field]])) as InstanceKey),
+  teamId: canonicalTeam(key.teamId),
+})
 const text = (value: unknown, max = 200): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= max
 const strings = (value: unknown, max: number): value is string[] =>
@@ -227,7 +232,9 @@ export const pluginStore = {
 
   async forTeam(teamId: string): Promise<InstanceRow[]> {
     await indexes()
-    const rows = await instances().find({ teamId }).toArray()
+    const rows = await instances()
+      .find({ teamId: canonicalTeam(teamId) })
+      .toArray()
 
     if (!rows.every(valid)) throw new PluginStoreCorrupt()
 

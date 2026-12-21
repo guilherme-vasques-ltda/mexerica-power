@@ -35,6 +35,7 @@ const key = (
   subjectKind,
   subjectId,
 })
+const teamsMade: string[] = []
 const [entry] = PLUGIN_PLATFORM_DATA
 const count = (filter: object) => db().collection(COLLECTION).countDocuments(filter)
 
@@ -46,7 +47,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await db()
     .collection(COLLECTION)
-    .deleteMany({ teamId: { $in: [teamA, teamB] } })
+    .deleteMany({ teamId: { $in: [teamA, teamB, ...teamsMade] } })
   await closeDb()
 })
 
@@ -67,6 +68,19 @@ describe('plugin instance store', () => {
     await expect(pluginStore.create({ ...k, declaration })).rejects.toBeInstanceOf(
       PluginStoreConflict,
     )
+  })
+
+  test('a team id written in capitals reads and writes the same row as its lowercase form', async () => {
+    const team = new ObjectId().toHexString()
+    const upper = key(team.toUpperCase(), 'team', team)
+
+    teamsMade.push(team)
+    await pluginStore.create({ ...upper, declaration })
+    expect((await pluginStore.get(key(team, 'team', team))).found).toBe(true)
+    expect(await count({ teamId: team })).toBe(1)
+    expect(await count({ teamId: team.toUpperCase() })).toBe(0)
+    expect(await pluginStore.forTeam(team.toUpperCase())).toHaveLength(1)
+    await expect(pluginStore.create({ ...key(team, 'team', team), declaration })).rejects.toThrow()
   })
 
   test('teams and holders are isolated from each other', async () => {

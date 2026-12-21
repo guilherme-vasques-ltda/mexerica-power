@@ -32,7 +32,7 @@ const defaults: Omit<PlatformDeps, 'person'> = {
   guards: [requireAuth, requireTeamMember() as MiddlewareHandler],
 }
 
-/** Read-only, behind a flag: with the flag off the routes do not exist. Mounted under `/v1`. */
+/** Read-only, behind a flag: with the flag off the routes do not exist, before any guard answers. Mounted under `/v1`. */
 export function createPlatformRoutes(
   person: PlatformDeps['person'],
   overrides: Partial<Omit<PlatformDeps, 'person'>> = {},
@@ -40,11 +40,11 @@ export function createPlatformRoutes(
   const deps = { ...defaults, ...overrides }
   const app = new Hono<{ Variables: AuthVariables }>()
 
-  app.use('/:teamId/*', ...deps.guards)
   app.use('/:teamId/*', async (_c, next) => {
     if (!deps.enabled()) throw new AppError(404, 'not_found', 'Not found')
     await next()
   })
+  app.use('/:teamId/*', ...deps.guards)
   app.use('/:teamId/*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
     person(c.var)
