@@ -9,6 +9,7 @@ import { logEvent } from '@/lib/observability'
 
 import { currentEntry } from '../official-mcp/membership'
 
+import { agentCalendarEnabled } from './agent-auth'
 import { googleCalendarAvailable } from './availability'
 import { directChat, directChatDefaults } from './direct-chat'
 import { createEventFor, deleteEventFor, updateEventFor } from './event-changes'
@@ -17,6 +18,7 @@ import { feedsAvailable } from './feeds/feeds'
 import { eventInput } from './input'
 
 import type { DirectChatDeps } from './direct-chat'
+import type { CalendarReadDeps } from './events'
 import type { CalendarDeps, Owner } from './events-model'
 import type {
   PreviewToolContext,
@@ -133,7 +135,7 @@ export type CalendarToolDeps = {
 }
 
 const defaults = (): CalendarToolDeps => ({
-  enabled: () => googleCalendarAvailable() || feedsAvailable(),
+  enabled: () => agentCalendarEnabled() || googleCalendarAvailable() || feedsAvailable(),
   direct: directChatDefaults(),
   membership: currentEntry,
   calendar: {},
@@ -145,7 +147,12 @@ const explain = (error: unknown): ToolResult => {
   return toolError('google_calendar_failed: Google Calendar did not answer. Nothing was changed.')
 }
 
-type Run = (owner: Owner, botId: string, args: Record<string, unknown>) => Promise<unknown>
+type Run = (
+  owner: Owner,
+  botId: string,
+  args: Record<string, unknown>,
+  calendar: CalendarReadDeps,
+) => Promise<unknown>
 
 /** One tool: the direct-chat rule, then the person's entry in the team, then the call. */
 export function calendarHandler(
@@ -162,10 +169,29 @@ export function calendarHandler(
 
     if (membership === null) return toolError('This person is no longer in the team.')
     try {
+      const confirmRead =
+        ctx.localTools === true && ctx.uiCatalog?.includes('callout@1')
+          ? {
+              userId: ctx.userId,
+              sessionId: ctx.sessionId,
+              teamId: ctx.teamId,
+              locale: ctx.locale,
+              sameTurn: async () => {
+                const now = await directChat(ctx, deps.direct)
+
+                return (
+                  'botId' in now &&
+                  now.botId === direct.botId &&
+                  (await deps.membership(ctx.teamId, ctx.userId)) === membership
+                )
+              },
+            }
+          : undefined
       const data = await run(
         { teamId: ctx.teamId, userId: ctx.userId, membership },
         direct.botId,
         args,
+        { ...deps.calendar, confirmRead },
       )
 
       logEvent('info', 'mexerica.google_calendar.tool', { tool: name, outcome: 'ok' })
@@ -186,21 +212,35 @@ export function calendarHandler(
 /** The Bot's calendar tools; none while the calendar is not offered on this server. */
 export function calendarToolModule(deps: CalendarToolDeps = defaults()): PreviewToolModule {
   if (!deps.enabled()) return { definitions: [], handlers: () => ({}) }
+  const readOnly = agentCalendarEnabled()
 
   return {
-    definitions: calendarToolDefinitions,
+    definitions: readOnly
+      ? calendarToolDefinitions.filter(
+          ({ name }) => name === CALENDAR_TOOLS.sources || name === CALENDAR_TOOLS.events,
+        )
+      : calendarToolDefinitions,
     handlers: (ctx) => {
       const bot = (botId: string) => ({ kind: 'bot' as const, botId })
       const tool = (name: string, run: Run) => calendarHandler(ctx, deps, name, run)
 
-      return {
-        [CALENDAR_TOOLS.sources]: tool(CALENDAR_TOOLS.sources, async (owner, botId) => ({
-          accounts: await sourcesFor(owner, bot(botId), deps.calendar),
-          linkedCalendars: await linkedSourcesFor(owner, bot(botId)),
-        })),
-        [CALENDAR_TOOLS.events]: tool(CALENDAR_TOOLS.events, async (owner, botId, raw) =>
-          eventsFor(owner, windowArgs.parse(raw), bot(botId), deps.calendar),
+      const reads = {
+        [CALENDAR_TOOLS.sources]: tool(
+          CALENDAR_TOOLS.sources,
+          async (owner, botId, _raw, calendar) => ({
+            accounts: await sourcesFor(owner, bot(botId), calendar),
+            linkedCalendars: await linkedSourcesFor(owner, bot(botId)),
+          }),
         ),
+        [CALENDAR_TOOLS.events]: tool(CALENDAR_TOOLS.events, async (owner, botId, raw, calendar) =>
+          eventsFor(owner, windowArgs.parse(raw), bot(botId), calendar),
+        ),
+      }
+
+      if (readOnly) return reads
+
+      return {
+        ...reads,
         [CALENDAR_TOOLS.create]: tool(CALENDAR_TOOLS.create, async (owner, botId, raw) => {
           const { accountId, calendarId, ...input } = createArgs.parse(raw)
 

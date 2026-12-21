@@ -4,6 +4,7 @@
 Open **Automation calendar** from the sidebar to see scheduled work across **Day**, **Week**, or **Month** views (with **Today**, mini-month picker, and time zone).
 - **Combined sources:**
   - **Google Calendar** (connected calendars — Bots only touch your calendar when you ask in a direct chat; **inviting guests and deleting events with guests can only be done by you in the app**, never by Bots).
+    - **Separate Google authorization for Bots** is an optional server feature, off by default. When enabled, connecting your calendar for yourself does not give Bots access. Google must separately authorize the same account for reading, and your Bot permissions and hidden calendars still apply. Until that authorization is available, use the calendar yourself. Bots cannot create, change or delete events in this mode, including by voice.
   - **Linked calendars** (iCal / URL feeds).
   - **Scheduled posts** (posts scheduled in your connected Otto accounts, read only).
   - **Calendly** is connected from **Connectors → Calendars → Calendly** (see Connectors); its meetings do not show in this calendar yet.
