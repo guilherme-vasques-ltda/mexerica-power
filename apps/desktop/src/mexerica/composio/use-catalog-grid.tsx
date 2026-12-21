@@ -11,6 +11,7 @@ import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 import { useAgendasCard } from '../agendas/use-agendas-card'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
+import { useBoxAccountsCard } from '../box-accounts/use-box-accounts-card'
 import { useOttoCard } from '../otto/use-otto-card'
 
 import { catalogCardState } from './catalog-card'
@@ -113,6 +114,7 @@ export function useCatalogGrid({
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
   const otto = useOttoCard(teamId, matches)
+  const boxAccounts = useBoxAccountsCard(teamId, matches)
   const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [])
   const agendas = useAgendasCard(teamId, matches)
   const loaded = all.filter(
@@ -281,6 +283,8 @@ export function useCatalogGrid({
     agendas,
     /** The Otto card: posts for X, LinkedIn and Threads with the person's key (MEP-1289). */
     otto,
+    /** The computer accounts card: the team's provider accounts and their limits (MEP-1413). */
+    boxAccounts,
     searching,
     waitingToSearch,
     detail,
@@ -307,7 +311,8 @@ export function useCatalogGrid({
 
         return official.inCategory(id).length > 0 ||
           agendas.inCategory(id).length > 0 ||
-          otto.inCategory(id).length > 0
+          otto.inCategory(id).length > 0 ||
+          boxAccounts.inCategory(id).length > 0
           ? [{ id, title, items: [], personalItems: [] }]
           : []
       })

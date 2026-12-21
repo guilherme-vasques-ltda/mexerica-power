@@ -22,6 +22,7 @@ import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { ottoRoutes } from '@/mexerica/otto/routes'
+import { boxAccountRoutes } from '@/mexerica/box-accounts/routes'
 import { calendlyRoutes } from '@/mexerica/calendly/routes'
 import { linearRoutes } from '@/mexerica/linear/routes'
 import {
@@ -319,6 +320,7 @@ teamScoped.route('/sonarqube-integrations', sonarqubeIntegrationsRoutes)
 registerTokenConnectorRoutes(teamScoped)
 teamScoped.route('/trello-integrations', trelloIntegrationsRoutes)
 teamScoped.route('/instabox-accounts', instaboxAccountsRoutes)
+teamScoped.route('/box-accounts', boxAccountRoutes)
 teamScoped.route('/meetings/recall-account', meetingRecallAccountRoutes)
 teamScoped.route('/tool-credits', toolCreditsRoutes)
 teamScoped.route('/posthog-integrations', posthogIntegrationsRoutes)
