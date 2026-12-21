@@ -21,6 +21,7 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
+import { responseStylePreloadApi } from './response-style-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -33,6 +34,7 @@ import { pluginsPreloadApi } from './plugins-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
+import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
@@ -73,6 +75,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     },
     ...equivalentModelPreloadApi,
     ...autoCompactionPreloadApi,
+    ...responseStylePreloadApi,
     ...approvalDefaultPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
@@ -346,6 +349,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...publicSearchPreloadApi,
     ...projectsPreloadApi,
     ...searchPreloadApi,
+    ...mcpCallAuditPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,

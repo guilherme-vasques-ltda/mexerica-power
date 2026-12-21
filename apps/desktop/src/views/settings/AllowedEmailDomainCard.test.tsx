@@ -10,7 +10,7 @@ import type { AtlasTeam } from '../../types'
 
 const { AllowedEmailDomainCard } = await import('./AllowedEmailDomainCard')
 
-async function render(team: AtlasTeam, userEmail: string) {
+async function render(team: AtlasTeam, userEmail: string, failUpdate = false) {
   const dom = new Window()
   const calls: unknown[][] = []
   const updates: AtlasTeam[] = []
@@ -19,6 +19,7 @@ async function render(team: AtlasTeam, userEmail: string) {
     api: {
       atlasSetTeamEmailDomainDiscovery: async (...args: unknown[]) => {
         calls.push(args)
+        if (failUpdate) throw new Error('Fixture request failed')
 
         return team
       },
@@ -59,7 +60,7 @@ const admin = (over: Partial<AtlasTeam>): AtlasTeam => ({
   ...over,
 })
 
-test('an admin on a public provider sees no switch and is told why', async () => {
+test('an admin on a public provider sees no card when the domain list is explicitly empty', async () => {
   const { container, toggle, calls, unmount } = await render(
     admin({ viewerEmailDomainPublic: true }),
     'bryan@gmail.com',
@@ -67,6 +68,19 @@ test('an admin on a public provider sees no switch and is told why', async () =>
 
   assert.equal(toggle, null)
   assert.deepEqual(calls, [])
+  assert.equal(container.textContent, '')
+  await unmount()
+})
+
+test('a missing domain list is not treated as confirmation that the card can be hidden', async () => {
+  const { container, toggle, calls, unmount } = await render(
+    admin({ allowedEmailDomains: undefined, viewerEmailDomainPublic: true }),
+    'fixture-admin@gmail.com',
+  )
+
+  assert.equal(toggle, null)
+  assert.deepEqual(calls, [])
+  assert.match(container.textContent, /Allowed email domains/)
   assert.match(container.textContent, /gmail\.com is a public email provider, so it can't be used/)
   await unmount()
 })
@@ -85,14 +99,42 @@ test('an admin on a company domain can still turn discovery on', async () => {
   await unmount()
 })
 
+test('missing provider classification preserves the existing activation control', async () => {
+  const { toggle, unmount } = await render(admin({}), 'fixture-admin@example.com')
+
+  assert.equal(toggle?.disabled, false)
+  assert.equal(toggle?.getAttribute('aria-checked'), 'false')
+  await unmount()
+})
+
 test('discovery already on for a company domain can still be turned off', async () => {
-  const { container, toggle, unmount } = await render(
-    admin({ allowedEmailDomains: ['acme.com'], viewerEmailDomainPublic: true }),
+  const { container, toggle, calls, updates, unmount } = await render(
+    admin({ allowedEmailDomains: ['example.com'], viewerEmailDomainPublic: true }),
     'bryan@gmail.com',
   )
 
   assert.equal(toggle?.disabled, false)
   assert.equal(toggle?.getAttribute('aria-checked'), 'true')
+  assert.match(container.textContent, /@example\.com/)
   assert.match(container.textContent, /Teammates on this domain can join this team\./)
+  await act(() => toggle?.click())
+  assert.deepEqual(calls, [['team-1', false]])
+  assert.equal(updates.length, 1)
+  await unmount()
+})
+
+test('a failed revocation keeps the active domain and the control available', async () => {
+  const { container, toggle, calls, updates, unmount } = await render(
+    admin({ allowedEmailDomains: ['example.com'], viewerEmailDomainPublic: true }),
+    'fixture-admin@gmail.com',
+    true,
+  )
+
+  await act(() => toggle?.click())
+  assert.deepEqual(calls, [['team-1', false]])
+  assert.deepEqual(updates, [])
+  assert.match(container.textContent, /@example\.com/)
+  assert.equal(toggle?.getAttribute('aria-checked'), 'true')
+  assert.equal(toggle?.disabled, false)
   await unmount()
 })

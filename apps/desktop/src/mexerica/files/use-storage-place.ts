@@ -26,20 +26,11 @@ export function toastDeviceOff() {
 }
 
 /** Where the person's new files go in the team, and their latest moves, read while one runs. */
-export function useStoragePlace(teamId: string, enabled: boolean) {
-  const connection = useQuery(
-    {
-      queryKey: [...placeKey(teamId), 'connection'] as const,
-      queryFn: () => window.api.mexericaStoragePlace(teamId, { kind: 'connection' }),
-      enabled,
-    },
-    queryClient,
-  )
-  const moves = useQuery(
+export function useStorageMoves(teamId: string) {
+  return useQuery(
     {
       queryKey: [...placeKey(teamId), 'moves'] as const,
       queryFn: () => window.api.mexericaStoragePlace(teamId, { kind: 'moves' }),
-      enabled,
       refetchInterval: (query) => {
         const state = query.state.data?.[0]?.state
 
@@ -48,12 +39,6 @@ export function useStoragePlace(teamId: string, enabled: boolean) {
     },
     queryClient,
   )
-
-  return {
-    connection: connection.data ?? null,
-    move: moves.data?.[0] ?? null,
-    ready: moves.isSuccess && connection.isSuccess,
-  }
 }
 
 export function useStoragePlaceChange(teamId: string) {

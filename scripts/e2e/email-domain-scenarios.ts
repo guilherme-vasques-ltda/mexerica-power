@@ -1,6 +1,4 @@
-// #4012: an admin signed in with a public email address (gmail.com) cannot turn on discovery by
-// email domain, so the Allowed email domains row disables its switch and says why. An admin on a
-// company domain (the stack's own example.com account) still gets the switch.
+// An admin on a public email provider only sees the domain section when there is a domain to revoke.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -12,9 +10,6 @@ import type { Client } from './binding-access-scenarios.ts'
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
-
-const PUBLIC_REASON =
-  "gmail.com is a public email provider, so it can't be used. Sign in with a company email to turn this on."
 
 /** Signs a gmail.com address in with an email code and makes it an admin of the stack's team. */
 async function joinWithGmail(stack: Stack, owner: Client) {
@@ -59,19 +54,14 @@ async function viewerDomainPublic(stack: Stack, as: Client) {
   return team.viewerEmailDomainPublic
 }
 
-/** Team settings › General, through ⌘K, scrolled to the Allowed email domains row. */
-async function openAllowedDomains(page: Page) {
+async function openTeamGeneral(page: Page) {
   await page
     .getByRole('button', { name: /^Search/ })
     .first()
     .click()
   await page.getByRole('combobox', { name: 'Search Bots and tasks' }).fill('Team settings')
   await page.getByRole('option', { name: 'Team settings' }).first().click()
-  const heading = page.getByRole('heading', { name: 'Allowed email domains' })
-
-  await heading.scrollIntoViewIfNeeded()
-
-  return page.getByRole('switch', { name: 'Enable domain discovery' })
+  await page.getByText("Manage your team's name and icon.", { exact: true }).waitFor()
 }
 
 /** A light capture of the row, the theme put back after. */
@@ -91,14 +81,16 @@ async function capture(page: Page, name: string) {
 
 export const emailDomainScenarios: Scenario[] = [
   {
-    name: 'an admin on gmail.com cannot turn on Allowed email domains and reads why; one on a company domain can',
+    name: 'team settings hides the empty domain section for a public-provider admin only',
     run: async (page, stack) => {
       const owner = client(stack.apiUrl, stack.token)
 
       must((await viewerDomainPublic(stack, owner)) === false, 'example.com to be no public domain')
-      const company = await openAllowedDomains(page)
+      await openTeamGeneral(page)
+      const company = page.getByRole('switch', { name: 'Enable domain discovery' })
 
       await page.getByText('Your email domain, taken from your account.', { exact: true }).waitFor()
+      await company.scrollIntoViewIfNeeded()
       must(await company.isEnabled(), 'the company-domain admin to have the switch enabled')
       await capture(page, 'company-admin')
       await page.getByRole('button', { name: 'Back to app' }).click()
@@ -117,10 +109,12 @@ export const emailDomainScenarios: Scenario[] = [
       const theirs = await startDesktop(stack.apiUrl, { name: 'gmail-admin' })
 
       try {
-        const disabled = await openAllowedDomains(theirs.page)
-
-        await theirs.page.getByText(PUBLIC_REASON, { exact: true }).waitFor()
-        must(await disabled.isDisabled(), 'the gmail.com admin to have the switch disabled')
+        await openTeamGeneral(theirs.page)
+        await theirs.page.getByText('Team ID', { exact: true }).waitFor()
+        must(
+          (await theirs.page.getByRole('heading', { name: 'Allowed email domains' }).count()) === 0,
+          'no domain section for the public-provider admin when no domain is enabled',
+        )
         await capture(theirs.page, 'gmail-admin')
       } finally {
         await theirs.stop()

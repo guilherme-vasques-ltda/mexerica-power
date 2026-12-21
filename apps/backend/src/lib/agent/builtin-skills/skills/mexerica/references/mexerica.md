@@ -8,13 +8,13 @@ Mexerica is an open-source workspace where a team works with persistent AI **Bot
 
 ## Settings navigation
 Desktop organizes settings into clear groups:
-- **You:** Profile, Appearance (includes Notices and focus + Bot reactions), Personal instructions, Sync my setup, Files and storage (when enabled).
+- **You:** Profile, Appearance (includes Notices and focus, Bot reactions, and a shortcut to the team's chat settings), Personal instructions, Sync my setup, Files and storage (when enabled).
 - **Team:** General, Members, Billing, Instructions, Skills, Memories, Archived, Audit log.
-- **Bots:** Bot settings, Automatic approvals (when Berga is active).
+- **Bots:** Bot settings.
 - **AI and voice:** AI for Bots, Voice.
 - **Computers:** This computer, Device apps (macOS when enabled), Skyberga (Desktop), and the team's computers.
 - **Connections:** Webhooks.
-- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode).
+- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode), Action approval, and Automatic approvals (when Berga is active).
 - **Updates** and **Help** (plus **Server administration** only for server operators when enabled).
 
 ## Profile
@@ -30,6 +30,9 @@ In **Settings → Appearance**:
 - **Notices and focus** (anchored in Appearance when Berga is active): configure Berga notice sources (Calendar, E-mail, Git — all off by default), Focus mode, Daily summary (on by default, no AI), and Quiet hours (default 22:00–08:00, `America/Sao_Paulo`).
 - **Bot reactions and emoji** (when enabled on the server): per-person toggle (on by default) for Bot emoji reactions; human reactions are always on.
 - **Swipe actions (iPhone and Android):** local to each phone, in Account on the phone app. Choose what **Swipe right** and **Swipe left** do on the Bots list — **Pin**, **Archive**, or **None** — and turn on **Full swipe** to act without tapping the button. By default, the start edge pins and the end edge archives, with full swipe off. Archiving a Bot still asks for confirmation first.
+
+## Team response style
+At the top of **Settings → Team → Instructions** there is a **Response style** card: a short, editable text that sets the base tone of every reply in the team. It starts filled with a default (short, factual answers, short sentences, no exclamation marks, no invented data) and shows **Using the default** until someone edits it; **Edited** afterwards. Up to 1,200 characters. **Restore default** brings the default back. Administrators and editors can edit it; everyone else sees it read-only. Team and personal instructions win over it on tone and format. A change reaches an open conversation on its next message, without restarting it. If the server is older and does not offer it, the card does not appear.
 
 ## Personal instructions
 In **Settings → Personal instructions**, write standing preferences that apply only to **your** Bots and Tasks in the current team (injected after team instructions; nobody else sees them).

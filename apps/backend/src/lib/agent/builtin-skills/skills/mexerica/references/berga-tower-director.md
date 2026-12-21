@@ -18,6 +18,7 @@ Open from Berga's chat header. Shows **Overview** and **Work** with status filte
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
 ## Automatic Approvals (the exact 5-approval rule)
+- **Where on Desktop:** **Settings → Privacy and security → Automatic approvals** (when Berga is available), separate from **Action approval**, which sets how new conversations start.
 - **Trigger:** After **5 consecutive manual approvals** within **30 days** of the **exact same request**, Berga suggests an automatic rule in **Automatic approvals** — it never activates on its own.
 - **Allowed scope only:** an identical Bot-to-Bot **handoff** (same origin chat, target Bot, title, and prompt) or **3 parameter-free internal reads** (team overview, directory, and list of available AIs — only on providers that identify calls verifiably, not Codex).
 - **Rule limits:** valid for **10 uses** or **30 days**, whichever comes first. Never grants Full Access, payments, publishing, or external messaging.

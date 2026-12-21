@@ -6,6 +6,7 @@ import { HeaderEdge } from '../components/ui/header-edge'
 import { ManagementSection } from '../mexerica/admin/ManagementSection'
 import { MANAGEMENT_SECTION } from '../mexerica/admin/settings-nav'
 import { CONNECTORS_SECTION, resolveSection } from '../mexerica/settings/catalog'
+import { CHAT_SETTINGS_ENTRY } from '../mexerica/settings/chat-settings-entry'
 import { MexericaSettingsSection } from '../mexerica/settings/sections'
 import { useSettingsGroups } from '../mexerica/settings/use-settings-groups'
 
@@ -129,7 +130,13 @@ export function SettingsPage({
       <div className="titlebar-drag desk-titlebar-row flex-shrink-0" />
 
       <div className="flex min-h-0 flex-1">
-        <SettingsNav groups={navGroups} section={section} onSelect={select} onBack={onClose} />
+        <SettingsNav
+          key={landing.anchor === CHAT_SETTINGS_ENTRY ? CHAT_SETTINGS_ENTRY : undefined}
+          groups={navGroups}
+          section={section}
+          onSelect={select}
+          onBack={onClose}
+        />
 
         <main className="flex flex-1 min-h-0 min-w-0 flex-col">
           {/* The settings page is one sheet, starting under the title-bar row. */}
@@ -154,6 +161,8 @@ export function SettingsPage({
                     fallback={
                       <SettingsSectionBody
                         section={section}
+                        anchor={landing.anchor}
+                        onSelect={setSection}
                         team={team}
                         user={user}
                         onUserUpdated={onUserUpdated}
