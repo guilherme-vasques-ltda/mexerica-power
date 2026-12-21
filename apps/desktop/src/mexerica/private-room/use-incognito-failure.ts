@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
 import { useWorkspacePane } from '../../app/workspace/WorkspacePaneContext'
@@ -14,29 +14,26 @@ export function useIncognitoFailure(teamId: string, bot: string) {
   const userId = useCurrentUser()?.id
   const paneActive = useWorkspacePane()?.active ?? true
   const scope = useMemo(
-    () => ({
-      userId,
-      teamId,
-      bot,
-      paneActive,
-      active: false,
-      toastId: undefined as string | undefined,
-    }),
+    () => ({ userId, teamId, bot, paneActive }),
     [userId, teamId, bot, paneActive],
   )
+  const live = useRef<{ scope: typeof scope; toastId?: string } | null>(null)
 
   useLayoutEffect(() => {
-    scope.active = scope.paneActive
+    if (!scope.paneActive) return
+    live.current = { scope }
 
     return () => {
-      scope.active = false
-      if (scope.toastId) toastManager.close(scope.toastId)
+      const toastId = live.current?.toastId
+
+      live.current = null
+      if (toastId) toastManager.close(toastId)
     }
   }, [scope])
 
   return useCallback(
     (err: unknown) => {
-      if (!scope.active) return
+      if (live.current?.scope !== scope) return
       const { code } = parseAtlasError(err)
       let target: { section: string; label: string } | undefined
 
@@ -45,21 +42,22 @@ export function useIncognitoFailure(teamId: string, bot: string) {
       if (code === 'private_no_host')
         target = { section: 'workspace.computers', label: t('Open Computers') }
 
-      const previous = scope.toastId
+      const previous = live.current.toastId
 
-      scope.toastId = toast.apiError(t('Incognito did not open'), err, {
+      const toastId = toast.apiError(t('Incognito did not open'), err, {
         safeDescription: privateFailureText,
         action:
           scope.userId && target
             ? {
                 label: target.label,
                 onClick: () => {
-                  if (scope.active) requestSettingsSection(target.section)
+                  if (live.current?.scope === scope) requestSettingsSection(target.section)
                 },
               }
             : undefined,
       })
-      if (previous && previous !== scope.toastId) toastManager.close(previous)
+      live.current = { scope, toastId }
+      if (previous && previous !== toastId) toastManager.close(previous)
       setIncognitoPanel({ bot: null })
     },
     [scope],
