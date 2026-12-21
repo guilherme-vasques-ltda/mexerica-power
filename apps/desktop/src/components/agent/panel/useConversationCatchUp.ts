@@ -17,7 +17,7 @@ import {
 } from './conversationCatchUp.ts'
 import { listsRuntimeState } from './listedRuntimeState.ts'
 import { transcriptSignature } from './persistence.ts'
-import { readStoredReply } from './storedReply.ts'
+import { readLatestMessages, readStoredReply } from './storedReply.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { TIMELINE_CHANGED_EVENT } from './timelineEvents.ts'
 import { toUiMessages } from './toUiMessages.ts'
@@ -58,10 +58,13 @@ export function useConversationCatchUp(acc: Acc) {
   const userId = acc.currentUser?.id
   const tabId = activeTab?.id
   const sessionId = activeTab?.sessionId
-  const attached = activeTab?.claudeCodeRuntimeAttached
-  const messageCount = activeTab?.messages.length ?? 0
-  const stored = activeTab?.stored
   const streaming = activeTab?.streaming ?? false
+  const canProbe = probesBeforeAttach({
+    attached: activeTab?.claudeCodeRuntimeAttached,
+    stored: activeTab?.stored,
+    streaming,
+    messageCount: activeTab?.messages.length ?? 0,
+  })
   const scope = JSON.stringify([userId, teamId, tabId, sessionId])
 
   useLayoutEffect(() => {
@@ -75,17 +78,12 @@ export function useConversationCatchUp(acc: Acc) {
   }, [scope, visible])
 
   const refreshConversation = useStableCallback(async (targetScope: string) => {
-    if (!userId || !visible || scope !== targetScope || activeTab?.streaming) return
+    if (!userId || !visible || scope !== targetScope || streaming) return
     await refresh.current?.()
   })
 
   useEffect(() => {
-    if (
-      !visible ||
-      !sessionId ||
-      !probesBeforeAttach({ attached, stored, streaming, messageCount })
-    )
-      return
+    if (!visible || !sessionId || !canProbe) return
     const currentGeneration = generation.current
     const readKey = JSON.stringify([userId, teamId, sessionId])
     const state = { stopped: false }
@@ -95,59 +93,57 @@ export function useConversationCatchUp(acc: Acc) {
         ? tabsRef.current.find((tab) => tab.id === tabId && tab.sessionId === sessionId)
         : undefined
     const poll = singleConversationRead(readKey, currentScope, async (manual) => {
-      const load: typeof api.agentGetConversation = (...args) =>
-        manual ? window.api.agentGetConversation(...args) : api.agentGetConversation(...args)
-
       try {
         // Metadata probe: `activeRun` and `messageCount` do not depend on the
         // messages, so ask for none (a server that predates `messages=omit`
         // sends the one `tail` allows). The transcript tail is fetched below
         // only when the stored count has grown.
         // Reads with the runtime state are slow; the session list publishes it for what it lists.
-        const listed = listsRuntimeState(teamId, sessionId)
-        const probe = await load(sessionId, teamId, {
-          tail: 1,
-          messages: 'omit',
-          ...(listed && { runtimeState: 'omit' as const }),
-        })
+        const probe = manual
+          ? null
+          : await api.agentGetConversation(sessionId, teamId, {
+              tail: 1,
+              messages: 'omit',
+              ...(listsRuntimeState(teamId, sessionId) && { runtimeState: 'omit' as const }),
+            })
 
         const current = readTab()
 
         if (!current) return
-        if (probe.runtimeState) publishRuntimeStates([[sessionId, probe.runtimeState]])
-        setTabs((tabs) =>
-          tabs.map((tab) =>
-            currentScope() && tab.id === tabId && tab.sessionId === sessionId
-              ? {
-                  ...tab,
-                  timelineEvents: probe.timelineEvents,
-                  promptSuggestion: probe.promptSuggestion,
-                  nextPrompt: probe.nextPrompt,
-                  waitingAnswers: probe.waitingAnswers,
-                  answeredInChat: probe.answeredInChat,
-                  approvalCards: probe.approvalCards,
-                  // The backend can move the conversation to another agent (fallback, #1149).
-                  ...(probe.runtimeId && {
-                    agentRuntime: probe.agentRuntime,
-                    runtimeId: probe.runtimeId,
-                    runtimeLabel: probe.runtimeLabel,
-                  }),
-                }
-              : tab,
-          ),
-        )
+        if (probe?.runtimeState) publishRuntimeStates([[sessionId, probe.runtimeState]])
+        if (probe)
+          setTabs((tabs) =>
+            tabs.map((tab) =>
+              currentScope() && tab.id === tabId && tab.sessionId === sessionId
+                ? {
+                    ...tab,
+                    timelineEvents: probe.timelineEvents,
+                    promptSuggestion: probe.promptSuggestion,
+                    nextPrompt: probe.nextPrompt,
+                    waitingAnswers: probe.waitingAnswers,
+                    answeredInChat: probe.answeredInChat,
+                    approvalCards: probe.approvalCards,
+                    // The backend can move the conversation to another agent (fallback, #1149).
+                    ...(probe.runtimeId && {
+                      agentRuntime: probe.agentRuntime,
+                      runtimeId: probe.runtimeId,
+                      runtimeLabel: probe.runtimeLabel,
+                    }),
+                  }
+                : tab,
+            ),
+          )
         // An open response is only a transport. It cannot override runtime state.
         // A fresh retry briefly has no backend activeRun and the runtime is idle.
         // Keep rendering its live transport; a stored failed-attempt transcript
         // must not replace it. Runtime status above is still always refreshed.
-        if (shouldDeferTranscriptCatchUp(current, probe.activeRun)) return
-        const activeRun = probe.activeRun
+        const activeRun = probe?.activeRun
 
-        if (manual && activeRun) return
+        if (shouldDeferTranscriptCatchUp(current, activeRun)) return
         const stoppedStreamId = stoppedRunIdsRef.current.get(sessionId)
 
         if (activeRun && !shouldResumeRuntimeWakeup(activeRun, stoppedStreamId)) return
-        if (!activeRun || activeRun.streamId !== stoppedStreamId) {
+        if (probe && (!activeRun || activeRun.streamId !== stoppedStreamId)) {
           stoppedRunIdsRef.current.delete(sessionId)
         }
 
@@ -219,12 +215,15 @@ export function useConversationCatchUp(acc: Acc) {
 
           return
         }
-        const revision = probe.transcriptUpdatedAt
+        const revision = probe?.transcriptUpdatedAt
         const result = await readStoredReply({
           current,
           readTab,
-          load: (tail) => load(sessionId, teamId, { tail, runtimeState: 'omit' }),
-          messageCount: probe.messageCount,
+          load: (tail) =>
+            manual
+              ? readLatestMessages(sessionId, teamId, tail)
+              : api.agentGetConversation(sessionId, teamId, { tail, runtimeState: 'omit' }),
+          messageCount: probe?.messageCount ?? 0,
           contentChanged: Boolean(revision && revisions.current.get(sessionId) !== revision),
           manual,
         })
@@ -280,10 +279,8 @@ export function useConversationCatchUp(acc: Acc) {
   }, [
     sessionId,
     tabId,
-    attached,
-    messageCount,
+    canProbe,
     streaming,
-    stored,
     kubeContextRef,
     lastSyncedRef,
     setTabs,

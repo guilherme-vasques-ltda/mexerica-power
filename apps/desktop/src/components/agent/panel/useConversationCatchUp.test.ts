@@ -17,6 +17,8 @@ let transcript: Message[] = []
 let activeRun: { streamId: string } | undefined
 let manualReads = 0
 let manualFailure = false
+const writes = { credentials: 0, slack: 0, chat: 0 }
+const pages: unknown[] = []
 const toasts: string[] = []
 let delayManualTail: Promise<void> | undefined
 
@@ -33,14 +35,26 @@ Object.defineProperty(globalThis, 'window', {
     setInterval: () => 0,
     clearInterval: () => {},
     api: {
-      agentGetConversation: async (_id: string, _team: string, options: { messages?: string }) => {
-        manualReads++
-        if (manualFailure) throw new Error('Fixture read denied')
-        if (options.messages !== 'omit') await delayManualTail
+      agentGetConversation: async () => {
+        writes.credentials++
+        writes.slack++
 
         return probe()
       },
+      agentGetConversationMessages: async (
+        id: string,
+        options: { before: number; limit: number },
+        team: string,
+      ) => {
+        manualReads++
+        pages.push({ id, team, ...options })
+        if (manualFailure) throw new Error('Fixture read denied')
+        await delayManualTail
+
+        return { messages: transcript, firstIndex: 0 }
+      },
       agentStart: async (args: { resume?: boolean }) => {
+        if (!args.resume) writes.chat++
         assert.equal(args.resume, true)
         followCount++
       },
@@ -125,10 +139,11 @@ function renderConversation(
   teamId: string,
   sessionId: string,
   error = unconfirmedChatNotice(),
+  slackThread?: { channelId: string },
 ) {
   cleanup?.()
   cleanupLayout?.()
-  const tab = { id: 'tab', sessionId, messages: [prompt], streaming: false, error }
+  const tab = { id: 'tab', sessionId, messages: [prompt], streaming: false, error, slackThread }
   const tabsRef = { current: [tab] }
   const setTabs = (update: (tabs: (typeof tab)[]) => (typeof tab)[]) => {
     tabsRef.current = update(tabsRef.current)
@@ -190,17 +205,38 @@ test('refresh coalesces clicks, keeps unconfirmed text, and loads the matching l
 
   await settle()
   await Promise.all([refresh(scope), refresh(scope), refresh(scope)])
-  assert.equal(manualReads, 2)
+  assert.equal(manualReads, 1)
   assert.deepEqual(toasts.splice(0), ['No reply yet.'])
   assert.deepEqual(tabsRef.current[0]?.messages, [prompt])
   assert.equal(tabsRef.current[0]?.error, unconfirmedChatNotice())
 
   transcript = [prompt, answer]
   await refresh(scope)
-  assert.equal(manualReads, 4)
+  assert.equal(manualReads, 2)
   assert.deepEqual(tabsRef.current[0]?.messages, [prompt, answer])
   assert.equal(tabsRef.current[0]?.error, null)
   assert.equal(followCount, 0)
+})
+
+test('refreshing a Slack-linked conversation uses only the authorized message page', async () => {
+  transcript = []
+  pages.length = 0
+  const { refresh, scope, tabsRef } = renderConversation('user-a', 'team-a', 'linked', undefined, {
+    channelId: 'fixture-channel',
+  })
+
+  await settle()
+  const probesBeforeRefresh = reads
+
+  transcript = [prompt, answer]
+  await refresh(scope)
+  assert.equal(reads, probesBeforeRefresh)
+  assert.deepEqual(pages, [
+    { id: 'linked', team: 'team-a', before: Number.MAX_SAFE_INTEGER, limit: 50 },
+  ])
+  assert.deepEqual(writes, { credentials: 0, slack: 0, chat: 0 })
+  assert.equal(followCount, 0)
+  assert.deepEqual(tabsRef.current[0]?.messages, [prompt, answer])
 })
 
 test('an in-flight refresh from another account or team cannot update the new or old transcript', async () => {

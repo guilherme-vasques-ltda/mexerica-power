@@ -21,7 +21,11 @@ export async function readStoredReply<
 >(options: {
   current: T
   readTab: () => T | undefined
-  load: (tail: number) => Promise<AgentConversationDetail>
+  load: (
+    tail: number,
+  ) => Promise<
+    Pick<AgentConversationDetail, 'messages' | 'messagesFirstIndex' | 'transcriptUpdatedAt'>
+  >
   messageCount: number
   contentChanged: boolean
   manual: boolean
@@ -44,7 +48,10 @@ export async function readStoredReply<
   const { detail, latest } = fetched
   const serverTail = fromPersistedMessages(detail.messages)
 
-  if (current.error === unconfirmedChatNotice() && !hasStoredReply(latest.messages, serverTail))
+  if (
+    (manual || current.error === unconfirmedChatNotice()) &&
+    !hasStoredReply(latest.messages, serverTail)
+  )
     return { kind: 'no-reply' as const }
   const currentBase = latest.historyBaseIndex ?? 0
   const serverBase = detail.messagesFirstIndex ?? 0
@@ -62,4 +69,18 @@ export async function readStoredReply<
       historyBaseIndex: keepPrefix ? currentBase : serverBase,
     },
   }
+}
+
+export async function readLatestMessages(
+  sessionId: string,
+  teamId: string | undefined,
+  limit: number,
+) {
+  const { messages, firstIndex } = await window.api.agentGetConversationMessages(
+    sessionId,
+    { before: Number.MAX_SAFE_INTEGER, limit },
+    teamId,
+  )
+
+  return { messages, messagesFirstIndex: firstIndex }
 }
