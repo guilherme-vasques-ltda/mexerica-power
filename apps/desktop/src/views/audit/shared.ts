@@ -17,7 +17,7 @@ export type SelectedJournal = {
 }
 
 export type Scope = 'mine' | 'team'
-export type Tab = 'conversations' | 'events'
+export type Tab = 'conversations' | 'events' | 'mcp'
 export type Range = '24h' | '7d' | '30d' | 'all'
 
 export const RANGE_LABEL: Record<Range, string> = {

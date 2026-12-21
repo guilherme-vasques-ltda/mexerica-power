@@ -25,6 +25,7 @@ export function AuditFilterControls({
   range,
   setRange,
   setSelectedSessionIds,
+  mcp,
 }: {
   tab: Tab
   setTab: (tab: Tab) => void
@@ -35,11 +36,19 @@ export function AuditFilterControls({
   range: Range
   setRange: (range: Range) => void
   setSelectedSessionIds: (ids: Set<string>) => void
+  /** The MCP calls tab's own filters; absent while the server does not offer the tab. */
+  mcp?: {
+    servers: { id: string; label: string }[]
+    serverId: string
+    setServerId: (id: string) => void
+    failuresOnly: boolean
+    setFailuresOnly: (value: boolean) => void
+  }
 }) {
   return (
     <>
       <div className="flex items-center gap-1">
-        {(['conversations', 'events'] as const).map((id) => (
+        {(['conversations', 'events', ...(mcp ? (['mcp'] as const) : [])] as const).map((id) => (
           <button
             key={id}
             type="button"
@@ -49,44 +58,80 @@ export function AuditFilterControls({
             }}
             className={pill(tab === id)}
           >
-            {id === 'conversations' ? t('Tasks') : t('All events')}
+            {id === 'conversations'
+              ? t('Tasks')
+              : id === 'events'
+                ? t('All events')
+                : t('MCP calls')}
           </button>
         ))}
       </div>
       <div className="mx-1 h-4 w-px bg-surface-sunken" />
-      <div className="flex items-center gap-1">
-        {(['team', 'mine'] as const).map((s) => (
+      {tab === 'mcp' && mcp ? (
+        <>
+          <AppSelect
+            value={mcp.serverId}
+            onValueChange={mcp.setServerId}
+            options={[
+              { value: '', label: t('All servers') },
+              ...mcp.servers.map((server) => ({ value: server.id, label: server.label })),
+            ]}
+            ariaLabel={t('Server')}
+            className="w-40"
+            size="sm"
+          />
+          <div className="mx-1 h-4 w-px bg-surface-sunken" />
           <button
-            key={s}
+            type="button"
+            onClick={() => mcp.setFailuresOnly(!mcp.failuresOnly)}
+            aria-pressed={mcp.failuresOnly}
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] transition-colors',
+              mcp.failuresOnly
+                ? 'bg-status-warning/15 text-status-warning'
+                : 'text-tertiary hover:text-secondary',
+            )}
+          >
+            {t('Failures only')}
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-1">
+            {(['team', 'mine'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => {
+                  setScope(s)
+                  setSelectedSessionIds(new Set())
+                }}
+                className={pill(scope === s)}
+              >
+                {s === 'team' ? t('Team') : t('Mine')}
+              </button>
+            ))}
+          </div>
+          <div className="mx-1 h-4 w-px bg-surface-sunken" />
+          <button
             type="button"
             onClick={() => {
-              setScope(s)
+              setMutationsOnly((v) => !v)
               setSelectedSessionIds(new Set())
             }}
-            className={pill(scope === s)}
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] transition-colors',
+              mutationsOnly
+                ? 'bg-status-warning/15 text-status-warning'
+                : 'text-tertiary hover:text-secondary',
+            )}
+            title={t('Only mutations (skill changes, bash, outbound messages)')}
           >
-            {s === 'team' ? t('Team') : t('Mine')}
+            <Zap className="h-3 w-3" strokeWidth={2} />
+            {t('Mutations only')}
           </button>
-        ))}
-      </div>
-      <div className="mx-1 h-4 w-px bg-surface-sunken" />
-      <button
-        type="button"
-        onClick={() => {
-          setMutationsOnly((v) => !v)
-          setSelectedSessionIds(new Set())
-        }}
-        className={clsx(
-          'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] transition-colors',
-          mutationsOnly
-            ? 'bg-status-warning/15 text-status-warning'
-            : 'text-tertiary hover:text-secondary',
-        )}
-        title={t('Only mutations (skill changes, bash, outbound messages)')}
-      >
-        <Zap className="h-3 w-3" strokeWidth={2} />
-        {t('Mutations only')}
-      </button>
+        </>
+      )}
       <div className="mx-1 h-4 w-px bg-surface-sunken" />
       <AppSelect
         value={range}

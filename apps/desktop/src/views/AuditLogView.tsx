@@ -25,6 +25,7 @@ import { t } from '../i18n'
 
 import { AuditConversationsTable } from './audit/AuditConversationsTable'
 import { AuditEventsStream } from './audit/AuditEventsStream'
+import { McpCallsTab } from './audit/McpCallsTab'
 import { AuditExportButton, AuditFilterControls } from './audit/AuditToolbarControls'
 import { useAuditLogData } from './audit/useAuditLogData'
 
@@ -65,6 +66,9 @@ export function AuditLogView({
   const [internalFilter, setInternalFilter] = useState('')
   const [mutationsOnly, setMutationsOnly] = useState(false)
   const [range, setRange] = useState<Range>('7d')
+  const [mcpServerId, setMcpServerId] = useState('')
+  const [mcpFailuresOnly, setMcpFailuresOnly] = useState(false)
+  const [mcpServers, setMcpServers] = useState<{ id: string; label: string }[]>([])
   const [sessionSelection, setSessionSelection] = useState<{
     teamId: string
     ids: Set<string>
@@ -106,8 +110,8 @@ export function AuditLogView({
     range,
     refreshKey,
     needle,
-    onCount,
-    onLoading,
+    onCount: tab === 'mcp' ? undefined : onCount,
+    onLoading: tab === 'mcp' ? undefined : onLoading,
   })
 
   const filterControls = (
@@ -121,6 +125,13 @@ export function AuditLogView({
       range={range}
       setRange={setRange}
       setSelectedSessionIds={setSelectedSessionIds}
+      mcp={{
+        servers: mcpServers,
+        serverId: mcpServerId,
+        setServerId: setMcpServerId,
+        failuresOnly: mcpFailuresOnly,
+        setFailuresOnly: setMcpFailuresOnly,
+      }}
     />
   )
 
@@ -174,7 +185,17 @@ export function AuditLogView({
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {tab === 'conversations' ? (
+          {tab === 'mcp' ? (
+            <McpCallsTab
+              teamId={teamId}
+              range={range}
+              serverId={mcpServerId}
+              failuresOnly={mcpFailuresOnly}
+              needle={needle}
+              onServers={setMcpServers}
+              onCount={onCount}
+            />
+          ) : tab === 'conversations' ? (
             <AuditConversationsTable
               conversations={conversations}
               conversationRows={conversationRows}

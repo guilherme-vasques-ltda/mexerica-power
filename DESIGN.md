@@ -457,6 +457,10 @@ O `Modal` "Search the web" (500 px, sem fechar pelo fundo e sem fechar enquanto 
 
 Todo erro vira uma frase simples e traduzida; nome de peça interna e código cru não aparecem.
 
+### 5.24 Aba "Chamadas MCP" da Auditoria
+
+`views/audit/McpCallsTab.tsx` (Desktop): terceira aba da Auditoria (ao lado de Tarefas e Todos os eventos), na mesma moldura: os filtros vão para a barra da página e a tabela (`Table`, linhas de 12 px, `Age`) ocupa o resto. Colunas: Ferramenta (nome legível, nunca `mcp__`), Servidor, Status (OK em `status.success`; Erro da ferramenta e Falhou em `status.danger`, com a classe do erro em frase curta: "Tempo esgotado", "Inacessível"), Duração, Argumentos, Resultado e Início; valor não medido aparece como "—", nunca 0. Nos filtros da aba, o seletor de servidor (`AppSelect`, "Todos os servidores") e o botão "Somente falhas" (mesmo estilo do "Somente mutações") substituem Equipe/Minhas e Mutações; o intervalo é o mesmo. Acima da tabela, uma linha de resumo em 12 px `text.secondary` ("N chamadas", "N falharam" em `status.danger` quando há falha, "Média de X"). Vazio: "Nenhuma chamada MCP neste período." com a frase de que só tamanho e estado aparecem, nunca o conteúdo. Atualiza sozinha a cada 5 s na primeira página, como as outras abas; "Carregar mais" usa o cursor. Não há detalhe com argumentos ou texto de erro: eles não são guardados.
+
 ## 6. Padrões de tela e estados
 
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.

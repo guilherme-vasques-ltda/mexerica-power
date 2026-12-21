@@ -43,6 +43,7 @@ import {
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
+import { createMcpCallAuditRoutes } from '@/mexerica/mcp-call-audit/routes'
 import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
 import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
@@ -230,6 +231,7 @@ app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 app.route('/mexerica-calendly-hooks', calendlyHookRoutes)
 app.route('/mexerica-calendly', createCalendlyNoticeRoutes(requireAuth))
+app.route('/mexerica-mcp-calls', createMcpCallAuditRoutes())
 app.route('/mexerica-search', createMessageSearchRoutes({ verifyTeamId: resolveVerifiedTeamId }))
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)

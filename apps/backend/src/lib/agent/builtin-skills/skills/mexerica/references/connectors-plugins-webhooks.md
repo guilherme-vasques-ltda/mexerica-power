@@ -50,6 +50,11 @@ On Desktop, open a Linear issue in Mexerica and choose **Start task** next to it
 
 The Bot receives your edited request and the issue reference, not the issue title, description, comments or attachments. It can read the linked issue when you ask in that private Task and its permission still allows it. Starting a Task does not post a comment or an attachment back to Linear. The action is only shown on servers with the new flow and the native Linear integration enabled.
 
+### MCP calls in the Audit log (off by default)
+When a server administrator turns it on, **Audit log → MCP calls** lists each call a Bot makes to an MCP tool, whether to one of your own MCP servers or to Mexerica's built-in tools. Each row shows the server, a readable tool name, the status (**OK**, **Tool error** or **Failed**), a short reason class such as *Timed out* or *Unreachable*, the time it took, and how many items and bytes were sent and returned. A value that could not be measured shows as a dash, never as zero. The time a call spent waiting for your approval is not counted. Use the server filter and **Failures only** to narrow the list; the summary above it counts calls, failures and the average time.
+
+What is kept, for 7 days by default: the server, the tool name, which task or Bot made the call and when, the status, the reason class, and sizes. What is **never** kept: the names or values of arguments, anything a tool returned, error messages, headers or keys, even when a call fails. You only see calls made in tasks and Bots you can already open; a Bot that is private to someone else never appears, and the list does not reveal how many calls you cannot see. Calls beyond a per-team write limit still run but are not recorded. The built-in tools list shows sizes but no duration. Not covered: the MCP catalog bridge and server-initiated requests, which are not tool calls.
+
 ## Sidebar Plugins Page
 The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 1. **Personal areas:** toggle My tasks, People, Notes, and Automation calendar.

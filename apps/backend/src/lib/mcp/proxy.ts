@@ -5,6 +5,7 @@ import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
 import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
 import { resolveLanguage } from '@/mexerica/error-copy'
+import { externalCall } from '@/mexerica/mcp-call-audit/capture'
 import { checkedMcpCallId, checkedMcpFailure } from '@/mexerica/mcp-call-diagnostic'
 import {
   extractMcpToolName,
@@ -173,20 +174,26 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     const body =
       method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
 
-    const forward = async (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) => {
-      if (!(await catalogForwardAllowed(serverObjectId.toHexString(), upstreamBody)))
-        throw new AppError(403, 'connection_policy_denied', 'MCP approval is no longer current.')
+    const audited = externalCall(body, teamId, c.get('agent').sessionId, server)
 
-      return forwardMcp(
-        catalogFetch(fetchUpstream, deps.ordinaryTransport),
-        server.url,
-        method,
-        upstreamHeaders,
-        upstreamBody,
-        boundary.kind === 'query'
-          ? AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(20_000)])
-          : c.req.raw.signal,
-      )
+    const forward = async (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) => {
+      const send = async () => {
+        if (!(await catalogForwardAllowed(serverObjectId.toHexString(), upstreamBody)))
+          throw new AppError(403, 'connection_policy_denied', 'MCP approval is no longer current.')
+
+        return forwardMcp(
+          catalogFetch(fetchUpstream, deps.ordinaryTransport),
+          server.url,
+          method,
+          upstreamHeaders,
+          upstreamBody,
+          boundary.kind === 'query'
+            ? AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(20_000)])
+            : c.req.raw.signal,
+        )
+      }
+
+      return audited ? audited.around(c.req.raw.signal, send) : send()
     }
 
     if (boundary.kind === 'query') {
@@ -237,7 +244,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
         locale,
         signal: c.req.raw.signal,
         fetchUpstream: catalogFetch(fetchUpstream, deps.ordinaryTransport),
-        deps: deps.elicitation,
+        deps: audited ? audited.elicitation(deps.elicitation) : deps.elicitation,
       })
     } catch (error) {
       if (callId === undefined) throw error
@@ -264,7 +271,9 @@ async function forwardMcp(
     if (err instanceof OutboundBlockedError) {
       throw new AppError(err.status, 'outbound_blocked', err.message)
     }
-    throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.')
+    throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.', undefined, {
+      cause: err,
+    })
   }
 
   if (upstream.status >= 300 && upstream.status < 400) {
