@@ -65,6 +65,10 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:googleCalendarList', teamId),
   mexericaGoogleCalendarStart: (teamId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarStart', teamId),
+  mexericaGoogleCalendarAgentStart: (teamId: string, accountId: string) =>
+    ipcRenderer.invoke('mexerica:googleCalendarAgentStart', teamId, accountId),
+  mexericaGoogleCalendarAgentDisconnect: (teamId: string, accountId: string) =>
+    ipcRenderer.invoke('mexerica:googleCalendarAgentDisconnect', teamId, accountId),
   mexericaGoogleCalendarDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarDisconnect', teamId, accountId),
   mexericaGoogleCalendarUpdateAccount: (

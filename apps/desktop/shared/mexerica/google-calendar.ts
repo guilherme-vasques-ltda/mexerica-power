@@ -10,13 +10,35 @@ export { newInitiator } from './official-mcp.ts'
 
 export * from './google-calendar-events.ts'
 
+const AGENT_STATUSES = ['not_connected', 'pending', 'active', 'closing'] as const
+
+export type GoogleCalendarAgentStatus = (typeof AGENT_STATUSES)[number]
+
 export type GoogleCalendarAccount = {
   id: string
   email: string
   label: string | null
   status: 'active' | 'reconnect'
+  agentStatus?: GoogleCalendarAgentStatus
   hiddenCalendarIds: string[]
   createdAt: string
+}
+
+export type GoogleCalendarAgentAction = 'authorize' | 'cancel' | 'revoke' | 'closing'
+
+export function googleCalendarAgentAction(
+  account: Pick<GoogleCalendarAccount, 'status' | 'agentStatus'>,
+  authorizationAvailable: boolean,
+): GoogleCalendarAgentAction | null {
+  if (account.agentStatus === 'active') return 'revoke'
+  if (account.agentStatus === 'pending') return 'cancel'
+  if (account.agentStatus === 'closing') return 'closing'
+
+  return authorizationAvailable &&
+    account.status === 'active' &&
+    account.agentStatus === 'not_connected'
+    ? 'authorize'
+    : null
 }
 
 export type GoogleCalendarFeed = {
@@ -30,7 +52,7 @@ export type GoogleCalendarFeed = {
 }
 
 export type GoogleCalendarState = {
-  google: { available: boolean }
+  google: { available: boolean; agentAuthorizationAvailable?: boolean }
   feeds: { available: boolean }
   accounts: GoogleCalendarAccount[]
   feedList: GoogleCalendarFeed[]
@@ -56,6 +78,10 @@ export type GoogleCalendarEventRef = { accountId: string; calendarId: string; ev
 /** What the browser's return finished: the account, or why it did not. */
 export type GoogleCalendarReturn =
   { teamId: string; account: GoogleCalendarAccount } | { teamId?: string; error: string }
+
+export type GoogleCalendarAgentReturn = { teamId: string } & (
+  { authorized: true } | { error: string }
+)
 
 export const LABEL_MAX = 40
 export const FEED_NAME_MAX = 60
@@ -83,6 +109,7 @@ export function parseGoogleCalendarAccount(value: unknown): GoogleCalendarAccoun
     email: row.email,
     label: (row.label as string | null | undefined) ?? null,
     status: row.status,
+    ...(oneOf(row.agentStatus, AGENT_STATUSES) ? { agentStatus: row.agentStatus } : {}),
     hiddenCalendarIds: hidden,
     createdAt: row.createdAt,
   }
@@ -121,12 +148,18 @@ const available = (value: unknown) => record(value)?.available === true
  */
 export function parseGoogleCalendarState(value: unknown): GoogleCalendarState | null {
   const body = record(value)
+  const google = record(body?.google)
 
-  if (body?.version !== 1 || !record(body.google) || !Array.isArray(body.accounts)) return null
+  if (body?.version !== 1 || !google || !Array.isArray(body.accounts)) return null
   const feeds = available(body.feeds)
 
   return {
-    google: { available: available(body.google) },
+    google: {
+      available: google.available === true,
+      ...(typeof google.agentAuthorizationAvailable === 'boolean'
+        ? { agentAuthorizationAvailable: google.agentAuthorizationAvailable }
+        : {}),
+    },
     feeds: { available: feeds },
     accounts: body.accounts.flatMap((item) => parseGoogleCalendarAccount(item) ?? []),
     feedList:

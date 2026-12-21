@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import {
   feedError,
+  googleCalendarAgentAction,
   googleCalendarError,
   googleCalendarMissing,
   isFeedUrl,
@@ -98,6 +99,66 @@ test('a server with phases 1-3 only (no feeds) reads as links not available', ()
   })
 
   assert.deepEqual(noList?.feedList, [])
+})
+
+test('version 1 advertises the separate Bot authorization only with a recognized status', () => {
+  const state = parseGoogleCalendarState({
+    version: 1,
+    google: { available: true, agentAuthorizationAvailable: true },
+    accounts: [
+      ...['not_connected', 'pending', 'active', 'closing'].map((agentStatus) => ({
+        ...account,
+        id: agentStatus,
+        agentStatus,
+      })),
+      { ...account, agentStatus: 'unknown' },
+      account,
+    ],
+  })
+
+  assert.equal(state?.google.agentAuthorizationAvailable, true)
+  assert.deepEqual(
+    state?.accounts.map((item) => item.agentStatus),
+    ['not_connected', 'pending', 'active', 'closing', undefined, undefined],
+  )
+  assert.equal(
+    parseGoogleCalendarState({
+      version: 1,
+      google: { available: true, agentAuthorizationAvailable: 'true' },
+      accounts: [account],
+    })?.google.agentAuthorizationAvailable,
+    undefined,
+  )
+})
+
+test('only a new authorization needs the capability and an active manual connection', () => {
+  assert.equal(googleCalendarAgentAction({ status: 'active' }, true), null)
+  assert.equal(
+    googleCalendarAgentAction({ status: 'active', agentStatus: 'not_connected' }, false),
+    null,
+  )
+  assert.equal(
+    googleCalendarAgentAction({ status: 'reconnect', agentStatus: 'not_connected' }, true),
+    null,
+  )
+  assert.equal(
+    googleCalendarAgentAction({ status: 'active', agentStatus: 'not_connected' }, true),
+    'authorize',
+  )
+  for (const available of [true, false]) {
+    assert.equal(
+      googleCalendarAgentAction({ status: 'active', agentStatus: 'pending' }, available),
+      'cancel',
+    )
+    assert.equal(
+      googleCalendarAgentAction({ status: 'reconnect', agentStatus: 'active' }, available),
+      'revoke',
+    )
+    assert.equal(
+      googleCalendarAgentAction({ status: 'active', agentStatus: 'closing' }, available),
+      'closing',
+    )
+  }
 })
 
 test('missing fields drop the row; another shape is no state', () => {
