@@ -17,6 +17,7 @@ import {
 
 import type { AudioTool } from './audio-tools/limits'
 import type { DictationProvider } from './dictation'
+import type { VoiceModelCatalog } from './model-catalog'
 import type { ReserveOffer } from './voice-reserve'
 import type { offeredTuning } from './voice-tuning'
 
@@ -104,6 +105,7 @@ export function dictationProviderAllowed(settings: MexericaVoiceSettings, provid
 
 export type VoiceCapabilities = {
   version: 1
+  modelCatalog?: VoiceModelCatalog
   call: VoiceEngine[]
   keys: VoiceProvider[]
   realtime: VoiceProvider[]

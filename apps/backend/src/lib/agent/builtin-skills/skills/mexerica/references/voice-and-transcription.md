@@ -7,8 +7,18 @@ On Desktop, use **Add connection** to manage a service once for all the voice fe
 - **Reading and dictation:** use the speaker below a reply to hear text the Bot has already written. Use the microphone in the message box to speak instead of typing. You can review the text before you send it.
 - **Live voice:** use the phone beside the microphone to talk back and forth with a Bot. The server relays audio between your device and the voice provider in both directions. A live conversation is more natural for follow-up questions and usually costs more than reading a reply.
 - **Transcription and translation:** choose which service transcribes recordings. When translation is available, enable it in the Bot’s tools. Send the recording in a conversation and ask, for example, “Transcribe this meeting and translate the summary into Spanish.” Settings does not process files.
+- **Audio tools:** give specific Bots permission to make audio files. For example, ask “Narrate this paragraph,” “Make a two-second doorbell sound,” or “Remove background noise from my recording.” This does not change the Bot’s reading or call voice. Connect ElevenLabs, enable only the actions you want, then choose the Bots that may use them. Connecting a service alone grants no permissions.
 
 If you don't see these tabs, your app or server may still show separate sections for the same features.
+
+### Personal models on Desktop
+
+In **Reading and dictation**, choose the connection for each task separately. A service can be listed but still need a valid connection. Select a model when there are several; a single model is shown by name. Older servers may not report that name. For reading, also pick a voice that supports the language you want. The computer’s own voice does not use a paid service.
+
+Where the server offers them, **OpenRouter** and **Vercel AI Gateway** use their own connections, not your direct accounts with the model makers. Text or recordings go through the selected gateway to the model provider. The gateway account pays. Choosing a gateway for reading does not change dictation, phone calls or Bot permissions. If a saved choice stops working, check the connection or choose another model. A different service is not selected for you.
+
+- **Read aloud:** OpenRouter includes Qwen Audio 3.1 TTS Plus and Flash, Qwen3 TTS, Gemini and ElevenLabs. Vercel AI Gateway includes Gemini and ElevenLabs. The voice lists can differ from a direct account.
+- **Dictation:** OpenRouter includes Qwen ASR, Nova-3, GPT Transcribe and Scribe. Vercel AI Gateway includes GPT Transcribe, Scribe and Microsoft MAI Transcribe. A chat model that accepts audio is not necessarily a dictation model.
 
 ### Choose a voice for one Bot or all your Bots
 
@@ -36,8 +46,8 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
   - **OpenAI:** `gpt-transcribe` (max 25 MiB)
   - **Google:** `gemini-3.5-transcribe` (max **14 MiB** base64)
   - **Grok (xAI):** `grok-voice-transcribe-2.0` (max 25 MiB)
-  - **Deepgram:** Nova-3 with language detection. Uses the same Deepgram key saved for transcription, so one key serves both; **Add connection** shows it is also used for Dictation. Deepgram keeps the audio only while it transcribes, and Mexerica asks it not to use the audio to improve its service.
-  - **ElevenLabs:** Scribe, with the ElevenLabs key saved for voice. ElevenLabs may keep the audio and the text under its own terms.
+  - **Deepgram:** Nova-3 by default, or Nova-2 where offered. Uses the same Deepgram key saved for transcription. Mexerica asks Deepgram not to use the audio to improve its service.
+  - **ElevenLabs:** Scribe v3 by default, or Scribe v2 where offered, with the ElevenLabs key saved for voice. ElevenLabs may keep the audio and the text under its own terms.
   - **Muse (Meta):** use an API access key created in Meta's dashboard, not the key included with a Muse Code subscription. Your audio goes to Meta. Under its standard API terms, Meta does not use that content to train its models, but it may retain it as needed under its terms; there is no general deletion deadline. Dictation is off unless the installation operator has confirmed it is authorized to hold and use the keys and enabled it. This is separate from your own decision: before any audio is sent, you must accept the current notice on that server. Previous acceptances do not count. You may withdraw at any time to stop future sends; withdrawal does not delete audio that already reached Meta. The updated dictation needs both an app and a server that support the current notice. Recordings up to **10 minutes**.
   - Every provider used with your own key is billed to your own account with that provider. The server administrator chooses which of these providers are offered; a provider that is not offered is neither shown nor called. When you dictate with your own key, the server sends the recording to the provider. This does not apply to offline dictation on the device.
 - **Desktop dictation with Google, Grok, or Muse:** on a current server, the app can suggest spellings and, when the app is set to Portuguese, give the service a Portuguese language hint. This does not force the language, change your service, or summarize what you said. Dictation with no recognized speech does not insert a message. Discarding an in-progress take stops it and ignores a late transcript, but cannot undo an upload already received by the service. Muse accepts recordings of up to 10 minutes in mono WAV (16-bit PCM at 16 or 24 kHz). Grok remains limited to 25 MiB in Mexerica.
@@ -50,7 +60,8 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
   - **Google:** `gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts` (30 voices)
   - **Grok (xAI):** 28 voices. The service detects the reply's language and can turn written numbers or abbreviations into spoken words. Seeing a voice listed does not guarantee that your key can read with it.
   - **ElevenLabs:** `eleven_v4_turbo` / `eleven_v4`
-  - **OpenAI TTS (`gpt-4o-mini-tts`):** currently **disabled** in Mexerica.
+  - **Deepgram:** Flux TTS and Aura-2, using the same connection as transcription. Choose a voice for the language you need.
+  - **OpenAI (`gpt-4o-mini-tts`):** supported on updated Desktop and servers only until the January 6, 2027 cutoff. After that, choose another reading service. The app will not start a live call instead.
 
 - **Per-Bot voice (Bot panel → Voice, for the Bot's maker):** on Desktop, choose **Open Voice**, then select this Bot in Settings → Voice. Save a new primary service before activating a backup. A change during a long reply stops the reading instead of sending the remaining text to another service. On older servers, use “This Bot can speak”, “Which voice” and “Takes calls (costs more)” in the Bot panel. Whoever listens or calls uses their own voice key.
 
@@ -65,7 +76,7 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
 - **Berga by voice:** lets you check status (read-only overview, omitting sensitive IDs/titles) and, on by default (the server administrator can turn it off or limit it to listed people), act by voice inside **Before you drive** (iPhone, Settings → Voice): a permission the person gives before the call for 15/30/60 min and one call, naming up to 12 of their Bots, with a recent sign-in. In that call the Berga can forward one short request to one of those Bots, and that Bot can create one simple event on the person's own Google calendar; each is read aloud and needs a spoken yes (3 per call). When the server requires separate Google authorization for Bots, calendar access is read-only and voice cannot create events. Messages, deleting, inviting and anything sensitive stay in the app.
 
 ## Audio Tools for Bots (ElevenLabs, own key)
-When enabled, Bots can generate speech (up to 2,500 chars), sound effects (up to 450 chars, 0.5–30 s), and clean audio (up to 25 MiB) using the creator's ElevenLabs key. Cap: **20 calls per Bot per day** (up to 200 Bots).
+When enabled, Bots can generate speech (up to 2,500 chars), sound effects (up to 450 chars, 0.5–30 s), and clean audio (up to 25 MiB) using the creator's ElevenLabs key. Only the Bot creator can request cleanup of a Bot file. The optional guide gives the Bot instructions; it does not enable the other tools. Cap: **20 calls per Bot per day** (up to 200 Bots).
 
 ## Voice Use and Cost (Estimate)
 - **What it shows:** Settings > Voice shows, for the current month, how much each block used with **your own keys** (minutes dictated, characters read aloud, minutes of live calls, minutes transcribed, audio tool uses) and an **approximate** cost (marked "≈") at the providers' public list prices. The provider's invoice is the one that counts: providers bill by their own rules. Gemini read-aloud is estimated using the token counts Google reports for each reading, at the list price in effect when it was requested. Older readings without those counts are not priced; a mix can show a partial estimate. OpenAI read-aloud and audio tool calls show "No estimate". A Bot's own use shows in that Bot's settings, to its creator only. The calculator estimates monthly cost where it has a rate by time or character count; it does not guess Gemini tokens from characters.

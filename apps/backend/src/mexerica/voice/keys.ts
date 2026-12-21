@@ -1,14 +1,22 @@
 import { AppError } from '@/lib/errors'
 
 import { VOICE_PROVIDERS } from './capabilities'
+import { GATEWAY_VOICE_PROVIDERS, gatewayVoiceProvider } from './model-adapter-contract'
 
 import type { VoiceProvider } from './capabilities'
+import type { GatewayVoiceProvider } from './model-adapter-contract'
+import type { VoiceRouteDeps } from './routes'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 export type VoiceKeyStatus = 'ok' | 'invalid'
 
 /** Every provider whose personal key this vault keeps: the voice ones and transcription's. */
-export const KEY_PROVIDERS = [...VOICE_PROVIDERS, 'mamute', 'deepgram'] as const
+export const KEY_PROVIDERS = [
+  ...VOICE_PROVIDERS,
+  'mamute',
+  'deepgram',
+  ...GATEWAY_VOICE_PROVIDERS,
+] as const
 export type KeyProvider = (typeof KEY_PROVIDERS)[number]
 
 /** What the apps ever see of a key: never the key, only its last four characters. */
@@ -78,6 +86,15 @@ export function canSeal(sealer: VoiceKeySealer): boolean {
 export const voiceProvider = (value: string): value is VoiceProvider =>
   VOICE_PROVIDERS.some((provider) => provider === value)
 
+export function legacyVoiceProvider(value: string): VoiceProvider {
+  if (!voiceProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
+
+  return value
+}
+
+export const voiceKeyProvider = (value: string) =>
+  gatewayVoiceProvider(value) ? value : legacyVoiceProvider(value)
+
 const KEY_SHAPE = /^[\x21-\x7e]{20,400}$/u
 
 /** A key as typed: trimmed, printable ASCII, no spaces inside. Anything else is refused. */
@@ -97,6 +114,44 @@ export const voiceKeyView = (entry: StoredVoiceKey): VoiceKeyView => ({
   status: entry.status,
   checkedAt: entry.checkedAt.toISOString(),
 })
+
+export const visibleVoiceKeys = (keys: StoredVoiceKey[], catalog: boolean) =>
+  keys
+    .filter(
+      ({ provider }) => voiceProvider(provider) || (catalog && gatewayVoiceProvider(provider)),
+    )
+    .map(voiceKeyView)
+
+export const VOICE_KEY_CHECKS_PER_HOUR = 30
+const HOUR_MS = 60 * 60 * 1000
+
+export function voiceKeyActions(
+  deps: Pick<VoiceRouteDeps, 'store' | 'upstream' | 'now' | 'voiceModelAdapters'>,
+) {
+  const check = async (
+    userId: string,
+    provider: VoiceProvider | GatewayVoiceProvider,
+    key: string,
+  ) => {
+    if (!(await deps.store.reserve(`key-check:${userId}`, VOICE_KEY_CHECKS_PER_HOUR, HOUR_MS)))
+      throw new AppError(429, 'voice_key_checks_limited', 'Too many key checks; try again later')
+    if (!gatewayVoiceProvider(provider)) return checkVoiceKey(provider, key, deps.upstream)
+    const checkKey = deps.voiceModelAdapters?.find(
+      (adapter) => adapter.provider === provider,
+    )?.checkKey
+
+    if (!checkKey) throw new AppError(404, 'not_found', 'Unknown voice provider')
+
+    return checkKey(key, deps.upstream)
+  }
+  const markIfRefused = (stored: StoredVoiceKey) => async (error: unknown) => {
+    if ((error as { code?: unknown } | null)?.code === 'voice_key_invalid')
+      await deps.store.mark(stored.userId, stored.provider, stored.revision, 'invalid', deps.now())
+    throw error
+  }
+
+  return { check, markIfRefused }
+}
 
 /** Where each provider is asked whether a key works: a read of the account's models. */
 const CHECKS: Record<

@@ -40,6 +40,12 @@ export const DICTATION_MODEL: Record<DictationProvider, string> = {
   meta: MUSE_MODEL,
 }
 
+export const DICTATION_MODELS: Readonly<Record<DictationProvider, readonly string[]>> = {
+  deepgram: [DICTATION_MODEL.deepgram, 'nova-2'],
+  elevenlabs: [DICTATION_MODEL.elevenlabs, 'scribe_v2'],
+  meta: [DICTATION_MODEL.meta],
+}
+
 /**
  * The length of a WAV recording in seconds, read from its header, or null when it is not a mono
  * 16-bit PCM WAV at 16 or 24 kHz, the only audio Muse reads.
@@ -100,22 +106,36 @@ const file = (audio: Recording) => new Blob([audio.bytes], { type: audio.type })
 /** Each provider's request for a finished recording; ids and endpoints from its public docs. */
 export const DICTATION: Record<
   DictationProvider,
-  (key: string, audio: Recording, hints?: DictationHints) => { url: string; init: RequestInit }
+  (
+    key: string,
+    audio: Recording,
+    hints?: DictationHints,
+    model?: string,
+  ) => {
+    url: string
+    init: RequestInit
+  }
 > = {
   // Nova-3 with the language found from the audio; opted out of model improvement, so Deepgram
   // keeps the audio only while it processes it.
-  deepgram: (key, audio) => ({
-    url: `${DEEPGRAM_API}${DEEPGRAM_LISTEN}`,
-    init: {
-      method: 'POST',
-      headers: { Authorization: `Token ${key}`, 'Content-Type': audio.type },
-      body: file(audio),
-    },
-  }),
-  elevenlabs: (key, audio) => {
+  deepgram: (key, audio, _hints, model = DICTATION_MODEL.deepgram) => {
+    const url = new URL(DEEPGRAM_LISTEN, DEEPGRAM_API)
+
+    url.searchParams.set('model', model)
+
+    return {
+      url: url.href,
+      init: {
+        method: 'POST',
+        headers: { Authorization: `Token ${key}`, 'Content-Type': audio.type },
+        body: file(audio),
+      },
+    }
+  },
+  elevenlabs: (key, audio, _hints, model = ELEVENLABS_MODEL) => {
     const form = new FormData()
 
-    form.append('model_id', ELEVENLABS_MODEL)
+    form.append('model_id', model)
     form.append('file', file(audio), `dictation.${audio.extension}`)
 
     return {
@@ -123,7 +143,7 @@ export const DICTATION: Record<
       init: { method: 'POST', headers: { 'xi-api-key': key }, body: form },
     }
   },
-  meta: (key, audio, hints) => {
+  meta: (key, audio, hints, model = MUSE_MODEL) => {
     const form = new FormData()
 
     form.append(
@@ -132,7 +152,7 @@ export const DICTATION: Record<
         [
           JSON.stringify({
             mode: 'PUSH_TO_TALK',
-            model: MUSE_MODEL,
+            model,
             audioEncoding: 'WAV',
             ...(hints?.language && { languageBias: ['Portuguese'] }),
             ...(hints?.vocabulary.length && { keywords: hints.vocabulary }),
@@ -184,8 +204,12 @@ export function dictationTranscriptOf(
 }
 
 /** What a refusal means, from its status alone; the provider's own text is never read. */
-function dictationRefusal(status: number, provider: DictationProvider): AppError {
-  if (status === 401 || (status === 403 && provider !== 'meta')) {
+function dictationRefusal(
+  status: number,
+  provider: DictationProvider,
+  exactModel: boolean,
+): AppError {
+  if (status === 401 || (status === 403 && provider !== 'meta' && !exactModel)) {
     return new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
   }
   if (status === 403)
@@ -225,7 +249,10 @@ export async function dictate(
   upstream: Upstream,
   signal?: AbortSignal,
   hints?: DictationHints,
+  model?: string,
 ): Promise<{ text: string; language: string | null }> {
+  if (model !== undefined && !DICTATION_MODELS[provider].includes(model))
+    throw new AppError(422, 'voice_choice_invalid', 'This model or voice is not offered')
   if (provider === 'meta') {
     const seconds = museWavSeconds(audio.bytes)
 
@@ -240,7 +267,7 @@ export async function dictate(
       )
     }
   }
-  const { url, init } = DICTATION[provider](key, audio, hints)
+  const { url, init } = DICTATION[provider](key, audio, hints, model)
   const timeout = AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS)
   const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout
   let response: Response
@@ -257,7 +284,7 @@ export async function dictate(
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
-    throw dictationRefusal(response.status, provider)
+    throw dictationRefusal(response.status, provider, model !== undefined)
   }
   const transcript = dictationTranscriptOf(provider, await readAnswer(response))
 

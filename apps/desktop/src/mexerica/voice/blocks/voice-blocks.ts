@@ -4,14 +4,18 @@ import { savedLiveCallPicks } from '../realtime-contract.ts'
 import { savedVoiceEngine, shownVoiceEngine } from '../voice-engine.ts'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from '../contract.ts'
+import type { VoiceKeyProvider } from '../../../../shared/mexerica/voice/model-catalog.ts'
 
 /** The blocks a provider's key serves on this server. */
-export function keyUses(voice: VoiceCapabilities, provider: VoiceProvider): string[] {
+export function keyUses(voice: VoiceCapabilities, provider: VoiceKeyProvider): string[] {
   return [
-    dictationChoices(voice).includes(provider) && t('Dictation'),
-    voice.tts.includes(provider) && t('Bot voice'),
-    voice.relay?.providers.includes(provider) && t('Live conversation'),
-    voice.audioTools?.services.includes(provider) && t('Audio tools for Bots'),
+    (dictationChoices(voice).some((entry) => entry === provider) ||
+      voice.modelCatalog?.stt.some((entry) => entry.provider === provider)) &&
+      t('Dictation'),
+    voice.modelCatalog?.tts.some((entry) => entry.provider === provider) && t('Read aloud'),
+    voice.tts.some((entry) => entry === provider) && !voice.modelCatalog && t('Bot voice'),
+    voice.relay?.providers.some((entry) => entry === provider) && t('Live conversation'),
+    voice.audioTools?.services.some((entry) => entry === provider) && t('Audio tools for Bots'),
   ].filter((use): use is string => Boolean(use))
 }
 

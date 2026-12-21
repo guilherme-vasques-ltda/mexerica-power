@@ -88,7 +88,10 @@ export function costSummary(
       if (speech.partial) block.partial = true
       continue
     }
-    if (row.amount <= 0) continue
+    if (row.amount <= 0) {
+      if (row.uses > 0 && unit !== 'uses') block.partial = true
+      continue
+    }
     const price = unit === 'uses' ? null : priceFor(row.block, row.provider, row.model, prices)
 
     if (!price) {
