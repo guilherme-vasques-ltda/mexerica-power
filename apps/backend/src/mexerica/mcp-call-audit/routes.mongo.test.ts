@@ -71,9 +71,7 @@ describe.skipIf(!uri)('the call list against MongoDB', () => {
     await client.close()
   })
 
-  const app = (
-    membership: () => Promise<{ role?: string } | null> = async () => ({ role: 'MEMBER' }),
-  ) => {
+  const app = (membership: () => Promise<unknown> = async () => ({ role: 'MEMBER' })) => {
     const hono = new Hono()
 
     hono.route(
@@ -87,7 +85,6 @@ describe.skipIf(!uri)('the call list against MongoDB', () => {
           await next()
         },
         verifyTeamId: async (_c, team) => team,
-        serverLabels: async () => new Map(),
       }),
     )
     hono.onError(errorHandler)

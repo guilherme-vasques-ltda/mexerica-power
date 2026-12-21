@@ -9,6 +9,7 @@ import { errorHandler } from '@/lib/errors'
 import { OutboundBlockedError } from '@/lib/net/safe-outbound'
 import { useDb } from '@/lib/test/doubles/db'
 import { withOrdinaryCatalogForward } from '@/mexerica/mcp-discovery/forward-scope'
+import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { readOrdinaryReply } from '@/mexerica/mcp-discovery/ordinary-reply'
 
 const recorded: Record<string, unknown>[] = []
@@ -146,69 +147,73 @@ async function run(upstream: () => Promise<Response> | Response, requestBody = c
   return server
 }
 
-describe('MCP call audit through the proxy', () => {
-  test('a successful call writes one row without arguments or content', async () => {
-    const server = await run(
-      () =>
-        new Response(
-          JSON.stringify({
-            jsonrpc: '2.0',
-            id: 'c1',
-            result: { content: [{ type: 'text', text: 'PRIVATE-RESULT' }] },
-          }),
-          { headers: { 'Content-Type': 'application/json' } },
-        ),
-    )
-
-    expect(recorded).toHaveLength(1)
-    expect(recorded[0]).toMatchObject({
-      status: 'ok',
-      toolName: 'external',
-      serverId: server._id.toHexString(),
-      sessionId: 'conv-1',
-      teamId: 'team-1',
+describe('external servers are not audited', () => {
+  const upstream = () =>
+    new Response(JSON.stringify({ jsonrpc: '2.0', id: 'c1', result: { content: [] } }), {
+      headers: { 'Content-Type': 'application/json' },
     })
-    expect(typeof recorded[0]!.durationMs).toBe('number')
-    expect(JSON.stringify(recorded)).not.toContain(KEY)
-    expect(JSON.stringify(recorded)).not.toContain('api_key')
-    expect(JSON.stringify(recorded)).not.toContain('PRIVATE-RESULT')
-  })
 
-  test('an HTTP failure writes failed with its class', async () => {
-    await run(() => new Response('PRIVATE-BODY', { status: 502 }))
-    expect(recorded).toHaveLength(1)
-    expect(recorded[0]).toMatchObject({ status: 'failed', errorClass: 'http-server' })
-    expect(JSON.stringify(recorded)).not.toContain('PRIVATE-BODY')
-  })
+  async function call(enabled: boolean) {
+    audit.enabled = enabled
+    recorded.length = 0
+    const server = serverDoc({ name: 'billing' })
+    const app = makeApp({ selectedIds: [server._id.toHexString()], fetch: async () => upstream() })
 
-  test('an unreachable upstream writes failed with the unreachable class', async () => {
-    await run(() => {
-      throw Object.assign(new Error('PRIVATE-TIMEOUT-TEXT'), { name: 'TimeoutError' })
+    rows.push(server)
+    const res = await app.request(`/mcp-servers/${server._id.toHexString()}`, {
+      method: 'POST',
+      body: callBody,
     })
-    expect(recorded).toHaveLength(1)
-    expect(recorded[0]).toMatchObject({ status: 'failed', errorClass: 'unreachable' })
-    expect(JSON.stringify(recorded)).not.toContain('PRIVATE-TIMEOUT-TEXT')
-  })
+    const text = await res.text()
 
-  test('a request that is not a tool call writes nothing', async () => {
-    await run(
-      () => new Response('{}', { headers: { 'Content-Type': 'application/json' } }),
-      JSON.stringify({ jsonrpc: '2.0', id: 'l1', method: 'tools/list' }),
-    )
+    await new Promise((resolve) => setTimeout(resolve, 15))
+
+    return { status: res.status, text, type: res.headers.get('content-type') }
+  }
+
+  test('a tools/call writes nothing and the reply is the same with the flag on or off', async () => {
+    const on = await call(true)
+
     expect(recorded).toHaveLength(0)
+    const off = await call(false)
+
+    expect(recorded).toHaveLength(0)
+    expect(on).toEqual(off)
   })
 
-  test('nothing is written when the audit is off', async () => {
-    audit.enabled = false
-    await run(() => new Response('{}', { headers: { 'Content-Type': 'application/json' } }))
+  test('the same holds with no shared write limit', async () => {
+    config.redis.enabled = false
+    await call(true)
     expect(recorded).toHaveLength(0)
   })
 })
 
-describe('with no shared write limit', () => {
-  test('nothing is written and the body is not read', async () => {
-    config.redis.enabled = false
-    await run(() => new Response('{}', { headers: { 'Content-Type': 'application/json' } }))
-    expect(recorded).toHaveLength(0)
+describe('native tools are still audited', () => {
+  test('a native call writes one row without arguments or content', async () => {
+    const tools = auditNativeTools(
+      {
+        search_tasks: async (_args: Record<string, unknown>) => ({
+          content: [{ text: 'PRIVATE' }],
+        }),
+      },
+      { teamId: 'team-1', sessionId: 'conv-1', serverKind: 'native', serverId: 'native-tools' },
+      {
+        enabled: true,
+        record: async (input) => {
+          recorded.push(input as Doc)
+        },
+      },
+    )
+
+    await tools.search_tasks({ api_key: KEY })
+    await new Promise((resolve) => setTimeout(resolve, 15))
+    expect(recorded).toHaveLength(1)
+    expect(recorded[0]).toMatchObject({
+      status: 'ok',
+      toolName: 'search_tasks',
+      serverKind: 'native',
+    })
+    expect(JSON.stringify(recorded)).not.toContain('PRIVATE')
+    expect(JSON.stringify(recorded)).not.toContain('api_key')
   })
 })

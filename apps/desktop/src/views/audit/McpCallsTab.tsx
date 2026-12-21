@@ -9,7 +9,6 @@ import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { useTabPollMs } from '../../lib/query/tabQuery'
 import { mexericaToolLabel } from '../../mexerica/tool-labels'
-import { EXTERNAL_TOOL_NAME } from '../../../shared/mexerica/mcp-call-audit'
 
 import { LoadMore } from './AuditListChrome'
 import { rangeFrom } from './shared'
@@ -23,20 +22,7 @@ import type {
 
 const ERROR_LABEL: Record<string, () => string> = {
   timeout: () => t('Timed out'),
-  cancelled: () => t('Cancelled'),
-  blocked: () => t('Blocked address'),
-  policy: () => t('Refused by policy'),
-  redirect: () => t('Redirect refused'),
-  unreachable: () => t('Unreachable'),
-  'http-client': () => t('Client error'),
-  'http-server': () => t('Server error'),
-  'rpc-invalid': () => t('Invalid request'),
-  'rpc-method': () => t('Unknown method'),
-  'rpc-params': () => t('Invalid parameters'),
-  'rpc-internal': () => t('Internal error'),
-  'rpc-other': () => t('Other error'),
   'tool-reported': () => t('Reported by the tool'),
-  unreadable: () => t('Unreadable reply'),
   internal: () => t('Internal error'),
 }
 
@@ -46,10 +32,8 @@ const STATUS_LABEL = {
   failed: () => t('Failed'),
 }
 
-const toolLabel = (raw: string) =>
-  raw === EXTERNAL_TOOL_NAME ? t('External tool') : mexericaToolLabel(raw)
-const serverName = (row: Pick<McpCallRow, 'serverKind' | 'serverLabel'>) =>
-  row.serverKind === 'native' ? t('Mexerica tools') : (row.serverLabel ?? t('External server'))
+const toolLabel = mexericaToolLabel
+const serverName = () => t('Mexerica tools')
 
 function unwrap<T>(response: McpCallsIpcResponse<T>): T {
   if (!response.ok) throw new Error(response.message)
@@ -96,14 +80,14 @@ export function McpCallsTab({
     () =>
       needle
         ? all.filter((row) =>
-            `${toolLabel(row.toolName)} ${serverName(row)}`.toLowerCase().includes(needle),
+            `${toolLabel(row.toolName)} ${serverName()}`.toLowerCase().includes(needle),
           )
         : all,
     [all, needle],
   )
 
   useEffect(() => {
-    const seen = new Map(all.map((row) => [row.serverId, serverName(row)]))
+    const seen = new Map(all.map((row) => [row.serverId, serverName()]))
 
     onServers([...seen].map(([id, label]) => ({ id, label })))
   }, [all, onServers])
@@ -141,10 +125,8 @@ export function McpCallsTab({
             key: 'server',
             header: t('Server'),
             width: 180,
-            sortAccessor: (row) => serverName(row),
-            render: (row) => (
-              <span className="block truncate text-secondary">{serverName(row)}</span>
-            ),
+            sortAccessor: () => serverName(),
+            render: () => <span className="block truncate text-secondary">{serverName()}</span>,
           },
           {
             key: 'status',

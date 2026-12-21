@@ -8,11 +8,3 @@ export function deferAudit(work: () => unknown) {
     }
   })
 }
-
-export function safely<T>(work: () => T): T | undefined {
-  try {
-    return work()
-  } catch {
-    return undefined
-  }
-}

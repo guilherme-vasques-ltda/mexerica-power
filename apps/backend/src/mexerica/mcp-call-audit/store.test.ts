@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 
-import { externalCall } from './capture'
 import { auditNativeTools } from './native'
 import { recordMcpCall } from './store'
 
 const base = {
   teamId: 'team1',
-  serverKind: 'external',
-  serverId: 'srv1',
-  toolName: 'external',
+  serverKind: 'native',
+  serverId: 'native-tools',
+  toolName: 'search_tasks',
   sessionId: 'sess1',
   startedAt: new Date(),
   status: 'ok',
@@ -50,10 +49,7 @@ describe('recording', () => {
 })
 
 describe('the audit never touches the call', () => {
-  test('off: nothing is observed and the tools are the same object', () => {
-    expect(
-      externalCall('t', 's', { _id: { toHexString: () => 'x' } }, { enabled: false }),
-    ).toBeUndefined()
+  test('off: the tools are the very same object', () => {
     const tools = { a: async () => ({}) }
 
     expect(

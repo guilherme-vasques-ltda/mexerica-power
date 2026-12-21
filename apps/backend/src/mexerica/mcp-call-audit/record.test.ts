@@ -5,9 +5,9 @@ import { mcpCallView, sanitizeMcpCall } from './record'
 
 const base = {
   teamId: 'team1',
-  serverKind: 'external',
-  serverId: 'srv1',
-  toolName: 'list_invoices',
+  serverKind: 'native',
+  serverId: 'native-tools',
+  toolName: 'search_tasks',
   sessionId: 'sess1',
   startedAt: new Date('2026-01-01T00:00:00Z'),
   status: 'ok',
@@ -21,6 +21,7 @@ describe('sanitizeMcpCall', () => {
       argCount: 2,
       argBytes: 40,
       resultBytes: 100,
+      serverLabel: 'SECRET',
       arguments: { token: 'SECRET' },
       result: 'SECRET',
       errorText: 'SECRET',
@@ -28,31 +29,11 @@ describe('sanitizeMcpCall', () => {
     })
 
     expect(Object.keys(clean!).sort((a, b) => a.localeCompare(b))).toEqual(
-      [
-        'durationMs',
-        'serverId',
-        'serverKind',
-        'sessionId',
-        'startedAt',
-        'status',
-        'teamId',
-        'toolName',
-      ].sort((a, b) => a.localeCompare(b)),
+      ['serverId', 'serverKind', 'sessionId', 'startedAt', 'status', 'teamId', 'toolName'].sort(
+        (a, b) => a.localeCompare(b),
+      ),
     )
     expect(JSON.stringify(clean)).not.toContain('SECRET')
-  })
-
-  test('leaves unmeasured numbers absent, never zero', () => {
-    const clean = sanitizeMcpCall({
-      ...base,
-      durationMs: undefined,
-      argBytes: 'x',
-      resultCount: NaN,
-    })
-
-    expect(clean).not.toHaveProperty('durationMs')
-    expect(clean).not.toHaveProperty('argBytes')
-    expect(clean).not.toHaveProperty('resultCount')
   })
 
   test('error class is only an enumerated value and only on a failure', () => {
@@ -60,16 +41,17 @@ describe('sanitizeMcpCall', () => {
       'timeout',
     )
     expect(
+      sanitizeMcpCall({ ...base, status: 'failed', errorClass: 'http-server' }),
+    ).not.toHaveProperty('errorClass')
+    expect(
       sanitizeMcpCall({ ...base, status: 'failed', errorClass: 'ECONNRESET at 10.0.0.1' }),
     ).not.toHaveProperty('errorClass')
     expect(sanitizeMcpCall({ ...base, errorClass: 'timeout' })).not.toHaveProperty('errorClass')
   })
 
-  test('rejects a malformed name, label, status or time', () => {
+  test('rejects a malformed name, kind, status or time', () => {
     expect(sanitizeMcpCall({ ...base, toolName: 'a b{"x":1}' })).toBeNull()
-    expect(sanitizeMcpCall({ ...base, serverLabel: 'https://user:pw@host' })).not.toHaveProperty(
-      'serverLabel',
-    )
+    expect(sanitizeMcpCall({ ...base, serverKind: 'external' })).toBeNull()
     expect(sanitizeMcpCall({ ...base, status: 'weird' })).toBeNull()
     expect(sanitizeMcpCall({ ...base, startedAt: 'now' })).toBeNull()
     expect(sanitizeMcpCall(null)).toBeNull()

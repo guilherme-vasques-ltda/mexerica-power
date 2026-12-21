@@ -1,127 +1,21 @@
-import { AppError } from '@/lib/errors'
-import { pauseConversationTurnTimeout } from '@/mexerica/mcp-extras/turn-timeout-pause'
-
-import { mcpCallAuditActive } from './capabilities'
-import { deferAudit, safely } from './measure'
-import { EXTERNAL_TOOL } from './record'
-import { recordMcpCall } from './store'
-
-import type { ProxyElicitationDeps } from '@/mexerica/mcp-extras/proxy-elicitation'
 import type { McpCallErrorClass, McpCallRecord, McpCallStatus } from './record'
 
 export type McpCallSubject = Pick<McpCallRecord, 'teamId' | 'sessionId' | 'serverKind' | 'serverId'>
 
 export type McpCallDeps = {
   record?: (input: unknown) => Promise<unknown>
-  now?: () => number
   enabled?: boolean
-}
-
-export function httpErrorClass(status: number): McpCallErrorClass {
-  return status >= 500 ? 'http-server' : 'http-client'
 }
 
 const timedOut = (reason: unknown) =>
   reason instanceof Error && (reason.name === 'TimeoutError' || reason.name === 'AbortError')
 
-/** An enumerated class for a failure raised while forwarding; never the error's own text. */
-export function failureClass(error: unknown, clientAborted = false): McpCallErrorClass {
-  if (clientAborted) return 'cancelled'
-  if (error instanceof AppError) {
-    if (error.code === 'outbound_blocked') return 'blocked'
-    if (error.code === 'connection_policy_denied') return 'policy'
-    if (error.code === 'upstream_redirect_blocked') return 'redirect'
-    if (error.code === 'mcp_upstream_error') return 'unreachable'
-
-    return 'internal'
-  }
-
+/** An enumerated class for a failure raised by a tool; never the error's own text. */
+export function failureClass(error: unknown): McpCallErrorClass {
   return timedOut(error) ? 'timeout' : 'internal'
 }
 
 export type Outcome = {
   status: McpCallStatus
   errorClass?: McpCallErrorClass
-}
-
-export type ExternalCall = {
-  /** Forwards, timing it; the reply goes back untouched and the record is written after it. */
-  around(signal: AbortSignal, send: () => Promise<Response>): Promise<Response>
-  /** The approval-wait hook wrapped so the person's answer time is left out of the duration. */
-  elicitation(deps: ProxyElicitationDeps | undefined): ProxyElicitationDeps
-}
-
-/**
- * Observes one `tools/call` going to a team's own MCP server; the proxy calls it only once it has
- * itself identified the call. It never receives or reads the request body, and never reads the
- * reply: the status comes from the HTTP status alone, and the record is built after the reply.
- */
-export function externalCall(
-  teamId: string,
-  sessionId: string,
-  server: { _id: { toHexString(): string } },
-  deps: McpCallDeps = {},
-): ExternalCall | undefined {
-  if (!(deps.enabled ?? mcpCallAuditActive())) return
-  const now = () => safely(deps.now ?? (() => performance.now())) ?? 0
-  const record = deps.record ?? ((input: unknown) => recordMcpCall(input))
-  const startedAt = new Date()
-  let t0 = 0
-  let waited = 0
-  let done = false
-  const finish = (outcome: Outcome, measuredDuration: boolean) => {
-    if (done) return
-    done = true
-    const end = measuredDuration ? now() : 0
-
-    deferAudit(() => {
-      return record({
-        teamId,
-        sessionId,
-        serverKind: 'external',
-        serverId: server._id.toHexString(),
-        toolName: EXTERNAL_TOOL,
-        startedAt,
-        ...(measuredDuration ? { durationMs: Math.max(0, end - t0 - waited) } : {}),
-        ...outcome,
-      })
-    })
-  }
-
-  return {
-    async around(signal, send) {
-      t0 = now()
-      try {
-        const response = await send()
-
-        finish(
-          response.ok
-            ? { status: 'ok' }
-            : { status: 'failed', errorClass: httpErrorClass(response.status) },
-          true,
-        )
-
-        return response
-      } catch (error) {
-        finish({ status: 'failed', errorClass: failureClass(error, signal.aborted) }, false)
-        throw error
-      }
-    },
-    elicitation(base) {
-      const pause = base?.pauseTurn ?? pauseConversationTurnTimeout
-
-      return {
-        ...base,
-        pauseTurn: ((...args: Parameters<typeof pauseConversationTurnTimeout>) => {
-          const since = now()
-          const release = pause(...args)
-
-          return () => {
-            waited += now() - since
-            release()
-          }
-        }) as typeof pauseConversationTurnTimeout,
-      }
-    },
-  }
 }

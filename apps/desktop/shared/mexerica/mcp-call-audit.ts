@@ -1,8 +1,7 @@
 export type McpCallRow = {
   id: string
-  serverKind: 'external' | 'native'
+  serverKind: 'native'
   serverId: string
-  serverLabel: string | null
   toolName: string
   sessionId: string
   startedAt: string
@@ -31,8 +30,6 @@ export type McpCallAuditWindowApi = {
 
 /** The server announces the audit as `mcpCallAudit: 1` when it is on; anything else hides the tab. */
 export const serverOffersMcpCallAudit = (value: unknown) => value === 1
-
-export const EXTERNAL_TOOL_NAME = 'external'
 
 const SEGMENT = /^[\w.:-]{1,128}$/u
 

@@ -31,8 +31,8 @@ function doc(n: number, over: Partial<McpCallDoc> = {}): McpCallDoc {
   return {
     _id: ObjectId.createFromTime(1_700_000_000 + n),
     teamId: TEAM,
-    serverKind: 'external',
-    serverId: 'srv1',
+    serverKind: 'native',
+    serverId: 'native-tools',
     toolName: 'list_invoices',
     sessionId: 'visible',
     startedAt: new Date(1_700_000_000_000 + n * 1000),
@@ -45,9 +45,9 @@ function doc(n: number, over: Partial<McpCallDoc> = {}): McpCallDoc {
 function build(
   rows: McpCallDoc[],
   visibleIds = ['visible'],
-  opts: { enabled?: boolean; role?: string | null; available?: boolean } = {},
+  opts: { enabled?: boolean; member?: boolean; available?: boolean } = {},
 ) {
-  const { enabled = true, role = 'ADMINISTRATOR', available = true } = opts
+  const { enabled = true, member = true, available = true } = opts
   const filters: Record<string, unknown>[] = []
   const app = new Hono()
 
@@ -56,7 +56,7 @@ function build(
     createMcpCallAuditRoutes({
       enabled: () => enabled,
       available: () => available,
-      membership: async () => (role ? { role } : null),
+      membership: async () => (member ? { role: 'MEMBER' } : null),
       authenticate: requireAuth,
       verifyTeamId: resolveVerifiedTeamId,
       findVisible: async (filter, _viewer, _team, limit) => {
@@ -72,8 +72,6 @@ function build(
           .sort((a, b) => b._id.toHexString().localeCompare(a._id.toHexString()))
           .slice(0, limit)
       },
-      serverLabels: async (_team, ids) =>
-        new Map(ids.includes('srv1') ? [['srv1', 'Billing']] : []),
     }),
   )
   app.onError(errorHandler)
@@ -206,32 +204,8 @@ describe('cursor and availability', () => {
     if (page.nextCursor) expect(page.calls.map((c) => c.id)).toContain(page.nextCursor)
   })
 
-  test('resolves the label on read and shows none for a removed server', async () => {
-    const { app } = build([doc(1), doc(2, { serverId: 'gone' })])
-    const body = (await (await get(app, `/calls?teamId=${TEAM}`)).json()) as {
-      calls: { serverId: string; serverLabel: string | null }[]
-    }
-
-    expect(body.calls.find((c) => c.serverId === 'srv1')?.serverLabel).toBe('Billing')
-    expect(body.calls.find((c) => c.serverId === 'gone')?.serverLabel).toBeNull()
-  })
-
-  test('only an administrator reads server names; anyone else sees none', async () => {
-    const { app } = build(
-      [doc(1), doc(2, { serverKind: 'native', serverId: 'native-tools' })],
-      ['visible'],
-      { role: 'MEMBER' },
-    )
-    const text = await (await get(app, `/calls?teamId=${TEAM}`)).text()
-    const body = JSON.parse(text) as { calls: { serverKind: string; serverLabel: string | null }[] }
-
-    expect(text).not.toContain('Billing')
-    expect(body.calls.find((c) => c.serverKind === 'external')?.serverLabel).toBeNull()
-    expect(body.calls.find((c) => c.serverKind === 'native')?.serverLabel).toBe('Mexerica tools')
-  })
-
   test('a reader who is no longer a member of the team gets nothing', async () => {
-    const { app } = build([doc(1)], ['visible'], { role: null })
+    const { app } = build([doc(1)], ['visible'], { member: false })
 
     expect((await get(app, `/calls?teamId=${TEAM}`)).status).toBe(403)
   })

@@ -1,196 +1,30 @@
 import { describe, expect, test } from 'bun:test'
 
-import { AppError } from '@/lib/errors'
-
-import { externalCall, failureClass } from './capture'
+import { failureClass } from './capture'
 import { auditNativeTools } from './native'
 import { recordMcpCall } from './store'
 
 const subject = {
   teamId: 'team1',
   sessionId: 'sess1',
-  serverKind: 'external' as const,
-  serverId: 'srv1',
+  serverKind: 'native' as const,
+  serverId: 'native-tools',
 }
 
-const signal = new AbortController().signal
-const target = ['team1', 'sess1', { _id: { toHexString: () => 'srv1' } }] as const
 const SECRET = 'sk-live-SECRET-VALUE'
-const json = (body: unknown, status = 200, type = 'application/json') =>
-  new Response(typeof body === 'string' ? body : JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': type },
-  })
 
-function harness(clock = [0, 50]) {
+function harness() {
   const saved: Record<string, unknown>[] = []
-  let tick = 0
   const deps = {
     enabled: true,
     record: async (input: unknown) => {
       saved.push(input as Record<string, unknown>)
     },
-    now: () => clock[Math.min(tick++, clock.length - 1)]!,
   }
 
   return { saved, deps }
 }
 const flush = () => new Promise((resolve) => setTimeout(resolve, 5))
-const drain = async (response: Response) => {
-  await response.text()
-  await flush()
-}
-
-describe('external calls', () => {
-  test('success writes one row with a duration and no content, args or sizes', async () => {
-    const { saved, deps } = harness()
-    const audited = externalCall(...target, deps)!
-
-    const out = await audited.around(signal, async () =>
-      json({ jsonrpc: '2.0', id: 7, result: { content: [{ type: 'text', text: SECRET }] } }),
-    )
-
-    await drain(out)
-    expect(saved).toHaveLength(1)
-    expect(saved[0]).toMatchObject({ status: 'ok', toolName: 'external', durationMs: 50 })
-    for (const field of ['argCount', 'argBytes', 'resultCount', 'resultBytes'])
-      expect(saved[0]).not.toHaveProperty(field)
-    expect(JSON.stringify(saved)).not.toContain(SECRET)
-    expect(JSON.stringify(saved)).not.toContain('api_key')
-  })
-
-  test('the reply is handed back as the very same object, never read', async () => {
-    const { deps } = harness()
-    const audited = externalCall(...target, deps)!
-    const reply = json({ jsonrpc: '2.0', id: 7, result: {} })
-    const out = await audited.around(signal, async () => reply)
-
-    expect(out).toBe(reply)
-    expect(reply.bodyUsed).toBe(false)
-  })
-
-  test('an HTTP failure is failed with its class', async () => {
-    const { saved, deps } = harness()
-    const audited = externalCall(...target, deps)!
-
-    await audited.around(signal, async () => json(SECRET, 503))
-    await flush()
-    expect(saved[0]).toMatchObject({ status: 'failed', errorClass: 'http-server' })
-    expect(JSON.stringify(saved)).not.toContain(SECRET)
-  })
-
-  test('an upstream failure is classified without the error text or its cause', async () => {
-    const { saved, deps } = harness()
-    const audited = externalCall(...target, deps)!
-    const cause = Object.assign(new Error(SECRET), { name: 'TimeoutError' })
-
-    await expect(
-      audited.around(signal, async () => {
-        throw new AppError(502, 'mcp_upstream_error', SECRET, undefined, { cause })
-      }),
-    ).rejects.toThrow()
-    await flush()
-    expect(saved[0]).toMatchObject({ status: 'failed', errorClass: 'unreachable' })
-    expect(saved[0]).not.toHaveProperty('durationMs')
-    expect(JSON.stringify(saved)).not.toContain(SECRET)
-  })
-
-  test('approval wait is left out of the duration', async () => {
-    const { saved, deps } = harness([0, 10, 110, 130])
-    const audited = externalCall(...target, deps)!
-    const hooks = audited.elicitation({ pauseTurn: () => () => undefined })
-
-    await audited.around(signal, async () => {
-      const release = hooks.pauseTurn!({} as never)
-
-      release()
-
-      return json({})
-    })
-    await flush()
-    expect(saved[0]!.durationMs).toBe(30)
-  })
-
-  test('no audit work runs before the forward, and none ever reads or serializes a body', async () => {
-    const { saved, deps } = harness()
-    const decodeOriginal = Reflect.get(TextDecoder.prototype, 'decode') as TextDecoder['decode']
-    const parse = JSON.parse
-    const stringify = JSON.stringify
-    const work = { decode: 0, parse: 0, stringify: 0 }
-    const during = { ...work, saved: -1 }
-    const reply = json({})
-
-    TextDecoder.prototype.decode = function (...args: Parameters<typeof decodeOriginal>) {
-      work.decode++
-
-      return decodeOriginal.apply(this, args)
-    }
-    JSON.parse = ((...args: Parameters<typeof parse>) => {
-      work.parse++
-
-      return parse(...args)
-    }) as typeof JSON.parse
-    JSON.stringify = ((...args: Parameters<typeof stringify>) => {
-      work.stringify++
-
-      return stringify(...args)
-    }) as typeof JSON.stringify
-    try {
-      const audited = externalCall(...target, deps)!
-
-      await audited.around(signal, async () => {
-        Object.assign(during, work, { saved: saved.length })
-
-        return reply
-      })
-      await flush()
-      expect(saved).toHaveLength(1)
-      expect(work).toEqual({ decode: 0, parse: 0, stringify: 0 })
-    } finally {
-      TextDecoder.prototype.decode = decodeOriginal
-      JSON.parse = parse
-      JSON.stringify = stringify
-    }
-    expect(during).toEqual({ decode: 0, parse: 0, stringify: 0, saved: 0 })
-  })
-
-  test('a clock or a recorder that throws changes nothing about the reply', async () => {
-    const audited = externalCall(...target, {
-      enabled: true,
-      record: () => {
-        throw new Error('SECRET-RECORDER')
-      },
-      now: () => {
-        throw new Error('SECRET-CLOCK')
-      },
-    })!
-    const reply = json({ jsonrpc: '2.0', id: 7, result: { content: [] } })
-    const out = await audited.around(signal, async () => reply)
-
-    expect(out).toBe(reply)
-    expect(await out.text()).toBe('{"jsonrpc":"2.0","id":7,"result":{"content":[]}}')
-    await flush()
-  })
-
-  test('off, or on: the reply body is never read and the request body is never passed in', async () => {
-    const trap = () =>
-      Object.defineProperty(json({}), 'body', {
-        get() {
-          throw new Error('read')
-        },
-      })
-    const { saved, deps } = harness()
-
-    expect(externalCall(...target, { ...deps, enabled: false })).toBeUndefined()
-    const reply = trap()
-    const out = await externalCall(...target, deps)!.around(signal, async () => reply)
-
-    expect(out).toBe(reply)
-    await flush()
-    expect(saved).toHaveLength(1)
-    expect(externalCall.length).toBeLessThanOrEqual(4)
-  })
-})
 
 describe('native tools', () => {
   test('success and thrown failure each write one row, without duration', async () => {
@@ -222,11 +56,9 @@ describe('native tools', () => {
 })
 
 describe('helpers', () => {
-  test('failureClass', () => {
-    expect(failureClass(new Error('x'), true)).toBe('cancelled')
-    expect(failureClass(new AppError(400, 'outbound_blocked', 'x'))).toBe('blocked')
-    expect(failureClass(new AppError(502, 'upstream_redirect_blocked', 'x'))).toBe('redirect')
-    expect(failureClass(new AppError(502, 'mcp_upstream_error', 'x'))).toBe('unreachable')
+  test('failureClass keeps only an enumerated class', () => {
+    expect(failureClass(new Error('x'))).toBe('internal')
+    expect(failureClass(Object.assign(new Error('x'), { name: 'TimeoutError' }))).toBe('timeout')
   })
 })
 
@@ -288,17 +120,4 @@ describe('recordMcpCall', () => {
       await recordMcpCall({ nope: 1 }, { enabled: true, consume: async () => 'allowed' }),
     ).toBe(false)
   })
-})
-
-test('an external tool name is never stored, whatever the server calls it', async () => {
-  const { deps, saved } = harness()
-  const audited = externalCall(...target, deps)
-  const reply = await audited!.around(signal, async () =>
-    json({ jsonrpc: '2.0', id: 1, result: { content: [] } }),
-  )
-
-  await reply.text()
-  await Bun.sleep(5)
-  expect(saved[0]).toMatchObject({ toolName: 'external' })
-  expect(JSON.stringify(saved)).not.toContain('sk-live')
 })

@@ -20,7 +20,6 @@ const rows = [
     id: '1',
     serverKind: 'native',
     serverId: 'native-tools',
-    serverLabel: 'Mexerica tools',
     toolName: 'search_unlisted_internal_tool',
     sessionId: 's1',
     startedAt: new Date().toISOString(),
@@ -28,10 +27,9 @@ const rows = [
   },
   {
     id: '2',
-    serverKind: 'external',
-    serverId: 'gone',
-    serverLabel: null,
-    toolName: 'external',
+    serverKind: 'native',
+    serverId: 'native-tools',
+    toolName: 'search_unlisted_internal_tool',
     sessionId: 's1',
     startedAt: new Date().toISOString(),
     status: 'failed',
@@ -109,14 +107,10 @@ test('lists calls with translated labels, never a raw tool name or mcp__ name', 
   expect(text).toContain('Using a tool')
   expect(text).not.toContain('search_unlisted_internal_tool')
   expect(text).not.toContain('Search unlisted')
-  expect(text).toContain('External tool')
-  expect(text).toContain('External server')
-  expect(text).not.toContain('external')
+  expect(text).toContain('Mexerica tools')
+  expect(text).not.toContain('xternal')
   expect(text).not.toContain('mcp__')
   expect(text).toContain('Timed out')
-  expect(seen.at(-1)).toEqual([
-    { id: 'native-tools', label: 'Mexerica tools' },
-    { id: 'gone', label: 'External server' },
-  ])
+  expect(seen.at(-1)).toEqual([{ id: 'native-tools', label: 'Mexerica tools' }])
   expect(calls[0]![0]).toBe('team1')
 })

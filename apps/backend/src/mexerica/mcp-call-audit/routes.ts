@@ -4,11 +4,10 @@ import { ObjectId } from 'mongodb'
 import { readableConversationScope } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { redisEnabled } from '@/lib/redis'
 import { config } from '@/config'
 
-import { mcpCallView, NATIVE_SERVER_LABELS } from './record'
+import { mcpCallView } from './record'
 import { mcpCallAudit } from './store'
 
 import type { McpCallDoc } from './record'
@@ -69,29 +68,13 @@ const mongoVisible = (
     .aggregate<McpCallDoc>(visibleCallsPipeline(filter, viewerId, teamId, limit))
     .toArray()
 
-/** The team's own names for the external servers among `serverIds`; a removed server has none. */
-async function teamServerLabels(teamId: string, serverIds: string[]) {
-  const labels = new Map<string, string>()
-  const objectIds = serverIds.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id))
-
-  if (objectIds.length === 0) return labels
-  const docs = await teamMcpServers()
-    .find({ _id: { $in: objectIds }, teamId }, { projection: { name: 1 } })
-    .toArray()
-
-  for (const doc of docs) labels.set(doc._id.toHexString(), doc.name)
-
-  return labels
-}
-
 export type McpCallReaderDeps = {
-  /** The reader's current role in the team, checked on every request; null when not a member. */
-  membership?: (viewerId: string, teamId: string) => Promise<{ role?: string } | null>
+  /** Whether the reader is still a member of the team, checked on every request. */
+  membership?: (viewerId: string, teamId: string) => Promise<unknown>
   /** False when the shared write limit cannot hold (no Redis): the audit is unavailable. */
   available?: () => boolean
   /** Whether the audit is on; off, the routes answer as if they did not exist. */
   enabled?: () => boolean
-  serverLabels?: (teamId: string, serverIds: string[]) => Promise<Map<string, string>>
   /** Signs the caller in (`requireAuth`). */
   authenticate: MiddlewareHandler
   verifyTeamId: (
@@ -121,7 +104,6 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
   const app = new Hono<{ Variables: AuthVariables }>()
   const verify = deps.verifyTeamId
   const findVisible = deps.findVisible ?? mongoVisible
-  const labelsFor = deps.serverLabels ?? teamServerLabels
   const membership = deps.membership ?? getTeamMembership
   const available = deps.available ?? (() => redisEnabled())
   const enabled = deps.enabled ?? (() => config.mexericaMcpCallAudit.enabled)
@@ -139,9 +121,8 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
     const teamId = await verify(c, c.req.query('teamId'))
 
     if (!teamId) throw new AppError(403, 'forbidden', 'Not a member of this team')
-    const member = await membership(viewerId, teamId)
-
-    if (!member) throw new AppError(403, 'forbidden', 'Not a member of this team')
+    if (!(await membership(viewerId, teamId)))
+      throw new AppError(403, 'forbidden', 'Not a member of this team')
     const limit = parseLimit(c.req.query('limit'))
     const serverId = c.req.query('serverId')
     const since = c.req.query('since')
@@ -163,28 +144,9 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
       throw new AppError(400, 'invalid_request', 'Invalid afterId')
     if (afterId) filter._id = { $lt: new ObjectId(afterId) }
     const rows = await findVisible(filter, viewerId, teamId, limit)
-    const named = member.role === 'ADMINISTRATOR'
-    const labels = await labelsFor(
-      teamId,
-      named
-        ? [
-            ...new Set(
-              rows.filter((doc) => doc.serverKind === 'external').map((doc) => doc.serverId),
-            ),
-          ]
-        : [],
-    )
 
     return c.json({
-      calls: rows.flatMap(
-        (doc) =>
-          mcpCallView(
-            doc,
-            doc.serverKind === 'native'
-              ? (NATIVE_SERVER_LABELS[doc.serverId] ?? null)
-              : (labels.get(doc.serverId) ?? null),
-          ) ?? [],
-      ),
+      calls: rows.flatMap((doc) => mcpCallView(doc) ?? []),
       nextCursor: rows.length === limit ? rows[rows.length - 1]!._id.toHexString() : null,
     })
   })
