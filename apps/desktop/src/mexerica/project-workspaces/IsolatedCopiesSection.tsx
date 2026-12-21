@@ -8,8 +8,7 @@ import { LoadFailed } from '../../views/settings/shared.tsx'
 
 import { CopyItem } from './CopyItem.tsx'
 import { copyRows, runLimited, summarize } from './isolated-copies.ts'
-import { plainActionError } from './plain-status.ts'
-import { refreshWorktrees, workspaceRequest } from './projectWorkspaceClient.ts'
+import { workspaceRequest } from './projectWorkspaceClient.ts'
 import { useProjectWorkspaces } from './useProjectWorkspaces.ts'
 
 import type { WorkspaceSetRecord } from './contract.ts'
@@ -111,11 +110,9 @@ export function IsolatedCopiesSection({
   const loadSize = useCallback(
     async (row: CopyRow) => {
       try {
-        const { bytes } = await workspaceRequest(
-          'project-workspaces:usage',
-          teamId,
-          row.setId ? { setId: row.setId } : { id: row.lead.id },
-        )
+        const { bytes } = await workspaceRequest('project-workspaces:usage', teamId, {
+          id: row.lead.id,
+        })
 
         patch(row.key, { bytes: typeof bytes === 'number' ? bytes : null })
       } catch {
@@ -132,7 +129,7 @@ export function IsolatedCopiesSection({
 
     void runLimited(current, 3, stop, loadStatus)
     void runLimited(
-      current.filter((row) => !row.finished),
+      current.filter((row) => !row.setId),
       2,
       stop,
       loadSize,
@@ -143,38 +140,19 @@ export function IsolatedCopiesSection({
     }
   }, [shape, loadStatus, loadSize])
 
-  async function act(row: CopyRow, run: () => Promise<unknown>, failure: string) {
-    patch(row.key, { working: true })
+  async function openFolder(row: CopyRow) {
     try {
-      await run()
+      await workspaceRequest('project-workspaces:action', teamId, {
+        id: row.lead.id,
+        action: 'folder',
+      })
     } catch (err) {
-      toast.apiError(failure, err, { fallback: plainActionError(err) })
-    } finally {
-      await refreshWorktrees(teamId).catch(() => {})
-      await loadStatus(row)
-      patch(row.key, { working: false })
-      void loadSize(row)
+      toast.apiError(t('Could not open the folder'), err)
     }
   }
 
-  const discard = (row: CopyRow) =>
-    act(
-      row,
-      () =>
-        row.setId
-          ? workspaceRequest('project-workspaces:set-action', teamId, {
-              id: row.setId,
-              action: 'discard',
-            })
-          : workspaceRequest('project-workspaces:action', teamId, {
-              id: row.lead.id,
-              action: 'discard',
-            }),
-      t('Could not delete the folder'),
-    )
-
   let body
-  const visible = rows.filter((row) => !row.finished || states[row.key]?.status?.branchKept)
+  const visible = rows.filter((row) => !row.finished)
 
   if (!sets) {
     body = failed ? (
@@ -195,30 +173,8 @@ export function IsolatedCopiesSection({
             key={row.key}
             row={row}
             state={states[row.key] ?? {}}
-            onOpenFolder={() =>
-              void act(
-                row,
-                () =>
-                  workspaceRequest('project-workspaces:action', teamId, {
-                    id: row.lead.id,
-                    action: 'folder',
-                  }),
-                t('Could not open the folder'),
-              )
-            }
+            onOpenFolder={() => void openFolder(row)}
             onOpenConversation={onOpenConversation}
-            onDiscard={() => void discard(row)}
-            onDeleteBranch={() =>
-              void act(
-                row,
-                () =>
-                  workspaceRequest('project-workspaces:action', teamId, {
-                    id: row.lead.id,
-                    action: 'delete-branch',
-                  }),
-                t('Could not delete the branch'),
-              )
-            }
           />
         ))}
       </ul>

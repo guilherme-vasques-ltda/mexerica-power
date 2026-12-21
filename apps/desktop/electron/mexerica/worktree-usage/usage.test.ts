@@ -151,20 +151,20 @@ test('a folder that is not the one registered is unavailable', async (t) => {
   )
 })
 
-test('a set is the sum of its members and null when one is unavailable', async (t) => {
+test('on Windows and macOS the size is unavailable, never a guess', async (t) => {
   const directory = await scratch(t)
-  const one = await copy(directory)
-  const two = await copy(directory)
-  const gone = await copy(directory)
+  const { root, record } = await copy(directory)
 
-  await writeFile(path.join(one.root, 'a'), bytes(10))
-  await writeFile(path.join(two.root, 'a'), bytes(20))
-  await rm(gone.root, { recursive: true })
-  const meter = new UsageMeter()
-
-  assert.equal(await meter.members(directory, [one.record, two.record], never), 30)
-  assert.equal(await meter.members(directory, [one.record, gone.record], never), null)
-  assert.equal(await meter.members(directory, [], never), null)
+  await writeFile(path.join(root, 'a.txt'), bytes(100))
+  for (const platform of ['win32', 'darwin'] as const)
+    assert.equal(
+      await new UsageMeter(defaultLimits, { platform }).folder(directory, record, never),
+      null,
+    )
+  assert.equal(
+    await new UsageMeter(defaultLimits, { platform: 'linux' }).folder(directory, record, never),
+    100,
+  )
 })
 
 test('a short cache returns the same value until the folder identity changes', async (t) => {
@@ -252,8 +252,7 @@ test('nothing outside the folder is listed or counted when a subfolder becomes a
 })
 
 test('a folder opened through its handle is the one measured even if its path is swapped after opening', async (t) => {
-  if (process.platform !== 'linux' && process.platform !== 'darwin')
-    return t.skip('no handle access')
+  if (process.platform !== 'linux') return t.skip('no handle access')
   const directory = await scratch(t)
   const outside = await scratch(t)
   const { root, record } = await copy(directory)

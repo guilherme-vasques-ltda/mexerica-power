@@ -1,10 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { constants } from 'node:fs'
-import { lstat, open, opendir } from 'node:fs/promises'
+import { lstat, open, opendir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 
-import { expectedRoot, folderIdentity } from '../../project-workspaces/paths.ts'
-import { verifyStorageParents } from '../../project-workspaces/worktree-cleanup.ts'
+import {
+  expectedRoot,
+  folderIdentity,
+  requireUuid,
+  setRootPath,
+} from '../../project-workspaces/paths.ts'
 
 import type { StoredWorktree } from '../../project-workspaces/registry.ts'
 
@@ -18,6 +22,24 @@ export const defaultLimits: UsageLimits = {
 }
 
 const cacheSize = 200
+
+/** The folders above a copy must be real directories, not links, or the copy is not measured. */
+async function verifyStorageParents(directory: string, record: StoredWorktree) {
+  const parents = record.setId
+    ? [directory, path.join(directory, 'sets'), setRootPath(directory, requireUuid(record.setId))]
+    : [
+        directory,
+        path.join(directory, 'worktrees'),
+        path.join(directory, 'worktrees', record.repositoryId),
+      ]
+
+  for (const parent of parents) {
+    const physical = await lstat(parent)
+
+    if (!physical.isDirectory() || (await realpath(parent)) !== parent)
+      throw new Error('Worktree storage identity changed')
+  }
+}
 
 class Limiter {
   private running = 0
@@ -41,23 +63,18 @@ class Limiter {
 }
 
 type Mark = { dev: bigint; ino: bigint }
-export type MeasureHooks = { beforeOpen?: (directory: string) => void | Promise<void> }
+export type MeasureHooks = {
+  beforeOpen?: (directory: string) => void | Promise<void>
+  platform?: NodeJS.Platform
+}
 
 const same = (a: Mark, b: Mark) => a.dev === b.dev && a.ino === b.ino
 
-const bindable = process.platform === 'linux' || process.platform === 'darwin'
-
 /**
  * Opens a directory without following a link, checks the opened handle is the expected one and
- * lists it through that same handle. Where the platform cannot do that, it lists by path and the
- * identity checks before and after the read are the only guard.
+ * lists it through that same handle. Only Linux gives that guarantee, so only Linux measures.
  */
 async function bindDirectory(directory: string, mark: Mark, device: bigint) {
-  if (!bindable) {
-    const handle = await opendir(directory)
-
-    return { access: directory, entries: handle, close: () => handle.close().catch(() => {}) }
-  }
   const file = await open(
     directory,
     constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
@@ -71,7 +88,7 @@ async function bindDirectory(directory: string, mark: Mark, device: bigint) {
 
       return null
     }
-    const access = `${process.platform === 'linux' ? '/proc/self/fd' : '/dev/fd'}/${String(file.fd)}`
+    const access = `/proc/self/fd/${String(file.fd)}`
     const handle = await opendir(access)
 
     return {
@@ -95,6 +112,7 @@ export async function measureFolder(
   limits: Pick<UsageLimits, 'maxEntries' | 'maxMs'>,
   hooks: MeasureHooks = {},
 ) {
+  if ((hooks.platform ?? process.platform) !== 'linux') return null
   const deadline = Date.now() + limits.maxMs
   const start = await lstat(root, { bigint: true })
 
@@ -176,15 +194,6 @@ export class UsageMeter {
     } catch {
       return null
     }
-  }
-
-  async members(directory: string, members: StoredWorktree[], stopped: () => boolean) {
-    const open = members.filter((member) => member.state !== 'closed')
-
-    if (open.length === 0) return null
-    const sizes = await Promise.all(open.map((member) => this.folder(directory, member, stopped)))
-
-    return sizes.every((size) => size !== null) ? sizes.reduce((sum, size) => sum + size, 0) : null
   }
 
   private remember(id: string, identity: string, bytes: number) {

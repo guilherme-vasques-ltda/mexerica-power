@@ -12,14 +12,6 @@ export function changedSummary(count: number) {
   return count === 1 ? t('1 file changed') : t('{count} files changed', { count })
 }
 
-export function ignoredSummary(count: number) {
-  if (count <= 0) return ''
-
-  return count === 1
-    ? t('1 file ignored by Git will also be deleted')
-    : t('{count} files ignored by Git will also be deleted', { count })
-}
-
 export function aheadSummary(ahead: number | null) {
   if (ahead === null) return t('Could not count the changes waiting to be added')
   if (ahead === 1) return t('1 change ready to add to the main project')

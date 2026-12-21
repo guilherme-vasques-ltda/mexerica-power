@@ -122,54 +122,58 @@ test('an unavailable size is never shown as zero', async () => {
   })
 })
 
-test('a multi-repository copy is one row and is measured and deleted as a set', async () => {
-  await mount([api, site], async ({ body, click, calls, pending }) => {
+const changing = [
+  'project-workspaces:action',
+  'project-workspaces:set-action',
+  'project-workspace-sets:',
+]
+
+const mutates = (calls: [string, unknown][]) =>
+  calls.filter(
+    ([channel, input]) =>
+      changing.some((name) => channel.startsWith(name)) &&
+      (channel !== 'project-workspaces:action' ||
+        (input as { action: string }).action !== 'folder'),
+  )
+
+test('a multi-repository copy is one row with a member count and no size', async () => {
+  await mount([api, site], async ({ body, calls }) => {
     assert.equal(body.querySelectorAll('li').length, 1)
     assert.match(body.textContent, /api, site/)
-    assert.ok(
-      calls.some(
-        ([c, i]) => c === 'project-workspaces:usage' && (i as { setId?: string }).setId === setId,
-      ),
-    )
-    assert.equal(calls.filter(([c]) => c === 'project-workspaces:usage').length, 1)
-    pending[setId]({ bytes: 10 })
-    await settle()
-    await click('Delete folder')
-    assert.ok(
-      calls.some(
-        ([c, i]) =>
-          c === 'project-workspaces:set-action' && (i as { action: string }).action === 'discard',
-      ),
-    )
-    assert.equal(calls.filter(([c]) => c === 'project-workspaces:action').length, 0)
+    assert.match(body.textContent, /2 projects/)
+    assert.equal(calls.filter(([c]) => c === 'project-workspaces:usage').length, 0)
+    assert.doesNotMatch(body.textContent, /Open folder/)
   })
 })
 
-test('delete folder uses the existing discard action and the row is refreshed after', async () => {
-  await mount([one], async ({ click, calls }) => {
-    const before = calls.filter(([c]) => c === 'project-workspaces:status').length
+test('the central only lists, inspects and opens: no button can remove anything', async () => {
+  await mount([closed, one, api, site], async ({ body, calls }) => {
+    const labels = [...body.querySelectorAll('button')].map((item) => item.textContent?.trim())
 
-    await click('Delete folder')
+    for (const label of labels)
+      assert.doesNotMatch(label ?? '', /Delete|Discard|Finish|Remove|branch/i)
+    assert.doesNotMatch(body.textContent, /projects\/old/)
+    assert.equal(mutates(calls).length, 0)
+  })
+})
+
+test('open folder asks only to open it', async () => {
+  await mount([one], async ({ click, calls }) => {
+    await click('Open folder')
     await settle()
     assert.deepEqual(
       calls.find(([c]) => c === 'project-workspaces:action'),
-      ['project-workspaces:action', { id: 'one', action: 'discard' }],
+      ['project-workspaces:action', { id: 'one', action: 'folder' }],
     )
-    assert.ok(calls.filter(([c]) => c === 'project-workspaces:status').length > before)
+    assert.equal(mutates(calls).length, 0)
   })
 })
 
-test('a copy a Bot is working in is marked in use and cannot be deleted', async () => {
+test('a copy a Bot is working in is marked in use', async () => {
   await mount(
     [one],
     async ({ body }) => {
       assert.match(body.textContent, /In use/)
-      const button = [...body.querySelectorAll('button')].find(
-        (item) => item.textContent?.trim() === 'Delete folder',
-      )!
-
-      assert.equal(button.disabled, true)
-      assert.match(body.textContent, /Wait for it to finish/)
     },
     { active: true },
   )
@@ -186,30 +190,7 @@ test('shows what is pending in the folder', async () => {
   )
 })
 
-test('a finished copy with its branch still there only offers deleting the branch, with no size', async () => {
-  await mount(
-    [closed, one],
-    async ({ body, click, calls }) => {
-      assert.match(body.textContent, /Finished\. Its branch is still there/)
-      assert.ok(
-        !calls.some(
-          ([c, i]) => c === 'project-workspaces:usage' && (i as { id: string }).id === 'old',
-        ),
-      )
-      await click('Delete finished branch')
-      assert.ok(
-        calls.some(
-          ([c, i]) =>
-            c === 'project-workspaces:action' &&
-            (i as { action: string }).action === 'delete-branch',
-        ),
-      )
-    },
-    { statuses: { old: { ...clean, id: 'old', missing: true, branchKept: true } } },
-  )
-})
-
-test('a finished copy without a kept branch is not listed', async () => {
+test('a finished copy is not listed', async () => {
   await mount([closed], async ({ body }) => {
     assert.doesNotMatch(body.textContent, /projects\/old|\bold\b/)
     assert.match(body.textContent, /No isolated copies/)

@@ -1,23 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import path from 'node:path'
 
-import { buildAtlasError } from '../atlas/error.ts'
 import { requireUuid } from '../project-workspaces/paths.ts'
 import {
   maintainWorktree,
   requireNewConversation,
   verifyRuntime,
 } from '../project-workspaces/service.ts'
-import { SetActionStopped } from '../project-workspaces/worktree-set-actions.ts'
 
 import { t } from './i18n.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
-import {
-  aheadSummary,
-  changedSummary,
-  ignoredSummary,
-  plainSet,
-} from './project-workspace-plain.ts'
+import { aheadSummary, changedSummary, plainSet } from './project-workspace-plain.ts'
 
 export const projectWorkspaceSetChannels = {
   'project-workspaces:repositories': handler(
@@ -59,68 +52,45 @@ export const projectWorkspaceSetChannels = {
       if (requested !== 'complete' && requested !== 'discard')
         throw new Error('Invalid workspace set action')
 
-      return store
-        .setAction(
-          id,
-          requested,
-          async (statuses) => {
-            const summary = statuses
-              .map(({ record, status }) => {
-                const name = path.basename(record.sourceRoot)
-                const changed = changedSummary(status.staged + status.modified + status.untracked)
+      return store.setAction(
+        id,
+        requested,
+        async (statuses) => {
+          const summary = statuses
+            .map(({ record, status }) => {
+              const name = path.basename(record.sourceRoot)
+              const changed = changedSummary(status.staged + status.modified + status.untracked)
 
-                const ignored = ignoredSummary(status.ignored)
+              return `${name}: ${changed} · ${aheadSummary(status.ahead)}`
+            })
+            .join('\n')
+          const title =
+            requested === 'complete'
+              ? t('Finish the isolated copy?')
+              : t('Discard the isolated copy and its files?')
 
-                const parts = [
-                  changed,
-                  aheadSummary(status.ahead),
-                  ignored,
-                  record.branch,
-                  record.worktreeRoot,
-                ]
-
-                return `${name}: ${parts.filter(Boolean).join(' · ')}`
-              })
-              .join('\n')
-            const title =
-              requested === 'complete'
-                ? t('Finish the isolated copy?')
-                : t('Discard the isolated copy and its files?')
-
-            return confirm(event, title, summary, t('Confirm'))
-          },
-          guard,
-          (record, destination, operation) =>
-            maintainWorktree(
-              account,
-              teamId,
-              record,
-              destination,
-              (commands, terminals) =>
-                confirm(
-                  event,
-                  t('Stop workspace processes?'),
-                  t('{commands} commands and {terminals} terminals are using these directories.', {
-                    commands,
-                    terminals,
-                  }),
-                  t('Stop'),
-                ),
-              operation,
-            ),
-        )
-        .catch((error: unknown) => {
-          if (error instanceof SetActionStopped)
-            throw buildAtlasError(
-              error.names.length
-                ? t('Some folders were already removed: {names}. The others are still here.', {
-                    names: error.names.join(', '),
-                  })
-                : t('Nothing was changed. One of the folders cannot be removed right now.'),
-              'workspace_set_stopped',
-            )
-          throw error
-        })
+          return confirm(event, title, summary, t('Confirm'))
+        },
+        guard,
+        (record, destination, operation) =>
+          maintainWorktree(
+            account,
+            teamId,
+            record,
+            destination,
+            (commands, terminals) =>
+              confirm(
+                event,
+                t('Stop workspace processes?'),
+                t('{commands} commands and {terminals} terminals are using these directories.', {
+                  commands,
+                  terminals,
+                }),
+                t('Stop'),
+              ),
+            operation,
+          ),
+      )
     },
   ),
 }

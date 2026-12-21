@@ -20,7 +20,6 @@ export type CopyStatus = {
   missing: boolean
   operation: boolean
   locked: boolean
-  branchKept: boolean
 }
 
 /** One row per isolated folder; a multi-repository copy is one row, never one per repository. */
@@ -74,7 +73,6 @@ export function summarize(statuses: WorktreeStatus[]): CopyStatus {
     missing: statuses.some((s) => s.missing),
     operation: statuses.some((s) => s.operation !== null),
     locked: statuses.some((s) => s.locked),
-    branchKept: statuses.some((s) => s.branchKept === true),
   }
 }
 

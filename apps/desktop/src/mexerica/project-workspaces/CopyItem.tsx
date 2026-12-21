@@ -13,7 +13,6 @@ export type RowState = {
   raw?: WorktreeStatus[]
   bytes?: number | null
   busy?: boolean
-  working?: boolean
 }
 
 export function CopyItem({
@@ -21,23 +20,18 @@ export function CopyItem({
   state,
   onOpenFolder,
   onOpenConversation,
-  onDiscard,
-  onDeleteBranch,
 }: {
   row: CopyRow
   state: RowState
   onOpenFolder: () => void
   onOpenConversation?: (sessionId: string) => void
-  onDiscard: () => void
-  onDeleteBranch: () => void
 }) {
-  const { status, bytes, busy, working } = state
+  const { status, bytes, busy } = state
   const sessionId = row.lead.sessionId
   const lines: string[] = []
 
-  if (row.finished) lines.push(t('Finished. Its branch is still there.'))
-  else if (!status) lines.push(t('Checking…'))
-  else if (status.missing) lines.push(t('The isolated copy folder is missing. You can discard it.'))
+  if (!status) lines.push(t('Checking…'))
+  else if (status.missing) lines.push(t('The isolated copy folder is missing.'))
   else {
     if (status.operation || status.locked) lines.push(t('Another Git action is running'))
     lines.push(
@@ -59,15 +53,11 @@ export function CopyItem({
       }),
     )
   }
-  let sizeText: string | null = null
+  let sizeText: string
 
-  if (!row.finished)
-    sizeText =
-      bytes === undefined
-        ? t('Calculating size…')
-        : bytes === null
-          ? t('Size unavailable')
-          : size(bytes)
+  if (row.setId) sizeText = t('{count} projects', { count: row.members.length })
+  else if (bytes === undefined) sizeText = t('Calculating size…')
+  else sizeText = bytes === null ? t('Size unavailable') : size(bytes)
 
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 border-b border-line-control/60 p-3 last:border-b-0">
@@ -83,21 +73,16 @@ export function CopyItem({
         <code className="block text-[12px] text-secondary">{row.lead.branch}</code>
         <p className="break-all text-[12px] text-tertiary">{row.location}</p>
         <p className="text-[12px] text-secondary">{lines.join(' · ')}</p>
-        {busy && (
-          <p role="status" className="text-[12px] text-tertiary">
-            {t('The Bot is working here. Wait for it to finish.')}
-          </p>
-        )}
       </div>
       <div className="flex flex-col items-end gap-2">
         {sizeText && <span className="text-[13px] tabular-nums text-secondary">{sizeText}</span>}
         <div className="flex flex-wrap justify-end gap-2">
-          {!row.finished && !row.setId && (
+          {!row.setId && (
             <Button
               type="button"
               size="sm"
               variant="secondary"
-              disabled={Boolean(busy || working) || status?.missing === true}
+              disabled={status?.missing === true}
               onClick={onOpenFolder}
             >
               {t('Open folder')}
@@ -111,28 +96,6 @@ export function CopyItem({
               onClick={() => onOpenConversation(sessionId)}
             >
               {t('Open conversation')}
-            </Button>
-          )}
-          {row.finished ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={Boolean(busy || working)}
-              onClick={onDeleteBranch}
-            >
-              {t('Delete finished branch')}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              disabled={Boolean(busy || working) || !status || status.operation || status.locked}
-              title={busy ? t('The Bot is working here. Wait for it to finish.') : undefined}
-              onClick={onDiscard}
-            >
-              {t('Delete folder')}
             </Button>
           )}
         </div>

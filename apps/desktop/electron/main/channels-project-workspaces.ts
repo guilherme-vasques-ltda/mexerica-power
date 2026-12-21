@@ -5,8 +5,6 @@ import { shell } from 'electron'
 
 import { stillCurrent } from '../account-request.ts'
 import { localTerminals } from '../local-terminal.ts'
-import { withKeptBranch } from '../mexerica/worktree-usage/kept-branch.ts'
-import { projectUsageChannels } from '../mexerica/worktree-usage/channels.ts'
 import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
 import { requireUuid } from '../project-workspaces/paths.ts'
 import {
@@ -26,12 +24,7 @@ import { projectWorkspaceSetChannels } from './channels-project-workspace-sets.t
 import { pickPaths } from './dialogs.ts'
 import { t } from './i18n.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
-import {
-  aheadSummary,
-  changedSummary,
-  ignoredSummary,
-  plainWorktree,
-} from './project-workspace-plain.ts'
+import { aheadSummary, changedSummary, plainWorktree } from './project-workspace-plain.ts'
 
 import type { worktreesFor } from '../project-workspaces/service.ts'
 
@@ -187,7 +180,7 @@ export const projectWorkspaceChannels = {
         store.invalidateStatus(id)
       }
 
-      return withKeptBranch(store, await store.status(id))
+      return store.status(id)
     },
   ),
   'project-workspaces:changes': handler(
@@ -234,6 +227,7 @@ export const projectWorkspaceChannels = {
   ),
   'project-workspaces:action': handler('project-workspaces:action', async (ctx, { id, action }) => {
     const { account, teamId, event, store, guard } = ctx
+    const record = store.get(id)
 
     if (action === 'folder') {
       const folder = await store.effective(id)
@@ -245,8 +239,7 @@ export const projectWorkspaceChannels = {
     }
     const titles = actionTitles()
 
-    if (typeof action !== 'string' || !Object.hasOwn(titles, action))
-      throw new Error('Invalid worktree action')
+    if (!Object.hasOwn(titles, action)) throw new Error('Invalid worktree action')
 
     return worktreeAction(
       store,
@@ -255,28 +248,22 @@ export const projectWorkspaceChannels = {
       async (status, current, destination) => {
         const branch = current.branch
         const summary = [
-          path.basename(current.sourceRoot),
           `${branch} → ${current.baseBranch}`,
           current.worktreeRoot,
           ...(destination ? [destination] : []),
           changedSummary(status.staged + status.modified + status.untracked),
-          ...(action === 'discard' || action === 'complete'
-            ? [ignoredSummary(status.ignored)]
-            : []),
           aheadSummary(status.ahead),
-        ]
-          .filter(Boolean)
-          .join('\n')
+        ].join('\n')
         const title = titles[action]
 
         return confirm(event, title, summary, t('Confirm'))
       },
       guard,
-      (current, destination, operation) =>
+      (_, destination, operation) =>
         maintainWorktree(
           account,
           teamId,
-          current,
+          record,
           destination,
           (commands, terminals) =>
             confirm(
@@ -294,6 +281,5 @@ export const projectWorkspaceChannels = {
   }),
   ...projectCommandChannels,
   ...projectPublishChannels,
-  ...projectUsageChannels,
   ...projectWorkspaceSetChannels,
 }
