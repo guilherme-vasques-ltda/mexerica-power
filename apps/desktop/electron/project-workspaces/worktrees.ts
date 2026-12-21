@@ -4,7 +4,13 @@ import path from 'node:path'
 
 import { repository } from './git.ts'
 import { branchSlug, expectedRoot, folderIdentity, requireUuid, safeFolder } from './paths.ts'
-import { authorizeProject, findProject, projectFor, revokeProject } from './projects.ts'
+import {
+  authorizeProject,
+  findProject,
+  projectFor,
+  projectRepositories as createProjectRepositories,
+  revokeProject,
+} from './projects.ts'
 import {
   conversationBinding,
   requireWorktree,
@@ -16,12 +22,12 @@ import { JsonStore } from './store.ts'
 import { checkoutWorktree } from './worktree-checkout.ts'
 import { repositoryLocks, sessionLocks } from './worktree-locks.ts'
 import { workspaceSetAction, workspaceSetStatus } from './worktree-set-actions.ts'
-import { createWorkspaceSet, requireWorkspaceSet } from './worktree-sets.ts'
+import { createFolderSet, createWorkspaceSet, requireWorkspaceSet } from './worktree-sets.ts'
 import { WorktreeStatusCache, gitOperation, verifiedWorktreeStatus } from './worktree-status.ts'
 
 import type { Registry, StoredWorktree, WorkspaceSetRecord } from './registry.ts'
 import type { SetAction, SetActionAuthorize, SetActionMaintain } from './worktree-set-actions.ts'
-import type { CreateSetInput } from './worktree-sets.ts'
+import type { CreateSetInput, SetFolderInput } from './worktree-sets.ts'
 
 const emptyRegistry = (): Registry => ({ version: 1, projects: [], worktrees: [], bindings: [] })
 
@@ -79,6 +85,10 @@ export class Worktrees {
 
   revokeProject(id: string) {
     revokeProject(this.registry, id)
+  }
+
+  projectRepositories(projectId: string) {
+    return createProjectRepositories(this.registry, projectId, path.dirname(this.directory))
   }
 
   async checked(record: StoredWorktree, recover = false) {
@@ -191,6 +201,10 @@ export class Worktrees {
 
   createSet(input: CreateSetInput, guard: () => void): Promise<WorkspaceSetRecord> {
     return createWorkspaceSet(this, input, guard)
+  }
+
+  createSetInFolder(input: SetFolderInput, guard: () => void) {
+    return createFolderSet(this, input, guard)
   }
 
   getSet(id: string) {

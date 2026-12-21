@@ -4,7 +4,15 @@ import { lstat, mkdir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 
 import { inspectGit } from './git.ts'
-import { branchSlug, requireUuid, setMemberName, setMemberPath, setRootPath } from './paths.ts'
+import {
+  branchSlug,
+  folderIdentity,
+  isInside,
+  requireUuid,
+  setMemberName,
+  setMemberPath,
+  setRootPath,
+} from './paths.ts'
 import { conversationBinding, forgetFailedCheckout, workspaceSets } from './registry.ts'
 import { checkoutWorktree } from './worktree-checkout.ts'
 import { removeEmptyDirectory, rollbackCheckout } from './worktree-cleanup.ts'
@@ -15,6 +23,14 @@ import type { Worktrees } from './worktrees.ts'
 
 export type CreateSetInput = {
   projectIds: string[]
+  sessionId: string
+  runtimeId: string
+  branchSlug: string
+}
+
+export type SetFolderInput = {
+  projectId: string
+  repos: string[]
   sessionId: string
   runtimeId: string
   branchSlug: string
@@ -153,4 +169,63 @@ export async function createWorkspaceSet(
 
     return stored
   })
+}
+
+export async function createFolderSet(store: Worktrees, input: SetFolderInput, guard: () => void) {
+  requireUuid(input.sessionId)
+  branchSlug(input.branchSlug)
+  if (!Array.isArray(input.repos) || input.repos.length < 2 || input.repos.length > 20)
+    throw new Error('Workspace set needs between 2 and 20 repositories')
+  if (
+    input.repos.some((name) => typeof name !== 'string') ||
+    new Set(input.repos).size !== input.repos.length
+  )
+    throw new Error('Workspace set repositories must be distinct')
+  const parent = await store.project(input.projectId)
+
+  if (store.registry.read().projects.some((grant) => grant.id === parent.id && grant.parentId))
+    throw new Error('Choose the source project folder')
+  const managedRoot = path.dirname(store.directory)
+  const available = new Set((await store.projectRepositories(parent.id)).map((entry) => entry.name))
+  const folders: { path: string; identity: string }[] = []
+
+  for (const name of input.repos) {
+    if (!available.has(name)) throw new Error('Unknown project repository')
+    const childPath = path.join(parent.path, name)
+    const folder = await folderIdentity(childPath)
+
+    if (folder.path !== childPath || isInside(managedRoot, childPath))
+      throw new Error('Unknown project repository')
+    folders.push(folder)
+  }
+  guard()
+  const projectIds: string[] = []
+
+  store.registry.update((data) => {
+    for (const folder of folders) {
+      const existing = data.projects.find(
+        (project) =>
+          !project.revoked && project.path === folder.path && project.identity === folder.identity,
+      )
+
+      if (existing) {
+        projectIds.push(existing.id)
+        continue
+      }
+      const id = randomUUID()
+
+      data.projects.push({ ...folder, id, parentId: parent.id })
+      projectIds.push(id)
+    }
+  })
+
+  return store.createSet(
+    {
+      projectIds,
+      sessionId: input.sessionId,
+      runtimeId: input.runtimeId,
+      branchSlug: input.branchSlug,
+    },
+    guard,
+  )
 }
