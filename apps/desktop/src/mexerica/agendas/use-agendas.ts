@@ -58,6 +58,41 @@ export function useStartGoogleCalendar(teamId: string) {
   )
 }
 
+export function useStartCalendarAgent(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: (id: string) => window.api.mexericaGoogleCalendarAgentStart(teamId, id),
+      onError: (err) => toast.apiError(t('Could not start the sign-in'), err),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+export function useDisconnectCalendarAgent(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ id }: { id: string; pending: boolean }) =>
+        window.api.mexericaGoogleCalendarAgentDisconnect(teamId, id),
+      onSuccess: ({ revoked }, { pending }) => {
+        if (revoked)
+          toast.success(t('Calendar access for Bots'), pending ? t('Cancelled') : t('Disconnected'))
+        else {
+          toast.error(
+            t('Calendar access for Bots'),
+            t(
+              'Google did not confirm the access was removed. You can also remove it at myaccount.google.com/permissions.',
+            ),
+          )
+        }
+      },
+      onError: (err) => toast.apiError(t('Could not disconnect'), err),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
 /** Disconnects; when Google did not confirm, says where to remove the access too. */
 export function useDisconnectGoogleCalendar(teamId: string) {
   return useMutation(
@@ -153,12 +188,25 @@ export function showGoogleCalendarReturn(teamId: string, result: GoogleCalendarR
 
 /** Listens for the browser coming back; main already finished the sign-in. */
 export function useGoogleCalendarReturn(teamId: string) {
-  useEffect(
-    () =>
-      window.api.onGoogleCalendarDeepLink((result) => {
-        if (result.teamId) void refresh(result.teamId)
-        showGoogleCalendarReturn(teamId, result)
-      }),
-    [teamId],
-  )
+  useEffect(() => {
+    const stopCalendar = window.api.onGoogleCalendarDeepLink((result) => {
+      if (result.teamId) void refresh(result.teamId)
+      showGoogleCalendarReturn(teamId, result)
+    })
+    const stopAgent = window.api.onGoogleCalendarAgentDeepLink?.((result) => {
+      void refresh(result.teamId)
+      if (result.teamId !== teamId) return
+      if ('authorized' in result) toast.success(t('Calendar access for Bots'), t('Connected'))
+      else
+        toast.error(
+          t('Calendar access for Bots'),
+          googleCalendarErrorText(googleCalendarError(result.error)),
+        )
+    })
+
+    return () => {
+      stopCalendar()
+      stopAgent?.()
+    }
+  }, [teamId])
 }

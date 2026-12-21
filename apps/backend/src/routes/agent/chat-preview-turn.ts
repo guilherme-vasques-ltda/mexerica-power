@@ -5,6 +5,7 @@ import './chat-preview-autonomous-runs'
 
 import { isAutomationQueueEntry } from '@/lib/agent/automation-input'
 import { recordLocalRuntimeTurn } from '@/lib/agent/devices/local-runtime/activity'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { takeSteerSender } from '@/lib/agent/steer-senders'
 import {
   previewRuntimeObservability,
@@ -34,6 +35,8 @@ import {
   markComputerWaitDispatched,
   settleComputerWait,
 } from '@/mexerica/computer-wait/transitions'
+import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
+import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
 import {
   OpenAbConnectionLostError,
@@ -45,6 +48,7 @@ import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-regi
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
+import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
@@ -70,10 +74,29 @@ import { appendAgentRunTurnStart, turnInputMessages } from './turn-start-frame'
 import { turnSnapshots } from './turn-snapshots'
 
 import type { PreviewChatTurnArgs, TurnEnd } from './chat-preview-run'
+import type { AgentConversation } from '@/lib/agent/db'
 import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
 import type { UIMessage } from 'ai'
 
 export type { PreviewChatTurnArgs } from './chat-preview-run'
+
+export function isHeadlessPublicSearch(
+  messages: UIMessage[],
+  conversation: AgentConversation | null,
+  compact: boolean,
+) {
+  const search = turnInputMessages(messages).some(({ metadata }) =>
+    isPublicSearchNotice(parseMessageMetadata(metadata)),
+  )
+
+  if (
+    search &&
+    (compact || conversation?.agentRuntime !== 'mexerica-engine' || conversation.archivedAt)
+  )
+    throw publicSearchUnavailable()
+
+  return search
+}
 
 export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): Promise<TurnEnd> {
   const { run, sessionId, teamId, userId } = args
@@ -132,9 +155,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
   const restricted = prepared.voice !== undefined
+  const isolated = restricted || Boolean(prepared.publicSearchRevision)
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
   const todoAdoption =
-    restricted || compact || isCompactCommandText(prepared.text)
+    isolated || compact || isCompactCommandText(prepared.text)
       ? undefined
       : observeTodoAdoption({ teamId, sessionId, userId }, state.emit)
 
@@ -177,7 +201,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     brandSystemPrompt(prepared.systemPrompt),
     access.notices,
   )
-  const captureCompletionSnapshot = !restricted && !args.resume && actorUserId === userId
+  const captureCompletionSnapshot = !isolated && !args.resume && actorUserId === userId
   const send = (
     turn: Parameters<typeof runClaudeCodePreviewPrompt>[0],
   ): ReturnType<typeof runClaudeCodePreviewPrompt> =>
@@ -196,6 +220,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationOwnerUserId: userId,
       turnKey: requestId,
       turnOrigin: args.origin,
+      undoKey: runTurnKey(run),
       triggerTimeoutMs: args.triggerTimeoutMs,
       locale: args.locale,
       message: prepared.message,
@@ -204,10 +229,13 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       captureCompletionSnapshot,
       ...(compact ? { compaction: { target: args.compactionTarget } } : {}),
       personalMemory: prepared.personalMemory,
-      projectMemory: projectGrantForTurn(args, executionId, prepared.carried.length),
+      projectMemory: prepared.publicSearchRevision
+        ? undefined
+        : projectGrantForTurn(args, executionId, prepared.carried.length),
       attachments: prepared.attachments,
       freshSessionMessage: prepared.freshSessionMessage,
       endpoint: args.endpoint,
+      publicSearchRevision: prepared.publicSearchRevision,
       mcpServers: access.mcpServers,
       runtime: { provider: args.endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
       renewRuntimeEnv: renewPreviewTurnEnv(args, prepared),
@@ -370,7 +398,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         new Date(),
         receipt.deliveryId,
       )
-    if (!restricted && lostToReattach(err, state.signal)) {
+    if (!isolated && lostToReattach(err, state.signal)) {
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
@@ -386,7 +414,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     const resent =
       !compact &&
       !timedOut &&
-      !restricted &&
+      !isolated &&
       !receipt.deliveryId &&
       (Boolean(
         wait &&
@@ -400,7 +428,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
     state.unbind()
     await clearActiveTurn()
-    if (!compact && !timedOut && !restricted && !wait && !state.handedOff())
+    if (!compact && !timedOut && !isolated && !wait && !state.handedOff())
       await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (timedOut || !state.handedOff()) throw queuedRefusal(err, requeued)
@@ -416,6 +444,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         await receipt.accepted
         if (receipt.accepted) await persistInterrupted(state.signal.reason)
       } else if (
+        prepared.publicSearchRevision ||
         !(await prompt).unsent ||
         !(await handOff.requeue(prepared.carried, steered, true))
       )

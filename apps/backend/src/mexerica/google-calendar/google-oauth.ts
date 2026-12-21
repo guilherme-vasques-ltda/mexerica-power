@@ -31,12 +31,13 @@ export function authorizeUrl(args: {
   redirectUri: string
   state: string
   verifier: string
+  scopes?: readonly string[]
 }): string {
   const params = new URLSearchParams({
     client_id: args.clientId,
     redirect_uri: args.redirectUri,
     response_type: 'code',
-    scope: GOOGLE_CALENDAR_SCOPES.join(' '),
+    scope: (args.scopes ?? GOOGLE_CALENDAR_SCOPES).join(' '),
     state: args.state,
     code_challenge: codeChallenge(args.verifier),
     code_challenge_method: 'S256',
@@ -155,6 +156,24 @@ export async function revokeToken(
     if (body?.error === 'invalid_token') return 'unknown'
   }
   throw new GoogleCalendarError(res.status, 'revoke')
+}
+
+export async function revokeGrant(
+  grant: Pick<GoogleTokens, 'refreshToken' | 'accessToken'>,
+  fetchImpl?: GoogleFetch,
+): Promise<boolean> {
+  for (const token of [grant.refreshToken, grant.accessToken]) {
+    if (!token) continue
+    try {
+      await revokeToken(token, fetchImpl)
+
+      return true
+    } catch {
+      // The other token may still be answered.
+    }
+  }
+
+  return false
 }
 
 /** The Google account behind the token: its stable id and e-mail. */

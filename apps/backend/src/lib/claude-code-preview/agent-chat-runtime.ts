@@ -3,11 +3,11 @@ import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
-import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
 import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
 import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
+import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 
@@ -16,12 +16,12 @@ import {
   setClaudeCodeAutonomousPermissionHandler,
   setClaudeCodeAutonomousUpdateHandler,
 } from './autonomous-session-observer'
-import { backgroundWorkPrompt, markBackgroundWorkLost } from './background-work'
+import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { pendingTurnDefaults } from './own-session-config'
 import { promptFailure } from './prompt-failure'
+import { promptLead } from './prompt-lead'
 import { redactedPromptUpdates } from './redacted-prompt-updates'
-import { retractedPrompt } from './retracted-notice'
 import { materializeRuntimeAttachments } from './runtime-attachments'
 import { noteTurnSignIn } from './runtime-auth-refusal'
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
@@ -122,6 +122,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
   if (compactionTarget && !matchesCompactionTarget(compactionTarget, observed))
     return { stopReason: 'cancelled', unsent: true }
   if (observed.schemaVersion === 2 && observed.phase === 'resume_disconnected') {
+    if (args.publicSearchRevision) throw publicSearchUnavailable()
     await resumeSessionOn(await open(), await registry.acquire(args.teamId, args.endpoint))
     const reattached = await observe()
 
@@ -213,18 +214,12 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     )
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    const update = await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
-    // The lead ends with the current message's header, nearest its words.
-    const lead = [
-      attachments.length
-        ? 'Attached files are already on this runtime. Use your native image/file reading tools to inspect them before answering.'
-        : '',
-      await retractedPrompt(session, fresh),
-      session.endpoint.provider === 'codex' ? '' : update.text,
-      await backgroundWorkPrompt(session, fresh, args),
-    ]
-      .filter(Boolean)
-      .join('\n\n')
+    const { lead, given, instructions } = await promptLead(
+      session,
+      args,
+      fresh,
+      attachments.length > 0,
+    )
     const target = credentialPushTarget(session)
     const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target)
 
@@ -248,7 +243,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     if (compaction && (await compactionBlocksPrompt(args, session.openabSessionId, fresh)))
       return { stopReason: 'cancelled', unsent: true }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
+    if (!args.publicSearchRevision)
+      fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
     const fileTouchLead = await fileTouch?.lead()
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
@@ -263,7 +259,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
           args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
-          void update.given()
+          void given?.()
           session.turnKey = args.turnKey
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
@@ -273,7 +269,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
         },
         {
           ...nextContext,
-          instructionsUpdate: update.text,
+          instructionsUpdate: instructions,
           projectMemory,
           computerWaitDelivery,
           triggerTimeoutMs: args.triggerTimeoutMs,

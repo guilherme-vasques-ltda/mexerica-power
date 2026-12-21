@@ -206,6 +206,7 @@ export type PromptSessionContext = {
   instructionsUpdate?: string
   projectMemory?: ProjectMemoryGrant
   computerWaitDelivery?: { id: string; expiresAtMs: number }
+  publicSearch?: { revision: string; signal: AbortSignal }
   triggerTimeoutMs?: number
   /** Stable execution id (`activeTurnKey`) bound on OpenAB for execution-bound steering (MEP-900). */
   executionId?: string

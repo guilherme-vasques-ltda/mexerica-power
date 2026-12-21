@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
+import * as agentCalendar from '@/mexerica/google-calendar/agent-auth'
 
 import { memoryBergaDrive } from '../test-doubles'
 
@@ -125,6 +126,22 @@ function setup(drive: BergaDrive | null = given()) {
 const text = (result: { content: unknown }) => JSON.stringify(result.content)
 
 describe('one simple event, confirmed aloud, in a step forwarded in a call', () => {
+  test('the opt-in read-only path cannot look up a destination, ask or create by voice', async () => {
+    const mode = spyOn(agentCalendar, 'agentCalendarEnabled').mockReturnValue(true)
+    const { deps, made, state, call } = setup()
+    const calendar = spyOn(deps, 'calendar')
+
+    try {
+      expect((await createEventByVoice(ctx, event, deps)).isError).toBe(true)
+      expect((await call().waiting()).count).toBe(0)
+      expect(calendar).not.toHaveBeenCalled()
+      expect(state.claims).toEqual([])
+      expect(made).toEqual([])
+    } finally {
+      mode.mockRestore()
+    }
+  })
+
   test('the person’s yes creates what they heard, once, on the calendar the server found', async () => {
     const { deps, answer, made, state, store, call } = setup()
     const asked = createEventByVoice(ctx, event, deps)

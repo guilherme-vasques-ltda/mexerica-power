@@ -99,6 +99,7 @@ const known: Record<string, unknown> = {
   onCatalogConnectionDeepLink: () => () => {},
   onOfficialMcpDeepLink: () => () => {},
   onGoogleCalendarDeepLink: () => () => {},
+  onGoogleCalendarAgentDeepLink: () => () => {},
 }
 const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),

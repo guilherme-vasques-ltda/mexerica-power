@@ -200,7 +200,7 @@ export const updatesFor = (
 export function eventView(
   event: GoogleEvent,
   connection: GoogleCalendarConnection,
-  calendar: Pick<CalendarView, 'id' | 'name' | 'accessRole'>,
+  calendar: Pick<CalendarView, 'id' | 'name'> & Partial<Pick<CalendarView, 'accessRole'>>,
 ): CalendarEventView {
   const allDay = Boolean(event.start?.date)
   const writable = calendar.accessRole === 'owner' || calendar.accessRole === 'writer'
