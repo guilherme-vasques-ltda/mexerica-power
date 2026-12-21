@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { toast } from '../../ui/toast'
 import { agentSessionsQuery } from '../../sidebar/agentSessions'
 import { findLatestPlanReference } from '../planReference'
 import { usePlan } from '../planUpdates'
@@ -110,8 +112,11 @@ export function usePanelPlanPane(acc: Acc) {
     let attempts = 0
     const timer = window.setInterval(() => {
       attempts += 1
-      if (locateInChat(pendingLocate.target) || attempts >= 20) {
+      const found = locateInChat(pendingLocate.target)
+
+      if (found || attempts >= 20) {
         window.clearInterval(timer)
+        if (!found && pendingLocate.missingNotice) toast.info(pendingLocate.missingNotice)
         onLocateConsumed?.()
       }
     }, 250)

@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, Notification } from 'electron'
 
 import { authSession } from '../auth-session.ts'
 import { openAsAccount } from '../main/account-for-link.ts'
 import { accountOf } from '../main/account-leave-core.ts'
-import { openAppPath } from '../main/deep-links.ts'
+import { openAppPath, openNotificationTarget } from '../main/deep-links.ts'
+import { parseNotificationTarget } from '../../src/mexerica/notification-target/target.ts'
 import { raiseWindow } from '../window-raise.ts'
 
 import type { WebContents } from 'electron'
@@ -55,7 +57,10 @@ export function notifyMention(args: {
     if (announcedMentions.size <= MAX_ANNOUNCED_MENTIONS) break
     announcedMentions.delete(oldest)
   }
-  notifyAgentStopped(args)
+  notifyAgentStopped({
+    ...args,
+    target: { kind: 'mention', messageId: args.messageId },
+  })
 }
 
 // Fired by the renderer, not from the stream: a stream ending is not the turn
@@ -67,9 +72,12 @@ export function notifyAgentStopped(args: {
   body: string
   sessionId: string
   teamId?: string
+  target?: unknown
   parentWindow?: BrowserWindow | null
 }): void {
   const { title, body, sessionId, teamId, parentWindow } = args
+  // Written by the renderer: only a target this app could have written is carried on.
+  const target = parseNotificationTarget(args.target)
   // Raised for the account in use now; clicked maybe after a switch.
   const owner = accountOf(authSession.context())
 
@@ -83,13 +91,20 @@ export function notifyAgentStopped(args: {
     release()
     // Since raised, the app moved to another account: back to this one first,
     // then open the conversation in its reloaded workspace.
+    const open = () => openNotificationTarget({ sessionId, teamId, target })
+
     if (owner && teamId && accountOf(authSession.context()) !== owner) {
-      void openAsAccount(owner, () => openAppPath(`/teams/${teamId}/agent/${sessionId}`))
+      void openAsAccount(owner, open)
 
       return
     }
-    if (!parentWindow || !raiseWindow(parentWindow)) return
-    send(parentWindow.webContents, 'agent:focus-session', { sessionId, teamId })
+    // A window that is gone or reopening cannot take the message: the queue waits for its renderer.
+    if (!parentWindow || !raiseWindow(parentWindow)) {
+      void open()
+
+      return
+    }
+    send(parentWindow.webContents, 'agent:focus-session', { sessionId, teamId, target })
   })
   n.show()
 }

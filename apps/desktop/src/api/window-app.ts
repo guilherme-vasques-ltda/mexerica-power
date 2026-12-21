@@ -154,6 +154,7 @@ export type WindowAppApi = MexericaWindowApi &
     onPersonalCredentialDeepLink(
       cb: (payload: PersonalCredentialDeepLinkPayload) => void,
     ): () => void
+    onAgentFocusDeepLink(cb: (payload: AgentFocusSessionPayload) => void): () => void
     onAgentFocusSession(cb: (payload: AgentFocusSessionPayload) => void): () => void
     selectLocalFile(): Promise<string[]>
     selectLocalFolder(): Promise<string[]>

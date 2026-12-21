@@ -1,0 +1,134 @@
+// Original clean-room implementation for Mexerica (MEP-1572).
+import { toast } from '../../components/ui/toast'
+import { openInboxQuestion } from '../search/inboxSearch'
+
+import { isLatestClick, startClick } from './clickToken'
+import { setPendingInboxTarget } from './pendingStore'
+import { revealInboxQuestion } from './revealInbox'
+import { parseNotificationTarget } from './target'
+import {
+  approvalGoneText,
+  foreignTeamText,
+  messageGoneInChannelText,
+  messageGoneInChatText,
+  questionGoneText,
+} from './texts'
+import { realTimers } from './timers'
+
+import type { JournalChatTarget } from '../../components/agent/JournalPanel'
+import type { InboxTarget } from './inboxResolve'
+import type { NotificationTarget } from './target'
+import type { Timers } from './timers'
+
+export type OpenTargetDeps = {
+  teams: readonly { id: string }[]
+  currentTeamId: () => string | undefined
+  enterTeam: (teamId: string) => void
+  /** Brings the conversation (or channel) up, where it is already open or in a tab. */
+  openConversation: (sessionId: string, teamId?: string) => void
+  openInbox: (teamId: string) => void
+  setLocate: (
+    locate: { sessionId: string; target: JournalChatTarget; missingNotice?: string } | null,
+  ) => void
+  openChannelAtPost: (channelId: string, postId: string, onMissing: () => void) => void
+  /** Whether the post is on screen after one more look, scrolling to it when it is. */
+  jumpToPost: (postId: string) => boolean
+  timers?: Timers
+}
+
+export type FocusPayload = { sessionId: string; teamId?: string; target?: unknown }
+
+const CHANNEL_RECHECK_MS = 1500
+
+function openInboxTarget(
+  click: number,
+  teamId: string,
+  sessionId: string,
+  target: InboxTarget,
+  deps: OpenTargetDeps,
+) {
+  const gone = target.kind === 'approval' ? approvalGoneText() : questionGoneText()
+
+  deps.setLocate(null)
+  setPendingInboxTarget({
+    click,
+    teamId,
+    target,
+    done: (outcome) => {
+      if (!isLatestClick(click)) return
+      if (outcome.kind === 'inbox') {
+        openInboxQuestion(teamId, outcome.row, () => deps.openInbox(teamId))
+        revealInboxQuestion(outcome.row.request.id, click, deps.timers)
+        if (outcome.expired) toast.info(gone)
+
+        return
+      }
+      deps.openConversation(sessionId, teamId)
+      deps.setLocate({ sessionId, target: { toolCallId: target.toolCallId }, missingNotice: gone })
+    },
+  })
+}
+
+function openChannelMention(
+  click: number,
+  sessionId: string,
+  teamId: string,
+  messageId: string,
+  deps: OpenTargetDeps,
+) {
+  const timers = deps.timers ?? realTimers
+
+  deps.setLocate(null)
+  deps.openConversation(sessionId, teamId)
+  deps.openChannelAtPost(sessionId, messageId, () => {
+    // The channel may still be drawing its posts: one more look before saying it is gone.
+    timers.setTimeout(() => {
+      if (!isLatestClick(click) || deps.jumpToPost(messageId)) return
+      toast.info(messageGoneInChannelText())
+    }, CHANNEL_RECHECK_MS)
+  })
+}
+
+/**
+ * Opens what a notification pointed at. The target is untrusted: it only picks among what this
+ * session already has (its team's Inbox rows, the open transcript, the channel's posts).
+ * Returns false when there is no target to follow, and the caller opens the conversation as it
+ * always did.
+ */
+export function openNotificationTarget(payload: FocusPayload, deps: OpenTargetDeps): boolean {
+  // Any click, with a target or without, ends the one still waiting.
+  const click = startClick()
+  const target: NotificationTarget | undefined = parseNotificationTarget(payload.target)
+
+  setPendingInboxTarget(null)
+  if (!target) return false
+  const teamId = payload.teamId ?? deps.currentTeamId()
+
+  if (!teamId || !deps.teams.some((team) => team.id === teamId)) {
+    toast.info(foreignTeamText())
+
+    return true
+  }
+  const { sessionId } = payload
+
+  if (teamId !== deps.currentTeamId()) deps.enterTeam(teamId)
+  if (target.kind === 'mention') {
+    openChannelMention(click, sessionId, teamId, target.messageId, deps)
+  } else if (target.kind === 'approval' || target.kind === 'question') {
+    openInboxTarget(click, teamId, sessionId, target, deps)
+  } else {
+    const toolCallId = target.kind === 'failure' ? target.toolCallId : undefined
+    const locate: JournalChatTarget | null = toolCallId
+      ? { toolCallId }
+      : target.messageId
+        ? { messageId: target.messageId }
+        : null
+
+    deps.setLocate(null)
+    deps.openConversation(sessionId, teamId)
+    if (locate)
+      deps.setLocate({ sessionId, target: locate, missingNotice: messageGoneInChatText() })
+  }
+
+  return true
+}

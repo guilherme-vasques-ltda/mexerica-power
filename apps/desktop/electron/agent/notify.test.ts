@@ -14,12 +14,23 @@ class FakeNotification extends EventEmitter {
     FakeNotification.shown.push(this)
   }
 }
-const win = (focused: boolean) => ({ isFocused: () => focused, webContents: {} })
+const sent: { channel: string; payload: unknown }[] = []
+const win = (focused: boolean) => ({
+  isFocused: () => focused,
+  webContents: {
+    isDestroyed: () => false,
+    send: (channel: string, payload: unknown) => void sent.push({ channel, payload }),
+  },
+})
+let raised = true
+const focusTargets: unknown[] = []
 const windows: ReturnType<typeof win>[] = []
 let account = 'jeun'
 const opened: string[] = []
 const switchedTo: string[] = []
 let notifyComputerShared: typeof import('./notify.ts').notifyComputerShared
+let notifyAgentStopped: typeof import('./notify.ts').notifyAgentStopped
+let notifyMention: typeof import('./notify.ts').notifyMention
 
 before(async () => {
   mock.module('electron', {
@@ -39,10 +50,13 @@ before(async () => {
     },
   })
   mock.module('../main/deep-links.ts', {
-    namedExports: { openAppPath: async (path: string) => void opened.push(path) },
+    namedExports: {
+      openAppPath: async (path: string) => void opened.push(path),
+      openNotificationTarget: async (payload: unknown) => void focusTargets.push(payload),
+    },
   })
-  mock.module('../window-raise.ts', { namedExports: { raiseWindow: () => true } })
-  ;({ notifyComputerShared } = await import('./notify.ts'))
+  mock.module('../window-raise.ts', { namedExports: { raiseWindow: () => raised } })
+  ;({ notifyComputerShared, notifyAgentStopped, notifyMention } = await import('./notify.ts'))
 })
 beforeEach(() => {
   FakeNotification.shown.length = 0
@@ -50,6 +64,9 @@ beforeEach(() => {
   switchedTo.length = 0
   account = 'jeun'
   windows.length = 0
+  sent.length = 0
+  focusTargets.length = 0
+  raised = true
 })
 
 const share = (
@@ -107,4 +124,130 @@ test('only the latest 500 notices are remembered', () => {
   assert.equal(share('jeun:team-b:pc-499:use', here), 'duplicate')
   // The oldest one was let go, so it would be announced again.
   assert.equal(share('jeun:team-b:first:use', here), 'in-app')
+})
+
+const stopped = (parent: ReturnType<typeof win>, target?: unknown) =>
+  notifyAgentStopped({
+    title: 'Done',
+    body: 'All set',
+    sessionId: 'sess-1',
+    teamId: 'team-a',
+    target,
+    parentWindow: parent as never,
+  })
+const click = async () => {
+  FakeNotification.shown.at(-1)?.emit('click')
+  await new Promise((resolve) => setImmediate(resolve))
+}
+
+test('a click sends the whole target to the window that raised it', async () => {
+  const target = { kind: 'approval', toolCallId: 'call_1', messageId: 'm1' }
+  const parent = win(false)
+
+  windows.push(parent)
+  stopped(parent, target)
+  await click()
+  assert.deepEqual(sent, [
+    { channel: 'agent:focus-session', payload: { sessionId: 'sess-1', teamId: 'team-a', target } },
+  ])
+})
+
+test('a mention carries its message as the target', async () => {
+  const parent = win(false)
+
+  windows.push(parent)
+  notifyMention({
+    messageId: 'post-1',
+    title: 'Ana mentioned you',
+    body: 'hi',
+    sessionId: 'chan-1',
+    teamId: 'team-a',
+    parentWindow: parent as never,
+  })
+  await click()
+  assert.deepEqual((sent[0].payload as { target: unknown }).target, {
+    kind: 'mention',
+    messageId: 'post-1',
+  })
+})
+
+test('a target the app could not have written is dropped, so the click is the old one', async () => {
+  const parent = win(false)
+
+  windows.push(parent)
+  for (const bad of [
+    { kind: 'approval', toolCallId: 'x'.repeat(201) },
+    { kind: 'nope', messageId: 'a' },
+    { kind: 'reply', messageId: 'a b' },
+    'reply',
+  ]) {
+    sent.length = 0
+    stopped(parent, bad)
+    await click()
+    assert.equal((sent[0].payload as { target?: unknown }).target, undefined)
+  }
+})
+
+test('after an account switch the target opens as the account it was raised for', async () => {
+  const target = { kind: 'question', toolCallId: 'call_2' }
+  const parent = win(false)
+
+  windows.push(parent)
+  stopped(parent, target)
+  account = 'other'
+  await click()
+  assert.deepEqual(switchedTo, ['jeun'])
+  assert.deepEqual(focusTargets, [{ sessionId: 'sess-1', teamId: 'team-a', target }])
+  assert.deepEqual(sent, [])
+})
+
+test('a closed or reopening window gets the target through the queue', async () => {
+  const target = { kind: 'reply', messageId: 'm9' }
+
+  windows.push(win(false))
+  stopped(win(false), target)
+  raised = false
+  await click()
+  assert.deepEqual(focusTargets, [{ sessionId: 'sess-1', teamId: 'team-a', target }])
+  focusTargets.length = 0
+  notifyAgentStopped({ title: 'a', body: 'b', sessionId: 's', teamId: 'team-a', target })
+  await click()
+  assert.equal(focusTargets.length, 1)
+})
+
+test('a focused window still suppresses the notification', () => {
+  const here = win(true)
+
+  windows.push(here)
+  stopped(here, { kind: 'reply', messageId: 'm1' })
+  assert.equal(FakeNotification.shown.length, 0)
+})
+
+test('mentions are announced once, the latest 500 remembered', () => {
+  const behind = win(false)
+
+  windows.push(behind)
+  const mention = (id: string) =>
+    notifyMention({
+      messageId: id,
+      title: 't',
+      body: 'b',
+      sessionId: 'c',
+      parentWindow: behind as never,
+    })
+
+  mention('first')
+  mention('first')
+  assert.equal(FakeNotification.shown.length, 1)
+  for (let i = 0; i < 500; i++) mention(`m-${String(i)}`)
+  mention('first')
+  assert.equal(FakeNotification.shown.length, 502)
+})
+
+test('no more than 50 notifications are kept alive', () => {
+  const behind = win(false)
+
+  windows.push(behind)
+  for (let i = 0; i < 60; i++) stopped(behind)
+  assert.equal(FakeNotification.shown.length, 60)
 })

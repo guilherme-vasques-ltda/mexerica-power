@@ -29,6 +29,8 @@ import * as supabaseInstall from '../supabase-install'
 import * as trelloInstall from '../trello-install'
 import * as vercelInstall from '../vercel-install'
 
+import type { NotificationTarget } from '../../src/mexerica/notification-target/target.ts'
+
 import { openInTeamAccount } from './account-for-link'
 import { teamOfPath } from './account-for-link-core.ts'
 import { createDeepLinkDelivery } from './deep-link-delivery'
@@ -265,6 +267,20 @@ export function handleDeepLink(url: string) {
       if (result) queueDeepLink('deep-link:google-calendar-agent', result)
     })
   }
+}
+
+/**
+ * Brings a conversation, and what a notification pointed at in it, to the workspace once its
+ * renderer is listening, also after the window was closed; resolves once the workspace has it.
+ */
+export function openNotificationTarget(payload: {
+  sessionId: string
+  teamId?: string
+  target?: NotificationTarget
+}): Promise<void> {
+  queueDeepLink('deep-link:agent-focus', payload)
+
+  return delivery.drained()
 }
 
 /**

@@ -71,7 +71,7 @@ type Props = {
   /** Called after `pendingForkSessionId` has been consumed. */
   onForkConsumed?: () => void
   /** Audit-log deep link: scroll the named session's transcript to this anchor once rendered. */
-  pendingLocate?: { sessionId: string; target: JournalChatTarget } | null
+  pendingLocate?: { sessionId: string; target: JournalChatTarget; missingNotice?: string } | null
   onLocateConsumed?: () => void
   /**
    * One-shot prompt seed for the composer. Each push must bump `nonce` so the

@@ -33,6 +33,9 @@ Opening a **New tab** alongside a Bot or Task chat gives access to:
 - **Screens** (*Telas* / Designs): clickable UI screen prototypes.
 - **Monitoring** (*Monitoramento*): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
 
+### Clicking a notification
+On the computer, clicking a Mexerica notification opens exactly what it was about and briefly outlines it: a mention opens the channel at that message; a Bot waiting for your approval or answer opens its card in the Inbox (or in the conversation, when the card is only there); a finished or failed task opens the conversation at its last reply or at the error. The notification opens in the team and account it came from. If the approval or question was already answered, expired, or the message is gone, the app opens the right place and tells you so. When you click several notifications, the last click wins.
+
 ### Code & GitHub PR integration
 Inside repository views, inspect changed files, diffs, PR discussions, and check status, and submit **Approve**, **Request changes**, **Comment**, or **Merge** (merge commit, squash, or rebase) using your local `gh auth login` session.
 

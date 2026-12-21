@@ -81,3 +81,43 @@ test('the titlebar is told the name the sidebar lists the Task by', () => {
   for (const cleanup of cleanups.splice(0)) cleanup()
   assert.deepEqual(reported, ['Check why the weekly sales repor…', 'Audit weekly report totals'])
 })
+
+test('a locate that runs out of tries says the target is gone', () => {
+  const told: string[] = []
+  const consumed = { count: 0 }
+  const ticks: (() => void)[] = []
+  const win = globalThis as unknown as { window: unknown }
+  const before = win.window
+
+  mock.module('../../ui/toast', () => ({ toast: { info: (text: string) => told.push(text) } }))
+  win.window = {
+    setInterval: (run: () => void) => void ticks.push(run),
+    clearInterval: () => {},
+  }
+  try {
+    listed = []
+    usePanelPlanPane({
+      activeId: 'tab',
+      activeTab: { sessionId: 'session', messages: [] },
+      teamId: 'team',
+      panelRootRef: { current: null },
+      credentialAccessRef: { current: new Map() },
+      lastCredentialSyncedRef: { current: new Map() },
+      visible: false,
+      variant: 'page',
+      pendingLocate: {
+        sessionId: 'session',
+        target: { toolCallId: 'c1' },
+        missingNotice: 'It is gone.',
+      },
+      onLocateConsumed: () => {
+        consumed.count += 1
+      },
+    } as never)
+    for (let i = 0; i < 20; i++) ticks[0]()
+    assert.deepEqual(told, ['It is gone.'])
+    assert.ok(consumed.count >= 1)
+  } finally {
+    win.window = before
+  }
+})
