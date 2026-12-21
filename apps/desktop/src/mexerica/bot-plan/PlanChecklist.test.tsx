@@ -24,7 +24,12 @@ const { createRoot } = await import('react-dom/client')
 const { PlanStrip } = await import('./PlanStrip')
 const { PlannedLine } = await import('./PlannedLine')
 
-afterEach(() => {
+const roots: { unmount: () => void }[] = []
+
+afterEach(async () => {
+  await act(async () => {
+    for (const root of roots.splice(0)) root.unmount()
+  })
   document.body.innerHTML = ''
 })
 
@@ -40,6 +45,8 @@ async function mount(node: ReturnType<typeof createElement>) {
 
   document.body.append(container)
   const root = createRoot(container)
+
+  roots.push(root)
 
   await act(async () => root.render(node))
 
@@ -132,5 +139,45 @@ describe('PlannedLine', () => {
     )
 
     assert.match(done.container.textContent ?? '', /^2 steps done/)
+  })
+})
+
+describe('a turn that ends with the checklist open', () => {
+  const turn = (ended: boolean) =>
+    createElement(
+      'div',
+      null,
+      ended
+        ? createElement(PlannedLine, { items: items.map((i) => ({ ...i, status: 'completed' })) })
+        : createElement(PlanStrip, { items }),
+    )
+
+  test('hands the focus to the line under the answer instead of dropping it', async () => {
+    const { root } = await mount(turn(false))
+
+    await act(async () => {
+      button('View checklist').focus()
+      button('View checklist').click()
+    })
+    assert.ok(popup())
+
+    await act(async () => root.render(turn(true)))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+
+    assert.equal(popup(), null)
+    assert.equal(document.activeElement, button('View checklist'))
+    assert.ok(document.activeElement?.closest('[data-planned-line]'))
+  })
+
+  test('leaves the focus alone when the list was never opened', async () => {
+    const { root } = await mount(turn(false))
+    const other = document.createElement('input')
+
+    document.body.append(other)
+    other.focus()
+    await act(async () => root.render(turn(true)))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+
+    assert.equal(document.activeElement, other)
   })
 })

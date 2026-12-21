@@ -21,12 +21,14 @@ const ICONS = {
 export function PlanChecklist({
   items,
   trigger,
+  onOpenChange,
 }: {
   items: readonly PlanItem[]
   trigger: ReactElement
+  onOpenChange?: (open: boolean) => void
 }) {
   return (
-    <Popover.Root>
+    <Popover.Root onOpenChange={onOpenChange}>
       <Popover.Trigger render={trigger} />
       <Popover.Portal>
         <Popover.Positioner

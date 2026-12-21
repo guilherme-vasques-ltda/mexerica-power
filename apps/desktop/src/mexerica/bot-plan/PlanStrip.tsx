@@ -1,4 +1,5 @@
 import { ListChecks } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -16,6 +17,18 @@ import type { PlanItem } from './plan'
  */
 export function PlanStrip({ items }: { items: readonly PlanItem[] }) {
   const progress = planProgress(items)
+  const opened = useRef(false)
+
+  // The strip goes away when the turn ends; with the list open, the focus moves to the line that replaces it.
+  useEffect(
+    () => () => {
+      if (opened.current)
+        window.setTimeout(() => {
+          document.querySelector<HTMLElement>('[data-planned-line] button')?.focus()
+        }, 0)
+    },
+    [],
+  )
 
   if (progress.total === 0) return null
   const label = stepLabel(progress)
@@ -31,6 +44,9 @@ export function PlanStrip({ items }: { items: readonly PlanItem[] }) {
       </span>
       <PlanChecklist
         items={items}
+        onOpenChange={(open) => {
+          opened.current = open
+        }}
         trigger={
           <Button variant="ghost" size="xs">
             {t('View checklist')}

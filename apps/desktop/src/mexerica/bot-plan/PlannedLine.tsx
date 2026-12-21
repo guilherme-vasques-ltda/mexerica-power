@@ -16,7 +16,7 @@ export function PlannedLine({ items }: { items: readonly PlanItem[] }) {
   if (progress.total === 0) return null
 
   return (
-    <div className="flex items-center gap-1.5 text-[12px] text-tertiary">
+    <div data-planned-line="" className="flex items-center gap-1.5 text-[12px] text-tertiary">
       <ListChecks aria-hidden className="size-3.5 shrink-0" />
       <span>{summaryLabel(progress)}</span>
       <span aria-hidden>·</span>

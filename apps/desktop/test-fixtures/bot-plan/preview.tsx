@@ -35,7 +35,7 @@ const finished: PlanItem[] = [
   { text: 'Enviar o resumo ao Rui', status: 'dropped' },
 ]
 
-function OpenChecklist() {
+export function OpenChecklist() {
   useEffect(() => {
     const id = window.setTimeout(() => {
       document.querySelector<HTMLButtonElement>('[data-open-me] button')?.click()
@@ -49,7 +49,7 @@ function OpenChecklist() {
   return null
 }
 
-function Preview() {
+export function Preview() {
   const open = view.startsWith('checklist')
 
   return (
@@ -78,7 +78,7 @@ function Preview() {
   )
 }
 
-createRoot(document.getElementById('root') as HTMLElement).render(
+createRoot(document.getElementById('root')!).render(
   <ThemeProvider>
     <Preview />
   </ThemeProvider>,
