@@ -1,6 +1,10 @@
 import { useState } from 'react'
 
-import { LABEL_MAX } from '../../../shared/mexerica/google-calendar'
+import {
+  googleCalendarAgentAction,
+  googleCalendarVisibilityIsPreference,
+  LABEL_MAX,
+} from '../../../shared/mexerica/google-calendar'
 import { CloudLogo } from '../../components/CloudLogo'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
@@ -12,6 +16,7 @@ import { LogoFrame } from '../connector-accounts/LogoFrame'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 import { usePolicyAccess } from '../connector-accounts/use-policy-access'
 
+import { CalendarAgentAccess } from './CalendarAgentAccess'
 import { CalendarSwitches } from './CalendarSwitches'
 import { FeedSection } from './FeedSection'
 import {
@@ -52,10 +57,16 @@ export function AgendasPanel({
   const access = usePolicyAccess(teamId, state.accounts.length > 0 ? bots : [])
   const [leaving, setLeaving] = useState<GoogleCalendarAccount | null>(null)
   const canConnect = state.google.available
+  const canAuthorize = state.google.agentAuthorizationAvailable === true
   const calendly = useCalendly(teamId).data ?? null
   const accounts = state.accounts.map((account): AccountView => {
     const key = `google-calendar:${account.id}`
     const reconnect = account.status === 'reconnect'
+    const agentAction = googleCalendarAgentAction(account, canAuthorize)
+    const preferenceOnly = googleCalendarVisibilityIsPreference(canAuthorize, account.agentStatus)
+    const switches = (
+      <CalendarSwitches teamId={teamId} account={account} preferenceOnly={preferenceOnly} />
+    )
 
     return {
       key: account.id,
@@ -79,7 +90,14 @@ export function AgendasPanel({
       ...(access.knows(key)
         ? { access: access.accessFor(key) }
         : { note: t('Your Bots use it only when you ask in a direct conversation with them.') }),
-      extra: <CalendarSwitches teamId={teamId} account={account} />,
+      extra: agentAction ? (
+        <div className="space-y-3">
+          <CalendarAgentAccess teamId={teamId} account={account} action={agentAction} />
+          {switches}
+        </div>
+      ) : (
+        switches
+      ),
     }
   })
 
@@ -88,9 +106,15 @@ export function AgendasPanel({
       logo={<Logo size={40} />}
       smallLogo={<Logo size={28} />}
       name={t('Google Calendar')}
-      description={t(
-        'Bots use your calendar only when you ask in a direct conversation with them. Inviting people and deleting events with guests is only for you, here in the app.',
-      )}
+      description={
+        canAuthorize
+          ? t(
+              'Bots can only read your Google calendars in direct chats, after you authorize access.',
+            )
+          : t(
+              'Bots use your calendar only when you ask in a direct conversation with them. Inviting people and deleting events with guests is only for you, here in the app.',
+            )
+      }
       notice={
         !canConnect &&
         state.accounts.length === 0 && (
@@ -101,9 +125,12 @@ export function AgendasPanel({
       bots={bots}
       {...(canConnect && { add: { disabled: start.isPending, onClick: () => start.mutate() } })}
       empty={t('No Google account connected yet.')}
-      footnote={t(
-        'Each account starts open to your Bots, in direct conversations only. Turn off the ones that should not use it.',
-      )}
+      footnote={
+        !canAuthorize &&
+        t(
+          'Each account starts open to your Bots, in direct conversations only. Turn off the ones that should not use it.',
+        )
+      }
     >
       {calendly && <CalendlyRow state={calendly} onOpen={onOpenCalendly} />}
       {state.feeds.available && <FeedSection teamId={teamId} feeds={state.feedList} />}

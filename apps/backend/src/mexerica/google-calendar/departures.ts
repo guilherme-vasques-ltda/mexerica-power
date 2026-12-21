@@ -2,6 +2,7 @@ import { logEvent } from '@/lib/observability'
 
 import { membershipIn, teamMembers } from '../composio-departure-marks'
 
+import { sweepAgentGrants } from './agent-auth'
 import { eraseWhere, retryRevocations, sweepAbandoned } from './connections'
 import { calendarFeeds } from './feeds/store'
 import { googleCalendarConnections, googleCalendarPending, ready } from './store'
@@ -74,6 +75,7 @@ export async function sweepGoogleCalendar(deps: ConnectionDeps = {}) {
     if ((await sweepAbandoned(deps)) === 0) break
   }
   await retryRevocations(deps)
+  await sweepAgentGrants(deps)
   await reconcileDepartures(deps)
 }
 
