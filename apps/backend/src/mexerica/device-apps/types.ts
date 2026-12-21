@@ -32,9 +32,11 @@ export type DeviceAppOffer = {
  * read it registers nothing, and a server without it never lists an iPhone.
  */
 export const DEVICE_APP_INSTALLATIONS_VERSION = 1
+export const PERSONAL_COMPUTERS_VERSION = 1
 
 export type DeviceAppsAnnouncement = {
   version: typeof DEVICE_APPS_VERSION
   installations: typeof DEVICE_APP_INSTALLATIONS_VERSION
+  personalComputers: typeof PERSONAL_COMPUTERS_VERSION
   apps: DeviceAppOffer[]
 }

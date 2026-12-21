@@ -72,7 +72,8 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
     </AppearanceSection>
   ),
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
-  'device.deviceApps': ({ team }) => (team ? <DeviceAppsSection teamId={team.id} /> : null),
+  'device.deviceApps': ({ team }) =>
+    team ? <DeviceAppsSection teamId={team.id} settings /> : null,
   'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (
