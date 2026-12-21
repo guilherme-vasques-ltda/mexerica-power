@@ -12257,5 +12257,6 @@
   "Nothing in progress and no questions waiting for you.": "Nic nie jest w toku i żadne pytanie nie czeka na Ciebie.",
   "Updated at {time} · counts only what you can see": "Zaktualizowano o {time} · liczy tylko to, co widzisz",
   "Updated {date} at {time} · counts only what you can see": "Zaktualizowano {date} o {time} · liczy tylko to, co widzisz",
-  "Team status": "Stan zespołu"
+  "Team status": "Stan zespołu",
+  "{facts}.|sentence": "{facts}."
 }

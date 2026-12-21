@@ -12257,5 +12257,6 @@
   "Nothing in progress and no questions waiting for you.": "進行中のものはなく、あなたの回答を待っている質問もありません。",
   "Updated at {time} · counts only what you can see": "{time} に更新 · 見える範囲の件数だけを数えています",
   "Updated {date} at {time} · counts only what you can see": "{date} {time} に更新 · 見える範囲の件数だけを数えています",
-  "Team status": "チームの状況"
+  "Team status": "チームの状況",
+  "{facts}.|sentence": "{facts}。"
 }

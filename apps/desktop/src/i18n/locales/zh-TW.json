@@ -12257,5 +12257,6 @@
   "Nothing in progress and no questions waiting for you.": "目前沒有進行中的內容，也沒有等你回覆的問題。",
   "Updated at {time} · counts only what you can see": "更新於 {time} · 僅計算你看得到的內容",
   "Updated {date} at {time} · counts only what you can see": "更新於 {date} {time} · 僅計算你看得到的內容",
-  "Team status": "團隊狀態"
+  "Team status": "團隊狀態",
+  "{facts}.|sentence": "{facts}。"
 }

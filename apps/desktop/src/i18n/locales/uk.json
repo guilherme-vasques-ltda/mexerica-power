@@ -12257,5 +12257,6 @@
   "Nothing in progress and no questions waiting for you.": "Нічого не триває, і жодне питання не чекає на вас.",
   "Updated at {time} · counts only what you can see": "Оновлено о {time} · враховано лише те, що ви бачите",
   "Updated {date} at {time} · counts only what you can see": "Оновлено {date} о {time} · враховано лише те, що ви бачите",
-  "Team status": "Стан команди"
+  "Team status": "Стан команди",
+  "{facts}.|sentence": "{facts}."
 }

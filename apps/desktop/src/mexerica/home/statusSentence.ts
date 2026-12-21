@@ -43,7 +43,7 @@ function nowParts(
         : t('{count} questions waiting for you', { count: questionsWaitingForYou }),
     )
 
-  return parts.length ? `${joined(parts, locale)}.` : null
+  return parts.length ? t('{facts}.|sentence', { facts: joined(parts, locale) }) : null
 }
 
 function weekParts({ tasksDone = 0, spentUsd = 0 }: TeamStatusSummary['facts'], locale: string) {
