@@ -14,7 +14,6 @@ export function parseProcStat(text, ticksPerSecond) {
     state: fields[0],
     ppid: Number(fields[1]),
     cpuSeconds: (Number(fields[11]) + Number(fields[12])) / ticksPerSecond,
-    childCpuSeconds: (Number(fields[13]) + Number(fields[14])) / ticksPerSecond,
     start: fields[19],
   }
 }
@@ -36,7 +35,7 @@ export function parsePsTime(raw) {
   return Number(days) * 86_400 + parts[0] * 3600 + parts[1] * 60 + parts[2]
 }
 
-/** One line of `ps -o pid=,ppid=,rss=,time=,lstart=,comm=` (C locale: lstart is five words). macOS reports no reaped child time. */
+/** One line of `ps -o pid=,ppid=,rss=,time=,lstart=,comm=` (C locale: lstart is five words). */
 export function parsePsLine(line) {
   const f = line.trim().split(/\s+/)
 
@@ -47,7 +46,6 @@ export function parsePsLine(line) {
     ppid: Number(f[1]),
     memKiB: Number(f[2]),
     cpuSeconds: parsePsTime(f[3]),
-    childCpuSeconds: null,
     start: f.slice(4, 9).join(' '),
     name: basename(f.slice(9).join(' ')),
   }
@@ -83,6 +81,7 @@ function readLinux(ticks) {
     try {
       stat = parseProcStat(readFileSync(`/proc/${entry}/stat`, 'utf8'), ticks)
     } catch {
+      rows.push({ pid: Number(entry), ppid: null })
       continue
     }
     // A zombie has already given its memory back; only its reaped CPU time is left.

@@ -39,24 +39,25 @@ What is measured:
   added.
 - A process is followed by its pid plus its start time, so a reused pid is never mistaken for it,
   and a child stays measured after its parent exits.
-- Memory is the readable PSS of the set at each sample. CPU is reported as a range: the lower end
-  is what the samples saw; the upper end adds the CPU of children reaped by a measured process,
-  which covers short-lived children that no sample caught.
+- Memory is the readable PSS of the set at each sample. CPU is a lower bound: the CPU time the
+  samples saw. Reading process tables cannot prove that every descendant's CPU was counted (a child
+  born and reaped between samples, or a grandchild moved out of the tree, leaves no trace), so CPU
+  can fail the budget but never pass it.
 
-How to read the result:
+How to read the result. The JSON has an overall `status`, plus `memoryStatus` and `cpuStatus`:
 
-| Exit | Status         | Meaning                                                                                            |
-| ---- | -------------- | -------------------------------------------------------------------------------------------------- |
-| 0    | `pass`         | Memory and the upper end of CPU are within budget, and nothing weakened the run.                   |
-| 1    | `fail`         | The average memory or the lower end of CPU is over budget: proven even if parts could not be read. |
-| 2    | `inconclusive` | Not over budget, but a pass cannot be proven. `reasons` says why (see below).                      |
-| 3    | `error`        | Bad arguments, a root not running, or the system could not be read. Nothing was measured.          |
+| Exit | `status`       | Meaning                                                                                       |
+| ---- | -------------- | --------------------------------------------------------------------------------------------- |
+| 1    | `fail`         | Average memory or the CPU lower bound is over budget: proven even if parts could not be read. |
+| 2    | `inconclusive` | Nothing proven over budget. Always the case when nothing fails, since CPU cannot pass.        |
+| 3    | `error`        | Bad arguments, a root not running, or the system could not be read. Nothing was measured.     |
 
-A run is inconclusive when the memory of some process could not be read at any sample, a root
-exited or was replaced, the window was cut short, a sample ran late by more than one interval,
-a process left with no measured parent to account for its CPU, or the upper end of CPU is over
-budget. On macOS there is no PSS and no reaped-children CPU: RSS over budget is inconclusive (RSS
-counts shared pages more than once), and CPU can fail but never pass.
+`memoryStatus` is `pass` only on a clean window: every tracked process readable at every sample,
+the roots alive (a zombie counts as exited) and unreplaced, the window neither short nor overrun,
+and no sample more than a second late (or a fifth of the interval, if smaller). Otherwise it is
+`inconclusive`, unless the readable part is already over budget. On macOS there is no PSS: RSS under
+the budget passes memory (RSS only overcounts), RSS over it is inconclusive. `cpuStatus` is `fail`
+or `inconclusive`. Exit 0 is not used while CPU cannot pass. With `--json`, errors are JSON too.
 
 The arithmetic is tested on a synthetic process table: `node --test scripts/measure-idle.test.mjs`.
 It is not a CI gate.
@@ -68,18 +69,18 @@ Observations, not proof of the budget. They describe one scenario only: Linux ar
 signed in, no backend or local runtime. Nothing here says anything about 2 GB, macOS, Windows or a
 full installation.
 
-| Date       | Script                        | Memory (PSS avg / peak) | CPU (% of one core)      | Result |
-| ---------- | ----------------------------- | ----------------------- | ------------------------ | ------ |
-| 2026-12-21 | first version                 | 355.7 / 363.7 MiB       | 0.06 (processes sampled) | fail   |
-| 2026-12-21 | first version, rerun          | 346.3 / 355.6 MiB       | 0.04 (processes sampled) | fail   |
-| 2026-12-21 | current version, new instance | 401.5 / 416.8 MiB       | 0.13 to 0.13             | fail   |
+| Date       | Script                       | Memory (PSS avg / peak) | CPU (% of one core)      | Result |
+| ---------- | ---------------------------- | ----------------------- | ------------------------ | ------ |
+| 2026-12-21 | first version                | 355.7 / 363.7 MiB       | 0.06 (processes sampled) | fail   |
+| 2026-12-21 | first version, rerun         | 346.3 / 355.6 MiB       | 0.04 (processes sampled) | fail   |
+| 2026-12-21 | second version, new instance | 401.5 / 416.8 MiB       | 0.13 (processes sampled) | fail   |
 
-The first version counted only the CPU of processes a sample caught, checked readable memory only
-at the last sample and followed processes by pid alone. Its CPU figures are a lower bound, and its
-memory figures are observations rather than a verdict. The third run used the current version on a
-fresh instance: every sample was readable, the root stayed, no sample ran late and no process left,
-so its CPU range is closed and its memory figure is complete for the set. Six Electron processes
-were in the set in every run; the crash handler was not a descendant of the main process and is not in the count.
+All CPU figures are lower bounds for the processes the samples caught, not the CPU of the whole
+tree. The first version checked readable memory only at the last sample and followed processes by
+pid alone, so its memory figures are observations. The third run (61 samples, latest 0.05 s late,
+every sampled process readable, root alive throughout) shows memory over the budget for the
+processes in the set. Six Electron processes were in the set in every run; the crash handler was
+not a descendant of the main process and is not in the count.
 
 Not measured yet: a signed-in session with the local runtime and engine registered, the backend in
 the same machine, macOS, Windows, and a 2 GB machine.

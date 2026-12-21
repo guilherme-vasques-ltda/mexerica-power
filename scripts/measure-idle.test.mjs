@@ -22,7 +22,6 @@ const proc = (pid, ppid, name, memKiB, cpuSeconds) => ({
   name,
   memKiB,
   cpuSeconds,
-  childCpuSeconds: 0,
   start: `s${pid}`,
 })
 const pids = (rows) => rows.map((r) => r.pid).sort((a, b) => a - b)
@@ -132,22 +131,18 @@ test('compares raw values: 5 KiB over the budget fails even if it rounds to the 
   const rows = [proc(1, 0, 'a', 300 * MiB + 5, 0)]
   const s = summarize([sample(0, rows), sample(300, rows)])
 
-  assert.deepEqual(verdict(s, BUDGET, PSS), {
-    status: 'fail',
-    reasons: ['memory 300.0049 MiB > 300 MiB'],
-  })
+  assert.deepEqual(verdict(s, BUDGET, PSS).reasons, ['memory 300.0049 MiB > 300 MiB'])
   assert.equal(buildReport([sample(0, rows), sample(300, rows)], BUDGET, PSS).memoryAvgMiB, 300)
 })
 
-test('CPU is the time spent inside the window over the wall time, born processes count from zero', () => {
+test('CPU is the time samples saw inside the window over the wall time, born processes from zero', () => {
   const s = summarize([
     sample(0, [proc(1, 0, 'a', 0, 100), proc(2, 1, 'b', 0, 40)]),
     sample(50, [proc(1, 0, 'a', 0, 103), proc(2, 1, 'b', 0, 41), proc(3, 1, 'born', 0, 1)]),
     sample(100, [proc(1, 0, 'a', 0, 106), proc(2, 1, 'b', 0, 43), proc(3, 1, 'born', 0, 2)]),
   ])
 
-  assert.equal(s.cpuPercentOfCore, 11)
-  assert.equal(s.cpuUpperPercentOfCore, 11)
+  assert.equal(s.cpuLowerBoundPercentOfCore, 11)
 })
 
 test('a pid reused inside the window does not subtract the old process time', () => {
@@ -156,75 +151,94 @@ test('a pid reused inside the window does not subtract the old process time', ()
     sample(100, [{ ...proc(7, 0, 'new', 0, 2), start: 'late' }]),
   ])
 
-  assert.equal(s.cpuPercentOfCore, 2)
+  assert.equal(s.cpuLowerBoundPercentOfCore, 2)
 })
 
-test('a child born and reaped between samples is not a pass: its time shows up as the upper bound', () => {
-  const s = summarize([
-    sample(0, [proc(1, 0, 'parent', 0, 1)]),
-    sample(10, [{ ...proc(1, 0, 'parent', 0, 1), childCpuSeconds: 2 }]),
-  ])
-  const opts = { ...PSS, windowSeconds: 10 }
-
-  assert.equal(s.cpuPercentOfCore, 0)
-  assert.equal(s.cpuUpperPercentOfCore, 20)
-  assert.equal(verdict(s, BUDGET, opts).status, 'inconclusive')
-})
-
-test('a child seen and then reaped by a parent that stays keeps the upper bound known', () => {
-  const s = summarize([
-    sample(0, [proc(1, 0, 'parent', 0, 0), proc(2, 1, 'child', 0, 0)]),
-    sample(50, [proc(1, 0, 'parent', 0, 0), proc(2, 1, 'child', 0, 1)]),
-    sample(100, [{ ...proc(1, 0, 'parent', 0, 0), childCpuSeconds: 2 }]),
-  ])
-
-  assert.equal(s.cpuPercentOfCore, 1)
-  assert.equal(s.cpuUpperPercentOfCore, 3)
-  assert.equal(s.cpuExitedUncovered, 0)
-})
-
-test('a process that leaves with no tracked parent to reap it makes CPU unknown', () => {
-  const s = summarize([
-    sample(0, [proc(1, 0, 'root', 0, 0), proc(5, 99, 'orphan', 0, 0)]),
-    sample(300, [proc(1, 0, 'root', 0, 0)]),
-  ])
-
-  assert.equal(s.cpuUpperPercentOfCore, null)
-  assert.equal(verdict(s, BUDGET, PSS).status, 'inconclusive')
-})
-
-test('without reaped child time (macOS) CPU cannot pass, RSS under the budget still counts', () => {
-  const rows = [{ ...proc(1, 0, 'a', 200 * MiB, 0), childCpuSeconds: null }]
+test('CPU under the budget is never a pass: unseen descendants may have used more', () => {
+  // A grandchild reparented out of the tree, or a child born and reaped between samples, leaves no trace here.
+  const rows = [proc(1, 0, 'root', 10 * MiB, 0)]
   const s = summarize([sample(0, rows), sample(300, rows)])
-  const rss = { ...PSS, metric: 'rss' }
+  const result = verdict(s, BUDGET, PSS)
 
-  assert.deepEqual(verdict(s, BUDGET, rss).reasons, ['CPU of exited processes not fully accounted'])
-  const busy = [{ ...proc(1, 0, 'a', 400 * MiB, 0), childCpuSeconds: null }]
-  const hot = summarize([sample(0, busy), sample(300, [{ ...busy[0], cpuSeconds: 30 }])])
-
-  assert.equal(verdict(hot, BUDGET, rss).status, 'fail')
+  assert.equal(s.cpuLowerBoundPercentOfCore, 0)
+  assert.equal(result.memory, 'pass')
+  assert.equal(result.cpu, 'inconclusive')
+  assert.equal(result.status, 'inconclusive')
+  assert.deepEqual(result.reasons, ['CPU is a lower bound and cannot prove the budget'])
 })
 
-test('passes at the limits only on a clean run', () => {
+test('CPU over the budget from what samples saw is a failure', () => {
+  const s = summarize([sample(0, [proc(1, 0, 'a', 0, 0)]), sample(100, [proc(1, 0, 'a', 0, 6)])])
+
+  assert.equal(verdict(s, BUDGET, { ...PSS, windowSeconds: 100 }).cpu, 'fail')
+})
+
+test('a tracked process whose stat cannot be read is a gap, not silence', () => {
+  const state = start(TABLE, { pids: [100] })
+
+  track(TABLE, state)
+  const later = TABLE.map((r) => (r.pid === 101 ? { pid: 101, ppid: null } : r))
+  const next = track(later, state)
+
+  assert.equal(next.statGaps, 1)
+  const s = summarize([
+    sample(0, [proc(100, 1, 'm', MiB, 0)]),
+    sample(300, next.rows, { statGaps: 1 }),
+  ])
+
+  assert.equal(s.memoryGapSamples, 1)
+  assert.equal(verdict(s, BUDGET, PSS).memory, 'inconclusive')
+})
+
+test('a root that became a zombie is lost and not alive', () => {
+  const state = start(TABLE, { pids: [100] })
+
+  track(TABLE, state)
+  const later = TABLE.map((r) => (r.pid === 100 ? { ...r, state: 'Z', memKiB: 0 } : r))
+  const next = track(later, state)
+
+  assert.equal(next.rootsLost, true)
+  const s = summarize([
+    sample(0, [proc(100, 1, 'm', MiB, 0)]),
+    sample(300, [later[1]], { rootsLost: true }),
+  ])
+
+  assert.equal(s.processesAtEnd, 0)
+  assert.equal(verdict(s, BUDGET, PSS).memory, 'inconclusive')
+})
+
+test('RSS under the budget is a memory pass on macOS, over it is inconclusive', () => {
+  const rss = { ...PSS, metric: 'rss' }
+  const low = [proc(1, 0, 'a', 200 * MiB, 0)]
+  const high = [proc(1, 0, 'a', 400 * MiB, 0)]
+
+  assert.equal(verdict(summarize([sample(0, low), sample(300, low)]), BUDGET, rss).memory, 'pass')
+  assert.equal(
+    verdict(summarize([sample(0, high), sample(300, high)]), BUDGET, rss).memory,
+    'inconclusive',
+  )
+})
+
+test('memory passes at the limit only on a clean, on-time window', () => {
   const clean = {
     elapsedSeconds: 300,
-    maxLagSeconds: 0.1,
+    maxLagSeconds: 0.05,
     rootsLost: false,
     processesAtEnd: 3,
     memoryGapSamples: 0,
     memoryUnreadable: 0,
     memoryAvgMiB: 300,
-    cpuPercentOfCore: 5,
-    cpuUpperPercentOfCore: 5,
+    cpuLowerBoundPercentOfCore: 0,
   }
-  const status = (change) => verdict({ ...clean, ...change }, BUDGET, PSS).status
+  const memory = (change) => verdict({ ...clean, ...change }, BUDGET, PSS).memory
 
-  assert.equal(status({}), 'pass')
-  assert.equal(status({ cpuPercentOfCore: 5.01, cpuUpperPercentOfCore: 5.01 }), 'fail')
-  assert.equal(status({ rootsLost: true }), 'inconclusive')
-  assert.equal(status({ processesAtEnd: 0 }), 'inconclusive')
-  assert.equal(status({ elapsedSeconds: 120 }), 'inconclusive')
-  assert.equal(status({ maxLagSeconds: 6 }), 'inconclusive')
+  assert.equal(memory({}), 'pass')
+  assert.equal(memory({ memoryAvgMiB: 300.01 }), 'fail')
+  assert.equal(memory({ rootsLost: true }), 'inconclusive')
+  assert.equal(memory({ processesAtEnd: 0 }), 'inconclusive')
+  assert.equal(memory({ elapsedSeconds: 120 }), 'inconclusive')
+  assert.equal(memory({ elapsedSeconds: 304 }), 'inconclusive')
+  assert.equal(memory({ maxLagSeconds: 2 }), 'inconclusive')
 })
 
 function fakeClock(readMs) {
@@ -273,7 +287,25 @@ test('a read slower than the interval shows up as lag and makes the run inconclu
   })
 
   assert.equal(report.status, 'inconclusive')
-  assert.ok(report.reasons.includes('sampling fell behind its schedule'))
+  assert.ok(report.reasons.includes('a sample ran late'))
+})
+
+test('a late last sample that stretches the window is not a clean window', async () => {
+  const clock = fakeClock((n) => (n === 1 ? 9000 : 0))
+  const opts = { pids: [1], match: null, interval: 5 }
+  const samples = await measure({ ...clock, opts, windowSeconds: 10, selfPid: 999 })
+  const report = buildReport(samples, BUDGET, {
+    metric: 'pss',
+    windowSeconds: 10,
+    intervalSeconds: 5,
+  })
+
+  assert.deepEqual(
+    samples.map((s) => s.t),
+    [0, 5, 14],
+  )
+  assert.equal(report.memoryStatus, 'inconclusive')
+  assert.ok(report.reasons.includes('window overran its length'))
 })
 
 test('stops with an error when a requested root or name is not running', async () => {
@@ -307,7 +339,6 @@ test('parses /proc stat, ps lines and CPU time formats', () => {
     state: 'S',
     ppid: 42,
     cpuSeconds: 4,
-    childCpuSeconds: 0.5,
     start: '987654',
   })
   assert.deepEqual(
@@ -317,7 +348,6 @@ test('parses /proc stat, ps lines and CPU time formats', () => {
       ppid: 1,
       memKiB: 2048,
       cpuSeconds: 1.5,
-      childCpuSeconds: null,
       start: 'Mon Dec 21 04:17:43 2026',
       name: 'Mexerica Helper',
     },
@@ -372,12 +402,17 @@ test(
         '--json',
       ])
 
-      assert.equal(JSON.parse(ok.stdout).status, 'pass')
-      assert.equal(ok.code, 0)
+      assert.equal(JSON.parse(ok.stdout).memoryStatus, 'pass')
+      assert.equal(JSON.parse(ok.stdout).cpuStatus, 'inconclusive')
+      assert.equal(ok.code, 2)
       const missing = await run(['--pid', '999999999', '--window', '1', '--json'])
 
       assert.equal(JSON.parse(missing.stdout).status, 'error')
       assert.equal(missing.code, 3)
+      const bad = await run(['--pid', '0', '--json'])
+
+      assert.equal(JSON.parse(bad.stdout).status, 'error')
+      assert.equal(bad.code, 3)
     } finally {
       idle.kill()
     }

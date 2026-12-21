@@ -102,6 +102,8 @@ export function buildReport(samples, budget, { metric, windowSeconds, intervalSe
 
   return {
     status: result.status,
+    memoryStatus: result.memory,
+    cpuStatus: result.cpu,
     reasons: result.reasons,
     platform,
     memoryMetric: metric,
@@ -113,12 +115,10 @@ export function buildReport(samples, budget, { metric, windowSeconds, intervalSe
 }
 
 function readable(r) {
-  const cpuUpper = r.cpuUpperPercentOfCore === null ? 'unknown' : `${r.cpuUpperPercentOfCore}%`
-
   return [
     `Idle footprint over ${r.elapsedSeconds} s (${r.samples} samples, ${r.platform})`,
-    `  memory (${r.memoryMetric.toUpperCase()}): avg ${r.memoryAvgMiB} MiB, peak ${r.memoryPeakMiB} MiB / budget ${r.budget.memoryMiB} MiB`,
-    `  CPU: ${r.cpuPercentOfCore}% to ${cpuUpper} of one core / budget ${r.budget.cpuPercentOfCore}%`,
+    `  memory (${r.memoryMetric.toUpperCase()}, ${r.memoryStatus}): avg ${r.memoryAvgMiB} MiB, peak ${r.memoryPeakMiB} MiB / budget ${r.budget.memoryMiB} MiB`,
+    `  CPU: at least ${r.cpuLowerBoundPercentOfCore}% of one core / budget ${r.budget.cpuPercentOfCore}%`,
     `  processes: ${r.processesAtEnd} at the end, ${r.processesSeen} seen`,
     ...r.byName.map(({ name, count }) => `    ${count} × ${name}`),
     `${r.status.toUpperCase()}${r.reasons.length > 0 ? ': ' : ''}${r.reasons.join('; ')}`,
@@ -136,6 +136,12 @@ async function main() {
   try {
     opts = parseArgs(process.argv.slice(2))
   } catch (error) {
+    if (process.argv.includes('--json')) {
+      await emit(
+        process.stdout,
+        JSON.stringify({ status: 'error', reasons: [error.message] }, null, 2),
+      )
+    }
     await emit(process.stderr, `measure-idle: ${error.message}\n${USAGE}`)
 
     return EXIT.error

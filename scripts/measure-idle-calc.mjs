@@ -30,11 +30,14 @@ function descendants(seeds, children) {
   return out
 }
 
-/** One sample: tracked processes (by identity, so reparenting keeps them) and their descendants, minus the sampler. */
+const alive = (row) => row.state !== 'Z'
+
+/** One sample: tracked processes (by identity, so reparenting keeps them) and descendants, minus the sampler. */
 export function track(rows, { tracked, roots, exclude = [] }) {
+  const readable = rows.filter((r) => r.ppid !== null)
   const children = new Map()
 
-  for (const row of rows) {
+  for (const row of readable) {
     const list = children.get(row.ppid) ?? []
 
     list.push(row)
@@ -42,59 +45,48 @@ export function track(rows, { tracked, roots, exclude = [] }) {
   }
 
   const excluded = descendants(
-    rows.filter((r) => exclude.includes(r.pid)),
+    readable.filter((r) => exclude.includes(r.pid)),
     children,
   )
   const selected = [
     ...descendants(
-      rows.filter((r) => tracked.has(identity(r))),
+      readable.filter((r) => tracked.has(identity(r))),
       children,
     ).values(),
   ].filter((r) => !excluded.has(r.pid))
-  const present = new Set(rows.map(identity))
+  const living = new Set(readable.filter(alive).map(identity))
+  // A tracked pid with unreadable stat is a gap; a root that is gone or a zombie is lost.
+  const trackedPids = new Set([...tracked].map((id) => Number(id.split(':')[0])))
+  const statGaps = rows.filter((r) => r.ppid === null && trackedPids.has(r.pid)).length
 
   for (const row of selected) tracked.add(identity(row))
 
-  return { rows: selected, rootsLost: roots.some((id) => !present.has(id)) }
+  return { rows: selected, statGaps, rootsLost: roots.some((id) => !living.has(id)) }
 }
 
-function cpuAccount(samples) {
+function observedCpuSeconds(samples) {
   const first = new Map()
   const last = new Map()
 
   for (const [index, sample] of samples.entries()) {
     for (const row of sample.rows) {
       if (!first.has(identity(row))) first.set(identity(row), { row, index })
-      last.set(identity(row), { row, index })
+      last.set(identity(row), row)
     }
   }
 
-  const end = samples.at(-1)
-  const alive = new Set(end.rows.map(identity))
   let seconds = 0
-  let reaped = 0
-  let uncovered = 0
-  let childAccounting = true
 
-  for (const [id, { row, index }] of last) {
-    const born = first.get(id).index > 0
-    const base = born ? { cpuSeconds: 0, childCpuSeconds: 0 } : first.get(id).row
+  for (const [id, row] of last) {
+    const start = first.get(id)
 
-    seconds += Math.max(0, row.cpuSeconds - base.cpuSeconds)
-    if (row.childCpuSeconds === null || row.childCpuSeconds === undefined) childAccounting = false
-    else reaped += Math.max(0, row.childCpuSeconds - base.childCpuSeconds)
-    if (alive.has(id)) continue
-
-    // Gone before the end: its CPU after the last reading reaches a tracked parent's reaped-children time only if that parent stayed.
-    const parent = samples[index].rows.find((r) => r.pid === row.ppid)
-
-    if (!parent || !alive.has(identity(parent))) uncovered += 1
+    seconds += Math.max(0, row.cpuSeconds - (start.index > 0 ? 0 : start.row.cpuSeconds))
   }
 
-  return { seconds, reaped, uncovered, childAccounting, seen: last.size }
+  return { seconds, seen: last.size }
 }
 
-/** Raw totals; round only for display. Unreadable memory and exited processes make memory and CPU lower bounds. */
+/** Raw totals; round only for display. Memory sums what was readable and CPU what samples saw: both are lower bounds. */
 export function summarize(samples) {
   if (samples.length < 2) throw new Error('need at least two samples')
 
@@ -104,7 +96,7 @@ export function summarize(samples) {
   let gapSamples = 0
   const memory = samples.map((sample) => {
     let sum = 0
-    let gap = false
+    let gap = (sample.statGaps ?? 0) > 0
 
     for (const row of sample.rows) {
       names.set(row.name, (names.get(row.name) ?? new Set()).add(identity(row)))
@@ -117,8 +109,7 @@ export function summarize(samples) {
 
     return sum
   })
-  const cpu = cpuAccount(samples)
-  const upperKnown = cpu.childAccounting && cpu.uncovered === 0
+  const cpu = observedCpuSeconds(samples)
 
   return {
     elapsedSeconds: elapsed,
@@ -126,63 +117,75 @@ export function summarize(samples) {
     maxLagSeconds: Math.max(...samples.map((s) => s.lag ?? 0)),
     rootsLost: samples.some((s) => s.rootsLost),
     processesSeen: cpu.seen,
-    processesAtEnd: samples.at(-1).rows.length,
+    processesAtEnd: samples.at(-1).rows.filter(alive).length,
     memoryGapSamples: gapSamples,
     memoryUnreadable: unreadable.size,
     memoryAvgMiB: memory.reduce((a, b) => a + b, 0) / memory.length / KIB_PER_MIB,
     memoryPeakMiB: Math.max(...memory) / KIB_PER_MIB,
-    cpuPercentOfCore: elapsed > 0 ? (cpu.seconds / elapsed) * 100 : 0,
-    cpuUpperPercentOfCore:
-      upperKnown && elapsed > 0 ? ((cpu.seconds + cpu.reaped) / elapsed) * 100 : null,
-    cpuExitedUncovered: cpu.uncovered,
+    cpuLowerBoundPercentOfCore: elapsed > 0 ? (cpu.seconds / elapsed) * 100 : 0,
     byName: [...names]
       .map(([name, ids]) => ({ name, count: ids.size }))
       .sort((a, b) => b.count - a.count),
   }
 }
 
-function gaps(summary, budget, { metric, windowSeconds, intervalSeconds }) {
+/** What keeps the samples from standing for the whole window. */
+function windowGaps(summary, { windowSeconds, intervalSeconds }) {
+  const slack = Math.min(1, intervalSeconds * 0.2)
   const out = []
 
   if (summary.processesAtEnd === 0) out.push('no measured process alive at the end of the window')
   if (summary.rootsLost) out.push('a root process exited or was replaced during the window')
-  if (summary.elapsedSeconds < windowSeconds - intervalSeconds / 2) out.push('window ended early')
-  if (summary.maxLagSeconds > intervalSeconds) out.push('sampling fell behind its schedule')
+  if (summary.elapsedSeconds < windowSeconds - slack) out.push('window ended early')
+  if (summary.elapsedSeconds > windowSeconds + slack) out.push('window overran its length')
+  if (summary.maxLagSeconds > slack) out.push('a sample ran late')
   if (summary.memoryGapSamples > 0) {
-    out.push(
-      `memory of ${summary.memoryUnreadable} processes unreadable in ${summary.memoryGapSamples} samples`,
-    )
-  }
-  if (metric !== 'pss' && summary.memoryAvgMiB > budget.memoryMiB)
-    out.push('RSS over the PSS budget; measure on Linux')
-  if (summary.cpuUpperPercentOfCore === null)
-    out.push('CPU of exited processes not fully accounted')
-  else if (summary.cpuUpperPercentOfCore > budget.cpuPercentOfCore) {
-    out.push('CPU over budget only if reaped child time fell inside the window')
+    out.push(`process data unreadable in ${summary.memoryGapSamples} samples`)
   }
 
   return out
 }
 
-/** Fail only on a proven excess (lower bounds over budget); pass only when nothing weakens the run; otherwise inconclusive. */
-export function verdict(summary, budget, opts) {
-  const reasons = []
-
-  if (summary.cpuPercentOfCore > budget.cpuPercentOfCore) {
-    reasons.push(
-      `CPU ${precise(summary.cpuPercentOfCore)}% > ${budget.cpuPercentOfCore}% of a core`,
-    )
-  }
+function memoryVerdict(summary, budget, opts) {
   if (opts.metric === 'pss' && summary.memoryAvgMiB > budget.memoryMiB) {
-    reasons.push(`memory ${precise(summary.memoryAvgMiB)} MiB > ${budget.memoryMiB} MiB`)
+    return {
+      status: 'fail',
+      reasons: [`memory ${precise(summary.memoryAvgMiB)} MiB > ${budget.memoryMiB} MiB`],
+    }
   }
-  if (reasons.length > 0) return { status: 'fail', reasons }
 
-  const missing = gaps(summary, budget, opts)
+  const reasons = windowGaps(summary, opts)
 
-  return missing.length > 0
-    ? { status: 'inconclusive', reasons: missing }
-    : { status: 'pass', reasons: [] }
+  if (opts.metric !== 'pss' && summary.memoryAvgMiB > budget.memoryMiB) {
+    reasons.push('RSS over the PSS budget; measure on Linux')
+  }
+
+  return reasons.length > 0 ? { status: 'inconclusive', reasons } : { status: 'pass', reasons }
+}
+
+/** Reading process tables cannot prove every descendant's CPU reached a counter, so CPU can only fail. */
+function cpuVerdict(summary, budget) {
+  if (summary.cpuLowerBoundPercentOfCore > budget.cpuPercentOfCore) {
+    return {
+      status: 'fail',
+      reasons: [
+        `CPU at least ${precise(summary.cpuLowerBoundPercentOfCore)}% > ${budget.cpuPercentOfCore}% of a core`,
+      ],
+    }
+  }
+
+  return { status: 'inconclusive', reasons: ['CPU is a lower bound and cannot prove the budget'] }
+}
+
+/** Fail on any proven excess; otherwise inconclusive, since CPU cannot pass. Each part keeps its own status. */
+export function verdict(summary, budget, opts) {
+  const memory = memoryVerdict(summary, budget, opts)
+  const cpu = cpuVerdict(summary, budget)
+  const failed = [memory, cpu].filter((part) => part.status === 'fail')
+  const status = failed.length > 0 ? 'fail' : 'inconclusive'
+  const reasons = (failed.length > 0 ? failed : [memory, cpu]).flatMap((part) => part.reasons)
+
+  return { status, reasons, memory: memory.status, cpu: cpu.status }
 }
 
 /** Two decimals, for output only: comparisons use the raw values. */
