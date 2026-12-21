@@ -26,6 +26,7 @@ test('video reaches the scoped worker once as timestamped frames, not as the ori
   const saved: unknown[] = []
   const posts: string[] = []
   const actualTimes = [500, 1500, 2500]
+  const requests: string[] = []
 
   t.mock.module('../../../mexerica/video-attachments/decode-window.ts', {
     namedExports: {
@@ -50,6 +51,7 @@ test('video reaches the scoped worker once as timestamped frames, not as the ori
     },
   })
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    requests.push(url)
     if (url.endsWith('/input_tokens'))
       return Response.json({ object: 'response.input_tokens', input_tokens: 4 })
     assert.equal(url, 'https://api.openai.com/v1/responses')
@@ -109,6 +111,7 @@ test('video reaches the scoped worker once as timestamped frames, not as the ori
       },
       scope,
     )
+  let token = 'fake-chat-session'
   const send = async (meta?: unknown, text = ask) =>
     prompt({
       host,
@@ -121,7 +124,7 @@ test('video reaches the scoped worker once as timestamped frames, not as the ori
         _meta: {
           ...(meta ? { [responsesAttachmentMeta]: meta } : {}),
           'dev.openab/sessionMeta': {
-            'dev.openab/credentials': { NUPHOS_TOKEN: 'fake-chat-session' },
+            'dev.openab/credentials': { NUPHOS_TOKEN: token },
             'ai.nuphos/session': { env: { NUPHOS_TEAM_ID: 'team', NUPHOS_SESSION_ID: 'chat' } },
           },
         },
@@ -139,6 +142,14 @@ test('video reaches the scoped worker once as timestamped frames, not as the ori
 
   await assert.rejects(send({ ...intent, turnId: randomUUID() }))
   assert.equal(posts.length, 0)
+  const before = requests.length
+
+  token = `header.${Buffer.from(JSON.stringify({ aud: 'mexerica-engine', engine: { publicSearch: true, turn: turnId } })).toString('base64url')}.fixture`
+  await assert.rejects(send(intent))
+  assert.equal(posts.length, 0)
+  assert.equal(saved.length, 0)
+  assert.equal(requests.length, before)
+  token = 'fake-chat-session'
   const reply = await send(intent)
 
   assert.deepEqual(reply, {

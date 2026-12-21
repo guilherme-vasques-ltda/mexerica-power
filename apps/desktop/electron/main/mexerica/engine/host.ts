@@ -19,6 +19,7 @@ import { runNativeConversation } from './native-conversation.ts'
 import { nativeTrial } from './native-trial.ts'
 import { OriginalPdfEngine } from './original-pdf-engine.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
+import { turnPublicSearch } from './public-search.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 import { attachmentIngress } from './responses-attachment-ingress.ts'
 import { inspectWorker } from './turn.ts'
@@ -282,6 +283,8 @@ export class EngineHost {
 
     const attachments = this.options.responsesAttachments
     const videoVia = turn.attachments && attachments?.videoVia(turn.attachments)
+
+    if (videoVia && turnPublicSearch(turn, ready.identity)) throw unavailable()
 
     return adapter ||
       (turn.attachments && attachments?.isOriginal(turn.attachments)) ||
