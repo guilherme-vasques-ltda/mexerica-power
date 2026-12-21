@@ -51,7 +51,7 @@ const PERMISSION_SUPERSEDED_TEXT =
 
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
-  renameAsks?: typeof renameAsks
+  refuseReserved?: typeof refuseReservedExecution
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
     userId: string
@@ -75,9 +75,7 @@ type PermissionBridgeDeps = {
 
 const defaultDeps: PermissionBridgeDeps = {
   getSessionBypass,
-  refuseExecution: async (sessionId, call, known) =>
-    (await refuseExecution(sessionId, call, known)) ||
-    (await refuseReservedExecution(sessionId, call, known)),
+  refuseExecution,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
   delegated: inDelegatedTask,
@@ -140,6 +138,14 @@ export async function handleOpenAbPermissionRequest(
 
   // Mexerica: shown as failed, or a runtime that ends its turn on a refusal (Antigravity) spins.
   if (await deps.refuseExecution?.(args.conversationId, request.toolCall, args.knownTool))
+    return settleDenied('Permission denied', 'reject')
+  if (
+    await (deps.refuseReserved ?? refuseReservedExecution)(
+      args.conversationId,
+      request.toolCall,
+      args.knownTool,
+    )
+  )
     return settleDenied('Permission denied', 'reject')
   const bypass = await deps.getSessionBypass(
     args.conversationId,

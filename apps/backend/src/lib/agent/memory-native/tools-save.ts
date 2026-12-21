@@ -41,6 +41,22 @@ async function resolveTeamSupersedeTarget(
   return { ok: true, memory }
 }
 
+/** Whether `id` is a personal memory this Bot saved: the only kind a reserved Bot may replace. */
+export async function replacesOwnRecord(id: string, botSessionId: string): Promise<boolean> {
+  if (!ObjectId.isValid(id)) return false
+
+  return Boolean(
+    await agentMemories().findOne(
+      {
+        _id: new ObjectId(id),
+        scope: 'personal',
+        $or: [{ restrictedToSessionId: botSessionId }, { conversationId: botSessionId }],
+      },
+      { projection: { _id: 1 } },
+    ),
+  )
+}
+
 export function createSaveMemoryTool(deps: {
   userId: string
   teamId: string | null | undefined
@@ -145,6 +161,12 @@ export function createSaveMemoryTool(deps: {
       const reserved = await reservedMemoryGate({ userId, conversationId, input })
 
       if (reserved.refusal) return { ok: false, error: reserved.refusal }
+      if (
+        reserved.restrictedToSessionId &&
+        input.supersedes &&
+        !(await replacesOwnRecord(input.supersedes, reserved.restrictedToSessionId))
+      )
+        return { ok: false, error: 'A reserved Bot replaces only its own private memories.' }
       if (input.scope === 'team') {
         if (!teamId) {
           return { ok: false, error: 'no team in this conversation — use scope "personal"' }

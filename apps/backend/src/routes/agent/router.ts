@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { authenticateToken, getNuphosUserForCredential } from '@/lib/identity'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
 import { bergaRouteGuard, isAgentCaller } from '@/mexerica/berga/guard'
-import { reservedRouteGuard } from '@/mexerica/reserved-bots/guard'
+import { reservedRouteGuard } from './reserved-guard'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { requireAuth } from '@/middleware/auth'
 

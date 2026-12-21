@@ -1,10 +1,10 @@
 import { toolError } from '@/lib/mcp/protocol'
-import { actsForPerson } from '@/routes/mcp/bot-scope'
+import { actsForPerson } from './bot-scope'
 
-import { observerMayReach } from './boundary'
+import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
 
 import type { ToolHandler } from '@/lib/mcp/protocol'
-import type { McpCallContext } from '@/routes/mcp/types'
+import type { McpCallContext } from './types'
 
 /**
  * Who is reading over MCP: null for a person; for an agent, the Bot its token is bound to, or ''

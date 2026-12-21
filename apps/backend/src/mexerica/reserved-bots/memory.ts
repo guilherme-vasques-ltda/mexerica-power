@@ -5,7 +5,28 @@ import { askOwnerToShare } from './share'
 
 import type { ShareDeps } from './share'
 
-type SaveInput = { scope: 'personal' | 'team'; text?: string; gene?: unknown }
+type SaveInput = {
+  scope: 'personal' | 'team'
+  text?: string
+  gene?: unknown
+  title?: string
+  keywords?: string[]
+  tags?: string[]
+  type?: string
+  supersedes?: string
+}
+
+/** Everything a shared record puts out, in the order it is read: hook, text, search words, categories. */
+export function sharedMemoryText(input: SaveInput): string {
+  return [
+    input.title,
+    input.text,
+    input.keywords?.length ? input.keywords.map((word) => `#${word}`).join(' ') : '',
+    input.tags?.length ? `[${input.tags.join(', ')}]` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
 
 /**
  * What a memory write from a reserved Bot may do. Its personal memories are bound to its own session
@@ -22,6 +43,8 @@ export async function reservedMemoryGate(
   if (!root) return {}
   if (root !== args.conversationId)
     return { refusal: 'Only the reserved Bot itself saves memories, not its sub-agents.' }
+  if (args.input.supersedes && args.input.scope === 'team')
+    return { refusal: 'A reserved Bot does not replace a shared memory.' }
   if (args.input.scope === 'personal') return { restrictedToSessionId: root }
   if (args.input.gene || !args.input.text)
     return {
@@ -30,7 +53,7 @@ export async function reservedMemoryGate(
   const bot = await agentConversations().findOne({ sessionId: root }, { projection: { title: 1 } })
   const refusal = await askOwnerToShare(
     { userId: args.userId, sessionId: args.conversationId },
-    { kind: 'memory', bot: bot?.title ?? 'Bot', text: args.input.text },
+    { kind: 'memory', bot: bot?.title ?? 'Bot', text: sharedMemoryText(args.input) },
     deps,
   )
 

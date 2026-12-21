@@ -4,7 +4,7 @@ import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { setThreadModel } from '@/lib/agent/thread-runtime'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
-import { mcpObserver } from '@/mexerica/reserved-bots/mcp'
+import { mcpObserver } from './reserved'
 import { hasActiveAgentRunForSession } from '@/routes/agent'
 
 import type { ToolResult } from '@/lib/mcp/protocol'

@@ -1,8 +1,11 @@
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { expect, test } from 'bun:test'
 
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 
 import { GUARD_REFUSAL, SHOWN_COMMAND_CHARS, UNFINISHED_WRITE } from './guard'
+
+useReservedBoundary(noReservedBots)
 
 type BridgeDeps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
 type ToolCall = {

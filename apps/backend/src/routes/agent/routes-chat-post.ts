@@ -12,6 +12,7 @@ import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mex
 import { assertNotHeldChat } from './chat-held-message'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
 import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+import { refuseAgentIntoReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
@@ -49,6 +50,8 @@ agent.post('/chat', async (c) => {
   })
   const body = normalizeIncomingChat(c, input)
   const { id } = body
+
+  await refuseAgentIntoReserved(c, id)
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 
   const receipt = await validateChatAdmission(c, body, teamId)

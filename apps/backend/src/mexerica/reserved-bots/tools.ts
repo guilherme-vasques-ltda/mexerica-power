@@ -43,7 +43,6 @@ export const RESERVED_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
   'list_agent_runtimes',
   'update_task',
   'update_thread',
-  'set_thread_parent',
   // Its own folder and notebook.
   'bot_files_list',
   'bot_files_read_link',

@@ -15,11 +15,15 @@ import { newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { requireAuth } from '@/middleware/auth/core'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
-import { overlappingFolders } from './folders'
-import { groupsWithOtherBots, reservedGroup } from './groups'
-import { oincognitoPlan, provisionOIncognito, oincognitoSessionId } from './oincognito'
+import { overlappingFolders } from '@/mexerica/reserved-bots/folders'
+import { groupsWithOtherBots, reservedGroup } from '@/mexerica/reserved-bots/groups'
+import {
+  oincognitoPlan,
+  provisionOIncognito,
+  oincognitoSessionId,
+} from '@/mexerica/reserved-bots/oincognito'
 
-import type { OIncognitoPlan } from './oincognito'
+import type { OIncognitoPlan } from '@/mexerica/reserved-bots/oincognito'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 

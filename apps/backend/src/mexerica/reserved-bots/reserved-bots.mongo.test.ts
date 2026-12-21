@@ -11,7 +11,12 @@ import { getConversationTranscriptForAgent } from '@/lib/agent/db'
 import { addChannelAgent } from '@/lib/agent/db/bot-membership'
 import { getConversations } from '@/lib/agent/db/conversations-list'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
-import { createMemoryRecord, searchMemoryRecords } from '@/lib/agent/memory-native/store'
+import {
+  createMemoryRecord,
+  getMemoryRecord,
+  searchMemoryRecords,
+} from '@/lib/agent/memory-native/store'
+import { createSaveMemoryTool } from '@/lib/agent/memory-native/tools-save'
 import { setupTeamMemoryIndexes } from '@/lib/agent/memory-native/store/indexes'
 import { agentMemories } from '@/lib/agent/memory-native/store/shared'
 import { MEXERIQUINHA_BASE } from '@/lib/agent/mexeriquinhas'
@@ -21,6 +26,7 @@ import { errorHandler } from '@/lib/errors'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { botAccess } from '@/mexerica/bot-storage/access'
+import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 
 import {
   isReserved,
@@ -32,7 +38,8 @@ import {
 } from './boundary'
 import { overlappingFolders } from './folders'
 import { groupsWithOtherBots, guardReservedJoin } from './groups'
-import { withoutReservedSessions } from './mcp'
+import { refuseAgentIntoReserved } from '@/routes/agent/reserved-guard'
+import { withoutReservedSessions } from '@/routes/mcp/reserved'
 import { reservedMemoryGate } from './memory'
 import {
   OINCOGNITO_NAME,
@@ -40,7 +47,7 @@ import {
   oincognitoSessionId,
   provisionOIncognito,
 } from './oincognito'
-import { createReservedBotRoutes } from './routes'
+import { createReservedBotRoutes } from '@/routes/mexerica-reserved'
 import { SHARE_TEXT_MAX } from './share'
 import { reservedStub } from './stub'
 import { threadShareGate } from './threads'
@@ -344,6 +351,22 @@ describe('reserved Bots (MEP-1574)', () => {
       await expect(setAgentThreadParent(actor(plain), secretChild, null)).rejects.toThrow()
     })
 
+    test('a reserved Bot does not reparent anything, so its sub-agent never leaves the boundary', async () => {
+      await expect(setAgentThreadParent(actor(secret), secretChild, null)).rejects.toThrow()
+      await expect(setAgentThreadParent(actor(secret), secretGrandchild, plain)).rejects.toThrow()
+      await expect(
+        setAgentThreadParent(actor(secretChild), secretGrandchild, null),
+      ).rejects.toThrow()
+      expect(await reservedRootOf(secretChild)).toBe(secret)
+      expect(await reservedRootOf(secretGrandchild)).toBe(secret)
+      expect(RESERVED_ALLOWED_TOOLS.has('set_thread_parent')).toBe(false)
+    })
+
+    test('an ordinary Bot still reparents its own threads', async () => {
+      await expect(setAgentThreadParent(actor(plain), plainChild, null)).resolves.toBeDefined()
+      await expect(setAgentThreadParent(actor(plain), plainChild, plain)).resolves.toBeDefined()
+    })
+
     test('a message that leaves asks its owner for exactly that text; refusal or silence sends nothing', async () => {
       const ctx = { userId: owner, sessionId: secret }
 
@@ -416,6 +439,83 @@ describe('reserved Bots (MEP-1574)', () => {
         await reservedMemoryGate({ userId: owner, conversationId: secret, input: team }, approves),
       ).toEqual({})
     })
+
+    test('the card shows everything a shared record puts out: hook, text, search words, categories', async () => {
+      asked.length = 0
+      const team = {
+        scope: 'team' as const,
+        text: 'for everyone',
+        title: 'Hook line',
+        keywords: ['alpha', 'beta'],
+        tags: ['ops'],
+      }
+
+      expect(
+        await reservedMemoryGate({ userId: owner, conversationId: secret, input: team }, recording),
+      ).toEqual({})
+      expect(asked).toHaveLength(1)
+      for (const part of ['Hook line', 'for everyone', '#alpha', '#beta', 'ops'])
+        expect(asked[0]).toContain(part)
+    })
+
+    test('a shared record never replaces an earlier one, and a private one replaces only its own', async () => {
+      const own = await createMemoryRecord({
+        scope: 'personal',
+        ownerUserId: owner,
+        teamId,
+        type: 'fact',
+        text: 'Its own note',
+        title: 'own',
+        keywords: ['own'],
+        source: 'save_memory',
+        conversationId: secret,
+        restrictedToSessionId: secret,
+      })
+      const other = await createMemoryRecord({
+        scope: 'personal',
+        ownerUserId: owner,
+        teamId,
+        type: 'fact',
+        text: 'A note of the owner',
+        title: 'other',
+        keywords: ['other'],
+        source: 'save_memory',
+        conversationId: plain,
+      })
+
+      if (!own.ok || !other.ok) throw new Error('setup')
+      const save = (input: Record<string, unknown>) =>
+        createSaveMemoryTool({ userId: owner, teamId, conversationId: secret }).execute!(
+          {
+            label: 'x',
+            tags: [],
+            keywords: [],
+            type: 'fact',
+            title: 'x',
+            text: 'x',
+            ...input,
+          } as never,
+          {} as never,
+        ) as Promise<{ ok: boolean; error?: string }>
+
+      expect((await save({ scope: 'team', supersedes: own.memoryId })).ok).toBe(false)
+      expect((await save({ scope: 'personal', supersedes: other.memoryId })).ok).toBe(false)
+      expect((await save({ scope: 'personal', supersedes: 'not-an-id' })).ok).toBe(false)
+      expect(
+        await agentMemories().countDocuments({
+          _id: { $in: [own, other].map((r) => new ObjectId(r.memoryId)) },
+          disabledAt: { $exists: false },
+        }),
+      ).toBe(2)
+      expect((await save({ scope: 'personal', supersedes: own.memoryId })).ok).toBe(true)
+      expect(
+        await agentMemories().countDocuments({
+          _id: new ObjectId(own.memoryId),
+          disabledAt: { $exists: false },
+        }),
+      ).toBe(0)
+      await agentMemories().deleteMany({ ownerUserId: owner })
+    })
   })
 
   describe('what a reserved Bot remembers', () => {
@@ -443,6 +543,58 @@ describe('reserved Bots (MEP-1574)', () => {
       expect(await find(plain)).toBe(0)
       expect(await find(secretChild)).toBe(0)
       expect(await find()).toBe(0)
+      await agentMemories().deleteMany({ ownerUserId: owner })
+    })
+
+    test('a memory it saved before it was reserved is hidden from other Bots by the line, not by a mark', async () => {
+      const kept = await createMemoryRecord({
+        scope: 'personal',
+        ownerUserId: owner,
+        teamId,
+        type: 'fact',
+        text: `Old ${word} entry`,
+        title: word,
+        keywords: [word],
+        source: 'save_memory',
+        conversationId: secret,
+      })
+      const fromChild = await createMemoryRecord({
+        scope: 'personal',
+        ownerUserId: owner,
+        teamId,
+        type: 'fact',
+        text: `Below ${word} entry`,
+        title: `${word} below`,
+        keywords: [word],
+        source: 'save_memory',
+        conversationId: secretChild,
+      })
+      const ordinary = await createMemoryRecord({
+        scope: 'personal',
+        ownerUserId: owner,
+        teamId,
+        type: 'fact',
+        text: `Ordinary ${word} entry`,
+        title: `${word} ordinary`,
+        keywords: [word],
+        source: 'save_memory',
+        conversationId: plain,
+      })
+
+      if (!kept.ok || !fromChild.ok || !ordinary.ok) throw new Error('setup')
+      const find = async (sessionId?: string) =>
+        (await searchMemoryRecords(owner, teamId, word, 8, { scope: 'personal', sessionId })).length
+
+      expect(await find(secret)).toBe(3)
+      expect(await find(secretChild)).toBe(3)
+      expect(await find(plain)).toBe(1)
+      expect(await find(plainChild)).toBe(1)
+      expect(await find()).toBe(3)
+      expect(await getMemoryRecord(kept.memoryId, owner, teamId, secret)).not.toBeNull()
+      expect(await getMemoryRecord(kept.memoryId, owner, teamId, plain)).toBeNull()
+      expect(await getMemoryRecord(fromChild.memoryId, owner, teamId, plain)).toBeNull()
+      expect(await getMemoryRecord(ordinary.memoryId, owner, teamId, plain)).not.toBeNull()
+      expect(await agentMemories().countDocuments({ restrictedToSessionId: secret })).toBe(0)
       await agentMemories().deleteMany({ ownerUserId: owner })
     })
 
@@ -615,6 +767,107 @@ describe('reserved Bots (MEP-1574)', () => {
 
     test('an ordinary Bot is not touched by it', async () => {
       expect(await refuseReservedExecution(plain, shell as never)).toBe(false)
+    })
+
+    const options = [
+      { optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' },
+      { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
+    ]
+    const network = {
+      toolCallId: 'c2',
+      title: 'WebFetch',
+      rawInput: { url: 'https://example.test' },
+    }
+    const throughTurnGuard = async (
+      sessionId: string,
+      toolCall: Record<string, unknown>,
+      afterRead: boolean,
+    ) => {
+      const waits: string[] = []
+      const outcome = await permissionAfterPluginRead(
+        {
+          userId: owner,
+          conversationId: sessionId,
+          request: { sessionId: 's', toolCall: toolCall as never, options },
+          emit: () => undefined,
+          handleTool: () => undefined,
+        },
+        {
+          turnRead: async () => afterRead,
+          held: async () => false,
+          bridge: {
+            getSessionBypass: async () => true,
+            registerWait: async (args) => {
+              waits.push(args.ref)
+
+              return { ...args, waitId: 'wait', createdAt: 0 }
+            },
+            awaitDecision: async () => ({
+              timedOut: false as const,
+              decision: {
+                userId: owner,
+                sessionId,
+                waitId: 'wait',
+                resolvedAt: 1,
+                payload: { decision: 'approved' },
+              },
+            }),
+          },
+        },
+      )
+
+      return { outcome, waits }
+    }
+
+    test('the turn guard refuses shell and network for a reserved Bot and what runs below it, in Full Access, before and after a plugin read', async () => {
+      for (const afterRead of [false, true])
+        for (const sessionId of [secret, secretChild, secretGrandchild])
+          for (const call of [shell, network]) {
+            const { outcome, waits } = await throughTurnGuard(sessionId, call, afterRead)
+
+            expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
+            expect(waits).toEqual([])
+          }
+    })
+
+    test('the same call from an ordinary Bot still goes through the turn guard', async () => {
+      const { outcome } = await throughTurnGuard(plain, shell, false)
+
+      expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+    })
+  })
+
+  describe('the chat route', () => {
+    const open = (agent: boolean) => async (sessionId: string) => {
+      const app = new Hono()
+        .use('*', async (c, next) => {
+          if (agent) c.set('agentRun' as never, true as never)
+          await next()
+        })
+        .post('/chat', async (c) => {
+          await refuseAgentIntoReserved(c as never, sessionId)
+
+          return c.json({ sent: true })
+        })
+        .onError(errorHandler)
+
+      return (await app.request('/chat', { method: 'POST' })).status
+    }
+
+    test('an agent token never starts or resumes a turn inside a reserved boundary', async () => {
+      const asAgent = open(true)
+
+      for (const target of [secret, secretChild, secretGrandchild, secretChat])
+        expect(await asAgent(target)).toBe(404)
+      expect(await asAgent(plain)).toBe(200)
+      expect(await asAgent(plainChild)).toBe(200)
+    })
+
+    test('a person sends to a reserved Bot as before', async () => {
+      const asPerson = open(false)
+
+      expect(await asPerson(secret)).toBe(200)
+      expect(await asPerson(secretChild)).toBe(200)
     })
   })
 

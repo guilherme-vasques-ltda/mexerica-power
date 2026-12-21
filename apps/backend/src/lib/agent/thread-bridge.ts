@@ -285,6 +285,7 @@ export async function setAgentThreadParent(
 ) {
   await authorizeThreadActor(actor)
   if (
+    (await reservedRootOf(actor.sessionId)) ||
     !(await sameBoundary(actor.sessionId, threadId)) ||
     (parentThreadId && !(await sameBoundary(actor.sessionId, parentThreadId)))
   )
