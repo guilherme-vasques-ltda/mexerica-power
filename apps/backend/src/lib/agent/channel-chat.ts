@@ -41,10 +41,6 @@ type Post = {
   publicSearch?: import('@/mexerica/engine/public-search-policy').SearchConsent
 }
 
-/**
- * Records a message and its files once. Ordinary human posts wake the channel's agents now;
- * an agent's posts wake the others once when its turn ends.
- */
 export async function postChannelMessage(
   channel: AgentConversation,
   post: Post,
@@ -53,8 +49,8 @@ export async function postChannelMessage(
   const teamId = channel.teamId
 
   if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, post.id))) return false
-  const topicReply =
-    !authorSessionId && !post.publicSearch && (await post.topicReply?.(channel, post))
+  const skipWake =
+    post.publicSearch || (!authorSessionId && (await post.topicReply?.(channel, post)))
 
   await appendConversationMessages({
     sessionId: channel.sessionId,
@@ -79,11 +75,7 @@ export async function postChannelMessage(
       { sessionId: authorSessionId },
       { $addToSet: { channelWakes: channel.sessionId } },
     )
-  } else if (
-    !topicReply &&
-    !post.publicSearch &&
-    !(await reactedInChannel({ ...channel, teamId }, post))
-  )
+  } else if (!skipWake && !(await reactedInChannel({ ...channel, teamId }, post)))
     await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true
