@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { decodeRuntimeLogin } from '../../shared/mexerica/runtime-login.ts'
 import { MEXERICA_ENGINE_ENABLED } from '../../src/mexerica/availability.ts'
-import { decodeRuntimeLogin } from '../../src/types/runtime.ts'
 
 import { call } from './client'
 
