@@ -29,10 +29,7 @@ describe('sanitizeMcpCall', () => {
 
     expect(Object.keys(clean!).sort((a, b) => a.localeCompare(b))).toEqual(
       [
-        'argBytes',
-        'argCount',
         'durationMs',
-        'resultBytes',
         'serverId',
         'serverKind',
         'sessionId',

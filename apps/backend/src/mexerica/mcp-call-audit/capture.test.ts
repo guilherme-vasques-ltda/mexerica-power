@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
 
-import { externalCall, failureClass, readOutcome } from './capture'
+import { externalCall, failureClass } from './capture'
 import { auditNativeTools } from './native'
 import { recordMcpCall } from './store'
 
@@ -51,7 +51,7 @@ const drain = async (response: Response) => {
 }
 
 describe('external calls', () => {
-  test('success writes one row with measured sizes and no content', async () => {
+  test('success writes one row with a duration and no content, args or sizes', async () => {
     const { saved, deps } = harness()
     const audited = externalCall(call(), ...target, deps)!
 
@@ -61,44 +61,21 @@ describe('external calls', () => {
 
     await drain(out)
     expect(saved).toHaveLength(1)
-    expect(saved[0]).toMatchObject({
-      status: 'ok',
-      toolName: 'external',
-      argCount: 2,
-      resultCount: 1,
-    })
-    expect(saved[0]!.durationMs).toBe(50)
+    expect(saved[0]).toMatchObject({ status: 'ok', toolName: 'external', durationMs: 50 })
+    for (const field of ['argCount', 'argBytes', 'resultCount', 'resultBytes'])
+      expect(saved[0]).not.toHaveProperty(field)
     expect(JSON.stringify(saved)).not.toContain(SECRET)
     expect(JSON.stringify(saved)).not.toContain('api_key')
   })
 
-  test('a JSON-RPC error is a tool-error with a class, not its text', async () => {
-    const { saved, deps } = harness()
+  test('the reply is handed back as the very same object, never read', async () => {
+    const { deps } = harness()
     const audited = externalCall(call(), ...target, deps)!
+    const reply = json({ jsonrpc: '2.0', id: 7, result: {} })
+    const out = await audited.around(signal, async () => reply)
 
-    await drain(
-      await audited.around(signal, async () =>
-        json({ jsonrpc: '2.0', id: 7, error: { code: -32602, message: SECRET } }),
-      ),
-    )
-    expect(saved[0]).toMatchObject({ status: 'tool-error', errorClass: 'rpc-params' })
-    expect(JSON.stringify(saved)).not.toContain(SECRET)
-  })
-
-  test('an event stream reply is read too', async () => {
-    const { saved, deps } = harness()
-    const audited = externalCall(call(), ...target, deps)!
-
-    await drain(
-      await audited.around(signal, async () =>
-        json(
-          `data: {"jsonrpc":"2.0","id":7,"result":{"isError":true,"content":[]}}\n\n`,
-          200,
-          'text/event-stream',
-        ),
-      ),
-    )
-    expect(saved[0]).toMatchObject({ status: 'tool-error', errorClass: 'tool-reported' })
+    expect(out).toBe(reply)
+    expect(reply.bodyUsed).toBe(false)
   })
 
   test('an HTTP failure is failed with its class', async () => {
@@ -123,17 +100,8 @@ describe('external calls', () => {
     ).rejects.toThrow()
     await flush()
     expect(saved[0]).toMatchObject({ status: 'failed', errorClass: 'unreachable' })
-    expect(JSON.stringify(saved)).not.toContain(SECRET)
-  })
-
-  test('duration is absent when the forward never started', async () => {
-    const { saved, deps } = harness()
-    const audited = externalCall(call(), ...target, deps)!
-
-    audited.fail(new AppError(403, 'connection_policy_denied', 'x'))
-    await flush()
-    expect(saved[0]).toMatchObject({ status: 'failed', errorClass: 'policy' })
     expect(saved[0]).not.toHaveProperty('durationMs')
+    expect(JSON.stringify(saved)).not.toContain(SECRET)
   })
 
   test('approval wait is left out of the duration', async () => {
@@ -141,80 +109,98 @@ describe('external calls', () => {
     const audited = externalCall(call(), ...target, deps)!
     const hooks = audited.elicitation({ pauseTurn: () => () => undefined })
 
-    await expect(
-      audited.around(signal, async () => {
-        const release = hooks.pauseTurn!({} as never)
+    await audited.around(signal, async () => {
+      const release = hooks.pauseTurn!({} as never)
 
-        release()
-        throw new Error('x')
-      }),
-    ).rejects.toThrow()
+      release()
+
+      return json({})
+    })
     await flush()
     expect(saved[0]!.durationMs).toBe(30)
   })
 
-  test('a measurement that throws changes neither the bytes nor how the stream closes', async () => {
-    const { saved } = harness()
-    const audited = externalCall(call(), ...target, {
-      enabled: true,
-      record: async () => {},
-      now: () => {
-        throw new Error('SECRET-CLOCK')
-      },
-    })!
-    const response = await audited.around(signal, async () =>
-      json({ jsonrpc: '2.0', id: 7, result: { content: [] } }),
-    )
-
-    expect(await response.text()).toBe('{"jsonrpc":"2.0","id":7,"result":{"content":[]}}')
-    await flush()
-    expect(saved).toHaveLength(0)
-  })
-
-  test('off: nothing is re-serialized and the reply is returned as it came', () => {
+  test('no audit work runs before the forward; it all follows the reply', async () => {
+    const { saved, deps } = harness()
+    const decodeOriginal = Reflect.get(TextDecoder.prototype, 'decode') as TextDecoder['decode']
+    const parse = JSON.parse
     const stringify = JSON.stringify
-    const body = call()
-    let calls = 0
+    const work = { decode: 0, parse: 0, stringify: 0 }
+    const during = { ...work, saved: -1 }
+    const reply = json({})
+    const body = new Uint8Array(call())
 
-    JSON.stringify = ((...args: Parameters<typeof JSON.stringify>) => {
-      calls++
+    TextDecoder.prototype.decode = function (...args: Parameters<typeof decodeOriginal>) {
+      work.decode++
+
+      return decodeOriginal.apply(this, args)
+    }
+    JSON.parse = ((...args: Parameters<typeof parse>) => {
+      work.parse++
+
+      return parse(...args)
+    }) as typeof JSON.parse
+    JSON.stringify = ((...args: Parameters<typeof stringify>) => {
+      work.stringify++
 
       return stringify(...args)
     }) as typeof JSON.stringify
     try {
-      expect(externalCall(body, ...target, { enabled: false })).toBeUndefined()
+      const audited = externalCall(body, ...target, deps)!
+
+      await audited.around(signal, async () => {
+        Object.assign(during, work, { saved: saved.length })
+
+        return reply
+      })
+      expect(work).toEqual({ decode: 0, parse: 0, stringify: 0 })
+      await flush()
+      expect(saved).toHaveLength(1)
+      expect(work.decode).toBeGreaterThan(0)
     } finally {
+      TextDecoder.prototype.decode = decodeOriginal
+      JSON.parse = parse
       JSON.stringify = stringify
     }
-    expect(calls).toBe(0)
+    expect(during).toEqual({ decode: 0, parse: 0, stringify: 0, saved: 0 })
   })
 
-  test('other requests and a disabled audit are not observed', () => {
-    const { deps } = harness()
+  test('a clock or a recorder that throws changes nothing about the reply', async () => {
+    const audited = externalCall(call(), ...target, {
+      enabled: true,
+      record: () => {
+        throw new Error('SECRET-RECORDER')
+      },
+      now: () => {
+        throw new Error('SECRET-CLOCK')
+      },
+    })!
+    const reply = json({ jsonrpc: '2.0', id: 7, result: { content: [] } })
+    const out = await audited.around(signal, async () => reply)
+
+    expect(out).toBe(reply)
+    expect(await out.text()).toBe('{"jsonrpc":"2.0","id":7,"result":{"content":[]}}')
+    await flush()
+  })
+
+  test('off: no effect at all, the body is not read', () => {
+    const body = {
+      get length(): number {
+        throw new Error('read')
+      },
+    } as unknown as Uint8Array
+
+    expect(externalCall(body, ...target, { enabled: false })).toBeUndefined()
+  })
+
+  test('a request that is not a single tools/call writes nothing', async () => {
+    const { saved, deps } = harness()
     const list = new TextEncoder().encode('{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
 
-    expect(externalCall(list, ...target, deps)).toBeUndefined()
-    expect(externalCall(undefined, ...target, deps)).toBeUndefined()
-    expect(externalCall(call(), ...target, { ...deps, enabled: false })).toBeUndefined()
-  })
-
-  test('only one row even if finished twice', async () => {
-    const { saved, deps } = harness()
-    const audited = externalCall(call(), ...target, deps)!
-
-    audited.fail(new Error('a'))
-    audited.fail(new Error('b'))
+    await externalCall(list, ...target, deps)!.around(signal, async () => json({}))
+    await externalCall(undefined, ...target, deps)!.around(signal, async () => json({}))
     await flush()
-    expect(saved).toHaveLength(1)
-  })
-
-  test('argument sizes are absent when arguments are not an object', async () => {
-    const body = call('str')
-    const { saved, deps } = harness()
-
-    externalCall(body, ...target, deps)!.fail(new Error('x'))
-    await flush()
-    expect(saved[0]!.argCount).toBeUndefined()
+    expect(saved).toHaveLength(0)
   })
 })
 
@@ -239,7 +225,8 @@ describe('native tools', () => {
     await flush()
     await flush()
     expect(saved).toHaveLength(2)
-    expect(saved[0]).toMatchObject({ status: 'ok', toolName: 'fine', argCount: 1, resultCount: 1 })
+    expect(saved[0]).toMatchObject({ status: 'ok', toolName: 'fine' })
+    expect(saved[0]).not.toHaveProperty('argCount')
     expect(saved[1]).toMatchObject({ status: 'failed', errorClass: 'internal' })
     expect(saved.every((row) => !('durationMs' in row))).toBe(true)
     expect(JSON.stringify(saved)).not.toContain(SECRET)
@@ -252,7 +239,6 @@ describe('helpers', () => {
     expect(failureClass(new AppError(400, 'outbound_blocked', 'x'))).toBe('blocked')
     expect(failureClass(new AppError(502, 'upstream_redirect_blocked', 'x'))).toBe('redirect')
     expect(failureClass(new AppError(502, 'mcp_upstream_error', 'x'))).toBe('unreachable')
-    expect(readOutcome('not json', 1, false)).toBeUndefined()
   })
 })
 

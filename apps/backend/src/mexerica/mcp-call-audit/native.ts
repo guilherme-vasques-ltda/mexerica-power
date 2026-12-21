@@ -1,5 +1,5 @@
 import { failureClass } from './capture'
-import { deferAudit, measuredArgs, measuredResult } from './measure'
+import { deferAudit } from './measure'
 import { mcpCallAuditActive } from './capabilities'
 import { recordMcpCall } from './store'
 
@@ -27,15 +27,13 @@ export function auditNativeTools<T extends Record<string, ToolHandler>>(
   for (const [name, handler] of Object.entries(tools)) {
     wrapped[name] = async (args) => {
       const startedAt = new Date()
-      const save = (result: unknown, outcome: Outcome, measure: boolean) =>
+      const save = (outcome: Outcome) =>
         deferAudit(() =>
           record({
             ...subject,
             toolName: name,
             startedAt,
-            ...measuredArgs(args),
             ...outcome,
-            ...(measure ? measuredResult(result) : {}),
           }),
         )
 
@@ -43,16 +41,14 @@ export function auditNativeTools<T extends Record<string, ToolHandler>>(
         const result = await handler(args)
 
         save(
-          result,
           isRecord(result) && result.isError === true
             ? { status: 'tool-error', errorClass: 'tool-reported' }
             : { status: 'ok' },
-          true,
         )
 
         return result
       } catch (error) {
-        save(undefined, { status: 'failed', errorClass: failureClass(error) }, false)
+        save({ status: 'failed', errorClass: failureClass(error) })
         throw error
       }
     }

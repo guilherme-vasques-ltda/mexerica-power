@@ -9,13 +9,9 @@ export type McpCallRow = {
   status: 'ok' | 'tool-error' | 'failed'
   durationMs?: number
   errorClass?: string
-  argCount?: number
-  argBytes?: number
-  resultCount?: number
-  resultBytes?: number
 }
 
-export type McpCallsPage = { calls: McpCallRow[]; nextCursor: string | null; incomplete?: boolean }
+export type McpCallsPage = { calls: McpCallRow[]; nextCursor: string | null }
 export type McpCallsParams = {
   serverId?: string
   failuresOnly?: boolean

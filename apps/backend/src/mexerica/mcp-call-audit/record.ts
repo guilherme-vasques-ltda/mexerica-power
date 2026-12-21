@@ -46,18 +46,12 @@ export type McpCallRecord = {
   status: McpCallStatus
   durationMs?: number
   errorClass?: McpCallErrorClass
-  argCount?: number
-  argBytes?: number
-  resultCount?: number
-  resultBytes?: number
 }
 
 export type McpCallDoc = McpCallRecord & { _id: ObjectId; expiresAt: Date }
 
 const NAME = /^[\p{L}\p{N}_.:-]{1,96}$/u
 const IDENT = /^[A-Za-z0-9_-]{1,128}$/u
-const MAX_COUNT = 1_000_000
-const MAX_BYTES = 64 * 1024 * 1024
 const MAX_DURATION_MS = 24 * 60 * 60 * 1000
 
 const has = <T extends string>(list: readonly T[], value: unknown): value is T =>
@@ -108,18 +102,10 @@ export function sanitizeMcpCall(input: unknown): McpCallRecord | null {
     status: raw.status,
   }
   const durationMs = measured(raw.durationMs, MAX_DURATION_MS)
-  const argCount = measured(raw.argCount, MAX_COUNT)
-  const argBytes = measured(raw.argBytes, MAX_BYTES)
-  const resultCount = measured(raw.resultCount, MAX_COUNT)
-  const resultBytes = measured(raw.resultBytes, MAX_BYTES)
 
   if (durationMs !== undefined) record.durationMs = durationMs
   if (raw.status !== 'ok' && has(MCP_CALL_ERROR_CLASSES, raw.errorClass))
     record.errorClass = raw.errorClass
-  if (argCount !== undefined) record.argCount = argCount
-  if (argBytes !== undefined) record.argBytes = argBytes
-  if (resultCount !== undefined) record.resultCount = resultCount
-  if (resultBytes !== undefined) record.resultBytes = resultBytes
 
   return record
 }

@@ -63,18 +63,6 @@ function formatDuration(ms: number | undefined): string {
     : t('{count} ms', { count: ms })
 }
 
-function formatSize(count: number | undefined, bytes: number | undefined): string {
-  if (count === undefined && bytes === undefined) return '—'
-  const size =
-    bytes === undefined
-      ? ''
-      : bytes >= 1024
-        ? t('{count} KB', { count: (bytes / 1024).toFixed(1) })
-        : t('{count} B', { count: bytes })
-
-  return [count === undefined ? '' : String(count), size].filter(Boolean).join(' · ')
-}
-
 export function McpCallsTab({
   teamId,
   range,
@@ -127,8 +115,6 @@ export function McpCallsTab({
 
     onServers([...seen].map(([id, label]) => ({ id, label })))
   }, [all, onServers])
-  const incomplete = pages.data?.pages.some((page) => page.incomplete) ?? false
-
   useEffect(() => onCount?.(rows.length), [rows.length, onCount])
   useEffect(() => {
     if (pages.error && !pages.data) toast.apiError(t('Failed to load MCP calls'), pages.error)
@@ -136,11 +122,6 @@ export function McpCallsTab({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {incomplete && (
-        <div className="px-3 py-1.5 text-[12px] text-secondary">
-          {t('Some older calls are not shown here.')}
-        </div>
-      )}
       <Table<McpCallRow>
         loading={pages.isPending}
         rows={rows}
@@ -150,7 +131,7 @@ export function McpCallsTab({
           <div className="flex flex-col items-center gap-1.5 py-14 text-center">
             <div className="text-[13px] text-secondary">{t('No MCP calls in this window.')}</div>
             <div className="max-w-[420px] text-[11.5px] leading-4 text-tertiary">
-              {t('Calls to MCP tools appear here with their size and status, never their content.')}
+              {t('Calls to MCP tools appear here with their time and status, never their content.')}
             </div>
           </div>
         }
@@ -200,26 +181,6 @@ export function McpCallsTab({
             render: (row) => (
               <span className="font-mono text-[12px] text-tertiary">
                 {formatDuration(row.durationMs)}
-              </span>
-            ),
-          },
-          {
-            key: 'arguments',
-            header: t('Arguments'),
-            width: 110,
-            render: (row) => (
-              <span className="font-mono text-[12px] text-tertiary">
-                {formatSize(row.argCount, row.argBytes)}
-              </span>
-            ),
-          },
-          {
-            key: 'result',
-            header: t('Result'),
-            width: 110,
-            render: (row) => (
-              <span className="font-mono text-[12px] text-tertiary">
-                {formatSize(row.resultCount, row.resultBytes)}
               </span>
             ),
           },

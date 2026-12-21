@@ -22,7 +22,8 @@ useIdentity({
   getTeamMembership: async (_u: string, teamId: string) =>
     teamId === TEAM ? ({ teamId, role: 'member' } as never) : null,
 })
-const { createMcpCallAuditRoutes, MCP_CALL_MAX_LIMIT } = await import('./routes')
+const { createMcpCallAuditRoutes, MCP_CALL_MAX_LIMIT, visibleCallsPipeline } =
+  await import('./routes')
 const { requireAuth } = await import('@/middleware/auth')
 const { resolveVerifiedTeamId } = await import('@/routes/agent/team-scope')
 
@@ -58,21 +59,21 @@ function build(
       membership: async () => (role ? { role } : null),
       authenticate: requireAuth,
       verifyTeamId: resolveVerifiedTeamId,
-      findCalls: async (filter, batch) => {
+      findVisible: async (filter, _viewer, _team, limit) => {
         filters.push(filter)
         const cut = (filter._id as { $lt?: ObjectId } | undefined)?.$lt
         const failuresOnly = Boolean(filter.status)
 
         return rows
+          .filter((r) => visibleIds.includes(r.sessionId))
           .filter((r) => !cut || r._id.toHexString() < cut.toHexString())
           .filter((r) => !filter.serverId || r.serverId === filter.serverId)
           .filter((r) => !failuresOnly || r.status !== 'ok')
           .sort((a, b) => b._id.toHexString().localeCompare(a._id.toHexString()))
-          .slice(0, batch)
+          .slice(0, limit)
       },
       serverLabels: async (_team, ids) =>
         new Map(ids.includes('srv1') ? [['srv1', 'Billing']] : []),
-      visibleSessions: async (ids) => new Set(ids.filter((id) => visibleIds.includes(id))),
     }),
   )
   app.onError(errorHandler)
@@ -177,7 +178,7 @@ describe('GET /calls', () => {
 describe('cursor and availability', () => {
   type Page = { calls: { id: string }[]; nextCursor: string | null }
 
-  test('invisible calls beyond the scan limit never reach the cursor or the page', async () => {
+  test('invisible calls never reach the page or the cursor, however many there are', async () => {
     const hidden = Array.from({ length: 2400 }, (_, i) =>
       doc(i + 100, { sessionId: 'hidden', toolName: 'private_tool' }),
     )
@@ -187,8 +188,8 @@ describe('cursor and availability', () => {
     const first = (await (await get(app, `/calls?teamId=${TEAM}&limit=2`)).json()) as Page
     const text = JSON.stringify(first)
 
-    expect(first.calls).toHaveLength(0)
-    expect(first.nextCursor).toBeNull()
+    expect(first.calls).toHaveLength(2)
+    expect(first.nextCursor).toBe(first.calls[1]!.id)
     expect(text).not.toContain('private_tool')
     for (const id of hiddenIds) expect(text).not.toContain(id)
   })
@@ -241,17 +242,38 @@ describe('cursor and availability', () => {
     expect((await get(app, `/calls?teamId=${TEAM}`)).status).toBe(503)
   })
 
-  test('a partial page never carries a cursor, and a full page carries a visible one', async () => {
-    const hidden = Array.from({ length: 2400 }, (_, i) => doc(i + 100, { sessionId: 'hidden' }))
-    const { app } = build([doc(1), doc(2), ...hidden])
-    const partial = (await (await get(app, `/calls?teamId=${TEAM}&limit=2`)).json()) as Page & {
-      incomplete?: boolean
-    }
-    const { app: plain } = build([doc(1), doc(2), doc(3)])
-    const full = (await (await get(plain, `/calls?teamId=${TEAM}&limit=2`)).json()) as Page
+  test('hidden calls, however many and wherever they sit, change nothing in any page', async () => {
+    const shown = [1, 3, 5, 7, 9].map((n) => doc(n * 10))
+    const bytes = async (rows: McpCallDoc[]) => {
+      const { app } = build(rows)
+      const first = await (await get(app, `/calls?teamId=${TEAM}&limit=2`)).text()
+      const cursor = (JSON.parse(first) as Page).nextCursor
+      const second = await (
+        await get(app, `/calls?teamId=${TEAM}&limit=2&afterId=${cursor}`)
+      ).text()
+      const last = (JSON.parse(second) as Page).nextCursor
+      const third = await (await get(app, `/calls?teamId=${TEAM}&limit=2&afterId=${last}`)).text()
 
-    expect(partial.nextCursor).toBeNull()
-    expect(full.nextCursor).toBe(full.calls[1]!.id)
+      return [first, second, third]
+    }
+    const hidden = (ns: number[]) => ns.map((n) => doc(n, { sessionId: 'hidden' }))
+    const none = await bytes(shown)
+
+    expect(await bytes([...shown, ...hidden([15])])).toEqual(none)
+    expect(await bytes([...shown, ...hidden([95, 96, 97, 98, 99, 100, 101])])).toEqual(none)
+    expect(await bytes([...shown, ...hidden([20, 40, 60, 80, 5, 35, 55, 75, 85])])).toEqual(none)
+    expect((JSON.parse(none[2]!) as Page).nextCursor).toBeNull()
+  })
+
+  test('the read is a single query that keeps only readable sessions before the limit', () => {
+    const stages = visibleCallsPipeline({ teamId: TEAM }, USER, TEAM, 20)
+    const names = stages.map((stage) => Object.keys(stage)[0])
+
+    expect(names).toEqual(['$match', '$sort', '$lookup', '$match', '$limit', '$project'])
+    expect(stages[3]).toEqual({ $match: { 'readable.0': { $exists: true } } })
+    expect(stages[4]).toEqual({ $limit: 20 })
+    expect(JSON.stringify(stages[2])).toContain(TEAM)
+    expect(JSON.stringify(stages[2])).toContain(USER)
   })
 
   test('with the audit off, both routes answer as absent', async () => {

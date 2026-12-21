@@ -167,32 +167,11 @@ describe('MCP call audit through the proxy', () => {
       serverId: server._id.toHexString(),
       sessionId: 'conv-1',
       teamId: 'team-1',
-      argCount: 1,
-      resultCount: 1,
     })
     expect(typeof recorded[0]!.durationMs).toBe('number')
     expect(JSON.stringify(recorded)).not.toContain(KEY)
     expect(JSON.stringify(recorded)).not.toContain('api_key')
     expect(JSON.stringify(recorded)).not.toContain('PRIVATE-RESULT')
-  })
-
-  test('a JSON-RPC error writes a tool-error with a class only', async () => {
-    await run(
-      () =>
-        new Response(
-          JSON.stringify({
-            jsonrpc: '2.0',
-            id: 'c1',
-            error: { code: -32602, message: 'PRIVATE-TEXT' },
-          }),
-          {
-            headers: { 'Content-Type': 'application/json' },
-          },
-        ),
-    )
-    expect(recorded).toHaveLength(1)
-    expect(recorded[0]).toMatchObject({ status: 'tool-error', errorClass: 'rpc-params' })
-    expect(JSON.stringify(recorded)).not.toContain('PRIVATE-TEXT')
   })
 
   test('an HTTP failure writes failed with its class', async () => {
