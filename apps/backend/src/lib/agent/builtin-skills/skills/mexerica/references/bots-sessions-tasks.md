@@ -9,6 +9,11 @@
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
 
+## Bots editing in the same folder
+- When two running Tasks under the same account share a project folder on the same computer, Mexerica can tell a Bot that another Bot edited a file it recently read or edited. The Bot gets a stronger notice if the lines overlap or the changed lines are unknown. With known, separate line ranges, the notice only says that the file is shared.
+- The notice goes to the Bot, not the chat. At most one batch is delivered mid-turn; other recent notices can be included the next time you send a message within two minutes. It never starts a turn or grants permission. Connected services can still ask for your approval, and the notice does not prevent an edit.
+- Separate copies of a project, different computers and different teams are not compared. The notice covers supported file activity during overlapping turns observed by the same server process. Terminal commands or changes made outside those Tasks may not be detected. Use isolated project copies when Bots need to work independently.
+
 ## Ready-to-send request links
 - **Copy request link** appears in the composer when you have a draft, on a task in the Projects area and on a pull request page. It copies a link with the request text and context (title, project or group, repository and pull request number).
 - Opening the link only fills a new task's draft for you to review before pressing Send. Nothing is sent automatically, no permission mode changes and nothing runs on its own.

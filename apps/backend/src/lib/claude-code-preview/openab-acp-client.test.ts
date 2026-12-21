@@ -1865,6 +1865,32 @@ test('steering forwards attachments as native resource links', async () => {
   client.close()
 })
 
+test('quiet steering sends the execution key without starting another prompt', async () => {
+  const h = harness()
+  const client = await OpenAbAcpClient.connect({
+    url: 'ws://runtime.invalid/acp',
+    authKey: 'operator',
+    socketFactory: h.connect,
+  })
+  const pending = client.steerSession('session', 'File notice', 'receipt', [], '', 'active-turn', {
+    quiet: true,
+  })
+  const frame = await nextSent(h.socket(), 0)
+
+  expect(frame.method).toBe('_openab/session/steer')
+  expect(frame.params).toEqual({
+    sessionId: 'session',
+    prompt: [{ type: 'text', text: 'File notice' }],
+    messageId: 'receipt',
+    executionId: 'active-turn',
+    quiet: true,
+  })
+  h.socket().receive({ jsonrpc: '2.0', id: frame.id, result: { outcome: 'injected' } })
+  await pending
+  expect(h.socket().sent).toHaveLength(1)
+  client.close()
+})
+
 test('steering carries its attribution ahead of the words, like a prompt', async () => {
   const h = harness()
   const client = await OpenAbAcpClient.connect({

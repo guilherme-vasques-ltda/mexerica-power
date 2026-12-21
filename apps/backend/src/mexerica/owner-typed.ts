@@ -13,33 +13,35 @@ import type { PendingUserMessage } from '@/lib/agent/pending-messages'
  */
 
 type Typed = { ownerTypedAt?: Date }
+type ActiveTurn = { sessionId: string; teamId: string; turnKey: string }
+
+const activeTurn = ({ sessionId, teamId, turnKey }: ActiveTurn) => ({
+  sessionId,
+  teamId,
+  'claudeCodePreviewContext.activeTurnKey': turnKey,
+})
+
+export async function revokeTypedTurn(turn: ActiveTurn): Promise<boolean> {
+  const { matchedCount } = await agentConversations().updateOne(activeTurn(turn), {
+    $unset: {
+      'claudeCodePreviewContext.ownerRequestId': '',
+      'claudeCodePreviewContext.directTurnNonce': '',
+    },
+  })
+
+  return matchedCount === 1
+}
 
 /**
  * Settles a turn once its queue was taken, before the runtime gets a prompt. A turn that took
  * anything from the queue is not only what its owner typed: it loses the stamp of the owner's own
  * request. A turn that kept the stamp records that the owner wrote, now.
  */
-export async function settleOwnerRequest(
-  turn: { sessionId: string; teamId: string; turnKey: string },
-  joined: number,
-  now = new Date(),
-) {
-  const active = {
-    sessionId: turn.sessionId,
-    teamId: turn.teamId,
-    'claudeCodePreviewContext.activeTurnKey': turn.turnKey,
-  }
-
-  if (joined > 0)
-    await agentConversations().updateOne(active, {
-      $unset: {
-        'claudeCodePreviewContext.ownerRequestId': '',
-        'claudeCodePreviewContext.directTurnNonce': '',
-      },
-    })
+export async function settleOwnerRequest(turn: ActiveTurn, joined: number, now = new Date()) {
+  if (joined > 0) await revokeTypedTurn(turn)
   else
     await agentConversations().updateOne(
-      { ...active, 'claudeCodePreviewContext.ownerRequestId': { $exists: true } },
+      { ...activeTurn(turn), 'claudeCodePreviewContext.ownerRequestId': { $exists: true } },
       { $set: { ownerTypedAt: now } as Typed },
     )
 }
