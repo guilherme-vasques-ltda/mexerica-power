@@ -79,7 +79,7 @@ export const PLUGIN_PLATFORM_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) =>
       db()
         .collection(VALUES_COLLECTION)
-        .deleteMany({ instanceId: { $regex: `${escapeRegExp(`${OWNER_MARK}${userId}`)}$` } }),
+        .deleteMany({ instanceId: { $regex: escapeRegExp(OWNER_MARK + userId) + '$' } }),
   },
   {
     collection: ACTIVITY_COLLECTION,

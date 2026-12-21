@@ -16,6 +16,9 @@ export const QUOTA = {
   secretBytes: 4096,
 } as const
 
+/** The only headers a stored secret may be attached to. */
+export const SECRET_HEADERS = ['authorization', 'x-api-key'] as const
+
 export const SETTINGS = '$settings'
 export const SECRETS = '$secrets'
 export const NAME = /^[a-z][a-z0-9_-]{0,31}$/

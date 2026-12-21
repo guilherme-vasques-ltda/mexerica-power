@@ -1,6 +1,14 @@
 import { PluginDenied } from '@mexerica/plugin-sdk'
 
-import { defaultDeps, FIELD, LOG_EVENT, ownedInstanceId, SECRETS, SETTINGS } from './context-model'
+import {
+  defaultDeps,
+  FIELD,
+  LOG_EVENT,
+  ownedInstanceId,
+  SECRET_HEADERS,
+  SECRETS,
+  SETTINGS,
+} from './context-model'
 import { openSecret, withSecret } from './context-secrets'
 import { collectionApi, getValue, putValue, readSettings, settingProblem } from './context-storage'
 
@@ -95,8 +103,18 @@ export function createContext(options: ContextOptions): PluginContext {
     await audit(operation, 'denied', activityReason)
     throw new PluginDenied(reason)
   }
+  const hostDeclared = (request: FetchRequest) => {
+    try {
+      const url = new URL(request.url)
+
+      return url.protocol === 'https:' && manifest.http.hosts.includes(url.hostname)
+    } catch {
+      return false
+    }
+  }
   const fetchGate = async (request: FetchRequest): Promise<FetchResult> => {
     live()
+    if (!hostDeclared(request)) return denied('fetch', 'not_declared', 'not_declared')
     try {
       return await deps.fetch(request)
     } catch {
@@ -140,6 +158,9 @@ export function createContext(options: ContextOptions): PluginContext {
         live()
         if (!manifest.secrets.some((s) => s.name === name))
           return denied('secret_use', 'not_declared', 'not_declared')
+        if (!SECRET_HEADERS.some((h) => h === use.attach?.header?.toLowerCase()))
+          return denied('secret_use', 'invalid_input', 'invalid_input')
+        if (!hostDeclared(use.request)) return denied('secret_use', 'not_declared', 'not_declared')
         if (!deps.sealer.available())
           return denied('secret_use', 'key_unavailable', 'key_unavailable')
         const row = await getValue(ns, SECRETS, name)

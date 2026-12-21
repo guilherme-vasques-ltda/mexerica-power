@@ -205,6 +205,49 @@ describe('secrets', () => {
 })
 
 describe('network and the rest of the surface', () => {
+  test('a host outside the manifest, a plain-http address or an unlisted secret header never reaches fetch', async () => {
+    const sent: unknown[] = []
+    const ctx = createContext({
+      manifest,
+      teamId: teamA,
+      instanceId: 'sec',
+      signal: new AbortController().signal,
+      deps: {
+        ...deps,
+        fetch: async (request) => {
+          sent.push(request)
+
+          return { status: 200, headers: {}, body: '' }
+        },
+      },
+    })
+
+    await writeSecret(ns(teamA, 'sec'), manifest, 'NOTES_TOKEN', MARKER)
+    for (const url of ['https://evil.example.net/x', 'http://api.example.com/x', 'nonsense'])
+      await expect(ctx.http.fetch({ url })).rejects.toMatchObject({ reason: 'not_declared' })
+    await expect(
+      ctx.secrets.use('NOTES_TOKEN', {
+        request: { url: 'https://evil.example.net/x' },
+        attach: { header: 'authorization', scheme: 'bearer' },
+      }),
+    ).rejects.toMatchObject({ reason: 'not_declared' })
+    for (const header of ['cookie', 'host', 'x-forwarded-for'])
+      await expect(
+        ctx.secrets.use('NOTES_TOKEN', {
+          request: { url: 'https://api.example.com/x' },
+          attach: { header, scheme: 'raw' },
+        }),
+      ).rejects.toMatchObject({ reason: 'invalid_input' })
+    expect(sent).toEqual([])
+
+    await ctx.secrets.use('NOTES_TOKEN', {
+      request: { url: 'https://api.example.com/x', headers: { 'X-API-Key': 'plugin-chosen' } },
+      attach: { header: 'x-api-key', scheme: 'raw' },
+    })
+    expect(sent).toHaveLength(1)
+    expect(Object.keys((sent[0] as { headers: object }).headers)).toEqual(['x-api-key'])
+  })
+
   test('http.fetch denies everything, and says so in the activity without the address', async () => {
     const ctx = open(teamB, 'net')
 

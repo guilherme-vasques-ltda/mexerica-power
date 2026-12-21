@@ -85,7 +85,11 @@ export function withSecret({ request, attach }: SecretRequest, secret: string): 
   return {
     ...request,
     headers: {
-      ...request.headers,
+      ...Object.fromEntries(
+        Object.entries(request.headers ?? {}).filter(
+          ([key]) => key.toLowerCase() !== attach.header.toLowerCase(),
+        ),
+      ),
       [attach.header]: attach.scheme === 'bearer' ? `Bearer ${secret}` : secret,
     },
   }
