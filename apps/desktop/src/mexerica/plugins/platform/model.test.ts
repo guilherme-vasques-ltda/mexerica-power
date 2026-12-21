@@ -100,6 +100,7 @@ test('refusal codes map to plain sentences, never the raw code', () => {
 })
 
 test('origin is a plain word', () => {
-  assert.equal(originText('official'), 'Official')
-  assert.equal(originText('third-party'), 'Third-party')
+  assert.equal(originText('builtin'), 'Comes with the app')
+  assert.equal(originText('installed'), 'Third-party')
+  assert.equal(originText('remote'), 'Third-party')
 })

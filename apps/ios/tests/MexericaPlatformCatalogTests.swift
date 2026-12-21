@@ -9,7 +9,7 @@ private typealias Platform = MexericaPlatformCatalog
 private func json(_ text: String) -> JSONValue? { JSONValue.parse(text) }
 
 private func row(id: String = "acme.notes", name: String = "Notes", description: String = "Keeps notes.", state: String = "available",
-                 origin: String = "official", extra: String = "") -> String {
+                 origin: String = "installed", extra: String = "") -> String {
     #"{"id":"\#(id)","name":"\#(name)","description":"\#(description)","version":"1.0.0","origin":"\#(origin)","kind":["tool"],"state":"\#(state)"\#(extra)}"#
 }
 
@@ -64,15 +64,19 @@ enum MexericaPlatformCatalogTests {
 
         // All or nothing.
         let bad = [
-            catalog(row(), row(id: "")), catalog(row(origin: "unknown")), catalog(row(state: "broken")), catalog(row(), version: 2),
+            catalog(row(), row(id: "")), catalog(row(), #"{"id":"x","name":"X","description":"d","version":"1","origin":3,"kind":[],"state":"available"}"#), catalog(row(), version: 2),
             #"{"version":1}"#, #"{"version":1,"plugins":[{"id":"a"}]}"#, "[]",
-            catalog(row(), #"{"id":"x","name":"X","description":"d","version":"1","origin":"official","kind":[1],"state":"available"}"#),
+            catalog(row(), #"{"id":"x","name":"X","description":"d","version":"1","origin":"installed","kind":[1],"state":"available"}"#),
         ]
         for body in bad { check(Platform.decodeCatalog(json(body)) == nil, "a malformed answer is unusable: \(body)") }
         check(Platform.decodeCatalog(json(catalog(list: (0..<201).map { row(id: "p\($0)") }))) == nil, "more than 200 is unusable")
         check(Platform.decodeCatalog(json(catalog(list: (0..<200).map { row(id: "p\($0)") })))?.count == 200, "200 is usable")
         check(plugins(row(extra: #","futureField":{"a":1}"#)).count == 1, "a field from a newer server is ignored")
         check(plugins().isEmpty, "an empty catalog is available and empty")
+
+        // An origin or state this app cannot name leaves that item out; the catalog stays.
+        check(plugins(row(id: "a", origin: "official"), row(id: "b", state: "broken"), row(id: "c")).map(\.id) == ["c"], "an item with an unknown origin or state is left out")
+        check(plugins(row(id: "a", origin: "builtin"), row(id: "b", origin: "installed"), row(id: "c", origin: "remote")).map(\.origin) == [.builtin, .installed, .remote], "the origins the server sends decode")
 
         // Cards: one per identity, none for what has its own tile.
         let cards = Platform.cards(plugins(row(name: "First"), row(name: "Second"), row(id: "acme.other", name: "Other")))
@@ -86,8 +90,8 @@ enum MexericaPlatformCatalogTests {
         check(states.map(\.status) == [.active, .off, .unavailable], "available, unavailable and error become three statuses")
         check(Set([Platform.Status.active, .off, .unavailable].map(\.text)).count == 3, "each status has its own words")
         check(Set([Platform.Status.active, .off, .unavailable].map(\.reason)).count == 3, "each status has its own reason")
-        let origins = Platform.cards(plugins(row(id: "a", origin: "builtin"), row(id: "b", origin: "official"), row(id: "c", origin: "third-party")))
-        check(Set(origins.map(\.originText)).count == 3, "each origin has its own words")
+        let origins = Platform.cards(plugins(row(id: "a", origin: "builtin"), row(id: "b", origin: "installed"), row(id: "c", origin: "remote")))
+        check(Set(origins.map(\.originText)).count == 2, "a built-in and a third-party origin have their own words")
 
         // Nothing internal reaches a card, and the vendor name is ours.
         for leak in ["mexerica.notes", "nuphos-core", "mcp__tool", "Mexerica Engine", "runtime x", "the harness"] {

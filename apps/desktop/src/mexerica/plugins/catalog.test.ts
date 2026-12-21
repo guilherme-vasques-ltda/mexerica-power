@@ -44,13 +44,39 @@ test('a malformed catalog is rejected whole', () => {
     [],
     { version: 2, plugins: [] },
     { version: 1 },
-    { version: 1, plugins: [{ ...plugin, state: 'ready' }] },
     { version: 1, plugins: [plugin, { ...plugin, id: '' }] },
     { version: 1, plugins: [{ ...plugin, kind: [1] }] },
-    { version: 1, plugins: [{ ...plugin, origin: 'other' }] },
+    { version: 1, plugins: [{ ...plugin, origin: 3 }] },
+    { version: 1, plugins: [{ ...plugin, state: null }] },
     { version: 1, plugins: Array.from({ length: 201 }, () => plugin) },
   ])
     assert.equal(decodeCatalog(value), null)
+})
+
+test('the origins the server really sends decode: builtin, installed and remote', () => {
+  const rows = ['builtin', 'installed', 'remote'].map((origin) => ({
+    ...plugin,
+    id: `acme.${origin}`,
+    origin,
+  }))
+
+  assert.deepEqual(
+    decodeCatalog({ version: 1, plugins: rows })?.map((row) => row.origin),
+    ['builtin', 'installed', 'remote'],
+  )
+})
+
+test('an item with an origin or state this app does not know is left out, the catalog stays', () => {
+  const decoded = decodeCatalog({
+    version: 1,
+    plugins: [
+      { ...plugin, id: 'acme.future', origin: 'official' },
+      { ...plugin, id: 'acme.later', state: 'ready' },
+      plugin,
+    ],
+  })
+
+  assert.deepEqual(decoded, [plugin])
 })
 
 test('paths are fixed GETs under the versioned prefix and encode the team', () => {

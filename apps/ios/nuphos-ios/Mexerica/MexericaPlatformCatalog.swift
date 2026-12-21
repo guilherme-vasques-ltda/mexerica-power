@@ -4,7 +4,7 @@ import Foundation
 /// `plugins/platform/model.ts` read it: the server announces it, this decoder trusts nothing else, and the
 /// page only reads. Nothing here draws or calls, so it builds and is tested without UIKit.
 enum MexericaPlatformCatalog {
-    enum Origin: String, Sendable { case builtin, official, thirdParty = "third-party" }
+    enum Origin: String, Sendable { case builtin, installed, remote }
     enum State: String, Sendable { case available, unavailable, error }
 
     struct Plugin: Equatable, Sendable {
@@ -61,8 +61,7 @@ enum MexericaPlatformCatalog {
         var originText: String {
             switch origin {
             case .builtin: String(localized: "Comes with the app")
-            case .official: String(localized: "Official")
-            case .thirdParty: String(localized: "Third-party")
+            case .installed, .remote: String(localized: "Third-party")
             }
         }
     }
@@ -89,20 +88,30 @@ enum MexericaPlatformCatalog {
         return text
     }
 
-    private static func decode(_ row: JSONValue) -> Plugin? {
-        guard let id = text(row["id"], max: 80), let name = text(row["name"], max: 120), let version = text(row["version"], max: 40),
-              let description = row["description"]?.stringValue,
-              let origin = row["origin"]?.stringValue.flatMap(Origin.init(rawValue:)),
-              let state = row["state"]?.stringValue.flatMap(State.init(rawValue:)),
-              let kinds = row["kind"]?.arrayValue, kinds.allSatisfy({ $0.stringValue != nil }) else { return nil }
-        return Plugin(id: id, name: name, description: String(description.prefix(500)), version: version, origin: origin, state: state)
+    /// A well-formed item whose origin or state this app cannot name is `.unknown`: left out, never the whole catalog.
+    private enum Decoded {
+        case plugin(Plugin)
+        case unknown
     }
 
-    /// The whole answer or nothing: one malformed item makes the catalog unusable, not partial.
+    private static func decode(_ row: JSONValue) -> Decoded? {
+        guard let id = text(row["id"], max: 80), let name = text(row["name"], max: 120), let version = text(row["version"], max: 40),
+              let description = row["description"]?.stringValue,
+              let originText = row["origin"]?.stringValue, let stateText = row["state"]?.stringValue,
+              let kinds = row["kind"]?.arrayValue, kinds.allSatisfy({ $0.stringValue != nil }) else { return nil }
+        guard let origin = Origin(rawValue: originText), let state = State(rawValue: stateText) else { return .unknown }
+        return .plugin(Plugin(id: id, name: name, description: String(description.prefix(500)), version: version, origin: origin, state: state))
+    }
+
+    /// The whole answer or nothing for a malformed item; an item this app cannot name is left out.
     static func decodeCatalog(_ body: JSONValue?) -> [Plugin]? {
         guard body?["version"]?.numberValue == supportedPlatform, let rows = body?["plugins"]?.arrayValue, rows.count <= maxPlugins else { return nil }
-        let plugins = rows.compactMap(decode)
-        return plugins.count == rows.count ? plugins : nil
+        let decoded = rows.compactMap(decode)
+        guard decoded.count == rows.count else { return nil }
+        return decoded.compactMap { item -> Plugin? in
+            if case .plugin(let plugin) = item { return plugin }
+            return nil
+        }
     }
 
     private static func hasOwnTile(_ id: String) -> Bool {

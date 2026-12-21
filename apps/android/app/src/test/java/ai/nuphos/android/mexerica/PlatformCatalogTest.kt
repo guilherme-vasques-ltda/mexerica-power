@@ -15,7 +15,7 @@ import org.junit.Test
 class PlatformCatalogTest {
     private fun json(text: String) = JsonValue.parse(text)!!
 
-    private fun row(id: String = "acme.notes", name: String = "Notes", state: String = "available", origin: String = "official", extra: String = "") =
+    private fun row(id: String = "acme.notes", name: String = "Notes", state: String = "available", origin: String = "installed", extra: String = "") =
         """{"id":"$id","name":"$name","description":"Keeps notes.","version":"1.0.0","origin":"$origin","kind":["tool"],"state":"$state"$extra}"""
 
     private fun catalog(vararg rows: String, version: Int = 1) = """{"version":$version,"plugins":[${rows.joinToString(",")}]}"""
@@ -71,12 +71,11 @@ class PlatformCatalogTest {
     @Test fun aMalformedAnswerIsAllOrNothing() = runTest {
         val bad = listOf(
             catalog(row(), row(id = "")),
-            catalog(row(origin = "unknown")),
-            catalog(row(state = "broken")),
+            """{"version":1,"plugins":[{"id":"x","name":"X","description":"d","version":"1","origin":3,"kind":[],"state":"available"}]}""",
             catalog(row(), version = 2),
             """{"version":1}""",
             """{"version":1,"plugins":[{"id":"a"}]}""",
-            catalog(row(extra = ""), """{"id":"x","name":"X","description":"d","version":"1","origin":"official","kind":[1],"state":"available"}"""),
+            catalog(row(extra = ""), """{"id":"x","name":"X","description":"d","version":"1","origin":"installed","kind":[1],"state":"available"}"""),
             "[]",
         )
         for (body in bad) {
@@ -85,6 +84,16 @@ class PlatformCatalogTest {
         }
         assertNull(PlatformCatalogContract.decodeCatalog(json(catalog(*Array(201) { row(id = "p$it") }))))
         assertEquals(200, PlatformCatalogContract.decodeCatalog(json(catalog(*Array(200) { row(id = "p$it") })))!!.size)
+    }
+
+    @Test fun anItemWithAnOriginOrStateThisAppDoesNotKnowIsLeftOutAndTheCatalogStays() {
+        val kept = plugins(row(id = "a", origin = "official"), row(id = "b", state = "broken"), row(id = "c"))
+        assertEquals(listOf("c"), kept.map { it.id })
+    }
+
+    @Test fun theOriginsTheServerSendsAreBuiltinInstalledAndRemote() {
+        val decoded = plugins(row(id = "a", origin = "builtin"), row(id = "b", origin = "installed"), row(id = "c", origin = "remote"))
+        assertEquals(listOf(PluginOrigin.Builtin, PluginOrigin.Installed, PluginOrigin.Remote), decoded.map { it.origin })
     }
 
     @Test fun anUnknownFieldFromANewerServerIsIgnored() {
@@ -111,14 +120,14 @@ class PlatformCatalogTest {
     }
 
     @Test fun originsAreNamedForThePerson() {
-        val cards = PlatformCatalogContract.cards(plugins(row(id = "a", origin = "builtin"), row(id = "b", origin = "official"), row(id = "c", origin = "third-party")))
-        assertEquals(listOf(R.string.mexerica_platform_origin_builtin, R.string.mexerica_platform_origin_official, R.string.mexerica_platform_origin_third_party), cards.map { it.origin })
+        val cards = PlatformCatalogContract.cards(plugins(row(id = "a", origin = "builtin"), row(id = "b", origin = "installed"), row(id = "c", origin = "remote")))
+        assertEquals(listOf(R.string.mexerica_platform_origin_builtin, R.string.mexerica_platform_origin_third_party, R.string.mexerica_platform_origin_third_party), cards.map { it.origin })
     }
 
     @Test fun noInternalPartNameReachesACard() {
         for (leak in listOf("mexerica.notes", "nuphos-core", "mcp__tool", "Mexerica Engine", "runtime x", "the harness")) {
             val card = PlatformCatalogContract.cards(plugins(
-                """{"id":"acme.x","name":"$leak","description":"$leak","version":"1","origin":"official","kind":[],"state":"available"}"""))[0]
+                """{"id":"acme.x","name":"$leak","description":"$leak","version":"1","origin":"installed","kind":[],"state":"available"}"""))[0]
             assertNull(leak, card.name)
             assertEquals(leak, "", card.description)
         }
@@ -126,7 +135,7 @@ class PlatformCatalogTest {
 
     @Test fun theVendorNameIsWrittenAsMexericaPlugins() {
         val card = PlatformCatalogContract.cards(plugins(
-            """{"id":"acme.x","name":"Composio","description":"Connect through Composio","version":"1","origin":"official","kind":[],"state":"available"}"""))[0]
+            """{"id":"acme.x","name":"Composio","description":"Connect through Composio","version":"1","origin":"installed","kind":[],"state":"available"}"""))[0]
         assertEquals("Mexerica Plugins", card.name)
         assertEquals("Connect through Mexerica Plugins", card.description)
     }

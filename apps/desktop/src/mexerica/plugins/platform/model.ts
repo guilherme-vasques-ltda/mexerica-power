@@ -104,11 +104,7 @@ export const statusReason = (status: CardStatus) =>
       : t('Could not check this plugin right now. Try again in a moment.')
 
 export const originText = (origin: CatalogPlugin['origin']) =>
-  origin === 'builtin'
-    ? t('Comes with the app')
-    : origin === 'official'
-      ? t('Official')
-      : t('Third-party')
+  origin === 'builtin' ? t('Comes with the app') : t('Third-party')
 
 /** The server's refusal codes (a suspended plugin, a denied action) as plain translated sentences. */
 export function refusalText(code: string | undefined): string {

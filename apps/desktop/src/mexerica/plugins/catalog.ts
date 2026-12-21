@@ -4,7 +4,7 @@ export type CatalogPlugin = {
   name: string
   description: string
   version: string
-  origin: 'builtin' | 'official' | 'third-party'
+  origin: 'builtin' | 'installed' | 'remote'
   kind: string[]
   state: 'available' | 'unavailable' | 'error'
 }
@@ -16,7 +16,7 @@ export const NO_CATALOG: CatalogResult = { available: false }
 
 const SUPPORTED_PLATFORM = 1
 const SUPPORTED_API = 1
-const ORIGINS = new Set(['builtin', 'official', 'third-party'])
+const ORIGINS = new Set(['builtin', 'installed', 'remote'])
 const STATES = new Set(['available', 'unavailable', 'error'])
 const MAX_PLUGINS = 200
 
@@ -40,7 +40,8 @@ export function platformAnnounced(value: unknown): boolean {
   return platform?.version === SUPPORTED_PLATFORM && platform.apiVersion === SUPPORTED_API
 }
 
-function decodePlugin(value: unknown): CatalogPlugin | null {
+/** `null` is a malformed item; `'unknown'` is a well-formed one this app does not know how to show. */
+function decodePlugin(value: unknown): CatalogPlugin | 'unknown' | null {
   const raw = record(value)
 
   if (!raw) return null
@@ -49,8 +50,9 @@ function decodePlugin(value: unknown): CatalogPlugin | null {
   const version = text(raw.version, 40)
 
   if (!id || !name || !version || typeof raw.description !== 'string') return null
-  if (!ORIGINS.has(String(raw.origin)) || !STATES.has(String(raw.state))) return null
+  if (typeof raw.origin !== 'string' || typeof raw.state !== 'string') return null
   if (!Array.isArray(raw.kind) || raw.kind.some((kind) => typeof kind !== 'string')) return null
+  if (!ORIGINS.has(raw.origin) || !STATES.has(raw.state)) return 'unknown'
 
   return {
     id,
@@ -63,7 +65,10 @@ function decodePlugin(value: unknown): CatalogPlugin | null {
   }
 }
 
-/** The whole answer or nothing: one malformed item makes the catalog unusable, not partial. */
+/**
+ * The whole answer or nothing for a malformed item; an item with an origin or state this app does
+ * not know is left out, so a newer server never takes the catalog down.
+ */
 export function decodeCatalog(value: unknown): CatalogPlugin[] | null {
   const raw = record(value)
 
@@ -71,5 +76,9 @@ export function decodeCatalog(value: unknown): CatalogPlugin[] | null {
   if (raw.plugins.length > MAX_PLUGINS) return null
   const plugins = raw.plugins.map(decodePlugin)
 
-  return plugins.every((plugin): plugin is CatalogPlugin => plugin !== null) ? plugins : null
+  if (plugins.includes(null)) return null
+
+  return plugins.filter(
+    (plugin): plugin is CatalogPlugin => plugin !== null && plugin !== 'unknown',
+  )
 }

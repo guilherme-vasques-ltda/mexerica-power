@@ -4,7 +4,7 @@ import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import androidx.annotation.StringRes
 
-enum class PluginOrigin { Builtin, Official, ThirdParty }
+enum class PluginOrigin { Builtin, Installed, Remote }
 
 enum class PluginState { Available, Unavailable, Error }
 
@@ -51,7 +51,7 @@ object PlatformCatalogContract {
     private const val GMAIL = "${PREFIX}gmail"
     private val OWN_TILE = setOf("capy", "devin", "cursor", "paradev", "t3", "cloudroom")
     private val INTERNAL = Regex("mexerica\\.|nuphos|mcp__|engine|runtime|harness", RegexOption.IGNORE_CASE)
-    private val ORIGINS = mapOf("builtin" to PluginOrigin.Builtin, "official" to PluginOrigin.Official, "third-party" to PluginOrigin.ThirdParty)
+    private val ORIGINS = mapOf("builtin" to PluginOrigin.Builtin, "installed" to PluginOrigin.Installed, "remote" to PluginOrigin.Remote)
     private val STATES = mapOf("available" to PluginState.Available, "unavailable" to PluginState.Unavailable, "error" to PluginState.Error)
 
     fun capabilitiesPath(teamId: String) = "mexerica-plugins/v1/${segment(teamId)}/capabilities"
@@ -70,25 +70,35 @@ object PlatformCatalogContract {
 
     private fun text(value: JsonValue?, max: Int) = value?.stringValue?.takeIf { it.isNotEmpty() && it.length <= max }
 
-    private fun decode(row: JsonValue): PlatformPlugin? {
+    /** A well-formed item whose origin or state this app does not know: left out, never the whole catalog. */
+    private object Unknown
+
+    private fun decode(row: JsonValue): Any? {
         val id = text(row["id"], 80) ?: return null
         val name = text(row["name"], 120) ?: return null
         val version = text(row["version"], 40) ?: return null
         val description = row["description"]?.stringValue ?: return null
-        val origin = ORIGINS[row["origin"]?.stringValue] ?: return null
-        val state = STATES[row["state"]?.stringValue] ?: return null
+        val originText = row["origin"]?.stringValue ?: return null
+        val stateText = row["state"]?.stringValue ?: return null
         val kinds = row["kind"]?.arrayValue ?: return null
         if (kinds.any { it.stringValue == null }) return null
+        val origin = ORIGINS[originText] ?: return Unknown
+        val state = STATES[stateText] ?: return Unknown
         return PlatformPlugin(id, name, description.take(500), version, origin, state)
     }
 
-    /** The whole answer or nothing: one malformed item makes the catalog unusable, not partial. */
+    /** The whole answer or nothing for a malformed item; an item this app cannot name is left out. */
     fun decodeCatalog(body: JsonValue?): List<PlatformPlugin>? {
         if (body?.get("version")?.numberValue != SUPPORTED_PLATFORM) return null
         val rows = body["plugins"]?.arrayValue ?: return null
         if (rows.size > MAX_PLUGINS) return null
-        val plugins = rows.map { decode(it) ?: return null }
-        return plugins
+        return rows.mapNotNull { row ->
+            when (val decoded = decode(row)) {
+                null -> return null
+                is PlatformPlugin -> decoded
+                else -> null
+            }
+        }
     }
 
     private fun providerOf(id: String) = id.removePrefix(PREFIX).takeIf { id.startsWith(PREFIX) && it in OWN_TILE }
@@ -107,8 +117,7 @@ object PlatformCatalogContract {
 
     private fun originText(origin: PluginOrigin) = when (origin) {
         PluginOrigin.Builtin -> R.string.mexerica_platform_origin_builtin
-        PluginOrigin.Official -> R.string.mexerica_platform_origin_official
-        PluginOrigin.ThirdParty -> R.string.mexerica_platform_origin_third_party
+        PluginOrigin.Installed, PluginOrigin.Remote -> R.string.mexerica_platform_origin_third_party
     }
 
     /** One card per identity (the server's id is the identity); the ones with an old tile are left out. */
