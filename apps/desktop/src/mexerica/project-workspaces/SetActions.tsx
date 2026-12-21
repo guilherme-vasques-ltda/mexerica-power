@@ -41,7 +41,9 @@ export function SetActions({
     return { record, current, reason: current && disabledReason(record, current) }
   })
   const open = rows.some(({ record }) => record.state !== 'closed')
-  const blocked = rows.some(({ current, reason }) => !current || Boolean(reason))
+  const blocked = rows.some(
+    ({ record, current, reason }) => record.state !== 'closed' && (!current || Boolean(reason)),
+  )
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true)

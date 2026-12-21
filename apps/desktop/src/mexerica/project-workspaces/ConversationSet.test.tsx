@@ -179,3 +179,47 @@ test('adds one folder to the main project, then finishing the whole copy opens u
     },
   )
 })
+
+test('a folder already closed does not keep the rest of the copy from finishing', async () => {
+  const closed = { ...api, state: 'closed' as const }
+
+  await renderUi(
+    async () => {
+      const { ConversationSet } = await import('./ConversationSet.tsx')
+
+      return (
+        <ConversationSet
+          setId={setId}
+          members={[closed, site]}
+          teamId="team"
+          visible
+          managing
+          onManage={() => {}}
+        />
+      )
+    },
+    async ({ body }) => {
+      await act(async () => {
+        await Promise.resolve()
+      })
+      const finish = [...body.querySelectorAll('button')].find(
+        (button) => button.textContent?.trim() === 'Finish isolated copy',
+      )
+
+      assert.equal(finish?.disabled, false)
+    },
+    (channel) => {
+      if (channel === 'project-workspaces:set-status')
+        return Promise.resolve({
+          set: { id: setId, members: [closed, site] },
+          members: [
+            { id: 'm1', status: { ...clean, id: 'm1', branch: null }, closed: true },
+            { id: 'm2', status: { ...clean, id: 'm2' }, closed: false },
+          ],
+        })
+      if (channel === 'project-workspaces:list') return Promise.resolve([])
+
+      return Promise.resolve(true)
+    },
+  )
+})
