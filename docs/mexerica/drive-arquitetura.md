@@ -11,7 +11,7 @@
 
 ## Contrato da API
 
-- `GET /teams/:teamId/drive/browser` confirma que o Drive está habilitado e acessível à pessoa autenticada na equipe. Não consulta a conexão de armazenamento próprio. `GET /teams/:teamId/drive/browser/:scope/files` (`scope`: `personal` ou `team`) resolve somente espaços existentes e lista uma pasta, sem inicializar armazenamento nem trocar o pagador. A variante `/:fileId/download` reaproveita o download temporário para arquivos prontos; revalida o acesso ao pedir o download. Os clientes antigos continuam usando as operações anteriores. Um Desktop novo só mostra o atalho quando recebe a confirmação; não usa as rotas que inicializam espaços como alternativa.
+- `GET /teams/:teamId/drive/browser` confirma que o Drive está habilitado e acessível à pessoa autenticada na equipe. Não consulta a conexão de armazenamento próprio. `GET /teams/:teamId/drive/browser/documents` e `GET /teams/:teamId/drive/browser/:scope/files` leem documentos e arquivos existentes em `personal` ou `team` sem rodar manutenção, inicializar armazenamento nem trocar o pagador. Não há emissão de links nessa navegação. As operações anteriores continuam disponíveis para os clientes antigos. Um Desktop novo só mostra o atalho quando recebe a confirmação; não usa as rotas antigas como alternativa à listagem.
   Todas as rotas abaixo são relativas a `/agent/teams/:teamId/drive`. A resposta não deve ser armazenada por caches HTTP compartilhados.
 
 - `GET /choices` retorna pessoas, bots próprios e grupos disponíveis. A lista ajuda a interface. O servidor repete a autorização no pedido real.

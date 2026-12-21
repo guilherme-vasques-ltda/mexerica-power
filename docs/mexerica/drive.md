@@ -6,7 +6,7 @@ Para usar uma página publicada ou um documento próprio nas tarefas de um siste
 
 ## Uso no Desktop
 
-Na barra principal, **Drive** aparece após o servidor confirmar o acesso na conta e equipe atuais. Nesse atalho, escolha **Pessoal** ou **Equipe**, consulte pastas pelo caminho ou por **Voltar**, abra a prévia dos documentos e baixe os arquivos disponíveis. É uma vista de leitura dos itens existentes; ela não cria pastas, muda o destino dos arquivos ou abre o disco do computador. Ao trocar de equipe, a página não carrega os dados da anterior; se o acesso for removido, o atalho e o conteúdo somem quando o app verifica novamente. Em servidores antigos sem essa confirmação, o atalho não aparece.
+Na barra principal, **Drive** aparece após o servidor confirmar o acesso na conta e equipe atuais. Nesse atalho, escolha **Pessoal** ou **Equipe**, consulte pastas pelo caminho ou por **Voltar** e abra a prévia dos documentos. Os demais arquivos aparecem com nome, data e tamanho, sem download por essa vista. O atalho não cria pastas, muda o destino dos arquivos ou abre o disco do computador. Ao trocar de equipe, a página não carrega os dados da anterior; se o acesso for removido, o atalho e o conteúdo somem quando o app verifica novamente. Em servidores antigos sem essa confirmação, o atalho não aparece.
 
 Na biblioteca completa de Drive, Documentos e Wiki:
 

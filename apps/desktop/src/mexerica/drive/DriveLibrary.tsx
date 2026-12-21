@@ -1,33 +1,26 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useMutation, useQuery } from '@tanstack/react-query'
 import { ChevronRight, RefreshCw, Search } from 'lucide-react'
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 
-import { useDebouncedValue } from '../../components/agent/panel/historyPageHooks'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { folderLabel } from '../files/labels'
 
-import { DRIVE_RECHECK_MS, recheckDriveBrowser } from './browser'
-import { downloadDriveFile, listDocuments, listDriveFiles } from './client'
 import { CreateDocument } from './CreateDocument'
 import { TeamPlaceNotice } from './DrivePlace'
-import { browse, canListFiles, scopeOptions, targetKey } from './library'
+import { scopeOptions, targetKey } from './library'
 import { LibraryActions } from './LibraryActions'
 import { Empty, LibraryRows } from './LibraryRows'
+import { useDriveLibrary } from './useDriveLibrary'
 
-import type { DriveChoices, DriveDoc, DriveTarget } from './contract'
+import type { DriveChoices, DriveDoc } from './contract'
 import type { Source } from './CreateDocument'
 import type { Location } from './library'
 import type { DrivePage } from '../../lib/teamOverviewNav'
-import type { StoredFile } from '../files/contract'
 
 type Props = {
   page: DrivePage
@@ -41,74 +34,6 @@ type Props = {
   browseOnly?: boolean
   /** The team's documents are on this person's own computer (MEP-427). */
   teamOnComputer?: boolean
-}
-
-function useLibrary({ teamId, userId, page, location, browseOnly }: Props) {
-  const { folder, target } = location
-  const key = [...queryKeys.team(teamId), 'drive', userId]
-  const wiki = page === 'team.wiki'
-  const query = useDebouncedValue(wiki ? location.search : '', 220)
-  const docs = useQuery(
-    {
-      queryKey: [...key, 'list', wiki, query],
-      queryFn: () => listDocuments(teamId, wiki, query),
-      staleTime: 0,
-      gcTime: 0,
-      refetchInterval: browseOnly ? DRIVE_RECHECK_MS : false,
-      ...(browseOnly ? { retry: false } : {}),
-    },
-    queryClient,
-  )
-  const showFiles = page === 'team.drive' && canListFiles(location)
-  const files = useQuery(
-    {
-      queryKey: [...key, browseOnly ? 'browser-files' : 'files', target, folder],
-      queryFn: () => listDriveFiles(teamId, target!, folder, browseOnly),
-      enabled: showFiles,
-      staleTime: 0,
-      gcTime: 0,
-      ...(browseOnly ? { retry: false } : {}),
-    },
-    queryClient,
-  )
-  const download = useMutation(
-    {
-      mutationFn: ({ from, file }: { from: DriveTarget; file: StoredFile }) =>
-        downloadDriveFile(teamId, from, file, browseOnly),
-      onSuccess: (saved) => {
-        if (saved) toast.success(t('File saved'))
-      },
-      onError: (error) => {
-        if (browseOnly) recheckDriveBrowser(teamId, userId, error)
-        toast.apiError(t('Could not download the file'), error)
-      },
-    },
-    queryClient,
-  )
-
-  useEffect(() => {
-    if (browseOnly) recheckDriveBrowser(teamId, userId, docs.error ?? files.error)
-  }, [browseOnly, docs.error, files.error, teamId, userId])
-
-  function refresh() {
-    void docs.refetch()
-    if (showFiles) void files.refetch()
-  }
-  const listing = showFiles && !files.isError ? files.data : undefined
-  const rows = browse(docs.isError ? [] : (docs.data ?? []), listing, location, page)
-
-  return {
-    rows,
-    refresh,
-    wiki,
-    canUpload: listing?.canWrite === true,
-    downloading: download.isPending ? download.variables.file.id : undefined,
-    onDownload: (file: StoredFile) => {
-      if (target) download.mutate({ from: target, file })
-    },
-    loading: docs.isPending || (showFiles && files.isPending),
-    failed: docs.isError || (showFiles && files.isError),
-  }
 }
 
 function Filters({
@@ -253,7 +178,7 @@ export function DriveLibrary(props: Props) {
     if (browseOnly) title.current?.focus()
   }, [browseOnly])
   const { rows, refresh, loading, failed, wiki, canUpload, downloading, onDownload } =
-    useLibrary(props)
+    useDriveLibrary(props)
   const { target, folder } = location
   const bot = page === 'team.drive' && target?.scope === 'bot' ? target.ref : undefined
   const empty = !rows.folders.length && !rows.files.length && !rows.docs.length

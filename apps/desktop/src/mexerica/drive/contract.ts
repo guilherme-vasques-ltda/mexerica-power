@@ -104,7 +104,7 @@ export type DriveOperation =
   | { kind: 'download'; target: DriveTarget; id: string; name: string }
   | { kind: 'browser' }
   | { kind: 'browserFiles'; target: DriveTarget; folder: string }
-  | { kind: 'browserDownload'; target: DriveTarget; id: string; name: string }
+  | { kind: 'browserDocuments' }
   | {
       kind: 'upload'
       target: DriveTarget

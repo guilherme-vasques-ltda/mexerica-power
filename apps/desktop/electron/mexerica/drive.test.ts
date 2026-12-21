@@ -74,12 +74,12 @@ test('the read-only browser has distinct scoped GET routes and no legacy fallbac
     method: 'GET',
     path: '/agent/teams/team/drive/browser/personal/files?folder=a%2Fb+%3F',
   })
-  assert.deepEqual(driveRequest('team', { ...download, kind: 'browserDownload' }), {
+  assert.deepEqual(driveRequest('team', { kind: 'browserDocuments' }), {
     method: 'GET',
-    path: '/agent/teams/team/drive/browser/personal/files/file/download',
+    path: '/agent/teams/team/drive/browser/documents',
   })
   assert.throws(() =>
-    driveRequest('team', { ...download, kind: 'browserDownload', target: { scope: 'group' } }),
+    driveRequest('team', { kind: 'browserFiles', folder: '', target: { scope: 'group' } }),
   )
 })
 

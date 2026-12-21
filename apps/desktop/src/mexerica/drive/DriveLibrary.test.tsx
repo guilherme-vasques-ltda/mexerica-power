@@ -101,8 +101,8 @@ function respond(op: DriveOperation) {
               : [],
         files: op.folder === 'Projects/2026' ? [file] : [],
       }
-    case 'browserDownload':
-      return true
+    case 'browserDocuments':
+      return [doc]
     case 'hosts':
       return {
         hosts: [
@@ -321,7 +321,7 @@ test('the rail and deep link are unavailable until the scoped browser is confirm
   await act(async () => root.render(<Browser />))
   assert.equal(container.querySelector('button[aria-label="Drive"]'), null)
   assert.match(container.textContent, /Drive is unavailable/)
-  assert.ok(!calls.some((op) => op.kind === 'browserFiles' || op.kind === 'list'))
+  assert.ok(!calls.some((op) => ['browserFiles', 'browserDocuments', 'list'].includes(op.kind)))
   browserMissing = false
   await click('Retry')
   assert.ok(container.querySelector('button[aria-label="Drive"]'))
@@ -342,13 +342,16 @@ test('the browser opens authorized documents and drills down only through read-o
   assert.equal(dom.document.activeElement?.textContent, 'Projects')
   await click('2026')
   assert.equal(dom.document.activeElement?.textContent, '2026')
-  await click('Plan.pdf')
-  assert.ok(calls.some((op) => op.kind === 'browserDownload' && op.id === 'file'))
+  assert.match(container.textContent, /Plan\.pdf/)
+  assert.equal(container.querySelector('button[aria-label="Download Plan.pdf"]'), null)
+  assert.ok(calls.some((op) => op.kind === 'browserDocuments'))
   await click('Back')
   await click('All folders')
   assert.ok(button('Projects'))
   assert.ok(
-    !calls.some((op) => ['files', 'download', 'upload', 'create', 'change'].includes(op.kind)),
+    !calls.some((op) =>
+      ['list', 'files', 'download', 'upload', 'create', 'change'].includes(op.kind),
+    ),
   )
 })
 
@@ -366,7 +369,7 @@ test('empty folders and failures differ, and revocation removes rows and the rai
   browserFilesFailure = false
   await click('Retry')
   await click('2026')
-  assert.ok(button('Plan.pdf'))
+  assert.match(container.textContent, /Plan\.pdf/)
   browserFailure = 404
   await act(async () => {
     await queryClient.refetchQueries({

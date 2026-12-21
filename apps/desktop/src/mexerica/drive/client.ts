@@ -58,6 +58,9 @@ export async function driveBrowserAvailable(teamId: string) {
 export function listDocuments(teamId: string, wiki = false, query = '') {
   return request<DriveEntry[]>(teamId, { kind: 'list', wiki, ...(wiki && query ? { query } : {}) })
 }
+export function listBrowserDocuments(teamId: string) {
+  return request<DriveEntry[]>(teamId, { kind: 'browserDocuments' })
+}
 export function readRecovery(teamId: string, id: string, wiki: boolean) {
   return request<DriveRecovery>(teamId, { kind: 'access', id, wiki })
 }
@@ -100,14 +103,9 @@ export async function listDriveFiles(
     await request(teamId, { kind: browseOnly ? 'browserFiles' : 'files', target, folder }),
   )
 }
-export function downloadDriveFile(
-  teamId: string,
-  target: DriveTarget,
-  file: StoredFile,
-  browseOnly = false,
-) {
+export function downloadDriveFile(teamId: string, target: DriveTarget, file: StoredFile) {
   return request<boolean>(teamId, {
-    kind: browseOnly ? 'browserDownload' : 'download',
+    kind: 'download',
     target,
     id: file.id,
     name: file.name,

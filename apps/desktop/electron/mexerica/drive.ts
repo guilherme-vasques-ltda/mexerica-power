@@ -21,7 +21,7 @@ async function execute(
   const account = await agentAccount()
   const request = () => callJson<{ upload?: unknown }>(method, path, body, 60_000, account)
 
-  if (op.kind === 'download' || op.kind === 'browserDownload') {
+  if (op.kind === 'download') {
     const parent = BrowserWindow.fromWebContents(event.sender)
     const options = { defaultPath: savedName(op.name) }
     const chosen = parent

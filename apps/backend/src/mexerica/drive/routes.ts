@@ -1,4 +1,7 @@
+import { ObjectId } from 'mongodb'
+
 import { AppError } from '@/lib/errors'
+import { userSessions } from '@/lib/identity/sessions'
 
 import { documentHosts } from '../bot-storage/device'
 import { ensureSpace } from '../bot-storage/files'
@@ -37,10 +40,25 @@ export function registerDrive(
     return { ctx, actor }
   }
 
-  registerDriveBrowser(app, base, (c) => {
+  registerDriveBrowser(app, base, async (c) => {
+    requireShared()
+    const [actor, session] = await Promise.all([
+      authorize(c),
+      userSessions().findOne(
+        {
+          _id: new ObjectId(c.get('sessionId')),
+          userId: c.get('userId'),
+          expiresAt: { $gt: new Date() },
+        },
+        { projection: { _id: 1, expiresAt: 1 } },
+      ),
+    ])
+
+    if (!session || session.expiresAt.getTime() <= Date.now())
+      throw new AppError(401, 'unauthorized', 'Sign in again')
     requireShared()
 
-    return authorize(c)
+    return actor
   })
 
   registerSpaceRoutes(

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { Collection, ObjectId } from 'mongodb'
+import { AbstractCursor, Collection, FindCursor, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -233,6 +233,102 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
     await closeDb()
     await rm(root, { recursive: true, force: true })
+  })
+
+  test('the first browser catalog read only returns existing personal and team documents', async () => {
+    const browserDocs = `${base}/drive/browser/documents`
+    const doc = {
+      teamId: team,
+      ownerId: editor,
+      head: {
+        version: 1,
+        title: 'Document',
+        author: editor,
+        createdAt: new Date().toISOString(),
+        fileId: id(),
+        folder: '',
+        template: false,
+      },
+      comments: [],
+      history: [],
+      grants: [],
+      archived: false,
+      sequence: 1,
+    }
+    const [personalId, sharedId, teamId] = [id(), id(), id()]
+
+    await documents().insertMany([
+      { ...doc, _id: personalId, scope: 'personal' },
+      { ...doc, _id: sharedId, scope: 'personal', grants: [reader] },
+      { ...doc, _id: teamId, scope: 'team' },
+      { ...doc, _id: id(), scope: 'group' },
+      { ...doc, _id: id(), scope: 'team', archived: true },
+    ])
+    const creates = spyOn(Collection.prototype, 'createIndex')
+    const drops = spyOn(Collection.prototype, 'dropIndex')
+    const upserts = spyOn(Collection.prototype, 'findOneAndUpdate')
+    const inserts = spyOn(Collection.prototype, 'insertOne')
+    const updates = spyOn(Collection.prototype, 'updateOne')
+    const bulkUpdates = spyOn(Collection.prototype, 'updateMany')
+
+    try {
+      const member = await json<DriveEntry[]>(call(viewer, browserDocs))
+      const author = await json<DriveEntry[]>(call(editor, browserDocs))
+
+      expect(new Set(member.map((d) => d.id))).toEqual(new Set([sharedId, teamId]))
+      expect(new Set(author.map((d) => d.id))).toEqual(new Set([personalId, sharedId, teamId]))
+      expect(member.every((d) => !d.canEdit && !d.canPublish && !d.canManage)).toBe(true)
+      await rejects(call(outsider, browserDocs), 404, 'not_found')
+      for (const write of [creates, drops, upserts, inserts, updates, bulkUpdates])
+        expect(write).not.toHaveBeenCalled()
+    } finally {
+      for (const write of [creates, drops, upserts, inserts, updates, bulkUpdates])
+        write.mockRestore()
+    }
+  })
+
+  test('browser responses recheck the person before returning a listing', async () => {
+    const browser = `${base}/drive/browser`
+    const member = await teams().findOne({ _id: new ObjectId(team) })
+    const session = await userSessions().findOne({ userId: viewer })
+
+    if (!member || !session) throw new Error('Missing person fixture')
+
+    for (const revoke of ['membership', 'session'] as const) {
+      const waiting = Promise.withResolvers<boolean>()
+      const resume = Promise.withResolvers<void>()
+      const cursor = spyOn(FindCursor.prototype, 'toArray').mockImplementationOnce(async function (
+        this: FindCursor,
+      ) {
+        const docs = await AbstractCursor.prototype.toArray.call(this)
+
+        waiting.resolve(true)
+        await resume.promise
+
+        return docs
+      })
+      const listing = call(viewer, `${browser}/documents`)
+
+      try {
+        expect(await Promise.race([waiting.promise, listing.then(() => false)])).toBe(true)
+        if (revoke === 'membership')
+          await teams().updateOne(
+            { _id: member._id },
+            { $pull: { members: { userId: new ObjectId(viewer) } } },
+          )
+        else await userSessions().deleteOne({ _id: session._id })
+        resume.resolve()
+        await (revoke === 'membership'
+          ? rejects(listing, 404, 'not_found')
+          : rejects(listing, 401, 'unauthorized'))
+      } finally {
+        resume.resolve()
+        cursor.mockRestore()
+        if (revoke === 'membership')
+          await teams().updateOne({ _id: member._id }, { $set: { members: member.members } })
+        else await userSessions().replaceOne({ _id: session._id }, session, { upsert: true })
+      }
+    }
   })
 
   test('keeps exact Markdown, quoted comments and immutable versions through archive and restore', async () => {
@@ -876,6 +972,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       }),
       201,
     )
+
     expect(
       (await app.request(new URL(upload.upload.url).pathname, { method: 'PUT', body: 'abc' }))
         .status,
@@ -890,8 +987,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     const upserts = spyOn(Collection.prototype, 'findOneAndUpdate')
     const inserts = spyOn(Collection.prototype, 'insertOne')
     const updates = spyOn(Collection.prototype, 'updateOne')
+
     try {
       const available = await call(viewer, browser)
+
       expect(available.headers.get('Cache-Control')).toBe('private, no-store')
       expect(await json<{ available: boolean }>(Promise.resolve(available))).toEqual({
         available: true,
@@ -919,17 +1018,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
         files: [{ id: upload.file.id, name: 'Exemplo.txt', size: 3 }],
       })
       const download = `${teamFiles}/${upload.file.id}/download`
-      const { url } = await json<{ url: string }>(call(viewer, download))
 
-      expect(await (await app.request(new URL(url).pathname)).text()).toBe('abc')
-      await rejects(call(viewer, `${personalFiles}/${upload.file.id}/download`), 404, 'not_found')
+      expect((await call(viewer, download)).status).toBe(404)
+      expect((await call(viewer, `${personalFiles}/${upload.file.id}/download`)).status).toBe(404)
       await rejects(call(outsider, browser), 404, 'not_found')
       await rejects(call(viewer, `/teams/${otherTeam}/drive/browser`), 404, 'not_found')
-      await rejects(
-        call(owner, `/teams/${otherTeam}/drive/browser/team/files/${upload.file.id}/download`),
-        404,
-        'not_found',
-      )
       expect(upserts).toHaveBeenCalledTimes(0)
       expect(inserts).toHaveBeenCalledTimes(0)
       expect(updates).toHaveBeenCalledTimes(0)
@@ -942,7 +1035,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       updates.mockClear()
       await rejects(call(viewer, browser), 404, 'not_found')
       await rejects(call(viewer, teamFiles), 404, 'not_found')
-      await rejects(call(viewer, download), 404, 'not_found')
+      expect((await call(viewer, download)).status).toBe(404)
       expect(await storageConnectionHeads().findOne({ _id: connectionHead })).not.toBeNull()
       expect(upserts).toHaveBeenCalledTimes(0)
       expect(inserts).toHaveBeenCalledTimes(0)

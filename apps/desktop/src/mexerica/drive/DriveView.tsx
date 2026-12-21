@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { PageMeta } from '../../app/pageMeta'
-import { MessageResponse } from '../../components/agent/MessageResponse'
 import { openBotChannel } from '../../components/channels/botChannel'
 import { seedChannelComposer } from '../../components/channels/channelSeed'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
@@ -14,12 +13,8 @@ import { queryKeys } from '../../lib/query/keys'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 
 import { AccessRecovery } from './AccessRecovery'
-import {
-  DRIVE_RECHECK_MS,
-  driveAccessRejected,
-  recheckDriveBrowser,
-  useDriveBrowser,
-} from './browser'
+import { DRIVE_RECHECK_MS, recheckDriveBrowser, useDriveBrowser } from './browser'
+import { BrowserDocumentPreview } from './BrowserDocumentPreview'
 import { driveChoices, readDocument } from './client'
 import { DriveLibrary } from './DriveLibrary'
 import { PlaceLine } from './DrivePlace'
@@ -121,15 +116,7 @@ function DrivePageView({
   )
   const item = DRIVE_NAV_ITEMS.find((nav) => nav.key === page)!
   const close = () => onNavigate(page)
-  const preview =
-    browseOnly && doc.data && ['personal', 'team'].includes(doc.data.scope) && !doc.data.archived
-      ? doc.data
-      : undefined
-  const previewRef = useRef<HTMLHeadingElement>(null)
 
-  useLayoutEffect(() => {
-    if (preview?.id) previewRef.current?.focus()
-  }, [preview?.id])
   useEffect(() => {
     if (browseOnly) recheckDriveBrowser(teamId, userId, doc.error)
   }, [browseOnly, doc.error, teamId, userId])
@@ -191,53 +178,17 @@ function DrivePageView({
   }
 
   function content() {
-    if (browseOnly && documentId) {
-      if (doc.isPending)
-        return (
-          <p role="status" className="p-6 text-sm text-secondary">
-            {t('Loading…')}
-          </p>
-        )
-      if (doc.isError || !preview) {
-        return (
-          <div className="flex flex-col items-center gap-3 p-8 text-sm text-secondary">
-            <p role="alert">
-              {driveAccessRejected(doc.error)
-                ? t('Access removed')
-                : t('Could not open this document.')}
-            </p>
-            <div className="flex gap-2">
-              <Button size="sm" variant="ghost" onClick={close}>
-                {t('Back')}
-              </Button>
-              <Button size="sm" onClick={() => void doc.refetch()}>
-                {t('Retry')}
-              </Button>
-            </div>
-          </div>
-        )
-      }
-
+    if (browseOnly && documentId)
       return (
-        <section className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <Button size="sm" variant="ghost" onClick={close}>
-            {t('Back')}
-          </Button>
-          <h1
-            ref={previewRef}
-            tabIndex={-1}
-            className="mt-3 text-xl font-semibold break-words focus-visible:ring-2 focus-visible:ring-line-focus"
-          >
-            {preview.title}
-          </h1>
-          <div className="selectable py-4">
-            <MessageResponse disableRawHtml teamId={teamId}>
-              {preview.content}
-            </MessageResponse>
-          </div>
-        </section>
+        <BrowserDocumentPreview
+          teamId={teamId}
+          doc={doc.data}
+          error={doc.error}
+          loading={doc.isPending}
+          onClose={close}
+          onRetry={() => void doc.refetch()}
+        />
       )
-    }
     if (documentId && doc.isError)
       return (
         <div role="alert" className="flex flex-col items-center gap-3 p-8 text-sm text-secondary">

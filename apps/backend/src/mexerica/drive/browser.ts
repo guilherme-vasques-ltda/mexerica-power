@@ -1,10 +1,10 @@
 import { AppError } from '@/lib/errors'
 
-import { fileInSpace, listFiles } from '../bot-storage/files'
-import { failed } from '../bot-storage/http'
+import { listFiles } from '../bot-storage/files'
 import { sharedFolder } from '../bot-storage/names'
 import { storageSpaces } from '../bot-storage/store'
-import { objectUrl, signStorageTicket } from '../bot-storage/ticket'
+
+import { browseDocuments } from './catalog'
 
 import type { Actor } from './access'
 import type { Context, Env, Hono } from 'hono'
@@ -36,6 +36,15 @@ export function registerDriveBrowser<E extends Env>(
     return c.json({ available: true })
   })
 
+  app.get(`${browser}/documents`, async (c) => {
+    const actor = await actorForRequest(c)
+    const entries = await browseDocuments(actor)
+
+    await actorForRequest(c)
+
+    return c.json(entries)
+  })
+
   app.get(`${browser}/:scope/files`, async (c) => {
     const space = await existingSpace(c)
     const folder = sharedFolder(c.req.query('folder') ?? '')
@@ -43,19 +52,8 @@ export function registerDriveBrowser<E extends Env>(
     if (folder === null) throw new AppError(400, 'storage_invalid_folder', 'Invalid folder')
     const listing = space ? await listFiles(space, folder, false, true) : { files: [], folders: [] }
 
+    await actorForRequest(c)
+
     return c.json({ ...listing, canWrite: false })
-  })
-
-  app.get(`${browser}/:scope/files/:fileId/download`, async (c) => {
-    const space = await existingSpace(c)
-
-    if (!space) throw new AppError(404, 'not_found', 'File not found')
-    const file = await fileInSpace(space, c.req.param('fileId')).catch(failed)
-
-    if (file.state !== 'ready' || file.trashedAt)
-      throw new AppError(404, 'not_found', 'File not found')
-    const { ticket, expiresAt } = signStorageTicket(file._id, 'get')
-
-    return c.json({ url: objectUrl(ticket), expiresAt: expiresAt.toISOString() })
   })
 }
