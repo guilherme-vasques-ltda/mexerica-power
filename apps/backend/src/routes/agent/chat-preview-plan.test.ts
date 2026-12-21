@@ -125,7 +125,7 @@ test('a Claude plan reaches the stream as the list the desktop reads, without it
   expect(shown(frames)).toEqual([
     expect.objectContaining({
       type: 'tool-input-available',
-      toolCallId: 'acp-plan',
+      toolCallId: expect.stringMatching(/^acp-plan-/),
       toolName: 'TodoWrite',
       input: {
         todos: [
@@ -134,7 +134,10 @@ test('a Claude plan reaches the stream as the list the desktop reads, without it
         ],
       },
     }),
-    expect.objectContaining({ type: 'tool-output-available', toolCallId: 'acp-plan' }),
+    expect.objectContaining({
+      type: 'tool-output-available',
+      toolCallId: expect.stringMatching(/^acp-plan-/),
+    }),
   ])
 })
 
@@ -179,7 +182,7 @@ test('the next plan replaces the previous one in the stream and in the saved tur
 
   expect(saved).toHaveLength(1)
   expect(saved[0]).toMatchObject({
-    toolCallId: 'acp-plan',
+    toolCallId: expect.stringMatching(/^acp-plan-/),
     input: {
       todos: [
         { content: 'Step 1', status: 'completed' },
@@ -281,9 +284,53 @@ test('a real tool call keeps its own card beside the plan', async () => {
   })
 
   expect(shown(frames).map((frame) => [frame.type, frame.toolCallId])).toEqual([
-    ['tool-input-available', 'acp-plan'],
-    ['tool-output-available', 'acp-plan'],
+    ['tool-input-available', expect.stringMatching(/^acp-plan-/)],
+    ['tool-output-available', expect.stringMatching(/^acp-plan-/)],
     ['tool-input-available', 'call-1'],
     ['tool-output-available', 'call-1'],
   ])
+})
+
+test('each turn shows its list under its own id, which no call of the runtime can take', async () => {
+  const ids = []
+
+  for (let i = 0; i < 2; i++) {
+    const frames = await turn((send) => {
+      send(claudePlan('pending'))
+      send({
+        sessionUpdate: 'tool_call',
+        toolCallId: 'acp-plan',
+        title: 'mcp__records__search',
+        status: 'pending',
+        rawInput: { query: 'a' },
+      })
+    })
+
+    ids.push(shown(frames)[0]!.toolCallId)
+    expect(shown(frames).map((frame) => frame.toolCallId)).toContain('acp-plan')
+  }
+
+  expect(ids[0]).not.toBe(ids[1])
+  expect(ids).not.toContain('acp-plan')
+})
+
+test('a secret in a step is hidden before it is cut to size, and a sub-agent flag is ignored', async () => {
+  const key = `sk-${'a1B2c3D4e5'.repeat(8)}`
+  const frames = await turn((send) => {
+    send({
+      sessionUpdate: 'plan',
+      entries: [
+        { content: `Call the API with ${key}`, status: 'pending', priority: 'medium' },
+        { content: `${'x'.repeat(190)} ${key}`, status: 'pending', priority: 'medium' },
+      ],
+    })
+    send({
+      ...claudePlan('pending'),
+      _meta: { claudeCode: { subagent: true } },
+    })
+  })
+
+  expect(JSON.stringify(frames)).not.toContain(key.slice(0, 20))
+  expect(JSON.stringify(finished)).not.toContain(key.slice(0, 20))
+  expect(plans(frames)).toHaveLength(1)
 })

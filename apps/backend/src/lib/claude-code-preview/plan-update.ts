@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { redactReportText } from '@/mexerica/redaction'
+
 export type PlanEntryStatus = 'pending' | 'in_progress' | 'completed'
 
 export type PlanEntry = { content: string; status: PlanEntryStatus }
@@ -6,10 +8,20 @@ export type PlanEntry = { content: string; status: PlanEntryStatus }
 export const PLAN_ENTRY_LIMIT = 50
 export const PLAN_ENTRY_TEXT_LIMIT = 200
 
-function fromSubAgent(payload: Record<string, unknown>): boolean {
-  const meta = payload._meta as { claudeCode?: { parentToolUseId?: unknown } } | undefined
+const PLAN_READ_LIMIT = 2000
 
-  return Boolean(meta?.claudeCode?.parentToolUseId)
+function fromSubAgent(payload: Record<string, unknown>): boolean {
+  const meta = payload._meta as
+    { claudeCode?: { parentToolUseId?: unknown; subagent?: unknown } } | undefined
+
+  return Boolean(meta?.claudeCode?.parentToolUseId) || meta?.claudeCode?.subagent === true
+}
+
+/** One step's text on a single line, with secrets hidden before it is cut to size. */
+function stepText(content: string): string {
+  const line = content.slice(0, PLAN_READ_LIMIT).replace(/\s+/g, ' ').trim()
+
+  return Array.from(redactReportText(line)).slice(0, PLAN_ENTRY_TEXT_LIMIT).join('')
 }
 
 const PLAN_STATUSES = new Set<string>(['pending', 'in_progress', 'completed'])
@@ -32,13 +44,10 @@ export function parsePlanUpdate(
 
     if (typeof content !== 'string' || typeof status !== 'string' || !PLAN_STATUSES.has(status))
       return null
-    const text = Array.from(content.replace(/\s+/g, ' ').trim())
+    if (entries.length >= PLAN_ENTRY_LIMIT) continue
+    const text = stepText(content)
 
-    if (text.length > 0 && entries.length < PLAN_ENTRY_LIMIT)
-      entries.push({
-        content: text.slice(0, PLAN_ENTRY_TEXT_LIMIT).join(''),
-        status: status as PlanEntryStatus,
-      })
+    if (text) entries.push({ content: text, status: status as PlanEntryStatus })
   }
 
   return { kind: 'agent', update: { kind: 'plan', entries } }
