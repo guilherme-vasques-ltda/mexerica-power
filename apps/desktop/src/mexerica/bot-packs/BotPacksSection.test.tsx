@@ -9,7 +9,6 @@ import type { BotPack } from './client'
 let offered = true
 let stored: BotPack[] | null = []
 const reads: string[] = []
-const saves: unknown[] = []
 const dom = new Window()
 
 Object.defineProperty(dom.HTMLElement.prototype, 'animate', { value: undefined })
@@ -21,8 +20,6 @@ Object.defineProperty(dom, 'api', {
           ? { ok: true, body: { botPacks: { version: 1 } } }
           : { ok: false, status: 404 }
       if (method === 'PUT') {
-        saves.push(body)
-
         return { ok: true, body: { packs: stored } }
       }
       reads.push(path.split('/')[4] ?? '')
