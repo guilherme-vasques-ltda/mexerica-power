@@ -74,6 +74,13 @@ import type { BotReactionsPreference, ReactionCapabilities } from './reactions/c
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
+import type {
+  ModelCatalog,
+  ModelResult,
+  ModelScope,
+  ModelSetting,
+  TeamDefaultModel,
+} from './connect-ai/teamDefaultModel'
 import type { SkillApprovalWindowApi } from './skill-approval/window-api'
 import type { SkillLinksWindowApi } from './skill-links/window-api'
 import type {
@@ -203,8 +210,12 @@ type MexericaBridge = AiBridge & {
   atlasGithubAccountRules(teamId: string): Promise<unknown>
   atlasWriteGithubAccountRules(teamId: string, input: unknown): Promise<unknown>
   /** The raw answer of the team's default model route; null when the server has none. */
-  mexericaTeamDefaultModel(teamId: string): Promise<unknown>
-  mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>
+  mexericaTeamDefaultModel(scope: ModelScope): Promise<ModelSetting>
+  mexericaDefaultModelCatalog(scope: ModelScope, runtimeId: string): Promise<ModelCatalog>
+  mexericaSaveTeamDefaultModel(
+    scope: ModelScope,
+    value: TeamDefaultModel | null,
+  ): Promise<ModelResult<unknown>>
   mexericaVoiceCapabilities(teamId?: string): Promise<VoiceCapabilities | null>
   mexericaVoiceKeys(): Promise<VoiceKey[]>
   mexericaSaveVoiceKey(provider: VoiceKeyProvider, key: string): Promise<VoiceKey>

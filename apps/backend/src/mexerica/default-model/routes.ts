@@ -5,6 +5,7 @@ import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalo
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
 import { readTeamDefaultModel, saveTeamDefaultModel } from './store'
@@ -40,12 +41,15 @@ export type DefaultModelDeps = {
   read: typeof readTeamDefaultModel
   save: typeof saveTeamDefaultModel
   offers: typeof offers
+  stillAdmin: (userId: string, teamId: string) => Promise<boolean>
 }
 
 const live: DefaultModelDeps = {
   read: readTeamDefaultModel,
   save: saveTeamDefaultModel,
   offers,
+  stillAdmin: async (userId, teamId) =>
+    (await getTeamMembership(userId, teamId))?.role === 'ADMINISTRATOR',
 }
 
 /**
@@ -66,6 +70,8 @@ export function createDefaultModelRoutes(deps: DefaultModelDeps = live) {
 
       if (defaultModel && !(await deps.offers(teamId, defaultModel, userId)))
         throw new AppError(400, 'model_not_offered', 'This connection does not offer that model.')
+      if (!(await deps.stillAdmin(userId, teamId)))
+        throw new AppError(403, 'forbidden', 'Requires one of: ADMINISTRATOR')
       await deps.save(teamId, defaultModel)
 
       return c.json({ defaultModel })

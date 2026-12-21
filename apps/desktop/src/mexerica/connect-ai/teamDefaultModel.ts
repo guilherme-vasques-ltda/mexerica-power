@@ -3,6 +3,15 @@
 
 export type TeamDefaultModel = { runtimeId: string; model: string }
 
+export type ModelScope = { teamId: string; userId: string; epoch: number }
+export type ModelResult<T> = ({ state: 'ready' } & T) | { state: 'denied' | 'ended' | 'failed' }
+export type ModelSetting =
+  ModelResult<{ admin: boolean; value: TeamDefaultModel | null }> | { state: 'unsupported' }
+export type ModelCatalog = ModelResult<{
+  available: boolean
+  models: { value: string; name: string }[]
+}>
+
 export type TeamDefaultModelState =
   { supported: false } | { supported: true; value: TeamDefaultModel | null }
 

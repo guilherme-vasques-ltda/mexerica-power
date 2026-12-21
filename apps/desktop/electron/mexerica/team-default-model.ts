@@ -1,21 +1,113 @@
-import { call } from '../atlas/client'
+import { parseTeamDefaultModel } from '../../src/mexerica/connect-ai/teamDefaultModel.ts'
+import { stillCurrent } from '../account-request.ts'
+import { call } from '../atlas/client.ts'
+import { authSession } from '../auth-session.ts'
 
-const path = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/default-model`
+import type { SessionConfigState } from '../../src/api/session-config-types'
+import type {
+  ModelCatalog,
+  ModelResult,
+  ModelScope,
+  ModelSetting,
+  TeamDefaultModel,
+} from '../../src/mexerica/connect-ai/teamDefaultModel'
+import type { TeamMember } from '../../src/types/team'
 
-/** The team's default model for new Bots; null when this server does not have the setting. */
-export async function readTeamDefaultModel(teamId: string): Promise<unknown> {
-  const features = await call<{ teamDefaultModel?: unknown } | null>(
-    'GET',
-    '/agent/bots/capabilities',
-    undefined,
-    { timeoutMs: 5000 },
-  ).catch(() => null)
+type Options = NonNullable<Parameters<typeof call>[3]>
 
-  if (!features?.teamDefaultModel) return null
+async function scoped<T>(
+  scope: ModelScope,
+  run: (team: string, options: Options) => Promise<T>,
+): Promise<T | { state: 'ended' | 'denied' | 'failed' }> {
+  const account = authSession.context()
 
-  return call('GET', path(teamId))
+  if (
+    !account.token ||
+    !account.userId ||
+    account.epoch !== scope?.epoch ||
+    account.userId !== scope.userId ||
+    typeof scope.teamId !== 'string' ||
+    !/^[a-f0-9]{24}$/iu.test(scope.teamId)
+  )
+    return { state: 'ended' }
+  let denied = false
+
+  try {
+    const result = await run(`/teams/${scope.teamId}`, {
+      account: { ...account, token: account.token },
+      noRedirect: true,
+      retry: false,
+      onHttpError: (status) => {
+        denied = status === 401 || status === 403
+      },
+    })
+
+    stillCurrent(account)
+
+    return result
+  } catch {
+    return { state: account.signal.aborted ? 'ended' : denied ? 'denied' : 'failed' }
+  }
 }
 
-export function saveTeamDefaultModel(teamId: string, defaultModel: unknown): Promise<unknown> {
-  return call('PUT', path(teamId), { defaultModel }, { retry: false })
+export function readTeamDefaultModel(scope: ModelScope): Promise<ModelSetting> {
+  return scoped<ModelSetting>(scope, async (team, options) => {
+    const features = await call<{ teamDefaultModel?: unknown }>(
+      'GET',
+      '/agent/bots/capabilities',
+      undefined,
+      { ...options, timeoutMs: 5000 },
+    )
+
+    if (!features?.teamDefaultModel) return { state: 'unsupported' }
+    const raw = await call<{ defaultModel: unknown }>(
+      'GET',
+      `${team}/default-model`,
+      undefined,
+      options,
+    )
+    const setting = parseTeamDefaultModel(raw)
+
+    if (!setting.supported || (raw.defaultModel !== null && !setting.value))
+      return { state: 'failed' }
+    const { member } = await call<{ member: TeamMember }>(
+      'GET',
+      `${team}/members/${encodeURIComponent(scope.userId)}`,
+      undefined,
+      options,
+    )
+
+    if (!member || member.removedAt || member.id !== scope.userId) return { state: 'denied' }
+
+    return { state: 'ready', value: setting.value, admin: member.role === 'ADMINISTRATOR' }
+  })
+}
+
+export function readDefaultModelCatalog(
+  scope: ModelScope,
+  runtimeId: string,
+): Promise<ModelCatalog> {
+  return scoped<ModelCatalog>(scope, async (team, options) => {
+    const config = await call<SessionConfigState>(
+      'GET',
+      `${team}/agent-runtimes/${encodeURIComponent(runtimeId)}/model-config`,
+      undefined,
+      { ...options, timeoutMs: 60_000 },
+    )
+
+    if (config.reason === 'undiscovered' || config.reason === 'unreported')
+      return { state: 'failed' }
+    const available = config.status !== 'offline' && config.reason !== 'signed-out'
+    const models = config.options.find((option) => option.kind === 'model')?.options ?? []
+
+    return { state: 'ready', available, models: available ? models : [] }
+  })
+}
+
+export function saveTeamDefaultModel(scope: ModelScope, defaultModel: TeamDefaultModel | null) {
+  return scoped<ModelResult<unknown>>(scope, async (team, options) => {
+    await call('PUT', `${team}/default-model`, { defaultModel }, options)
+
+    return { state: 'ready' }
+  })
 }

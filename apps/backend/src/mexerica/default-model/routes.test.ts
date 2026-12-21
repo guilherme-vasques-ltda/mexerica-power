@@ -8,7 +8,11 @@ import { createDefaultModelRoutes, defaultModelCapabilities } from './routes'
 import type { TeamDefaultModel } from './store'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
-function harness(auth: Partial<TeamAuthVariables> = {}) {
+function harness(
+  auth: Partial<TeamAuthVariables> = {},
+  stillAdmin = () => true,
+  checkCatalog?: () => Promise<void>,
+) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
   const saved: { value: TeamDefaultModel | null } = { value: null }
 
@@ -29,8 +33,14 @@ function harness(auth: Partial<TeamAuthVariables> = {}) {
         expect(teamId).toBe('team')
         saved.value = value
       },
-      offers: async (teamId, { runtimeId, model }, userId) =>
-        teamId === 'team' && userId === 'admin' && runtimeId === 'rt-codex' && model === 'gpt-6.3',
+      offers: async (teamId, { runtimeId, model }, userId) => {
+        await checkCatalog?.()
+
+        return (
+          teamId === 'team' && userId === 'admin' && runtimeId === 'rt-codex' && model === 'gpt-6.3'
+        )
+      },
+      stillAdmin: async (userId, teamId) => userId === 'admin' && teamId === 'team' && stillAdmin(),
     }),
   )
   const put = (defaultModel: unknown) =>
@@ -42,6 +52,32 @@ function harness(auth: Partial<TeamAuthVariables> = {}) {
 
   return { app, saved, put }
 }
+
+test('membership must still allow editing at the write, including for a clear', async () => {
+  let allowed = true
+  const started = Promise.withResolvers<void>()
+  const catalog = Promise.withResolvers<void>()
+  const { saved, put } = harness(
+    {},
+    () => allowed,
+    () => {
+      started.resolve()
+
+      return catalog.promise
+    },
+  )
+  const chosen = { runtimeId: 'rt-codex', model: 'gpt-6.3' }
+  const pending = put(chosen)
+
+  await started.promise
+  allowed = false
+  catalog.resolve()
+  expect((await pending).status).toBe(403)
+  expect(saved.value).toBeNull()
+  saved.value = chosen
+  expect((await put(null)).status).toBe(403)
+  expect(saved.value).toEqual(chosen)
+})
 
 test('the server announces the default model, so an older server is never asked for it', () => {
   expect(defaultModelCapabilities()).toEqual({ teamDefaultModel: 1 })
