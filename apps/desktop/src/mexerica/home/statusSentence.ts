@@ -1,5 +1,4 @@
 import { t } from '../../i18n/index.ts'
-import { usdText } from '../voice/cost.ts'
 
 import type { TeamStatusSummary } from './statusSummary'
 
@@ -20,45 +19,21 @@ const dayKey = (at: Date, zone: string, locale: string) =>
     day: '2-digit',
   }).format(at)
 
-// A language the runtime cannot list in (Guarani) would get an English "and"; at most two
-// facts share a line, so the translated pair covers it.
-function joined(parts: string[], locale: string): string {
-  if (Intl.ListFormat.supportedLocalesOf(locale).length || parts.length !== 2)
-    return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(parts)
+function questionsLine({ questionsWaitingForYou = 0 }: TeamStatusSummary['facts']) {
+  if (questionsWaitingForYou <= 0) return null
+  const waiting =
+    questionsWaitingForYou === 1
+      ? t('1 question waiting for you')
+      : t('{count} questions waiting for you', { count: questionsWaitingForYou })
 
-  return t('{first} and {second}|list', { first: parts[0], second: parts[1] })
+  return t('{facts}.|sentence', { facts: waiting })
 }
 
-function nowParts(
-  { runningNow = 0, questionsWaitingForYou = 0 }: TeamStatusSummary['facts'],
-  locale: string,
-) {
-  const parts: string[] = []
+function weekLine({ tasksDone = 0 }: TeamStatusSummary['facts']) {
+  if (tasksDone <= 0) return null
+  const done = tasksDone === 1 ? t('1 task done') : t('{count} tasks done', { count: tasksDone })
 
-  if (runningNow > 0)
-    parts.push(
-      runningNow === 1
-        ? t('1 conversation in progress')
-        : t('{count} conversations in progress', { count: runningNow }),
-    )
-  if (questionsWaitingForYou > 0)
-    parts.push(
-      questionsWaitingForYou === 1
-        ? t('1 question waiting for you')
-        : t('{count} questions waiting for you', { count: questionsWaitingForYou }),
-    )
-
-  return parts.length ? t('{facts}.|sentence', { facts: joined(parts, locale) }) : null
-}
-
-function weekParts({ tasksDone = 0, spentUsd = 0 }: TeamStatusSummary['facts'], locale: string) {
-  const parts: string[] = []
-
-  if (tasksDone > 0)
-    parts.push(tasksDone === 1 ? t('1 task done') : t('{count} tasks done', { count: tasksDone }))
-  if (spentUsd > 0) parts.push(t('{amount} spent on AI', { amount: usdText(spentUsd, locale) }))
-
-  return parts.length ? t('Last 7 days: {facts}.', { facts: joined(parts, locale) }) : null
+  return t('Last 7 days: {facts}.', { facts: done })
 }
 
 function sealText(summary: TeamStatusSummary, env: StatusEnv): string {
@@ -84,14 +59,12 @@ function sealText(summary: TeamStatusSummary, env: StatusEnv): string {
  * only picks the words. Returns `null` when nothing is known, so nothing is shown.
  */
 export function statusText(summary: TeamStatusSummary, env: StatusEnv): StatusText | null {
-  const now = nowParts(summary.facts, env.locale)
-  const week = weekParts(summary.facts, env.locale)
-  const { runningNow, questionsWaitingForYou } = summary.facts
-  const quietKnown = runningNow === 0 && questionsWaitingForYou === 0
-  const lines = [now, week].filter((line): line is string => line !== null)
+  const lines = [questionsLine(summary.facts), weekLine(summary.facts)].filter(
+    (line): line is string => line !== null,
+  )
 
-  if (!lines.length && quietKnown)
-    lines.push(t('Nothing in progress and no questions waiting for you.'))
+  if (!lines.length && summary.facts.questionsWaitingForYou === 0)
+    lines.push(t('No questions waiting for you.'))
   if (!lines.length) return null
 
   return { lines, seal: sealText(summary, env) }

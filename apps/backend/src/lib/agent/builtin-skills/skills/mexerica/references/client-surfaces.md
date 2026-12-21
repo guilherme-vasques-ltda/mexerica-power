@@ -18,12 +18,11 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Tasks**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
 
 ### Team status at the top of Stats
-At the top of **Stats**, one or two short sentences sum up the team right now, for example "2 conversations in progress and 1 question waiting for you." and "Last 7 days: 3 tasks done and $2.10 spent on AI." The server counts them without AI, and a stamp says when ("Updated at 14:05 · counts only what you can see").
-- **In progress** counts conversations of this team that you can open where a Bot is replying now. Other members' private conversations are left out.
+At the top of **Stats**, one or two short sentences sum up the team right now, for example "1 question waiting for you." and "Last 7 days: 3 tasks done." The server counts them without AI, and a stamp says when ("Updated at 14:05 · counts only what you can see").
 - **Questions waiting for you** counts the open questions in your own conversations, without snoozed ones and setup preferences. It does not include sign-in requests, tool approvals or other Inbox items, so it can be lower than the Inbox.
 - **Tasks done** counts tasks you can open that were marked done in the last 7 days (a rolling window ending at the stamp time).
-- **Spent on AI** is the team's model spend at list prices in the same 7 days, the same numbers as token usage. If any model used has no known price, the amount is left out instead of showing a partial number. There is no team budget.
-- A number that could not be read is left out, never shown as zero. With nothing in progress and no questions, it says so; if nothing could be read, the line is hidden. Older self-hosted servers without this feature do not show it.
+- AI spend and conversations in progress are not part of this line, because they cannot yet be counted only from what you can see. Token usage keeps the spend numbers. There is no team budget.
+- A number that could not be read is left out, never shown as zero. With no questions and nothing else to say, it says so; if nothing could be read, the line is hidden. If you lose access to the team, the line disappears the next time the app checks (it is not notified in real time). Older self-hosted servers without this feature do not show it.
 
 ### Analyze an image
 In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture (up to 25 MB) to an image model from **AI for Bots** and inserts the answer into your draft. Large pictures are reduced automatically to fit 1568 px and 5 MB; turn off **Reduce large images** in the dialog to send long screenshots at their original size, up to 5 MB. A picture over 5 MB is refused with the switch off: turn it on again or choose a smaller image.

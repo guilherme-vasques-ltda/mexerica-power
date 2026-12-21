@@ -8,6 +8,7 @@ import { z } from 'zod'
 
 import { listTriggers } from '@/lib/agent/trigger-service/read'
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 
 import { config } from '@/config'
@@ -45,6 +46,8 @@ export type MexericaHomeDeps = {
   loops: boolean
   gateReads: boolean
   statusReaders: Partial<StatusReaders>
+  /** Read again once the summary is built: access lost meanwhile sends nothing. */
+  stillMember: (userId: string, teamId: string) => Promise<boolean>
 }
 
 const liveDeps: MexericaHomeDeps = {
@@ -54,6 +57,7 @@ const liveDeps: MexericaHomeDeps = {
   loops: config.mexericaLoops,
   gateReads: config.mexericaGateReads.enabled,
   statusReaders: {},
+  stillMember: async (userId, teamId) => Boolean(await getTeamMembership(userId, teamId)),
 }
 
 const sectionsBodyLimit = bodyLimit({
@@ -76,7 +80,10 @@ const windowSchema = z
   })
 
 export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
-  const { store, triggers, now, loops, gateReads, statusReaders } = { ...liveDeps, ...deps }
+  const { store, triggers, now, loops, gateReads, statusReaders, stillMember } = {
+    ...liveDeps,
+    ...deps,
+  }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.get('/capabilities', (c) => c.json(homeCapabilities(loops, gateReads)))
@@ -126,13 +133,14 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
     if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
       throw new AppError(404, 'not_found', 'Not found')
     c.header('Cache-Control', 'private, no-store')
+    const teamId = c.get('teamId')
+    const viewerId = c.get('userId')
+    const summary = await buildStatusSummary({ teamId, viewerId }, { now, readers: statusReaders })
 
-    return c.json(
-      await buildStatusSummary(
-        { teamId: c.get('teamId'), viewerId: c.get('userId') },
-        { now, readers: statusReaders },
-      ),
-    )
+    if (!(await stillMember(viewerId, teamId)))
+      throw new AppError(403, 'forbidden', 'You are not a member of this team')
+
+    return c.json(summary)
   })
 
   return app

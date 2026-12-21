@@ -1,9 +1,7 @@
 /** The team's status facts from the server. A missing fact is unavailable, never zero. */
 export type TeamStatusFacts = {
-  runningNow?: number
   questionsWaitingForYou?: number
   tasksDone?: number
-  spentUsd?: number
 }
 
 export type TeamStatusSummary = {
@@ -21,10 +19,6 @@ function count(value: unknown): number | undefined {
   return Number.isSafeInteger(value) && (value as number) >= 0 ? (value as number) : undefined
 }
 
-function usd(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
-}
-
 /** Keeps only what the server sent well-formed; `null` when the window itself is unreadable. */
 export function parseStatusSummary(value: unknown): TeamStatusSummary | null {
   const summary = value as Partial<Record<keyof TeamStatusSummary, unknown>> | null
@@ -39,15 +33,11 @@ export function parseStatusSummary(value: unknown): TeamStatusSummary | null {
     unknown
   >
   const facts: TeamStatusFacts = {}
-  const runningNow = count(raw.runningNow)
   const questionsWaitingForYou = count(raw.questionsWaitingForYou)
   const tasksDone = count(raw.tasksDone)
-  const spentUsd = usd(raw.spentUsd)
 
-  if (runningNow !== undefined) facts.runningNow = runningNow
   if (questionsWaitingForYou !== undefined) facts.questionsWaitingForYou = questionsWaitingForYou
   if (tasksDone !== undefined) facts.tasksDone = tasksDone
-  if (spentUsd !== undefined) facts.spentUsd = spentUsd
 
   return { asOf: summary.asOf, windowStart: summary.windowStart, windowDays: 7, facts }
 }

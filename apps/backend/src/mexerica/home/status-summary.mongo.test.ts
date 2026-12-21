@@ -70,7 +70,9 @@ const usage = (sessionId: string, modelId: string, at = ms(NOW, -1000)) =>
 
 const reset = async () => {
   agentRuns.clear()
-  await agentConversations().deleteMany({ teamId: TEAM })
+  await agentConversations().deleteMany({
+    $or: [{ teamId: TEAM }, { userId: { $in: [ANA, BRUNO] } }],
+  })
   await agentTokenUsage().deleteMany({ teamId: TEAM })
 }
 
@@ -88,19 +90,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
     const summary = await build(ANA)
 
     expect(summary.facts).toEqual({
-      runningNow: 0,
       questionsWaitingForYou: 0,
       tasksDone: 0,
-      spentUsd: 0,
     })
     expect(summary.asOf).toBe('2026-12-21T04:00:00.000Z')
     expect(summary.windowStart).toBe('2026-12-14T04:00:00.000Z')
   })
 
   test('a reader that is unavailable leaves only its own fact out', async () => {
-    const { facts } = await build(ANA, { spentUsd: async () => undefined })
+    const { facts } = await build(ANA, { questionsWaitingForYou: async () => undefined })
 
-    expect('spentUsd' in facts).toBe(false)
+    expect('questionsWaitingForYou' in facts).toBe(false)
     expect(facts.tasksDone).toBe(0)
   })
 
@@ -137,10 +137,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
     await agentConversations().insertOne(slack as never)
     live(slack.sessionId, BRUNO)
 
-    expect((await build(ANA)).facts).toMatchObject({ tasksDone: 0, runningNow: 0 })
+    expect((await build(ANA)).facts).toMatchObject({ tasksDone: 0 })
     expect((await build(BRUNO)).facts).toMatchObject({
       tasksDone: 0,
-      runningNow: 0,
       questionsWaitingForYou: 0,
     })
   })
@@ -180,18 +179,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
     const forAna = (await build(ANA)).facts
     const forBruno = (await build(BRUNO)).facts
 
-    expect(forAna).toMatchObject({ tasksDone: 1, runningNow: 0 })
-    expect(forBruno).toMatchObject({ tasksDone: 2, runningNow: 1 })
+    expect(forAna).toMatchObject({ tasksDone: 1 })
+    expect(forBruno).toMatchObject({ tasksDone: 2 })
   })
 
-  test('a shared live conversation counts once, however many runs it has', async () => {
-    const shared = conversation(BRUNO)
+  test('runs in progress never become a fact, not even in the viewer’s own conversation', async () => {
+    const mine = conversation(ANA)
 
-    await agentConversations().insertOne(shared as never)
-    live(shared.sessionId, BRUNO)
-    agentRuns.set('second', { ...agentRuns.get(shared.sessionId)!, key: 'second' })
+    await agentConversations().insertOne(mine as never)
+    live(mine.sessionId, ANA)
 
-    expect((await build(ANA)).facts.runningNow).toBe(1)
+    expect(Object.keys((await build(ANA)).facts)).not.toContain('runningNow')
   })
 
   test('snoozed and setup-preference questions are not counted', async () => {
@@ -229,36 +227,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
     expect((await build(ANA)).facts).toMatchObject({
       tasksDone: 0,
       questionsWaitingForYou: 0,
-      runningNow: 0,
     })
   })
 
-  test('spend with an unpriced model leaves spentUsd out', async () => {
-    const chat = conversation(ANA)
-
-    await agentConversations().insertOne(chat as never)
-    await agentTokenUsage().insertMany(usage(chat.sessionId, 'model-nobody-prices') as never)
-
-    expect('spentUsd' in (await build(ANA)).facts).toBe(false)
-  })
-
-  test('spend with a priced model is reported as a positive amount', async () => {
+  test('team usage never turns into a spend fact', async () => {
     const chat = conversation(ANA)
 
     await agentConversations().insertOne(chat as never)
     await agentTokenUsage().insertMany(usage(chat.sessionId, 'claude-haiku-4-5') as never)
 
-    expect((await build(ANA)).facts.spentUsd).toBeGreaterThan(0)
+    expect(Object.keys((await build(ANA)).facts)).not.toContain('spentUsd')
   })
 
-  test('usage outside the window is not spent', async () => {
-    const chat = conversation(ANA)
+  test('conversations Ana cannot read change none of her facts', async () => {
+    const mine = conversation(ANA, { ...done(ms(NOW, -1000)), inputRequests: [question()] })
+    const running = conversation(ANA)
 
-    await agentConversations().insertOne(chat as never)
-    await agentTokenUsage().insertMany(
-      usage(chat.sessionId, 'model-nobody-prices', ms(START, -1)) as never,
-    )
+    await agentConversations().insertMany([mine, running] as never)
+    live(running.sessionId, ANA)
+    const before = (await build(ANA)).facts
 
-    expect((await build(ANA)).facts.spentUsd).toBe(0)
+    const hidden = [
+      ...Array.from({ length: 2500 }, () =>
+        conversation(BRUNO, {
+          generalAccess: 'none',
+          ...done(ms(NOW, -1000)),
+          inputRequests: [question()],
+        }),
+      ),
+      conversation(ANA, {
+        external: 'slack',
+        ...done(ms(NOW, -1000)),
+        inputRequests: [question()],
+      }),
+      conversation(BRUNO, { external: 'slack', generalAccess: 'view', ...done(ms(NOW, -1000)) }),
+      conversation(ANA, { teamId: new ObjectId().toHexString(), ...done(ms(NOW, -1000)) }),
+    ]
+
+    await agentConversations().insertMany(hidden as never)
+    for (const chat of hidden) live(chat.sessionId, chat.userId)
+
+    expect(before).toEqual({ questionsWaitingForYou: 1, tasksDone: 1 })
+    expect((await build(ANA)).facts).toEqual(before)
   })
 })

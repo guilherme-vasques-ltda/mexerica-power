@@ -7,10 +7,8 @@ import type { StatusReaders } from './status-summary'
 const NOW = new Date('2026-12-21T04:00:00Z')
 const who = { teamId: 'team-demo', viewerId: 'ana' }
 const readers = (over: Partial<StatusReaders> = {}): StatusReaders => ({
-  runningNow: async () => 2,
   questionsWaitingForYou: async () => 0,
   tasksDone: async () => 5,
-  spentUsd: async () => 1.25,
   ...over,
 })
 const build = (over: Partial<StatusReaders> = {}) =>
@@ -45,18 +43,16 @@ describe('buildStatusSummary', () => {
   })
 
   test('keeps a known zero and every available fact', async () => {
-    expect((await build({ runningNow: async () => 0 })).facts).toEqual({
-      runningNow: 0,
+    expect((await build({ tasksDone: async () => 0 })).facts).toEqual({
       questionsWaitingForYou: 0,
-      tasksDone: 5,
-      spentUsd: 1.25,
+      tasksDone: 0,
     })
   })
 
   test('leaves out an unavailable fact, never zero', async () => {
-    const { facts } = await build({ spentUsd: async () => undefined })
+    const { facts } = await build({ questionsWaitingForYou: async () => undefined })
 
-    expect('spentUsd' in facts).toBe(false)
+    expect('questionsWaitingForYou' in facts).toBe(false)
     expect(facts.tasksDone).toBe(5)
   })
 
@@ -67,26 +63,35 @@ describe('buildStatusSummary', () => {
       },
     })
 
-    expect(Object.keys(facts).sort((a, b) => a.localeCompare(b))).toEqual([
-      'questionsWaitingForYou',
-      'runningNow',
-      'spentUsd',
-    ])
+    expect(Object.keys(facts)).toEqual(['questionsWaitingForYou'])
   })
 
   test('a reader slower than the limit is left out and does not hold the others', async () => {
     const { facts } = await buildStatusSummary(who, {
       now: () => NOW,
       timeoutMs: 20,
-      readers: readers({ spentUsd: () => new Promise(() => undefined) }),
+      readers: readers({ questionsWaitingForYou: () => new Promise(() => undefined) }),
     })
 
-    expect('spentUsd' in facts).toBe(false)
-    expect(facts).toMatchObject({ runningNow: 2, tasksDone: 5 })
+    expect('questionsWaitingForYou' in facts).toBe(false)
+    expect(facts).toMatchObject({ tasksDone: 5 })
   })
 
   test('drops a non-finite number', async () => {
-    expect('spentUsd' in (await build({ spentUsd: async () => Number.NaN })).facts).toBe(false)
+    expect('tasksDone' in (await build({ tasksDone: async () => Number.NaN })).facts).toBe(false)
+  })
+
+  test('never reports spend or conversations in progress, even from an injected reader', async () => {
+    const extra = {
+      spentUsd: async () => 1.25,
+      runningNow: async () => 2,
+    } as Partial<StatusReaders>
+    const summary = await buildStatusSummary(who, { now: () => NOW, readers: readers(extra) })
+
+    expect(Object.keys(summary.facts).sort((a, b) => a.localeCompare(b))).toEqual([
+      'questionsWaitingForYou',
+      'tasksDone',
+    ])
   })
 
   test('carries no titles, session ids or user ids', async () => {

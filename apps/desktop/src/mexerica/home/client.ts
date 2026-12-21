@@ -57,7 +57,9 @@ export async function readStatusSummary(teamId: string): Promise<TeamStatusSumma
   try {
     return parseStatusSummary(await request(teamId, { kind: 'statusSummary' }))
   } catch (error) {
-    if (error instanceof HomeError && error.status === 404) return null
+    // An old server (404) or a refusal (403, access lost): nothing to show, and the last
+    // answer is replaced so a count read before the refusal is not kept.
+    if (error instanceof HomeError && (error.status === 404 || error.status === 403)) return null
     throw error
   }
 }

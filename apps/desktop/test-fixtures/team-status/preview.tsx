@@ -13,10 +13,10 @@ const view = new URLSearchParams(location.search).get('view') ?? 'active'
 const now = Date.now()
 const asOf = new Date(view === 'old' ? now - 26 * 3_600_000 : now - 4 * 60_000)
 const FACTS: Record<string, Record<string, number>> = {
-  active: { runningNow: 2, questionsWaitingForYou: 1, tasksDone: 3, spentUsd: 2.1 },
-  partial: { runningNow: 1, tasksDone: 4 },
-  quiet: { runningNow: 0, questionsWaitingForYou: 0, tasksDone: 0, spentUsd: 0 },
-  old: { runningNow: 0, questionsWaitingForYou: 2, tasksDone: 1, spentUsd: 0.42 },
+  active: { questionsWaitingForYou: 1, tasksDone: 3 },
+  partial: { tasksDone: 4 },
+  quiet: { questionsWaitingForYou: 0, tasksDone: 0 },
+  old: { questionsWaitingForYou: 2, tasksDone: 1 },
   none: {},
 }
 

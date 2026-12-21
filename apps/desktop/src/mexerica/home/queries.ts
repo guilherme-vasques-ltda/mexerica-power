@@ -32,6 +32,9 @@ export const statusSummaryQuery = (teamId: string, userId: string) =>
   queryOptions({
     queryKey: homeKeys.statusSummary(teamId, userId),
     queryFn: () => readStatusSummary(teamId),
+    // Not kept once the line is gone: another team, another person or a lost team never
+    // starts from a count read for an earlier scope.
+    gcTime: 0,
     staleTime: 60_000,
     refetchInterval: 300_000,
     refetchOnWindowFocus: true,

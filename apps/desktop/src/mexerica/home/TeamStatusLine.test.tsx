@@ -46,7 +46,7 @@ const summary = {
   asOf: new Date().toISOString(),
   windowStart: new Date(Date.now() - 7 * 86_400_000).toISOString(),
   windowDays: 7,
-  facts: { runningNow: 2, tasksDone: 1 },
+  facts: { questionsWaitingForYou: 2, tasksDone: 1 },
 }
 
 beforeEach(() => {
@@ -82,7 +82,7 @@ test('renders the sentence and the seal the server facts give, in a live region'
   assert.ok(
     view.container
       .querySelector('[aria-live="polite"]')
-      ?.textContent?.includes('2 conversations in progress.'),
+      ?.textContent?.includes('2 questions waiting for you.'),
   )
   assert.ok(view.container.textContent?.includes('Last 7 days: 1 task done.'))
   assert.ok(view.container.textContent?.includes('Updated at'))
@@ -125,4 +125,41 @@ test('only the new endpoint is asked, for the signed-in viewer’s team', async 
 
   assert.deepEqual(asked, [{ teamId: 'team-demo', op: { kind: 'statusSummary' } }])
   await view.unmount()
+})
+
+test('a refusal (access lost) hides the line and drops the count it showed', async () => {
+  const view = await mount('t1')
+
+  assert.ok(view.container.textContent?.includes('2 questions waiting for you.'))
+  answer = () => Promise.resolve({ ok: false, status: 403, message: 'Forbidden' })
+  await act(() => queryClient.refetchQueries())
+  await settle()
+
+  assert.equal(view.container.querySelector('section'), null)
+  assert.equal(
+    queryClient
+      .getQueryCache()
+      .findAll()
+      .some((query) => query.state.data !== null && query.state.data !== undefined),
+    false,
+  )
+  await view.unmount()
+})
+
+test('another team starts from its own answer, never from the earlier team’s count', async () => {
+  const first = await mount('t1')
+
+  await first.unmount()
+  await settle()
+  assert.equal(queryClient.getQueryCache().findAll().length, 0)
+
+  answer = () => new Promise<HomeResponse>(() => undefined)
+  const second = await mount('t2')
+
+  assert.equal(second.container.querySelector('section'), null)
+  assert.deepEqual(
+    asked.map((entry) => entry.teamId),
+    ['t1', 't2'],
+  )
+  await second.unmount()
 })

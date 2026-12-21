@@ -205,11 +205,10 @@ describe('status-summary', () => {
         now: () => NOW,
         loops: false,
         statusReaders: {
-          runningNow: async () => 0,
           questionsWaitingForYou: () => Promise.resolve(undefined),
           tasksDone: async () => 3,
-          spentUsd: async () => 1.5,
         },
+        stillMember: async () => true,
       }),
     )
 
@@ -220,8 +219,50 @@ describe('status-summary', () => {
       asOf: '2026-12-11T13:30:00.000Z',
       windowStart: '2026-12-04T13:30:00.000Z',
       windowDays: 7,
-      facts: { runningNow: 0, tasksDone: 3, spentUsd: 1.5 },
+      facts: { tasksDone: 3 },
     })
+  })
+})
+
+describe('status-summary after access is lost', () => {
+  test('a membership removed while the counts were read gets 403 and no facts', async () => {
+    const app = new Hono<{ Variables: TeamAuthVariables }>()
+    const asked: string[] = []
+
+    app.onError(errorHandler)
+    app.use('*', async (c, next) => {
+      c.set('teamId', TEAM)
+      c.set('userId', 'user-a')
+      c.set('sessionId', 'session-demo')
+      await next()
+    })
+    app.route(
+      '/',
+      createMexericaHomeRoutes({
+        now: () => NOW,
+        loops: false,
+        statusReaders: {
+          questionsWaitingForYou: async () => 2,
+          tasksDone: async () => {
+            asked.push('read')
+
+            return 9
+          },
+        },
+        stillMember: async (userId, teamId) => {
+          asked.push(`${userId}@${teamId}`)
+
+          return false
+        },
+      }),
+    )
+
+    const res = await app.request('/status-summary')
+    const body = await res.text()
+
+    expect(res.status).toBe(403)
+    expect(asked).toEqual(['read', `user-a@${TEAM}`])
+    expect(body).not.toContain('facts')
   })
 })
 
