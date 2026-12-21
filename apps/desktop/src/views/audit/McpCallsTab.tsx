@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useEffect, useMemo } from 'react'
 
@@ -18,7 +18,6 @@ import type {
   McpCallRow,
   McpCallsIpcResponse,
   McpCallsPage,
-  McpCallsSummary,
 } from '../../../shared/mexerica/mcp-call-audit'
 
 const ERROR_LABEL: Record<string, () => string> = {
@@ -110,12 +109,6 @@ export function McpCallsTab({
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     refetchInterval: (query) => ((query.state.data?.pages.length ?? 0) > 1 ? false : pollMs),
   })
-  const summary = useQuery({
-    queryKey: queryKeys.audit(teamId, 'mcp-summary', range),
-    queryFn: async () =>
-      unwrap<McpCallsSummary>(await window.api.mexericaMcpCallsSummary(teamId, rangeFrom(range))),
-    refetchInterval: pollMs,
-  })
   const all = useMemo(() => pages.data?.pages.flatMap((page) => page.calls) ?? [], [pages.data])
   const rows = useMemo(
     () =>
@@ -139,26 +132,8 @@ export function McpCallsTab({
     if (pages.error && !pages.data) toast.apiError(t('Failed to load MCP calls'), pages.error)
   }, [pages.error, pages.data])
 
-  const stats = summary.data
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {stats && (
-        <div
-          className="flex flex-shrink-0 items-center gap-4 border-b border-line-control/60 px-6 py-2 text-[12px] text-secondary"
-          data-testid="mcp-calls-summary"
-        >
-          <span>{t('{count} calls', { count: stats.total })}</span>
-          <span className={clsx(stats.failed > 0 && 'text-status-danger')}>
-            {t('{count} failed', { count: stats.failed })}
-          </span>
-          {stats.avgDurationMs !== null && (
-            <span>
-              {t('Average {duration}', { duration: formatDuration(stats.avgDurationMs) })}
-            </span>
-          )}
-        </div>
-      )}
       <Table<McpCallRow>
         loading={pages.isPending}
         rows={rows}

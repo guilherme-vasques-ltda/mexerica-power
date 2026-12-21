@@ -1,8 +1,9 @@
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { readUniqueMcpMessages } from '@/mexerica/connection-policy-mcp'
 import { pauseConversationTurnTimeout } from '@/mexerica/mcp-extras/turn-timeout-pause'
 
+import { mcpCallAuditActive } from './capabilities'
+import { deferAudit, safely } from './measure'
 import { EXTERNAL_TOOL } from './record'
 import { recordMcpCall } from './store'
 
@@ -78,8 +79,7 @@ export function failureClass(error: unknown, clientAborted = false): McpCallErro
     if (error.code === 'outbound_blocked') return 'blocked'
     if (error.code === 'connection_policy_denied') return 'policy'
     if (error.code === 'upstream_redirect_blocked') return 'redirect'
-    if (error.code === 'mcp_upstream_error')
-      return timedOut(error.cause) ? 'timeout' : 'unreachable'
+    if (error.code === 'mcp_upstream_error') return 'unreachable'
 
     return 'internal'
   }
@@ -160,15 +160,16 @@ export function externalCall(
   server: { _id: { toHexString(): string } },
   deps: McpCallDeps = {},
 ): ExternalCall | undefined {
+  if (!(deps.enabled ?? mcpCallAuditActive())) return
   const subject: McpCallSubject = {
     teamId,
     sessionId,
     serverKind: 'external',
     serverId: server._id.toHexString(),
   }
-  const call = parseToolsCall(body)
+  const call = safely(() => parseToolsCall(body))
 
-  if (!call || !(deps.enabled ?? config.mexericaMcpCallAudit.enabled)) return
+  if (!call) return
   const now = deps.now ?? (() => performance.now())
   const record = deps.record ?? ((input: unknown) => recordMcpCall(input))
   const startedAt = new Date()
@@ -176,20 +177,24 @@ export function externalCall(
   let started = false
   let waited = 0
   let done = false
-  const finish = (outcome: Outcome, measuredDuration: boolean) => {
+  const finish = (outcome: Outcome | (() => Outcome), measuredDuration: boolean) => {
     if (done) return
     done = true
-    void Promise.resolve(
-      record({
+    const durationMs = measuredDuration ? Math.max(0, now() - t0 - waited) : undefined
+
+    deferAudit(() => {
+      const resolved = typeof outcome === 'function' ? outcome() : outcome
+
+      return record({
         ...subject,
         toolName: EXTERNAL_TOOL,
         startedAt,
         argCount: call.argCount,
         argBytes: call.argBytes,
-        ...(measuredDuration ? { durationMs: Math.max(0, now() - t0 - waited) } : {}),
-        ...outcome,
-      }),
-    ).catch(() => undefined)
+        ...(durationMs === undefined ? {} : { durationMs }),
+        ...resolved,
+      })
+    })
   }
 
   return {
@@ -236,28 +241,24 @@ export function externalCall(
       let size = 0
       let truncated = false
 
-      const settle = () => {
-        const text = truncated
-          ? ''
-          : new TextDecoder().decode(
-              chunks.reduce((all, chunk) => {
-                const merged = new Uint8Array(all.length + chunk.length)
+      const settle = () =>
+        finish(() => {
+          if (truncated) return { status: 'failed', errorClass: 'unreadable' }
+          const merged = new Uint8Array(size)
+          let offset = 0
 
-                merged.set(all)
-                merged.set(chunk, all.length)
+          for (const chunk of chunks) {
+            merged.set(chunk, offset)
+            offset += chunk.length
+          }
 
-                return merged
-              }, new Uint8Array()),
-            )
-
-        finish(
-          (!truncated && readOutcome(text, call.id, stream)) || {
-            status: 'failed',
-            errorClass: 'unreadable',
-          },
-          true,
-        )
-      }
+          return (
+            readOutcome(new TextDecoder().decode(merged), call.id, stream) ?? {
+              status: 'failed',
+              errorClass: 'unreadable',
+            }
+          )
+        }, true)
       const reader = response.body.getReader()
       const tap = new ReadableStream<Uint8Array>({
         async pull(controller) {

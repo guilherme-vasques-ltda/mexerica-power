@@ -41,7 +41,12 @@ function doc(n: number, over: Partial<McpCallDoc> = {}): McpCallDoc {
   }
 }
 
-function build(rows: McpCallDoc[], visibleIds = ['visible'], enabled = true, admin = true) {
+function build(
+  rows: McpCallDoc[],
+  visibleIds = ['visible'],
+  opts: { enabled?: boolean; role?: string | null; available?: boolean } = {},
+) {
+  const { enabled = true, role = 'ADMINISTRATOR', available = true } = opts
   const filters: Record<string, unknown>[] = []
   const app = new Hono()
 
@@ -49,7 +54,8 @@ function build(rows: McpCallDoc[], visibleIds = ['visible'], enabled = true, adm
     '/m',
     createMcpCallAuditRoutes({
       enabled: () => enabled,
-      readsServerNames: async () => admin,
+      available: () => available,
+      membership: async () => (role ? { role } : null),
       authenticate: requireAuth,
       verifyTeamId: resolveVerifiedTeamId,
       findCalls: async (filter, batch) => {
@@ -63,32 +69,6 @@ function build(rows: McpCallDoc[], visibleIds = ['visible'], enabled = true, adm
           .filter((r) => !failuresOnly || r.status !== 'ok')
           .sort((a, b) => b._id.toHexString().localeCompare(a._id.toHexString()))
           .slice(0, batch)
-      },
-      groupSessions: async () => {
-        const by = new Map<
-          string,
-          { _id: string; total: number; failed: number; durationSum: number; durationCount: number }
-        >()
-
-        for (const r of rows) {
-          const g = by.get(r.sessionId) ?? {
-            _id: r.sessionId,
-            total: 0,
-            failed: 0,
-            durationSum: 0,
-            durationCount: 0,
-          }
-
-          g.total++
-          if (r.status !== 'ok') g.failed++
-          if (r.durationMs) {
-            g.durationSum += r.durationMs
-            g.durationCount++
-          }
-          by.set(r.sessionId, g)
-        }
-
-        return [...by.values()]
       },
       serverLabels: async (_team, ids) =>
         new Map(ids.includes('srv1') ? [['srv1', 'Billing']] : []),
@@ -238,8 +218,7 @@ describe('cursor and availability', () => {
     const { app } = build(
       [doc(1), doc(2, { serverKind: 'native', serverId: 'native-tools' })],
       ['visible'],
-      true,
-      false,
+      { role: 'MEMBER' },
     )
     const text = await (await get(app, `/calls?teamId=${TEAM}`)).text()
     const body = JSON.parse(text) as { calls: { serverKind: string; serverLabel: string | null }[] }
@@ -249,41 +228,34 @@ describe('cursor and availability', () => {
     expect(body.calls.find((c) => c.serverKind === 'native')?.serverLabel).toBe('Mexerica tools')
   })
 
+  test('a reader who is no longer a member of the team gets nothing', async () => {
+    const { app } = build([doc(1)], ['visible'], { role: null })
+
+    expect((await get(app, `/calls?teamId=${TEAM}`)).status).toBe(403)
+  })
+
+  test('without a shared write limit the audit is unavailable, not silently partial', async () => {
+    const { app } = build([doc(1)], ['visible'], { available: false })
+
+    expect((await get(app, `/calls?teamId=${TEAM}`)).status).toBe(503)
+  })
+
+  test('a partial page never carries a cursor, and a full page carries a visible one', async () => {
+    const hidden = Array.from({ length: 2400 }, (_, i) => doc(i + 100, { sessionId: 'hidden' }))
+    const { app } = build([doc(1), doc(2), ...hidden])
+    const partial = (await (await get(app, `/calls?teamId=${TEAM}&limit=2`)).json()) as Page & {
+      incomplete?: boolean
+    }
+    const { app: plain } = build([doc(1), doc(2), doc(3)])
+    const full = (await (await get(plain, `/calls?teamId=${TEAM}&limit=2`)).json()) as Page
+
+    expect(partial.nextCursor).toBeNull()
+    expect(full.nextCursor).toBe(full.calls[1]!.id)
+  })
+
   test('with the audit off, both routes answer as absent', async () => {
-    const { app } = build([doc(1)], ['visible'], false)
+    const { app } = build([doc(1)], ['visible'], { enabled: false })
 
     expect((await get(app, `/calls?teamId=${TEAM}`)).status).toBe(404)
-    expect((await get(app, `/summary?teamId=${TEAM}`)).status).toBe(404)
-  })
-})
-
-describe('GET /summary', () => {
-  test('counts only visible sessions and averages only measured durations', async () => {
-    const { app } = build([
-      doc(1, { durationMs: 100 }),
-      doc(2, { status: 'failed', errorClass: 'timeout' }),
-      doc(3, { sessionId: 'hidden', status: 'failed', durationMs: 5000 }),
-    ])
-    const body = await (await get(app, `/summary?teamId=${TEAM}`)).json()
-
-    expect(body).toEqual({ total: 2, failed: 1, avgDurationMs: 100 })
-  })
-
-  test('a 0 ms duration does not pull the average down', async () => {
-    const { app } = build([doc(1, { durationMs: 100 }), doc(2, { durationMs: 0 })])
-    const body = (await (await get(app, `/summary?teamId=${TEAM}`)).json()) as {
-      avgDurationMs: number
-    }
-
-    expect(body.avgDurationMs).toBe(100)
-  })
-
-  test('average is null with nothing measured', async () => {
-    const { app } = build([doc(1)])
-
-    expect(
-      ((await (await get(app, `/summary?teamId=${TEAM}`)).json()) as { avgDurationMs: unknown })
-        .avgDurationMs,
-    ).toBeNull()
   })
 })

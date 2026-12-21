@@ -5,11 +5,13 @@ import { db } from '@/lib/db'
 import { consumeQuota } from '@/lib/download-handoff-rate-limit'
 import { logError } from '@/lib/observability'
 
+import { mcpCallAuditActive } from './capabilities'
 import { sanitizeMcpCall } from './record'
 
 import type { McpCallDoc, McpCallRecord } from './record'
 
 export const MCP_CALL_AUDIT_COLLECTION = 'mexerica_mcp_call_audit'
+const WRITE_FAILED = new Error('mcp_call_audit_write_failed')
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export const mcpCallAudit = () => db().collection<McpCallDoc>(MCP_CALL_AUDIT_COLLECTION)
@@ -43,7 +45,7 @@ export async function recordMcpCall(input: unknown, deps: RecordDeps = {}): Prom
   try {
     const settings = config.mexericaMcpCallAudit
 
-    if (!(deps.enabled ?? settings.enabled)) return false
+    if (!(deps.enabled ?? mcpCallAuditActive())) return false
     const record: McpCallRecord | null = sanitizeMcpCall(input)
 
     if (!record) return false
@@ -66,8 +68,8 @@ export async function recordMcpCall(input: unknown, deps: RecordDeps = {}): Prom
     await (deps.write ?? ((d) => mcpCallAudit().insertOne(d)))(doc)
 
     return true
-  } catch (error) {
-    logError('mcp_call_audit.write_failed', error)
+  } catch {
+    logError('mcp_call_audit.write_failed', WRITE_FAILED)
 
     return false
   }

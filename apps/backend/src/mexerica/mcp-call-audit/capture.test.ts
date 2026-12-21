@@ -44,9 +44,10 @@ function harness(clock = [0, 50]) {
 
   return { saved, deps }
 }
+const flush = () => new Promise((resolve) => setTimeout(resolve, 5))
 const drain = async (response: Response) => {
   await response.text()
-  await Promise.resolve()
+  await flush()
 }
 
 describe('external calls', () => {
@@ -105,12 +106,12 @@ describe('external calls', () => {
     const audited = externalCall(call(), ...target, deps)!
 
     await audited.around(signal, async () => json(SECRET, 503))
-    await Promise.resolve()
+    await flush()
     expect(saved[0]).toMatchObject({ status: 'failed', errorClass: 'http-server' })
     expect(JSON.stringify(saved)).not.toContain(SECRET)
   })
 
-  test('a timeout is classified without the error text', async () => {
+  test('an upstream failure is classified without the error text or its cause', async () => {
     const { saved, deps } = harness()
     const audited = externalCall(call(), ...target, deps)!
     const cause = Object.assign(new Error(SECRET), { name: 'TimeoutError' })
@@ -120,8 +121,8 @@ describe('external calls', () => {
         throw new AppError(502, 'mcp_upstream_error', SECRET, undefined, { cause })
       }),
     ).rejects.toThrow()
-    await Promise.resolve()
-    expect(saved[0]).toMatchObject({ status: 'failed', errorClass: 'timeout' })
+    await flush()
+    expect(saved[0]).toMatchObject({ status: 'failed', errorClass: 'unreachable' })
     expect(JSON.stringify(saved)).not.toContain(SECRET)
   })
 
@@ -130,7 +131,7 @@ describe('external calls', () => {
     const audited = externalCall(call(), ...target, deps)!
 
     audited.fail(new AppError(403, 'connection_policy_denied', 'x'))
-    await Promise.resolve()
+    await flush()
     expect(saved[0]).toMatchObject({ status: 'failed', errorClass: 'policy' })
     expect(saved[0]).not.toHaveProperty('durationMs')
   })
@@ -148,7 +149,7 @@ describe('external calls', () => {
         throw new Error('x')
       }),
     ).rejects.toThrow()
-    await Promise.resolve()
+    await flush()
     expect(saved[0]!.durationMs).toBe(30)
   })
 
@@ -167,15 +168,16 @@ describe('external calls', () => {
 
     audited.fail(new Error('a'))
     audited.fail(new Error('b'))
-    await Promise.resolve()
+    await flush()
     expect(saved).toHaveLength(1)
   })
 
-  test('argument sizes are absent when arguments are not an object', () => {
+  test('argument sizes are absent when arguments are not an object', async () => {
     const body = call('str')
     const { saved, deps } = harness()
 
     externalCall(body, ...target, deps)!.fail(new Error('x'))
+    await flush()
     expect(saved[0]!.argCount).toBeUndefined()
   })
 })
@@ -198,7 +200,8 @@ describe('native tools', () => {
 
     await tools.fine({ a: 1 })
     await expect(tools.bad({})).rejects.toThrow()
-    await Promise.resolve()
+    await flush()
+    await flush()
     expect(saved).toHaveLength(2)
     expect(saved[0]).toMatchObject({ status: 'ok', toolName: 'fine', argCount: 1, resultCount: 1 })
     expect(saved[1]).toMatchObject({ status: 'failed', errorClass: 'internal' })

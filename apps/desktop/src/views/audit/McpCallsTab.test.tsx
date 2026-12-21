@@ -52,10 +52,6 @@ Object.defineProperty(globalThis, 'window', {
 
         return { ok: true, value: { calls: rows, nextCursor: null } }
       },
-      mexericaMcpCallsSummary: async () => ({
-        ok: true,
-        value: { total: 2, failed: 1, avgDurationMs: 1500 },
-      }),
     },
   }),
 })
@@ -87,7 +83,7 @@ const { createRoot } = await import('react-dom/client')
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query')
 const { McpCallsTab } = await import('./McpCallsTab')
 
-test('lists calls with readable names, a summary, absent values as a dash and no raw mcp__ name', async () => {
+test('lists calls with readable names, absent values as a dash and no raw mcp__ name', async () => {
   const container = dom.document.createElement('div')
   const seen: { id: string; label: string }[][] = []
 
@@ -121,9 +117,6 @@ test('lists calls with readable names, a summary, absent values as a dash and no
   expect(text).toContain('Timed out')
   expect(text).toContain('1.5 s')
   expect(text).toContain('—')
-  expect(container.querySelector('[data-testid="mcp-calls-summary"]')?.textContent).toContain(
-    '1 failed',
-  )
   expect(seen.at(-1)).toEqual([
     { id: 'srv1', label: 'Billing' },
     { id: 'gone', label: 'External server' },

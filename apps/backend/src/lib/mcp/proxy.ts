@@ -271,9 +271,7 @@ async function forwardMcp(
     if (err instanceof OutboundBlockedError) {
       throw new AppError(err.status, 'outbound_blocked', err.message)
     }
-    throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.', undefined, {
-      cause: err,
-    })
+    throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.')
   }
 
   if (upstream.status >= 300 && upstream.status < 400) {

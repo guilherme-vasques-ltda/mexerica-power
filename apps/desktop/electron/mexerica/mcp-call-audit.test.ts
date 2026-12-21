@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { AtlasHttpError } from '../agent/http.ts'
-import { runMcpCalls, runMcpCallsAvailable, runMcpCallsSummary } from './mcp-call-audit.ts'
+import { runMcpCalls, runMcpCallsAvailable } from './mcp-call-audit.ts'
 
 const account = async () => ({ api: 'https://api.test', token: 't', userId: 'u' }) as never
 
@@ -27,12 +27,16 @@ test('forwards a read and returns the value', async () => {
 })
 
 test('an older server (404) and a network failure become structured results', async () => {
-  const old = await runMcpCallsSummary('team1', undefined, {
-    getAccount: account,
-    callApi: (async () => {
-      throw new AtlasHttpError('Not found', 404, 'not_found')
-    }) as never,
-  })
+  const old = await runMcpCalls(
+    'team1',
+    {},
+    {
+      getAccount: account,
+      callApi: (async () => {
+        throw new AtlasHttpError('Not found', 404, 'not_found')
+      }) as never,
+    },
+  )
   const down = await runMcpCalls(
     'team1',
     {},

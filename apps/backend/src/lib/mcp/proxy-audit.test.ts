@@ -13,7 +13,11 @@ import { readOrdinaryReply } from '@/mexerica/mcp-discovery/ordinary-reply'
 
 const recorded: Record<string, unknown>[] = []
 
-import { createTeamMcpProxyHandler } from './proxy'
+import { useDownloadHandoffRateLimit } from '@/lib/test/doubles/download-handoff-rate-limit'
+
+useDownloadHandoffRateLimit({ consumeQuota: () => Promise.resolve('allowed') })
+
+const { createTeamMcpProxyHandler } = await import('./proxy')
 
 import type { TeamMcpServer } from './team-servers'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
@@ -99,16 +103,19 @@ function makeApp(options: {
 
 const audit = config.mexericaMcpCallAudit
 const wasEnabled = audit.enabled
+const hadRedis = config.redis.enabled
 
 beforeEach(() => {
   rows.length = 0
   recorded.length = 0
   audit.enabled = true
+  config.redis.enabled = true
   config.byos.outbound.allowPrivateHosts = false
 })
 
 afterAll(() => {
   audit.enabled = wasEnabled
+  config.redis.enabled = hadRedis
   config.byos.outbound.allowPrivateHosts = allowPrivateHosts
 })
 
@@ -134,7 +141,7 @@ async function run(upstream: () => Promise<Response> | Response) {
   })
 
   await res.text()
-  await new Promise((resolve) => setTimeout(resolve, 5))
+  await new Promise((resolve) => setTimeout(resolve, 15))
 
   return server
 }
@@ -195,17 +202,25 @@ describe('MCP call audit through the proxy', () => {
     expect(JSON.stringify(recorded)).not.toContain('PRIVATE-BODY')
   })
 
-  test('a timeout writes failed with the timeout class', async () => {
+  test('an unreachable upstream writes failed with the unreachable class', async () => {
     await run(() => {
       throw Object.assign(new Error('PRIVATE-TIMEOUT-TEXT'), { name: 'TimeoutError' })
     })
     expect(recorded).toHaveLength(1)
-    expect(recorded[0]).toMatchObject({ status: 'failed', errorClass: 'timeout' })
+    expect(recorded[0]).toMatchObject({ status: 'failed', errorClass: 'unreachable' })
     expect(JSON.stringify(recorded)).not.toContain('PRIVATE-TIMEOUT-TEXT')
   })
 
   test('nothing is written when the audit is off', async () => {
     audit.enabled = false
+    await run(() => new Response('{}', { headers: { 'Content-Type': 'application/json' } }))
+    expect(recorded).toHaveLength(0)
+  })
+})
+
+describe('with no shared write limit', () => {
+  test('nothing is written and the body is not read', async () => {
+    config.redis.enabled = false
     await run(() => new Response('{}', { headers: { 'Content-Type': 'application/json' } }))
     expect(recorded).toHaveLength(0)
   })

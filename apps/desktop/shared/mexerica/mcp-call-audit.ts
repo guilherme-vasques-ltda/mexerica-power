@@ -15,8 +15,7 @@ export type McpCallRow = {
   resultBytes?: number
 }
 
-export type McpCallsPage = { calls: McpCallRow[]; nextCursor: string | null }
-export type McpCallsSummary = { total: number; failed: number; avgDurationMs: number | null }
+export type McpCallsPage = { calls: McpCallRow[]; nextCursor: string | null; incomplete?: boolean }
 export type McpCallsParams = {
   serverId?: string
   failuresOnly?: boolean
@@ -33,10 +32,6 @@ export type McpCallAuditWindowApi = {
     params: McpCallsParams,
   ): Promise<McpCallsIpcResponse<McpCallsPage>>
   mexericaMcpCallsAvailable(): Promise<boolean>
-  mexericaMcpCallsSummary(
-    teamId: string,
-    since?: string,
-  ): Promise<McpCallsIpcResponse<McpCallsSummary>>
 }
 
 /** The server announces the audit as `mcpCallAudit: 1` when it is on; anything else hides the tab. */
@@ -64,15 +59,6 @@ export function mcpCallsPath(teamId: string, params: McpCallsParams): string {
     query.set('limit', String(Math.max(1, Math.min(100, Math.trunc(params.limit)))))
 
   return `/mexerica-mcp-calls/calls?${query.toString()}`
-}
-
-export function mcpCallsSummaryPath(teamId: string, since?: string): string {
-  if (typeof teamId !== 'string' || !SEGMENT.test(teamId)) throw new Error('Invalid team id')
-  const query = new URLSearchParams({ teamId })
-
-  if (since) query.set('since', since)
-
-  return `/mexerica-mcp-calls/summary?${query.toString()}`
 }
 
 /** A readable tool name: the server prefix and separators go, so no raw `mcp__` name reaches the screen. */

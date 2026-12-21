@@ -1,11 +1,9 @@
-import { config } from '@/config'
-
 import { failureClass } from './capture'
+import { deferAudit, measuredArgs, measuredResult } from './measure'
+import { mcpCallAuditActive } from './capabilities'
 import { recordMcpCall } from './store'
 
 import type { McpCallDeps, McpCallSubject, Outcome } from './capture'
-
-const encoder = new TextEncoder()
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -22,42 +20,39 @@ export function auditNativeTools<T extends Record<string, ToolHandler>>(
   subject: McpCallSubject,
   deps: McpCallDeps = {},
 ): T {
-  if (!(deps.enabled ?? config.mexericaMcpCallAudit.enabled)) return tools
+  if (!(deps.enabled ?? mcpCallAuditActive())) return tools
   const record = deps.record ?? ((input: unknown) => recordMcpCall(input))
   const wrapped: Record<string, ToolHandler> = {}
 
   for (const [name, handler] of Object.entries(tools)) {
     wrapped[name] = async (args) => {
       const startedAt = new Date()
-      const measuredArgs = isRecord(args)
-        ? {
-            argCount: Object.keys(args).length,
-            argBytes: encoder.encode(JSON.stringify(args)).length,
-          }
-        : {}
-      const save = (outcome: Outcome) =>
-        void Promise.resolve(
-          record({ ...subject, toolName: name, startedAt, ...measuredArgs, ...outcome }),
-        ).catch(() => undefined)
+      const save = (result: unknown, outcome: Outcome, measure: boolean) =>
+        deferAudit(() =>
+          record({
+            ...subject,
+            toolName: name,
+            startedAt,
+            ...measuredArgs(args),
+            ...outcome,
+            ...(measure ? measuredResult(result) : {}),
+          }),
+        )
 
       try {
         const result = await handler(args)
-        const tool = isRecord(result)
-          ? {
-              resultBytes: encoder.encode(JSON.stringify(result)).length,
-              ...(Array.isArray(result.content) ? { resultCount: result.content.length } : {}),
-            }
-          : {}
 
         save(
+          result,
           isRecord(result) && result.isError === true
-            ? { status: 'tool-error', errorClass: 'tool-reported', ...tool }
-            : { status: 'ok', ...tool },
+            ? { status: 'tool-error', errorClass: 'tool-reported' }
+            : { status: 'ok' },
+          true,
         )
 
         return result
       } catch (error) {
-        save({ status: 'failed', errorClass: failureClass(error) })
+        save(undefined, { status: 'failed', errorClass: failureClass(error) }, false)
         throw error
       }
     }

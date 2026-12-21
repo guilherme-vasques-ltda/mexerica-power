@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { mcpCallsPath, mcpCallsSummaryPath, readableToolName } from './mcp-call-audit.ts'
+import { mcpCallsPath, readableToolName } from './mcp-call-audit.ts'
 
 test('tool names are readable and never show a raw mcp__ name', () => {
   assert.equal(readableToolName('mcp__billing__list_invoices'), 'List invoices')
@@ -26,5 +26,4 @@ test('the request carries only validated filters and caps the limit', () => {
   assert.match(path, /limit=100/u)
   assert.throws(() => mcpCallsPath('bad/team', {}))
   assert.throws(() => mcpCallsPath('team1', { serverId: '../x' }))
-  assert.equal(mcpCallsSummaryPath('team1'), '/mexerica-mcp-calls/summary?teamId=team1')
 })

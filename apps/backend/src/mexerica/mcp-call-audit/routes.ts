@@ -6,6 +6,7 @@ import { ACCESS_PROJECTION, readsConversation } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
+import { redisEnabled } from '@/lib/redis'
 import { config } from '@/config'
 
 import { mcpCallView, NATIVE_SERVER_LABELS } from './record'
@@ -21,33 +22,8 @@ const SCAN_BATCH = 200
 const MAX_SCAN_BATCHES = 10
 const SERVER_ID = /^[A-Za-z0-9_-]{1,128}$/u
 
-type SessionGroup = {
-  _id: string
-  total: number
-  failed: number
-  durationSum: number
-  durationCount: number
-}
-
 const mongoFind = (filter: Record<string, unknown>, batch: number) =>
   mcpCallAudit().find(filter).sort({ _id: -1 }).limit(batch).toArray()
-
-const mongoGroups = (match: Record<string, unknown>) =>
-  mcpCallAudit()
-    .aggregate<SessionGroup>([
-      { $match: match },
-      {
-        $group: {
-          _id: '$sessionId',
-          total: { $sum: 1 },
-          failed: { $sum: { $cond: [{ $ne: ['$status', 'ok'] }, 1, 0] } },
-          durationSum: { $sum: { $ifNull: ['$durationMs', 0] } },
-          durationCount: { $sum: { $cond: [{ $gt: [{ $ifNull: ['$durationMs', 0] }, 0] }, 1, 0] } },
-        },
-      },
-      { $limit: 5000 },
-    ])
-    .toArray()
 
 /** The team's own names for the external servers among `serverIds`; a removed server has none. */
 async function teamServerLabels(teamId: string, serverIds: string[]) {
@@ -64,13 +40,11 @@ async function teamServerLabels(teamId: string, serverIds: string[]) {
   return labels
 }
 
-/** Server names follow the registration's rule: only a team administrator sees them. */
-async function readsServerNames(viewerId: string, teamId: string) {
-  return (await getTeamMembership(viewerId, teamId))?.role === 'ADMINISTRATOR'
-}
-
 export type McpCallReaderDeps = {
-  readsServerNames?: (viewerId: string, teamId: string) => Promise<boolean>
+  /** The reader's current role in the team, checked on every request; null when not a member. */
+  membership?: (viewerId: string, teamId: string) => Promise<{ role?: string } | null>
+  /** False when the shared write limit cannot hold (no Redis): the audit is unavailable. */
+  available?: () => boolean
   /** Whether the audit is on; off, the routes answer as if they did not exist. */
   enabled?: () => boolean
   serverLabels?: (teamId: string, serverIds: string[]) => Promise<Map<string, string>>
@@ -82,7 +56,6 @@ export type McpCallReaderDeps = {
   ) => Promise<string | undefined>
   /** The sessions among `sessionIds` this reader may see; the Audit's own conversation policy. */
   findCalls?: (filter: Record<string, unknown>, batch: number) => Promise<McpCallDoc[]>
-  groupSessions?: (match: Record<string, unknown>) => Promise<SessionGroup[]>
   visibleSessions?: (sessionIds: string[], viewerId: string, teamId: string) => Promise<Set<string>>
 }
 
@@ -117,15 +90,17 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
   const app = new Hono<{ Variables: AuthVariables }>()
   const verify = deps.verifyTeamId
   const findCalls = deps.findCalls ?? mongoFind
-  const groupSessions = deps.groupSessions ?? mongoGroups
   const visible = deps.visibleSessions ?? visibleSessionIds
   const labelsFor = deps.serverLabels ?? teamServerLabels
-  const mayNameServers = deps.readsServerNames ?? readsServerNames
+  const membership = deps.membership ?? getTeamMembership
+  const available = deps.available ?? (() => redisEnabled())
   const enabled = deps.enabled ?? (() => config.mexericaMcpCallAudit.enabled)
 
   app.use('*', deps.authenticate)
   app.use('*', async (c, next) => {
     if (!enabled()) return c.json({ error: { code: 'not_found', message: 'Not found' } }, 404)
+    if (!available())
+      return c.json({ error: { code: 'unavailable', message: 'Audit unavailable' } }, 503)
     await next()
   })
 
@@ -134,6 +109,9 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
     const teamId = await verify(c, c.req.query('teamId'))
 
     if (!teamId) throw new AppError(403, 'forbidden', 'Not a member of this team')
+    const member = await membership(viewerId, teamId)
+
+    if (!member) throw new AppError(403, 'forbidden', 'Not a member of this team')
     const limit = parseLimit(c.req.query('limit'))
     const serverId = c.req.query('serverId')
     const since = c.req.query('since')
@@ -173,9 +151,8 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
         if (rows.length === limit) break
       }
     }
-    const more = rows.length === limit || !exhausted
-
-    const named = await mayNameServers(viewerId, teamId)
+    const incomplete = rows.length < limit && !exhausted
+    const named = member.role === 'ADMINISTRATOR'
     const labels = await labelsFor(
       teamId,
       named
@@ -197,35 +174,8 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
               : (labels.get(doc.serverId) ?? null),
           ) ?? [],
       ),
-      nextCursor: more && lastShown ? lastShown.toHexString() : null,
-    })
-  })
-
-  app.get('/summary', async (c) => {
-    const viewerId = c.get('userId')
-    const teamId = await verify(c, c.req.query('teamId'))
-
-    if (!teamId) throw new AppError(403, 'forbidden', 'Not a member of this team')
-    const since = c.req.query('since')
-    const date = since ? new Date(since) : undefined
-
-    if (date && Number.isNaN(date.getTime()))
-      throw new AppError(400, 'invalid_request', 'Invalid since')
-    const groups = await groupSessions({ teamId, ...(date ? { startedAt: { $gte: date } } : {}) })
-    const seen = await visible(
-      groups.map((group) => group._id),
-      viewerId,
-      teamId,
-    )
-    const mine = groups.filter((group) => seen.has(group._id))
-    const durationCount = mine.reduce((sum, group) => sum + group.durationCount, 0)
-
-    return c.json({
-      total: mine.reduce((sum, group) => sum + group.total, 0),
-      failed: mine.reduce((sum, group) => sum + group.failed, 0),
-      avgDurationMs: durationCount
-        ? Math.round(mine.reduce((sum, group) => sum + group.durationSum, 0) / durationCount)
-        : null,
+      nextCursor: rows.length === limit && lastShown ? lastShown.toHexString() : null,
+      ...(incomplete ? { incomplete: true } : {}),
     })
   })
 
