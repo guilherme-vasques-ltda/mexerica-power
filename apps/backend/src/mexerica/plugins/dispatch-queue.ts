@@ -5,10 +5,12 @@ import { day } from './contract'
 import type { RecordPlan, Step } from './contract'
 
 const lease = 180_000
+
 export const pending = (s: Step) => ['queued', 'sending', 'running', 'waiting'].includes(s.status)
 export const uncertain = 'Entrega não confirmada. Confira no serviço antes de iniciar outro pedido.'
 export const stale = 'A confirmação venceu. Crie outro pedido.'
 const revoked = 'Acesso indisponível. O trabalho já enviado pode continuar no serviço.'
+
 export const blocked = (step: Step, error = revoked): Step => ({
   ...step,
   status: 'cancelled',
@@ -16,6 +18,7 @@ export const blocked = (step: Step, error = revoked): Step => ({
 })
 
 const held = (step: Step) => step.stopRequested || spendInterrupted(step)
+
 export const settled = (step: Step) => held(step) || !pending(step)
 
 export function reserve(plan: RecordPlan, now: number) {

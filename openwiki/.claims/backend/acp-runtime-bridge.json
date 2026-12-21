@@ -17,8 +17,8 @@
       "statement": "OpenAbAcpClient creates agent sessions with session/new, reattaches with session/resume, sends prompts with session/prompt routing text deltas, agent updates and permission requests to callbacks, and cancels sessions on request.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L76-L178",
-          "version": "repo-lines-v1:sha256:5333ac3990d7c68226a1a85a1f5bf7b3528c99a4af5fcc8a92b74cfdeffc6b85:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwYWU3NzQ3ZDJhNjU5NDVjMTNmZGEzZGU0OWFjOGQyNTg5NmFlYzlkNzdiNDMzNmYzOTAxMGZjMWM2NzRhZGEwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIxZjNiYjcyZTlkNTk3NjlmZTgxYWYzMjcyOWY0MDdjZmEwMzg2MmY4OTAyMzAwYjUwOGZjNTQzODYyYzc3MWNhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0YmFmYWFmMDBkNWFhYjk5ZTZiZDVjYzk3MDllY2NhNmZkY2RhZjZhOTZmOWY5N2UzNmQ2MzQxMmEwYTJkMmRiIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiNzRkYTI1NmUyZGY1YTc0NjJkZDM5YjYxMTQxZTA4OGM5MjY2NWJkNDgzN2Y3NWVmNWFkYjEzYWIyYTQ3NjE1In0"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L64-L80",
+          "version": "repo-lines-v1:sha256:cba9bbf9003d3d36bb13c2b73260f5cac63a2ba2013076ee4407f5e8f7190f6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllYmYxNGE4ZTA0YjAyODE2MWE3YWQ1Njk0NDdmYTc1NmYxNzU5ZGFjZDVhMWE2NzQ4NGQ2NWUzZjI0NGU5ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhODU0NGYwZjVjYTY3ODc4Mjk3ODZjYzdiY2I5ZDA0MzE4OGYyMjNjOGJmY2Q2Zjg1ZmMxMjU2YWU2NTNkZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhYmJhNTVmZGFhYmU3ZDkwNjE0MzU4NGI2Mjk4ZjhlNjE1ZTRjYTQ0ZDA2M2NiMzZhZWQ4YWZhY2ZmZjU2OGUifQ"
         }
       ]
     },
@@ -27,7 +27,7 @@
       "statement": "Incoming runtime frames are parsed after redacting signed tokens, and are dispatched as prompt-accepted notices, session updates that re-arm timers, permission requests answered through the permission bridge, or JSON-RPC replies settling pending calls.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L346-L369",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L360-L383",
           "version": "repo-lines-v1:sha256:30e4c204a48706b82eb3631ec0aeeeeb67a5287808fb7add8bd2b19ce4afa43e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZDYyMTUxNjVkMDY4OGU4MTRiZGNiMzQ2NGRmZTc2NTE0YWU2YWRhNzkwMWZmNDY1MTg2ZWFlNzY5NGMzYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkMjEwNzgwZDIyMTEyYzc1MmQ3NTkyYjYwMzk2NDQ0YmMyMDZjZGQwNzBlY2E4Yzc2ZDdlNTk0ODdmZTVlOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YTg2NjJjMmI4OTk3MmVmOTE0OTYwMGUzZWE1YTc4ZWE0ZTEyODBlMWRkNTE5ZDExNWVkNmQzMTU3OTQ1NmMifQ"
         }
       ]
@@ -37,11 +37,11 @@
       "statement": "On a call timeout the client cancels the session and, when the socket was silent rather than merely stalled, retires the shared transport and closes it after a grace period.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L188-L215",
-          "version": "repo-lines-v1:sha256:ea98c624ecc1f583babd18593eab740ec50f919373f3adb883ffcbb25d7b3a65:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzc1MWY4MDg2MDZhZWZhYmViNmU0NzM3MDRjMDQxM2ExZDQzOTg0NzUxM2VhOWJiODk2MWIwMGUxY2EzMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMmJhMDJlYTczMDM0NzQxZjdhYzJjM2MyMzkyNDAxNTE0NDVhZDUyODBhMGJiNzk3MWM1MTgwNmMxMDNhMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1MGE5ZjdjMGEyZDAzMjg3OWU5NzZmZmY1YTlhOTlkZmMxOTYyMmZhZWNlMDRjNWY0YjBhOTkxODg1ZTA3MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyNjVkNDNiNjM0NWQ2ZmIwZGY4NmMwNzBiYTA4ZThjNmJlMWE0YzY0ODBmN2RmNjlhMTRkZDFhZWFjZmFjOTIifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L300-L325",
+          "version": "repo-lines-v1:sha256:b00d3b7fdf360802e1ac79140fd98f1b325808133c9ce36fe98c64450f26c72d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwMDFlYjhiY2YxMjViMmYxNjVlMTVhZGY5NGFlMzc1NzFhNTk3YWYyZjQzOTRlODBlYmM0MmNmMDNmMWFlM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhZDI4MDk2ZGM5Njk2MzgzOWMyZTI5MTU1NGNkY2I0OWViZmM0NDM2YzAwYzUzNzBkZDU0YWRjY2Y2ZmVjNTQifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L395-L403",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L409-L417",
           "version": "repo-lines-v1:sha256:15c35402941bf348b74323214a01c7d94baf19c5ba104552f12f044947762fc0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJmYTAxYmMxYjg4YjUyZWY5Mjg0MGJkNGM0MGM4ZDlhYWY0ODQ3OGI1ODU2Zjc0MzM2MmZkZDdhM2IyNzNjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUyYTRiNDE1OTk4NjM0YzUyMWVmNWU1ZDNjMWVlZDRiMWM3NjlhZmQzODRhZDgxYmIxMmY5OTNjMDRhZmNhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU1MWU5YmQ2ZGQ1NzgyMzgxNTFiMWM2NDJlOTEzOWY0Nzc4OTMxYTQ2YWNhODkzMmYwNmUzODE3NzliNDQ5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2UzNmU4MzcxMzdlNmYzM2FmMDRlZTBkYjY5MGVjNWQxMmVhMzMyY2UyMTVhZWFlOTg1NDcyNTYyMTNjNmQ2OCJ9"
         }
       ]
@@ -545,8 +545,8 @@
       "statement": "OpenAbAcpClient creates agent sessions with session/new, reattaches with session/resume, sends prompts with session/prompt routing text deltas, agent updates and permission requests to callbacks, and cancels sessions on request.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L76-L178",
-          "version": "repo-lines-v1:sha256:5333ac3990d7c68226a1a85a1f5bf7b3528c99a4af5fcc8a92b74cfdeffc6b85:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwYWU3NzQ3ZDJhNjU5NDVjMTNmZGEzZGU0OWFjOGQyNTg5NmFlYzlkNzdiNDMzNmYzOTAxMGZjMWM2NzRhZGEwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIxZjNiYjcyZTlkNTk3NjlmZTgxYWYzMjcyOWY0MDdjZmEwMzg2MmY4OTAyMzAwYjUwOGZjNTQzODYyYzc3MWNhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0YmFmYWFmMDBkNWFhYjk5ZTZiZDVjYzk3MDllY2NhNmZkY2RhZjZhOTZmOWY5N2UzNmQ2MzQxMmEwYTJkMmRiIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiNzRkYTI1NmUyZGY1YTc0NjJkZDM5YjYxMTQxZTA4OGM5MjY2NWJkNDgzN2Y3NWVmNWFkYjEzYWIyYTQ3NjE1In0"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L64-L80",
+          "version": "repo-lines-v1:sha256:cba9bbf9003d3d36bb13c2b73260f5cac63a2ba2013076ee4407f5e8f7190f6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllYmYxNGE4ZTA0YjAyODE2MWE3YWQ1Njk0NDdmYTc1NmYxNzU5ZGFjZDVhMWE2NzQ4NGQ2NWUzZjI0NGU5ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhODU0NGYwZjVjYTY3ODc4Mjk3ODZjYzdiY2I5ZDA0MzE4OGYyMjNjOGJmY2Q2Zjg1ZmMxMjU2YWU2NTNkZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhYmJhNTVmZGFhYmU3ZDkwNjE0MzU4NGI2Mjk4ZjhlNjE1ZTRjYTQ0ZDA2M2NiMzZhZWQ4YWZhY2ZmZjU2OGUifQ"
         }
       ]
     },
@@ -555,7 +555,7 @@
       "statement": "Incoming runtime frames are parsed after redacting signed tokens, and are dispatched as prompt-accepted notices, session updates that re-arm timers, permission requests answered through the permission bridge, or JSON-RPC replies settling pending calls.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L346-L369",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L360-L383",
           "version": "repo-lines-v1:sha256:30e4c204a48706b82eb3631ec0aeeeeb67a5287808fb7add8bd2b19ce4afa43e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZDYyMTUxNjVkMDY4OGU4MTRiZGNiMzQ2NGRmZTc2NTE0YWU2YWRhNzkwMWZmNDY1MTg2ZWFlNzY5NGMzYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkMjEwNzgwZDIyMTEyYzc1MmQ3NTkyYjYwMzk2NDQ0YmMyMDZjZGQwNzBlY2E4Yzc2ZDdlNTk0ODdmZTVlOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YTg2NjJjMmI4OTk3MmVmOTE0OTYwMGUzZWE1YTc4ZWE0ZTEyODBlMWRkNTE5ZDExNWVkNmQzMTU3OTQ1NmMifQ"
         }
       ]
@@ -565,11 +565,11 @@
       "statement": "On a call timeout the client cancels the session and, when the socket was silent rather than merely stalled, retires the shared transport and closes it after a grace period.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L188-L215",
-          "version": "repo-lines-v1:sha256:ea98c624ecc1f583babd18593eab740ec50f919373f3adb883ffcbb25d7b3a65:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzc1MWY4MDg2MDZhZWZhYmViNmU0NzM3MDRjMDQxM2ExZDQzOTg0NzUxM2VhOWJiODk2MWIwMGUxY2EzMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMmJhMDJlYTczMDM0NzQxZjdhYzJjM2MyMzkyNDAxNTE0NDVhZDUyODBhMGJiNzk3MWM1MTgwNmMxMDNhMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1MGE5ZjdjMGEyZDAzMjg3OWU5NzZmZmY1YTlhOTlkZmMxOTYyMmZhZWNlMDRjNWY0YjBhOTkxODg1ZTA3MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyNjVkNDNiNjM0NWQ2ZmIwZGY4NmMwNzBiYTA4ZThjNmJlMWE0YzY0ODBmN2RmNjlhMTRkZDFhZWFjZmFjOTIifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L300-L325",
+          "version": "repo-lines-v1:sha256:b00d3b7fdf360802e1ac79140fd98f1b325808133c9ce36fe98c64450f26c72d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwMDFlYjhiY2YxMjViMmYxNjVlMTVhZGY5NGFlMzc1NzFhNTk3YWYyZjQzOTRlODBlYmM0MmNmMDNmMWFlM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhZDI4MDk2ZGM5Njk2MzgzOWMyZTI5MTU1NGNkY2I0OWViZmM0NDM2YzAwYzUzNzBkZDU0YWRjY2Y2ZmVjNTQifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L395-L403",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L409-L417",
           "version": "repo-lines-v1:sha256:15c35402941bf348b74323214a01c7d94baf19c5ba104552f12f044947762fc0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJmYTAxYmMxYjg4YjUyZWY5Mjg0MGJkNGM0MGM4ZDlhYWY0ODQ3OGI1ODU2Zjc0MzM2MmZkZDdhM2IyNzNjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUyYTRiNDE1OTk4NjM0YzUyMWVmNWU1ZDNjMWVlZDRiMWM3NjlhZmQzODRhZDgxYmIxMmY5OTNjMDRhZmNhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU1MWU5YmQ2ZGQ1NzgyMzgxNTFiMWM2NDJlOTEzOWY0Nzc4OTMxYTQ2YWNhODkzMmYwNmUzODE3NzliNDQ5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2UzNmU4MzcxMzdlNmYzM2FmMDRlZTBkYjY5MGVjNWQxMmVhMzMyY2UyMTVhZWFlOTg1NDcyNTYyMTNjNmQ2OCJ9"
         }
       ]

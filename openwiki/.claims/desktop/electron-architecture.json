@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:6bfd218bf6325ae00f72b967c627e397d0ea09e25f608d490ab440aa558b23bb"
+          "version": "repo-file-v1:sha256:be8bfdad34ad737288978fb94b6be934dce75046981fe9b0fc818fd2eecbe2b7"
         }
       ]
     },
@@ -242,7 +242,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:6bfd218bf6325ae00f72b967c627e397d0ea09e25f608d490ab440aa558b23bb"
+          "version": "repo-file-v1:sha256:be8bfdad34ad737288978fb94b6be934dce75046981fe9b0fc818fd2eecbe2b7"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:ccbde10f9868a702ed85dddbd22220adb7551c43e765d5c0a4f9ddb4bed098d1"
+          "version": "repo-file-v1:sha256:64ba0b09cd0c9376cfbb37e5ff57c5985bff0947063004d2b7623ee5d1f718aa"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:860cdfd6c146f7152dd115364c7109a0687b306deba22dcedcf6423d5c3936a8"
+          "version": "repo-file-v1:sha256:7b56f10b423000a7ab17f4429cba0a3a4dcbe609c6753f7cb004d7124b332162"
         }
       ]
     },
@@ -524,7 +524,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:6bfd218bf6325ae00f72b967c627e397d0ea09e25f608d490ab440aa558b23bb"
+          "version": "repo-file-v1:sha256:be8bfdad34ad737288978fb94b6be934dce75046981fe9b0fc818fd2eecbe2b7"
         }
       ]
     },
@@ -534,7 +534,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:6bfd218bf6325ae00f72b967c627e397d0ea09e25f608d490ab440aa558b23bb"
+          "version": "repo-file-v1:sha256:be8bfdad34ad737288978fb94b6be934dce75046981fe9b0fc818fd2eecbe2b7"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",

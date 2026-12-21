@@ -95,6 +95,7 @@ async function request(
   try {
     if (!plan.action) {
       const started = captured(step, await adapter.launch(target, token, step.prompt, key))
+
       return started.status === 'completed'
         ? await watchSpend(adapter, target, token, plan, index, step, started)
         : started

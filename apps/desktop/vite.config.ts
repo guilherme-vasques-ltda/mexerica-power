@@ -9,7 +9,28 @@ import electron from 'vite-plugin-electron/simple'
 import { buildSidebarGestures } from './scripts/build-sidebar-gestures.ts'
 import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
 
-import type { Plugin } from 'vite'
+import type { InlineConfig, Plugin } from 'vite'
+
+export const electronMainBuild = {
+  outDir: 'dist-electron',
+  rollupOptions: {
+    external: [
+      '@kubernetes/client-node',
+      'node-pty',
+      '@napi-rs/keyring',
+      'electron-updater',
+      'ws',
+      'posthog-node',
+      'archiver',
+      'electron-chrome-extensions',
+      'electron-log',
+      'electron-log/main',
+      'pdf-lib',
+      'undici',
+      'tldts',
+    ],
+  },
+} satisfies NonNullable<InlineConfig['build']>
 
 /**
  * Nothing edits the source while the e2e suite runs, so a scenario's reload has nothing to
@@ -77,24 +98,8 @@ export default defineConfig(({ command }) => ({
             'process.env.POSTHOG_KEY': JSON.stringify(process.env.POSTHOG_KEY ?? ''),
           },
           build: {
-            outDir: 'dist-electron',
+            ...electronMainBuild,
             emptyOutDir: command === 'build',
-            rollupOptions: {
-              external: [
-                '@kubernetes/client-node',
-                'node-pty',
-                '@napi-rs/keyring',
-                'electron-updater',
-                'ws',
-                'posthog-node',
-                'archiver',
-                'electron-chrome-extensions',
-                'electron-log',
-                'electron-log/main',
-                'undici',
-                'tldts',
-              ],
-            },
           },
         },
       },

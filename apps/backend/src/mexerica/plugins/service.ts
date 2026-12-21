@@ -250,6 +250,7 @@ async function updateDraft(
   const { versions } = draftSteps(connections, who.botId, plan.project, plan.steps)
 
   const now = Date.now()
+
   if (versions.some((v, i) => v !== plan.versions[i])) throw conflict()
   if (plan.action === 'stop') await holdStopSource(deps.store, scope, plan, now)
   await deps.store.save(
@@ -291,9 +292,7 @@ export async function change(deps: Services, scope: Scope, op: ChangeOp) {
   }
   const plan = await deps.store.find(scope, op.id)
 
-  if (op.kind === 'followUp' || op.kind === 'stop') {
-    await actionDraft(deps, await resolveOwner(deps, scope, plan), plan, op)
-    return
-  }
+  if (op.kind === 'followUp' || op.kind === 'stop')
+    return actionDraft(deps, await resolveOwner(deps, scope, plan), plan, op)
   await updateDraft(deps, scope, plan, op)
 }

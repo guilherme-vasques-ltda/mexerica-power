@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">Zatwierdzanie działań</string>
+    <string name="mexerica_action_approval_help">Jak zaczynają się nowe rozmowy na tym urządzeniu. Każda rozmowa może to nadal zmienić w polu wiadomości.</string>
+    <string name="mexerica_approve_automatically">Zatwierdzaj automatycznie</string>
+    <string name="mexerica_approve_automatically_help">Boty działają bez pytania. Niebezpieczne polecenia nadal wymagają potwierdzenia.</string>
+    <string name="mexerica_ask_first">Pytaj najpierw</string>
+    <string name="mexerica_ask_first_help">Boty pytają przed działaniami, które coś zmieniają.</string>
+    <string name="mexerica_approval_notice_title">Działania są teraz zatwierdzane automatycznie</string>
+    <string name="mexerica_approval_notice_body">Niebezpieczne polecenia nadal wymagają potwierdzenia. Możesz to zmienić w sekcji „%1$s”.</string>
+    <string name="mexerica_open_account">Otwórz %1$s</string>
+</resources>

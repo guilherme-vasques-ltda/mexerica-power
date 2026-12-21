@@ -17,6 +17,7 @@ export const MAX_MISSES = 3
 export const watched = (plan: RecordPlan, index: number, step: Step) =>
   Boolean(plan.sentByRule) && plan.caps?.[index] != null && step.status !== 'sending'
 const live = (step: Step) => step.status === 'running' || step.status === 'waiting'
+
 export const spendInterrupted = (step: Step): step is Step & { errorCode: keyof typeof errors } =>
   step.errorCode === 'spend_limit' || step.errorCode === 'spend_unread'
 
