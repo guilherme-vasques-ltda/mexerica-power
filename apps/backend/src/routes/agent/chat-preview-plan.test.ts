@@ -335,6 +335,38 @@ test('a secret in a step is hidden before it is cut to size, and a sub-agent fla
   expect(plans(frames)).toHaveLength(1)
 })
 
+test('a step above the safe reading size reaches neither the stream nor the stored parts, not even its start', async () => {
+  const key = `sk-${'a1B2c3D4e5'.repeat(8)}`
+  const frames = await turn((send) => {
+    send({
+      sessionUpdate: 'plan',
+      entries: [
+        { content: `${'x'.repeat(1960)} ${key}`, status: 'pending', priority: 'medium' },
+        {
+          content: `${key.slice(0, 30)} ${'z'.repeat(2500)}`,
+          status: 'pending',
+          priority: 'medium',
+        },
+        { content: 'Passo curto', status: 'pending', priority: 'medium' },
+      ],
+    })
+  })
+
+  expect(plans(frames)).toEqual([
+    [
+      { content: '[•••]', status: 'pending' },
+      { content: '[•••]', status: 'pending' },
+      { content: 'Passo curto', status: 'pending' },
+    ],
+  ])
+  for (const output of [JSON.stringify(frames), JSON.stringify(finished)]) {
+    expect(output).not.toContain('sk-')
+    expect(output).not.toContain('a1B2c3D4')
+    expect(output).not.toContain('xxxxxxxxxx')
+    expect(output).not.toContain('zzzzzzzzzz')
+  }
+})
+
 const JOURNEY_FIXTURE = new URL(
   '../../../../desktop/test-fixtures/bot-plan/server-turns.json',
   import.meta.url,

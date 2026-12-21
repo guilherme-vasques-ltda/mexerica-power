@@ -196,6 +196,27 @@ describe('previewHistoryPreamble', () => {
     expect(preamble).not.toContain('Delete the expired ones')
   })
 
+  test('a reported plan is marked as a plan, never as a tool, while a legitimate TodoWrite stays one', () => {
+    const todos = [{ content: 'Ler o contrato', status: 'completed' }]
+    const history = [
+      { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Resuma' }] },
+      {
+        id: 'a1',
+        role: 'assistant',
+        parts: [
+          { type: 'tool-TodoWrite', toolCallId: 'acp-plan-1', input: { todos } },
+          { type: 'tool-TodoWrite', toolCallId: 'toolu-1', input: { todos } },
+        ],
+      },
+      { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Agora' }] },
+    ] as unknown as UIMessage[]
+    const preamble = previewHistoryPreamble(history)
+
+    expect(preamble).toContain('[reported plan, not a tool run: Ler o contrato (completed)]')
+    expect(preamble).toContain('[tool TodoWrite {"todos":[{"content":"Ler o contrato"')
+    expect(preamble?.match(/\[tool TodoWrite/g)).toHaveLength(1)
+  })
+
   test('tells the agent the previous process took its background work with it', () => {
     // The silent death is the bug: a monitor armed before the respawn never
     // reports, so the only chance to say so is the first prompt afterwards.

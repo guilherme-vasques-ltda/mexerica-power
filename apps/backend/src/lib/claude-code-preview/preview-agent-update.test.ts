@@ -227,6 +227,43 @@ describe('parsePlanUpdate', () => {
     ])
   })
 
+  test('a step above the safe reading size is hidden whole, with no start of it left', () => {
+    const key = `sk-${'a1B2c3D4e5'.repeat(8)}`
+    const contents = (
+      parsePlanUpdate({
+        entries: [
+          entry('pending', `${'x'.repeat(1960)} ${key}`),
+          entry('pending', `${'y'.repeat(1990)} ${key}`),
+          entry('pending', `${key.slice(0, 40)} ${'z'.repeat(2500)}`),
+          entry('pending', 'z'.repeat(2001)),
+          entry('pending', 'Passo curto'),
+        ],
+      })!.update as { entries: { content: string }[] }
+    ).entries.map((item) => item.content)
+
+    expect(contents).toEqual(['[•••]', '[•••]', '[•••]', '[•••]', 'Passo curto'])
+  })
+
+  test('a secret across the display cut is cleaned whole before the cut, and a long plain step is only cut', () => {
+    const key = `sk-${'a1B2c3D4e5'.repeat(8)}`
+    const entries = (
+      parsePlanUpdate({
+        entries: [
+          entry('pending', `${'x'.repeat(190)} ${key}`),
+          entry('pending', `${'x'.repeat(170)} Usar a chave ${key} agora`),
+          entry('pending', 'w'.repeat(2000)),
+        ],
+      })!.update as { entries: { content: string }[] }
+    ).entries.map((item) => item.content)
+
+    for (const content of entries) {
+      expect(content).not.toContain('sk-')
+      expect(content).not.toContain('a1B2c3D4')
+      expect(Array.from(content).length).toBeLessThanOrEqual(200)
+    }
+    expect(entries[2]).toBe('w'.repeat(200))
+  })
+
   test('a step a runtime ended without finishing keeps its word', () => {
     expect(
       (parsePlanUpdate({ entries: [entry('cancelled', 'A')] })!.update as { entries: unknown[] })

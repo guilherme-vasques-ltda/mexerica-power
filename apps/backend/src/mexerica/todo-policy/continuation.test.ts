@@ -27,6 +27,22 @@ test('counts executions, not batched inputs or background output, and resets on 
   expect(emptyFollowups([...first, followup], matches)).toBe(1)
 })
 
+test('a reported plan is not a tool call, so a follow-up that only reported one is still empty', () => {
+  const plan = {
+    ...result,
+    parts: [{ type: 'tool-TodoWrite', toolCallId: 'acp-plan-1', state: 'output-available' }],
+  }
+  const legitimate = {
+    ...result,
+    parts: [{ type: 'tool-TodoWrite', toolCallId: 'toolu-1', state: 'output-available' }],
+  }
+  const first = [human, result, followup, plan]
+
+  expect(emptyFollowups(first, matches)).toBe(1)
+  expect(emptyFollowups([...first, followup, plan], matches)).toBe(2)
+  expect(emptyFollowups([...first, followup, legitimate], matches)).toBe(0)
+})
+
 test('keeps genuine human and explicit non-continuation inputs without using the todo store', async () => {
   const scope = { teamId: 'team', userId: 'owner', sessionId: 'task' }
   const explicit = { ...followup, metadata: systemSender('approved-task', 'Example') }

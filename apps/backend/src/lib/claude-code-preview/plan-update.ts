@@ -25,11 +25,15 @@ function fromSubAgent(payload: Record<string, unknown>): boolean {
   return Boolean(meta?.claudeCode?.parentToolUseId) || meta?.claudeCode?.subagent === true
 }
 
-/** One step's text on a single line, with secrets hidden before it is cut to size. */
+/**
+ * One step's text on a single line. Nothing is cut before the scanner has read all of
+ * it, or a secret split by the cut would leave its raw start behind: a step longer than
+ * the safe reading size is hidden whole, and an accepted one is cleaned whole and only
+ * then cut for display.
+ */
 function stepText(content: string): string {
-  const line = content.slice(0, PLAN_READ_LIMIT).replace(/\s+/g, ' ').trim()
-
-  const clean = redactReportText(line)
+  if (content.length > PLAN_READ_LIMIT) return CREDENTIAL_HIDDEN
+  const clean = redactReportText(content).replace(/\s+/g, ' ').trim()
 
   if (!clean) return ''
   if (carriesCredential(clean)) return CREDENTIAL_HIDDEN

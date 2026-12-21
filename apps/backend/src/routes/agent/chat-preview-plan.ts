@@ -1,12 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { PLAN_TOOL_CALL_PREFIX } from '@/lib/agent/reported-plan'
+
 import { handlePreviewToolUpdate } from './chat-preview-tool-update'
 
 import type { createPreviewToolLog } from './chat-preview-tool-log'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
-
-const PLAN_TOOL_CALL_PREFIX = 'acp-plan-'
 
 /** A step that only shows the agent's checklist: it ran nothing. */
 export const isPlanStep = (step: { toolCallId: string }): boolean =>
