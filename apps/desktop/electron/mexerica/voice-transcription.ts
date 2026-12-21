@@ -9,6 +9,7 @@ import {
   VOICE_OFFLINE,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
+import { voiceModelId } from '../../shared/mexerica/voice/model-catalog.ts'
 import { parseTranscript } from '../../src/mexerica/voice/transcript.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
@@ -20,9 +21,10 @@ import { accountOf } from '../main/account-leave-core.ts'
 import { requireMuseDictationVersion } from './muse-dictation-consent.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
-import type { SpeechToText } from '../../src/mexerica/voice/contract.ts'
+import type { VoiceModelProvider } from '../../shared/mexerica/voice/model-catalog.ts'
 
 type Recording = { filename: string; bytes: Uint8Array; contentType?: string; seconds?: number }
+const GROK_MAX_RECORDING_BYTES = 25 * 1024 * 1024
 
 /** Whole seconds, at least one, or nothing for a length the window did not measure. */
 const takeSeconds = (value: unknown) =>
@@ -36,22 +38,37 @@ const takeSeconds = (value: unknown) =>
  */
 export async function transcribeWithProvider(
   account: string,
-  provider: SpeechToText,
+  provider: VoiceModelProvider,
   file: Recording,
   prompt?: string,
   reserve?: unknown,
   stop?: AbortSignal,
+  language?: unknown,
+  model?: unknown,
 ): Promise<{ text: string; language: string | null; reserveUsed?: true }> {
+  if (model !== undefined && !voiceModelId(model))
+    throw buildAtlasError(VOICE_ERRORS.voice_choice_invalid, 'voice_choice_invalid')
+  if (provider === 'xai' && file.bytes.byteLength > GROK_MAX_RECORDING_BYTES)
+    throw buildAtlasError(VOICE_ERRORS.recording_too_large, 'recording_too_large')
   const seconds = takeSeconds(file.seconds)
-  const revision = dictationReserveProvider(provider) && reserveRevision(reserve)
+  const revision =
+    model === undefined && dictationReserveProvider(provider) && reserveRevision(reserve)
+  const hints =
+    (provider === 'google' || provider === 'xai' || provider === 'meta') &&
+    typeof language === 'string'
 
   return dictate(
     account,
     '/mexerica-voice/transcription',
     {
-      provider,
+      ...(model === undefined ? { provider } : { catalogProvider: provider, model }),
       ...(seconds && { seconds }),
       ...(revision && { reserveVersion: '1', reserveRevision: revision }),
+      ...(hints && { hintsVersion: '1' }),
+      ...(hints &&
+        (language === 'pt-BR' || language === 'pt-PT') && {
+          languageHint: language,
+        }),
     },
     file,
     prompt,
@@ -70,6 +87,7 @@ export async function transcribeOnServer(
   teamId: string,
   file: Recording,
   prompt?: string,
+  stop?: AbortSignal,
 ): Promise<{ text: string; language: string | null; reserveUsed?: true }> {
   return dictate(
     account,
@@ -78,6 +96,7 @@ export async function transcribeOnServer(
     file,
     prompt,
     false,
+    stop,
   )
 }
 
@@ -107,7 +126,12 @@ async function dictate(
   if (!voiceOriginIsSafe(current.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const museVersion =
-    fields.provider === 'meta' ? await requireMuseDictationVersion(current) : undefined
+    (fields.catalogProvider ?? fields.provider) === 'meta'
+      ? await requireMuseDictationVersion(current)
+      : undefined
+
+  stop?.throwIfAborted()
+  stillCurrent(current)
   const form = new FormData()
 
   for (const [key, value] of Object.entries(fields)) form.append(key, value)
@@ -138,11 +162,14 @@ async function dictate(
     })
   } catch {
     stillCurrent(current)
+    stop?.throwIfAborted()
     throw buildAtlasError('Could not reach the server; try again', VOICE_OFFLINE)
   }
   stillCurrent(current)
   const answer = await readJsonUpTo(res)
 
+  stillCurrent(current)
+  stop?.throwIfAborted()
   if (!res.ok) {
     const error = (answer as { error?: { code?: unknown; message?: unknown } } | null)?.error
     const code = typeof error?.code === 'string' ? error.code : undefined

@@ -15,10 +15,12 @@ import {
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
+import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
+import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
@@ -33,6 +35,7 @@ import { FEATURE_TEAM_DATA } from './feature-data'
 import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
+import { MCP_CALL_AUDIT_TEAM_DATA } from './mcp-call-audit-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MCP_EXTRAS_DATA } from './mcp-extras-data'
 import { MEMORY_DATA } from './memory-data'
@@ -92,14 +95,23 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...GITHUB_ACCOUNT_RULES_TEAM_DATA,
   ...CONVERSATION_FILE_MOVES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
+  ...MCP_CALL_AUDIT_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
+  ...BOX_ACCOUNTS_TEAM_DATA,
   {
     collection: AUTO_COMPACTION_COLLECTION,
     holds: 'The team’s automatic conversation compaction preference',
     exported: false,
     why: 'The compatible team ZIP does not carry this preference; the destination uses its defaults',
     eraseTeam: eraseAutoCompaction,
+  },
+  {
+    collection: RESPONSE_STYLE_COLLECTION,
+    holds: 'The team’s default response style for its agents',
+    exported: false,
+    why: 'The compatible team ZIP does not carry this text; the destination uses the default style',
+    eraseTeam: eraseResponseStyle,
   },
   {
     collection: 'mexerica_ai_fallback_settings',

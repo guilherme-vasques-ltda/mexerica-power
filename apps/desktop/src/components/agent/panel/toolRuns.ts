@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isSupportReportCardPart } from '../../../../shared/mexerica/support.ts'
+import { todoToolRefs } from '../../../mexerica/entity-refs/todo-tool.ts'
 import { isPlanProposalToolName } from '../planReference.ts'
 
 import { parseChoiceRequest, parseConnectRequest, parseSecretRequest } from './connectCardModel.ts'
@@ -63,6 +64,7 @@ export function isPlainToolPart(part: Part): part is ToolPart {
   if (isDecisionCardPart(part)) return false
   if (isThreadBadgePart(part) || isTriggerCardPart(part)) return false
   if (isSupportReportCardPart(part)) return false
+  if (todoToolRefs(part).length > 0) return false
 
   return !BOOKKEEPING_TOOL_NAMES.has(part.toolName)
 }
@@ -154,6 +156,7 @@ export function isLiftedCardPart(part: Part): part is ToolPart {
   return (
     part.toolName === 'plan' ||
     part.toolName === 'render_artifact' ||
+    todoToolRefs(part).length > 0 ||
     isPlanProposalToolName(part.toolName)
   )
 }

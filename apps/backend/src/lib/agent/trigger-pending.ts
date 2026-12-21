@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
+import { liveReadsStands } from '@/mexerica/scheduled-gate/reads/delivery'
 
 import { getConversationBySessionId } from './db'
 import { agentTriggers } from './trigger-db'
@@ -22,6 +23,13 @@ export function scheduledTriggerOf(messages: PendingUserMessage[]) {
 type Deps = {
   archived: (sessionId: string) => Promise<boolean>
   live: (triggerId: string, sessionId: string) => Promise<boolean>
+  /** A fire a reads check let through: still allowed under the consent it passed with. */
+  gate?: (
+    triggerId: string,
+    sessionId: string,
+    consent: string,
+    ownerUserId?: string,
+  ) => Promise<boolean>
 }
 
 const deps: Deps = {
@@ -51,13 +59,24 @@ export async function liveTriggerMessages(
 
   for (const message of messages) {
     const id = triggerIdOf(message)
+    const standing =
+      !id ||
+      (!archived &&
+        (await check.live(id, sessionId)) &&
+        (!message.gateConsent ||
+          (await (check.gate ?? liveReadsStands)(
+            id,
+            sessionId,
+            message.gateConsent,
+            message.actorUserId,
+          ))))
 
-    if (!id || (!archived && (await check.live(id, sessionId)))) kept.push(message)
+    if (standing) kept.push(message)
     else
       logEvent('info', 'agent.trigger_fire.dropped', {
         session_id: sessionId,
         trigger_id: id,
-        reason: archived ? 'task_archived' : 'trigger_inactive', // Deleted, disabled or moved to another Task.
+        reason: archived ? 'task_archived' : 'trigger_inactive', // Deleted, disabled, moved to another Task or its check no longer stands.
       })
   }
 

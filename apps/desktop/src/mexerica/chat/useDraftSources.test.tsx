@@ -33,6 +33,7 @@ function render(node: React.ReactNode, api: Record<string, unknown>) {
 
   Object.assign(globalThis, { window: { api } })
   queryClient.setQueryData(queryKeys.engineEnabled('owner'), true)
+  queryClient.setQueryData([...queryKeys.team('team'), 'public-search', 'session'], true)
   try {
     return renderToStaticMarkup(node)
   } finally {
@@ -40,6 +41,28 @@ function render(node: React.ReactNode, api: Record<string, unknown>) {
     queryClient.clear()
   }
 }
+
+test('a writable Bot chat can show all three independent choices', () => {
+  const api = {
+    imageStudioList: mock(),
+    mexericaPublicSearchAvailable: mock(),
+    mexericaPublicSearchPreview: mock(),
+    mexericaPublicSearchConfirm: mock(),
+    metaPdf: Object.fromEntries(
+      ['connection', 'connect', 'revoke', 'test', 'available', 'preview', 'run', 'discard'].map(
+        (name) => [name, mock()],
+      ),
+    ),
+  }
+  const html = render(<Menu scope={own} />, api)
+
+  assert.match(html, /Create or edit images/)
+  assert.match(html, /Ask Meta about a PDF/)
+  assert.match(html, /Search the web/)
+  assert.equal(render(<Menu scope={own} readOnly />, api), '')
+  assert.equal(api.mexericaPublicSearchConfirm.mock.calls.length, 0)
+  assert.equal(api.metaPdf.run.mock.calls.length, 0)
+})
 
 test('Create or edit images is offered only in an own saved conversation that can be written', () => {
   const api = { imageStudioList: mock() }

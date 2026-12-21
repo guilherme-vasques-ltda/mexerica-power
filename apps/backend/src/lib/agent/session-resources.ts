@@ -96,7 +96,10 @@ export async function resourceConversation(actor: ResourceActor, manage = false)
   ) {
     throw new AppError(404, 'not_found', 'Conversation not found')
   }
-  if (manage && (conversation.userId !== actor.userId || conversation.archivedAt)) {
+  if (
+    manage &&
+    (conversation.botTopicOf || conversation.userId !== actor.userId || conversation.archivedAt)
+  ) {
     throw new AppError(403, 'forbidden', 'Only the conversation owner can change resource bindings')
   }
 

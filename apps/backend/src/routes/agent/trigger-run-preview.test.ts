@@ -14,6 +14,7 @@ import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-prev
 import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
 import { usePosthog } from '@/lib/test/doubles/posthog'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import type { AgentCredentialOptions } from './types'
 import type { AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
@@ -125,6 +126,30 @@ const { runAgentForTrigger } = await import('./trigger-run')
 const { flushTraceWrites } = await import('@/lib/agent/trace-store/store')
 
 describe('runAgentForTrigger on the Claude Code runtime', () => {
+  test('a configured deadline is forwarded and a prompt timeout fails the trigger turn', async () => {
+    previewError = new TriggerTimedOut()
+    try {
+      await expect(
+        runAgentForTrigger({
+          userId: 'owner-1',
+          teamId: 'team-1',
+          sessionId: 'conv-timeout',
+          messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'ping' }] }],
+          firstMessage: 'ping',
+          source: 'agent.resource',
+          triggerTimeoutSeconds: 30,
+        }),
+      ).rejects.toBeInstanceOf(TriggerTimedOut)
+      expect(seen.previewArgs.at(-1)).toMatchObject({
+        isolatedAutomation: true,
+        triggerTimeoutMs: 30_000,
+      })
+    } finally {
+      previewError = null
+      seen.previewArgs.length = 0
+    }
+  })
+
   test('runs the turn on the OpenAB runtime and keeps the outcome shape', async () => {
     const messages = [
       { id: 'm1', role: 'user', parts: [{ type: 'text', text: 'ping' }] },

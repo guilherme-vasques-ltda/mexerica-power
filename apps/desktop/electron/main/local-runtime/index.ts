@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import * as electron from 'electron'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
+import { createMetaImageConnection } from '../mexerica/chat-images/meta-image-connection.ts'
 import { engineActive, engineCardsOff, modelListEnabled } from '../mexerica/engine/activation.ts'
 import { directGoogleAccess } from '../mexerica/engine/google-access-binding.ts'
 import { createGoogleAccess } from '../mexerica/google-access.ts'
@@ -145,9 +146,17 @@ export const vision = createVisionService({
   keys: providerKeys,
   session: imageSession,
 })
+export const metaImages = createMetaImageConnection({
+  store: providerKeys,
+  available: () => secureStorageEnabled(),
+  changed: (providerId) => chatImages.invalidateProvider(providerId),
+})
 export const chatImages = createChatImageService({
   session: imageSession,
   cards: (owner) => visionCards(dataDir(), owner, providerKeys, imageConnections),
+  connections: imageConnections,
+  googleAuthority: (context, id) => googleAccess.authority(context, id),
+  metaImageConnection: metaImages,
   authorize: chatImageAccess,
   discover: (input, signal) => providerChecks('discover', input, signal),
   store: createChatImageStore(path.join(app.getPath('userData'), 'chat-images-v1'), {
@@ -370,6 +379,26 @@ export const googleAccess = createGoogleAccess({
   }),
 })
 const transport = embeddedEngine && engineCatalog ? engineTransport(embeddedEngine) : undefined
+
+export async function originalPdfTarget(
+  instanceId: string,
+  team: string,
+  chat: string,
+  model: string,
+) {
+  const target = await transport?.nativeTestTarget(instanceId, team, chat, model)
+
+  return target && { instanceId, team, chat, ...target }
+}
+
+export function backgroundSummaryTarget(
+  instanceId: string,
+  team: string,
+  chat: string,
+  model: string,
+) {
+  return transport?.nativeTestTarget(instanceId, team, chat, model, true)
+}
 
 export const testNativeTool: NativeTest = async (input) => {
   const { instanceId, teamId, chatId, model, check } = input

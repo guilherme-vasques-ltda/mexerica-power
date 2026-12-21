@@ -9,6 +9,11 @@ export const queryKeys = {
   team: (teamId: string) => ['team', teamId] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  triggers: (teamId: string) => [...queryKeys.team(teamId), 'triggers'] as const,
+  triggerList: (teamId: string, ...scope: string[]) =>
+    [...queryKeys.triggers(teamId), 'list', ...scope] as const,
+  trigger: (teamId: string, triggerId: string) =>
+    [...queryKeys.triggers(teamId), 'detail', triggerId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>
@@ -34,6 +39,10 @@ export const queryKeys = {
     [...queryKeys.teamMembers(teamId), 'with-removed'] as const,
   /** The Chats the sidebar lists: the viewer's agents and the channels they joined. */
   agentSessions: (teamId: string) => [...queryKeys.team(teamId), 'agent-sessions'] as const,
+  archivedChats: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'archived-chats', userId] as const,
+  archivedChatsAccess: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'archived-chats-access', userId] as const,
   /** The images saved on this computer for one conversation. */
   chatImages: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'chat-images', sessionId] as const,

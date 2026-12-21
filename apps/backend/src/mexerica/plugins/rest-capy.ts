@@ -207,10 +207,11 @@ export function createCapy(request: ApiRequest): Adapter {
         return { id: remote.id, status: 'running' }
       }, remote)
     },
-    async stop(target, token, remote) {
+    async stop(target, token, remote, ours) {
       validate(target, 'capy')
       remoteInput(remote)
-      await capy.status(target, token, remote, false)
+      // The spending watch interrupts even when the conversation itself cannot be read.
+      if (!ours) await capy.status(target, token, remote, false)
 
       return mutation(async () => {
         parse(receipt, await request('capy', token, `/threads/${remote.id}/interrupt`, 'POST'))

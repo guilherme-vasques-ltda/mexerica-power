@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
+import { engineInstanceId } from '../../../shared/mexerica/engine-instance.ts'
 import { modelName } from '../../components/agent/panel/modelSelectorParts'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
@@ -14,7 +15,6 @@ import {
   responsesCoverageOf,
   subscribeResponsesCoverage,
 } from './handoff.ts'
-import { engineInstanceId } from './instance.ts'
 import { isCandidatePath } from './selection.ts'
 import { useResponsesAttachmentsConsent } from './useResponsesAttachmentsConsent'
 
@@ -22,7 +22,7 @@ import type { SessionConfigOption } from '../../api/session-config-types'
 import type { ComposerSend } from '../../components/agent/panel/composerMentionChips'
 import type { ConsentContext } from './consent-flow.ts'
 
-/** Only the OpenAI connection reads chosen PDF and WAV files, so it is the provider shown. */
+/** The version 1 offer is OpenAI's; a version 2 offer names its own provider, model and payer. */
 const PROVIDER = 'OpenAI'
 
 export type ResponsesAttachmentsTarget = {

@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">Komputer berhenti merespons. Coba hubungkan kembali.</string>
     <string name="fixed_desktop_connect_failed">Tidak dapat terhubung ke komputer ini. Periksa komputer lalu coba lagi.</string>
     <string name="fixed_desktop_unsupported">Aliran layar tidak didukung.</string>
+    <string name="fixed_model_unconfirmed">Model belum dikonfirmasi</string>
 </resources>

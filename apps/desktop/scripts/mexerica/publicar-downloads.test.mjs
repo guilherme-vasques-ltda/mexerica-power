@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, verify } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -12,6 +12,7 @@ import {
   announcementState,
   backupFeeds,
   blockmapSize,
+  checkMacSignature,
   CLI_TARGETS,
   cliPlan,
   desktopFilesPlan,
@@ -19,6 +20,7 @@ import {
   newer,
   put,
   readStored,
+  refreshFeed,
   signedRequest,
   whatsappBridgePin,
   whatsappBridgePlan,
@@ -681,3 +683,161 @@ test('an uploaded file is read back from the bucket byte for byte', async () => 
     /differs from the local file/u,
   )
 })
+
+const macFeed = (dmg) => `version: 1.2.3
+files:
+  - url: Mexerica-1.2.3-arm64.zip
+    sha512: ${sha512(zip)}
+    size: ${zip.length}
+  - url: Mexerica-1.2.3-arm64.dmg
+    sha512: ${sha512(dmg)}
+    size: ${dmg.length}
+path: Mexerica-1.2.3-arm64.zip
+sha512: ${sha512(zip)}
+releaseDate: '2026-12-21T03:27:00.000Z'
+`
+
+test('a DMG stapled after the build is restated in the feed, and nothing else changes', () => {
+  const built = Buffer.from('dmg as electron-builder signed it')
+  const stapled = Buffer.from('dmg with its notarization ticket stapled')
+  const dir = release(macFeed(built), {
+    'Mexerica-1.2.3-arm64.zip': zip,
+    'Mexerica-1.2.3-arm64.zip.blockmap': zipMap,
+    'Mexerica-1.2.3-arm64.dmg': stapled,
+  })
+  const feed = join(dir, 'latest-mac.yml')
+
+  assert.throws(() => desktopPlan(dir), /Mexerica-1\.2\.3-arm64\.dmg: size differs/u)
+  refreshFeed(feed, [join(dir, 'Mexerica-1.2.3-arm64.dmg')])
+  assert.equal(readFileSync(feed, 'utf8'), macFeed(stapled))
+  assert.deepEqual(
+    desktopPlan(dir).files.map((f) => f.key),
+    [
+      'desktop/stable/Mexerica-1.2.3-arm64.zip',
+      'desktop/stable/Mexerica-1.2.3-arm64.zip.blockmap',
+      'desktop/stable/Mexerica-1.2.3-arm64.dmg',
+    ],
+  )
+  refreshFeed(feed, [join(dir, 'Mexerica-1.2.3-arm64.dmg')])
+  assert.equal(readFileSync(feed, 'utf8'), macFeed(stapled))
+})
+
+test('only a file the feed names once, and not its top-level path, is restated', () => {
+  const dmg = Buffer.from('dmg')
+  const dir = release(macFeed(dmg), {
+    'Mexerica-1.2.3-arm64.zip': zip,
+    'Mexerica-1.2.3-x64.dmg': dmg,
+  })
+  const feed = join(dir, 'latest-mac.yml')
+  const before = readFileSync(feed, 'utf8')
+
+  assert.throws(
+    () => refreshFeed(feed, [join(dir, 'Mexerica-1.2.3-x64.dmg')]),
+    /once, not 0 times/u,
+  )
+  assert.throws(() => refreshFeed(feed, [join(dir, 'Mexerica-1.2.3-arm64.zip')]), /top-level path/u)
+  assert.throws(() => refreshFeed(feed, []), /name the installers/u)
+  writeFileSync(
+    feed,
+    before.replace(
+      'path:',
+      `  - url: Mexerica-1.2.3-x64.dmg\n    sha512: x\n    size: 1\n  - url: Mexerica-1.2.3-x64.dmg\n    sha512: x\n    size: 1\npath:`,
+    ),
+  )
+  assert.throws(
+    () => refreshFeed(feed, [join(dir, 'Mexerica-1.2.3-x64.dmg')]),
+    /once, not 2 times/u,
+  )
+  writeFileSync(feed, before)
+  assert.equal(readFileSync(feed, 'utf8'), before)
+})
+
+/**
+ * Stand-ins for the macOS tools on PATH, so the order and the refusals of the Mac check run
+ * anywhere. Each call is logged; FAKE_<TOOL> makes that tool fail.
+ */
+function fakeMacTools(t, fails = {}) {
+  const bin = mkdtempSync(join(tmpdir(), 'publicar-bin-'))
+  const log = join(bin, 'calls.log')
+  const tool = (name, body) => {
+    writeFileSync(join(bin, name), `#!/bin/sh\necho "${name} $*" >> "${log}"\n${body}\n`)
+    chmodSync(join(bin, name), 0o755)
+  }
+
+  tool(
+    'codesign',
+    `case "$1" in
+  --verify) [ -n "$FAKE_CODESIGN" ] && exit 1; exit 0 ;;
+  -dvv) printf 'Authority=Developer ID Application: Test (ABCDE12345)\\nTeamIdentifier=ABCDE12345\\n' >&2 ;;
+esac`,
+  )
+  tool(
+    'xcrun',
+    '[ -n "$FAKE_XCRUN" ] && { echo "does not have a ticket stapled" >&2; exit 65; }; exit 0',
+  )
+  tool(
+    'spctl',
+    `if [ -n "$FAKE_SPCTL" ]; then printf '%s: rejected\\nsource=Unnotarized Developer ID\\n' "$7" >&2; exit 3; fi
+printf '%s: accepted\\nsource=Notarized Developer ID\\n' "$7" >&2`,
+  )
+  tool('hdiutil', '[ "$1" = attach ] && mkdir -p "$6/Mexerica.app"; exit 0')
+  const saved = { PATH: process.env.PATH, APPLE_TEAM_ID: process.env.APPLE_TEAM_ID }
+
+  process.env.PATH = `${bin}:${process.env.PATH}`
+  process.env.APPLE_TEAM_ID = 'ABCDE12345'
+  for (const name of ['CODESIGN', 'XCRUN', 'SPCTL'])
+    if (fails[name]) process.env[`FAKE_${name}`] = '1'
+    else delete process.env[`FAKE_${name}`]
+  t.after(() => {
+    Object.assign(process.env, saved)
+    for (const name of ['CODESIGN', 'XCRUN', 'SPCTL']) delete process.env[`FAKE_${name}`]
+    rmSync(bin, { recursive: true, force: true })
+  })
+
+  return () =>
+    readFileSync(log, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => line.replace(/\/\S*\/(Mexerica-1\.2\.3-arm64\.dmg|mnt)/gu, '<$1>'))
+}
+
+const dmgPlan = {
+  files: [{ key: 'desktop/stable/Mexerica-1.2.3-arm64.dmg', bytes: Buffer.from('dmg') }],
+}
+
+test('a DMG is checked as a signed, stapled, notarized container before its app', (t) => {
+  const calls = fakeMacTools(t)
+
+  checkMacSignature(dmgPlan)
+  assert.deepEqual(calls(), [
+    'codesign --verify --strict <Mexerica-1.2.3-arm64.dmg>',
+    'codesign -dvv <Mexerica-1.2.3-arm64.dmg>',
+    'xcrun stapler validate <Mexerica-1.2.3-arm64.dmg>',
+    'spctl --assess --type open --context context:primary-signature -vv <Mexerica-1.2.3-arm64.dmg>',
+    'hdiutil attach -nobrowse -readonly -noautoopen -mountpoint <mnt> <Mexerica-1.2.3-arm64.dmg>',
+    'codesign --verify --deep --strict <mnt>/Mexerica.app',
+    'codesign -dvv <mnt>/Mexerica.app',
+    'hdiutil detach <mnt> -quiet',
+  ])
+})
+
+for (const [refusal, fails, last] of [
+  ['an unsigned DMG', { CODESIGN: true }, 'codesign --verify --strict <Mexerica-1.2.3-arm64.dmg>'],
+  [
+    'a DMG without its ticket',
+    { XCRUN: true },
+    'xcrun stapler validate <Mexerica-1.2.3-arm64.dmg>',
+  ],
+  [
+    'a DMG Gatekeeper refuses',
+    { SPCTL: true },
+    'spctl --assess --type open --context context:primary-signature -vv <Mexerica-1.2.3-arm64.dmg>',
+  ],
+])
+  test(`${refusal} stops the check before it is opened`, (t) => {
+    const calls = fakeMacTools(t, fails)
+
+    assert.throws(() => checkMacSignature(dmgPlan))
+    assert.equal(calls().at(-1), last)
+    assert.ok(!calls().some((call) => call.startsWith('hdiutil')))
+  })

@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { AI_CONSENT_VERSION } from '../../shared/mexerica/ai-consent.ts'
 import { readConfig } from './config.ts'
 import { apiErrorMessage } from './web.ts'
 
-/** The AI data sharing notice this build shows; bump with the text and the backend's list. */
-export const AI_CONSENT_VERSION = '2026-11-23'
+export { AI_CONSENT_VERSION } from '../../shared/mexerica/ai-consent.ts'
 
 export type AIConsent = { version: string; accepted: boolean }
 

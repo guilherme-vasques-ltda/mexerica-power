@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useArchiveCleanup } from '@/lib/test/doubles/archive-cleanup'
+import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { agent } from './router'
@@ -22,6 +23,7 @@ const calls: [string, boolean][] = []
 const actors: ArchiveActor[] = []
 let agentRun = false
 let agentToken = false
+let topicLookup: 'missing' | 'topic' | 'unavailable'
 const memberCalls: [string, string, boolean][] = []
 
 useIdentity({
@@ -58,6 +60,17 @@ useAgentDb({
     memberCalls.push([sessionId, userId, archived])
   },
 })
+useDb({
+  db: () => ({
+    collection: () => ({
+      findOne: async () => {
+        if (topicLookup === 'unavailable') throw new Error('Conversation store unavailable')
+
+        return topicLookup === 'topic' ? { botTopicOf: 'bot' } : null
+      },
+    }),
+  }),
+})
 const app = new Hono().route('/agent', agent)
 
 app.onError((error, c) =>
@@ -74,6 +87,7 @@ beforeEach(() => {
   actors.length = 0
   agentRun = false
   agentToken = false
+  topicLookup = 'missing'
   stopped.length = 0
 })
 const archive = (sessionId: string, archived: unknown) =>
@@ -111,6 +125,24 @@ test('a chat archived on its own names only itself', async () => {
 test('the body must say which way', async () => {
   expect((await archive('s1', 'yes')).status).toBe(400)
   expect(calls).toEqual([])
+})
+
+test('deletion stays unavailable without taking the unarchive path', async () => {
+  for (const id of ['an-archived-bot', 'an-active-task', 'missing']) {
+    const response = await app.request(`/agent/conversations/${id}?teamId=${teamId}`, {
+      method: 'DELETE',
+      headers: { authorization: 'Bearer test-token' },
+    })
+
+    expect(response.status).toBe(405)
+  }
+  expect(calls).toEqual([])
+  expect(memberCalls).toEqual([])
+  expect(cleaned).toEqual([])
+
+  expect((await archive('an-archived-bot', false)).status).toBe(200)
+  expect(calls).toEqual([['an-archived-bot', false]])
+  expect(cleaned).toEqual([])
 })
 
 test("someone else's Task is archived for the caller alone", async () => {
@@ -177,4 +209,14 @@ test('leaves a turn running when an agent CLI token archives', async () => {
 
   expect(stopped).toEqual([])
   expect(cleaned).toEqual([['s1']])
+})
+
+test('agent archive refuses topics and does not proceed if the topic lookup fails', async () => {
+  agentRun = true
+  topicLookup = 'topic'
+  expect((await archive('s1', true)).status).toBe(404)
+
+  topicLookup = 'unavailable'
+  expect((await archive('s1', true)).status).toBe(500)
+  expect(calls).toEqual([])
 })

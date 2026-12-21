@@ -46,11 +46,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx",
-          "version": "repo-file-v1:sha256:48f40f29bb6edda8ade5f5ab666a864e36b9b67617f506c40d1073f3a582068b"
+          "version": "repo-file-v1:sha256:89345d6bfc52fb3b96623be6811b5db7aea272db8370d5f084e2bb609066213d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
-          "version": "repo-file-v1:sha256:b50d295c53c71acd2fe4dc2edcb406dadc9038706d0ca9a9f45b7ab29172a13c"
+          "version": "repo-file-v1:sha256:cdfc9a127c1ba11d88cf02fccf87823187c755c38ae54f325dce44e6f7dbbe5b"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:bea885461291d30b1a9a175b2043a359b6d44d9f4d330d9ba7e6539bfda1edd2"
+          "version": "repo-file-v1:sha256:b60b49468bb6b2dbc31a95fff24cefcddf33f87d6d7ffb739528c2d8066a2281"
         }
       ]
     },

@@ -25,7 +25,9 @@
   "include": [
     "src",
     "shared/**/*.ts",
+    "electron/mexerica/skyberga/voice-media/**/*.ts",
     "test-fixtures/appearance/*.tsx",
+    "test-fixtures/box-wake/*.tsx",
     "test-fixtures/conversation-lifecycle/*.tsx",
     "test-fixtures/turn-changes/*.tsx",
     "test-fixtures/activity-detail/*.tsx",
@@ -52,6 +54,7 @@
     "test-fixtures/sidebar-counters/*.tsx",
     "test-fixtures/skills/*.tsx",
     "test-fixtures/dialogs/*.tsx",
+    "test-fixtures/dialogs/*.ts",
     "test-fixtures/vision-reduce/*.tsx",
     "test-fixtures/incognito/*.tsx",
     "test-fixtures/stream-pacing/*.tsx",

@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useRef } from 'react'
 
 import { t } from '../../i18n'
+import { boxAccountsName } from '../box-accounts/copy'
 import { ConnectorHeaderContext } from '../../views/cloud/connector-header'
 
 import type { CatalogGridState } from './use-catalog-grid'
@@ -27,6 +28,13 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
   }
   if (grid.otto.open) {
     return { key: 'otto', title: 'Otto', back: () => grid.otto.setOpen(false) }
+  }
+  if (grid.boxAccounts.open) {
+    return {
+      key: 'box-accounts',
+      title: boxAccountsName(),
+      back: () => grid.boxAccounts.setOpen(false),
+    }
   }
   if (grid.agendas.calendly) {
     return {

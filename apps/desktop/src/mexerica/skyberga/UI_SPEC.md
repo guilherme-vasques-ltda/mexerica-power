@@ -1423,7 +1423,10 @@ Faixa entre o corpo e o composer, com borda Laranja:
 - **Parar** é um só, no cabeçalho: manda `stopLive` e depois o `stop` da sessão. Enquanto
   existir transmissão, o cabeçalho mostra **Parar** mesmo com a sessão encerrada. `Esc` `Esc`
   continua sendo do processo principal e para tudo.
-- Conectando: “Conectando ao Gemini Live… Nada está sendo enviado ainda.” e **Cancelar**.
+- Preparando: “Preparando o Live… Nada está sendo enviado ainda.” e **Cancelar**. Em sessões
+  com voz, o Live só abre a conexão com o provedor depois de receber a primeira amostra de
+  áudio válida no Mac. Essa amostra é descartada localmente; silêncio válido também conta.
+  O cabeçalho ocioso diz “Live”, não “Pronto para ajudar”, enquanto prepara ou está pausado.
 - **Medidor** (`data-live-meter`), logo abaixo da origem: “01:05 · cerca de US$ 0,12 de US$ 1,00”,
   em números tabulares. Tempo no ar e custo estimado da sessão, vindos do snapshot
   (`liveMs`, `spentMicroUsd`, `capMicroUsd`); sem esses campos, não aparece nada inventado. A
@@ -1445,8 +1448,9 @@ Faixa entre o corpo e o composer, com borda Laranja:
 
 ### 22.4 Pausas (`live_paused`)
 
-Aviso âmbar com `role="alert"`, sempre com estas três frases: o motivo, “Microfone e tela estão
-pausados. Nada está sendo enviado.” e “O Live não volta sozinho.” A exceção é
+Aviso âmbar com `role="alert"`, sempre com o motivo, quais mídias estão pausadas e
+“Nada está sendo enviado.” O texto cita só a mídia escolhida: GPT-Live 1.2 é só voz e não
+indica que a tela estava sendo enviada. O aviso também diz “O Live não volta sozinho.” A exceção é
 `screen_permission`, que diz “O Live volta sozinho quando você permitir.”
 
 Trocar de janela ou de aba não pausa: entre janelas, ou sem janela que o Live possa ver na
@@ -1460,6 +1464,9 @@ aparece junto.
 | `secure_input`          | Live pausado: campo de senha                     | Continuar o Live, Encerrar o Live       |
 | `user_interrupted`      | Live pausado: você interrompeu                   | Continuar o Live, Encerrar o Live       |
 | `mic_muted`             | Live pausado: microfone silenciado               | Reativar microfone, Encerrar o Live     |
+| `mic_permission`        | Live pausado: permissão do microfone             | Continuar o Live, Encerrar o Live       |
+| `mic_unavailable`       | Live pausado: microfone indisponível             | Continuar o Live, Encerrar o Live       |
+| `audio_failed`          | Live pausado: falha de áudio neste Mac           | Continuar o Live, Encerrar o Live       |
 | `window_lost`           | Live pausado: perdi a janela                     | Continuar o Live, Encerrar o Live       |
 | `screen_permission`     | Live pausado: Gravação de Tela desligada         | Abrir Gravação de Tela, Encerrar o Live |
 | `provider_disconnected` | Live pausado: {provedor} desconectou             | Continuar o Live, Encerrar o Live       |
@@ -1470,6 +1477,9 @@ aparece junto.
 - **Continuar o Live** é um `startLive` novo, com a mesma configuração, e só por clique. Nada
   retoma sozinho, nem quando a causa some, exceto `screen_permission`: o Main pergunta de novo ao
   macOS a cada 2 s e, quando a Gravação de Tela é dada, faz o mesmo `startLive` sozinho.
+- Problema de áudio local encerra captura, reprodução e a conexão anterior, se ela já existir.
+  Continuar usa uma nova tentativa e mantém um microfone silenciado. Em sessões só de voz
+  pausadas pelo botão de silêncio, só **Reativar microfone** pode religá-lo.
 - **Abrir Gravação de Tela** abre direto a lista de Gravação de Tela dos Ajustes do Sistema.
 - Continuar exige que as Configurações ainda permitam exatamente aquela configuração. Se a
   escolha ou a permissão mudou, o botão vira **Abrir Configurações** com a frase “A escolha do
@@ -1488,7 +1498,7 @@ aparece junto.
   sem números novos o Main não consegue manter o custo abaixo do teto e fecha a transmissão.
   Continuar abre uma transmissão nova, medida de novo.
 
-### 22.5 Os 22 erros
+### 22.5 Erros
 
 Aviso vermelho com `role="alert"`, o código em `data-live-error` e **Entendi**. Nenhum botão e
 nenhuma frase leva a outro provedor ou a outra credencial.
@@ -1498,6 +1508,8 @@ nenhuma frase leva a outro provedor ou a outra credencial.
   só aquele provedor e dizem “Não troquei de provedor nem de chave: essa escolha é só sua.”
   Chave ausente ou recusada leva às Configurações.
 - `live_mic_permission_denied`, `live_screen_unavailable`: apontam a permissão do macOS.
+- `live_mic_unavailable`: pede para conferir o dispositivo de entrada em Ajustes do Sistema › Som.
+- `live_audio_failed`: pede para tentar de novo ou reabrir o Mexerica. Não culpa o provedor.
 - `live_protected_app`, `live_secure_input`: “Nada foi enviado.”
 - `live_consent_revoked`: “A permissão do Jev não vale aqui.”
 - `live_cost_cap`: “Esta sessão chegou ao teto de custo” e leva às Configurações.

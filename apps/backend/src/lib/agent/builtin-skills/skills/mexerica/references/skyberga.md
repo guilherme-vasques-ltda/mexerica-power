@@ -31,12 +31,18 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
   - Live follows the window or app you switch to without asking again. While you switch, or when no window it may see is in front, Live keeps listening and the picture waits for the next window; it does not pause.
   - If macOS has not given Mexerica **Screen Recording**, Live pauses with "Screen Recording is off" and an **Open Screen Recording** button. Once you turn Mexerica on there, Live comes back by itself.
+  - With voice on, Live stays on **Preparing Live…** until the Mac receives usable microphone audio and the provider connects. The first audio sample is a local check and is not sent. A pause mentions only the media you chose; GPT-Live 1.2 does not send the screen.
+  - For a **microphone permission** pause, check System Settings › Privacy & Security › Microphone. If the **microphone is not available**, check System Settings › Sound › Input and select a working microphone. If **audio failed on this Mac**, try again or quit and reopen Mexerica if it persists. These are not provider disconnections. Nothing is sent while paused. Click **Continue Live** or **End Live**; it does not resume on its own after an audio problem.
   - Seeing the screen needs only the computer's **Screen** switch. Acting in Act also needs **Open and use apps** on in Computer settings; with it off, Live still sees and talks, and says that acting needs that switch.
   - Providers (4, with no silent fallback):
     - `gemini_live` (voice, or voice + screen — Cloud or BYOK)
     - `openai_realtime` (voice, or voice + screen — Cloud or BYOK)
     - `gemini_duplex` (natural conversation beta, **BYOK only**, charges even in silence)
-    - `openai_live` (**BYOK only**, voice only)
+    - **GPT-Live 1.2** (your own OpenAI account, voice only). On supported Macs and servers, choose your saved OpenAI connection from **Settings → Voice** instead of entering a local key. The two options are separate. The app never reads the key from a different installation or automatically switches to another account.
+      - Check the payer and approve each call. OpenAI bills the account linked to your selected key. The server authorizes the session without sending that key to your Mac. Microphone audio and spoken replies travel directly between your Mac and OpenAI. This does not grant access to the screen, files, or Bot tools.
+      - To stop, end Live in the app. The app renews authorization every 5 seconds and stops audio if it cannot renew within 15 seconds. Removing the connection on another device is not an instant remote hang-up. Sleep ends the call; returning requires a new confirmation. Each call lasts at most 5 minutes.
+      - This option is off by default. When enabled, it respects your monthly Voice limit before starting a call. The estimate counts time confirmed at check-ins and when you end the call. It can miss the last interval if contact is lost. Check OpenAI for the actual charge.
+      - If the saved connection is unavailable, check that you are signed into the right account and server, that the OpenAI connection is valid in **Voice**, and that the server supports this feature. A local key remains a separate choice.
   - Price: Mexerica is not selling Live minutes yet, so never quote a price for Cloud. With your own key (BYOK), the provider bills you at its own rates: see Google's Gemini API pricing (ai.google.dev/gemini-api/docs/pricing) and OpenAI's API pricing (openai.com/api/pricing).
   - Spend cap: default **$1.00** (min $0.10, max $20.00, warning at **80%**).
   - For Gemini Live Duplex, the estimate counts billed audio and screen time (including silence), plus background reasoning. The elapsed time on screen is not the provider's billed time. Live can stop early to leave room for usage not yet reported (the notice says **close to the cost cap** and shows the estimate; raise the cap in Settings › Skyberga to go on), or pause if usage updates stop arriving (the notice says the provider **stopped reporting usage**; this is not a dropped connection, and **Continue Live** starts a fresh, metered stream). The cap is an estimate, not a guarantee of the final bill.
@@ -50,6 +56,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 - **OpenRouter**: one key, with only decision models listed (Jev by TypeSafe or Gemini Decision 2). OpenRouter passes the labels to the maker of the chosen model.
 - Only filtered names of buttons and fields are sent, with personal data and secrets covered; never what you typed. Each provider bills you at its own rates.
 - The key window says which provider the key is for, links to the page where you create it, tests it and saves it only in the Keychain on this Mac. A saved key shows only its last four characters and can be replaced or removed.
+- If the Keychain cannot save a Live key you entered, the window clears the key and tells you to close it. This is not a provider rejection. Do not reset the Mac’s Keychain or keep trying to save the key; if the problem persists, contact support without sharing the key.
 - If the chosen provider fails, Skyberga says so and decides only with what the Mac resolves; it never switches provider on its own.
 
 ## Window capture (Desktop)

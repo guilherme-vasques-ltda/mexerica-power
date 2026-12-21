@@ -7,16 +7,26 @@ import { queryClient } from '../../lib/query/client'
 
 import { ChatImageConsent } from './ChatImageConsent'
 import { CHAT_IMAGE_LIMIT } from './chatImageCopy'
+import { chatImageChoices, chatImageDirectQuery, chatImageMetaQuery } from './chatImageDirect'
+import { ChatImageDirectConsent } from './ChatImageDirectConsent'
 import { ChatImageForm } from './ChatImageForm'
 import { ChatImageList } from './ChatImageList'
+import { ChatImageMetaForm, ChatImageMetaRow } from './ChatImageMeta'
 import { ChatImagePreview } from './ChatImagePreview'
+import { ChatImageProgress } from './ChatImageProgress'
 import { chatImageCatalogQuery } from './chatImageQuery'
+import { useChatImageReferences } from './useChatImageReferences'
 import { useChatImageRequest } from './useChatImageRequest'
 
 import type { ChatImageScope } from '../../../shared/mexerica/chat-images'
+import type { ChatImageReferenceItem } from './ChatImageAdvancedControls'
 import type { ChatImageFormValue } from './chatImageDraft'
 
-type View = { kind: 'list' } | { kind: 'image'; id: string } | { kind: 'form'; sourceId?: string }
+type View =
+  | { kind: 'list' }
+  | { kind: 'image'; id: string }
+  | { kind: 'form'; sourceId?: string }
+  | { kind: 'meta' }
 
 /** Create or edit images: the conversation's own images, kept only on this computer. */
 export function ChatImageStudio({
@@ -28,23 +38,41 @@ export function ChatImageStudio({
 }) {
   const options = chatImageCatalogQuery(scope)
   const catalog = useQuery(options, queryClient)
+  const direct = useQuery(chatImageDirectQuery(scope), queryClient)
+  const meta = useQuery(chatImageMetaQuery(scope), queryClient)
   const request = useChatImageRequest(scope)
+  const references = useChatImageReferences(scope)
   const [view, setView] = useState<View>({ kind: 'list' })
   const providers = catalog.data?.providers ?? []
+  const offers = direct.data ?? []
   const attachments = catalog.data?.attachments ?? []
+  const gallery: ChatImageReferenceItem[] = attachments.map(({ id }, index) => ({
+    id,
+    kind: 'gallery',
+    label: t('Image {number}', { number: index + 1 }),
+  }))
   const [form, setForm] = useState<ChatImageFormValue>({ providerId: '', model: '', prompt: '' })
   const full = attachments.length >= CHAT_IMAGE_LIMIT
-  const canCreate = providers.length > 0 && !full
+  const creating = chatImageChoices(providers, offers, 'create')
+  const editing = chatImageChoices(providers, offers, 'edit')
+  const canCreate = creating.length > 0 && !full
+  const canEdit = editing.length > 0 && !full
   const refresh = () => queryClient.invalidateQueries({ queryKey: options.queryKey })
   const consent = view.kind === 'form' && (request.phase === 'ready' || request.phase === 'running')
+  const consentOperation = request.advancedQuote?.operation ?? request.quote?.operation
+  const editingRequest = consentOperation
+    ? consentOperation === 'edit'
+    : view.kind === 'form' && Boolean(view.sourceId)
   const shownId =
     view.kind === 'image' ? view.id : view.kind === 'form' && !consent ? view.sourceId : undefined
   const shown = attachments.find((item) => item.id === shownId)
 
   function openForm(sourceId?: string) {
-    const only = providers.length === 1 ? providers[0] : undefined
+    const choices = sourceId ? editing : creating
+    const only = choices.length === 1 ? choices[0] : undefined
 
     request.discard()
+    references.reset(gallery.find(({ id }) => id === sourceId))
     if (only && !form.providerId)
       setForm({
         ...form,
@@ -71,9 +99,11 @@ export function ChatImageStudio({
           : current,
       )
       setForm((current) => ({ ...current, prompt: '' }))
+      references.reset()
       setView({ kind: 'image', id: result.attachment.id })
     } else if (result.reason === 'saved_pending_access') {
       setForm((current) => ({ ...current, prompt: '' }))
+      references.reset()
       setView({ kind: 'list' })
     }
     await refresh()
@@ -97,11 +127,30 @@ export function ChatImageStudio({
         <p role="status" className="px-5 pb-6 text-[13px] text-secondary">
           {t('Loading…')}
         </p>
-      ) : view.kind === 'list' || !catalog.data ? (
+      ) : view.kind === 'meta' && catalog.data && meta.data ? (
+        <ChatImageMetaForm
+          teamId={scope.teamId}
+          state={meta.data}
+          onBack={() => setView({ kind: 'list' })}
+          onChanged={refresh}
+        />
+      ) : view.kind === 'list' || view.kind === 'meta' || !catalog.data ? (
         <ChatImageList
           catalog={catalog.data ?? null}
           canCreate={canCreate}
+          direct={offers.length > 0}
           full={full}
+          connection={
+            catalog.data &&
+            meta.data && (
+              <ChatImageMetaRow
+                teamId={scope.teamId}
+                state={meta.data}
+                onConnect={() => setView({ kind: 'meta' })}
+                onChanged={refresh}
+              />
+            )
+          }
           onOpen={(id) => setView({ kind: 'image', id })}
           onCreate={() => openForm()}
           onClose={onClose}
@@ -111,7 +160,7 @@ export function ChatImageStudio({
           scope={scope}
           attachment={shown}
           number={shown ? attachments.indexOf(shown) + 1 : 0}
-          canEdit={canCreate}
+          canEdit={canEdit}
           full={full}
           onBack={() => setView({ kind: 'list' })}
           onEdit={() => shownId && openForm(shownId)}
@@ -120,11 +169,24 @@ export function ChatImageStudio({
             await refresh()
           }}
         />
+      ) : consent && request.phase === 'running' && window.api.onImageStudioProgress ? (
+        <ChatImageProgress progress={request.progress} editing={editingRequest} onCancel={stop} />
+      ) : consent && request.quote ? (
+        <ChatImageDirectConsent
+          quote={request.quote}
+          prompt={form.prompt}
+          editing={editingRequest}
+          running={request.phase === 'running'}
+          onBack={request.discard}
+          onStop={stop}
+          onSend={() => void send()}
+        />
       ) : consent ? (
         <ChatImageConsent
           provider={providers.find((item) => item.id === form.providerId)}
           form={form}
-          editing={Boolean(view.sourceId)}
+          editing={editingRequest}
+          advanced={request.advancedQuote}
           running={request.phase === 'running'}
           onBack={request.discard}
           onStop={stop}
@@ -134,15 +196,29 @@ export function ChatImageStudio({
         <ChatImageForm
           scope={scope}
           providers={providers}
+          offers={offers}
+          choices={view.sourceId ? editing : creating}
           source={shown}
+          gallery={gallery}
+          references={references}
           form={form}
-          canCreate={canCreate}
+          canCreate={!full}
           preparing={request.phase === 'preparing'}
           onChange={setForm}
-          onBack={() =>
+          onBack={() => {
+            references.reset()
             setView(view.sourceId ? { kind: 'image', id: view.sourceId } : { kind: 'list' })
-          }
-          onDropSource={() => setView({ kind: 'form' })}
+          }}
+          onDropSource={() => {
+            if (
+              view.sourceId &&
+              references.items.length === 1 &&
+              references.items[0].id === view.sourceId
+            )
+              references.change([])
+            setView({ kind: 'form' })
+          }}
+          onCancelPrepare={request.discard}
           onReview={(draft) => void request.prepare(draft)}
         />
       )}

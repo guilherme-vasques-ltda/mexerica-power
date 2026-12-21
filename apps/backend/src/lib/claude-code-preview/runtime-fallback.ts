@@ -90,6 +90,7 @@ function recentlyFailed(conversation: AgentConversation, now = Date.now()): stri
 async function fallbackList(conversation: Conversation): Promise<string[]> {
   // The dispatcher's per-Bot rule already picked this Task's machine, including any allowed backup.
   if (
+    conversation.botTopicOf ||
     conversation.agentRuntime === 'mexerica-engine' ||
     isBergaStep(conversation.delegation?.requestId)
   )

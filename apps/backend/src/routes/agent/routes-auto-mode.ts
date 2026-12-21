@@ -22,12 +22,14 @@ agent.get('/auto-mode/policy/rules', (c) => c.json({ enabled: true, rules: [] })
 // requests without asking, for every participant's turn in the conversation.
 // Only the owner sets it. A Task under a Bot reads the Bot's switch and is
 // refused a change of its own (see auto-mode/store).
-async function assertCanSetMode(sessionId: string, userId: string) {
+async function assertCanSetMode(sessionId: string, userId: string, bypass: boolean) {
   const conversation = await getConversationBySessionId(sessionId)
 
   if (!conversation || conversation.userId !== userId) {
     throw new AppError(404, 'not_found', 'Conversation not found')
   }
+  if (bypass && conversation.botTopicOf)
+    throw new AppError(409, 'invalid_request', 'A private topic cannot enable Full Access')
 }
 
 /**
@@ -67,7 +69,7 @@ agent.put('/auto-mode/bypass', async (c) => {
   if (!body.sessionId || typeof body.sessionId !== 'string' || typeof body.bypass !== 'boolean') {
     throw new AppError(400, 'invalid_request', 'sessionId and bypass are required')
   }
-  await assertCanSetMode(body.sessionId, userId)
+  await assertCanSetMode(body.sessionId, userId, body.bypass)
   await setSessionBypass(body.sessionId, userId, body.bypass)
   recordAgentEvent({
     conversationId: body.sessionId,

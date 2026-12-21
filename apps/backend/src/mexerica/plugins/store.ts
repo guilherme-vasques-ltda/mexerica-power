@@ -10,7 +10,13 @@ import type { Connection, RecordPlan, Scope } from './contract'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 type PrivateRow = Scope & { _id: string; secret: EncryptedSecret }
-type ConnectionRow = PrivateRow & { connection: Connection; alias: string }
+type ConnectionRow = PrivateRow & {
+  connection: Connection
+  alias: string
+  autoSent?: Record<string, number[]>
+  autoRevision?: string
+  refused?: boolean
+}
 type PlanRow = PrivateRow & {
   revision: string
   botId: string
@@ -23,7 +29,14 @@ type PlanRow = PrivateRow & {
 }
 export const pluginConnections = () => db().collection<ConnectionRow>('mexerica_coding_connections')
 export const pluginPlans = () => db().collection<PlanRow>('mexerica_coding_plans')
-type ReadRow = Scope & { _id: string; expiresAt: Date; at?: Date }
+type ReadRow = Scope & {
+  _id: string
+  expiresAt: Date
+  at?: Date
+  planOffer?: { proposalId: string; targets: { id: string; project: string }[] }
+  negotiations?: number
+  planRuntime?: string
+}
 /** Turns that read conversations of a project: ids and a digest only, gone after a day. */
 export const pluginReads = () => db().collection<ReadRow>('mexerica_coding_reads')
 const turnDigest = ({ teamId, userId }: Scope, turnKey: string) =>
@@ -146,11 +159,18 @@ export const mongoStore = {
       ]),
     )
     const result = await pluginConnections().updateOne(
-      { ...audience(scope, id), 'connection.version': previous.version },
+      {
+        ...audience(scope, id),
+        'connection.version': previous.version,
+        autoRevision: row.autoRevision ?? { $exists: false },
+      },
       {
         $set: {
           'connection.grants': grants,
           'connection.permits': permits,
+          'connection.auto': Object.fromEntries(
+            Object.entries(previous.auto ?? {}).filter(([bot]) => grants[bot] === 'approve'),
+          ),
           'connection.version': randomUUID(),
         },
       },
@@ -214,7 +234,7 @@ export const mongoStore = {
       { ...audience(scope, connection.id), 'connection.version': connection.version },
       {
         $set: { secret, 'connection.version': randomUUID() },
-        $unset: { 'connection.permits': '' },
+        $unset: { 'connection.permits': '', refused: '' },
       },
     )
 

@@ -5,6 +5,8 @@ import { createElement, useCallback, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { decideErrorToast } from '../../../api/errors'
+import { useAccountLabelledInstances } from '../../../hooks/useAccountLabelledInstances'
+import { useRuntimeInstances } from '../../../hooks/useRuntimeInstances'
 import { t } from '../../../i18n/index.ts'
 import { agentAvatarPick } from '../../../lib/agentAvatarChoices.ts'
 import { localAgentMoveWarning, moveNotice } from '../../../lib/localAgentSharing'
@@ -30,9 +32,15 @@ const ENGINE = 'mexerica-engine'
 export function useConversationRuntimeControl(c: PanelViewCtx): {
   runtimeControl: RuntimeControl | undefined
 } {
+  const catalog = useRuntimeInstances(c.activeTab ? c.teamId : undefined)
+  const instances = useAccountLabelledInstances(catalog.instances)
+
   return {
     runtimeControl: useSessionRuntimeControl({
       ...c,
+      runtimeInstances: instances,
+      runtimeInstancesLoading: catalog.loading,
+      runtimeInstancesError: catalog.error,
       update: (patch) =>
         c.setTabs((previous) =>
           previous.map((entry) => (entry.id === c.activeTab?.id ? { ...entry, ...patch } : entry)),
@@ -52,6 +60,7 @@ type RuntimeTab = Pick<
   | 'readOnly'
   | 'foreign'
   | 'timelineEvents'
+  | 'botTopicOf'
 >
 type SessionRuntimeContext = Pick<
   PanelViewCtx,
@@ -213,7 +222,8 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     if (!sessionId || !teamId || tab?.readOnly) return
     // A teammate's conversation: its agent's state and fixes, nothing to pick, as only its
     // owner can move it.
-    const canMove = !tab?.foreign && !embedded
+    // Mexerica (MEP-1539): a Bot's topic stays on the connection it was made on.
+    const canMove = !tab?.foreign && !embedded && !tab?.botTopicOf
 
     return {
       teamId,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Boxes an agent manages on its own: machines on one of the team's instabox
 // accounts (never the deployment's, never a person's computer). Creating one
 // selects it for this conversation, so local_exec, local_cua and update_task
@@ -9,6 +10,7 @@ import { agentConversations, credentialSourceOf } from '@/lib/agent/db'
 import { deviceAccessDeps, requireDeviceAccess } from '@/lib/agent/devices/box-access'
 import { deleteBox } from '@/lib/agent/devices/box-delete'
 import { boxState, createBox, pauseBox, resumeBox } from '@/lib/agent/devices/box-instabox'
+import { resumeAdmitted } from '@/lib/agent/devices/box-start-admission'
 import { isDevicePresent, waitForPresence } from '@/lib/agent/devices/presence'
 import { getAgentDevice, listTeamBoxes } from '@/lib/agent/devices/store'
 import { parseObjectId } from '@/lib/objectid'
@@ -16,7 +18,7 @@ import { announcedBoxProviders } from '@/mexerica/box-drivers/providers'
 import {
   UPDATE_BOX_ACTIONS_HELP,
   assertBoxAction,
-  assertBoxCreation,
+  assertInstaboxCreation,
   boxProviderField,
   boxToolDeps,
   confirmBoxAction,
@@ -157,7 +159,13 @@ export function boxToolModule(
             )
           if ((await deviceAccessDeps.role(ctx.userId, ctx.teamId)) !== 'ADMINISTRATOR')
             throw new Error('Only a team administrator can create a Box.')
-          await assertBoxCreation(ctx, 'instabox', boxToolDeps(boxDeps), name ?? 'Agent Box')
+          await assertInstaboxCreation(
+            ctx,
+            { id: account, label: accounts.find((a) => a.id === account)?.label ?? account },
+            vcpus,
+            name ?? 'Agent Box',
+            boxToolDeps(boxDeps),
+          )
           const device = await createBox(ctx.userId, ctx.teamId, name ?? 'Agent Box', {
             vcpus,
             accountId: account,
@@ -230,7 +238,8 @@ export function boxToolModule(
             )
 
           if (action === 'stop') await pauseBox(userId, deviceId)
-          if (action === 'start') await resumeBox(userId, deviceId)
+          if (action === 'start')
+            await resumeAdmitted(deviceId, undefined, () => resumeBox(userId, deviceId))
           if (action !== 'delete') return { deviceId, action, done: true }
           const killed = await deleteBox(userId, deviceId)
 

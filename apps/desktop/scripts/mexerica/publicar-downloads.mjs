@@ -8,6 +8,7 @@
 //   node scripts/mexerica/publicar-downloads.mjs cli <folder with nuphos-*.tar.gz> <X.Y.Z>
 //   node scripts/mexerica/publicar-downloads.mjs whatsapp-bridge
 //   node scripts/mexerica/publicar-downloads.mjs blockmap release/Mexerica-X.Y.Z-arm64.zip ...
+//   node scripts/mexerica/publicar-downloads.mjs feed-refresh release/latest-mac.yml release/Mexerica-X.Y.Z-arm64.dmg
 //
 // Every .zip and .exe a feed names goes up with a .blockmap built from those very bytes (and an
 // AppImage with its embedded one), or the publish stops: without it every update downloads the
@@ -148,6 +149,56 @@ export async function writeBlockmap(file) {
   if (blockmapSize(readFileSync(`${file}.blockmap`)) !== readFileSync(file).length)
     fail(`${file}.blockmap does not cover the whole file`)
   console.log(`wrote ${basename(file)}.blockmap`)
+}
+
+/**
+ * Restates the size and sha512 a feed gives for installers changed after electron-builder
+ * wrote it (a DMG notarized and stapled after the build), from the bytes now beside it. Each
+ * must be a file the feed already names once, and not its top-level path; nothing else in
+ * the feed changes.
+ */
+export function refreshFeed(feedPath, installers) {
+  let text = readFileSync(feedPath, 'utf8')
+  const feed = basename(feedPath)
+
+  if (!installers.length) fail('name the installers to restate in the feed')
+  for (const installer of installers) {
+    const name = basename(installer)
+
+    if (!SAFE_NAME.test(name)) fail(`unexpected file ${name}`)
+    const named = (yaml.load(text, { schema: yaml.FAILSAFE_SCHEMA })?.files ?? []).filter(
+      (entry) => entry.url === name,
+    )
+
+    if (named.length !== 1) fail(`${feed} must name ${name} once, not ${named.length} times`)
+    if (new RegExp(`^path: ${RegExp.escape(name)}$`, 'mu').test(text))
+      fail(`${name} is the top-level path of ${feed}; rebuild instead`)
+    const bytes = readFileSync(installer)
+    const entry = new RegExp(`^  - url: ${RegExp.escape(name)}\\n(?:    .*\\n)*`, 'mu')
+    const block = entry.exec(text)?.[0] ?? ''
+
+    if (
+      (block.match(/^    sha512: /gmu) ?? []).length !== 1 ||
+      (block.match(/^    size: /gmu) ?? []).length !== 1
+    )
+      fail(`${feed}: the entry of ${name} is not in the form electron-builder writes`)
+    const restated = block
+      .replace(/^    sha512: .*$/mu, `    sha512: ${digest('sha512', bytes, 'base64')}`)
+      .replace(/^    size: .*$/mu, `    size: ${bytes.length}`)
+
+    text = text.replace(block, restated)
+  }
+  writeFileSync(feedPath, text)
+  for (const installer of installers) {
+    const bytes = readFileSync(installer)
+    const entry = yaml
+      .load(text, { schema: yaml.FAILSAFE_SCHEMA })
+      .files.find((item) => item.url === basename(installer))
+
+    if (entry.size !== String(bytes.length) || entry.sha512 !== digest('sha512', bytes, 'base64'))
+      fail(`${feed} still does not state ${basename(installer)}`)
+    console.log(`${feed} now states ${basename(installer)} as built`)
+  }
 }
 
 /**
@@ -365,20 +416,47 @@ export function withSignatures(plan, privateKey, publicKey) {
   return { ...plan, files: add(plan.files, ssh), feeds: add(plan.feeds, ssh) }
 }
 
-/** Checks a built .app: a valid signature by a Developer ID of the expected team. */
-function checkApp(app) {
-  execFileSync('codesign', ['--verify', '--deep', '--strict', app], { stdio: 'inherit' })
+/** Checks a signature by a Developer ID of the expected team. */
+function checkDeveloperId(path, verify) {
+  execFileSync('codesign', [...verify, path], { stdio: 'inherit' })
   // codesign -dvv prints to stderr.
-  const info = execFileSync('sh', ['-c', 'codesign -dvv "$1" 2>&1', 'sh', app], {
+  const info = execFileSync('sh', ['-c', 'codesign -dvv "$1" 2>&1', 'sh', path], {
     encoding: 'utf8',
   })
   const team = /^TeamIdentifier=(\S+)$/mu.exec(info)?.[1]
 
   if (!team || team === 'not' || /^Signature=adhoc$/mu.test(info))
-    fail(`${basename(app)} is not signed with a Developer ID`)
+    fail(`${basename(path)} is not signed with a Developer ID`)
   if (!/^Authority=Developer ID Application: /mu.test(info))
-    fail(`${basename(app)} is not signed with a Developer ID`)
-  if (team !== process.env.APPLE_TEAM_ID) fail(`${basename(app)} is signed by team ${team}`)
+    fail(`${basename(path)} is not signed with a Developer ID`)
+  if (team !== process.env.APPLE_TEAM_ID) fail(`${basename(path)} is signed by team ${team}`)
+}
+
+/** Checks a built .app: a valid signature, nested code included, by the expected Developer ID. */
+const checkApp = (app) => checkDeveloperId(app, ['--verify', '--deep', '--strict'])
+
+/**
+ * Checks a DMG as the person downloads it: signed by the expected Developer ID, with its
+ * notarization ticket stapled, and accepted by Gatekeeper as a notarized download. Without
+ * it macOS refuses to open the disk image, however well the app inside is signed.
+ */
+function checkDmg(dmg) {
+  checkDeveloperId(dmg, ['--verify', '--strict'])
+  execFileSync('xcrun', ['stapler', 'validate', dmg], { stdio: 'inherit' })
+  // spctl exits non-zero when Gatekeeper refuses, and prints its verdict to stderr.
+  const verdict = execFileSync(
+    'sh',
+    [
+      '-c',
+      'spctl --assess --type open --context context:primary-signature -vv "$1" 2>&1',
+      'sh',
+      dmg,
+    ],
+    { encoding: 'utf8' },
+  )
+
+  if (!/^source=Notarized Developer ID$/mu.test(verdict))
+    fail(`${basename(dmg)} is not accepted by Gatekeeper as a notarized download`)
 }
 
 function appsIn(folder) {
@@ -404,8 +482,9 @@ function detach(mounted) {
 
 /**
  * A macOS release must carry an app signed with a Developer ID, or Squirrel.Mac
- * cannot update it later. What is checked is the app inside each ZIP and DMG that
- * goes up, as the person gets it, not the one left in the build folder.
+ * cannot update it later, and a DMG that is itself signed, notarized and stapled, or
+ * Gatekeeper refuses to open it. What is checked is each ZIP and DMG that goes up,
+ * and the app inside it, as the person gets them, not what is left in the build folder.
  */
 export function checkMacSignature(plan) {
   const delivered = plan.files.filter((item) => /\.(zip|dmg)$/u.test(item.key))
@@ -424,6 +503,8 @@ export function checkMacSignature(plan) {
       if (item.key.endsWith('.zip')) {
         execFileSync('ditto', ['-x', '-k', copy, mounted])
       } else {
+        checkDmg(copy)
+        console.log(`signed, notarized and stapled: ${basename(copy)}`)
         mkdirSync(mounted)
         execFileSync('hdiutil', [
           'attach',
@@ -696,6 +777,11 @@ async function main([kind, dir, version]) {
 
     return
   }
+  if (kind === 'feed-refresh' && dir) {
+    refreshFeed(dir, process.argv.slice(4))
+
+    return
+  }
   if (kind === 'blockmap' && dir) {
     for (const file of process.argv.slice(3)) await writeBlockmap(file)
 
@@ -716,7 +802,7 @@ async function main([kind, dir, version]) {
     plan = buildWhatsappBridge(here)
   } else {
     fail(
-      'usage: publicar-downloads.mjs desktop <release folder> | desktop-files <release folder> | desktop-feeds-backup <folder> | cli <folder> <X.Y.Z> | whatsapp-bridge | blockmap <installer>...',
+      'usage: publicar-downloads.mjs desktop <release folder> | desktop-files <release folder> | desktop-feeds-backup <folder> | cli <folder> <X.Y.Z> | whatsapp-bridge | blockmap <installer>... | feed-refresh <feed> <installer>...',
     )
   }
   // Announcements (the update feeds, cli/latest and a component's latest.json) carry the release key.

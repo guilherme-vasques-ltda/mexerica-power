@@ -64,4 +64,5 @@
     <string name="fixed_desktop_stalled">L’ordinateur ne répond plus. Réessayez pour vous reconnecter.</string>
     <string name="fixed_desktop_connect_failed">Impossible de se connecter à cet ordinateur. Vérifiez-le et réessayez.</string>
     <string name="fixed_desktop_unsupported">Flux d’écran non pris en charge.</string>
+    <string name="fixed_model_unconfirmed">Modèle non confirmé</string>
 </resources>

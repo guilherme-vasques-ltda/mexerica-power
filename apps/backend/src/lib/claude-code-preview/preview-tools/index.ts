@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- upstream registry with the private topic relay module */
 // The Nuphos native tools exposed to the Claude Code runtime, assembled per
 // conversation from the same factories the classic agent uses.
 import { randomUUID } from 'node:crypto'
@@ -18,6 +19,7 @@ import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
 import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
+import { botTopicRelayTools } from '@/mexerica/bot-topics/relay-tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
@@ -224,6 +226,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(localBrowserToolModule),
   (ctx) => Promise.resolve(chromeExtensionToolModule(ctx)),
   (ctx) => botStorageToolModule(ctx),
+  botTopicRelayTools,
   (ctx) => notebookToolModule(ctx),
   (ctx) => methodToolModule(ctx),
   (ctx) => driveToolModule(ctx),

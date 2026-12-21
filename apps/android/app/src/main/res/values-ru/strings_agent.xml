@@ -188,4 +188,10 @@
     <string name="agent_signin_paste_code">После входа скопируйте код со страницы и вставьте сюда.</string>
     <string name="agent_signin_paste_address">После входа браузер откроет страницу, которая не загрузится. Скопируйте её полный адрес и вставьте сюда.</string>
     <string name="agent_signin_model_provider">провайдер моделей</string>
+    <string name="agent_signin_select_model">Выберите модель</string>
+    <string name="agent_signin_select_model_provider">Выберите поставщика моделей</string>
+    <string name="agent_signin_vendor_api_key">Ключ API %1$s</string>
+    <string name="agent_signin_pi_failed">Вход не завершён. Начни заново и заверши вход или проверь ключ API, если ты его вводил.</string>
+    <string name="agent_signin_saved_model_unavailable">Сохранённая модель недоступна</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s сейчас недоступна. Твой выбор сохранён. Чтобы сменить, выбери другую модель в разговоре.</string>
 </resources>

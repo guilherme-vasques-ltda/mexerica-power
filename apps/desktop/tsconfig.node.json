@@ -34,5 +34,6 @@
     "scripts/windows-cua-call.ts",
     "scripts/windows-screen-e2e.ts",
     "scripts/windows-screen-viewer.ts"
-  ]
+  ],
+  "exclude": ["electron/mexerica/skyberga/voice-media"]
 }

@@ -13,6 +13,7 @@ import { AREAS } from '../areas/catalog'
 import { useServerProjects } from '../projects/queries'
 
 import { AreaTiles } from './AreaTiles'
+import { autoUnit } from './auto-rule'
 import { ComponentDetail, ComponentTile } from './ComponentTile'
 import { ConnectForm } from './ConnectForm'
 import { canViewProject, offeredServices, providerNames } from './model'
@@ -260,6 +261,8 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
         {destination && snapshot && (
           <ServiceCard
             viewable={canViewProject(snapshot, destination)}
+            autoUnit={autoUnit(snapshot, destination)}
+            autoBots={snapshot?.autoDispatchBots ?? []}
             projects={
               snapshot.features?.includes('projectLink') && canViewProject(snapshot, destination)
                 ? projects

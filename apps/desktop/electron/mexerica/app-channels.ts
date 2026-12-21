@@ -23,6 +23,7 @@ import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
 import { autoCompactionChannels } from './auto-compaction'
+import { responseStyleChannels } from './response-style'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -40,6 +41,7 @@ import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
+import { metaPdfChannels } from './meta-pdf-channels.ts'
 import { offlineOutboxChannels } from './offline-outbox-channels'
 import { personalNotesChannels } from './personal-notes'
 import { personalPeopleChannels } from './personal-people'
@@ -56,6 +58,7 @@ import { vaultPasswordChannels } from './vault-password/channels'
 import { vaultRestartChannels } from './vault-restart'
 import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
+import { mcpCallAuditChannels } from './mcp-call-audit'
 import { searchChannels } from './search'
 import { voiceChannels } from './voice-realtime'
 import { taskCompletionChannels } from './task-completion'
@@ -73,6 +76,7 @@ export const mexericaAppChannels = {
   ...approvalDefaultChannels,
   ...equivalentModelChannels,
   ...autoCompactionChannels,
+  ...responseStyleChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,
@@ -93,6 +97,7 @@ export const mexericaAppChannels = {
   ...areaPreferenceChannels,
   ...taskCompletionChannels,
   ...searchChannels,
+  ...mcpCallAuditChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
@@ -126,6 +131,7 @@ export const mexericaAppChannels = {
   ...attachmentUploadChannels,
   ...checkpointChannels,
   ...responsesAttachmentChannels,
+  ...metaPdfChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
   'atlas:connectGoogle': () => connectGoogle(),

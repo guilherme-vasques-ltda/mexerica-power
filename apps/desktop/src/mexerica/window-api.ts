@@ -4,7 +4,10 @@ import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-de
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
+import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
+import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
@@ -12,8 +15,10 @@ import type {
   MessageSearchIpcResponse,
   MessageSearchParams,
 } from '../../shared/mexerica/message-search'
+import type { MetaPdfWindowApi } from '../../shared/mexerica/meta-pdf'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
+import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
 import type { Area, CloudRead, Pace, Tone } from '../../shared/mexerica/voice/bot-voice-areas'
@@ -83,8 +88,12 @@ import type { PlanRequest } from './task-plan/contract'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type {
+  VoiceKeyProvider,
+  VoiceModelProvider,
+} from '../../shared/mexerica/voice/model-catalog'
+import type { ReadingModelSelection } from './voice/model-selection'
 import type { VoiceCostWindowApi } from './voice/cost-window-api'
-import type { SpeechToText } from './voice/dictation-offer'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
@@ -99,6 +108,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 export type MexericaWindowApi = SealedWindowApi &
   PluginComponentsWindowApi &
   SessionRecentsWindowApi &
+  BotTopicsWindowApi &
   StorageWindowApi &
   DraftWindowApi &
   CatalogWindowApi &
@@ -124,9 +134,12 @@ export type MexericaWindowApi = SealedWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
   ChatPreviewsWindowApi &
+  PublicSearchWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
   AutoCompactionWindowApi &
+  ResponseStyleWindowApi &
+  McpCallAuditWindowApi &
   ApprovalDefaultWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
@@ -134,6 +147,7 @@ export type MexericaWindowApi = SealedWindowApi &
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
 type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
+  metaPdf?: MetaPdfWindowApi
   mexericaSetBrowserPopupAudio?(guestId: number, muted: boolean): void
   onMexericaBrowserAudibility?(callback: (guestId: number, audible: boolean) => void): () => void
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
@@ -193,17 +207,18 @@ type MexericaBridge = AiBridge & {
   mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>
   mexericaVoiceCapabilities(teamId?: string): Promise<VoiceCapabilities | null>
   mexericaVoiceKeys(): Promise<VoiceKey[]>
-  mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
-  mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
-  mexericaRemoveVoiceKey(provider: VoiceProvider): Promise<void>
+  mexericaSaveVoiceKey(provider: VoiceKeyProvider, key: string): Promise<VoiceKey>
+  mexericaTestVoiceKey(provider: VoiceKeyProvider): Promise<VoiceKey>
+  mexericaRemoveVoiceKey(provider: VoiceKeyProvider): Promise<void>
   /** With a choice, reads in that model and voice without saving it, as the preview does. */
   mexericaSpeak(
     requestId: string,
-    provider: VoiceProvider,
+    provider: VoiceModelProvider,
     text: string,
     choice?: SpeechChoice,
     reserveRevision?: string,
     account?: string,
+    catalogVersion?: 1,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer>; reserveUsed?: true }>
   mexericaSpeakAsBot(
     requestId: string,
@@ -218,6 +233,12 @@ type MexericaBridge = AiBridge & {
     requestId: string,
     choice: CloudRead,
     language: string,
+  ): ReturnType<MexericaWindowApi['mexericaSpeak']>
+  mexericaReadModelPreview(
+    requestId: string,
+    choice: ReadingModelSelection,
+    language: string,
+    account: string,
   ): ReturnType<MexericaWindowApi['mexericaSpeak']>
   mexericaSpeechVoices(): Promise<Partial<Record<VoiceProvider, SpeechVoiceOffer>>>
   mexericaSaveSpeechVoice(provider: VoiceProvider, choice: SpeechChoice): Promise<SpeechChoice>
@@ -254,11 +275,13 @@ type MexericaBridge = AiBridge & {
   /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
   mexericaTranscribe(
     account: string,
-    provider: SpeechToText,
+    provider: VoiceModelProvider,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
     reserveRevision?: string,
     requestId?: string,
+    language?: string,
+    model?: string,
   ): Promise<{ text: string; language: string | null; reserveUsed?: true }>
   /** The server's own dictation, under `account` only, with the AI sharing notice and no redirect. */
   mexericaTranscribeOnServer(
@@ -266,6 +289,7 @@ type MexericaBridge = AiBridge & {
     teamId: string,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
+    requestId?: string,
   ): Promise<{ text: string; language: string | null }>
   /** Nuphos' own dictation request on plain HTTP, refused when `account` is no longer signed in. */
   mexericaTranscribeAsNuphos(

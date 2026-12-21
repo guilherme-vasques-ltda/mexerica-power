@@ -7,6 +7,12 @@ import { sealAvailable } from './seal'
 
 import type { OfficialMcpProvider, OfficialMcpProviderId } from './providers'
 
+export function privateMediaEnabled() {
+  const settings = config.mexericaOfficialMcp
+
+  return settings.titanosPrivateMedia && /^[!-~]{32,512}$/u.test(settings.titanosProof ?? '')
+}
+
 /** The callback the provider returns to: one per provider, so issuers never share one. */
 export function callbackUri(provider: OfficialMcpProvider): string | null {
   const base = publicBackendUrl()

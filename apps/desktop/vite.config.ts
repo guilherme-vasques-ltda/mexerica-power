@@ -9,7 +9,28 @@ import electron from 'vite-plugin-electron/simple'
 import { buildSidebarGestures } from './scripts/build-sidebar-gestures.ts'
 import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
 
-import type { Plugin } from 'vite'
+import type { InlineConfig, Plugin } from 'vite'
+
+export const electronMainBuild = {
+  outDir: 'dist-electron',
+  rollupOptions: {
+    external: [
+      '@kubernetes/client-node',
+      'node-pty',
+      '@napi-rs/keyring',
+      'electron-updater',
+      'ws',
+      'posthog-node',
+      'archiver',
+      'electron-chrome-extensions',
+      'electron-log',
+      'electron-log/main',
+      'pdf-lib',
+      'undici',
+      'tldts',
+    ],
+  },
+} satisfies NonNullable<InlineConfig['build']>
 
 /**
  * Nothing edits the source while the e2e suite runs, so a scenario's reload has nothing to
@@ -77,24 +98,8 @@ export default defineConfig(({ command }) => ({
             'process.env.POSTHOG_KEY': JSON.stringify(process.env.POSTHOG_KEY ?? ''),
           },
           build: {
-            outDir: 'dist-electron',
+            ...electronMainBuild,
             emptyOutDir: command === 'build',
-            rollupOptions: {
-              external: [
-                '@kubernetes/client-node',
-                'node-pty',
-                '@napi-rs/keyring',
-                'electron-updater',
-                'ws',
-                'posthog-node',
-                'archiver',
-                'electron-chrome-extensions',
-                'electron-log',
-                'electron-log/main',
-                'undici',
-                'tldts',
-              ],
-            },
           },
         },
       },
@@ -106,6 +111,7 @@ export default defineConfig(({ command }) => ({
           'browser-preload': 'electron/browser-preload.ts',
           'vault-totp-setup-preload': 'electron/mexerica/vault-totp/setup-preload.ts',
           'skyberga-credential-preload': 'electron/mexerica/skyberga/credential-preload.ts',
+          'skyberga-voice-media-preload': 'electron/mexerica/skyberga/voice-media/preload.ts',
           // Not a preload: the worker that keeps a round's files (MEP-1305), built on its own like these.
           'checkpoints-worker': 'electron/mexerica/checkpoints/worker.ts',
         },

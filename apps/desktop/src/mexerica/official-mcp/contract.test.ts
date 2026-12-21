@@ -4,6 +4,9 @@ import { test } from 'node:test'
 import {
   OFFICIAL_MCP_IDS,
   isAuthorizeUrl,
+  mediaConfirmation,
+  mediaResult,
+  mediaRoute,
   newInitiator,
   officialMcpCategory,
   officialMcpError,
@@ -12,6 +15,36 @@ import {
 } from '../../../shared/mexerica/official-mcp.ts'
 
 const atlasError = (code: string, message = 'x') => ({ code, message })
+
+test('private media needs a current Titanos server and an opaque selection', () => {
+  const provider = { id: 'titanos', name: 'Titanos', available: true, broadOnly: false }
+  const list = (entry: object) =>
+    parseOfficialMcpList({ version: 1, providers: [entry] })?.[0]?.privateMedia
+
+  assert.equal(list(provider), undefined)
+  assert.equal(list({ ...provider, privateMedia: true }), true)
+  assert.equal(list({ ...provider, privateMedia: true, id: 'otto' }), undefined)
+  const selection = '96988b72-af49-41b2-99e1-9130f9dd7125'
+  const input = {
+    teamId: 'team',
+    connection: 'a'.repeat(24),
+    botId: 'bot',
+    selection,
+    step: 'prepare',
+    bytes: new Uint8Array(4),
+  }
+
+  assert.ok(mediaRoute(input).endsWith(`/bots/bot/media/${selection}/prepare`))
+  assert.throws(() => mediaRoute({ ...input, botId: '../another' }))
+  assert.throws(() => mediaRoute({ ...input, bytes: new Uint8Array(5242881) }))
+  assert.throws(() => mediaConfirmation(`${selection}&next=other`))
+  assert.equal(new URL(mediaConfirmation(selection)).search, `?media_upload=${selection}`)
+  assert.throws(() => mediaResult({ status: 'completed', assetId: selection }, 'prepare'))
+  assert.deepEqual(
+    mediaResult({ status: 'completed', assetId: selection, raw: 'discard' }, selection),
+    { status: 'completed', assetId: selection },
+  )
+})
 
 const connection = {
   provider: 'otto',
@@ -35,6 +68,7 @@ test('the cards, ids and categories match the server contract', () => {
       'conty',
       'himetrica',
       'dinzo',
+      'keepa',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -47,7 +81,63 @@ test('the cards, ids and categories match the server contract', () => {
     'social',
     'research',
     'finance',
+    'research',
   ])
+})
+
+test('Keepa is hidden unless the server offers it, without changing other cards', () => {
+  const keepa = { id: 'keepa', name: 'Keepa', broadOnly: false, connections: [] }
+  const dinzo = { id: 'dinzo', name: 'Dinzo', available: false, broadOnly: false }
+  const fromServer = (available: boolean) =>
+    parseOfficialMcpList({ version: 1, providers: [{ ...keepa, available }, dinzo] })
+
+  assert.deepEqual(
+    fromServer(false)?.map(({ id }) => id),
+    ['dinzo'],
+  )
+  assert.deepEqual(
+    fromServer(true)?.map(({ id }) => id),
+    ['dinzo', 'keepa'],
+  )
+})
+
+test('an existing Keepa account stays listed while unavailable, so it can be disconnected', () => {
+  const account = {
+    id: '0123456789abcdef01234567',
+    name: 'Loja de exemplo',
+    provider: 'keepa',
+    status: 'active',
+    scopes: ['mcp'],
+    botIds: [],
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  }
+  const providers = parseOfficialMcpList({
+    version: 1,
+    providers: [
+      { id: 'keepa', name: 'Keepa', available: false, broadOnly: false, connections: [account] },
+    ],
+  })
+
+  assert.deepEqual(
+    providers?.map(({ id, available, connections }) => ({
+      id,
+      available,
+      accounts: connections?.map(({ id }) => id),
+    })),
+    [{ id: 'keepa', available: false, accounts: ['0123456789abcdef01234567'] }],
+  )
+})
+
+test('an unavailable Keepa with an empty account list stays hidden', () => {
+  const providers = parseOfficialMcpList({
+    version: 1,
+    providers: [
+      { id: 'keepa', name: 'Keepa', available: false, broadOnly: false, connections: [] },
+    ],
+  })
+
+  assert.deepEqual(providers, [])
 })
 
 test('the list keeps known providers in the app order, with their connection', () => {

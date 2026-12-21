@@ -4,6 +4,8 @@ import path from 'node:path'
 import { isOfficialOpenAi } from '../compatible-provider-bridge.ts'
 
 import { engineProvider } from './inventory.ts'
+import { planToolName } from './plan-turn.ts'
+import { originalTopicRelayTool } from './topic-relay.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { EngineTool } from './turn.ts'
@@ -54,13 +56,19 @@ export function projectSettings(home: string, current: () => string | undefined)
 
 const chatTools = new Set(['channel_read', 'channel_post', 'request_user_decision', 'update_self'])
 
-export function checkedTools(tools: readonly EngineTool[]) {
+export function checkedTools(tools: readonly EngineTool[], negotiated = false) {
   const names = tools.map(({ name }) => name)
   const fixture = names.length === 1 && names[0] === 'list_projects'
 
   if (
     !fixture &&
-    (new Set(names).size !== names.length || names.some((name) => !chatTools.has(name)))
+    (new Set(names).size !== names.length ||
+      tools.some(
+        (tool) =>
+          !chatTools.has(tool.name) &&
+          !originalTopicRelayTool(tool) &&
+          !(negotiated && tool.name === planToolName),
+      ))
   )
     throw invalid()
 

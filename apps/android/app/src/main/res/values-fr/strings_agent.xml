@@ -185,4 +185,10 @@
     <string name="agent_signin_paste_code">Une fois connecté, copiez le code affiché sur la page et collez-le ici.</string>
     <string name="agent_signin_paste_address">Après la connexion, votre navigateur ouvre une page qui ne se charge pas. Copiez son adresse complète et collez-la ici.</string>
     <string name="agent_signin_model_provider">fournisseur de modèles</string>
+    <string name="agent_signin_select_model">Choisir le modèle</string>
+    <string name="agent_signin_select_model_provider">Choisir le fournisseur de modèles</string>
+    <string name="agent_signin_vendor_api_key">Clé API %1$s</string>
+    <string name="agent_signin_pi_failed">La connexion n’a pas abouti. Recommence et termine la connexion, ou vérifie la clé API si tu en as saisi une.</string>
+    <string name="agent_signin_saved_model_unavailable">Modèle enregistré indisponible</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s n’est pas disponible pour le moment. Ton choix reste enregistré. Pour changer, choisis un autre modèle dans la conversation.</string>
 </resources>

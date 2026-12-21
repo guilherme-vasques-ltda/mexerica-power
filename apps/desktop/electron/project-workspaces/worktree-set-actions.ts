@@ -117,6 +117,7 @@ async function runSetAction(
 
   if (statuses.length === 0) {
     if (set.closedAt !== undefined) return false
+    guard()
     markClosed(store, setId)
     await removeEmptyDirectory(setRootPath(store.directory, set.id))
 
@@ -147,6 +148,7 @@ async function runSetAction(
           (pinned === null || (await removalFingerprint(record.worktreeRoot)) === pinned),
         guard,
         maintain,
+        true,
       )
 
       if (!done) throw new Error('Worktree changed during confirmation')

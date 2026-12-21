@@ -5,12 +5,13 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { localizedServerError } from '../serverErrors'
 
+import { ruleChanges, ruleReady } from './auto-rule'
 import { BotGrants } from './ConnectForm'
 import { detailText, providerNames, sameBots, targetText } from './model'
 import { ProviderMark } from './ProviderMark'
 
 import type { OwnedBot } from './ConnectForm'
-import type { Destination, PluginOp } from './contract'
+import type { Destination, PluginOp, SpendUnit } from './contract'
 import type { SaveRefusal } from './save-error'
 
 export function ServiceCard({
@@ -18,6 +19,8 @@ export function ServiceCard({
   bots,
   busy,
   viewable,
+  autoUnit,
+  autoBots,
   projects = [],
   onOperation,
 }: {
@@ -25,6 +28,9 @@ export function ServiceCard({
   bots: OwnedBot[]
   busy: boolean
   viewable: boolean
+  /** Set only when the server sends by rule and holds this service's spending to a cap. */
+  autoUnit?: SpendUnit | undefined
+  autoBots: readonly string[]
   /** Mexerica projects this service's work may show in (Projects area); empty hides the choice. */
   projects?: { id: string; name: string }[]
   onOperation: (op: PluginOp) => Promise<unknown>
@@ -35,6 +41,15 @@ export function ServiceCard({
   const [editing, setEditing] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [grants, setGrants] = useState(destination.grants)
+  const [rules, setRules] = useState(destination.auto ?? {})
+  const senders = bots.filter(({ sessionId }) => destination.auto?.[sessionId]).length
+  const acuLimit = destination.target.acuLimit
+  const rulesReady =
+    !autoUnit ||
+    Object.entries(rules).every(
+      ([id, rule]) =>
+        !autoBots.includes(id) || grants[id] !== 'approve' || ruleReady(autoUnit, rule, acuLimit),
+    )
   const perform = (op: PluginOp) => {
     void onOperation(op)
       .then(() => {
@@ -65,12 +80,20 @@ export function ServiceCard({
                   ? t('1 Bot sees project progress')
                   : t('{count} Bots see project progress', { count: viewers })
               }`}
+            {autoUnit &&
+              senders > 0 &&
+              ` · ${
+                senders === 1
+                  ? t('1 Bot sends with limits')
+                  : t('{count} Bots send with limits', { count: senders })
+              }`}
           </p>
         </div>
         <button
           className="plugin-button"
           onClick={() => {
             setGrants(destination.grants)
+            setRules(destination.auto ?? {})
             setOverview(destination.overview ?? [])
             setEditing(!editing)
           }}
@@ -108,6 +131,17 @@ export function ServiceCard({
             onChange={setGrants}
             disabled={busy}
             {...(viewable ? { overview: { bots: overview, onChange: setOverview } } : {})}
+            {...(autoUnit
+              ? {
+                  auto: {
+                    unit: autoUnit,
+                    bots: autoBots,
+                    ...(acuLimit !== undefined ? { acuLimit } : {}),
+                    rules,
+                    onChange: setRules,
+                  },
+                }
+              : {})}
           />
           {Object.keys(grants)
             .filter((id) => !bots.some((bot) => bot.sessionId === id))
@@ -153,9 +187,12 @@ export function ServiceCard({
             </button>
             <button
               className="plugin-button primary"
-              disabled={busy}
+              disabled={busy || !rulesReady}
               onClick={() => {
                 const changed = viewable && !sameBots(overview, destination.overview ?? [])
+                const ruleOps = autoUnit
+                  ? ruleChanges(destination.id, destination.auto ?? {}, rules, grants)
+                  : []
 
                 void onOperation({ kind: 'access', id: destination.id, grants })
                   .then(
@@ -163,6 +200,9 @@ export function ServiceCard({
                       changed &&
                       onOperation({ kind: 'overview', id: destination.id, bots: overview }),
                   )
+                  .then(async () => {
+                    for (const op of ruleOps) await onOperation(op)
+                  })
                   .then(() => setEditing(false))
                   .catch(() => {})
               }}

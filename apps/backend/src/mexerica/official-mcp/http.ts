@@ -22,10 +22,13 @@ export type OAuthFetch = (
 
 export const defaultFetch: OAuthFetch = (url, init) => pinnedFetch(url, init)
 
-async function readJson(response: Response): Promise<Record<string, unknown> | null> {
+export async function readJson(
+  response: Response,
+  maxBytes = MAX_BYTES,
+): Promise<Record<string, unknown> | null> {
   const declared = Number(response.headers.get('content-length'))
 
-  if (Number.isFinite(declared) && declared > MAX_BYTES) {
+  if (Number.isFinite(declared) && declared > maxBytes) {
     await response.body?.cancel().catch(() => {})
 
     return null
@@ -42,7 +45,7 @@ async function readJson(response: Response): Promise<Record<string, unknown> | n
 
       if (done) break
       length += value.byteLength
-      if (length > MAX_BYTES) return null
+      if (length > maxBytes) return null
       chunks.push(value)
     }
   } finally {

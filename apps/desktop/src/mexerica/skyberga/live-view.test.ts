@@ -14,6 +14,7 @@ import {
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 import { LOCALES } from '../../i18n/languages.ts'
 
+import { LIVE_AUDIO_PT_BR } from './copy.live-audio.ts'
 import { LIVE_AVAILABILITY, LIVE_PT_BR } from './copy.live.ts'
 import { SKY_PT_BR } from './copy.ts'
 import { sayIn } from './describe.ts'
@@ -131,8 +132,8 @@ test('listening and speaking show the microphone and the screen exactly as main 
   assert.equal(screenOnly.micButton, null)
 })
 
-test('each of the ten pauses has its own words, and never shows anything as live', () => {
-  assert.equal(LIVE_PAUSE_REASONS.length, 10)
+test('each pause has its own words, and never shows anything as live', () => {
+  assert.equal(LIVE_PAUSE_REASONS.length, 13)
   assert.deepEqual(Object.keys(LIVE_PAUSE_COPY).sort(), [...LIVE_PAUSE_REASONS].sort())
   const titles = new Set<string>()
 
@@ -156,8 +157,7 @@ test('each of the ten pauses has its own words, and never shows anything as live
       assert.equal(view.pause.actions.at(-1), 'end')
       titles.add(view.pause.title)
     }
-  // Ten reasons, and the disconnection and the missing usage named once per provider.
-  assert.equal(titles.size, 12)
+  assert.equal(titles.size, LIVE_PAUSE_REASONS.length + 2)
   assert.deepEqual(liveView(paused('screen_permission'), false, pt).pause?.actions, [
     'openScreenSettings',
     'end',
@@ -262,8 +262,8 @@ test('a state this page cannot read shows nothing as live and nothing as safely 
   }
 })
 
-test('each of the twenty-two closed errors has honest words in both languages', () => {
-  assert.equal(LIVE_ERRORS.length, 22)
+test('each closed error has honest words in both languages', () => {
+  assert.equal(LIVE_ERRORS.length, 24)
   assert.deepEqual(Object.keys(LIVE_ERROR_COPY).sort(), [...LIVE_ERRORS].sort())
   const titles = new Set<string>()
 
@@ -284,7 +284,7 @@ test('each of the twenty-two closed errors has honest words in both languages', 
     )
     assert.doesNotMatch(english, /falling back|fallback|switched to|trying another|instead/i, error)
   }
-  assert.equal(titles.size, 22)
+  assert.equal(titles.size, LIVE_ERRORS.length)
   for (const provider of LIVE_PROVIDERS)
     for (const kind of ['missing_key', 'invalid_key', 'disconnected'] as const) {
       const copy = LIVE_ERROR_COPY[`${provider}_${kind}`]
@@ -301,6 +301,16 @@ test('each of the twenty-two closed errors has honest words in both languages', 
   )
   // No internal name reaches the person.
   assert.doesNotMatch(pt(LIVE_ERROR_COPY.live_consent_revoked.lines[0]), /Jev/)
+})
+
+test('all 21 desktop locales describe preparation, local audio failure and what is paused', () => {
+  for (const { code } of LOCALES)
+    for (const key of Object.keys(LIVE_AUDIO_PT_BR) as (keyof typeof LIVE_AUDIO_PT_BR)[]) {
+      const text = sayIn(code)(key)
+
+      assert.ok(text.trim(), `${code}: ${key}`)
+      if (code !== 'en') assert.notEqual(text, key, `${code}: ${key}`)
+    }
 })
 
 test('an error that is not about this stream is shown as a lost connection', () => {

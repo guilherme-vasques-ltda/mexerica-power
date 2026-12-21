@@ -2,6 +2,8 @@ import { CHAT_IMAGE_MODELS } from '../../../../shared/mexerica/chat-images.ts'
 import { compatibleBaseUrl, isOfficialOpenAi } from '../compatible-provider-bridge.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
+import { openAiAdvancedImageCapabilities } from './advanced-image-capabilities.ts'
+
 import type { ChatImageCatalog, ChatImageModel } from '../../../../shared/mexerica/chat-images.ts'
 import type { ModelDiscovery } from '../engine/provider-checks.ts'
 import type { VisionCard } from '../vision/cards.ts'
@@ -78,7 +80,19 @@ export async function imageModelCatalog(
 
       if (result.models.length) {
         if ((await abortable(card.readKey(), signal)) === key) {
-          providers.push({ id, name, models: result.models })
+          providers.push({
+            id,
+            name,
+            models: result.models,
+            capabilities: Object.fromEntries(
+              result.models.map((model) => [
+                model,
+                (['create', 'edit'] as const).flatMap(
+                  (operation) => openAiAdvancedImageCapabilities(model, operation) ?? [],
+                ),
+              ]),
+            ),
+          })
         }
       } else if (result.availability === 'denied') {
         modelAccess ??= 'denied'

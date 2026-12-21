@@ -17,6 +17,29 @@ export type AgentTriggerComposio = {
   }
 }
 
+/** A check before waking by reads (MEP-1574); another kind of gate is shown as set, never edited here. */
+export type AgentTriggerReadsStep =
+  | { op: 'conversation_new_messages'; sessionId: string; greaterThan?: number }
+  | { op: 'notes_changed'; category?: string; greaterThan?: number }
+  | {
+      op: 'task_status'
+      taskId: string
+      to?: 'open' | 'completed' | 'archived' | 'missing'
+    }
+
+export type AgentTriggerReadsGateInput = {
+  kind: 'reads'
+  steps: AgentTriggerReadsStep[]
+  combine?: 'any' | 'all'
+  ownerConsent: true
+}
+
+/** Takes the person's permission back: the check stays and stops, until it is saved again or removed. */
+export type AgentTriggerReadsRevokeInput = { kind: 'reads'; ownerConsent: false }
+
+/** What the server keeps of any check before waking; the editor reads only the `reads` kind. */
+export type AgentTriggerScheduledGate = { kind: string; [field: string]: unknown }
+
 // Who created the trigger: absent/'user' = this UI or the API. 'agent' (the
 // removed agent trigger tools) and 'automation' only appear on older rows.
 export type AgentTriggerSource = 'user' | 'agent' | 'automation'
@@ -45,11 +68,15 @@ export type AgentTrigger = {
   sourceContext?: { sessionId?: string }
   // Auto-disable time (expiry sweep) — set on time-boxed / automation triggers.
   expiresAt?: string
+  timeoutSeconds?: number | null
+  timeoutEditable?: false
   // Webhook flood guard: min seconds between runs (unset = server default).
   minIntervalSeconds?: number
   // Webhook and email/calendar Triggers: an event that fails these rules starts no turn.
   payloadFilters?: { path: string; in?: string[]; notIn?: string[] }[]
   composio?: AgentTriggerComposio
+  /** The check before waking, when the person set one. Absent from older servers. */
+  scheduledGate?: AgentTriggerScheduledGate
   lastRunAt?: string
   /** A scheduled fire last reached the worker, whatever the turn's outcome. */
   lastFiredAt?: string
@@ -77,7 +104,7 @@ export type AgentTriggerRunAnomaly = {
   kind: 'scheduled' | 'manual'
   at: string
   firedAt?: string
-  reason?: 'did-not-run' | 'cut-off-after-tools'
+  reason?: 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
 }
 
 export type AgentTriggerWebhookDeliveryStatus = 'fired' | 'held' | 'filtered' | 'paused' | 'failed'
@@ -104,8 +131,11 @@ export type UpdateAgentTriggerInput = {
   name?: string
   messageTemplate?: string
   cronExpression?: string
-  /** Moves delivery to another conversation; a Trigger cannot be unbound. */
-  targetSessionId?: string
+  timeZone?: string
+  expiresAt?: string | null
+  timeoutSeconds?: number | null
+  /** `null` takes the check away; only sent when a server announced `gateReads`. */
+  scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
   enabled?: boolean
 }
 

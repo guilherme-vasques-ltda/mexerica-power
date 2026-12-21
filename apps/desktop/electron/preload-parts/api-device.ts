@@ -1,18 +1,69 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
+import { CHAT_IMAGE_PROGRESS_CHANNEL } from '../../shared/mexerica/chat-image-advanced.ts'
+
+import type {
+  ChatImageAdvancedDraft,
+  ChatImageProgressEvent,
+  ChatImageReference,
+} from '../../shared/mexerica/chat-image-advanced.ts'
+import type {
+  ChatImageDirectDraft,
+  ChatImageDraft,
+  ChatImageScope,
+} from '../../shared/mexerica/chat-images.ts'
+import type { MetaImageConnect, MetaImageRevoke } from '../../shared/mexerica/meta-image-access.ts'
 import type {
   AgentDeviceListOptions,
   BoxAccess,
   LocalAgentProvider,
 } from '../../src/api/device-types.ts'
-import type { ChatImageDraft, ChatImageScope } from '../../shared/mexerica/chat-images.ts'
 import type { VisionRequest } from '../../src/mexerica/vision/types.ts'
 
 export const deviceApi = {
+  imageStudioMetaRead: (teamId: string) =>
+    ipcRenderer
+      .invoke('mexerica:imageStudioMetaRead', teamId)
+      .catch(() => ({ status: 'unavailable' })),
+  imageStudioMetaConnect: (teamId: string, input: MetaImageConnect) =>
+    ipcRenderer
+      .invoke('mexerica:imageStudioMetaConnect', teamId, input)
+      .catch(() => ({ status: 'unavailable' })),
+  imageStudioMetaRevoke: (teamId: string, input: MetaImageRevoke) =>
+    ipcRenderer
+      .invoke('mexerica:imageStudioMetaRevoke', teamId, input)
+      .catch(() => ({ status: 'unavailable' })),
   imageStudioList: (scope: ChatImageScope) => ipcRenderer.invoke('mexerica:imageStudioList', scope),
+  imageStudioDirectList: (scope: ChatImageScope) =>
+    ipcRenderer.invoke('mexerica:imageStudioDirectList', scope).catch(() => []),
+  imageStudioDirectPrepare: (scope: ChatImageScope, draft: ChatImageDirectDraft) =>
+    ipcRenderer
+      .invoke('mexerica:imageStudioDirectPrepare', scope, draft)
+      .catch(() => ({ ok: false, reason: 'unavailable' })),
   imageStudioPrepare: (scope: ChatImageScope, draft: ChatImageDraft) =>
     ipcRenderer.invoke('mexerica:imageStudioPrepare', scope, draft),
+  imageStudioAdvancedPrepare: (scope: ChatImageScope, draft: ChatImageAdvancedDraft) =>
+    ipcRenderer
+      .invoke('mexerica:imageStudioAdvancedPrepare', scope, draft)
+      .catch(() => ({ ok: false, reason: 'unavailable' })),
+  imageStudioChooseFiles: (scope: ChatImageScope, remaining: number) =>
+    ipcRenderer
+      .invoke('mexerica:imageStudioChooseFiles', scope, remaining)
+      .catch(() => ({ ok: false, reason: 'unavailable' })),
+  imageStudioReferencePreview: (scope: ChatImageScope, reference: ChatImageReference) =>
+    ipcRenderer.invoke('mexerica:imageStudioReferencePreview', scope, reference).catch(() => null),
+  imageStudioReleaseFiles: (scope: ChatImageScope, ids: readonly string[]) =>
+    ipcRenderer.invoke('mexerica:imageStudioReleaseFiles', scope, ids),
+  imageStudioAbandon: (scope: ChatImageScope) =>
+    ipcRenderer.invoke('mexerica:imageStudioAbandon', scope),
+  onImageStudioProgress: (receive: (event: ChatImageProgressEvent) => void) => {
+    const handler = (_event: unknown, update: ChatImageProgressEvent) => receive(update)
+
+    ipcRenderer.on(CHAT_IMAGE_PROGRESS_CHANNEL, handler)
+
+    return () => ipcRenderer.off(CHAT_IMAGE_PROGRESS_CHANNEL, handler)
+  },
   imageStudioRun: (id: string) => ipcRenderer.invoke('mexerica:imageStudioRun', id),
   imageStudioCancel: (id: string) => ipcRenderer.invoke('mexerica:imageStudioCancel', id),
   imageStudioRead: (scope: ChatImageScope, id: string) =>

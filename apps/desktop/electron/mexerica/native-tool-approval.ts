@@ -11,6 +11,9 @@ const labels = {
   channel_post: () => t('Send message'),
   request_user_decision: () => t('Ask the owner'),
   update_self: () => t('Bot instructions|chat settings'),
+  send_bot_topic_note: () => t('Send message'),
+  cancel_bot_topic_question: () => t('Cancel request'),
+  answer_bot_topic_question: () => t('Answer question'),
 }
 
 function readable(text: string) {
@@ -37,9 +40,12 @@ function actionDetail(name: keyof typeof labels, args: unknown) {
 
   switch (name) {
     case 'channel_read':
+    case 'cancel_bot_topic_question':
       content = []
       break
     case 'channel_post':
+    case 'send_bot_topic_note':
+    case 'answer_bot_topic_question':
       content = [values.text]
       break
     case 'update_self':
@@ -47,7 +53,7 @@ function actionDetail(name: keyof typeof labels, args: unknown) {
       break
     case 'request_user_decision':
       content = [
-        values.title,
+        values.title ?? values.question,
         values.body,
         ...(Array.isArray(options) ? (options as unknown[]) : []),
       ]

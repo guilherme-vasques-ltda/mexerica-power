@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- upstream permission bridge with the private topic relay hook */
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
@@ -184,6 +186,16 @@ export async function handleOpenAbPermissionRequest(
   }
 
   if (effectiveBypass) return allow('bypass', 'Full Access is enabled for this conversation.')
+  if (
+    !mustAsk &&
+    unattended.headless &&
+    args.run?.trace?.route === 'agent.thread' &&
+    revealedTool === ANSWER_TOPIC_QUESTION_TOOL
+  )
+    return allow(
+      'bot_topic_relay',
+      'The server only delivers a short answer to its original private topic.',
+    )
   if (
     !mustAsk &&
     unattended.headless &&

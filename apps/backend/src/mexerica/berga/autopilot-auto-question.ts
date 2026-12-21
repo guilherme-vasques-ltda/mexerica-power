@@ -9,6 +9,7 @@ import { messageText } from './history-parts'
 import type { SafetyRefusal } from './autopilot-deliver-safety'
 import type { GateDeps } from './autopilot-gate'
 import type { AutopilotDeliveryMode } from './autopilot-store'
+import type { Scope } from './proposal-store'
 import type { AgentMessage } from '@/lib/agent/db/shared'
 import type { UIMessage } from 'ai'
 
@@ -37,6 +38,15 @@ const refusal: SafetyRefusal = {
   ),
 }
 
+const loginWaitRefusal: SafetyRefusal = {
+  ...refusal,
+  error: new AppError(
+    409,
+    'berga_autopilot_todo_login_required',
+    'The task is waiting on a request that needs the person.',
+  ),
+}
+
 /**
  * In `auto` mode, refuses when the task's last agent message fails those filters, or when anything
  * since the owner's last message took in outside content (an attachment, the web, an MCP server,
@@ -44,13 +54,15 @@ const refusal: SafetyRefusal = {
  * that message on, refuses too.
  */
 export async function autoDeliveryRefusal(
-  gate: Pick<GateDeps, 'readOwnerSpan'>,
-  userId: string,
+  gate: Pick<GateDeps, 'readOwnerSpan' | 'hasTodoLoginWait'>,
+  { userId, teamId }: Scope,
   sessionId: string,
   messages: AgentMessage[],
   mode: AutopilotDeliveryMode,
 ): Promise<SafetyRefusal | undefined> {
   if (mode !== 'auto') return
+  if (await gate.hasTodoLoginWait(teamId, sessionId, userId).catch(() => true))
+    return loginWaitRefusal
   const last = messages.at(-1)
   const question =
     last?.role === 'assistant'

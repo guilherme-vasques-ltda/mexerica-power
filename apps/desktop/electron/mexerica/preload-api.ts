@@ -10,6 +10,7 @@ import {
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
+import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { checkpointsPreloadApi } from './checkpoints-preload'
@@ -20,6 +21,7 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
+import { responseStylePreloadApi } from './response-style-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -30,7 +32,9 @@ import { personalAreasPreloadApi } from './personal-areas-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { projectsPreloadApi } from './projects-preload'
+import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
+import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
@@ -71,6 +75,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     },
     ...equivalentModelPreloadApi,
     ...autoCompactionPreloadApi,
+    ...responseStylePreloadApi,
     ...approvalDefaultPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
@@ -147,6 +152,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:official-mcp', cb),
     onGoogleCalendarDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar', cb),
+    onGoogleCalendarAgentDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:google-calendar-agent', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
       ipcRenderer.invoke('atlas:connectionNames', target),
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
@@ -175,6 +182,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       choice?: { model: string | null; voice: string },
       reserveRevision?: string,
       account?: string,
+      catalogVersion?: 1,
     ) =>
       ipcRenderer.invoke(
         'mexerica:speak',
@@ -184,6 +192,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         choice,
         reserveRevision,
         account,
+        catalogVersion,
       ),
     mexericaSpeakAsBot: (
       requestId: string,
@@ -210,6 +219,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:saveVoiceReserve', area, value, revision, account),
     mexericaReadVoicePreview: (requestId: string, choice: unknown, language: string) =>
       ipcRenderer.invoke('mexerica:readVoicePreview', requestId, choice, language),
+    mexericaReadModelPreview: (
+      requestId: string,
+      choice: unknown,
+      language: string,
+      account: string,
+    ) => ipcRenderer.invoke('mexerica:readModelPreview', requestId, choice, language, account),
     mexericaSpeechVoices: () => ipcRenderer.invoke('mexerica:speechVoices'),
     mexericaBotVoices: (teamId: string, botIds: string[]) =>
       ipcRenderer.invoke('mexerica:botVoices', teamId, botIds),
@@ -239,6 +254,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       prompt?: string,
       reserveRevision?: string,
       requestId?: string,
+      language?: string,
+      model?: string,
     ) =>
       ipcRenderer.invoke(
         'mexerica:transcribe',
@@ -248,13 +265,17 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         prompt,
         reserveRevision,
         requestId,
+        language,
+        model,
       ),
     mexericaTranscribeOnServer: (
       account: string,
       teamId: string,
       file: { filename: string; bytes: Uint8Array; contentType?: string },
       prompt?: string,
-    ) => ipcRenderer.invoke('mexerica:transcribeOnServer', account, teamId, file, prompt),
+      requestId?: string,
+    ) =>
+      ipcRenderer.invoke('mexerica:transcribeOnServer', account, teamId, file, prompt, requestId),
     mexericaTranscribeAsNuphos: (
       account: string,
       teamId: string,
@@ -325,8 +346,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...skillsDiscoverPreloadApi,
     ...skillApprovalPreloadApi,
     ...chatPreviewsPreloadApi,
+    ...publicSearchPreloadApi,
     ...projectsPreloadApi,
     ...searchPreloadApi,
+    ...mcpCallAuditPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
@@ -335,6 +358,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
     ...sessionRecentsPreloadApi,
+    ...botTopicsPreloadApi,
     ...computerWaitPreloadApi,
     ...audioToolsPreloadApi,
     ...voiceCostPreloadApi,

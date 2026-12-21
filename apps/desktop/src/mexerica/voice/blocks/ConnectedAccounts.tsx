@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { providerMarkFor } from '../../connect-ai/logos/marks'
 import { ProviderMark } from '../../connect-ai/logos/ProviderLogo'
+import { availableVoiceKeyProviders } from '../contract'
 import { voiceKeyPageLabel } from '../key-test'
 import { VOICE_PROVIDER_INFO } from '../providers'
 import { retentionText, TRANSCRIPTION_KEY_PAGES, TRANSCRIPTION_NAMES } from '../transcription-names'
@@ -74,28 +75,33 @@ export function ConnectedAccounts({
   removable: ReactNode
   showMarks?: boolean
 }) {
-  const query = useVoiceKeysQuery(userId, voice.keys.length > 0)
+  const voiceProviders = availableVoiceKeyProviders(voice)
+  const query = useVoiceKeysQuery(userId, voiceProviders.length > 0)
   const transcription = useTranscriptionCapabilities(userId)
   const transcriptionKeys = useTranscriptionKeysQuery(userId, true)
   const [open, setOpen] = useState(false)
   const [selected, setSelected] = useState<string>()
   const testFeedback = useTestFeedback()
   const deepgramKey = transcriptionKeys.data?.find((key) => key.provider === 'deepgram')
-  const deepgramDictates = Boolean(voice.dictation?.providers.includes('deepgram'))
+  const deepgramDictates = Boolean(
+    voice.dictation?.providers.includes('deepgram') ||
+    voice.modelCatalog?.stt.some((entry) => entry.provider === 'deepgram'),
+  )
   const deepgramTranscribes = Boolean(transcription?.choice?.providers.includes('deepgram'))
   const mamute = Boolean(transcription?.personalKey)
   const deepgram = deepgramDictates || deepgramTranscribes || (mamute && Boolean(deepgramKey))
   const transcriptionProviders: TranscriptionProvider[] = []
 
   if (mamute) transcriptionProviders.push('mamute')
-  if (deepgram) transcriptionProviders.push('deepgram')
+  if (deepgram || voice.modelCatalog?.tts.some((entry) => entry.provider === 'deepgram'))
+    transcriptionProviders.push('deepgram')
 
   const retiredTranscriptionKeys =
     transcriptionKeys.data?.filter((key) => !transcriptionProviders.includes(key.provider)) ?? []
   const toggle = (provider: string) =>
     setSelected((current) => (current === provider ? undefined : provider))
   const connected = [
-    ...voice.keys
+    ...voiceProviders
       .filter((provider) =>
         query.data?.some((key) => key.provider === provider && key.status === 'ok'),
       )
@@ -108,7 +114,7 @@ export function ConnectedAccounts({
   ]
 
   if (
-    !voice.keys.length &&
+    !voiceProviders.length &&
     !transcriptionProviders.length &&
     !retiredTranscriptionKeys.length &&
     !removable
@@ -164,7 +170,7 @@ export function ConnectedAccounts({
         width={560}
       >
         <div className="space-y-3 px-5 pb-5">
-          {voice.keys.length > 0 && (
+          {voiceProviders.length > 0 && (
             <KeyListStatus
               error={query.isError}
               loading={query.data === undefined}
@@ -180,7 +186,7 @@ export function ConnectedAccounts({
           )}
           <ul className="space-y-1">
             {query.data !== undefined &&
-              voice.keys.map((provider) => {
+              voiceProviders.map((provider) => {
                 const { name, keysUrl } = VOICE_PROVIDER_INFO[provider]
                 const saved = query.data.find((key) => key.provider === provider)
 
@@ -215,6 +221,10 @@ export function ConnectedAccounts({
                 const page = TRANSCRIPTION_KEY_PAGES[provider]
                 const uses = [
                   ...(provider === 'deepgram' && deepgramDictates ? [t('Dictation')] : []),
+                  ...(provider === 'deepgram' &&
+                  voice.modelCatalog?.tts.some((entry) => entry.provider === provider)
+                    ? [t('Read aloud')]
+                    : []),
                   ...(provider === 'mamute' || deepgramTranscribes
                     ? [t('Transcribe audio and video')]
                     : []),

@@ -10,6 +10,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
+import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
 import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -26,6 +27,7 @@ import { validateCreateTriggerShape } from './create-validation'
 import { assertTriggerCreationQuota, resolveTriggerCredentialSelection } from './quota'
 import {
   assertBindableSession,
+  assertTriggerTimeoutTarget,
   serializeTrigger,
   isDuplicateKeyError,
   validateExpiresAt,
@@ -61,6 +63,7 @@ export async function createTrigger(
 
   validateCreateTriggerShape(input)
   await assertBindableSession(input.targetSessionId, ctx.teamId, ctx.userId)
+  await assertTriggerTimeoutTarget(input.timeoutSeconds, input.targetSessionId)
 
   const messageTemplate = input.messageTemplate.trim()
 
@@ -109,7 +112,9 @@ export async function createTrigger(
         'invalid_scheduled_gate',
         'scheduledGate is only valid for cron triggers',
       )
-    scheduledGate = parseScheduledGate(input.scheduledGate, ctx, ctx.userId)
+    scheduledGate = parseScheduledGate(input.scheduledGate, ctx, ctx.userId, { allowReads: true })
+    if (scheduledGate.kind === 'reads')
+      await assertReadsDestinationPrivate(ctx.userId, ctx.teamId, input.targetSessionId)
   }
   const { dedupeKey } = input
 
@@ -159,6 +164,7 @@ export async function createTrigger(
       ...(ctx.source !== 'user' ? { source: ctx.source } : {}),
       ...(ctx.sourceContext ? { sourceContext: ctx.sourceContext } : {}),
       ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
+      ...(input.timeoutSeconds !== undefined ? { timeoutSeconds: input.timeoutSeconds } : {}),
       ...(dedupeKey ? { dedupeKey } : {}),
       ...(minIntervalSeconds !== undefined ? { minIntervalSeconds } : {}),
       ...(payloadFilters.length > 0 ? { payloadFilters } : {}),

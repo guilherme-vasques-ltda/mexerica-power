@@ -3,7 +3,7 @@
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import clsx from 'clsx'
-import { ExternalLink } from 'lucide-react'
+import { Database, ExternalLink } from 'lucide-react'
 
 import { t } from '../../i18n'
 
@@ -14,14 +14,21 @@ import type { ServiceId, StorageService } from './connect'
 
 export /** The service's mark on a white tile, so it reads the same in light and dark. */
 function ServiceLogo({ id }: { id: string }) {
-  const src = SERVICE_LOGOS[id as ServiceId] as string | undefined
+  const src = Object.hasOwn(SERVICE_LOGOS, id) ? SERVICE_LOGOS[id as ServiceId] : undefined
 
-  return (
+  return src ? (
     <span
       aria-hidden="true"
       className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-control bg-white"
     >
-      {src && <img src={src} alt="" className="size-5 object-contain" />}
+      <img src={src} alt="" className="size-5 object-contain" />
+    </span>
+  ) : (
+    <span
+      aria-hidden="true"
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-secondary"
+    >
+      <Database className="size-5" strokeWidth={1.8} />
     </span>
   )
 }

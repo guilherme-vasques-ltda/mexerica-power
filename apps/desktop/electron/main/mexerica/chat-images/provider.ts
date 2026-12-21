@@ -6,54 +6,27 @@ import {
 import { containsProviderKey } from '../compatible-provider-response.ts'
 import { cleanVisionImage } from '../vision/image.ts'
 
-import type { ChatImageDraft, ChatImageFailure } from '../../../../shared/mexerica/chat-images.ts'
-import type { ReadableStream } from 'node:stream/web'
+import {
+  advancedImagePng,
+  MAX_ADVANCED_IMAGE_REPLY,
+  readAdvancedImageStream,
+} from './advanced-image-response.ts'
+import { MAX_CHAT_IMAGE_BYTES } from './provider-contract.ts'
+import { cleanChatImage, readImageJson } from './provider-response.ts'
 
-export const MAX_CHAT_IMAGE_BYTES = 8 * 1024 * 1024
+import type { ChatImageSelectedOutput } from '../../../../shared/mexerica/chat-image-advanced.ts'
+import type { ChatImageFailure } from '../../../../shared/mexerica/chat-images.ts'
+import type { ChatImageAdapter, ImageProgress, ImageProviderRequest } from './provider-contract.ts'
+
+export { MAX_CHAT_IMAGE_BYTES } from './provider-contract.ts'
 const MAX_REPLY = Math.ceil(MAX_CHAT_IMAGE_BYTES / 3) * 4 + 4096
 const SIZE = 1024
 
-async function readJson(response: Response, max: number) {
-  if (
-    !response.body ||
-    !/^application\/json(?:\s*;|$)/iu.test(response.headers.get('content-type') ?? '')
-  ) {
-    await response.body?.cancel()
-
-    return null
-  }
-  let size = 0
-  const chunks: Uint8Array[] = []
-  const reader = (response.body as ReadableStream<Uint8Array>).getReader()
-
-  try {
-    for (;;) {
-      const { value, done } = await reader.read()
-
-      if (done) break
-      size += value.byteLength
-      if (size > max) {
-        await reader.cancel()
-
-        return null
-      }
-      chunks.push(value)
-    }
-
-    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
-      data?: unknown
-      error?: { code?: unknown; type?: unknown }
-    } | null
-  } catch {
-    return null
-  } finally {
-    reader.releaseLock()
-  }
-}
-
-async function refused(response: Response): Promise<ChatImageFailure> {
+async function refused(response: Response, signal: AbortSignal): Promise<ChatImageFailure> {
   const { status } = response
-  const error = (await readJson(response, 16_384))?.error
+  const error = (
+    await readImageJson<{ error?: { code?: unknown; type?: unknown } }>(response, 16_384, signal)
+  )?.error
   const codes = new Set([error?.code, error?.type])
 
   if (codes.has('content_policy_violation') || codes.has('moderation_blocked'))
@@ -84,49 +57,91 @@ function png(value: unknown) {
   return cleanVisionImage(image, 'image/png')
 }
 
-type ImageRequest = {
-  draft: ChatImageDraft
-  source: Buffer | null
-  signal: AbortSignal
-}
-
-export async function requestChatImage(
-  baseUrl: string,
-  key: string,
-  { draft, source, signal }: ImageRequest,
-  send: typeof fetch,
-): Promise<{ ok: true; bytes: Buffer } | ChatImageFailure> {
-  if (!isOfficialOpenAi(baseUrl) || containsProviderKey(draft.prompt, key))
+export const requestChatImage: ChatImageAdapter<
+  ImageProviderRequest & {
+    baseUrl: string
+    advanced?: {
+      size: ChatImageSelectedOutput
+      references: readonly NonNullable<ReturnType<typeof cleanChatImage>>[]
+      allowPreview: () => Promise<boolean>
+    }
+    progress?: ImageProgress
+  }
+> = async ({ baseUrl, key, model, prompt, source, signal, advanced, progress }, send) => {
+  if (!isOfficialOpenAi(baseUrl) || containsProviderKey(prompt, key))
     return { ok: false, reason: 'invalid' }
-  signal.throwIfAborted()
-  const response = await send(
-    `${compatibleBaseUrl(baseUrl)}/images/${source ? 'edits' : 'generations'}`,
-    {
-      method: 'POST',
-      headers: { ...compatibleHeaders('openai-chat', key), 'content-type': 'application/json' },
-      redirect: 'error',
-      signal,
-      body: JSON.stringify({
-        model: draft.model,
-        prompt: draft.prompt,
-        n: 1,
-        size: '1024x1024',
-        quality: 'low',
-        complexity: 'low',
-        output_format: 'png',
-        ...(source
-          ? { images: [{ image_url: `data:image/png;base64,${source.toString('base64')}` }] }
-          : {}),
-      }),
-    },
-  )
+  const image = source && cleanChatImage(source)
 
-  if (!response.ok) return refused(response)
-  const data = (await readJson(response, MAX_REPLY))?.data
-  const bytes =
-    Array.isArray(data) && data.length === 1
-      ? png((data[0] as { b64_json?: unknown } | null)?.b64_json)
-      : null
+  if ((source && !image) || (source && advanced)) return { ok: false, reason: 'invalid' }
+  const references = advanced?.references ?? (image ? [image] : [])
+  const operation = references.length ? 'edit' : 'create'
+
+  signal.throwIfAborted()
+  const url = `${compatibleBaseUrl(baseUrl)}/images/${operation === 'edit' ? 'edits' : 'generations'}`
+  const body = JSON.stringify({
+    model,
+    prompt,
+    n: 1,
+    size: advanced ? `${advanced.size.width}x${advanced.size.height}` : '1024x1024',
+    quality: advanced?.size.quality ?? 'low',
+    complexity: 'low',
+    output_format: 'png',
+    ...(advanced?.size.contentFilter === 'less-restrictive' && { moderation: 'low' }),
+    ...(advanced?.size.preview && { stream: true, partial_images: 1 }),
+    ...(operation === 'edit' && {
+      images: references.map(({ mime, bytes }) => ({
+        image_url: `data:${mime};base64,${bytes.toString('base64')}`,
+      })),
+    }),
+  })
+
+  progress?.('uploading')
+  signal.throwIfAborted()
+  const receiving = send(url, {
+    method: 'POST',
+    headers: { ...compatibleHeaders('openai-chat', key), 'content-type': 'application/json' },
+    redirect: 'error',
+    signal,
+    body,
+  })
+
+  progress?.('generating')
+  const response = await receiving
+
+  if (signal.aborted) {
+    void response.body?.cancel().catch(() => {})
+    signal.throwIfAborted()
+  }
+  if (!response.ok) return refused(response, signal)
+  let bytes: Buffer | null
+
+  if (advanced?.size.preview) {
+    bytes = await readAdvancedImageStream(
+      response,
+      operation,
+      advanced.size,
+      signal,
+      async (preview) => {
+        if (progress && (await advanced.allowPreview()) && !signal.aborted)
+          progress('rendering_preview', preview)
+      },
+    )
+  } else {
+    const data = (
+      await readImageJson<{ data?: unknown }>(
+        response,
+        advanced ? MAX_ADVANCED_IMAGE_REPLY : MAX_REPLY,
+        signal,
+      )
+    )?.data
+    const raw =
+      Array.isArray(data) && data.length === 1
+        ? (data[0] as { b64_json?: unknown } | null)?.b64_json
+        : null
+
+    bytes = advanced ? advancedImagePng(raw, advanced.size) : png(raw)
+  }
+  signal.throwIfAborted()
 
   return bytes ? { ok: true, bytes } : { ok: false, reason: 'failed' }
 }

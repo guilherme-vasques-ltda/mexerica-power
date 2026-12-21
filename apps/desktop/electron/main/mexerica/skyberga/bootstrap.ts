@@ -138,6 +138,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     trusted: settingsFrame,
     authSignal: () => authSession.context().signal,
     liveKeys: () => liveKeyStatus(core.account),
+    voiceConnection: live.voiceConnection,
     controller,
     keychain: core.keychain,
     load: async () => ({ ...values(), decision: decision() }),

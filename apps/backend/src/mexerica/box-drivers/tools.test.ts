@@ -23,6 +23,7 @@ describe('Box tools for providers with a driver', () => {
 
     expect(await listDriverBoxes(person, 'fake', deps)).toEqual({
       provider: 'fake',
+      accounts: [],
       boxes: [
         {
           provider: 'fake',

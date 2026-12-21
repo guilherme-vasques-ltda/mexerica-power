@@ -5,12 +5,18 @@ import { AppError } from '@/lib/errors'
 import { OpenAbRpcError } from './openab-acp-errors'
 import {
   controlSessionConfig,
+  conversationSessionConfig,
   restoreSessionConfigForWrite,
   sessionConfigView,
   shouldPrewarm,
 } from './session-config'
 import { catalogSessionConfig, offeredSessionConfig, namedModel } from './session-config-catalog'
-import { parseSessionConfigOptions, pickOf, storedPick } from './session-config-options'
+import {
+  displayedPick,
+  parseSessionConfigOptions,
+  pickOf,
+  storedPick,
+} from './session-config-options'
 
 const model = (currentValue = 'a') => ({
   id: 'model',
@@ -97,6 +103,30 @@ test('viewers cannot restore an owner session, and busy sessions are not restart
 })
 
 describe('OpenAB session model configuration', () => {
+  test('a private topic rejects a different model but accepts its saved pick', async () => {
+    const topic = {
+      sessionId: 'topic',
+      userId: 'owner',
+      title: '',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: new Date(),
+      lastActiveAt: new Date(),
+      botTopicOf: 'bot',
+      botTopicModel: { runtimeId: 'fixture-runtime', modelId: 'a' },
+    }
+
+    await expect(
+      conversationSessionConfig(topic, { configId: 'model', value: 'b' }),
+    ).rejects.toMatchObject({ status: 409, code: 'model_unavailable' })
+    await expect(
+      conversationSessionConfig(topic, { configId: 'model', value: 'a' }),
+    ).resolves.toEqual({ status: 'unsupported', options: [] })
+    await expect(
+      conversationSessionConfig(topic, { configId: 'reasoning_effort', value: 'b' }),
+    ).resolves.toEqual({ status: 'unsupported', options: [] })
+  })
+
   test('exposes actual models, effort and fast; excludes permission controls', () => {
     const options = parseSessionConfigOptions([
       model(),
@@ -457,6 +487,76 @@ test('prewarms only the owner’s recently active conversations', () => {
   expect(shouldPrewarm(recent, 'viewer', now)).toBe(false)
   // A legacy doc without lastActiveAt fails closed instead of throwing.
   expect(shouldPrewarm({ userId: 'owner' } as typeof recent, 'owner', now)).toBe(false)
+})
+
+test('Pi catalog choices and saved settings do not stand in for an unconfirmed active model', async () => {
+  const catalog = {
+    models: [{ id: 'google/first', name: 'First' }],
+    controls: { modelId: '', effort: [], fast: [] },
+  }
+  const attachment = {
+    runtimeDefaults: { model: 'google/first' },
+    sessionConfig: parseSessionConfigOptions([model('')]),
+  }
+
+  expect(storedPick(attachment, 'pi')).toEqual({ model: 'google/first' })
+  expect(catalogSessionConfig(catalog, {})[0]?.currentValue).toBe('')
+  expect(
+    (await sessionConfigView(displayedPick(attachment, 'pi'), async () => catalog)).options[0]
+      ?.currentValue,
+  ).toBe('')
+  expect(
+    (
+      await sessionConfigView(
+        displayedPick(
+          {
+            ...attachment,
+            sessionConfig: parseSessionConfigOptions([model('google/first')]),
+          },
+          'pi',
+        ),
+        async () => catalog,
+      )
+    ).options[0]?.currentValue,
+  ).toBe('google/first')
+})
+
+test('an unstarted conversation keeps its explicit model, including Pi, and other providers keep their defaults', async () => {
+  for (const modelId of ['', 'second', undefined]) {
+    const catalog = {
+      models: [
+        { id: 'first', name: 'First' },
+        { id: 'second', name: 'Second' },
+      ],
+      controls: { modelId, effort: [], fast: [] },
+    }
+    const chosen = { model: 'first' }
+    const settings = await offeredSessionConfig(async () => catalog, chosen)
+
+    expect(settings.options[0]?.currentValue).toBe('first')
+    expect(settings.kept).toEqual(chosen)
+    expect(catalogSessionConfig(catalog, {})[0]?.currentValue).toBe(modelId ?? 'default')
+  }
+})
+
+test('only Pi treats an empty model report as distinct from its saved or queued model', () => {
+  const sessionConfig = parseSessionConfigOptions([model('')])
+  const attachment = { runtimeDefaults: { model: 'saved' }, sessionConfig }
+  const pending = { ...attachment, pendingSessionConfig: { model: 'queued' } }
+
+  expect(pickOf(sessionConfig)).toEqual({ model: '' })
+  expect(storedPick(attachment, 'claude-code')).toEqual({ model: '' })
+  expect(storedPick(attachment, 'pi')).toEqual({ model: 'saved' })
+  expect(storedPick(pending, 'pi')).toEqual({ model: 'queued' })
+  expect(displayedPick(pending, 'opencode')).toEqual({ model: 'queued' })
+  expect(displayedPick(pending, 'pi')).toEqual({})
+  expect(displayedPick({ runtimeDefaults: { model: 'saved' } }, 'pi')).toEqual({})
+  expect(
+    displayedPick(
+      { ...pending, sessionConfig: parseSessionConfigOptions([model('active')]) },
+      'pi',
+    ),
+  ).toEqual({ model: 'active' })
 })
 
 test('a started conversation does not report catalog defaults as confirmed settings', async () => {

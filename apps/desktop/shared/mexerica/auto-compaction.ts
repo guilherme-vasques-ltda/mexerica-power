@@ -1,3 +1,5 @@
+import type { SummaryLimits, SummaryOffer, SummaryTarget } from './openai-background-summary'
+
 export const COMPACT_AT_MIN = 80_000
 export const COMPACT_AT_MAX = 1_000_000
 export const COMPACT_AT_STEP = 20_000
@@ -8,6 +10,11 @@ export type AutoCompactionPatch = Partial<AutoCompaction>
 export type AutoCompactionWindowApi = {
   mexericaReadAutoCompaction(teamId: string): Promise<AutoCompaction | null>
   mexericaSaveAutoCompaction(teamId: string, patch: AutoCompactionPatch): Promise<unknown>
+  mexericaBackgroundSummary(target: SummaryTarget): Promise<SummaryOffer | null>
+  mexericaSaveBackgroundSummary(
+    target: SummaryTarget,
+    limits: SummaryLimits | null,
+  ): Promise<SummaryOffer | null>
 }
 
 export function isCompactAtTokens(value: unknown): value is number {

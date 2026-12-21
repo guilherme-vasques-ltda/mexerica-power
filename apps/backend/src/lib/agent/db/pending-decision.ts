@@ -90,6 +90,7 @@ export type SlackDecisionMessageRef = {
 export type ResolveInputRequestOptions = {
   expectedRevision?: number
   requireUnarchived?: boolean
+  activeTopic?: { teamId: string; botTopicOf: string; request: Filter<InputRequest> }
   resolution?: DecisionClosureMeta
   skipSlackReconcile?: boolean
 }
@@ -247,10 +248,15 @@ function buildResolveFilter(
   id: string,
   options?: ResolveInputRequestOptions,
 ): Filter<AgentConversation> {
-  if (options?.expectedRevision === undefined && !options?.requireUnarchived) {
+  if (
+    options?.expectedRevision === undefined &&
+    !options?.requireUnarchived &&
+    !options?.activeTopic
+  ) {
     return { sessionId, userId, 'inputRequests.id': id }
   }
-  const elemMatch: Record<string, unknown> = { id, status: 'open' }
+  const { activeTopic } = options
+  const elemMatch: Record<string, unknown> = { ...activeTopic?.request, id, status: 'open' }
 
   if (options.expectedRevision !== undefined) {
     if (options.expectedRevision === 0) {
@@ -263,7 +269,8 @@ function buildResolveFilter(
   return {
     sessionId,
     userId,
-    ...(options.requireUnarchived ? { archivedAt: { $exists: false } } : {}),
+    ...(activeTopic ? { teamId: activeTopic.teamId, botTopicOf: activeTopic.botTopicOf } : {}),
+    ...(options.requireUnarchived || activeTopic ? { archivedAt: { $exists: false } } : {}),
     'inputRequests.id': id,
     inputRequests: { $elemMatch: elemMatch },
   }

@@ -7,125 +7,46 @@ import { streamSimple as responses } from '@earendil-works/pi-ai/api/openai-resp
 import { OPENAI_MODELS } from '@earendil-works/pi-ai/providers/openai.models'
 
 import { responsesContext } from './responses-context.mjs'
+import { responsesEvents } from './responses-events.mjs'
 import { responsesUsage } from './responses-usage.mjs'
 
 const send = (message) => process.send(message)
 const pending = new Map()
 
-function call(name, args, id) {
+function call(name, args, id, hasFollowers) {
   return new Promise((resolve) => {
     pending.set(name, resolve)
-    send({ kind: 'tool', name, args, id })
+    send({ kind: 'tool', name, args, id, hasFollowers })
   })
 }
 
-function completedCall(item) {
-  if (
-    typeof item.call_id !== 'string' ||
-    !/^call_[A-Za-z0-9_-]{1,59}$/u.test(item.call_id) ||
-    typeof item.id !== 'string' ||
-    !/^fc_[A-Za-z0-9_-]{1,61}$/u.test(item.id) ||
-    (item.status !== undefined && item.status !== 'completed') ||
-    typeof item.arguments !== 'string'
-  )
-    throw new Error('Invalid function call')
-  const args = JSON.parse(item.arguments)
-
-  if (!args || typeof args !== 'object' || Array.isArray(args))
-    throw new Error('Invalid function arguments')
-
-  return JSON.stringify([item.id, item.name, item.arguments])
-}
-
-function responsesEvents() {
-  const calls = new Map()
-  const compactions = new Map()
-  const slots = new Map()
-  const finished = new Set()
-  let completed = false
-
-  return (event) => {
-    if (completed) throw new Error('Event after response completed')
-    if (event.type === 'response.output_item.added') {
-      if (slots.has(event.output_index)) throw new Error('Duplicate response item')
-      slots.set(event.output_index, event.item)
-    }
-    if (event.type === 'response.output_item.done') {
-      const { item, output_index: index } = event
-      const started = slots.get(index)
-
-      if (!started || started.type !== item.type || started.id !== item.id || finished.has(index))
-        throw new Error('Unmatched response item')
-      finished.add(index)
-      if (item.type === 'function_call') {
-        const id = item.call_id
-
-        if (started.call_id !== id || started.name !== item.name || calls.has(id))
-          throw new Error('Conflicting function call')
-        calls.set(id, completedCall(item))
-      }
-      if (item.type === 'compaction') {
-        if (
-          index !== 0 ||
-          typeof item.id !== 'string' ||
-          !/^cmp_[A-Za-z0-9_-]{1,60}$/u.test(item.id) ||
-          typeof item.encrypted_content !== 'string' ||
-          !item.encrypted_content
-        )
-          throw new Error('Invalid compaction item')
-        compactions.set(index, item.encrypted_content)
-      }
-    }
-    if (event.type === 'response.incomplete') throw new Error('Incomplete response')
-    if (event.type !== 'response.completed') return
-    const { status, output } = event.response
-
-    if (
-      status !== 'completed' ||
-      !Array.isArray(output) ||
-      finished.size !== output.length ||
-      slots.size !== output.length
-    )
-      throw new Error('Invalid final response')
-    const seen = new Set()
-    let refused = false
-
-    for (const [index, item] of output.entries()) {
-      if (slots.get(index)?.id !== item.id || slots.get(index)?.type !== item.type)
-        throw new Error('Unconfirmed response item')
-      if (item.type === 'message') {
-        refused ||= item.content.some((part) => part.type === 'refusal')
-      } else if (item.type === 'function_call') {
-        const id = item.call_id
-
-        if (seen.has(id) || calls.get(id) !== completedCall(item))
-          throw new Error('Unconfirmed function call')
-        seen.add(id)
-      } else if (item.type === 'compaction') {
-        if (compactions.get(index) !== item.encrypted_content)
-          throw new Error('Unconfirmed compaction item')
-      } else if (item.type !== 'reasoning') {
-        throw new Error('Unexpected response item')
-      }
-    }
-    if (seen.size !== calls.size || (refused && seen.size > 0))
-      throw new Error('Unexpected function call')
-    completed = true
-  }
-}
-
-async function turn({ model, protocol, origin, tools }) {
+async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
   const official = protocol === 'openai-responses'
   const anthropic = protocol === 'anthropic-messages'
 
   if (!official && !anthropic && protocol !== 'openai-chat') throw new Error('Invalid protocol')
   const names = tools.map((tool) => tool.name)
   const chatTools = ['channel_read', 'channel_post', 'request_user_decision', 'update_self']
-  const fixture = names.length === 1 && names[0] === 'list_projects'
+  const answerTools = ['answer_bot_topic_question']
+  const scopedTools = {
+    root: [...chatTools, ...answerTools],
+    topic: ['send_bot_topic_note', 'cancel_bot_topic_question', 'request_user_decision'],
+    answer: answerTools,
+  }
+
+  if (
+    (topicScope !== undefined && !Object.hasOwn(scopedTools, topicScope)) ||
+    (planTurn === 1 && (topicScope === 'topic' || topicScope === 'answer'))
+  )
+    throw new Error('Invalid tool scope')
+  const allowed = topicScope === undefined ? chatTools : scopedTools[topicScope]
+
+  if (planTurn === 1) allowed.push('plugin_propose')
+  const fixture = topicScope === undefined && names.length === 1 && names[0] === 'list_projects'
 
   if (
     !fixture &&
-    (new Set(names).size !== names.length || names.some((name) => !chatTools.includes(name)))
+    (new Set(names).size !== names.length || names.some((name) => !allowed.includes(name)))
   )
     throw new Error('Invalid tools')
   let ticket, contextBudget, usage
@@ -183,6 +104,8 @@ async function turn({ model, protocol, origin, tools }) {
 
     return response.json()
   }
+  let terminal = false
+  let followers = false
   const agent = new Agent({
     initialState: {
       model: {
@@ -201,19 +124,36 @@ async function turn({ model, protocol, origin, tools }) {
       tools: tools.map((tool) => ({
         ...tool,
         label: tool.name,
-        execute: async (id, args) => ({
-          content: [
-            {
-              type: 'text',
-              text: await call(tool.name, args, official ? id.split('|')[0] : undefined),
-            },
-          ],
-          details: {},
-        }),
+        async execute(id, args) {
+          const proposal = tool.name === 'plugin_propose'
+
+          if (proposal) terminal = true
+          const result = await call(
+            tool.name,
+            args,
+            official ? id.split('|')[0] : undefined,
+            proposal ? followers : undefined,
+          )
+
+          return { content: [{ type: 'text', text: result }], details: {} }
+        },
       })),
     },
     identity: { userAgent: { custom: 'Mexerica Engine' }, attribution: null },
     toolExecution: 'sequential',
+    ...(planTurn === 1 && {
+      beforeToolCall({ assistantMessage, toolCall }) {
+        if (terminal) return { block: true, reason: 'The plan ended this turn.' }
+        if (toolCall.name === 'plugin_propose') {
+          const calls = assistantMessage.content.filter((part) => part.type === 'toolCall')
+
+          followers =
+            calls.at(-1)?.id !== toolCall.id ||
+            calls.filter((part) => part.id === toolCall.id).length !== 1
+        }
+      },
+      finishTurn: () => (terminal ? { action: 'end' } : undefined),
+    }),
     streamFn: (selected, context, options) => {
       const verify = official && responsesEvents()
 
@@ -294,6 +234,16 @@ async function turn({ model, protocol, origin, tools }) {
   })
   let tokens = 0
   agent.subscribe((event) => {
+    if (
+      planTurn === 1 &&
+      !terminal &&
+      (event.type === 'tool_execution_start' || event.type === 'tool_execution_end')
+    )
+      send({
+        kind: 'planBoundary',
+        name: event.toolName,
+        started: event.type === 'tool_execution_start',
+      })
     if (event.type === 'message_end' && event.message.role === 'assistant') {
       tokens += event.message.usage.totalTokens
       usage?.finish(event.message.stopReason)
@@ -305,12 +255,13 @@ async function turn({ model, protocol, origin, tools }) {
   await agent.prompt(prompt)
   const last = agent.state.messages.at(-1)
 
-  if (!['stop', 'length'].includes(last?.stopReason)) throw new Error('Turn failed')
+  if (!terminal && !['stop', 'length'].includes(last?.stopReason)) throw new Error('Turn failed')
   send({
     kind: 'done',
     history: agent.state.messages,
     tokens,
     ...(official && { checkpoint: contextBudget.checkpoint(), operations: usage.records() }),
+    ...(official && { preparation: contextBudget.preparation() }),
   })
 }
 

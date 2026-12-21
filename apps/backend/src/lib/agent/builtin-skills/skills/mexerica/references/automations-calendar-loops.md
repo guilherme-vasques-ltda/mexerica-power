@@ -1,9 +1,12 @@
 # Automations, Automation Calendar, Triggers & Loops
 
 ## Automation Calendar
+
 Open **Automation calendar** from the sidebar to see scheduled work across **Day**, **Week**, or **Month** views (with **Today**, mini-month picker, and time zone).
+
 - **Combined sources:**
   - **Google Calendar** (connected calendars — Bots only touch your calendar when you ask in a direct chat; **inviting guests and deleting events with guests can only be done by you in the app**, never by Bots).
+    - **Separate Google authorization for Bots** is an optional server feature, off by default. When enabled, connecting your calendar for yourself does not give Bots access. Google must separately authorize the same account for reading, and your Bot permissions and hidden calendars still apply. Until that authorization is available, use the calendar yourself. Bots cannot create, change or delete events in this mode, including by voice.
   - **Linked calendars** (iCal / URL feeds).
   - **Scheduled posts** (posts scheduled in your connected Otto accounts, read only).
   - **Calendly** is connected from **Connectors → Calendars → Calendly** (see Connectors); its meetings do not show in this calendar yet.
@@ -13,9 +16,11 @@ Open **Automation calendar** from the sidebar to see scheduled work across **Day
 - Filter by Bots, Channels & groups, Personal, or Other.
 
 ## Triggers (Automations)
+
 Triggers wake an existing Bot or Task conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
 
 ### Three trigger types
+
 1. **Scheduled (`cron`):** runs on a cron schedule with an explicit time zone.
 2. **Webhook (`webhook`):** runs when an external service calls its unique URL (`POST /webhooks/:triggerId`) with `X-Webhook-Secret` (or `?secret=`). The secret is shown once at creation and can be rotated. Also verifies **AWS SNS** signatures and CloudWatch notifications.
 3. **Connected account event (Mexerica Plugins):** reacts to events on the owner's personal Google account connected through Mexerica Plugins:
@@ -25,18 +30,39 @@ Triggers wake an existing Bot or Task conversation automatically without anyone 
    - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_UPDATED_TRIGGER`
    - `GOOGLECALENDAR_EVENT_CANCELED_DELETED_TRIGGER`
 
+### Edit an automation on Desktop
+
+Open the automation in the conversation's side panel, in **Edit Bot → Advanced**, or in its **Automation Calendar** details, then choose **Edit**. The owner can change the name, instructions, expiry, and (for scheduled automations) the schedule and time zone. The preview uses your local time. Saving updates the same automation: its conversation, past runs, failures, and usage stay in place. It does not turn the automation on or off.
+
+**Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
+
+### Check before waking (reads)
+
+A scheduled automation can look at your own data first and wake the Bot only if something changed. When nothing changed, the Bot is not woken, no turn starts and no tokens are spent. It is part of **Edit**, under **Check before waking**, and appears only when the server has it turned on (it is off by default, and a server that does not have it simply hides the option).
+- **What it can look at (up to 4 steps):** new messages in one of your own conversations, notes you added or changed (optionally in one category), and a task of yours that changed status (optionally to one status). It reads only what you own, and only reads: it never changes anything and it runs no code, written by you or by a Bot.
+- **How steps combine:** wake the Bot when any step matches (default) or only when every step matches. The first check only notes where things stand and never wakes the Bot.
+- **Your permission:** you must tick the permission box when you save the check. Only you can set, change, take back or remove it, not a Bot or another member, even on a draft. If you untick it on a saved check and save, the check stays but stops: it reads nothing and the Bot is not woken until you tick it and save again. Only choosing **None** and saving removes the check, and the editor then warns that every scheduled run will wake the Bot.
+- **Where it wakes the Bot:** only a conversation that is yours alone (not shared, not a team chat, not a Slack channel and not linked to any outside channel or bridge). If the conversation is shared or linked later, the check stops until you fix it. If that conversation is busy with another turn when the check passes, that wake is skipped instead of waiting in line, and the next change wakes the Bot. The waking message carries one fixed sentence, never what was read, and only you see what the check watches.
+- **Test check:** shows what would happen now. A test never wakes the Bot, never spends tokens and never changes what the check remembers.
+- **If a read fails:** the Bot is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
+- **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
+
 ### Safety rules & limits
+
 - **Draft off by default:** any trigger created by a Bot (or shipped with a Bot template) starts as a **disabled draft** (`enabled: false`). A Bot can **never** enable a trigger on its own, and once you arm a trigger it becomes read-only to Bots.
-- **No user-editable gate scripts:** gating is declarative only:
+- **No user-editable gate scripts:** gating is declarative only (see also **Check before waking**, above):
   - **Payload filters** (webhook and connected account event triggers): `{ path, in, notIn }` dot-path exact string checks; non-matching payloads return `200 skipped`.
   - **Minimum interval (`minIntervalSeconds`, webhooks):** holds and coalesces up to **20 deliveries** into one run (`202 held`; returns `429 Retry-After` if the queue is unavailable).
   - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
   - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).
 - **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter.
+- **Scheduled runs on a paused Box:** when a scheduled automation's conversation runs on a rented Box that is paused, the server wakes the Box about 2 minutes before the run, so the run starts on time. If it could not wake it early (the schedule was saved less than 2 minutes before, or the early wake was lost), the run wakes it when it fires, as before. Each run is woken once, also when the schedule is saved twice. Automations with a zero-token check or a precheck are not woken early, since the check may skip the run; their Box wakes only if the run goes ahead. The team's vCPU limit still applies: a Box the limit cannot start is not woken, and the run fails as before. Your own computer is never woken: a run waits until it reconnects. The server does not pause the Box again after the run: a free Box pauses after 30 minutes without use, and a Box on a plan stays on until someone pauses it, as after any other message.
 - **Warm compaction between runs:** when a scheduled trigger or a Loop keeps a long Claude conversation and the next run comes after the model's prompt cache expires, the server compacts the conversation while the cache is still warm, so the next run starts lighter and cheaper. It only runs when the conversation is idle and is skipped if someone writes in it. It is on by default; the server administrator can turn it off.
 
 ## Loops
+
 Loops let a Bot schedule a future check on itself when waiting for something external (a PR merge, an approval, a reply) so you do not have to ask again.
+
 - **Backoff schedule:** `15 min → 1 hour → 4 hours → 1 day` (repeating every 1 day thereafter).
 - **Limits:**
   - Minimum first interval: **10 min** (default **15 min**).
@@ -50,7 +76,9 @@ Loops let a Bot schedule a future check on itself when waiting for something ext
 - **Safety:** waking a loop never approves new actions; normal permission cards still apply. Proposals to pause, resume, or cancel a Loop require explicit confirmation and are refused if the Loop changed after the proposal card was created.
 
 ## Workflows
+
 A workflow is a short sequence of steps that runs inside one project, with a Bot doing the work and a person approving when needed. On the project page, open **Workflows** to create one from a template with **New workflow**, turn it on or off, start a run with **Start run**, approve a waiting step with **Approve** or **Ask for changes**, pause, resume or cancel runs, and remove a workflow.
+
 - **Stages:** an **agent step** wakes the project conversation and asks the Bot to do a piece of work; a **human approval** waits for a person to approve or reject; a **gate check** watches an outside condition before moving on; and a **notice** posts a message in the conversation without waking the Bot.
 - **Approval:** when a workflow reaches a human approval stage it waits until a person who can see the project and is not a Viewer approves, rejects or cancels the run. A waiting approval costs nothing and holds no running slot; it waits until someone answers or cancels the run.
 - **Controls:** pause, resume or cancel a run at any time. Deleting a workflow is refused while it still has runs in progress.

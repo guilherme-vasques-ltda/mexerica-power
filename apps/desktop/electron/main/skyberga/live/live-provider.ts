@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isLiveConfig, isLiveErrorFor } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import {
+  isLiveConfig,
+  isLiveErrorFor,
+  isVoiceConnectionConfig,
+} from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { connectGemini, geminiClientToken } from './gemini-live.ts'
 import { connectOpenAI, openaiClientSecret } from './openai-realtime.ts'
@@ -31,7 +35,12 @@ type Options = {
 }
 export function createLiveProvider(options: Options): Connect {
   return async (config, signal, events) => {
-    if (!isLiveConfig(config) || !liveOffered(config.provider) || signal.aborted)
+    if (
+      !isLiveConfig(config) ||
+      isVoiceConnectionConfig(config) ||
+      !liveOffered(config.provider) ||
+      signal.aborted
+    )
       throw new LiveFault('live_policy_denied')
     const disconnected = `${config.provider}_disconnected` as const
     let token: unknown

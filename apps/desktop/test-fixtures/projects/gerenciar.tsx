@@ -12,7 +12,7 @@ localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString()
-const project = (n: number, fields: Record<string, unknown>) => ({
+const project = (n: number, fields: Record<string, unknown>): Record<string, unknown> => ({
   id: `00000000-0000-4000-8000-00000000000${String(n)}`,
   folder: `Mexerica/projeto-${String(n)}`,
   instructions: '',
@@ -27,6 +27,7 @@ const project = (n: number, fields: Record<string, unknown>) => ({
 const projects = [
   project(1, {
     name: 'Loja Aurora',
+    category: 'ecommerce',
     repos: [
       { fullName: 'exemplo-ltda/loja-web', branch: 'main', useWithBots: true },
       { fullName: 'exemplo-ltda/loja-api', branch: 'main', useWithBots: true },
@@ -37,11 +38,13 @@ const projects = [
   }),
   project(2, {
     name: 'App Entregas',
+    category: 'development',
     repos: [{ fullName: 'exemplo-ltda/entregas-app', branch: 'develop' }],
     updatedAt: day(1),
   }),
   project(3, {
     name: 'Site Institucional',
+    category: { name: 'Marca da Aurora' },
     repos: [{ fullName: 'exemplo-ltda/site', branch: 'main' }],
     visibility: 'private',
     updatedAt: day(3),
@@ -81,8 +84,15 @@ Object.assign(window, {
           projectManagement: 1,
           reposForBots: 1,
           projectFolders: 1,
+          ...(!params.has('antigo') ? { projectCategories: 1 } : {}),
         },
-        list: { projects: params.has('empty') ? [] : projects },
+        list: {
+          projects: params.has('empty')
+            ? []
+            : params.has('antigo')
+              ? projects.map(({ category: _, ...project }) => project)
+              : projects,
+        },
         thisComputer: here,
         folders: {
           computers: [
@@ -120,6 +130,7 @@ const { ProjectPage } = await import('../../src/mexerica/projects/ProjectPage')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
+if (params.has('classico')) document.documentElement.dataset.mexericaStyle = 'classic'
 
 const root = document.getElementById('root')
 
@@ -131,8 +142,11 @@ createRoot(root).render(
     >
       <div className="flex min-h-screen bg-appBg text-main">
         <main className="m-2 flex flex-1 rounded-2xl border border-main bg-main">
-          {params.has('projeto') ? (
-            <ProjectPage teamId="demo" projectId={projects[0]?.id} />
+          {params.has('novo') || params.has('projeto') ? (
+            <ProjectPage
+              teamId="demo"
+              projectId={params.has('novo') ? undefined : String(projects[2]?.id)}
+            />
           ) : (
             <ProjectManagement teamId="demo" />
           )}

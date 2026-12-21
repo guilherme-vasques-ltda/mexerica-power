@@ -30,8 +30,8 @@ export type VoicePrice = {
   source: string
 }
 
-/** The day the table was last read in full; the apps show it beside every estimate. */
-export const PRICES_CHECKED_AT = '2026-12-19'
+/** The date of the newest check; the apps show it beside every estimate. */
+export const PRICES_CHECKED_AT = '2026-12-20'
 
 const OPENAI = 'https://developers.openai.com/api/docs/pricing'
 const GEMINI_LIVE = 'https://aistudio.google.com/docs/pricing'
@@ -40,7 +40,23 @@ const XAI = 'https://docs.grok.com/developers/pricing'
 const DEEPGRAM = 'https://deepgram.com/pricing'
 const MUSE = 'https://dev.meta.ai/docs/pricing-rate-limits'
 const MAMUTE = 'https://mamutecloud.com/transcription'
-const day = PRICES_CHECKED_AT
+const day = '2026-12-19'
+
+const gatewayPrice = (
+  block: VoicePrice['block'],
+  provider: 'openrouter' | 'vercel',
+  model: string,
+  usd: number,
+  unit: PriceUnit,
+): VoicePrice => ({
+  block,
+  provider,
+  models: [model],
+  usd,
+  unit,
+  checkedAt: PRICES_CHECKED_AT,
+  source: `${provider === 'openrouter' ? 'https://openrouter.ai/' : 'https://vercel.com/ai-gateway/models/'}${model}`,
+})
 
 export const VOICE_PRICES: readonly VoicePrice[] = [
   {
@@ -67,6 +83,7 @@ export const VOICE_PRICES: readonly VoicePrice[] = [
   {
     block: 'dictation',
     provider: 'deepgram',
+    models: ['nova-3'],
     usd: 0.0058,
     unit: 'minute',
     checkedAt: day,
@@ -75,10 +92,10 @@ export const VOICE_PRICES: readonly VoicePrice[] = [
   {
     block: 'dictation',
     provider: 'elevenlabs',
-    models: ['scribe_v3'],
+    models: ['scribe_v3', 'scribe_v2'],
     usd: 0.2,
     unit: 'hour',
-    checkedAt: day,
+    checkedAt: PRICES_CHECKED_AT,
     source: ELEVENLABS,
   },
   { block: 'dictation', provider: 'meta', usd: 0.18, unit: 'hour', checkedAt: day, source: MUSE },
@@ -92,6 +109,37 @@ export const VOICE_PRICES: readonly VoicePrice[] = [
     checkedAt: day,
     source: ELEVENLABS,
   },
+  {
+    block: 'readAloud',
+    provider: 'deepgram',
+    models: ['aura-2'],
+    usd: 0.03,
+    unit: 'kchars',
+    checkedAt: PRICES_CHECKED_AT,
+    source: DEEPGRAM,
+  },
+  {
+    block: 'readAloud',
+    provider: 'deepgram',
+    models: ['flux-tts'],
+    usd: 0.045,
+    unit: 'kchars',
+    checkedAt: PRICES_CHECKED_AT,
+    source: DEEPGRAM,
+  },
+  gatewayPrice('readAloud', 'openrouter', 'qwen/qwen-audio-3.1-tts-plus', 30, 'mchars'),
+  gatewayPrice('readAloud', 'openrouter', 'qwen/qwen3-tts-1.7b', 20, 'mchars'),
+  gatewayPrice('readAloud', 'openrouter', 'elevenlabs/eleven-v4', 80, 'mchars'),
+  gatewayPrice('readAloud', 'openrouter', 'elevenlabs/eleven-v4-turbo', 40, 'mchars'),
+  gatewayPrice('dictation', 'openrouter', 'openai/gpt-transcribe', 0.0045, 'minute'),
+  gatewayPrice('dictation', 'openrouter', 'qwen/qwen3-asr-1.7b', 0.00048, 'minute'),
+  gatewayPrice('dictation', 'openrouter', 'deepgram/nova-3', 0.00522, 'minute'),
+  gatewayPrice('dictation', 'openrouter', 'elevenlabs/scribe-v2', 0.0045, 'minute'),
+  gatewayPrice('readAloud', 'vercel', 'elevenlabs/eleven-v4', 80, 'mchars'),
+  gatewayPrice('readAloud', 'vercel', 'elevenlabs/eleven-v4-turbo', 40, 'mchars'),
+  gatewayPrice('dictation', 'vercel', 'openai/gpt-transcribe', 0.27, 'hour'),
+  gatewayPrice('dictation', 'vercel', 'elevenlabs/scribe-v2', 0.22, 'hour'),
+  gatewayPrice('dictation', 'vercel', 'microsoft/mai-transcribe-2', 0.1, 'hour'),
   {
     block: 'readAloud',
     provider: 'elevenlabs',

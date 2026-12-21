@@ -1,14 +1,17 @@
 import type {
+  MediaResult,
+  PrivateMedia,
   OfficialMcpConnection,
   OfficialMcpProvider,
   OfficialMcpReturn,
 } from '../../../shared/mexerica/official-mcp'
 
 /** Which account a sign-in is for: another one, or one of the person's again (by id). */
-export type OfficialMcpSignInTarget = { add: true } | { connection: string }
+export type OfficialMcpSignInTarget = { add: true } | { connection: string; privateMedia?: true }
 
 /** The official connectors' calls on the window API; the sign-in itself runs in main. */
 export type OfficialMcpWindowApi = {
+  mexericaTitanosMedia(input: PrivateMedia): Promise<MediaResult>
   mexericaOfficialMcpList(teamId: string): Promise<OfficialMcpProvider[] | null>
   mexericaStartOfficialMcp(
     teamId: string,

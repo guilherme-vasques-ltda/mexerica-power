@@ -1,6 +1,4 @@
-import { spawn } from 'node:child_process'
 import { realpathSync } from 'node:fs'
-import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
@@ -8,97 +6,15 @@ import { watchWorker } from '../resource-monitor/worker.ts'
 
 import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
+import { startWorker } from './worker-process.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
-import type { UsageEvent } from '../resource-monitor/worker.ts'
-import type { ManagedGrant } from './managed.ts'
-import type { NativeMessage } from './native-transcript.ts'
-import type { AttachmentIntent } from './responses-attachment-host.ts'
-import type { ResponsesHistory } from './responses-history.ts'
-import type { ModelCallUsage } from './responses-turn-usage.ts'
+import type { Launch, Reply, Turn, WorkerEvent } from './turn-wire.ts'
 
-export type EngineTool = {
-  name: string
-  description: string
-  parameters: Record<string, unknown>
-  run: (args: unknown, signal: AbortSignal) => Promise<string>
-}
-
-export type Turn = {
-  conversation: string
-  model?: string
-  revision?: string
-  tools?: readonly EngineTool[]
-  systemPrompt?: string
-  prompt: string
-  text: (part: string) => void
-  history?: readonly NativeMessage[]
-  postedText?: () => readonly string[]
-  onModelCall?: (call: ModelCallUsage) => void
-  signal?: AbortSignal
-  monitorStop?: () => void
-  grant?: ManagedGrant
-  attachments?: AttachmentIntent
-  access?: {
-    team: string
-    chat: string
-    instanceId: string
-    sessionEpoch?: string
-    token: () => string
-    cancel: () => void
-  }
-}
-
-type Launch = {
-  home: string
-  bytes: Buffer
-  signal: AbortSignal
-  monitorAccount?: AbortSignal
-  protocol: ProviderProtocol
-  model: string
-  history?: unknown[]
-  responses?: Pick<ResponsesHistory, 'key' | 'checkpoint'>
-  claimToolCall?: (callId: string) => boolean
-  responsesInput?: (body: Record<string, unknown>) => void
-  tools: readonly EngineTool[]
-  check: () => void
-  key: () => Promise<string | null>
-}
-
-type Reply = { history: unknown[]; tokens: number; checkpoint?: unknown; operations?: unknown[] }
-type WorkerEvent =
-  | { kind: 'ready'; executable: string; version: string; home: string }
-  | { kind: 'settings'; settings: unknown }
-  | { kind: 'text'; text: string }
-  | { kind: 'modelCallUsage'; call: ModelCallUsage }
-  | { kind: 'tool'; name: string; args: unknown; id?: string }
-  | UsageEvent
-  | ({ kind: 'done' } & Reply)
-  | { kind: 'error' }
+export type { EngineTool, Turn } from './turn-wire.ts'
 
 const IDLE_TIMEOUT_MS = 300_000
 const failed = () => new Error('The AI could not complete this request.')
-
-function startWorker({ home }: Launch) {
-  return spawn(process.execPath, ['--input-type=module', '-'], {
-    cwd: home,
-    env: {
-      ...(process.platform === 'win32' && { SystemRoot: process.env.SystemRoot }),
-      ELECTRON_RUN_AS_NODE: '1',
-      HOME: home,
-      USERPROFILE: home,
-      TMPDIR: home,
-      TEMP: home,
-      TMP: home,
-      XDG_DATA_HOME: path.join(home, 'data'),
-      XDG_CONFIG_HOME: path.join(home, 'config'),
-      XDG_CACHE_HOME: path.join(home, 'cache'),
-      XDG_STATE_HOME: path.join(home, 'state'),
-    },
-    stdio: ['pipe', 'ignore', 'ignore', 'ipc'],
-    windowsHide: true,
-  })
-}
 
 type Bridge = Awaited<ReturnType<typeof startCompatibleProviderBridge>>
 
@@ -107,9 +23,10 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   const { home, signal, tools, check, model, protocol, monitorAccount } = launch
   const { origin } = bridge
   const expected = expectedSettings(origin, protocol, model, tools)
+  const plan = turn?.planLedger
 
   check()
-  const child = startWorker(launch)
+  const child = startWorker(home)
   let stage: 'ready' | 'settings' | 'active' | 'closed' = 'ready'
   let monitor: ReturnType<typeof watchWorker>
   let abort: () => void
@@ -134,6 +51,11 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
         case 'modelCallUsage':
           if (protocol === 'openai-responses') request.onModelCall?.(message.call)
           break
+        case 'planBoundary':
+          if (!plan || typeof message.name !== 'string' || typeof message.started !== 'boolean')
+            return fail()
+          plan.boundary(message.name, message.started)
+          break
         case 'tool': {
           check()
           const tool = tools.find(({ name }) => name === message.name)
@@ -146,8 +68,15 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
               !launch.claimToolCall?.(message.id))
           )
             return fail()
+          plan?.executing(tool.name)
           void tool
-            .run(message.args, signal)
+            .run(
+              message.args,
+              signal,
+              tool.name === 'plugin_propose'
+                ? plan?.close(message.hasFollowers !== false)
+                : undefined,
+            )
             .then((value) => {
               check()
               if (stage !== 'active' || !child.connected) return
@@ -201,6 +130,8 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             origin,
             protocol,
             model,
+            ...(turn?.topicScope && { topicScope: turn.topicScope }),
+            ...(plan ? { planTurn: 1 } : {}),
             tools: tools.map(({ name, description, parameters }) => ({
               name,
               description,

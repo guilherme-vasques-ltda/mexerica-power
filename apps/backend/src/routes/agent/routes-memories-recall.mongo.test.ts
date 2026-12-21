@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import * as agentDb from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { createMemoryRecord } from '@/lib/agent/memory-native/store'
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
@@ -12,12 +13,16 @@ import { errorHandler } from '@/lib/errors'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { signNuphosToken } from '@/lib/identity/token'
+import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
+import { createBotTopic } from '@/mexerica/bot-topics/store'
 import { agent } from '@/routes/agent'
 
+import * as previewMemory from './chat-preview-memory'
 import { preparePreviewTurn } from './chat-preview-prepare'
 import { agentRuns, createAgentRun, registerAgentRun } from './run-registry'
 
 import type { PreviewChatTurnArgs } from './chat-preview-run'
+import type { AgentConversation } from '@/lib/agent/db'
 import type { AgentMemoryRecord } from '@/lib/agent/memory-native/types'
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
@@ -343,6 +348,123 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
     } finally {
       run.releaseOwnership()
       agentRuns.delete(run.key)
+    }
+  })
+
+  test('a Bot topic builds its own prompt history and never recalls the owner’s pinned memory', async () => {
+    const key = await fact('Only in the owner’s saved memory.')
+
+    expect((await set(key, 'profile')).status).toBe(200)
+    expect(await recall('A different question')).toEqual([expect.objectContaining({ id: key })])
+    const bot = {
+      sessionId,
+      userId,
+      teamId,
+      title: 'Current Bot identity',
+      instructions: 'Standing rules for the Bot.',
+      avatar: '07-ada',
+      agentRuntime: 'claude-code',
+      firstMessage: 'Main conversation only.',
+      compactionSummary: 'Private summary of the main conversation.',
+      messageCount: 3,
+      generalAccess: 'none',
+      createdAt: now,
+      lastActiveAt: now,
+      metadata: { source: 'app' },
+    } satisfies AgentConversation & { teamId: string }
+
+    await agentConversations().insertOne(bot)
+    const topic = await createBotTopic(bot)
+    const sibling = await createBotTopic(bot)
+
+    await agentConversations().updateOne(
+      { sessionId: sibling.sessionId },
+      { $set: { compactionSummary: 'Only in the sibling conversation.' } },
+    )
+    const run = createAgentRun(userId, topic.sessionId, id())
+    const args: PreviewChatTurnArgs = {
+      sessionId: topic.sessionId,
+      userId,
+      teamId,
+      origin: 'user',
+      signedIn: true,
+      humanTurn: true,
+      run,
+      firstMessage: 'A question in this topic.',
+      locale: 'en',
+      endpoint: { url: 'runtime', authKey: 'fake' },
+      messages: [
+        {
+          id: id(),
+          role: 'user',
+          parts: [{ type: 'text', text: 'A question in this topic.' }],
+          metadata: {
+            version: 1,
+            source: 'nuphos',
+            sender: { type: 'user', id: userId, displayName: 'Ana' },
+            sentAt: now.toISOString(),
+          },
+        },
+      ],
+    }
+
+    registerAgentRun(run)
+    try {
+      const prepared = await preparePreviewTurn(args, id())
+
+      expect(prepared.memory).toBeNull()
+      expect(prepared.personalMemory).toBeUndefined()
+      expect(prepared.systemPrompt).toContain(bot.title)
+      expect(prepared.systemPrompt).toContain(bot.instructions)
+      expect(prepared.text).toBe('A question in this topic.')
+      expect(prepared.freshSessionMessage()).not.toContain('Recent turns:')
+      const prompt = [prepared.systemPrompt, prepared.freshSessionMessage(), prepared.text].join(
+        '\n',
+      )
+
+      expect(prompt).not.toContain(bot.firstMessage)
+      expect(prompt).not.toContain(bot.compactionSummary)
+      expect(prompt).not.toContain('Only in the sibling conversation.')
+      expect(prompt).not.toContain('Only in the owner’s saved memory.')
+
+      const continued = await preparePreviewTurn(
+        {
+          ...args,
+          messages: [
+            ...args.messages,
+            {
+              id: id(),
+              role: 'assistant',
+              parts: [{ type: 'text', text: 'The reply stays in this topic.' }],
+            },
+            {
+              ...args.messages[0]!,
+              id: id(),
+              parts: [{ type: 'text', text: 'Continue in this topic.' }],
+            },
+          ],
+        },
+        id(),
+      )
+
+      expect(continued.freshSessionMessage()).toContain('The reply stays in this topic.')
+      expect(continued.freshSessionMessage()).not.toContain(bot.compactionSummary)
+
+      const read = spyOn(agentDb, 'getConversationBySessionId')
+      const resolveMemory = spyOn(previewMemory, 'resolvePreviewTurnMemory')
+
+      try {
+        read.mockRejectedValueOnce(new Error('Conversation hydration unavailable'))
+        await expect(preparePreviewTurn(args, id())).rejects.toThrow(BotTopicPromptUnavailable)
+        expect(resolveMemory).not.toHaveBeenCalled()
+      } finally {
+        resolveMemory.mockRestore()
+        read.mockRestore()
+      }
+    } finally {
+      run.releaseOwnership()
+      agentRuns.delete(run.key)
+      await agentConversations().deleteMany({ botTopicOf: bot.sessionId })
     }
   })
 })

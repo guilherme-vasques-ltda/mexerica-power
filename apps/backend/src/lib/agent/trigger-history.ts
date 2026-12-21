@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db, withTransaction } from '@/lib/db'
-import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
+import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate/guards'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 
 import { assertTeamMember, readsTriggerConversation } from './trigger-access'
@@ -21,6 +21,7 @@ export const TRIGGER_CONFIG = [
   'messageTemplate',
   'enabled',
   'expiresAt',
+  'timeoutSeconds',
   'minIntervalSeconds',
   'payloadFilters',
   'webhookAuthMode',
@@ -128,7 +129,8 @@ export async function writeTrigger(
     before &&
     after &&
     JSON.stringify(config(before)) === JSON.stringify(config(after)) &&
-    JSON.stringify(before.precheck ?? null) === JSON.stringify(after.precheck ?? null)
+    JSON.stringify(before.precheck ?? null) === JSON.stringify(after.precheck ?? null) &&
+    JSON.stringify(before.scheduledGate ?? null) === JSON.stringify(after.scheduledGate ?? null)
   let applied = false
 
   await withTransaction(async (session) => {

@@ -40,7 +40,10 @@ export type PreviewChatTurnArgs = {
   actorUserId?: string
   origin: AgentSessionOrigin
   scheduledTriggerId?: string
+  isolatedAutomation?: boolean
+  triggerTimeoutMs?: number
   turnSource?: string
+  botTopicQuestionIds?: string[]
   compactionTarget?: CompactionTarget
   triggerKind?: ConversationTriggerRunKind
   /** Server-side origin confirmed this turn started without interactive input. */

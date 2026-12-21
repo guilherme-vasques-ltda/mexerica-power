@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc::unbounded_channel;
 
 use crate::api::{Api, StreamEvent};
-use crate::config::{self, Prefs};
+use crate::config::Prefs;
 use crate::render::clean;
 use crate::shared::{self, label, option_of_kind};
 use crate::transcript as tx;
@@ -98,8 +98,12 @@ pub async fn runtime(ctx: &mut Ctx, name: Option<String>, session: Option<String
     match session {
         None if !make_default => bail!("pass --session ID to move a task, or --default to pick it for new tasks"),
         None => {
-            ctx.prefs.runtime_ids.insert(ctx.team_id(), target_id);
-            config::write_prefs(&ctx.prefs);
+            let team = ctx.team_id();
+            if !crate::mexerica::prefs_file::save(&mut ctx.prefs, |p| {
+                p.runtime_ids.insert(team.clone(), target_id.clone());
+            }) {
+                bail!(crate::mexerica::lang::tr(crate::mexerica::lang::PREFS_NOT_SAVED, &[]));
+            }
             if ctx.json {
                 ctx.print_json(&target);
             } else {
@@ -297,7 +301,9 @@ pub async fn stop(ctx: &Ctx, session: &str) -> Result<()> {
 /// `nuphos exec PROMPT`: sends one message and prints the reply. The reply
 /// text goes to stdout and tool activity to stderr; `--json` prints every
 /// stream event instead. New conversations use the mode last picked in
-/// /full-access (Full Access by default); Full Access never asks for approval.
+/// /full-access; with none, Full Access on a server that checks dangerous
+/// commands (`mexerica/approval_default.rs`), Auto Mode otherwise. Full Access
+/// never asks for approval, except for dangerous commands.
 /// In Auto Mode, a command that needs approval is denied unless
 /// `--approve` is given. Exit status: 0, 1 on error, 2 when an approval was
 /// denied.
@@ -330,7 +336,8 @@ pub async fn exec(
             Some(name) => Some(shared::find(&runtimes, &name, "runtime")?),
             None => shared::default_runtime(&runtimes, &ctx.prefs, &team, &ctx.me_id),
         };
-        body["permissionMode"] = json!(if ctx.prefs.full_access { "bypass" } else { "auto" });
+        let full_access = crate::mexerica::approval_default::exec_full_access(&ctx.api, &mut ctx.prefs).await;
+        body["permissionMode"] = json!(if full_access { "bypass" } else { "auto" });
         if let Some(id) = project {
             body["mexericaProjectId"] = json!(id);
         }

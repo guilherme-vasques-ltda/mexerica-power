@@ -1,0 +1,17 @@
+export const BUNDLED_DOCS = [
+  'mexerica',
+  'client-surfaces',
+  'berga-tower-director',
+  'bots-sessions-tasks',
+  'automations-calendar-loops',
+  'personal-areas',
+  'projects-drive-files',
+  'memories-and-skills',
+  'engines-ai-computers',
+  'connectors-plugins-webhooks',
+  'keepa-precos',
+  'voice-and-transcription',
+  'skyberga',
+  'whatsapp-meetings-channels',
+  'team-security-vault',
+] as const

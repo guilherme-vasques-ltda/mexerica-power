@@ -11,18 +11,46 @@ import { chatSettingsToolModule, PROPOSE_TOOL } from '@/mexerica/chat-settings/t
 import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
+import { ownDirectTurn } from './direct-turn'
+import { nativePlanTools } from './plan-turn'
+import { authorizePublicSearch, consumePublicSearchPost } from './public-search'
+import { publicSearchUnavailable } from './public-search-policy'
+import { scopedEngineChat } from './topic-actions'
+import { validTopicGrant } from './topic-host'
 import { checkTurn } from './turn-check'
 
+import type { ChatGrant } from './actions'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
 import type { AuthVariables } from '@/middleware/auth'
-import type { ChatGrant } from './actions'
 
 export type ChatAuth = AuthVariables & { engineGrant?: ChatGrant }
 
-export function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
-  if (grant || ctx.agentRuntime === 'mexerica-engine')
-    return engineChat(ctx, grant, calledToolName(payload))
+export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
+  if (ctx.botTopicAnswerOnly)
+    return {
+      surface: { serverName: 'nuphos-tools', instructions: '', toolDefinitions: [] },
+      tools: {},
+    }
+  if (grant || ctx.agentRuntime === 'mexerica-engine') {
+    const call = calledToolName(payload)
+
+    if (grant && !validTopicGrant(grant)) return engineChat(ctx, undefined, call)
+    if (grant?.publicSearch) return engineChat(ctx, grant.botTopicRelay ? undefined : grant, call)
+    if (grant?.botTopicRelay && grant.botTopicRelay.scope !== 'root')
+      return scopedEngineChat(ctx, grant, call, () => engineChat(ctx, undefined, call))
+
+    const ownerTurn =
+      ctx.bergaRole === 'specialist' &&
+      call &&
+      grant &&
+      config.mexericaEngineEnabled &&
+      (await ownDirectTurn(ctx, grant))
+
+    const base = () => engineChat(ctx, grant, call, Boolean(ownerTurn), payload)
+
+    return grant?.botTopicRelay ? scopedEngineChat(ctx, grant, call, base) : base()
+  }
 
   return usesTools(payload)
     ? nuphosToolsMcp(ctx)
@@ -46,24 +74,38 @@ export function engineChat(
   ctx: PreviewToolContext,
   grant: ChatGrant | undefined,
   call?: string,
+  direct = false,
+  payload?: unknown,
 ): { surface: McpSurface; tools: Record<string, ToolHandler> } {
   const surface = {
     serverName: 'mexerica-engine',
     instructions: 'Use only the current chat.',
     toolDefinitions: [],
   }
+  const empty = { surface, tools: {} }
 
   if (
     !config.mexericaEngineEnabled ||
     !grant ||
     ctx.agentRuntime !== 'mexerica-engine' ||
-    ctx.turnKey !== grant.turn ||
-    ctx.bergaRole
+    ctx.turnKey !== grant.turn
   )
-    return { surface, tools: {} }
+    return empty
+  if (grant.publicSearch === 'blocked') return empty
+  const search = grant.publicSearch === true
+
+  if (ctx.bergaRole && !direct && !(search && ctx.bergaRole === 'specialist')) return empty
+  if (search && call === 'engine_public_search')
+    return { surface, tools: { engine_public_search: authorizePublicSearch(ctx, grant) } }
   // Only the host asks about the active turn. Keep it out of the model's four actions.
   if (call === 'engine_authorize')
-    return { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
+    return search ? empty : { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
+  const plan =
+    direct && !search && (!grant.botTopicRelay || grant.botTopicRelay.scope === 'root')
+      ? nativePlanTools(ctx, grant, payload)
+      : undefined
+
+  if (plan) return { surface, tools: plan }
   const proposalCtx = {
     ...ctx,
     engineChannelId: grant.channels.length === 1 ? grant.channels[0] : undefined,
@@ -94,6 +136,7 @@ export function engineChat(
   }
   const tools = engineActions(grant, {
     async authorize(id, privateOnly) {
+      if (search) return consumePublicSearchPost(ctx, grant, id)
       const { self, channel } = await memberChannel(ctx, id)
 
       return (
@@ -117,8 +160,9 @@ export function engineChat(
     },
     async post(id, text) {
       const { self } = await memberChannel(ctx, id)
+      const sent = await postAsAgent(id, self, text, [], undefined, undefined, self.sessionId)
 
-      await postAsAgent(id, self, text, [], undefined, undefined, self.sessionId)
+      if (search && !sent) throw publicSearchUnavailable()
     },
     ask: ({ title, body, options }) => ask(title, body, options),
     async propose(instructions) {

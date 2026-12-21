@@ -82,7 +82,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx",
-          "version": "repo-file-v1:sha256:39dcb11321569bbf421582bfd56e524a104e952819e2208d54b4acd81234dc73"
+          "version": "repo-file-v1:sha256:1afc63697be31b609fa4f7d70fc28430ef959e46d5e51e8526e702d8fcf7e1fb"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/entity-ref-changes.ts",
@@ -246,7 +246,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx",
-          "version": "repo-file-v1:sha256:23842ca609bfe26a569fb906b96f4f4a331a22704d93c2c37135acaa9c1d24ca"
+          "version": "repo-file-v1:sha256:7e55b1f3f4dca6239422d1448c08698abe91e0f8f7b1c308f8894cbbf63bc863"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts",
@@ -449,7 +449,7 @@
           "version": "repo-file-v1:sha256:004ab2af8f1a2ef7aa25726d19967292c6184aaad5f1aca91f65682051871ec7"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
+          "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L63-L69",
           "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg2NWVkMjk4MDA1ZTNhNTI3ODI0MzQzNWQwYjZjODFhODllYTdkN2E5YmNmMmI5OTFkYzVmNjc3YjIxM2VkOSJ9"
         }
       ]
@@ -518,7 +518,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
-          "version": "repo-file-v1:sha256:5a8449fd5bf2eac50b962f1846fbf4ab8cce557b97f3827d6a80b51986404810"
+          "version": "repo-file-v1:sha256:2d6d05ca8168b982ba27217fc2d8f68729104fce2507c1d7fa7cfc78423cff2a"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
@@ -550,11 +550,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:57dd31ecaf2fb1a67442c3047f9b3f6a801f94662138ffd80f726899bb53a527"
+          "version": "repo-file-v1:sha256:f7b4d6c9b69aede310150f59358d4b5fec413fd5cc1b9e16792f1bf78f9c0be3"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:1cfad62e1d4724b5a7e990ffbb2576991272c4a1eb624932859c0349c0f2a9ea"
+          "version": "repo-file-v1:sha256:afe4ebec501048895ac1763256ef8e70cecc6fcb20a813c062817896ce0c8a12"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -562,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
-          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
+          "version": "repo-file-v1:sha256:b98ac169c8c7a1621856adc666c8c4fafee42d2f664e15af727ad3de92be494d"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
@@ -614,7 +614,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx",
-          "version": "repo-file-v1:sha256:7bcfec66d045e35418fdaa05e14e3366e66f33b7dd813cc9f12e4f0e7a472f3a"
+          "version": "repo-file-v1:sha256:396b931b9bca14b065dd22e3ff9ab235f37a117af15d6489636f2c038127f3dd"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
@@ -804,11 +804,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:57dd31ecaf2fb1a67442c3047f9b3f6a801f94662138ffd80f726899bb53a527"
+          "version": "repo-file-v1:sha256:f7b4d6c9b69aede310150f59358d4b5fec413fd5cc1b9e16792f1bf78f9c0be3"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:1cfad62e1d4724b5a7e990ffbb2576991272c4a1eb624932859c0349c0f2a9ea"
+          "version": "repo-file-v1:sha256:afe4ebec501048895ac1763256ef8e70cecc6fcb20a813c062817896ce0c8a12"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -816,7 +816,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
-          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
+          "version": "repo-file-v1:sha256:b98ac169c8c7a1621856adc666c8c4fafee42d2f664e15af727ad3de92be494d"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",

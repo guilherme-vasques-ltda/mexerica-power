@@ -16,7 +16,8 @@ import { accountOf } from '../main/account-leave-core.ts'
 
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
-import type { SpeechChoice, VoiceProvider } from '../../shared/mexerica/voice/providers.ts'
+import type { SpeechChoice } from '../../shared/mexerica/voice/providers.ts'
+import type { VoiceModelProvider } from '../../shared/mexerica/voice/model-catalog.ts'
 
 const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 
@@ -25,12 +26,13 @@ const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
  * handed straight back. Nothing is kept here either; the window plays it from memory.
  */
 export async function speakWithProvider(
-  provider: VoiceProvider,
+  provider: VoiceModelProvider,
   text: string,
   stop?: AbortSignal,
   choice?: SpeechChoice,
   reserve?: unknown,
   expectedAccount?: unknown,
+  catalogVersion?: 1,
 ) {
   return requestSpeech(
     '/mexerica-voice/speech',
@@ -38,6 +40,7 @@ export async function speakWithProvider(
       provider,
       text,
       ...(choice && { model: choice.model, voice: choice.voice }),
+      ...(catalogVersion && { catalogVersion }),
       ...reserveRequest(reserve),
     },
     stop,
@@ -63,6 +66,8 @@ export async function requestSpeech(
   if (!voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const timeout = accountSignal(account, 90_000)
+
+  stop?.throwIfAborted()
   const res = await fetch(`${account.api}${path}`, {
     method: 'POST',
     headers: {
@@ -98,15 +103,21 @@ export async function requestSpeech(
     throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
   }
 
+  const audio = await readUpTo(res, max).catch((error: unknown) => {
+    stillCurrent(account)
+    stop?.throwIfAborted()
+    throw error instanceof VoiceAnswerTooLarge
+      ? buildAtlasError(AUDIO_TOO_LARGE, 'voice_audio_too_large')
+      : error
+  })
+
+  stillCurrent(account)
+  stop?.throwIfAborted()
+
   return {
     type,
     ...(body.reserveVersion === 1 &&
       res.headers.get(RESERVE_HEADER) === 'used' && { reserveUsed: true as const }),
-    audio: await readUpTo(res, max).catch((error: unknown) => {
-      stillCurrent(account)
-      throw error instanceof VoiceAnswerTooLarge
-        ? buildAtlasError(AUDIO_TOO_LARGE, 'voice_audio_too_large')
-        : error
-    }),
+    audio,
   }
 }

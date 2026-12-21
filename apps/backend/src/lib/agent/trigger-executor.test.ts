@@ -2,14 +2,16 @@
 // without a Task has nowhere to go and is paused.
 import '@/routes/agent'
 
-import { describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useTriggerRunExecute } from '@/lib/test/doubles/trigger-run-execute'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import type { AgentCredentialAccess } from './db'
 import type { AgentTrigger } from './trigger-db'
@@ -53,6 +55,7 @@ const options = {
 
 const runs: TriggerRunParams[] = []
 let heldTurn: Promise<void> | undefined
+const anomalies: unknown[] = []
 let conversation: {
   sessionId: string
   teamId: string
@@ -63,6 +66,9 @@ let conversation: {
 } | null = null
 const channelPosts: { sessionId: string; messages: { id: string }[] }[] = []
 const triggerWrites: { $set?: Record<string, unknown> }[] = []
+let liveTrigger: Record<string, unknown> | null = null
+let linkedSessions: string[] = []
+let onHistoryRead: (() => void) | undefined
 
 useAgentDb({
   appendConversationMessages: async (data) => {
@@ -84,12 +90,17 @@ useDb({
         return Promise.resolve({})
       },
       updateMany: () => Promise.resolve({}),
+      findOneAndUpdate: (_filter: unknown, update: unknown) => {
+        if (name === 'agent_triggers' && Array.isArray(update)) anomalies.push(update)
+
+        return Promise.resolve(null)
+      },
       findOne: (filter: { messageId?: string }) =>
         Promise.resolve(
           name === 'agent_conversations'
             ? conversation
             : name === 'agent_triggers'
-              ? {}
+              ? (liveTrigger ?? {})
               : name === 'agent_messages' &&
                   channelPosts.some((post) =>
                     post.messages.some((message) => message.id === filter.messageId),
@@ -99,11 +110,22 @@ useDb({
         ),
       // The turn reads its recent window: sorted newest first and limited. Its
       // fires, read by id, are not stored yet.
+      distinct: () => Promise.resolve(linkedSessions),
       find: () => ({
         toArray: () => Promise.resolve([]),
         sort: () => ({
-          toArray: () => Promise.resolve(history),
-          limit: () => ({ toArray: () => Promise.resolve([...history].reverse()) }),
+          toArray: () => {
+            onHistoryRead?.()
+
+            return Promise.resolve(history)
+          },
+          limit: () => ({
+            toArray: () => {
+              onHistoryRead?.()
+
+              return Promise.resolve([...history].reverse())
+            },
+          }),
         }),
       }),
     }),
@@ -115,12 +137,13 @@ useTriggerRunExecute({
   executeAgentForTrigger: async (params) => {
     runs.push(params)
     await heldTurn
+    if (params.triggerTimeoutSeconds === 30) throw new TriggerTimedOut()
 
     return { status: 'completed', finishReason: 'stop' }
   },
 })
 
-const { executeTrigger, fireTrigger } = await import('./trigger-executor')
+const { deliverToTargetSession, executeTrigger, fireTrigger } = await import('./trigger-executor')
 const { startQueuedTurn } = await import('./queued-turn')
 const { installQueuedTurnStarter } = await import('./session-released')
 
@@ -331,6 +354,42 @@ describe('a Trigger bound to an existing session', () => {
     }
   })
 
+  test('a timed fire gets its own queued turn, records timeout, and releases the next fire', async () => {
+    runs.length = 0
+    anomalies.length = 0
+    conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+    const alert = { ...bound, messageTemplate: '{{payload.status}}' }
+    let finish!: () => void
+
+    heldTurn = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    try {
+      const first = await fireTrigger(alert, { status: 'first' }, { runKind: 'webhook' })
+
+      for (let i = 0; i < 100 && runs.length === 0; i++)
+        await new Promise((resolve) => setTimeout(resolve, 1))
+      await fireTrigger(
+        { ...alert, timeoutSeconds: 30 },
+        { status: 'limited' },
+        { runKind: 'webhook' },
+      )
+      await fireTrigger(alert, { status: 'next' }, { runKind: 'webhook' })
+      heldTurn = undefined
+      finish()
+      await first.run
+      for (let i = 0; i < 100 && runs.length < 3; i++)
+        await new Promise((resolve) => setTimeout(resolve, 1))
+      expect(runs.map((params) => params.triggerTimeoutSeconds)).toEqual([undefined, 30, undefined])
+      expect(texts(1)).toEqual(['limited'])
+      expect(texts(2)).toEqual(['next'])
+      expect(JSON.stringify(anomalies)).toContain('"timed-out"')
+    } finally {
+      heldTurn = undefined
+      conversation = null
+    }
+  })
+
   test('records the finished run without moving updatedAt, which means "configuration changed"', async () => {
     triggerWrites.length = 0
     conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
@@ -419,4 +478,136 @@ test('a bound channel Trigger posts once to the shared chat instead of running t
     conversation = null
     channelPosts.length = 0
   }
+})
+
+describe('a fire a reads check let through', () => {
+  const target = (extra: Record<string, unknown> = {}) =>
+    ({
+      sessionId: 'private-task',
+      userId: PRINCIPAL_ID,
+      teamId: 'team-1',
+      agentSessionIds: [],
+      ...extra,
+    }) as never
+  const delivery = (gateConsent?: string) => ({
+    outside: [],
+    trigger: { id: 'trigger-1', kind: 'scheduled' as const },
+    ...(gateConsent ? { gateConsent } : {}),
+  })
+  const trigger = { ...legacyTrigger, targetSessionId: 'private-task' }
+
+  test('is never published to an outside channel, where an ordinary fire still is', async () => {
+    channelPosts.length = 0
+    await deliverToTargetSession(
+      trigger,
+      target({ kind: 'channel', sessionId: 'shared-chat' }),
+      'text',
+      delivery('owner:1'),
+    )
+    expect(channelPosts).toHaveLength(0)
+    await deliverToTargetSession(
+      trigger,
+      target({ kind: 'channel', sessionId: 'shared-chat' }),
+      'text',
+      delivery(),
+    )
+    expect(channelPosts).toHaveLength(1)
+    channelPosts.length = 0
+  })
+
+  describe('with the check standing in what is stored now', () => {
+    const owner = PRINCIPAL_ID
+    const approvedAt = new Date('2026-12-21T10:00:00.000Z')
+    const gate = (consent: Record<string, unknown> = {}) => ({
+      kind: 'reads',
+      steps: [{ op: 'notes_changed' }],
+      ownerConsent: { approvedBy: owner, approvedAt, ...consent },
+    })
+    const stamp = `${owner}:${String(approvedAt.getTime())}`
+    const fireOf = () => ({
+      outside: [],
+      trigger: { id: legacyTrigger._id!.toHexString(), kind: 'scheduled' as const },
+      gateConsent: stamp,
+    })
+    const task = {
+      sessionId: 'private-task',
+      userId: owner,
+      teamId: 'team-1',
+      generalAccess: 'none',
+      metadata: { source: 'app' },
+      agentSessionIds: [],
+    }
+    const live = (scheduledGate: unknown = gate()) => ({
+      _id: legacyTrigger._id,
+      userId: owner,
+      teamId: 'team-1',
+      enabled: true,
+      targetSessionId: 'private-task',
+      scheduledGate,
+    })
+    const fire = async () => {
+      const { run } = await deliverToTargetSession(trigger, conversation as never, 'text', fireOf())
+
+      await run
+    }
+
+    beforeEach(() => {
+      runs.length = 0
+      conversation = { ...task } as never
+      liveTrigger = live()
+      linkedSessions = []
+      onHistoryRead = undefined
+      Object.assign(config.mexericaGateReads, { enabled: true })
+    })
+    afterEach(() => {
+      conversation = null
+      liveTrigger = null
+      linkedSessions = []
+      onHistoryRead = undefined
+      Object.assign(config.mexericaGateReads, { enabled: false })
+    })
+
+    test('control: with everything in place the turn runs', async () => {
+      await fire()
+      expect(runs).toHaveLength(1)
+    })
+
+    test.each([
+      ['the consent was taken back', () => live(gate({ revokedAt: new Date() }))],
+      ['the gate was saved again with a new consent', () => live(gate({ approvedAt: new Date() }))],
+      [
+        'the person who agreed is not the Trigger’s owner',
+        () => live(gate({ approvedBy: 'someone' })),
+      ],
+      ['the check was taken away', () => live(null)],
+      ['it is now another Task’s Trigger', () => ({ ...live(), targetSessionId: 'other-task' })],
+    ])('no turn starts when %s', async (_name, change) => {
+      liveTrigger = change()
+      await fire()
+      expect(runs).toHaveLength(0)
+    })
+
+    test('no turn starts when the Task is linked to an outside channel, or the switch is off', async () => {
+      linkedSessions = ['private-task']
+      await fire()
+      Object.assign(config.mexericaGateReads, { enabled: false })
+      linkedSessions = []
+      await fire()
+      expect(runs).toHaveLength(0)
+    })
+
+    test('no turn starts when the check stops standing while the history is being read', async () => {
+      onHistoryRead = () => {
+        liveTrigger = live(gate({ revokedAt: new Date() }))
+      }
+      await fire()
+      expect(runs).toHaveLength(0)
+    })
+
+    test('nothing is posted to an outside channel on the way', async () => {
+      channelPosts.length = 0
+      await fire()
+      expect(channelPosts).toHaveLength(0)
+    })
+  })
 })

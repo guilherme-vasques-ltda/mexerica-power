@@ -8,7 +8,7 @@ import {
 } from '../../shared/mexerica/official-mcp.ts'
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
-import { atlasErrorInfo } from '../atlas/error.ts'
+import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
 
 import { appCallbackUrl } from './app-callback.ts'
 
@@ -63,7 +63,7 @@ export async function listOfficialMcp(teamId: string): Promise<OfficialMcpProvid
 }
 
 /** Which account a sign-in is for: another one, or one of the person's again (by id). */
-export type OfficialMcpSignInTarget = { add: true } | { connection: string }
+export type OfficialMcpSignInTarget = { add: true } | { connection: string; privateMedia?: true }
 
 const ACCOUNT_ID = /^[a-f0-9]{24}$/u
 
@@ -76,7 +76,13 @@ function accountId(value: unknown): string {
 function signInTarget(target: unknown): OfficialMcpSignInTarget | Record<string, never> {
   if (!target || typeof target !== 'object') return {}
   if ('add' in target && target.add === true) return { add: true }
-  if ('connection' in target) return { connection: accountId(target.connection) }
+  if ('connection' in target)
+    return {
+      connection: accountId(target.connection),
+      ...('privateMedia' in target && target.privateMedia === true
+        ? { privateMedia: true as const }
+        : {}),
+    }
 
   return {}
 }
@@ -89,6 +95,9 @@ export async function startOfficialMcp(
   target?: OfficialMcpSignInTarget,
 ): Promise<string> {
   const id = known(provider)
+
+  if (id === 'keepa')
+    throw buildAtlasError('This connector is not available', 'official_mcp_unavailable')
   const account = await signedIn()
   const initiator = newInitiator()
   const started = await call<{ authorizeUrl?: unknown }>(

@@ -218,6 +218,7 @@ struct HomeView: View {
                         .environment(home)
                 }
             }
+            .mexericaApprovalNotice(store?.approvalDefault) { showProfile = true }
             .sheet(item: workspaceSheet) { destination in
                 NavigationStack {
                     workspaceContent(destination)

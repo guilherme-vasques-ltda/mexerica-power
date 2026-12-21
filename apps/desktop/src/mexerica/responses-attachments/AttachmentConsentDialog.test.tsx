@@ -21,14 +21,20 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const errors: string[][] = []
+const infos: string[][] = []
 
 mock.module('../../components/ui/toast', () => ({
-  toast: { error: (...args: string[]) => errors.push(args), apiError: () => undefined },
+  toast: {
+    error: (...args: string[]) => errors.push(args),
+    info: (...args: string[]) => infos.push(args),
+    apiError: () => undefined,
+  },
 }))
 
 const { createRoot } = await import('react-dom/client')
 const { useResponsesAttachmentsConsent } = await import('./useResponsesAttachmentsConsent')
 const { AttachmentCoverage } = await import('./AttachmentCoverage')
+const { resetConnectionTests } = await import('./consent-flow')
 const body = dom.document.body
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
@@ -46,12 +52,24 @@ const context: ConsentContext = {
 const prepared: PrepareRequest[] = []
 let refuse: string | null = null
 
+let proof: { status: string } | null = null
+const proofs: unknown[] = []
+
 function hostApi(
   capability: unknown = { version: 1, limits: { count: 4, bytes: 25_000_000, audioMs: 1_200_000 } },
+  proved?: unknown,
 ) {
   Object.assign(dom, {
     api: {
-      mexericaResponsesAttachmentsCapability: async () => capability,
+      mexericaResponsesAttachmentsCapability: async () =>
+        proofs.length > 0 && proof?.status === 'ok' && proved !== undefined ? proved : capability,
+      ...(proof && {
+        mexericaProveOriginalPdf: async (input: unknown) => {
+          proofs.push(input)
+
+          return proof
+        },
+      }),
       mexericaInspectResponsesAttachments: async (paths: string[]) =>
         paths.map((path) =>
           path.endsWith('.pdf')
@@ -101,11 +119,11 @@ async function mount() {
   await act(async () => root.render(<Harness />))
 }
 
-async function ask(paths: string[]) {
+async function ask(paths: string[], ctx: ConsentContext = context) {
   let outcome: Promise<ConsentOutcome> | undefined
 
   await act(async () => {
-    outcome = handle.request!(paths, context)
+    outcome = handle.request!(paths, ctx)
     await new Promise((r) => setTimeout(r, 0))
   })
 
@@ -138,7 +156,11 @@ afterEach(async () => {
   await act(async () => root.unmount())
   prepared.length = 0
   errors.length = 0
+  infos.length = 0
+  proofs.length = 0
+  proof = null
   refuse = null
+  resetConnectionTests()
 })
 
 test('without the host capability the send keeps the old flow and nothing opens', async () => {
@@ -252,4 +274,86 @@ test('coverage shows what was sent and the cited parts as unchecked text', async
   assert.match(text, /no confirmation that the AI read all of it/)
   assert.match(text, /Page 4/)
   assert.match(text, /Prazo de 30 dias\./)
+})
+
+const claude: ConsentContext = {
+  ...context,
+  model: 'claude-opus-5-5',
+  modelLabel: 'Claude Opus 5.5',
+  provider: 'Anthropic',
+}
+const originalPdf = (provider: 'anthropic' | 'google', model: string) => ({
+  version: 2,
+  mimeTypes: ['application/pdf'],
+  limits: { count: 1, bytes: 32_000_000, audioMs: 0, pages: 100 },
+  destination: { provider, model, payer: 'connected-account' },
+})
+
+test('after a passed test the dialog names provider, model and paying account, never a full read', async () => {
+  proof = { status: 'ok' }
+  hostApi(null, originalPdf('anthropic', 'claude-opus-5-5'))
+  await mount()
+  const { outcome } = await ask(['/x/contrato.pdf'], claude)
+  const text = body.textContent ?? ''
+
+  assert.deepEqual(proofs, [
+    { instanceId: 'i', model: 'claude-opus-5-5', teamId: 't', chatId: 'c' },
+  ])
+  assert.match(text, /Send attachments to Anthropic\?/)
+  assert.match(text, /ProviderAnthropic/)
+  assert.match(text, /ModelClaude Opus 5\.5/)
+  assert.match(text, /Billed toThe account on your Anthropic connection/)
+  assert.match(text, /may not read all of it/)
+  assert.match(
+    text,
+    /Claude cites passages from the PDF as sources\. Mexerica does not check them\./,
+  )
+  assert.doesNotMatch(text, /OpenAI/)
+  await click('Send attachments')
+  assert.equal((await outcome).kind, 'approved')
+  assert.equal(prepared[0]?.capabilityVersion, 2)
+  assert.equal(prepared[0]?.model, 'claude-opus-5-5')
+})
+
+test('Google: page numbers are not checked and another kind of file is blocked', async () => {
+  const gemini = {
+    ...claude,
+    model: 'gemini-3-pro',
+    modelLabel: 'Gemini 3 Pro',
+    provider: 'Google',
+  }
+
+  proof = { status: 'ok' }
+  hostApi(null, originalPdf('google', 'gemini-3-pro'))
+  await mount()
+  const { outcome } = await ask(['/x/contrato.pdf', '/x/reuniao.wav'], gemini)
+  const text = body.textContent ?? ''
+
+  assert.match(text, /Google may cite page numbers\. Mexerica does not check them\./)
+  assert.match(text, /This connection reads only PDF files\./)
+  assert.equal(button('Send attachments')?.disabled, true)
+  await click('Send without reading')
+  assert.deepEqual(await outcome, { kind: 'legacy' })
+  assert.equal(prepared.length, 0)
+})
+
+test('a declined or failed test keeps the draft with a notice and opens nothing', async () => {
+  proof = { status: 'cancelled' }
+  hostApi(null)
+  await mount()
+  assert.deepEqual(await (await ask(['/x/contrato.pdf'], claude)).outcome, { kind: 'cancelled' })
+  assert.deepEqual(infos, [
+    [
+      'Connection test canceled',
+      'Your message is still here. Send again to attach the file the usual way.',
+    ],
+  ])
+  assert.deepEqual(await (await ask(['/x/contrato.pdf'], claude)).outcome, { kind: 'legacy' })
+  assert.equal(proofs.length, 1)
+
+  resetConnectionTests()
+  proof = { status: 'unsupported' }
+  assert.deepEqual(await (await ask(['/x/contrato.pdf'], claude)).outcome, { kind: 'cancelled' })
+  assert.equal(errors[0]?.[0], 'This connection did not pass the PDF test')
+  assert.equal(body.textContent?.includes('Send attachments'), false)
 })

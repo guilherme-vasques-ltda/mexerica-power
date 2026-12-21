@@ -21,7 +21,7 @@ import { newAgentStreamId, uid } from './stall.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toUiMessages } from './toUiMessages.ts'
 
-import type { WorktreeRecord } from '../../../mexerica/project-workspaces/contract.ts'
+import type { PreparedWorkspace } from '../../../mexerica/project-workspaces/prepare-turn.ts'
 import type { PanelCtx } from './ctx'
 import type { Message, Tab } from './model'
 import type { TransferUploadPart } from './parts'
@@ -58,7 +58,7 @@ export function runStartChatWith(
     run: () => Promise<TransferUploadPart>
     filePaths?: string[]
   },
-  prepared?: WorktreeRecord,
+  prepared?: PreparedWorkspace,
 ): boolean {
   const {
     currentUser,

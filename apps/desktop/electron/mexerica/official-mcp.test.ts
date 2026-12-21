@@ -87,6 +87,12 @@ test('each sign-in draws a new initiator, and a broad-only one sends the accepta
   assert.notEqual(a.initiator, b.initiator)
 })
 
+test('the local-only Keepa screen cannot start a sign-in through Electron', async () => {
+  calls.length = 0
+  await assert.rejects(flow.startOfficialMcp('team1', 'keepa'), /official_mcp_unavailable/u)
+  assert.equal(calls.length, 0)
+})
+
 test('a return this instance did not start never reaches the server', async () => {
   session = new AbortController()
   calls.length = 0

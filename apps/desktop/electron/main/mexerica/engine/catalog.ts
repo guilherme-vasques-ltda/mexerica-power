@@ -2,7 +2,6 @@ import { readBinding, unavailable } from './bindings.ts'
 import { advertisedModels, connectionModels } from './catalog-models.ts'
 import {
   adoptLegacyProfile,
-  advertisedProfiles,
   availableLegacy,
   checked,
   connectProfile,
@@ -10,6 +9,7 @@ import {
   profileProtocol,
   renameProfile,
 } from './catalog-profile.ts'
+import { advertisedProfiles, recordPublicSearch } from './catalog-report.ts'
 import { connectedImage } from './image-cards.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
@@ -111,12 +111,12 @@ export function selectionCatalog({
         if (protocol) row.protocol = protocol
         await host.probe(profile.instanceId)
         const image = connectedImage(binding, host, keys, key, profile, account.check)
+        const options = { owner: account.identity.owner, legacy, list: modelList?.() }
 
         if (image) images.push(image)
         row.ready = true
-        const options = { owner: account.identity.owner, legacy, list: modelList?.() }
-
         row.models = advertisedModels(folder, binding, options)
+        recordPublicSearch(state, profile.instanceId, binding)
       } catch {
         /* Keep the identity visible for recovery. Never repair it by opening a CLI. */
       }

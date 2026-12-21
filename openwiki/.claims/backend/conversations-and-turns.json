@@ -7,7 +7,7 @@
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L298-L307",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L309-L318",
           "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:2482e30999c1c9a0f78e42fe0b8ffc7e16d11e98294232938d631919eb8af109"
+          "version": "repo-file-v1:sha256:cab82ecfe07fb7a6e6e6abb38806dec2d525528baadb1fcb12be44b520041a7b"
         }
       ]
     },
@@ -27,8 +27,8 @@
       "statement": "General access is none, view or reply; replying follows the conversation's computer so a stored reply reads as view except for channels, and a Bot is its owner's alone.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/access.ts#L2-L37",
-          "version": "repo-lines-v1:sha256:5d5029279d098134a2acfeeaaa79155a002b339a1656bff4a8a4eec3f66e9981:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NjQ2MjgwYzYwZjMxZWQ0MTAwOGFiZDQxY2QwZDkxZjY2ZDE5MzkzOTQ3NjZkNzZhYzYwYjRlOTY3ZGI3MWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3ZGZkNzNkZDA2OGZiYWU1ODYwMGI2YjM5NmI0OGViOTk1MjU2ZTk4ZDYzOTFhNmI1ZjliNzkzZWFlNjI3YmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5NmYwNWYyMTFjM2FmM2I0N2NmZDJhMTZkZjA4NDliYTI3YTVkOGI5NmY5Zjc4YzZlYjA3YjExOTNlNjEzMTkifQ"
+          "resource": "repo://apps/backend/src/lib/agent/db/access.ts#L1-L18",
+          "version": "repo-lines-v1:sha256:0e3d01c2f7b6ff9c002d8932abbf326f658e0005c5ddce39c44bd250f21d3eff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzOWJkMzQ4OWUzNmE0OTI2OTQ5YWE4MDA0ZGM5NGM5N2IzYzQzZWE0YWU2ZDVlZTI1N2Y0ZTQxYTA4ODRmM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3N2RiNDY0MjQ3MjAxNmRmODdhNTVjZTY1YzRmZjljZTMwZDQzNTgxNjlmN2YxZWFhY2YwNTM4NzYwYjZlMWYifQ"
         }
       ]
     },
@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/pending-messages.ts#L1-L40",
-          "version": "repo-lines-v1:sha256:c8e50082335038f4a11f74ddf071755c8a9d790f4d58c716393b525c5986a62d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxYzgyYzVmZjhkOGYzMzg5Yzg4NGE1OWYxMGU3ZTY1ZjJmMDEyMDNjYWM0NzcwM2YwNjhmMDJjMjczM2JjMGIifQ"
+          "version": "repo-lines-v1:sha256:401dec2bece06df2a75b45d628f7098c18f434ac0698e3087d230113af1df906:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjODkzNjAyNTllMDEwY2RhYzIyMGM2NTM5MzUwYWY2OTUyYzM3OWM4YzUzMDBhODc3MmY2OTJlNWQ2ZDE3ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2ZmY1ZWU2Y2MzODY4MDMxMzIzYWNiNTA3NzJmZDYzMmYzMDViMGVhOTMzMGVjYWFjNDE4ZThjOWZmMjJjNDEifQ"
         }
       ]
     },
@@ -57,12 +57,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L125-L193",
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L135-L203",
           "version": "repo-lines-v1:sha256:b0ce692fd66b5c2dff8c85d8e36e87004f574489171ec7747c2c2292e3a99bbf:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4NDk0NjdjYTdkYzE3ZGU3NDI2MjU4YjI2YWEyMmM4NzhkN2RiNWI1MWIyNzI5OTRhY2Q5NDI4YmMwZTE5MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiNWVjNWI5NTE0OGZjMmMwZDU0ZGYyZTczMmM1NDQ5NmJkNDE5YjI0NTdlNzgyYzRmMTU3ODM1NjVhOTY1Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmNTMwZjI2YTg3ODI1ZmNmNTM5MTMxNzk1MjI5MWIzYThlMGIyNzhmNDU4NjliOTUzNmNhMWNmYjQ5NjJlNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3M2E0ZDc2MzFmYzc1YzFhZjRiYjgyMzI3NjNlODBmODM0YmRlNTRlY2ZhYWI5YTc0MDdhY2Q3NmJjNjJhMTQifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:c1e7d253db467a37fb348c29b69de9ead1c8520d476fc8e335b8406c9610ba88"
+          "version": "repo-file-v1:sha256:59425d7b8a66ca4e652ae9c3eb0f18952253777409c8b6b5b5d47643baf9351f"
         }
       ]
     },
@@ -96,11 +96,11 @@
         },
         {
           "resource": "repo://apps/cli/src/config.rs",
-          "version": "repo-file-v1:sha256:35527ff583940ac4ec5ade7e603e292cbaea9dbb731aeb799d64b107f85634d4"
+          "version": "repo-file-v1:sha256:f319cb6c6082dea3198330125f75a4bd41ad0e9a7272a5973a666b25a733dc29"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/AgentStore.swift",
-          "version": "repo-file-v1:sha256:0cbbe7e981b236564eb50b3a2af6a0cc3aa80d5f35780ecb1609a6b26cb9ff32"
+          "version": "repo-file-v1:sha256:5cfbefcd2d3d1734381d5f39863cef3b1873222c453ff02a8ce31170939f92b2"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts",
@@ -136,7 +136,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/chat.test.ts",
-          "version": "repo-file-v1:sha256:95be12a634c64cdb6697e9dc7d176a1e08d23ceeab5fdea8d51f15100d72c445"
+          "version": "repo-file-v1:sha256:7ed92ad5da6098bf2a20ccc097d53bc8baa027e2209630bfe51ae59e88fa0c62"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/actions.test.ts",
@@ -154,7 +154,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
-          "version": "repo-file-v1:sha256:c4448e25c1f50fc63186d41eec40800f9ec3a29af21f3d8e5b81e30a2a5c6dab"
+          "version": "repo-file-v1:sha256:da146f9271ab06158657cd1f8142330398c1c22a636ebcc078239d23d04dc3d9"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
@@ -170,7 +170,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:7e4673cd70b0f719c57ee2711663fad669bd40f144100574a61a9ea37401e8d7"
+          "version": "repo-file-v1:sha256:cd899e7f5637b30ae6d0c997d1ac71c5b5d426f9e1f464e677cf043c19b869a1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -192,15 +192,15 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx",
-          "version": "repo-file-v1:sha256:3a57bdf73d6b9fa580a4fee115a7bb49e3081a0becc0ff2ab3aed0cf835c0251"
+          "version": "repo-file-v1:sha256:947358c77e61cfb3ea11ec12059c817688cb974784695fc0cd0d157200cbe8ca"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift",
-          "version": "repo-file-v1:sha256:0c8a3a5db162d3070b9ab529c04668ef2a0661d26a0c34df501ee170e1af43c4"
+          "version": "repo-file-v1:sha256:00aad8ccaff80027f7da55049062d8b3c08aadcccb5ae0dbe586df91f43533ba"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt",
-          "version": "repo-file-v1:sha256:875e1c134b0732a10cb42e6c51ebd09931f15a9e97c1210d1eace83ac625b68d"
+          "version": "repo-file-v1:sha256:aa2dd94c73c6d2122ef4c8b4a1b814085ba472576299810d6ee9d361462a072c"
         }
       ]
     },
@@ -228,11 +228,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:7e4673cd70b0f719c57ee2711663fad669bd40f144100574a61a9ea37401e8d7"
+          "version": "repo-file-v1:sha256:cd899e7f5637b30ae6d0c997d1ac71c5b5d426f9e1f464e677cf043c19b869a1"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:8ee3beada24f8fdebecdedd0a3b22a177dbebafa0b47bcbb0daca36e844f0b2b"
+          "version": "repo-file-v1:sha256:91972ab633f3f0728bcb05e05b29b2a388686294abe6292557988bb87eb7a7d8"
         }
       ]
     },
@@ -246,11 +246,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/consent.ts",
-          "version": "repo-file-v1:sha256:01e95c8558f01a8fff6e385a87e536ac52c71105d8a9df4d00c3543ac8aab9fe"
+          "version": "repo-file-v1:sha256:93fa271f4562f08ec03ef5b86c6bdc84aa95ad45fdc7b246627de29a1c78a5ce"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.test.ts",
-          "version": "repo-file-v1:sha256:a2a7ba3cb33a1145b8d8808ec4663fcb007279305043eb6bbee8fc0ae498a05a"
+          "version": "repo-file-v1:sha256:4dfff7c3ac764458f9509126a092a718d6b39c3b7d16b0178675d205f3a5e689"
         }
       ]
     },
@@ -260,7 +260,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.ts",
-          "version": "repo-file-v1:sha256:431ecb33d998f4b54ecef6da048e32d56fddc22f60b64e09e59f02829705e10c"
+          "version": "repo-file-v1:sha256:6124f17fb1626d2ed8f13eda5c779b8b7968b09561e153d1270de447b527f742"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.test.ts",
@@ -478,7 +478,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-auto-mode.ts",
-          "version": "repo-file-v1:sha256:cd56564d74c912b9ab6b0940bcdac15e1fca14494b1917632c0de71d34fcc62e"
+          "version": "repo-file-v1:sha256:73bf0ce3c0dffbc5e64b8270943aed67f59a60927065d4bde2051c0e721b19b0"
         }
       ]
     },
@@ -498,11 +498,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:8738fccf7e5da2371995dfc1f7b2b8f9e44ace9c27a72c57070d318bcb370aae"
+          "version": "repo-file-v1:sha256:29bcfbf6b89f24139a2b843d036c5873dd1239bc5389bcf3955d43adaabd8f7d"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/deliver-waiting-answers.ts",
-          "version": "repo-file-v1:sha256:5393c1e848b6e56751e239c3808b5f0af9add8518e1de9ce8ac86eb4316d132a"
+          "version": "repo-file-v1:sha256:39b10495637e451848aff27200925474d047cf5895deeecfe75655f5f9fabc33"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/waiting-answers.mongo.test.ts",
@@ -628,7 +628,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
-          "version": "repo-file-v1:sha256:444ed48c3615d29a2b56672d067b07a3e0bda82bb7a6e82512923f05f4a37c04"
+          "version": "repo-file-v1:sha256:7dfcaeefa5e101fdc47d45872921b71fe917ff53094e9bcbd2fe79fb1985a45f"
         }
       ]
     },
@@ -664,7 +664,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/instructions.ts",
-          "version": "repo-file-v1:sha256:ee5325ebe9301d4e1367b709a1caf163e1fb2d82c38ac323270973f278e32ab8"
+          "version": "repo-file-v1:sha256:8017163068de7ca3fe67a2835ce30c77d04fca05b788cb783c90a5532513931c"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts",
@@ -736,11 +736,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:7e4673cd70b0f719c57ee2711663fad669bd40f144100574a61a9ea37401e8d7"
+          "version": "repo-file-v1:sha256:cd899e7f5637b30ae6d0c997d1ac71c5b5d426f9e1f464e677cf043c19b869a1"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:8ee3beada24f8fdebecdedd0a3b22a177dbebafa0b47bcbb0daca36e844f0b2b"
+          "version": "repo-file-v1:sha256:91972ab633f3f0728bcb05e05b29b2a388686294abe6292557988bb87eb7a7d8"
         }
       ]
     },
@@ -767,12 +767,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L125-L193",
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L135-L203",
           "version": "repo-lines-v1:sha256:b0ce692fd66b5c2dff8c85d8e36e87004f574489171ec7747c2c2292e3a99bbf:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4NDk0NjdjYTdkYzE3ZGU3NDI2MjU4YjI2YWEyMmM4NzhkN2RiNWI1MWIyNzI5OTRhY2Q5NDI4YmMwZTE5MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiNWVjNWI5NTE0OGZjMmMwZDU0ZGYyZTczMmM1NDQ5NmJkNDE5YjI0NTdlNzgyYzRmMTU3ODM1NjVhOTY1Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmNTMwZjI2YTg3ODI1ZmNmNTM5MTMxNzk1MjI5MWIzYThlMGIyNzhmNDU4NjliOTUzNmNhMWNmYjQ5NjJlNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3M2E0ZDc2MzFmYzc1YzFhZjRiYjgyMzI3NjNlODBmODM0YmRlNTRlY2ZhYWI5YTc0MDdhY2Q3NmJjNjJhMTQifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:c1e7d253db467a37fb348c29b69de9ead1c8520d476fc8e335b8406c9610ba88"
+          "version": "repo-file-v1:sha256:59425d7b8a66ca4e652ae9c3eb0f18952253777409c8b6b5b5d47643baf9351f"
         }
       ]
     },
@@ -782,7 +782,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
-          "version": "repo-file-v1:sha256:c4448e25c1f50fc63186d41eec40800f9ec3a29af21f3d8e5b81e30a2a5c6dab"
+          "version": "repo-file-v1:sha256:da146f9271ab06158657cd1f8142330398c1c22a636ebcc078239d23d04dc3d9"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
@@ -798,7 +798,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:7e4673cd70b0f719c57ee2711663fad669bd40f144100574a61a9ea37401e8d7"
+          "version": "repo-file-v1:sha256:cd899e7f5637b30ae6d0c997d1ac71c5b5d426f9e1f464e677cf043c19b869a1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -815,7 +815,7 @@
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L298-L307",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L309-L318",
           "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
@@ -826,7 +826,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:2482e30999c1c9a0f78e42fe0b8ffc7e16d11e98294232938d631919eb8af109"
+          "version": "repo-file-v1:sha256:cab82ecfe07fb7a6e6e6abb38806dec2d525528baadb1fcb12be44b520041a7b"
         }
       ]
     },
@@ -850,11 +850,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/consent.ts",
-          "version": "repo-file-v1:sha256:01e95c8558f01a8fff6e385a87e536ac52c71105d8a9df4d00c3543ac8aab9fe"
+          "version": "repo-file-v1:sha256:93fa271f4562f08ec03ef5b86c6bdc84aa95ad45fdc7b246627de29a1c78a5ce"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.test.ts",
-          "version": "repo-file-v1:sha256:a2a7ba3cb33a1145b8d8808ec4663fcb007279305043eb6bbee8fc0ae498a05a"
+          "version": "repo-file-v1:sha256:4dfff7c3ac764458f9509126a092a718d6b39c3b7d16b0178675d205f3a5e689"
         }
       ]
     },
@@ -864,7 +864,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.ts",
-          "version": "repo-file-v1:sha256:431ecb33d998f4b54ecef6da048e32d56fddc22f60b64e09e59f02829705e10c"
+          "version": "repo-file-v1:sha256:6124f17fb1626d2ed8f13eda5c779b8b7968b09561e153d1270de447b527f742"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.test.ts",
@@ -887,6 +887,26 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/conversation-auto-archive.ts",
           "version": "repo-file-v1:sha256:204e243111c50ba101535e44f61606a27c4e340496946a91cb04a3a38cc1f84b"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c69bfff7630c424d5997d734a8ba3ae",
+      "statement": "General access is none, view or reply; replying follows the conversation's computer so a stored reply reads as view except for channels, and a Bot is its owner's alone.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/db/access.ts#L1-L18",
+          "version": "repo-lines-v1:sha256:0e3d01c2f7b6ff9c002d8932abbf326f658e0005c5ddce39c44bd250f21d3eff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzOWJkMzQ4OWUzNmE0OTI2OTQ5YWE4MDA0ZGM5NGM5N2IzYzQzZWE0YWU2ZDVlZTI1N2Y0ZTQxYTA4ODRmM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3N2RiNDY0MjQ3MjAxNmRmODdhNTVjZTY1YzRmZjljZTMwZDQzNTgxNjlmN2YxZWFhY2YwNTM4NzYwYjZlMWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d18cb98d247dcdb3ead6bbc923adf313",
+      "statement": "The pending message queue is stored in Redis keyed per owner and session, with a local map only for single-process setups and no fallback on Redis errors; it has no size cap or expiry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/pending-messages.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:401dec2bece06df2a75b45d628f7098c18f434ac0698e3087d230113af1df906:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjODkzNjAyNTllMDEwY2RhYzIyMGM2NTM5MzUwYWY2OTUyYzM3OWM4YzUzMDBhODc3MmY2OTJlNWQ2ZDE3ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2ZmY1ZWU2Y2MzODY4MDMxMzIzYWNiNTA3NzJmZDYzMmYzMDViMGVhOTMzMGVjYWFjNDE4ZThjOWZmMjJjNDEifQ"
         }
       ]
     }

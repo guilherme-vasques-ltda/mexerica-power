@@ -271,6 +271,17 @@ describe('grantOf', () => {
 describe('refreshGrant', () => {
   const grant = { accessToken: 'a', refreshToken: 'r', expiresAt: 0, scopes: ['mcp:tools'] }
 
+  test('renewal never widens an old grant or drops scopes when the catalog changes', async () => {
+    const scope = 'media:library:read'
+    const answer = sent(() => json({ access_token: 'new', token_type: 'Bearer', scope }))
+    const input = { clientId: 'c', grant: { ...grant, scopes: [scope] } }
+
+    expect((await refreshGrant(titanos, input, answer)).scopes).toEqual([scope])
+    await expect(
+      refreshGrant({ ...titanos, scopes: [scope] }, { clientId: 'c', grant }, answer),
+    ).rejects.toMatchObject({ kind: 'rejected' })
+  })
+
   test('invalid_grant makes the grant unusable', async () => {
     await expect(
       refreshGrant(

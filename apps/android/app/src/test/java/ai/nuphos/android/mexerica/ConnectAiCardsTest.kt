@@ -43,6 +43,11 @@ class ConnectAiCardsTest {
         assertNull(ConnectAiCards.answer(null, offered))
     }
 
+    @Test fun aPiModelQuestionIsNotAnsweredByACard() {
+        val pi = ConnectAiCards.ofRuntime("pi", "OpenRouter", other)
+        assertNull(ConnectAiCards.answer(pi, listOf("mexerica-card:openrouter", "fixture-model")))
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test fun aCardAlwaysAddsItsOwnOpenCodeUnderAFreeCardName() = runTest {
         val host = RuntimeDevice("host", "Laptop", true, null, "unavailable", null, null, null, "manage")

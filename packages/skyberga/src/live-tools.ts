@@ -1,5 +1,5 @@
 import { canCapture, hasExecutionGrant, isSkybergaGrant, type ExecutionMode } from './actions.ts'
-import { isLiveCredentialSource, isLiveProvider, isLiveSnapshot } from './live.ts'
+import { isLiveProvider, isLiveSnapshot } from './live.ts'
 import { bool, id, literal, record, scope, type Infer } from './schema.ts'
 
 export const LIVE_TOOLS = Object.freeze(['show', 'background', 'act', 'find', 'check'] as const)
@@ -11,7 +11,7 @@ export type LiveTool = Infer<typeof isLiveTool>
 export const isLiveToolRequest = record({
   ...scope,
   provider: isLiveProvider,
-  credentialSource: isLiveCredentialSource,
+  credentialSource: literal('cloud', 'byok'),
   requestId: id,
   tool: isLiveTool,
   inputRef: id,

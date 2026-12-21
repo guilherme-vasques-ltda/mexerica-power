@@ -9,6 +9,7 @@ import { createSkybergaLiveBridge } from '../../../preload-parts/skyberga-live.t
 import { connectGeminiDuplex } from './gemini-duplex.ts'
 import { connectGemini } from './gemini-live.ts'
 import { createLiveController } from './live-controller.ts'
+import type { AudioEvents } from './live-audio.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { captionLines, refused } from './live-transport.ts'
 import type { Events, Socket, Speaker } from './live-transport.ts'
@@ -238,6 +239,69 @@ test('GPT-Live captions its transcript deltas, and drops speech cut by Esc', asy
 const owner = { deviceId: 'd', userId: 'u', conversationId: 'c' }
 const grant: SkybergaGrant = { sessionId: 'live', generation: 3, ...owner, mode: 'show' }
 const scope = { sessionId: grant.sessionId, generation: grant.generation }
+
+test('GPT-Live sends only admitted PCM and routes the synthetic reply back to playback', async (t) => {
+  const { sockets, socket, last } = rig()
+  let releaseMic!: () => void
+  const mic = new Promise<void>((resolve) => {
+    releaseMic = resolve
+  })
+  const played: number[][] = []
+  let input!: AudioEvents
+  let closed = 0
+  const live = createLiveController({
+    grant: () => grant,
+    blocked: () => null,
+    connect: (config, signal, events) =>
+      connectOpenAILive(config, 'fixture', signal, events, socket),
+    openAudio: async (_, events) => {
+      input = events
+      await mic
+
+      return {
+        play(bytes) {
+          played.push([...bytes])
+
+          return true
+        },
+        async interrupt() {},
+        mute() {},
+        close() {
+          closed++
+        },
+      }
+    },
+    capture: async () => null,
+    tool: async () => refused('failed'),
+    cancelTools() {},
+  })
+
+  t.after(() => live.dispose())
+  live.sync(scope)
+  const pending = live.command({ ...scope, type: 'startLive', config: config('openai_live') })
+  const early = Uint8Array.of(6, 7, 8, 9)
+
+  assert.equal(live.snapshot()?.broadcast.state, 'live_connecting')
+  input.audio(early)
+  assert.equal(sockets.length, 0)
+  assert.deepEqual([...early], [0, 0, 0, 0])
+  releaseMic()
+  assert.ok((await pending).ok)
+  input.audio(Uint8Array.of(4, 0, 6, 0))
+  const append = last().sent.find((item) => item.type === 'session.input_audio.append')
+
+  assert.ok(typeof append?.audio === 'string')
+  assert.deepEqual([...Buffer.from(append.audio, 'base64')], [4, 0, 5, 0, 6, 0])
+  last().receive({ type: 'session.output_audio.delta', delta: 'CAAKAA==' })
+  assert.deepEqual(played, [[8, 0, 10, 0]])
+  assert.equal(live.snapshot()?.broadcast.state, 'live_speaking')
+  input.drained()
+  assert.equal(live.snapshot()?.broadcast.state, 'live_listening')
+  input.lost('mic_unavailable')
+  assert.equal(live.snapshot()?.broadcast.pausedReason, 'mic_unavailable')
+  assert.equal(last().readyState, 3)
+  assert.equal(closed, 1)
+})
 
 function controller() {
   let provider: Events | undefined

@@ -4,8 +4,10 @@ import { Hono } from 'hono'
 import { AppError } from '@/lib/errors'
 import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
+import { supportsPlanOffer } from '../engine/plan-offers'
 import { forgetConnectionPlacements } from '../projects/area'
 
+import { announced, setAutoRule } from './auto-dispatch'
 import { captainChat, isChatOp } from './captain-chat'
 import { invalid, knownServices, laterProviders, operation } from './contract'
 import { advance, startWorker } from './dispatch'
@@ -30,22 +32,38 @@ export async function perform(
   scope: Scope,
   input: unknown,
   known: readonly Provider[] = laterProviders,
+  supported = supportsPlanOffer,
 ) {
   const parsed = operation.safeParse(input)
 
   if (!parsed.success) throw invalid()
   const op: Operation = parsed.data
+  const view = async (sessionId?: string) => {
+    const current = await snapshot(deps, scope, sessionId, known)
+    const bots = [...new Set(current.destinations.flatMap((d) => Object.keys(d.grants)))]
+    const flags = await Promise.all(
+      bots.map(async (id) => [id, await supported(scope, id)] as const),
+    )
 
-  if (op.kind === 'list') return snapshot(deps, scope, op.sessionId, known)
+    return announced(
+      current,
+      flags.filter(([, enabled]) => enabled).map(([id]) => id),
+    )
+  }
+
+  if (op.kind === 'list') return view(op.sessionId)
   if (op.kind === 'projectOverview' || op.kind === 'projectThread' || isChatOp(op)) throw invalid()
   if (op.kind === 'refresh') await advance(deps, scope, op.id)
   else if (op.kind === 'overview') await grantOverview(deps, scope, op.id, op.bots)
   else if (op.kind === 'linkProject') await linkProject(deps, scope, op.id, op.projectId)
-  else await change(deps, scope, op)
+  else if (op.kind === 'autoDispatch') {
+    if (op.rule && !(await supported(scope, op.botId))) throw invalid()
+    await setAutoRule(deps, scope, op)
+  } else await change(deps, scope, op)
   // A connection gone takes its conversations out of the person's project groups (MEP-620).
   if (op.kind === 'disconnect') await forgetConnectionPlacements(scope, op.id)
 
-  return snapshot(deps, scope, undefined, known)
+  return view()
 }
 
 /** The person's own reads of a whole project; everything else answers with the snapshot. */

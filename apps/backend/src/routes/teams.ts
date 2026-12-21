@@ -15,6 +15,7 @@ import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-hi
 import { zv } from '@/lib/validate'
 import { createFallbackSettingsRoutes } from '@/mexerica/ai-fallback/routes'
 import { createAutoCompactionRoutes } from '@/mexerica/auto-compaction/routes'
+import { createResponseStyleRoutes } from '@/mexerica/response-style/routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
@@ -22,6 +23,7 @@ import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { ottoRoutes } from '@/mexerica/otto/routes'
+import { boxAccountRoutes } from '@/mexerica/box-accounts/routes'
 import { calendlyRoutes } from '@/mexerica/calendly/routes'
 import { linearRoutes } from '@/mexerica/linear/routes'
 import {
@@ -270,6 +272,10 @@ teamScoped.route(
 )
 teamScoped.route('/default-model', teamDefaultModelRoutes)
 teamScoped.route('/instructions', instructionsRoutes)
+teamScoped.route(
+  '/response-style',
+  createResponseStyleRoutes(requireTeamRole('ADMINISTRATOR', 'EDITOR')),
+)
 teamScoped.route('/voice-transcriptions', voiceTranscriptionsRoutes)
 
 teamScoped.route('/clusters', teamClusters)
@@ -319,6 +325,7 @@ teamScoped.route('/sonarqube-integrations', sonarqubeIntegrationsRoutes)
 registerTokenConnectorRoutes(teamScoped)
 teamScoped.route('/trello-integrations', trelloIntegrationsRoutes)
 teamScoped.route('/instabox-accounts', instaboxAccountsRoutes)
+teamScoped.route('/box-accounts', boxAccountRoutes)
 teamScoped.route('/meetings/recall-account', meetingRecallAccountRoutes)
 teamScoped.route('/tool-credits', toolCreditsRoutes)
 teamScoped.route('/posthog-integrations', posthogIntegrationsRoutes)
