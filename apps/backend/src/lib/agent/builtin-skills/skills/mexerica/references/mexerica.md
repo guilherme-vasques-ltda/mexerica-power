@@ -8,13 +8,13 @@ Mexerica is an open-source workspace where a team works with persistent AI **Bot
 
 ## Settings navigation
 Desktop organizes settings into clear groups:
-- **You:** Profile, Appearance (includes Notices and focus + Bot reactions), Personal instructions, Sync my setup, Files and storage (when enabled).
+- **You:** Profile, Appearance (includes Notices and focus, Bot reactions, and a shortcut to the team's chat settings), Personal instructions, Sync my setup, Files and storage (when enabled).
 - **Team:** General, Members, Billing, Instructions, Skills, Memories, Archived, Audit log.
-- **Bots:** Bot settings, Automatic approvals (when Berga is active).
+- **Bots:** Bot settings.
 - **AI and voice:** AI for Bots, Voice.
 - **Computers:** This computer, Device apps (macOS when enabled), Skyberga (Desktop), and the team's computers.
 - **Connections:** Webhooks.
-- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode).
+- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode), Action approval, and Automatic approvals (when Berga is active).
 - **Updates** and **Help** (plus **Server administration** only for server operators when enabled).
 
 ## Profile

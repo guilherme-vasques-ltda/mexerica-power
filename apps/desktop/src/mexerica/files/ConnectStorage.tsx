@@ -16,6 +16,8 @@ import { useConnectChange, useConnectPage } from './use-storage-place'
 
 import type { ConnectedBucket, ConnectField, ConnectInput, StorageService } from './connect'
 
+const focusButton = (button: HTMLButtonElement | null) => button?.focus()
+
 /** The bucket in use: which one, the end of its key, and whether it must be connected again. */
 function ConnectedCard({
   connection,
@@ -88,7 +90,8 @@ function ConnectForm({
   const [wrong, setWrong] = useState<ConnectField[]>([])
   const service = services.find((item) => item.id === input.service) ?? services[0]
 
-  if (!service) return null
+  if (!service)
+    return <p className="text-[13px] text-secondary">{t('No storage services are available.')}</p>
   const guide = serviceGuide(service.id)
   const help = serviceHelp(service.id)
   const hints: Record<ConnectField, string> = {
@@ -144,7 +147,9 @@ function ConnectForm({
         <p id="storage-service-label" className="text-[12.5px] font-medium text-secondary">
           {t('Choose the service')}
         </p>
-        <p className="mb-2 text-[12px] text-tertiary">{t('You pay the service directly.')}</p>
+        <p className="mb-2 text-[13px] text-secondary">
+          {t('Enter your keys only here. Never share them in chat.')}
+        </p>
         <ServicePicker
           services={services}
           selected={service.id}
@@ -205,7 +210,15 @@ function ConnectForm({
  * fills what it needs with where to find each value, and the server tests the bucket before it
  * saves. Once connected it shows the bucket, and changes or disconnects it.
  */
-export function ConnectStoragePage({ teamId, onBack }: { teamId: string; onBack: () => void }) {
+export function ConnectStoragePage({
+  teamId,
+  onBack,
+  focusBack = false,
+}: {
+  teamId: string
+  onBack: () => void
+  focusBack?: boolean
+}) {
   const page = useConnectPage(teamId)
   const change = useConnectChange(teamId)
   const [editing, setEditing] = useState(false)
@@ -228,7 +241,7 @@ export function ConnectStoragePage({ teamId, onBack }: { teamId: string; onBack:
 
   return (
     <div className="space-y-5" data-testid="storage-connect-page">
-      <Button size="xs" variant="ghost" onClick={onBack}>
+      <Button ref={focusBack ? focusButton : undefined} size="sm" variant="ghost" onClick={onBack}>
         <ChevronLeft className="size-3.5" strokeWidth={1.8} />
         {t('Files and storage')}
       </Button>

@@ -25,6 +25,7 @@ import {
   resolveSection,
   unifiedSettingsGroups,
 } from './catalog.ts'
+import { CHAT_SETTINGS_ENTRY } from './chat-settings-entry.ts'
 
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
 import type { ReactionCapabilities } from '../reactions/contract'
@@ -94,7 +95,7 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   assert.equal(groupOf(CONNECTORS_SECTION), undefined, 'Connectors open from the sidebar only')
   assert.equal(groupOf('workspace.webhooks'), 'Connections')
   assert.equal(groupOf('account.vault'), 'Privacy and security')
-  assert.equal(groupOf(APPROVALS_SECTION), 'Bots')
+  assert.equal(groupOf(APPROVALS_SECTION), 'Privacy and security')
   assert.equal(groupOf(HELP_SECTION), 'Help')
 })
 
@@ -128,6 +129,8 @@ test('the search finds a section by an option inside it and by its old place', (
     'account.devices',
     'account.vault',
     'device.privacy',
+    ACTION_APPROVAL_SECTION,
+    APPROVALS_SECTION,
   ])
 })
 
@@ -173,6 +176,23 @@ test('a word typed without its accents finds the accented one', () => {
   const unified = unifiedSettingsGroups(groups, { berga: false, files: false })
 
   assert.ok(keysOf(filterSettingsNavGroups(unified, 'aparencia')).includes('device.appearance'))
+})
+
+test('the chat shortcut and search point to General without adding another settings page', () => {
+  const groups = unifiedSettingsGroups(everything(), { ...ALL_OFFERS, teamChatSettings: true })
+
+  assert.deepEqual(resolveSection(CHAT_SETTINGS_ENTRY), {
+    section: 'workspace.general',
+    anchor: CHAT_SETTINGS_ENTRY,
+  })
+  assert.ok(!keysOf(groups).includes(CHAT_SETTINGS_ENTRY))
+  for (const query of ['link previews in chat', 'maps in chat', 'visuals in answers']) {
+    assert.deepEqual(keysOf(filterSettingsNavGroups(groups, query)), ['workspace.general'])
+    assert.deepEqual(
+      filterSettingsNavGroups(unifiedSettingsGroups(everything(), ALL_OFFERS), query),
+      [],
+    )
+  }
 })
 
 test('Notices and focus and Bot reactions are no longer in the list, and nothing falls under More', () => {
@@ -233,15 +253,33 @@ test('Projects shows under Team only where the server has the management page', 
   assert.equal(found.includes(PROJECTS_SECTION), true)
 })
 
-test('Action approval is under Bots on every server and is found by its two choices', () => {
-  const groups = unifiedSettingsGroups(everything(), { berga: false, files: false })
-  const bots = groups.find((group) => group.title === 'Bots')
+test('both approvals are under Privacy and security, with the same routes, search, and availability', () => {
+  for (const berga of [false, true]) {
+    const groups = unifiedSettingsGroups(everything(), { berga, files: false })
+    const bots = groups.find((group) => group.title === 'Bots')
+    const security = groups.find((group) => group.title === 'Privacy and security')
+    const found = (text: string) => keysOf(filterSettingsNavGroups(groups, text))
 
-  assert.deepEqual(
-    bots?.items.map((item) => item.key),
-    [BOTS_SECTION, ACTION_APPROVAL_SECTION],
-  )
-  const found = filterSettingsNavGroups(groups, 'Ask first')
-
-  assert.ok(keysOf(found).includes(ACTION_APPROVAL_SECTION))
+    assert.deepEqual(
+      bots?.items.map(({ key }) => key),
+      [BOTS_SECTION],
+    )
+    assert.deepEqual(
+      security?.items.map(({ key }) => key),
+      [
+        'account.authentication',
+        'account.devices',
+        'account.vault',
+        'device.privacy',
+        ACTION_APPROVAL_SECTION,
+        ...(berga ? [APPROVALS_SECTION] : []),
+      ],
+    )
+    for (const query of ['Ask first', 'Approve automatically', 'Action approval', 'Bots'])
+      assert.ok(found(query).includes(ACTION_APPROVAL_SECTION), query)
+    for (const query of ['Automatic approvals', 'Revoke', 'Bots'])
+      assert.equal(found(query).includes(APPROVALS_SECTION), berga, query)
+  }
+  assert.deepEqual(resolveSection('bots.actionApproval'), { section: ACTION_APPROVAL_SECTION })
+  assert.deepEqual(resolveSection('bots.approvals'), { section: APPROVALS_SECTION })
 })
