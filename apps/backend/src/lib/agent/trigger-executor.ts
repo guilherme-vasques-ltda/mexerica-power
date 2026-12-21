@@ -89,7 +89,7 @@ export async function fireTrigger(
   const { run } = await deliverToTargetSession(
     trigger,
     target,
-    resolveMessageTemplate(trigger.messageTemplate, context, outside),
+    withGateNote(resolveMessageTemplate(trigger.messageTemplate, context, outside), gateOutcome),
     {
       outside,
       fireId: options.fireId,
@@ -97,10 +97,18 @@ export async function fireTrigger(
       ...(options.runKind === 'scheduled' && options.scheduledFor
         ? { scheduledFor: options.scheduledFor }
         : {}),
+      ...(gateOutcome.result?.consentStamp ? { gateConsent: gateOutcome.result.consentStamp } : {}),
     },
   )
 
   return { sessionId: target.sessionId, run }
+}
+
+/** Mexerica (MEP-1574): a reads gate that passed adds one fixed sentence it built itself. */
+function withGateNote(text: string, outcome: { result?: { wakeNote?: string } }): string {
+  const note = outcome.result?.wakeNote
+
+  return note ? `${text}\n\n${note}` : text
 }
 
 /** A fire is the Trigger speaking, never the owner: shown and attributed as such. */
@@ -118,7 +126,7 @@ function triggerMetadata(trigger: AgentTrigger): MessageMetadata {
  * Wakes the bound session the way a GitHub event does. A busy session parks the
  * message until its turn releases, and identical parked fires coalesce.
  */
-async function deliverToTargetSession(
+export async function deliverToTargetSession(
   trigger: AgentTrigger,
   target: AgentConversation,
   text: string,
@@ -127,6 +135,7 @@ async function deliverToTargetSession(
     fireId?: string
     trigger: ConversationTriggerRun
     scheduledFor?: Date
+    gateConsent?: string
   },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
@@ -136,6 +145,8 @@ async function deliverToTargetSession(
     ? createHash('sha256').update(`${triggerId}:${delivery.fireId}`).digest('hex')
     : randomUUID()
 
+  // A reads check looks at private data: its fire is never published to an outside channel.
+  if (target.kind === 'channel' && delivery.gateConsent) return { run: Promise.resolve() }
   if (target.kind === 'channel') {
     await postChannelMessage(target, { id: messageId, text, metadata: triggerMetadata(trigger) })
     await recordTriggerRan(triggerId, runDeps(), delivery.scheduledFor)
@@ -159,6 +170,7 @@ async function deliverToTargetSession(
           ? { triggerTimeoutSeconds: trigger.timeoutSeconds }
           : {}),
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
+        ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent } : {}),
       },
       target,
       text,
