@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">Freigabe von Aktionen</string>
+    <string name="mexerica_action_approval_help">Wie neue Unterhaltungen auf diesem Gerät starten. Jede Unterhaltung kann das weiterhin im Nachrichtenfeld ändern.</string>
+    <string name="mexerica_approve_automatically">Automatisch freigeben</string>
+    <string name="mexerica_approve_automatically_help">Bots handeln ohne zu fragen. Gefährliche Befehle verlangen weiterhin eine Bestätigung.</string>
+    <string name="mexerica_ask_first">Vorher fragen</string>
+    <string name="mexerica_ask_first_help">Bots fragen vor Aktionen, die etwas ändern.</string>
+    <string name="mexerica_approval_notice_title">Aktionen werden jetzt automatisch freigegeben</string>
+    <string name="mexerica_approval_notice_body">Gefährliche Befehle verlangen weiterhin eine Bestätigung. Du kannst das unter „%1$s“ ändern.</string>
+    <string name="mexerica_open_account">Öffne %1$s</string>
+</resources>

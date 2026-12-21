@@ -5,7 +5,7 @@ use anyhow::{bail, Result};
 use serde_json::Value;
 
 use crate::api::Api;
-use crate::config::{self, Prefs};
+use crate::config::Prefs;
 use crate::mexerica::{engine, lang};
 use crate::render::clean;
 
@@ -40,8 +40,8 @@ pub async fn create_team(api: &Api, prefs: &mut Prefs, name: &str) -> Result<Val
 }
 
 pub fn remember_team(prefs: &mut Prefs, team: &Value) {
-    prefs.team_id = team["id"].as_str().map(String::from);
-    config::write_prefs(prefs);
+    let id = team["id"].as_str().map(String::from);
+    crate::mexerica::prefs_file::save(prefs, |p| p.team_id = id.clone());
 }
 
 /// An item by id, or by name/label ignoring case.

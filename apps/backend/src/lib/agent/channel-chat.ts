@@ -38,6 +38,7 @@ type Post = {
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
   topicReply?: (channel: AgentConversation, post: Post) => Promise<boolean>
+  publicSearch?: import('@/mexerica/engine/public-search-policy').SearchConsent
 }
 
 /**
@@ -52,7 +53,8 @@ export async function postChannelMessage(
   const teamId = channel.teamId
 
   if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, post.id))) return false
-  const topicReply = !authorSessionId && (await post.topicReply?.(channel, post))
+  const topicReply =
+    !authorSessionId && !post.publicSearch && (await post.topicReply?.(channel, post))
 
   await appendConversationMessages({
     sessionId: channel.sessionId,
@@ -77,7 +79,11 @@ export async function postChannelMessage(
       { sessionId: authorSessionId },
       { $addToSet: { channelWakes: channel.sessionId } },
     )
-  } else if (!topicReply && !(await reactedInChannel({ ...channel, teamId }, post)))
+  } else if (
+    !topicReply &&
+    !post.publicSearch &&
+    !(await reactedInChannel({ ...channel, teamId }, post))
+  )
     await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true

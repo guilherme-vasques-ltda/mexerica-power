@@ -236,6 +236,16 @@ test('stale grants and unrelated roles never receive handlers', () => {
   expect(engineChat({ ...context, bergaRole: 'leader' }, grant).tools).toEqual({})
 })
 
+test('a public search grants only posting to its private chat and the host claim', () => {
+  const searchGrant = { ...grant, publicSearch: true as const }
+
+  expect(Object.keys(engineChat(context, searchGrant).tools)).toEqual(['channel_post'])
+  expect(Object.keys(engineChat(context, searchGrant, 'engine_public_search').tools)).toEqual([
+    'engine_public_search',
+  ])
+  expect(engineChat(context, { ...grant, publicSearch: 'blocked' }).tools).toEqual({})
+})
+
 test('a live grant stops working after changing the bot, membership or turn', async () => {
   const tools: Record<string, ToolHandler> = engineChat(context, grant).tools
 

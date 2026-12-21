@@ -90,6 +90,7 @@ export type ConversationPreviewContext = {
 }
 
 export type AgentConversation = ConversationTaskState & {
+  publicSearchPreview?: import('@/mexerica/engine/public-search-policy').SearchPreview
   _id?: ObjectId
   sessionId: string // Frontend-generated UUID
   mexericaNextPromptDisabled?: true
@@ -266,6 +267,10 @@ export type AgentMessage = {
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */
   signedInPostId?: string
+  publicSearchConsent?: import('@/mexerica/engine/public-search-policy').SearchConsent
+  publicSearchClaimed?: true
+  publicSearchClaimedTurn?: string
+  publicSearchPostConsumed?: true
   receiptExecution?: { runtime: string; runtimeId?: string; model: string; mode: string }
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'

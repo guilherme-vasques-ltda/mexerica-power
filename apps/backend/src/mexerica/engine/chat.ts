@@ -12,6 +12,8 @@ import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
 import { ownDirectTurn } from './direct-turn'
+import { authorizePublicSearch, consumePublicSearchPost } from './public-search'
+import { publicSearchUnavailable } from './public-search-policy'
 import { scopedEngineChat } from './topic-actions'
 import { validTopicGrant } from './topic-host'
 import { checkTurn } from './turn-check'
@@ -33,6 +35,7 @@ export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant
     const call = calledToolName(payload)
 
     if (grant && !validTopicGrant(grant)) return engineChat(ctx, undefined, call)
+    if (grant?.publicSearch) return engineChat(ctx, grant.botTopicRelay ? undefined : grant, call)
     if (grant?.botTopicRelay && grant.botTopicRelay.scope !== 'root')
       return scopedEngineChat(ctx, grant, call, () => engineChat(ctx, undefined, call))
 
@@ -77,18 +80,24 @@ export function engineChat(
     instructions: 'Use only the current chat.',
     toolDefinitions: [],
   }
+  const empty = { surface, tools: {} }
 
   if (
     !config.mexericaEngineEnabled ||
     !grant ||
     ctx.agentRuntime !== 'mexerica-engine' ||
-    ctx.turnKey !== grant.turn ||
-    (ctx.bergaRole && !direct)
+    ctx.turnKey !== grant.turn
   )
-    return { surface, tools: {} }
+    return empty
+  if (grant.publicSearch === 'blocked') return empty
+  const search = grant.publicSearch === true
+
+  if (ctx.bergaRole && !direct && !(search && ctx.bergaRole === 'specialist')) return empty
+  if (search && call === 'engine_public_search')
+    return { surface, tools: { engine_public_search: authorizePublicSearch(ctx, grant) } }
   // Only the host asks about the active turn. Keep it out of the model's four actions.
   if (call === 'engine_authorize')
-    return { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
+    return search ? empty : { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
   const proposalCtx = {
     ...ctx,
     engineChannelId: grant.channels.length === 1 ? grant.channels[0] : undefined,
@@ -119,6 +128,7 @@ export function engineChat(
   }
   const tools = engineActions(grant, {
     async authorize(id, privateOnly) {
+      if (search) return consumePublicSearchPost(ctx, grant, id)
       const { self, channel } = await memberChannel(ctx, id)
 
       return (
@@ -142,8 +152,9 @@ export function engineChat(
     },
     async post(id, text) {
       const { self } = await memberChannel(ctx, id)
+      const sent = await postAsAgent(id, self, text, [], undefined, undefined, self.sessionId)
 
-      await postAsAgent(id, self, text, [], undefined, undefined, self.sessionId)
+      if (search && !sent) throw publicSearchUnavailable()
     },
     ask: ({ title, body, options }) => ask(title, body, options),
     async propose(instructions) {

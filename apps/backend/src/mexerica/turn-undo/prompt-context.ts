@@ -4,7 +4,11 @@ import { conversationWatchdogs } from '@/mexerica/mcp-extras/watchdog-registry'
 
 import { turnUndoContext } from './meta'
 
-type TurnArgs = Parameters<typeof turnUndoContext>[0] & { executionId?: string }
+type TurnArgs = Parameters<typeof turnUndoContext>[0] & {
+  executionId?: string
+  publicSearchRevision?: string
+  signal?: AbortSignal
+}
 
 export function mexericaPromptContext(
   args: TurnArgs,
@@ -12,6 +16,9 @@ export function mexericaPromptContext(
 ) {
   return {
     ...(args.executionId ? { executionId: args.executionId } : {}),
+    ...(args.publicSearchRevision && args.signal
+      ? { publicSearch: { revision: args.publicSearchRevision, signal: args.signal } }
+      : {}),
     onWatchdog: conversationWatchdogs(session),
     turn: turnUndoContext(args),
   }
