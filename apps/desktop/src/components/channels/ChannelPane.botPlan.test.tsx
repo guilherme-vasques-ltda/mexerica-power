@@ -168,20 +168,31 @@ test("the owner's 1:1 shows the Bot's live checklist above the composer", async 
   await view.close()
 })
 
-test('a finished turn shows no checklist, even one the server still sends', async () => {
+test('a finished turn puts the checklist under the Bot post the server named', async () => {
   load('ended-1')
   plans.set('ended-1', { plan: { state: 'ended', items: STEPS, after: 'post-bot' } })
   publishRuntimeStates([['ada', resting]])
   const view = await open('ended-1')
 
-  assert.doesNotMatch(view.container.textContent ?? '', /steps done|steps planned/)
+  assert.match(view.container.textContent ?? '', /1 of 2 steps done/)
   assert.doesNotMatch(await aboveComposer(), /Step \d/)
   await view.close()
-  load('ended-2')
-  plans.set('ended-2', { plan: { state: 'live', items: STEPS } })
-  const stale = await open('ended-2')
+})
+
+test('a checklist for a post that is not in the chat, or for the other turn state, shows nothing', async () => {
+  load('mismatch-1')
+  plans.set('mismatch-1', { plan: { state: 'ended', items: STEPS, after: 'post-unknown' } })
+  publishRuntimeStates([['ada', resting]])
+  const view = await open('mismatch-1')
+
+  assert.doesNotMatch(view.container.textContent ?? '', /steps done|steps planned/)
+  await view.close()
+  load('mismatch-2')
+  plans.set('mismatch-2', { plan: { state: 'live', items: STEPS } })
+  const stale = await open('mismatch-2')
 
   assert.doesNotMatch(await aboveComposer(), /Step \d/)
+  assert.doesNotMatch(stale.container.textContent ?? '', /steps done|steps planned/)
   await stale.close()
 })
 
@@ -201,7 +212,23 @@ test('a read that is refused drops the last checklist at once', async () => {
   await view.close()
 })
 
-test('the checklist of one chat is not shown in another, nor after the turn ended', async () => {
+test('a refused read also takes the footer of a finished turn off the chat', async () => {
+  load('denied-2')
+  plans.set('denied-2', { plan: { state: 'ended', items: STEPS, after: 'post-bot' } })
+  publishRuntimeStates([['ada', resting]])
+  const view = await open('denied-2')
+
+  assert.match(view.container.textContent ?? '', /1 of 2 steps done/)
+  oldServer.add('denied-2')
+  await act(() =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.botChatPlan('team', 'denied-2') }),
+  )
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  assert.doesNotMatch(view.container.textContent ?? '', /steps done|steps planned/)
+  await view.close()
+})
+
+test('the checklist of one chat is not shown in another', async () => {
   load('first-1')
   load('second-1')
   plans.set('first-1', { plan: { state: 'live', items: STEPS } })
@@ -216,12 +243,19 @@ test('the checklist of one chat is not shown in another, nor after the turn ende
 
   assert.doesNotMatch(await aboveComposer(), /Step \d/)
   await second.close()
-  publishRuntimeStates([['ada', resting]])
-  const rested = await open('first-1')
+})
 
-  assert.doesNotMatch(await aboveComposer(), /Step \d/)
-  assert.equal(queryClient.getQueryData(queryKeys.botChatPlan('team', 'first-1')), undefined)
-  await rested.close()
+test('a new turn takes the footer of the last one off at once', async () => {
+  load('turns-1')
+  plans.set('turns-1', { plan: { state: 'ended', items: STEPS, after: 'post-bot' } })
+  publishRuntimeStates([['ada', resting]])
+  const view = await open('turns-1')
+
+  assert.match(view.container.textContent ?? '', /1 of 2 steps done/)
+  plans.set('turns-1', { plan: null })
+  await act(async () => publishRuntimeStates([['ada', running('turns-1')]]))
+  assert.doesNotMatch(view.container.textContent ?? '', /steps done|steps planned/)
+  await view.close()
 })
 
 test('a group chat and a Bot of someone else never ask for a checklist', async () => {

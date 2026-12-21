@@ -19,8 +19,13 @@ test('a live plan gives its steps as the checklist reads them', () => {
   })
 })
 
-test('a turn that ended is no plan here, whatever the server sent', () => {
-  assert.equal(readBotChatPlan({ plan: { state: 'ended', items: steps, after: 'post-1' } }), null)
+test('an ended plan needs the post it goes under', () => {
+  const plan = { state: 'ended', items: steps }
+
+  assert.equal(readBotChatPlan({ plan }), null)
+  assert.equal(readBotChatPlan({ plan: { ...plan, after: '' } }), null)
+  assert.equal(readBotChatPlan({ plan: { ...plan, after: 7 } }), null)
+  assert.equal(readBotChatPlan({ plan: { ...plan, after: 'post-1' } })?.state, 'ended')
 })
 
 test('no plan, an unknown state, an unreadable or an empty list is no plan', () => {

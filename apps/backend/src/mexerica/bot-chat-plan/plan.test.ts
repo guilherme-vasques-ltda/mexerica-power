@@ -2,151 +2,28 @@
 import { describe, expect, test } from 'bun:test'
 
 import { botChatPlan } from './plan'
+import {
+  CHAT,
+  FAKE_KEY,
+  RUN,
+  TODOS,
+  VIEWER,
+  chat,
+  frame,
+  noticeMetadata,
+  notice,
+  planFrame,
+  source,
+  steer,
+} from './plan.fixture'
 import { FRAMES } from './source'
 
-import type { BotChatPlanSource, ChatRef, Run } from './source'
+import type { Options } from './plan.fixture'
+import type { ChatRef, BotChatPlanSource } from './source'
 import type { AgentMessage } from '@/lib/agent/db/shared'
-import type { PlanEntry } from '@/lib/claude-code-preview/plan-update'
 
-const VIEWER = 'user-ana'
-const TEAM = 'team-1'
-const CHAT = 'chat-1'
 const BOT = 'bot-1'
-const at = (second: number) => new Date(Date.UTC(2030, 0, 1, 0, 0, second))
-const FAKE_KEY = `sk-${'a1B2c3D4e5'.repeat(8)}`
-
-const chat = (fields: Partial<ChatRef> = {}): ChatRef => ({
-  sessionId: CHAT,
-  userId: VIEWER,
-  teamId: TEAM,
-  kind: 'channel',
-  agentSessionIds: [BOT],
-  ...fields,
-})
-
-const noticeMetadata = (fields: { channel?: string; post?: string; sender?: string } = {}) => ({
-  version: 1,
-  sender: {
-    type: 'system',
-    id: fields.sender ?? `channel:${fields.channel ?? CHAT}`,
-    displayName: 'Chat',
-  },
-  source: 'agent.resource',
-  resourceUrl: `/teams/${TEAM}/agent/${fields.channel ?? CHAT}`,
-  sentAt: at(1).toISOString(),
-  channelPost: {
-    id: fields.post ?? 'post-1',
-    sender: { type: 'user', id: VIEWER, displayName: 'Ana' },
-    text: 'Faça o resumo',
-    more: 0,
-  },
-})
-
-const notice = (fields: Parameters<typeof noticeMetadata>[0] = {}, messageId = 'notice-1') =>
-  ({
-    messageId,
-    sessionId: BOT,
-    userId: VIEWER,
-    index: 1,
-    role: 'user',
-    parts: [{ type: 'text', text: 'New messages in a Nuphos channel.' }],
-    metadata: noticeMetadata(fields),
-    createdAt: at(1),
-    updatedAt: at(1),
-  }) as unknown as AgentMessage
-
-const TODOS: PlanEntry[] = [
-  { content: 'Ler o contrato', status: 'completed' },
-  { content: 'Escrever o resumo', status: 'in_progress' },
-]
-
-const frame = (event: Record<string, unknown>) => `data: ${JSON.stringify(event)}\n\n`
-const planFrame = (todos: unknown[] = TODOS, id = 'acp-plan-0002') =>
-  frame({
-    type: 'tool-input-available',
-    toolCallId: id,
-    toolName: 'TodoWrite',
-    input: { todos },
-  })
-const steer = (metadata: unknown) =>
-  frame({ type: 'data-steering', data: { id: 's-1', text: 'Mais um pedido', metadata } })
-
-type Options = {
-  bot?: boolean
-  /** One answer per read of the chat; the last one repeats. */
-  chats?: (ChatRef | null)[]
-  runs?: (Run | null)[]
-  channels?: (string[] | null)[]
-  frames?: (string[] | null)[]
-  postAuthor?: string | null
-}
-
-const RUN: Run = { streamId: 's1', actorUserId: VIEWER }
-
-/** Answers each read in turn, so a test can change the world between the two proofs. */
-const sequence = <T>(items: T[]) => {
-  let next = 0
-
-  return () => items[Math.min(next++, items.length - 1)]!
-}
-
-function source(tail: AgentMessage[], options: Options = {}) {
-  const calls: Record<string, unknown[][]> = {}
-  const record = (name: string, args: unknown[]) => {
-    calls[name] = [...(calls[name] ?? []), args]
-  }
-  const chats = sequence(options.chats ?? [chat()])
-  const runs = sequence(options.runs ?? [RUN])
-  const channels = sequence(options.channels ?? [[CHAT]])
-  const frames = sequence(options.frames ?? [[planFrame()]])
-  const fake: BotChatPlanSource = {
-    chat: async (...args) => {
-      record('chat', args)
-
-      return chats()
-    },
-    bot: async (...args) => {
-      record('bot', args)
-
-      return options.bot === false || args[0] !== BOT
-        ? null
-        : { sessionId: BOT, userId: VIEWER, teamId: TEAM }
-    },
-    tail: async (...args) => {
-      record('tail', args)
-
-      return tail
-    },
-    post: async (...args) => {
-      record('post', args)
-
-      return options.postAuthor === null
-        ? null
-        : ({
-            messageId: 'post-1',
-            metadata: {
-              version: 1,
-              sender: { type: 'user', id: options.postAuthor ?? VIEWER, displayName: 'Ana' },
-              source: 'nuphos',
-              sentAt: at(0).toISOString(),
-            },
-          } as unknown as AgentMessage)
-    },
-    run: async (...args) => {
-      record('run', args)
-
-      return runs()
-    },
-    runChannels: async () => channels(),
-    frames: async (...args) => {
-      record('frames', args)
-
-      return frames()
-    },
-  }
-
-  return { fake, calls }
-}
+const TEAM = 'team-1'
 
 const none = async (target: ChatRef, tail = [notice()], options: Options = {}) =>
   botChatPlan(target, VIEWER, source(tail, { chats: [target], ...options }).fake)

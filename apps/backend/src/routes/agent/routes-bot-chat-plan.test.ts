@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 
+import { serializeMessageDoc } from './errors'
 import { createBotChatPlanRoutes } from './routes-bot-chat-plan'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -80,5 +81,42 @@ describe('GET /conversations/:chat/bot-plan', () => {
     expect(
       (await read(build({ found: { ...chat, kind: undefined } as AgentConversation }).app)).status,
     ).toBe(404)
+  })
+})
+
+describe('the stamp that ties a Bot reply to its turn', () => {
+  test('is never sent to the client with the message', () => {
+    const stamped = {
+      messageId: 'post-1',
+      role: 'user' as const,
+      parts: [{ type: 'text', text: 'Pronto.' }],
+      botReplyTurn: { botSessionId: 'bot-1', turnKey: 'turn-1', openingIds: ['notice-1'] },
+    }
+    const sent = JSON.stringify(serializeMessageDoc(stamped))
+
+    expect(sent).not.toContain('botReplyTurn')
+    expect(sent).not.toContain('turn-1')
+    expect(sent).not.toContain('notice-1')
+  })
+
+  test('the answer carries the post and the steps only', async () => {
+    const ended = { state: 'ended' as const, items: plan.items, after: 'post-1' }
+    const { app } = build()
+    const custom = new Hono<{ Variables: AuthVariables }>()
+
+    custom.use('*', async (c, next) => {
+      c.set('userId', 'user-ana')
+      await next()
+    })
+    custom.route(
+      '/',
+      createBotChatPlanRoutes({
+        resolveTeam: () => Promise.resolve('team-1'),
+        readable: () => Promise.resolve(chat),
+        plan: () => Promise.resolve(ended),
+      }),
+    )
+    expect(app).toBeDefined()
+    expect(await (await read(custom)).json()).toEqual({ plan: ended })
   })
 })

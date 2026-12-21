@@ -38,7 +38,14 @@ export type BotChatPlanSource = {
   runChannels: (userId: string, run: Run) => Promise<string[] | null>
   /** The frames of this one run, never of whichever run the session has by then. */
   frames: (userId: string, sessionId: string, streamId: string) => Promise<string[] | null>
+  /** The posts of this chat stamped with the turn that opened with exactly these messages. */
+  replies: (chatId: string, userId: string, botId: string, openingIds: string[]) => Promise<Reply[]>
+  /** Records the link on the Bot's own post, once; false when the post is not there to stamp. */
+  stamp: (chatId: string, userId: string, postId: string, link: ReplyLink) => Promise<boolean>
 }
+
+export type ReplyLink = NonNullable<AgentMessage['botReplyTurn']>
+export type Reply = Pick<AgentMessage, 'messageId' | 'metadata' | 'botReplyTurn'>
 
 async function runFrames(userId: string, sessionId: string, streamId: string) {
   for (const run of agentRuns.values())
@@ -64,4 +71,31 @@ export const botChatPlanSource: BotChatPlanSource = {
   run: (userId, sessionId) => activeRunForSession(userId, sessionId),
   runChannels: (userId, run) => liveChannels(userId, run as { streamId: string }),
   frames: runFrames,
+  replies: async (chatId, userId, botId, openingIds) =>
+    agentMessages()
+      .find(
+        {
+          sessionId: chatId,
+          userId,
+          'botReplyTurn.botSessionId': botId,
+          'botReplyTurn.openingIds': openingIds,
+        },
+        { projection: { messageId: 1, metadata: 1, botReplyTurn: 1 }, limit: 2 },
+      )
+      .toArray(),
+  stamp: async (chatId, userId, postId, link) =>
+    (
+      await agentMessages().updateOne(
+        {
+          sessionId: chatId,
+          userId,
+          messageId: postId,
+          'metadata.source': 'agent.thread',
+          'metadata.sender.type': 'agent',
+          'metadata.sender.id': link.botSessionId,
+          botReplyTurn: { $exists: false },
+        },
+        { $set: { botReplyTurn: link } },
+      )
+    ).modifiedCount === 1,
 }
