@@ -31,6 +31,8 @@ export type AgentAccountDoc = Scope & {
   key: EncryptedSecret
   org?: string
   savedAt: Date
+  capyRevision?: string
+  capySelected?: string[]
 }
 
 /** What a chat with an `api` provider keeps: where to send and where reading stopped. */
@@ -100,7 +102,7 @@ export async function connectAgent(
         ...scope,
         provider,
         key: sealer.seal(value),
-        ...(provider === 'devin' ? { org } : {}),
+        ...(provider === 'devin' ? { org } : { capyRevision: randomUUID(), capySelected: [] }),
         savedAt: new Date(),
       },
       ...(provider === 'devin' ? {} : { $unset: { org: '' } }),
@@ -111,6 +113,25 @@ export async function connectAgent(
   await bridgeLinks().updateMany({ ...scope, provider, 'agent.failed': { $exists: true } }, [
     { $unset: 'agent.failed' },
   ])
+}
+
+export async function personalCapyAccount(scope: Scope) {
+  await member(scope)
+  const saved = await agentAccounts().findOne({ _id: accountId(scope, 'capy'), ...scope })
+
+  if (!saved) return null
+  return {
+    key: sealer.open(saved.key),
+    revision: saved.capyRevision ?? saved.savedAt.toISOString(),
+    selected: saved.capySelected ?? [],
+    filter: {
+      _id: saved._id,
+      ...scope,
+      ...(saved.capyRevision
+        ? { capyRevision: saved.capyRevision }
+        : { capyRevision: { $exists: false as const }, savedAt: saved.savedAt }),
+    },
+  }
 }
 
 export async function account(

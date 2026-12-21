@@ -64,6 +64,10 @@ const clip = (text: string) =>
   text.length > AGENT_TEXT_LIMIT ? `${text.slice(0, AGENT_TEXT_LIMIT - 1)}…` : text
 const segment = (value: string) => encodeURIComponent(value)
 
+export function readCapy(path: `/${string}`, key: string) {
+  return call<unknown>(`${CAPY}${path}`, key)
+}
+
 export type AgentClient = {
   /** Whether the key (and organization) works, before it is saved. */
   check(account: AgentAccount): Promise<void>

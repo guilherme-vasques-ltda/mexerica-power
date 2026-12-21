@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { useRef } from 'react'
 
 import { t } from '../../i18n'
+import { PersonalCapy } from '../../mexerica/bot-bridge/PersonalCapy'
 import { LifecycleFilterSwitch } from '../../mexerica/conversation-lifecycle/LifecycleFilterSwitch'
 import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
 import { BotSessionGroups, NewSessionButton } from '../../mexerica/home/BotSessionGroups'
@@ -29,12 +30,14 @@ export function SidebarPageList({
   listProps,
   onScroll,
   lifecycle,
+  activePage = true,
 }: {
   page: 0 | 1
   sections: Section[]
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
   lifecycle?: SidebarLifecycle
+  activePage?: boolean
 }) {
   const taskList = useRef<HTMLElement | null>(null)
   const sessions = useBotSections(listProps.scope.teamId)
@@ -157,6 +160,7 @@ export function SidebarPageList({
             onSelect={listProps.onSelect}
             teamId={listProps.scope.teamId}
           >
+            {activePage && <PersonalCapy teamId={listProps.scope.teamId} page="bots" />}
             {content(
               lifecycle?.enabled && lifecycle.filter !== 'active'
                 ? t('No conversations to show.')
@@ -166,6 +170,7 @@ export function SidebarPageList({
           </SidebarBotPins>
         ) : (
           <div className="shrink-0">
+            {activePage && <PersonalCapy teamId={listProps.scope.teamId} page="tasks" />}
             <BotSubtasks
               key={listProps.scope.teamId}
               items={subtasks}

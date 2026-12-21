@@ -39,6 +39,7 @@ export function SidebarTeamPages({
   const content = (index: 0 | 1) => (
     <SidebarPageList
       page={index}
+      activePage={page === index}
       sections={sections}
       listProps={listProps}
       onScroll={onScroll}

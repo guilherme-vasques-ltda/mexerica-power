@@ -2,6 +2,7 @@
 import { z } from 'zod'
 
 import { agentProviders } from './agents'
+import { capyCursor, capyEvent, capyId, capyRevision, capySubagentCursor } from './personal-capy'
 import { bridgeProviderIds } from './providers'
 
 const id = z.string().uuid()
@@ -82,4 +83,37 @@ export const operation = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('agent-disconnect'), provider: z.enum(agentProviders) }).strict(),
+  z
+    .object({
+      kind: z.literal('capy-captains'),
+      revision: capyRevision.optional(),
+      cursor: capyCursor.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('capy-select'),
+      revision: capyRevision,
+      captain: capyId,
+      selected: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('capy-history'),
+      revision: capyRevision,
+      captain: capyId,
+      after: capyEvent.optional(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('capy-crew'), revision: capyRevision, captain: capyId }).strict(),
+  z
+    .object({
+      kind: z.literal('capy-subagents'),
+      revision: capyRevision,
+      captain: capyId,
+      thread: capyId,
+      after: capySubagentCursor.optional(),
+    })
+    .strict(),
 ])

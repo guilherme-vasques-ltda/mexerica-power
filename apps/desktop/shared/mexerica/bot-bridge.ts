@@ -50,6 +50,7 @@ export type BridgeCapabilities = {
   schedule: boolean
   /** Per-request progress on Grok and Muse; absent on older servers. */
   delivery?: 1
+  personalCapy?: 1
 }
 export type { CheckInHours }
 
@@ -120,9 +121,18 @@ export type BridgeOp =
   | { kind: 'agent-remotes'; provider: AgentProviderId }
   | { kind: 'agent-open'; provider: AgentProviderId; remote: string; name: string }
   | { kind: 'agent-disconnect'; provider: AgentProviderId }
+  | { kind: 'capy-captains'; revision?: string; cursor?: string }
+  | { kind: 'capy-select'; revision: string; captain: string; selected: boolean }
+  | { kind: 'capy-history'; revision: string; captain: string; after?: string }
+  | { kind: 'capy-crew'; revision: string; captain: string }
+  | { kind: 'capy-subagents'; revision: string; captain: string; thread: string; after?: string }
 
 export type WindowBotBridgeApi = {
-  mexericaBotBridge?: (teamId: string, op: BridgeOp) => Promise<unknown>
+  mexericaBotBridge?: (
+    teamId: string,
+    op: BridgeOp,
+    scope?: { epoch: number; userId: string },
+  ) => Promise<unknown>
   mexericaOpenBotSetup?: (provider: BridgeProviderId) => Promise<void>
 }
 
@@ -158,6 +168,12 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
 
     return value
   }
+  const match = (value: unknown, pattern: RegExp) => {
+    if (typeof value !== 'string' || !pattern.test(value)) throw new Error('Invalid Capy operation')
+    return value
+  }
+  const revision = () => match(op.revision, /^[\w:.-]{1,36}$/u)
+  const remoteId = (value: unknown) => match(value, /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/u)
   let body: BridgeOp
 
   switch (op.kind) {
@@ -250,6 +266,45 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
         name: text(op.name, 80),
       }
       break
+    case 'capy-captains':
+      body = {
+        kind: op.kind,
+        ...(op.revision === undefined ? {} : { revision: revision() }),
+        ...(op.cursor === undefined
+          ? {}
+          : { cursor: match(op.cursor, /^\d{1,15}:[A-Za-z0-9_-]{1,100}$/u) }),
+      }
+      break
+    case 'capy-select':
+      if (typeof op.selected !== 'boolean') throw new Error('Invalid Capy selection')
+      body = {
+        kind: op.kind,
+        revision: revision(),
+        captain: remoteId(op.captain),
+        selected: op.selected,
+      }
+      break
+    case 'capy-history':
+    case 'capy-crew':
+    case 'capy-subagents': {
+      const base = { revision: revision(), captain: remoteId(op.captain) }
+      const after =
+        op.after === undefined
+          ? {}
+          : {
+              after: match(
+                op.after,
+                op.kind === 'capy-subagents' ? /^[\x21-\x7e]{1,200}$/u : /^[\w-]{13,26}$/u,
+              ),
+            }
+      body =
+        op.kind === 'capy-subagents'
+          ? { kind: op.kind, ...base, thread: remoteId(op.thread), ...after }
+          : op.kind === 'capy-history'
+            ? { kind: op.kind, ...base, ...after }
+            : { kind: op.kind, ...base }
+      break
+    }
     default:
       throw new Error('Unknown Bot bridge operation')
   }

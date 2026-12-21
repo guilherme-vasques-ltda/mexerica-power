@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 
 import { AppError } from '@/lib/errors'
-import { authenticateSession } from '@/lib/identity/auth'
+import { authenticateSession, authenticateToken } from '@/lib/identity/auth'
 
 import { agentRemotes, agentStatus, connectAgent, disconnectAgent, openAgent } from './agents'
 import { setBell, switchBell, testBell } from './bell'
@@ -11,6 +11,7 @@ import { attach, enroll, invite, list, pause, revoke, rotate, schedule } from '.
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { operation } from './operations'
+import { personalCapy } from './personal-capy'
 import { withoutBridgeTelemetry } from './privacy'
 import { bridgeCapabilities, offeredProviders } from './providers'
 import { takeMcpSlot } from './rate-limit'
@@ -23,6 +24,7 @@ import type { Context } from 'hono'
 
 type BridgeVariables = {
   userId: string
+  sessionId: string
   previewConversationOwnerUserId?: string
   cliToken?: unknown
   agentRun?: boolean
@@ -187,6 +189,7 @@ export function createBotBridge({
       )
         throw new AppError(404, 'bridge_unavailable', 'Vínculo ou conversa indisponível.')
       c.set('userId', identity.user.id)
+      c.set('sessionId', identity.sessionId)
       await next()
     },
     bodyLimit({ maxSize: 48_000, onError: (c) => c.body(null, 413) }),
@@ -203,7 +206,33 @@ export function createBotBridge({
 
       if (op.kind === 'list') return c.json(await list(scope))
       if (op.kind === 'capabilities')
-        return c.json(bridgeCapabilities(offProviders, privateAddress))
+        return c.json({ ...bridgeCapabilities(offProviders, privateAddress), personalCapy: 1 })
+      if (
+        op.kind === 'capy-captains' ||
+        op.kind === 'capy-select' ||
+        op.kind === 'capy-history' ||
+        op.kind === 'capy-crew' ||
+        op.kind === 'capy-subagents'
+      ) {
+        const slot = await takeSlot(`personal-capy:${scope.teamId}:${scope.userId}`)
+        if (slot === 'limited') {
+          c.header('Retry-After', '1')
+          return c.body(null, 429)
+        }
+        if (slot === 'unavailable') return c.body(null, 503)
+        const token = /^Bearer (\S+)$/u.exec(c.req.header('Authorization') ?? '')?.[1]
+        return c.json(
+          await personalCapy(scope, op, async () => {
+            const live = token && (await authenticateToken(token, false))
+            if (!live || live.sessionId !== c.var.sessionId || live.user.id !== scope.userId)
+              throw new AppError(
+                403,
+                'bridge_session_required',
+                'Use a sessão humana do aplicativo.',
+              )
+          }),
+        )
+      }
       if (op.kind === 'invite') {
         const provider = op.provider ?? 'grok'
 

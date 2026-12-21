@@ -73,6 +73,11 @@ For a built-in provider, both the server and the connected Desktop must support 
 - **Status:** "Not connected in ChatGPT yet", "Waiting for Dots to check in", "Dots last checked in 5 min ago". Same limits and **Disconnect** as Grok (remove the plugin in ChatGPT too).
 
 ## Capy Captains and Devin (external agents)
+
+- **Desktop, Capy sidebar:** when the server offers it, **Bots → Capy Captains → Manage** uses your existing personal Capy connection. Choose up to ten active Captains to show. Hiding one only changes the sidebar; it does not archive anything or change project permissions. Replacing the key starts a new selection.
+- **Read without creating a chat:** click a chosen Captain to read pages of its original Capy conversation, starting with the oldest page. This view is read-only; to send a message, continue in Capy. **Tasks → Capy Captains** shows the selected Captains' work and their subagents when you expand a work item. These are not Mexerica tasks. Neither view offers remote controls or a model picker.
+- The sidebar is separate from the existing chat below and from the project connection in Mexerica Plugins. It does not grant any Bot access to the key or conversation.
+
 - **What it is:** chat with your Capy Captains or with Devin from a private chat in Mexerica. They keep running in Capy or Devin, on your own account there; Mexerica sends what you write through their official API with your key and brings the answers back to the chat. Shown only when the server offers it.
 - **Connect:** **Bots → + → Talk to a Capy Captain** (or **Talk to Devin**). The first time, paste your key: in Capy, **Settings › API** (the key starts with `capy_` and shows only once); in Devin, **Settings › API keys**, plus your Devin organization (starts with `org-`). **Test and save** checks it. The key is stored encrypted on the Mexerica server, never comes back to the app or to the Bots, and is deleted when you disconnect.
 - **Pick who to talk to:** Capy lists your Captains (archived ones are left out); **Start chat** opens a private chat named after the Captain. All Captain chats sit together under one **Capy** row in the list, folded until you open it. Each chat with Devin is a new Devin session.
