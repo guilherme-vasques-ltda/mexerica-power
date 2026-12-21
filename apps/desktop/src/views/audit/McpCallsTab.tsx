@@ -127,6 +127,8 @@ export function McpCallsTab({
 
     onServers([...seen].map(([id, label]) => ({ id, label })))
   }, [all, onServers])
+  const incomplete = pages.data?.pages.some((page) => page.incomplete) ?? false
+
   useEffect(() => onCount?.(rows.length), [rows.length, onCount])
   useEffect(() => {
     if (pages.error && !pages.data) toast.apiError(t('Failed to load MCP calls'), pages.error)
@@ -134,6 +136,11 @@ export function McpCallsTab({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {incomplete && (
+        <div className="px-3 py-1.5 text-[12px] text-secondary">
+          {t('Some older calls are not shown here.')}
+        </div>
+      )}
       <Table<McpCallRow>
         loading={pages.isPending}
         rows={rows}

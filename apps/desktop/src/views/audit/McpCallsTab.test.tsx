@@ -15,6 +15,7 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const calls: unknown[][] = []
+let incomplete = false
 const rows = [
   {
     id: '1',
@@ -50,7 +51,7 @@ Object.defineProperty(globalThis, 'window', {
       mexericaMcpCalls: async (...args: unknown[]) => {
         calls.push(args)
 
-        return { ok: true, value: { calls: rows, nextCursor: null } }
+        return { ok: true, value: { calls: rows, nextCursor: null, incomplete } }
       },
     },
   }),
@@ -114,6 +115,7 @@ test('lists calls with readable names, absent values as a dash and no raw mcp__ 
   expect(text).toContain('External server')
   expect(text).not.toContain('external')
   expect(text).not.toContain('mcp__')
+  expect(text).not.toContain('Some older calls')
   expect(text).toContain('Timed out')
   expect(text).toContain('1.5 s')
   expect(text).toContain('—')
@@ -122,4 +124,32 @@ test('lists calls with readable names, absent values as a dash and no raw mcp__ 
     { id: 'gone', label: 'External server' },
   ])
   expect(calls[0]![0]).toBe('team1')
+})
+
+test('a partial page says some older calls are not shown, with no count', async () => {
+  incomplete = true
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  await act(async () => {
+    createRoot(container as unknown as HTMLElement).render(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(McpCallsTab, {
+          teamId: 'team1',
+          range: '7d',
+          serverId: '',
+          failuresOnly: false,
+          needle: '',
+          onServers: () => {},
+        }),
+      ),
+    )
+  })
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  })
+  expect(container.textContent).toContain('Some older calls are not shown here.')
+  incomplete = false
 })

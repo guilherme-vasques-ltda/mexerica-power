@@ -170,7 +170,7 @@ export function externalCall(
   const call = safely(() => parseToolsCall(body))
 
   if (!call) return
-  const now = deps.now ?? (() => performance.now())
+  const now = () => safely(deps.now ?? (() => performance.now())) ?? 0
   const record = deps.record ?? ((input: unknown) => recordMcpCall(input))
   const startedAt = new Date()
   let t0 = 0
@@ -180,19 +180,21 @@ export function externalCall(
   const finish = (outcome: Outcome | (() => Outcome), measuredDuration: boolean) => {
     if (done) return
     done = true
-    const durationMs = measuredDuration ? Math.max(0, now() - t0 - waited) : undefined
+    safely(() => {
+      const durationMs = measuredDuration ? Math.max(0, now() - t0 - waited) : undefined
 
-    deferAudit(() => {
-      const resolved = typeof outcome === 'function' ? outcome() : outcome
+      deferAudit(() => {
+        const resolved = typeof outcome === 'function' ? outcome() : outcome
 
-      return record({
-        ...subject,
-        toolName: EXTERNAL_TOOL,
-        startedAt,
-        argCount: call.argCount,
-        argBytes: call.argBytes,
-        ...(durationMs === undefined ? {} : { durationMs }),
-        ...resolved,
+        return record({
+          ...subject,
+          toolName: EXTERNAL_TOOL,
+          startedAt,
+          argCount: call.argCount,
+          argBytes: call.argBytes,
+          ...(durationMs === undefined ? {} : { durationMs }),
+          ...resolved,
+        })
       })
     })
   }

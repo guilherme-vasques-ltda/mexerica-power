@@ -160,6 +160,7 @@ describe('GET /calls', () => {
     expect(failures.calls.map((c) => c.status)).toEqual(['failed'])
     expect(filters.at(-1)).toHaveProperty('startedAt')
     expect(filters.every((f) => f.teamId === TEAM)).toBe(true)
+    expect(filters.every((f) => 'expiresAt' in f)).toBe(true)
     expect((await get(app, `/calls?teamId=${TEAM}&serverId=a/b`)).status).toBe(400)
   })
 

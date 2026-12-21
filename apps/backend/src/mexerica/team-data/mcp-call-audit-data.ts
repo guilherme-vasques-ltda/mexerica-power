@@ -11,6 +11,6 @@ export const MCP_CALL_AUDIT_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Short-lived audit rows that the destination records again as calls happen',
     eraseTeam: (teamId) => mcpCallAudit().deleteMany({ teamId }),
-    expiresWithin: '7 days',
+    expiresWithin: '7 days by default; the server setting allows 1 to 90 days',
   },
 ]

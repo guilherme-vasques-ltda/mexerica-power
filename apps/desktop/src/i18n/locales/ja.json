@@ -8757,6 +8757,7 @@
   "Some items did not fit and were left out.": "一部の項目は収まらず、含まれませんでした。",
   "Some local listeners or process details may be missing.": "一部の待ち受け中のプロセスや詳細が表示されない場合があります。",
   "Some of its models have no list price": "定価のないモデルが含まれています",
+  "Some older calls are not shown here.": "一部の古い呼び出しはここに表示されません。",
   "Some results could not be loaded.": "一部の結果を読み込めませんでした。",
   "Some saved query types are not supported": "一部の保存済みクエリタイプはサポートされていません",
   "Some selected tasks could not be stopped.": "選択したタスクの一部を停止できませんでした。",

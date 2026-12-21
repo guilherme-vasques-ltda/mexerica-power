@@ -153,6 +153,42 @@ describe('external calls', () => {
     expect(saved[0]!.durationMs).toBe(30)
   })
 
+  test('a measurement that throws changes neither the bytes nor how the stream closes', async () => {
+    const { saved } = harness()
+    const audited = externalCall(call(), ...target, {
+      enabled: true,
+      record: async () => {},
+      now: () => {
+        throw new Error('SECRET-CLOCK')
+      },
+    })!
+    const response = await audited.around(signal, async () =>
+      json({ jsonrpc: '2.0', id: 7, result: { content: [] } }),
+    )
+
+    expect(await response.text()).toBe('{"jsonrpc":"2.0","id":7,"result":{"content":[]}}')
+    await flush()
+    expect(saved).toHaveLength(0)
+  })
+
+  test('off: nothing is re-serialized and the reply is returned as it came', () => {
+    const stringify = JSON.stringify
+    const body = call()
+    let calls = 0
+
+    JSON.stringify = ((...args: Parameters<typeof JSON.stringify>) => {
+      calls++
+
+      return stringify(...args)
+    }) as typeof JSON.stringify
+    try {
+      expect(externalCall(body, ...target, { enabled: false })).toBeUndefined()
+    } finally {
+      JSON.stringify = stringify
+    }
+    expect(calls).toBe(0)
+  })
+
   test('other requests and a disabled audit are not observed', () => {
     const { deps } = harness()
     const list = new TextEncoder().encode('{"jsonrpc":"2.0","id":1,"method":"tools/list"}')

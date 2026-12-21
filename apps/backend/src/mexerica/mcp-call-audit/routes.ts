@@ -116,7 +116,7 @@ export function createMcpCallAuditRoutes(deps: McpCallReaderDeps) {
     const serverId = c.req.query('serverId')
     const since = c.req.query('since')
     const afterId = c.req.query('afterId')
-    const filter: Record<string, unknown> = { teamId }
+    const filter: Record<string, unknown> = { teamId, expiresAt: { $gt: new Date() } }
 
     if (serverId) {
       if (!SERVER_ID.test(serverId)) throw new AppError(400, 'invalid_request', 'Invalid serverId')
