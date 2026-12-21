@@ -23,6 +23,7 @@ import {
 import type { AgentAccount, AgentProvider } from './agent-clients'
 import type { Link, Scope } from './store'
 import type { EncryptedSecret } from '@/lib/byos/secrets/shared'
+import type { ClientSession } from 'mongodb'
 
 /** The person's key for one provider: sealed, never sent back to the app nor to any Bot. */
 export type AgentAccountDoc = Scope & {
@@ -31,8 +32,6 @@ export type AgentAccountDoc = Scope & {
   key: EncryptedSecret
   org?: string
   savedAt: Date
-  capyRevision?: string
-  capySelected?: string[]
 }
 
 /** What a chat with an `api` provider keeps: where to send and where reading stopped. */
@@ -102,7 +101,7 @@ export async function connectAgent(
         ...scope,
         provider,
         key: sealer.seal(value),
-        ...(provider === 'devin' ? { org } : { capyRevision: randomUUID(), capySelected: [] }),
+        ...(provider === 'devin' ? { org } : {}),
         savedAt: new Date(),
       },
       ...(provider === 'devin' ? {} : { $unset: { org: '' } }),
@@ -115,22 +114,17 @@ export async function connectAgent(
   ])
 }
 
-export async function personalCapyAccount(scope: Scope) {
-  await member(scope)
-  const saved = await agentAccounts().findOne({ _id: accountId(scope, 'capy'), ...scope })
+export async function personalCapyAccount(scope: Scope, session: ClientSession) {
+  const saved = await agentAccounts().findOne(
+    { _id: accountId(scope, 'capy'), ...scope, provider: 'capy' },
+    { session },
+  )
 
   if (!saved) return null
+
   return {
-    key: sealer.open(saved.key),
-    revision: saved.capyRevision ?? saved.savedAt.toISOString(),
-    selected: saved.capySelected ?? [],
-    filter: {
-      _id: saved._id,
-      ...scope,
-      ...(saved.capyRevision
-        ? { capyRevision: saved.capyRevision }
-        : { capyRevision: { $exists: false as const }, savedAt: saved.savedAt }),
-    },
+    open: () => sealer.open(saved.key),
+    revision: hash(`${saved.key.iv}:${saved.key.authTag}:${saved.key.ciphertext}`),
   }
 }
 

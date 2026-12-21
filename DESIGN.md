@@ -467,7 +467,7 @@ Todo erro vira uma frase simples e traduzida; nome de peça interna e código cr
 
 ### 5.25 Capitães do Capy (Desktop)
 
-Na barra de Bots, o grupo **Capitães do Capy** tem **Gerenciar** e uma linha com origem Capy para cada Capitão escolhido. O diálogo usa o `Switch` de preferência pessoal; ocultar não muda o Capy, a conversa nem os acessos de projeto. A leitura abre num diálogo próprio com **Somente leitura**, origem Capy, estado por escrito e a orientação para continuar no Capy. Não há compositor, seletor de modelo nem transformação de texto remoto em Markdown acionável. Em **Tarefas**, os Capitães escolhidos têm frentes recolhíveis; ao abrir uma frente, aparecem os subagentes e seus estados, sem controles remotos ou tarefas locais. Servidor antigo não mostra o grupo. Falha ou perda de acesso tira de vista o conteúdo anterior.
+Na barra de Bots, o grupo **Capitães do Capy** tem **Gerenciar** e uma linha com origem Capy para cada Capitão escolhido. O diálogo usa o `Switch` de preferência local: vale na sessão da janela e não muda o Capy, a conversa nem o acesso a projetos. O histórico original só aparece para conversas abertas à organização no Capy; tem origem Capy, estado por escrito, rótulo **Somente leitura**, navegação de página e o botão **Abrir Capy**, que leva ao site oficial. Conversas privadas ou de acesso não comprovado ficam no Capy. Não há compositor, seletor de modelo, frentes/subagentes em Tarefas ou texto remoto transformado em link. A leitura começa nas mensagens mais antigas. Servidor incompatível não mostra o grupo; uma falha de consulta mostra que não foi possível conferir a conexão. O conteúdo anterior é ocultado quando a perda de acesso é detectada, não em tempo real.
 
 ## 6. Padrões de tela e estados
 

@@ -160,7 +160,7 @@ export function SidebarPageList({
             onSelect={listProps.onSelect}
             teamId={listProps.scope.teamId}
           >
-            {activePage && <PersonalCapy teamId={listProps.scope.teamId} page="bots" />}
+            <PersonalCapy teamId={listProps.scope.teamId} active={activePage} />
             {content(
               lifecycle?.enabled && lifecycle.filter !== 'active'
                 ? t('No conversations to show.')
@@ -170,7 +170,6 @@ export function SidebarPageList({
           </SidebarBotPins>
         ) : (
           <div className="shrink-0">
-            {activePage && <PersonalCapy teamId={listProps.scope.teamId} page="tasks" />}
             <BotSubtasks
               key={listProps.scope.teamId}
               items={subtasks}

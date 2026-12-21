@@ -2,10 +2,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { useCurrentUser } from '../../hooks/useCurrentUser'
-import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
-
 import {
   bridgeProviders,
   isAgentProvider,
@@ -13,7 +9,12 @@ import {
   isBridgeProvider,
 } from '../../../shared/mexerica/bot-bridge'
 import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { queryClient } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
+
 import { withDelivery } from './connectionState'
+import { duringCapyConnectionChange } from './personal-capy-session'
 
 import type { BridgeLink, BridgeOp } from '../../../shared/mexerica/bot-bridge'
 
@@ -31,7 +32,12 @@ export async function bridgeCall<T>(teamId: string, op: BridgeOp): Promise<T> {
 
   if (!invoke) throw new Error('External Bots unavailable')
 
-  return (await invoke(teamId, op)) as T
+  const call = () => invoke(teamId, op) as Promise<T>
+
+  if ((op.kind === 'agent-connect' || op.kind === 'agent-disconnect') && op.provider === 'capy')
+    return duringCapyConnectionChange(call)
+
+  return call()
 }
 
 export function decodeLinks(value: unknown): BridgeLink[] {

@@ -25,7 +25,7 @@ const TIMEOUT_MS = 15_000
 /** Text kept from one remote message; longer answers are cut with a note. */
 export const AGENT_TEXT_LIMIT = 8000
 
-async function call<T>(url: string, key: string, body?: unknown): Promise<T> {
+async function call<T>(url: string, key: string, body?: unknown, maxBytes?: number): Promise<T> {
   let response: Response
 
   try {
@@ -55,9 +55,34 @@ async function call<T>(url: string, key: string, body?: unknown): Promise<T> {
     )
   }
 
-  return (await response.json().catch(() => {
+  return (await (maxBytes ? readBoundedJson(response, maxBytes) : response.json()).catch(() => {
     throw new AgentApiError('unavailable')
   })) as T
+}
+
+async function readBoundedJson(response: Response, maxBytes: number): Promise<unknown> {
+  const reader = response.body?.getReader()
+
+  if (!reader) throw new Error('Missing response')
+  const decoder = new TextDecoder()
+  let total = 0
+  let text = ''
+
+  try {
+    while (true) {
+      const chunk = await reader.read()
+
+      if (chunk.done) return JSON.parse(text + decoder.decode()) as unknown
+      const value: unknown = chunk.value
+
+      if (!(value instanceof Uint8Array)) throw new Error('Invalid response')
+      total += value.byteLength
+      if (total > maxBytes) throw new Error('Response too large')
+      text += decoder.decode(value, { stream: true })
+    }
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
 }
 
 const clip = (text: string) =>
@@ -65,7 +90,7 @@ const clip = (text: string) =>
 const segment = (value: string) => encodeURIComponent(value)
 
 export function readCapy(path: `/${string}`, key: string) {
-  return call<unknown>(`${CAPY}${path}`, key)
+  return call<unknown>(`${CAPY}${path}`, key, undefined, 2 * 1024 * 1024)
 }
 
 export type AgentClient = {

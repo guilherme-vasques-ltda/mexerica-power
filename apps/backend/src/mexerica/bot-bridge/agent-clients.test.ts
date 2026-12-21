@@ -1,11 +1,11 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { AGENT_TEXT_LIMIT, AgentApiError, agentClients } from './agent-clients'
+import { AGENT_TEXT_LIMIT, AgentApiError, agentClients, readCapy } from './agent-clients'
 
 type Seen = { url: string; method: string; auth: string | null; redirect?: string; body?: unknown }
 
 const realFetch = globalThis.fetch
-const key = 'capy_' + 'k1'.repeat(10)
+const key = `capy_${'k1'.repeat(10)}`
 
 function serve(reply: (seen: Seen) => Response) {
   const seen: Seen[] = []
@@ -32,6 +32,27 @@ const json = (body: unknown, status = 200) =>
 
 afterEach(() => {
   globalThis.fetch = realFetch
+})
+
+test('the personal Capy reader stops at the response byte limit even without Content-Length', async () => {
+  let cancelled = false
+  const seen = serve(
+    () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(2 * 1024 * 1024 + 1))
+          },
+          cancel() {
+            cancelled = true
+          },
+        }),
+      ),
+  )
+
+  await expect(readCapy('/captains', key)).rejects.toThrow('Agent API unavailable')
+  expect(cancelled).toBe(true)
+  expect(seen[0]).toMatchObject({ method: 'GET', redirect: 'error' })
 })
 
 test('Capy lists live Captains page by page, with the key only in the header and no redirects', async () => {

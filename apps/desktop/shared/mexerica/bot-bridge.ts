@@ -1,7 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isAgentProvider } from './bot-bridge-agent-providers.ts'
 import { checkInHours } from './check-in-hours.ts'
+import { personalCapyRequest } from './personal-capy-contract.ts'
 
+import type { AgentProviderId } from './bot-bridge-agent-providers'
 import type { CheckInHours } from './check-in-hours'
+import type { PersonalCapyOp } from './personal-capy-contract'
+
+export { botSetupPage } from './bot-bridge-setup.ts'
+export { agentProviders, isAgentProvider } from './bot-bridge-agent-providers.ts'
+export type { AgentProviderId, AgentRemote } from './bot-bridge-agent-providers'
 
 export const isBridgeId = (id: unknown): id is string =>
   typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(id)
@@ -20,15 +28,6 @@ export type BridgeProviderId = keyof typeof bridgeProviders
 export const isBridgeProvider = (value: unknown): value is BridgeProviderId =>
   value === 'grok' || value === 'muse' || value === 'dots'
 
-/** Agents Mexerica reaches through their official API with the person's own key. */
-export const agentProviders = {
-  capy: { label: 'Capy' },
-  devin: { label: 'Devin' },
-} as const
-export type AgentProviderId = keyof typeof agentProviders
-export const isAgentProvider = (value: unknown): value is AgentProviderId =>
-  value === 'capy' || value === 'devin'
-export type AgentRemote = { id: string; name: string; description?: string }
 export type AgentView = {
   /** Mexerica is reading the answers right now (for a while after each message). */
   reading: boolean
@@ -50,7 +49,7 @@ export type BridgeCapabilities = {
   schedule: boolean
   /** Per-request progress on Grok and Muse; absent on older servers. */
   delivery?: 1
-  personalCapy?: 1
+  personalCapy?: 2
 }
 export type { CheckInHours }
 
@@ -121,11 +120,7 @@ export type BridgeOp =
   | { kind: 'agent-remotes'; provider: AgentProviderId }
   | { kind: 'agent-open'; provider: AgentProviderId; remote: string; name: string }
   | { kind: 'agent-disconnect'; provider: AgentProviderId }
-  | { kind: 'capy-captains'; revision?: string; cursor?: string }
-  | { kind: 'capy-select'; revision: string; captain: string; selected: boolean }
-  | { kind: 'capy-history'; revision: string; captain: string; after?: string }
-  | { kind: 'capy-crew'; revision: string; captain: string }
-  | { kind: 'capy-subagents'; revision: string; captain: string; thread: string; after?: string }
+  | PersonalCapyOp
 
 export type WindowBotBridgeApi = {
   mexericaBotBridge?: (
@@ -134,12 +129,6 @@ export type WindowBotBridgeApi = {
     scope?: { epoch: number; userId: string },
   ) => Promise<unknown>
   mexericaOpenBotSetup?: (provider: BridgeProviderId) => Promise<void>
-}
-
-/** The provider's own page the app may open for setup: a fixed address, never one from input. */
-export function botSetupPage(provider: unknown) {
-  if (provider === 'grok') return { url: 'https://grok.com/', title: 'Grok' }
-  throw new Error('Unknown Bot provider')
 }
 
 export function bridgeRequest(teamId: unknown, input: unknown) {
@@ -168,12 +157,6 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
 
     return value
   }
-  const match = (value: unknown, pattern: RegExp) => {
-    if (typeof value !== 'string' || !pattern.test(value)) throw new Error('Invalid Capy operation')
-    return value
-  }
-  const revision = () => match(op.revision, /^[\w:.-]{1,36}$/u)
-  const remoteId = (value: unknown) => match(value, /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/u)
   let body: BridgeOp
 
   switch (op.kind) {
@@ -266,47 +249,8 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
         name: text(op.name, 80),
       }
       break
-    case 'capy-captains':
-      body = {
-        kind: op.kind,
-        ...(op.revision === undefined ? {} : { revision: revision() }),
-        ...(op.cursor === undefined
-          ? {}
-          : { cursor: match(op.cursor, /^\d{1,15}:[A-Za-z0-9_-]{1,100}$/u) }),
-      }
-      break
-    case 'capy-select':
-      if (typeof op.selected !== 'boolean') throw new Error('Invalid Capy selection')
-      body = {
-        kind: op.kind,
-        revision: revision(),
-        captain: remoteId(op.captain),
-        selected: op.selected,
-      }
-      break
-    case 'capy-history':
-    case 'capy-crew':
-    case 'capy-subagents': {
-      const base = { revision: revision(), captain: remoteId(op.captain) }
-      const after =
-        op.after === undefined
-          ? {}
-          : {
-              after: match(
-                op.after,
-                op.kind === 'capy-subagents' ? /^[\x21-\x7e]{1,200}$/u : /^[\w-]{13,26}$/u,
-              ),
-            }
-      body =
-        op.kind === 'capy-subagents'
-          ? { kind: op.kind, ...base, thread: remoteId(op.thread), ...after }
-          : op.kind === 'capy-history'
-            ? { kind: op.kind, ...base, ...after }
-            : { kind: op.kind, ...base }
-      break
-    }
     default:
-      throw new Error('Unknown Bot bridge operation')
+      body = personalCapyRequest(op)
   }
 
   return { path: `/mexerica-bot-bridge/owner/${teamId}`, body }

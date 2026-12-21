@@ -12,10 +12,6 @@ let user = first
 let epoch = 1
 let state = params.get('state') ?? 'connected'
 const listeners = new Set<(epoch: number) => void>()
-const visible = new Map([
-  [first, new Set(['jam_fiction_1'])],
-  [second, new Set(['jam_fiction_4'])],
-])
 const names = [
   {
     id: 'jam_fiction_1',
@@ -46,9 +42,13 @@ const names = [
 Object.assign(window, {
   api: {
     apiUrlSync: () => '',
+    appOpenExternal: async (url: string) => {
+      document.documentElement.dataset.opened = url
+    },
     mexericaSharedTaskEpoch: async () => epoch,
     onMexericaSharedTaskScope: (listener: (value: number) => void) => {
       listeners.add(listener)
+
       return () => listeners.delete(listener)
     },
     mexericaBotBridge: async (
@@ -56,17 +56,30 @@ Object.assign(window, {
       op: BridgeOp,
       scope?: { epoch: number; userId: string },
     ) => {
-      if (op.kind === 'capabilities') return { personalCapy: state === 'older' ? undefined : 1 }
-      if (scope?.epoch !== epoch || scope.userId !== user) throw Error('Account changed')
-      if (state === 'offline') throw Error('Offline')
-      if (state === 'revoked') throw Error('agent_unauthorized')
+      if (op.kind === 'capabilities') {
+        if (state === 'server-offline') throw new Error('Offline')
 
-      const selection = visible.get(user)!
-      const revision = `revision-${epoch}`
+        return { personalCapy: state === 'older' ? 1 : 2 }
+      }
+      if (scope?.epoch !== epoch || scope.userId !== user) throw new Error('Account changed')
+      if (state === 'offline') throw new Error('Offline')
+      if (state === 'revoked')
+        throw new Error('__ATLAS_API_ERROR__{"message":"No access","code":"agent_unauthorized"}')
+
+      const revision = `0${epoch}`.repeat(32)
+
+      if (
+        op.kind.startsWith('capy-') &&
+        'revision' in op &&
+        op.revision &&
+        op.revision !== revision
+      )
+        throw new Error('__ATLAS_API_ERROR__{"message":"No access","code":"agent_unauthorized"}')
       const items = (user === first ? names.slice(0, 3) : names.slice(3)).map((entry) => ({
         ...entry,
-        selected: selection.has(entry.id),
+        history: entry.id !== 'jam_fiction_2',
       }))
+
       if (op.kind === 'capy-captains')
         return state === 'disconnected'
           ? { connected: false }
@@ -74,17 +87,23 @@ Object.assign(window, {
               revision,
               connected: true,
               items,
-              chosen: items.filter((entry) => entry.selected),
+              chosen: items.filter((entry) => op.pinned?.includes(entry.id)),
               cursor: null,
             }
-      if (op.kind === 'capy-select') {
-        if (op.selected) selection.add(op.captain)
-        else selection.delete(op.captain)
-        return { ok: true }
-      }
-      if (op.kind === 'capy-history')
+      if (op.kind === 'capy-history') {
+        const captain = items.find((entry) => entry.id === op.captain && entry.history)
+
+        if (!captain) throw new Error('No access')
+        if (op.after === '0000000000001') return { captain, items: [], cursor: '0000000000002' }
+        if (op.after === '0000000000002')
+          return {
+            captain,
+            items: [{ id: 'm3', source: 'assistant', text: 'As fotos foram aprovadas.' }],
+            cursor: null,
+          }
+
         return {
-          captain: items.find((entry) => entry.id === op.captain),
+          captain,
           items: [
             {
               id: 'm1',
@@ -92,43 +111,12 @@ Object.assign(window, {
               author: 'Lia',
               text: 'Como está a revisão do catálogo de verão?',
             },
-            {
-              id: 'm2',
-              source: 'assistant',
-              author: '',
-              text: 'A revisão das fotos já começou. A frente de descrições está esperando a lista final de produtos.',
-            },
+            { id: 'm2', source: 'assistant', author: '', text: 'A revisão das fotos já começou.' },
           ],
-          cursor: null,
+          cursor: '0000000000001',
         }
-      if (op.kind === 'capy-crew')
-        return {
-          items: [
-            { id: 'jam_front_1', title: 'Revisar as fotos do catálogo', status: 'working' },
-            { id: 'jam_front_2', title: 'Conferir as descrições da coleção', status: 'waiting' },
-          ],
-          more: false,
-        }
-      if (op.kind === 'capy-subagents')
-        return {
-          items: [
-            { id: 'jam_agent_1', path: '1', title: 'Conferir fotos das frutas', status: 'done' },
-            {
-              id: 'jam_agent_2',
-              path: '2',
-              title: 'Revisar créditos das fotos',
-              status: 'working',
-            },
-            {
-              id: 'jam_agent_3',
-              path: '2.1',
-              title: 'Separar as fotos para revisão',
-              status: 'waiting',
-            },
-          ],
-          cursor: null,
-        }
-      throw Error('Unexpected fixture operation')
+      }
+      throw new Error('Unexpected fixture operation')
     },
   },
 })
@@ -141,7 +129,7 @@ const { PersonalCapy } = await import('../../src/mexerica/bot-bridge/PersonalCap
 const { Button } = await import('../../src/components/ui/button')
 const { queryClient } = await import('../../src/lib/query/client')
 
-function Fixture() {
+export function Fixture() {
   const [page, setPage] = useState<'bots' | 'tasks'>(
     params.get('page') === 'tasks' ? 'tasks' : 'bots',
   )
@@ -154,8 +142,10 @@ function Fixture() {
   }
   const setState = (value: string) => {
     state = value
+
     return queryClient.invalidateQueries()
   }
+
   return (
     <CurrentUserContext.Provider value={{ id: identity } as never}>
       <main className="flex gap-3 bg-surface-canvas p-3 text-main" style={{ minHeight: '100vh' }}>
@@ -177,7 +167,7 @@ function Fixture() {
             </Button>
           </div>
           {page === 'bots' && <div className="px-4 pt-4 text-[13px] font-medium">Berga</div>}
-          <PersonalCapy teamId={team} page={page} />
+          <PersonalCapy teamId={team} active={page === 'bots'} />
         </aside>
         <div className="flex-1 rounded-xl border border-line-control bg-surface-sheet p-6">
           <h1 className="text-lg font-semibold">Prévia com dados fictícios</h1>

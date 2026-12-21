@@ -11,7 +11,7 @@ import { attach, enroll, invite, list, pause, revoke, rotate, schedule } from '.
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { operation } from './operations'
-import { personalCapy } from './personal-capy'
+import { personalCapy, supportsPersonalCapy } from './personal-capy'
 import { withoutBridgeTelemetry } from './privacy'
 import { bridgeCapabilities, offeredProviders } from './providers'
 import { takeMcpSlot } from './rate-limit'
@@ -92,7 +92,7 @@ export function createBotBridge({
       try {
         return await connector(token, room, { global, allowed, disabledTeams, fromAddress })
       } catch (error) {
-        if (error instanceof AppError && error.status < 500) return undefined
+        if (error instanceof AppError && error.status < 500) return
         throw error
       }
     }, mcpPath)
@@ -206,24 +206,25 @@ export function createBotBridge({
 
       if (op.kind === 'list') return c.json(await list(scope))
       if (op.kind === 'capabilities')
-        return c.json({ ...bridgeCapabilities(offProviders, privateAddress), personalCapy: 1 })
-      if (
-        op.kind === 'capy-captains' ||
-        op.kind === 'capy-select' ||
-        op.kind === 'capy-history' ||
-        op.kind === 'capy-crew' ||
-        op.kind === 'capy-subagents'
-      ) {
+        return c.json({
+          ...bridgeCapabilities(offProviders, privateAddress),
+          ...((await supportsPersonalCapy()) ? { personalCapy: 2 } : {}),
+        })
+      if (op.kind === 'capy-captains' || op.kind === 'capy-history') {
         const slot = await takeSlot(`personal-capy:${scope.teamId}:${scope.userId}`)
+
         if (slot === 'limited') {
           c.header('Retry-After', '1')
+
           return c.body(null, 429)
         }
         if (slot === 'unavailable') return c.body(null, 503)
         const token = /^Bearer (\S+)$/u.exec(c.req.header('Authorization') ?? '')?.[1]
+
         return c.json(
-          await personalCapy(scope, op, async () => {
-            const live = token && (await authenticateToken(token, false))
+          await personalCapy(scope, op, async (session) => {
+            const live = token && (await authenticateToken(token, false, session))
+
             if (!live || live.sessionId !== c.var.sessionId || live.user.id !== scope.userId)
               throw new AppError(
                 403,
