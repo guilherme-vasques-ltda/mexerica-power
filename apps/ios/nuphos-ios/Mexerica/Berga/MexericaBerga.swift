@@ -158,7 +158,7 @@ enum BergaContract {
 
 /// What the store asks of the server; the app's transport, or a test's fake.
 protocol BergaSource: Sendable {
-    func supported() async throws -> Bool
+    func checkSupport() async throws -> Bool
     func waiting(cursor: String?) async throws -> BergaWaiting
     /// The person's private Berga conversation, made on the first open.
     func openChat(locale: String) async throws -> String
@@ -241,7 +241,7 @@ final class MexericaBergaStore {
         let readGeneration = generation
         do {
             if !enabled {
-                let supported = try await source.supported()
+                let supported = try await source.checkSupport()
                 guard readGeneration == generation else { return }
                 lastReadFailed = false
                 enabled = supported

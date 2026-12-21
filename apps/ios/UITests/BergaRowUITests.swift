@@ -39,6 +39,9 @@ final class BergaRowUITests: XCTestCase {
     func testMobileShortcutsDark() throws { try mobileShortcuts(style: "Dark") }
 
     private func mobileShortcuts(style: String) throws {
+        let previous = XCUIDevice.shared.appearance
+        XCUIDevice.shared.appearance = style == "Dark" ? .dark : .light
+        defer { XCUIDevice.shared.appearance = previous }
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: live)) as? [String: Any])
         let tower = try XCTUnwrap(responses.keys.first { $0.hasSuffix("/berga/tower") })
         let team = String(tower.dropFirst(4).dropLast("berga/tower".count))
@@ -57,6 +60,10 @@ final class BergaRowUITests: XCTestCase {
         }
         func open(_ icon: String) {
             tap(app.buttons["home.shortcuts.button"])
+            if icon == "notes" {
+                XCTAssertTrue(app.buttons["home.shortcut.tower"].waitForExistence(timeout: 10))
+                shot("shortcuts")
+            }
             tap(app.buttons["home.shortcut.\(icon)"])
         }
         func shot(_ name: String) {
@@ -94,6 +101,7 @@ final class BergaRowUITests: XCTestCase {
         try update()
         tap(app.buttons["Save"])
         XCTAssertTrue(button("Market day").waitForExistence(timeout: 10))
+        shot("note-saved")
         let edits = requests().filter { $0["request"] as? String == "POST \(notes)apply" }.compactMap { $0["body"] as? NSDictionary }
         XCTAssertGreaterThanOrEqual(edits.count, 2)
         XCTAssertEqual(edits.first, edits.last)
@@ -131,6 +139,7 @@ final class BergaRowUITests: XCTestCase {
         tap(app.buttons["Try again"])
         XCTAssertTrue(app.buttons["Load more"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["All clear"].exists)
+        shot("tower-more")
         tap(app.buttons["Load more"])
         XCTAssertTrue(button("Check the schedule").waitForExistence(timeout: 10))
         shot("tower")

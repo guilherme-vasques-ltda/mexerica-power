@@ -21,13 +21,17 @@ import Foundation
         }
     }
 
-    func supported() async throws -> Bool {
+    func supported() async -> Bool {
+        (try? await checkSupport()) ?? false
+    }
+
+    func checkSupport() async throws -> Bool {
         let data = try await send("GET", "capabilities")
         allowPause = BergaContract.supportsPause(data)
         return BergaContract.supported(data)
     }
 
-    func waiting(cursor: String?) async throws -> BergaWaiting {
+    func waiting(cursor: String? = nil) async throws -> BergaWaiting {
         let query = cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? []
         return try BergaContract.waiting(await send("GET", "tower", query: query), allowPause: allowPause)
     }

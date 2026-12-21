@@ -107,7 +107,7 @@ struct MexericaPersonalAreasTests {
 
         final class FailingSource: BergaSource, @unchecked Sendable {
             var fail = true
-            func supported() async -> Bool { true }
+            func checkSupport() async -> Bool { true }
             func waiting(cursor: String?) async throws -> BergaWaiting {
                 if fail { throw URLError(.timedOut) }
                 if cursor == nil { return BergaWaiting(nextCursor: "c2") }
