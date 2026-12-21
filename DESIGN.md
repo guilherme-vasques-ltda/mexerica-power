@@ -461,7 +461,11 @@ O `Modal` "Search the web" (500 px, sem fechar pelo fundo e sem fechar enquanto 
 
 Todo erro vira uma frase simples e traduzida; nome de peça interna e código cru não aparecem.
 
-### 5.24 Credenciais para integrações (Configurações → Este computador)
+### 5.24 Aba "Chamadas MCP" da Auditoria
+
+`views/audit/McpCallsTab.tsx` (Desktop): terceira aba da Auditoria (ao lado de Tarefas e Todos os eventos), na mesma moldura: os filtros vão para a barra da página e a tabela (`Table`, linhas de 12 px, `Age`) ocupa o resto. Colunas: Ferramenta (rótulo traduzido de `nativeToolLabel`, que usa o rótulo da ferramenta conhecida e o genérico "Usando uma ferramenta" para as demais, nunca o nome cru nem `mcp__`), Servidor ("Ferramentas do Mexerica" para as nativas), Status (OK em `status.success`; Erro da ferramenta e Falhou em `status.danger`, com a classe do erro em frase curta: "Tempo esgotado", "Inacessível"), Início; Nos filtros da aba, o seletor de servidor (`AppSelect`, "Todos os servidores") e o botão "Somente falhas" (mesmo estilo do "Somente mutações") substituem Equipe/Minhas e Mutações; o intervalo é o mesmo. Não há linha de resumo nesta fatia. Vazio: "Nenhuma chamada MCP neste período." com a frase de que só o estado aparece, nunca o conteúdo. Atualiza sozinha a cada 5 s na primeira página, como as outras abas; "Carregar mais" usa o cursor. O nome do servidor só aparece para administradores (regra do cadastro); os demais veem "Servidor externo". Esta fatia registra só as ferramentas nativas do Mexerica; servidores MCP externos do time não são capturados. A aba só aparece quando o servidor anuncia `mcpCallAudit`; servidor antigo, com a opção desligada ou sem limite compartilhado (sem Redis) não mostra a aba. Não há detalhe com argumentos, tamanhos ou texto de erro: eles não são guardados. Não há aviso de lista incompleta: a lista só traz o que o leitor pode abrir.
+
+### 5.25 Credenciais para integrações (Configurações → Este computador)
 
 `mexerica/agent-credentials/*` (Desktop): cartão "Credenciais para integrações" logo abaixo de "Execução local". Cada credencial é uma linha de cartão (`rounded-lg`, `border-line-control/70`, `bg-surface`) com o nome em fonte mono 13 px `text.main`, o endereço fixo com o caminho, os métodos e a forma de envio em 12 px `text.tertiary`, o estado em texto ("Ativa"/"Revogada"), um `Switch` com rótulo "NOME: Ativa", `IconButton` "Substituir chave" e "Remover". "Adicionar credencial" é `secondary` `sm`. Lista vazia é uma frase de uma linha, sem ilustração.
 
