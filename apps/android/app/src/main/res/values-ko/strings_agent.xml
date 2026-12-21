@@ -182,4 +182,5 @@
     <string name="agent_signin_select_model">모델 선택</string>
     <string name="agent_signin_select_model_provider">모델 제공업체 선택</string>
     <string name="agent_signin_vendor_api_key">%1$s API 키</string>
+    <string name="agent_signin_pi_failed">로그인이 완료되지 않았습니다. 다시 시작해 로그인을 마치거나, API 키를 입력했다면 키를 확인하세요.</string>
 </resources>

@@ -185,4 +185,5 @@
     <string name="agent_signin_select_model">मॉडल चुनें</string>
     <string name="agent_signin_select_model_provider">मॉडल प्रदाता चुनें</string>
     <string name="agent_signin_vendor_api_key">%1$s पहुँच कुंजी</string>
+    <string name="agent_signin_pi_failed">साइन इन पूरा नहीं हुआ। फिर से शुरू करें और साइन इन पूरा करें, या अगर आपने पहुँच कुंजी डाली है तो उसे जाँचें।</string>
 </resources>

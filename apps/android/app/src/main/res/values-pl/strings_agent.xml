@@ -191,4 +191,5 @@
     <string name="agent_signin_select_model">Wybierz model</string>
     <string name="agent_signin_select_model_provider">Wybierz dostawcę modeli</string>
     <string name="agent_signin_vendor_api_key">Klucz API %1$s</string>
+    <string name="agent_signin_pi_failed">Logowanie nie zostało dokończone. Zacznij od nowa i dokończ logowanie albo sprawdź klucz API, jeśli został wpisany.</string>
 </resources>

@@ -38,6 +38,7 @@ test("Pi's key question keeps the provider's name; other questions stay as the r
   const key = { kind: 'input', message: 'Google Gemini API key', secret: true } as const
 
   assert.equal(stepTitle(key), 'Chave de acesso de Google Gemini')
+  assert.equal(stepTitle({ ...key, message: 'Z.AI API key' }), 'Chave de acesso de Z.AI')
   assert.deepEqual(answered(key, 'chave-ficticia'), {
     question: 'Chave de acesso de Google Gemini',
     answer: '••••',
@@ -47,6 +48,10 @@ test("Pi's key question keeps the provider's name; other questions stay as the r
     { ...key, message: 'API key' },
     { ...key, message: 'Model ID' },
     { ...key, message: ' Google Gemini API key' },
+    { ...key, message: 'Anthropic refused this key. Paste the API key again.' },
+    { ...key, message: 'Paste it here: API key' },
+    { ...key, message: 'gemini-2.5-pro' },
+    { ...model, message: 'gemini-2.5-pro' },
     { ...model, message: 'Google Gemini API key' },
   ] as const)
     assert.equal(stepTitle(step), step.message)
@@ -55,6 +60,19 @@ test("Pi's key question keeps the provider's name; other questions stay as the r
 test('the sign-in names a model provider in the person’s language and a vendor by its own name', () => {
   assert.equal(signInAccount('pi'), 'um provedor de modelos')
   assert.equal(signInAccount('claude-code'), 'Claude')
+  assert.ok(
+    read('ios/nuphos-ios/Views/Home/AgentSetupSheet.swift').includes(
+      '[.opencode, .hermes, .pi].contains(provider) ? String(localized: "model provider")',
+    ),
+  )
+  assert.ok(
+    read('android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeSetupSheet.kt').includes(
+      'setOf("opencode", "hermes", "pi")',
+    ),
+  )
+  const catalog = JSON.parse(read('ios/Shared/Localizable.xcstrings')).strings
+
+  assert.equal(Object.keys(catalog['model provider'].localizations).length, 20)
 })
 
 test('the notes beside Pi’s provider options read in the person’s language; other notes stay', () => {
@@ -88,6 +106,11 @@ test('Pi asks and fails in the fixed words every client translates', () => {
   )
   assert.ok(read('desktop/src/mexerica/runtime-login/setupErrors.ts').includes(`'${failed}'`))
   assert.ok(read('ios/nuphos-ios/Services/WorkspaceAPI.swift').includes(`error == "${failed}"`))
+  assert.ok(
+    read('android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeSetupSheet.kt').includes(
+      `PI_FAILED = "${failed}"`,
+    ),
+  )
   for (const name of readdirSync(new URL('desktop/src/i18n/locales/', apps))) {
     const messages = JSON.parse(read(`desktop/src/i18n/locales/${name}`))
 
@@ -106,6 +129,7 @@ test('Pi asks and fails in the fixed words every client translates', () => {
 
       assert.match(xml, /name="agent_signin_select_model_provider">[^<]+</u, `Android ${name}`)
       assert.match(xml, /name="agent_signin_vendor_api_key">[^<]*%1\$s[^<]*</u, `Android ${name}`)
+      assert.match(xml, /name="agent_signin_pi_failed">[^<]+</u, `Android ${name}`)
     }
 })
 

@@ -201,4 +201,5 @@
     <string name="agent_signin_select_model">Select model</string>
     <string name="agent_signin_select_model_provider">Select model provider</string>
     <string name="agent_signin_vendor_api_key">%1$s API key</string>
+    <string name="agent_signin_pi_failed">Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one.</string>
 </resources>

@@ -188,4 +188,5 @@
     <string name="agent_signin_select_model">Choisir le modèle</string>
     <string name="agent_signin_select_model_provider">Choisir le fournisseur de modèles</string>
     <string name="agent_signin_vendor_api_key">Clé API %1$s</string>
+    <string name="agent_signin_pi_failed">La connexion n’a pas abouti. Recommence et termine la connexion, ou vérifie la clé API si tu en as saisi une.</string>
 </resources>

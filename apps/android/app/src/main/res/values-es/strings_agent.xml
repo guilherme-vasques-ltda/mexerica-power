@@ -185,4 +185,5 @@
     <string name="agent_signin_select_model">Seleccionar modelo</string>
     <string name="agent_signin_select_model_provider">Seleccionar proveedor de modelos</string>
     <string name="agent_signin_vendor_api_key">Clave de acceso de %1$s</string>
+    <string name="agent_signin_pi_failed">El inicio de sesión no terminó. Empieza de nuevo y termina el inicio de sesión, o revisa la clave de acceso si escribiste una.</string>
 </resources>

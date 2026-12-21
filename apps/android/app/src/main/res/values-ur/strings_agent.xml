@@ -185,4 +185,5 @@
     <string name="agent_signin_select_model">ماڈل منتخب کریں</string>
     <string name="agent_signin_select_model_provider">ماڈل فراہم کنندہ منتخب کریں</string>
     <string name="agent_signin_vendor_api_key">%1$s رسائی کی کلید</string>
+    <string name="agent_signin_pi_failed">سائن اِن مکمل نہیں ہوا۔ دوبارہ شروع کریں اور سائن اِن مکمل کریں، یا اگر آپ نے رسائی کی کلید درج کی ہے تو اسے جانچیں۔</string>
 </resources>

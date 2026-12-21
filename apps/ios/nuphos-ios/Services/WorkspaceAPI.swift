@@ -69,7 +69,8 @@ enum WorkspaceAPI {
                 case "Choose a model": return String(localized: "Select model")
                 case "Choose a model provider": return String(localized: "Select model provider")
                 default:
-                    guard kind == "input", secret == true, let message, message.hasSuffix(" API key"), message.count <= 68 else { return message }
+                    guard kind == "input", secret == true, let message, message.hasSuffix(" API key"), message.count <= 68,
+                          message.range(of: #"[.:?!]\s"#, options: .regularExpression) == nil else { return message }
                     let vendor = String(message.dropLast(" API key".count))
                     guard let first = vendor.first, !first.isWhitespace, !vendor.contains("\n") else { return message }
                     return String(localized: "\(vendor) API key")

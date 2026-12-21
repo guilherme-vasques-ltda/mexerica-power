@@ -191,4 +191,5 @@
     <string name="agent_signin_select_model">Виберіть модель</string>
     <string name="agent_signin_select_model_provider">Виберіть постачальника моделей</string>
     <string name="agent_signin_vendor_api_key">Ключ API %1$s</string>
+    <string name="agent_signin_pi_failed">Вхід не завершено. Почни знову й заверши вхід або перевір ключ API, якщо ти його вводив.</string>
 </resources>

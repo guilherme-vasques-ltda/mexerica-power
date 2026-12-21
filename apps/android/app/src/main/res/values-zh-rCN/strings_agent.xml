@@ -182,4 +182,5 @@
     <string name="agent_signin_select_model">选择模型</string>
     <string name="agent_signin_select_model_provider">选择模型提供商</string>
     <string name="agent_signin_vendor_api_key">%1$s API 密钥</string>
+    <string name="agent_signin_pi_failed">登录未完成。请重新开始并完成登录；如果输入了 API 密钥，请检查它。</string>
 </resources>

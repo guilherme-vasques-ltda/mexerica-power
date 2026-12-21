@@ -85,8 +85,8 @@ const STEP_TITLES = new Map([
   ['Choose a model', () => t('Select model')],
   ['Choose a model provider', () => t('Select model provider')],
 ])
-/** The secret a runtime asks for as `<provider> API key`, keeping the provider's name. */
-const API_KEY_QUESTION = /^(\S[^\n]{0,59}) API key$/u
+/** The secret a runtime asks for as `<provider> API key`, keeping the provider's name; a sentence is not a name. */
+const API_KEY_QUESTION = /^(?![^\n]*[.:?!]\s)(\S[^\n]{0,59}) API key$/u
 
 /** A step's question as the person reads it. */
 export function stepTitle(step: Exclude<RuntimeLoginStep, { kind: 'browser' }>): string {

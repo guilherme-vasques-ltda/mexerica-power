@@ -33,6 +33,10 @@ enum AgentSignInTests {
         #expect(input("Google Gemini API key", true).title == String(localized: "\("Google Gemini") API key"))
         #expect(input("Google Gemini API key", nil).title == "Google Gemini API key")
         #expect(input("API key", true).title == "API key")
+        #expect(input("Z.AI API key", true).title == String(localized: "\("Z.AI") API key"))
+        for sentence in ["Anthropic refused this key. Paste the API key again.", "Paste it here: API key", "gemini-2.5-pro"] {
+            #expect(input(sentence, true).title == sentence)
+        }
     }
 
     /// The server's fixed words for a failed Pi sign-in read in the app's language; anything else stays as sent.

@@ -167,12 +167,19 @@ export function SetupSteps({
   const reason = setupErrorText(login?.error, name) ?? error ?? t('Sign-in was cancelled.')
 
   const title: Record<Phase, Record<Status, string>> = {
-    start: {
-      pending: t('Start the runtime on {computer}', { computer }),
-      active: t('Starting the runtime on {computer}', { computer }),
-      done: t('Runtime started on {computer}', { computer }),
-      failed: t('The runtime did not start on {computer}', { computer }),
-    },
+    start: computer
+      ? {
+          pending: t('Start the runtime on {computer}', { computer }),
+          active: t('Starting the runtime on {computer}', { computer }),
+          done: t('Runtime started on {computer}', { computer }),
+          failed: t('The runtime did not start on {computer}', { computer }),
+        }
+      : {
+          pending: t("The runtime isn't ready yet"),
+          active: t('Starting…'),
+          done: t('Ready'),
+          failed: t('The runtime couldn’t start'),
+        },
     install: {
       pending: t('Install {name}', { name }),
       active: t('Installing {name}', { name }),

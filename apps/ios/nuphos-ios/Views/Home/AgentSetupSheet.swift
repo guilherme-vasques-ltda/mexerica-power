@@ -337,9 +337,9 @@ struct AgentSetupView: View {
         }
     }
 
-    /// Whose account the sign-in uses; OpenCode and Hermes Agent sign in to whichever model provider you pick.
+    /// Whose account the sign-in uses; OpenCode, Hermes Agent and Pi sign in to whichever model provider you pick.
     private func account(_ provider: RuntimeInstance.Provider) -> String {
-        [.opencode, .hermes].contains(provider) ? "model provider" : vendor(provider)
+        [.opencode, .hermes, .pi].contains(provider) ? String(localized: "model provider") : vendor(provider)
     }
 
     private func vendor(_ provider: RuntimeInstance.Provider) -> String {

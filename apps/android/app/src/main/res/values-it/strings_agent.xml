@@ -185,4 +185,5 @@
     <string name="agent_signin_select_model">Seleziona modello</string>
     <string name="agent_signin_select_model_provider">Seleziona il provider di modelli</string>
     <string name="agent_signin_vendor_api_key">Chiave API di %1$s</string>
+    <string name="agent_signin_pi_failed">L’accesso non è stato completato. Ricomincia e completa l’accesso, oppure controlla la chiave API se ne hai inserita una.</string>
 </resources>

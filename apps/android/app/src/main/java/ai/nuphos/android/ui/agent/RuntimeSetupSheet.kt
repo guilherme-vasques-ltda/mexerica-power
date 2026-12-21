@@ -185,7 +185,7 @@ private fun RuntimeSignIn(store: RuntimeSetupStore, runtime: AgentRuntime, code:
                 attempt.browserUrl == null -> R.string.agent_signin_page_getting_ready
                 else -> R.string.agent_signin_with_account
             }, account)
-            else -> stringResource(R.string.agent_signin_not_finished)
+            else -> stringResource(runtimeFailureRes(attempt.error))
         }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
     when {
@@ -214,7 +214,13 @@ internal fun runtimeStepTitleRes(message: String?): Int? = when (message) {
     else -> null
 }
 
-private val API_KEY_QUESTION = Regex("""^(\S[^\n]{0,59}) API key$""")
+private const val PI_FAILED = "Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one."
+
+/** The text resource for a sign-in that ended: Pi's fixed English failure in the person's language, else the general one. */
+internal fun runtimeFailureRes(error: String?): Int =
+    if (error == PI_FAILED) R.string.agent_signin_pi_failed else R.string.agent_signin_not_finished
+
+private val API_KEY_QUESTION = Regex("""^(?![^\n]*[.:?!]\s)(\S[^\n]{0,59}) API key$""")
 
 /** The provider a runtime asks a secret `<provider> API key` for, or null for any other question. */
 internal fun runtimeApiKeyVendor(step: RuntimeLoginStep): String? =
@@ -329,7 +335,7 @@ private fun signInVendor(provider: String) = when (provider) {
     else -> inventoryProviderName(provider)
 }
 
-/** OpenCode and Hermes Agent sign in to whichever model provider you pick. */
+/** OpenCode, Hermes Agent and Pi sign in to whichever model provider you pick. */
 @Composable
 private fun signInAccount(provider: String) =
-    if (provider in setOf("opencode", "hermes")) stringResource(R.string.agent_signin_model_provider) else signInVendor(provider)
+    if (provider in setOf("opencode", "hermes", "pi")) stringResource(R.string.agent_signin_model_provider) else signInVendor(provider)

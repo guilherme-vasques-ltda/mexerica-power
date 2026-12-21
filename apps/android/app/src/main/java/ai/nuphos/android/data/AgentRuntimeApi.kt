@@ -24,7 +24,8 @@ data class RuntimeBinding(val runtimeId: String, val agentRuntime: String, val d
 /** Authorization fields are memory-only and are removed outside the awaiting state. */
 data class RuntimeLogin(val attemptId: String, val state: String, val expiresAt: Long,
     val verificationUri: String? = null, val userCode: String? = null,
-    val authorizationUrl: String? = null, val codeSubmitted: Boolean = false, val step: RuntimeLoginStep? = null) {
+    val authorizationUrl: String? = null, val codeSubmitted: Boolean = false, val step: RuntimeLoginStep? = null,
+    val error: String? = null) {
     val pending get() = state in setOf("starting", "awaiting_authorization")
     fun valid(now: Long) = now < expiresAt
     val browserUrl get() = (step?.url ?: authorizationUrl ?: verificationUri)?.takeIf(::runtimeHttpsUrl)
@@ -192,7 +193,8 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
             if (state == "awaiting_authorization") field("userCode") else null,
             if (state == "awaiting_authorization") field("authorizationUrl") else null,
             state == "awaiting_authorization" && obj["codeSubmitted"]?.jsonPrimitive?.booleanOrNull == true,
-            if (state == "awaiting_authorization") decodeStep(obj["step"]) else null)
+            if (state == "awaiting_authorization") decodeStep(obj["step"]) else null,
+            if (state == "failed") field("error") else null)
     } catch (_: Exception) { throw NuphosApi.Failure.InvalidResponse }
     private fun decodeStep(value: JsonElement?): RuntimeLoginStep? {
         if (value == null || value is JsonNull) return null
