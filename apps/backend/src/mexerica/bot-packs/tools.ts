@@ -1,5 +1,5 @@
 // `use_pack` and `drop_pack` (MEP-1574): the model loads or unloads, for this session only, a
-// connected server or team skill its owner put in the Bot's catalog. They never add access: the
+// connected server its owner put in the Bot's catalog. They never add access: the
 // choices come from what the Bot already may use, an `off` pack cannot be named, and approval and
 // permission rules stay where they were. A load or a drop shows from the next turn.
 import { z } from 'zod'
@@ -24,7 +24,7 @@ const DROPPED = 'It stops working now and leaves your instructions from your nex
 const USE = {
   name: 'use_pack',
   description:
-    'Load a pack from the pack catalog in your instructions, so its tools or skill are available from your next message in this chat. Only packs listed there can be loaded; it grants no new access and approval rules stay the same.',
+    'Load a pack from the pack catalog in your instructions, so its tools are available from your next message in this chat. Only packs listed there can be loaded; it grants no new access and approval rules stay the same.',
   inputSchema: toolInputJsonSchema(input),
 }
 const DROP = {

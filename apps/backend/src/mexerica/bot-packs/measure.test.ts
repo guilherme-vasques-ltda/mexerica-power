@@ -14,7 +14,6 @@ import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-
 
 const SERVERS = 12
 const TOOLS = 20
-const SKILLS = 30
 const hex = (n: number) => n.toString(16).padStart(24, '0')
 const description = 'Does something useful for the team. '.repeat(9).slice(0, 300)
 const schema = {
@@ -24,7 +23,7 @@ const schema = {
   ),
 }
 
-test('bytes with every pack always versus every pack in the catalog', async () => {
+test('bytes with every server always versus every server in the catalog', async () => {
   const declarations = Array.from({ length: SERVERS * TOOLS }, (_, i) => ({
     name: `server${String(Math.floor(i / TOOLS))}__tool_${String(i % TOOLS)}`,
     description,
@@ -37,12 +36,6 @@ test('bytes with every pack always versus every pack in the catalog', async () =
       kind: 'mcp' as const,
       name: `server${String(i)}`,
       description: 'Tools from a server connected to this Bot.',
-    })),
-    ...Array.from({ length: SKILLS }, (_, i) => ({
-      id: `skill:skill-${String(i)}`,
-      kind: 'skill' as const,
-      name: `skill-${String(i)}`,
-      description,
     })),
   ]
   const states = Object.fromEntries(items.map((item) => [item.id, 'catalog' as const]))
@@ -58,9 +51,6 @@ test('bytes with every pack always versus every pack in the catalog', async () =
     servers: items
       .filter((i) => i.kind === 'mcp')
       .map((i) => ({ id: i.id.slice(4), name: i.name })),
-    skills: items
-      .filter((i) => i.kind === 'skill')
-      .map((i) => ({ name: i.name, description: i.description })),
     states: { bot: states },
   })
   const module = await botPacksToolModule(
@@ -69,7 +59,6 @@ test('bytes with every pack always versus every pack in the catalog', async () =
   )
   const packTools = declarationBytes(module.definitions as never)
   const catalog = Buffer.byteLength(renderCatalog(items))
-  const skillText = SKILLS * Buffer.byteLength(description)
 
   process.stdout.write(
     `${JSON.stringify({
@@ -77,13 +66,12 @@ test('bytes with every pack always versus every pack in the catalog', async () =
       fixture: {
         servers: SERVERS,
         toolsPerServer: TOOLS,
-        skills: SKILLS,
         descriptionChars: 300,
         schemaFields: 5,
       },
-      always: { toolDeclarations: always, skillDescriptions: skillText, total: always + skillText },
+      always: { toolDeclarations: always, total: always },
       catalog: { toolDeclarations: packTools, catalogBlock: catalog, total: packTools + catalog },
     })}\n`,
   )
-  expect(packTools + catalog).toBeLessThan(always + skillText)
+  expect(packTools + catalog).toBeLessThan(always)
 })

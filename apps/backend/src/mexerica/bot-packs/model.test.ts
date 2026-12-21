@@ -11,15 +11,15 @@ import {
 
 import type { PackItem } from './model'
 
-const item = (kind: 'mcp' | 'skill', name: string, description = 'does things'): PackItem => ({
-  id: kind === 'mcp' ? `mcp:${name.padEnd(24, '0')}` : `skill:${name}`,
-  kind,
+const item = (name: string, description = 'does things'): PackItem => ({
+  id: `mcp:${Buffer.from(name).toString('hex').padEnd(24, '0').slice(0, 24)}`,
+  kind: 'mcp',
   name,
   description,
 })
-const a = item('skill', 'alpha')
-const b = item('skill', 'beta')
-const c = item('mcp', 'abcdef')
+const a = item('alpha')
+const b = item('beta')
+const c = item('abcdef')
 const items = [a, b, c]
 
 describe('resolvePacks matrix', () => {
@@ -105,21 +105,21 @@ describe('catalog block', () => {
 
   test('stays under the item and byte limits and says how many were left out', () => {
     const many = Array.from({ length: 100 }, (_, i) =>
-      item('skill', `skill-${String(i).padStart(3, '0')}`, 'x'.repeat(500)),
+      item(`skill-${String(i).padStart(3, '0')}`, 'x'.repeat(500)),
     )
     const block = renderCatalog(many)
 
     expect(Buffer.byteLength(block)).toBeLessThanOrEqual(CATALOG_MAX_BYTES + 64)
-    expect(block.split('\n').filter((l) => l.startsWith('- skill:')).length).toBeLessThanOrEqual(
+    expect(block.split('\n').filter((l) => l.startsWith('- mcp:')).length).toBeLessThanOrEqual(
       CATALOG_MAX_ITEMS,
     )
     expect(block).toContain('more not listed')
   })
 
   test('descriptions are one clean short line', () => {
-    const block = renderCatalog([item('skill', 'x', 'line\nbreak \u202e hidden')])
+    const block = renderCatalog([item('x', 'line\nbreak \u202e hidden')])
 
-    expect(block.split('\n').filter((l) => l.startsWith('- skill:x'))).toHaveLength(1)
+    expect(block.split('\n').filter((l) => l.startsWith('- mcp:x'))).toHaveLength(1)
     expect(block).not.toContain('\u202e')
   })
 })
@@ -133,11 +133,11 @@ describe('parsePackStates and matchPack', () => {
   })
 
   test('matches by name or kind:name and flags ambiguity', () => {
-    const twin = item('mcp', 'alpha')
+    const twin = item('alpha')
 
     expect(matchPack([a, b], 'ALPHA').pack).toBe(a)
     expect(matchPack([a, twin], 'alpha').ambiguous).toBe(true)
-    expect(matchPack([a, twin], 'mcp:alpha').pack).toBe(twin)
+    expect(matchPack([a, twin], 'mcp:alpha').ambiguous).toBe(true)
     expect(matchPack([a], 'zeta').pack).toBeUndefined()
   })
 })

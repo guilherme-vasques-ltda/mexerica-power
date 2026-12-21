@@ -465,7 +465,7 @@ Todo erro vira uma frase simples e traduzida; nome de peça interna e código cr
 
 - Texto de ajuda curto no topo explica os três estados e que isso nunca dá acesso novo ao Bot. Quando não há nada a escolher, mostra "Nothing to choose yet", sem busca.
 - Campo de busca (`InputGroupInput`, 32 px) filtra por nome e descrição; sem resultado mostra "No pack matches your search".
-- Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected tool" ou "Skill", `text-secondary`) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
+- Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected tool", `text-secondary`; o servidor só oferece servidores conectados por enquanto, o rótulo "Skill" fica sem uso) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
 - Sem ícone novo, cor nova nem token novo; claro e escuro vêm dos tokens do cartão.
 
 ## 6. Padrões de tela e estados

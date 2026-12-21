@@ -1,5 +1,5 @@
-// `/agent/mexerica-bot-packs` (MEP-1574): the Bot's owner chooses, for each connected server or team
-// skill the Bot may already use, `always`, `catalog` or `off`. Announced at `capabilities`; with the
+// `/agent/mexerica-bot-packs` (MEP-1574): the Bot's owner chooses, for each connected server
+// the Bot may already use, `always`, `catalog` or `off`. Announced at `capabilities`; with the
 // feature off every route answers 404, as an older server does.
 import { Hono } from 'hono'
 import { z } from 'zod'

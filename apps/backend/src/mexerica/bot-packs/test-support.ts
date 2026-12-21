@@ -5,6 +5,7 @@ const HEX = (n: number) => n.toString(16).padStart(24, '0')
 
 export const SERVER_A = HEX(1)
 export const SERVER_B = HEX(2)
+export const SERVER_C = HEX(3)
 
 /** In-memory dependencies: the same rules as the live ones, with no database. */
 export function fakePackDeps(
@@ -12,17 +13,16 @@ export function fakePackDeps(
     enabled?: boolean
     sources?: Record<string, PackSource>
     servers?: { id: string; name: string }[]
-    skills?: { name: string; description: string }[]
     states?: Record<string, PackStates>
   } = {},
 ) {
   const states = new Map(Object.entries(input.states ?? {}))
   const loaded = new Map<string, (LoadedPack & { generation?: number })[]>()
   const generations = new Map<string, number>()
-  const turns = new Map<string, string>()
   const servers = input.servers ?? [
     { id: SERVER_A, name: 'crm' },
     { id: SERVER_B, name: 'billing' },
+    { id: SERVER_C, name: 'deploy-checklist' },
   ]
   const deps: PackDeps & {
     loadedMap: Map<string, LoadedPack[]>
@@ -37,17 +37,16 @@ export function fakePackDeps(
           sessionId,
           userId: 'owner',
           teamId: 'team',
-          mcpServerIds: [SERVER_A, SERVER_B],
+          mcpServerIds: [SERVER_A, SERVER_B, SERVER_C],
         },
       ),
     servers: (_team, ids) => Promise.resolve(servers.filter((s) => ids.includes(s.id))),
-    skills: () =>
-      Promise.resolve(
-        input.skills ?? [{ name: 'deploy-checklist', description: 'Steps to ship a release' }],
-      ),
     store: {
-      states: ({ botId }) => Promise.resolve(states.get(botId) ?? {}),
-      generation: ({ botId }) => Promise.resolve(generations.get(botId) ?? 0),
+      bot: ({ botId }) =>
+        Promise.resolve({
+          states: states.get(botId) ?? {},
+          generation: generations.get(botId) ?? 0,
+        }),
       saveStates: ({ botId }, next) => {
         states.set(botId, next)
         generations.set(botId, (generations.get(botId) ?? 0) + 1)
@@ -63,14 +62,14 @@ export function fakePackDeps(
       load: ({ botId }, sessionId, generation, pack) => {
         const key = `${botId}:${sessionId}`
         const list = loaded.get(key) ?? []
-        const entry = list.find((candidate) => candidate.id === pack.id)
 
-        loaded.set(
-          key,
-          entry
-            ? list.map((c) => (c === entry ? { id: c.id, since: c.since, generation } : c))
-            : [...list, { id: pack.id, since: pack.since, generation }],
-        )
+        loaded.set(key, [
+          ...list.filter(
+            (candidate) =>
+              candidate.id !== pack.id || (candidate.generation ?? generation) !== generation,
+          ),
+          { id: pack.id, since: pack.since, generation },
+        ])
 
         return Promise.resolve()
       },
@@ -88,24 +87,19 @@ export function fakePackDeps(
 
         return Promise.resolve()
       },
-      forget: ({ botId }, sessionId, entries) => {
+      forget: ({ botId }, sessionId, generation, entries) => {
         const key = `${botId}:${sessionId}`
 
         loaded.set(
           key,
           (loaded.get(key) ?? []).filter(
             (c) =>
+              (c.generation ?? generation) !== generation ||
               !entries.some(
                 (e) => e.id === c.id && e.since === c.since && e.dropTurn === c.dropTurn,
               ),
           ),
         )
-
-        return Promise.resolve()
-      },
-      turn: ({ botId }, sessionId) => Promise.resolve(turns.get(`${botId}:${sessionId}`)),
-      markTurn: ({ botId }, sessionId, turn) => {
-        turns.set(`${botId}:${sessionId}`, turn)
 
         return Promise.resolve()
       },

@@ -107,7 +107,7 @@ export async function getAgentCredentialAccess(agent: AgentRef, teamId: string) 
     ? limitCredentialAccess(access, agent.credentialLimit)
     : access
 
-  return withoutHiddenMcp(limited, agent.sessionId, teamId)
+  return withoutHiddenMcp(limited, agent.sessionId, teamId, agent.turnKey)
 }
 
 export function limitCredentialAccess<T extends Record<string, unknown>>(

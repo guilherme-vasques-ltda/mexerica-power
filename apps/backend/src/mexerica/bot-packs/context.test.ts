@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 
 import { botPacksForTurn, readPackContext } from './context'
-import { SERVER_A, SERVER_B, fakePackDeps } from './test-support'
+import { SERVER_A, SERVER_B, SERVER_C, fakePackDeps } from './test-support'
 
 const BOT = 'bot-1'
 const mcpA = `mcp:${SERVER_A}`
 const mcpB = `mcp:${SERVER_B}`
-const skill = 'skill:deploy-checklist'
+const skill = `mcp:${SERVER_C}`
 const input = (turn = 't2', sessionId = BOT) => ({ sessionId, teamId: 'team', turn })
 
 describe('botPacksForTurn', () => {
@@ -24,9 +24,8 @@ describe('botPacksForTurn', () => {
     const deps = fakePackDeps({ states: { [BOT]: { [mcpA]: 'off', [skill]: 'catalog' } } })
     const turn = await botPacksForTurn(input(), deps)
 
-    expect([...(turn?.hiddenMcpIds ?? [])]).toEqual([SERVER_A])
-    expect(turn?.hiddenSkills).toEqual(['deploy-checklist'])
-    expect(turn?.catalogBlock).toContain('skill:deploy-checklist')
+    expect([...(turn?.hiddenMcpIds ?? [])].toSorted()).toEqual([SERVER_A, SERVER_C])
+    expect(turn?.catalogBlock).toContain('mcp:deploy-checklist')
     expect(turn?.catalogBlock).not.toContain('crm')
     expect(turn?.catalogBlock).not.toContain('billing')
   })

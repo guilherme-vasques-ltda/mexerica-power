@@ -1,10 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { getSkillManifest, teamSkillsScope } from '@/lib/agent/skill-store/service'
-import { isSkillsStoreConfigured } from '@/lib/agent/skill-store/sync'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
-import { heldSkillNames } from '@/mexerica/skill-approval/gate'
 
 import { liveSource } from './call-guard'
 import { packId, resolvePacks, renderCatalog, shownCatalog } from './model'
@@ -26,7 +23,6 @@ export type PackDeps = {
   /** The Bot a conversation belongs to: itself, or the Bot above a Task. */
   source: (sessionId: string) => Promise<PackSource | null>
   servers: (teamId: string, ids: readonly string[]) => Promise<{ id: string; name: string }[]>
-  skills: (teamId: string) => Promise<{ name: string; description: string | null }[]>
   store: PackStore
   now: () => Date
 }
@@ -46,15 +42,6 @@ export const livePackDeps: PackDeps = {
 
     return rows.map((row) => ({ id: row._id.toHexString(), name: row.name }))
   },
-  async skills(teamId) {
-    if (!isSkillsStoreConfigured()) return []
-    const scope = teamSkillsScope(teamId)
-    const [manifest, held] = await Promise.all([getSkillManifest(scope), heldSkillNames(scope)])
-
-    return manifest.skills
-      .filter((skill) => !held.has(skill.name))
-      .map(({ name, description }) => ({ name, description }))
-  },
   store: mongoPackStore,
   now: () => new Date(),
 }
@@ -67,7 +54,7 @@ export type PackContext = {
   generation: number
 }
 
-/** What the Bot may use now, as packs: its selected servers and its approved team skills. Nothing else. */
+/** What the Bot may use now, as packs: its selected connected servers. Nothing else. */
 export async function readPackContext(
   sessionId: string,
   teamId: string,
@@ -78,33 +65,22 @@ export async function readPackContext(
 
   if (source?.teamId !== teamId) return null
   const bot = { botId: source.sessionId, teamId, ownerId: source.userId }
-  const generation = await deps.store.generation(bot)
-  const [servers, skills, states] = await Promise.all([
+  const [servers, { states, generation }] = await Promise.all([
     deps.servers(teamId, source.mcpServerIds),
-    deps.skills(teamId),
-    deps.store.states(bot),
+    deps.store.bot(bot),
   ])
-  const items: PackItem[] = [
-    ...servers.map(({ id, name }) => ({
-      id: packId('mcp', id.toLowerCase()),
-      kind: 'mcp' as const,
-      name,
-      description: 'Tools from a server connected to this Bot.',
-    })),
-    ...skills.map(({ name, description }) => ({
-      id: packId('skill', name),
-      kind: 'skill' as const,
-      name,
-      description: description ?? '',
-    })),
-  ]
+  const items: PackItem[] = servers.map(({ id, name }) => ({
+    id: packId('mcp', id.toLowerCase()),
+    kind: 'mcp' as const,
+    name,
+    description: 'Tools from a server connected to this Bot.',
+  }))
 
   return { bot, items, states, generation }
 }
 
 export type BotPacksTurn = {
   hiddenMcpIds: ReadonlySet<string>
-  hiddenSkills: string[]
   catalogBlock: string
   /** The packs the catalog offered this turn: the only ones `use_pack` may load during it. */
   listed: ReadonlySet<string>
@@ -149,7 +125,6 @@ async function computeTurn(
   const { bot, items, states, generation } = context
   const turn = input.turn ?? ''
 
-  if (turn) await deps.store.markTurn(bot, input.sessionId, turn, deps.now())
   const loaded = await deps.store.loaded(bot, input.sessionId, generation)
   const resolved = resolvePacks({ items, states, loaded, turn })
 
@@ -159,17 +134,13 @@ async function computeTurn(
     await deps.store.forget(
       bot,
       input.sessionId,
+      generation,
       loaded.filter((entry) => !kept.has(entry)),
     )
   }
 
   return {
-    hiddenMcpIds: new Set(
-      resolved.hidden
-        .filter((item) => item.kind === 'mcp')
-        .map((item) => item.id.slice('mcp:'.length)),
-    ),
-    hiddenSkills: resolved.hidden.filter((item) => item.kind === 'skill').map((item) => item.name),
+    hiddenMcpIds: new Set(resolved.hidden.map((item) => item.id.slice('mcp:'.length))),
     catalogBlock: renderCatalog(resolved.catalog),
     listed: new Set(shownCatalog(resolved.catalog).items.map((item) => item.id)),
   }

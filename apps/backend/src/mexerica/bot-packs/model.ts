@@ -1,11 +1,11 @@
-// Packs per Bot (MEP-1574). Pure rules: which already-authorized connected servers and team skills
+// Packs per Bot (MEP-1574). Pure rules: which already-authorized connected servers
 // a Bot shows always, lists in a short catalog, or hides. Nothing here grants access: it only
 // narrows what the Bot is already allowed to use.
 export const PACK_STATES = ['always', 'catalog', 'off'] as const
 
 export type PackState = (typeof PACK_STATES)[number]
 
-export type PackItem = { id: string; kind: 'mcp' | 'skill'; name: string; description: string }
+export type PackItem = { id: string; kind: 'mcp'; name: string; description: string }
 
 /** Only `catalog` and `off` are stored: a pack with no entry is `always`, as before this feature. */
 export type PackStates = Record<string, 'catalog' | 'off'>
@@ -18,7 +18,7 @@ export const CATALOG_MAX_ITEMS = 40
 export const CATALOG_MAX_BYTES = 4096
 export const MAX_LOADED = 100
 const LINE_DESCRIPTION = 120
-const ID = /^(?:mcp:[a-f0-9]{24}|skill:[A-Za-z0-9][A-Za-z0-9._-]{0,127})$/u
+const ID = /^mcp:[a-f0-9]{24}$/u
 const CONTROL = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu
 
 const byCodeUnit = (a: string, b: string) => (a < b ? -1 : Number(a > b))
@@ -43,7 +43,9 @@ export function parsePackStates(value: unknown): PackStates | null {
 
 export const stateOf = (states: PackStates, id: string): PackState => states[id] ?? 'always'
 
-const settled = (turn: string, entry: LoadedPack) => !turn || entry.since !== turn
+/** A load counts only from a turn after the one that made it; with no turn on either side it never counts. */
+const settled = (turn: string, entry: LoadedPack) =>
+  turn !== '' && entry.since !== '' && entry.since !== turn
 const dropped = (turn: string, entry: LoadedPack) =>
   entry.dropTurn !== undefined && (!turn || entry.dropTurn !== turn)
 

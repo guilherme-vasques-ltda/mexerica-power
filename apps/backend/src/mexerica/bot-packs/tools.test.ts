@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { botPacksForTurn, readPackContext, saveBotStates } from './context'
-import { SERVER_A, SERVER_B, fakePackDeps } from './test-support'
+import { SERVER_A, SERVER_B, SERVER_C, fakePackDeps } from './test-support'
 import { botPacksToolModule } from './tools'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -9,7 +9,7 @@ import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-
 const BOT = 'bot-1'
 const mcpA = `mcp:${SERVER_A}`
 const mcpB = `mcp:${SERVER_B}`
-const skill = 'skill:deploy-checklist'
+const skill = `mcp:${SERVER_C}`
 const ctx = (turn: string, sessionId = BOT) =>
   ({ sessionId, teamId: 'team', userId: 'owner', callerTurnKey: turn }) as PreviewToolContext
 
@@ -71,7 +71,12 @@ describe('use_pack and drop_pack', () => {
   test('refuses an off pack, an unknown name and a pack that is not authorized, with the same answer', async () => {
     const deps = fakePackDeps({
       sources: {
-        [BOT]: { sessionId: BOT, userId: 'owner', teamId: 'team', mcpServerIds: [SERVER_A] },
+        [BOT]: {
+          sessionId: BOT,
+          userId: 'owner',
+          teamId: 'team',
+          mcpServerIds: [SERVER_A, SERVER_C],
+        },
       },
       states: { [BOT]: { [mcpA]: 'off', [skill]: 'catalog' } },
     })
@@ -203,19 +208,27 @@ describe('use_pack grants nothing', () => {
   })
 
   test('use_pack accepts only what the catalog block printed, not what the limits cut', async () => {
-    const skills = Array.from({ length: 45 }, (_, n) => ({
-      name: `skill-${String(n).padStart(2, '0')}`,
-      description: 'x',
+    const servers = Array.from({ length: 45 }, (_, n) => ({
+      id: (n + 100).toString(16).padStart(24, '0'),
+      name: `server-${String(n).padStart(2, '0')}`,
     }))
     const deps = fakePackDeps({
-      skills,
+      servers,
+      sources: {
+        [BOT]: {
+          sessionId: BOT,
+          userId: 'owner',
+          teamId: 'team',
+          mcpServerIds: servers.map((s) => s.id),
+        },
+      },
       states: {
-        [BOT]: Object.fromEntries(skills.map((s) => [`skill:${s.name}`, 'catalog' as const])),
+        [BOT]: Object.fromEntries(servers.map((s) => [`mcp:${s.id}`, 'catalog' as const])),
       },
     })
 
-    expect((await call(deps, 'use_pack', 'skill-00', 't1')).isError).toBeFalsy()
-    const cut = await call(deps, 'use_pack', 'skill-44', 't1')
+    expect((await call(deps, 'use_pack', 'server-00', 't1')).isError).toBeFalsy()
+    const cut = await call(deps, 'use_pack', 'server-44', 't1')
 
     expect(cut.isError).toBe(true)
     expect(cut.content[0]!.text).toContain('pack_not_found')

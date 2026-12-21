@@ -5,13 +5,12 @@ import { packId, resolvePacks } from './model'
 import { mongoPackStore } from './store'
 
 import type { PackSource } from './context'
-import type { PackStates } from './model'
 import type { PackStore } from './store'
 
 export type GuardDeps = {
   enabled: () => boolean
   source: (sessionId: string) => Promise<PackSource | null>
-  store: Pick<PackStore, 'states' | 'generation' | 'loaded' | 'turn'>
+  store: Pick<PackStore, 'bot' | 'loaded'>
 }
 
 export const liveSource: GuardDeps['source'] = async (sessionId) => {
@@ -33,44 +32,36 @@ export const liveGuardDeps: GuardDeps = {
   store: mongoPackStore,
 }
 
-async function statesOf(sessionId: string, teamId: string, deps: GuardDeps) {
-  if (!deps.enabled()) return null
-  const source = await deps.source(sessionId)
-
-  if (source?.teamId !== teamId) return null
-  const bot = { botId: source.sessionId, teamId, ownerId: source.userId }
-  const states: PackStates = await deps.store.states(bot)
-
-  return Object.keys(states).length === 0 ? null : { source, bot, states }
-}
-
 /**
  * The connected servers a Bot may not use right now: `off`, or `catalog` and not loaded in this
- * session. It is read at the moment of the call and follows the turn's own rule: a load counts from
- * the turn after the one that made it, and a drop counts at once.
+ * session. `turn` is the one the server verified for this call. A load counts only from a turn after
+ * its own, so with no turn known it counts for nothing; a drop counts at once. States and generation
+ * are read together.
  */
 export async function hiddenMcpAtCall(
   sessionId: string,
   teamId: string,
+  turn: string | undefined,
   deps: GuardDeps = liveGuardDeps,
 ): Promise<Set<string>> {
-  const known = await statesOf(sessionId, teamId, deps)
+  if (!deps.enabled()) return new Set()
+  const source = await deps.source(sessionId)
 
-  if (!known) return new Set()
-  const items = known.source.mcpServerIds.map((id) => ({
+  if (source?.teamId !== teamId) return new Set()
+  const bot = { botId: source.sessionId, teamId, ownerId: source.userId }
+  const { states, generation } = await deps.store.bot(bot)
+
+  if (Object.keys(states).length === 0) return new Set()
+  const items = source.mcpServerIds.map((id) => ({
     id: packId('mcp', id.toLowerCase()),
     kind: 'mcp' as const,
     name: id,
     description: '',
   }))
-  const [generation, turn] = await Promise.all([
-    deps.store.generation(known.bot),
-    deps.store.turn(known.bot, sessionId),
-  ])
-  const loaded = (await deps.store.loaded(known.bot, sessionId, generation)).filter(
+  const loaded = (await deps.store.loaded(bot, sessionId, generation)).filter(
     (entry) => entry.dropTurn === undefined,
   )
-  const { hidden } = resolvePacks({ items, states: known.states, loaded, turn: turn ?? '' })
+  const { hidden } = resolvePacks({ items, states, loaded, turn: turn ?? '' })
 
   return new Set(hidden.map((item) => item.id.slice('mcp:'.length)))
 }
@@ -80,10 +71,11 @@ export async function withoutHiddenMcp<T extends { mcpServerIds?: string[] }>(
   access: T,
   sessionId: string,
   teamId: string,
+  turn: string | undefined,
   deps: GuardDeps = liveGuardDeps,
 ): Promise<T> {
   if (!deps.enabled() || !access.mcpServerIds?.length) return access
-  const hidden = await hiddenMcpAtCall(sessionId, teamId, deps)
+  const hidden = await hiddenMcpAtCall(sessionId, teamId, turn, deps)
 
   if (hidden.size === 0) return access
 
@@ -91,19 +83,4 @@ export async function withoutHiddenMcp<T extends { mcpServerIds?: string[] }>(
     ...access,
     mcpServerIds: access.mcpServerIds.filter((id) => !hidden.has(id.toLowerCase())),
   }
-}
-
-/** The names of the team skills the Bot's owner turned off. */
-export async function offSkillNames(
-  sessionId: string,
-  teamId: string,
-  deps: GuardDeps = liveGuardDeps,
-): Promise<Set<string>> {
-  const known = await statesOf(sessionId, teamId, deps)
-
-  return new Set(
-    Object.entries(known?.states ?? {})
-      .filter(([id, state]) => state === 'off' && id.startsWith('skill:'))
-      .map(([id]) => id.slice('skill:'.length)),
-  )
 }

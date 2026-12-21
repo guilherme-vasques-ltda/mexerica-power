@@ -76,18 +76,20 @@ function makeApp(options: {
   app.use('*', async (c, next) => {
     c.set('teamId' as never, 'team-1')
     c.set('userId' as never, 'admin-1')
-    c.set('agent' as never, { userId: 'admin-1', sessionId: 'conv-1' })
+    c.set('agent' as never, { userId: 'admin-1', sessionId: 'conv-1', turnKey: 'turn-2' })
     await next()
   })
   const handler = createTeamMcpProxyHandler({
     fetch: options.fetch,
     discovery: options.discovery,
+    packs: options.packs,
     ordinaryTransport: options.ordinaryTransport,
     getAccess: async () =>
       (await withoutHiddenMcp(
         { mcpServerIds: options.selectedIds },
         'conv-1',
         'team-1',
+        'turn-2',
         options.packs,
       )) as never,
   })
@@ -548,7 +550,7 @@ describe('createTeamMcpProxyHandler', () => {
         states: { 'conv-1': state ? { [`mcp:${id}`]: state } : {} },
       })
 
-      if (loaded) packs.loadedMap.set('conv-1:conv-1', [{ id: `mcp:${id}`, since: 'older' }])
+      if (loaded) packs.loadedMap.set('conv-1:conv-1', [{ id: `mcp:${id}`, since: 'turn-1' }])
       const app = makeApp({
         selectedIds: [id],
         packs,
@@ -576,6 +578,73 @@ describe('createTeamMcpProxyHandler', () => {
 
     test('a catalog server loaded earlier in the session is served', async () => {
       expect((await call('catalog', true)).status).not.toBe(403)
+    })
+
+    test('a catalog server loaded in this very turn is refused until the next one', async () => {
+      const server = serverDoc()
+      const id = server._id.toHexString()
+
+      rows.push(server)
+      const packs = fakePackDeps({
+        sources: {
+          'conv-1': { sessionId: 'conv-1', userId: 'owner', teamId: 'team-1', mcpServerIds: [id] },
+        },
+        states: { 'conv-1': { [`mcp:${id}`]: 'catalog' } },
+      })
+
+      packs.loadedMap.set('conv-1:conv-1', [{ id: `mcp:${id}`, since: 'turn-2' }])
+      const app = makeApp({
+        selectedIds: [id],
+        packs,
+        fetch: () => Promise.resolve(new Response('{}', { status: 200 })),
+      })
+      const response = await app.request(`/mcp-servers/${id}`, {
+        method: 'POST',
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      })
+
+      expect(response.status).toBe(403)
+    })
+
+    test('a pack switched off after the check and before the send stops the send', async () => {
+      const server = serverDoc()
+      const id = server._id.toHexString()
+      let reads = 0
+      let upstream = 0
+
+      rows.push(server)
+      const packs = fakePackDeps({
+        sources: {
+          'conv-1': { sessionId: 'conv-1', userId: 'owner', teamId: 'team-1', mcpServerIds: [id] },
+        },
+        states: { 'conv-1': { [`mcp:${id}`]: 'catalog' } },
+      })
+
+      packs.loadedMap.set('conv-1:conv-1', [{ id: `mcp:${id}`, since: 'turn-1' }])
+      const bot = packs.store.bot
+
+      packs.store.bot = (titular) => {
+        reads += 1
+        if (reads > 1) packs.stateMap.set('conv-1', { [`mcp:${id}`]: 'off' })
+
+        return bot(titular)
+      }
+      const app = makeApp({
+        selectedIds: [id],
+        packs,
+        fetch: () => {
+          upstream += 1
+
+          return Promise.resolve(new Response('{}', { status: 200 }))
+        },
+      })
+      const response = await app.request(`/mcp-servers/${id}`, {
+        method: 'POST',
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      })
+
+      expect(response.status).toBe(403)
+      expect(upstream).toBe(0)
     })
 
     test('a server with no pack choice is served as before', async () => {

@@ -3,7 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
-import { HELD_EDIT_NOTE } from '@/mexerica/skill-approval/listed'
+import { HELD_EDIT_NOTE, listedSkillManifest } from '@/mexerica/skill-approval/listed'
 import { deleteSkillByName } from '@/mexerica/skill-packs/agent-writes'
 
 import {
@@ -21,7 +21,6 @@ import {
   validateSkillObjectKey,
   validateSkillRelativePath,
 } from './skill-store/service'
-import { createSkillListTool } from './tools-team-skills-list'
 import {
   label,
   requireScopeAccess,
@@ -31,7 +30,36 @@ import {
   skillFileInputSchema,
 } from './tools-team-skills-access'
 
-import type { ScopeAccess } from './tools-team-skills-list'
+import type { ScopeNeed, SkillScopeName } from './tools-team-skills-access'
+
+type ScopeAccess = (scope: SkillScopeName, need: ScopeNeed) => ReturnType<typeof requireScopeAccess>
+
+function createSkillListTool(access: ScopeAccess) {
+  return tool({
+    description:
+      'List the skills stored in one scope: the team store (default) or, with `scope: "personal"`, the conversation owner\'s personal skills. Read-only. ' +
+      'Use before `skill_create` or `skill_upsert` to see what already exists. Builtin skills are not listed.',
+    inputSchema: z.object({ label, scope: scopeInput }),
+    execute: async (input) =>
+      run(async () => {
+        const resolved = await access(input.scope, 'read')
+
+        if (!resolved.ok) return resolved
+        const manifest = await listedSkillManifest(resolved.scope)
+
+        return {
+          ok: true,
+          scope: resolved.scope,
+          skills: manifest.skills.map((skill) => ({
+            name: skill.name,
+            description: skill.description,
+            fileCount: skill.fileCount,
+          })),
+          truncated: manifest.truncated,
+        }
+      }),
+  })
+}
 
 /** Team and personal skill authoring, offered to every team conversation; each call checks access. */
 export function createTeamSkillTools(
@@ -267,10 +295,5 @@ export function createTeamSkillTools(
       }),
   })
 
-  return {
-    skill_list: createSkillListTool(access, teamId, auditContext?.conversationId),
-    skill_create,
-    skill_upsert,
-    skill_delete,
-  }
+  return { skill_list: createSkillListTool(access), skill_create, skill_upsert, skill_delete }
 }

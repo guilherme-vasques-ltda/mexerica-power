@@ -296,10 +296,7 @@ export async function previewSessionAccess(
     runtimeEnv: {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', // Nuphos memory replaces Claude Code's own
       ...connectorEnv(selected.map((entry) => entry.provider)),
-      NUPHOS_HIDDEN_SKILLS: [
-        ...hiddenSkills(selected, coding),
-        ...(packs?.hiddenSkills ?? []),
-      ].join(','),
+      NUPHOS_HIDDEN_SKILLS: hiddenSkills(selected, coding).join(','),
       ...previewSessionEnv({
         base,
         token,
