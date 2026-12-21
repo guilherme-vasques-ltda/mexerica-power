@@ -23,10 +23,10 @@ export function PlanStrip({ items }: { items: readonly PlanItem[] }) {
   return (
     <div
       data-composer-overlay=""
-      className="mx-4 mb-1.5 flex items-center gap-2 rounded-xl border border-line-control/60 bg-surface-raised py-1 pl-3 pr-1 text-xs"
+      className="mx-4 mb-1.5 flex items-center gap-2 rounded-xl border border-line-control/60 bg-surface-raised py-1 ps-3 pe-1 text-xs"
     >
       <ListChecks aria-hidden className="size-3.5 shrink-0 text-tertiary" />
-      <span title={label} className="min-w-0 flex-1 truncate text-secondary">
+      <span aria-live="polite" title={label} className="min-w-0 flex-1 truncate text-secondary">
         {label}
       </span>
       <PlanChecklist

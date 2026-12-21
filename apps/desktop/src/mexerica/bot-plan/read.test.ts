@@ -61,6 +61,7 @@ test('a call that is not a list tool is not a plan, even with a list shape', () 
     'mcp__outro__update_plan',
     'WebSearch',
     'todos',
+    'TodoWriteHistory',
     'plan_update',
     'plan_create',
   ])
@@ -86,7 +87,7 @@ test('a malformed later list does not replace a good earlier one, and an emptied
   assert.deepEqual(messagePlan(assistant('a', list([['Um', 'pending']]), bad)), [
     { text: 'Um', status: 'pending' },
   ])
-  assert.equal(messagePlan(assistant('a', list([['Um', 'pending']]), cleared)), null)
+  assert.deepEqual(messagePlan(assistant('a', list([['Um', 'pending']]), cleared)), [])
 })
 
 test('the live plan is the running turn, and nothing before the bot answers', () => {
@@ -124,4 +125,36 @@ test('a finished turn shows its plan once, on its last message only', () => {
   assert.equal(endedTurnPlan(messages, 'a3'), null)
   assert.equal(endedTurnPlan(messages, 'u1'), null)
   assert.equal(endedTurnPlan(messages, 'missing'), null)
+})
+
+test('a list the bot cleared in a later message does not bring the earlier one back', () => {
+  const messages = [
+    person('u1'),
+    assistant('a1', list([['Um', 'pending']])),
+    assistant('a2', list([], {})),
+  ]
+
+  assert.equal(liveTurnPlan(messages), null)
+  assert.equal(endedTurnPlan(messages, 'a2'), null)
+})
+
+test('an automatic continuation is its own turn, live and ended', () => {
+  const messages = [
+    person('u1'),
+    assistant('a1', list([['Velho', 'completed']])),
+    { ...assistant('a2', text('retomei')), turnOrigin: 'autonomous' as const },
+  ]
+
+  assert.equal(liveTurnPlan(messages), null)
+  assert.deepEqual(endedTurnPlan(messages, 'a1'), [{ text: 'Velho', status: 'completed' }])
+  assert.equal(endedTurnPlan(messages, 'a2'), null)
+  const next = [
+    ...messages.slice(0, 2),
+    {
+      ...assistant('a2', list([['Novo', 'in_progress']])),
+      turnOrigin: 'autonomous' as const,
+    },
+  ]
+
+  assert.deepEqual(liveTurnPlan(next), [{ text: 'Novo', status: 'in_progress' }])
 })

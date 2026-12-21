@@ -187,6 +187,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
         ? {
             ...p,
             state: 'output-available',
+            ...helperMarks(event),
             output: event.output,
             liveOutput: undefined,
             completedAt: p.completedAt ?? emittedAt,

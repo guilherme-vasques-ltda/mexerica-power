@@ -18,10 +18,10 @@ function isListCall(part: Part): part is ToolPart {
   if (part.subagent || part.parentToolUseId || part.toolName.startsWith('mcp__')) return false
   const name = part.toolName.toLowerCase().replace(/[^a-z0-9]/g, '')
 
-  return LIST_TOOLS.some((tool) => name.startsWith(tool))
+  return LIST_TOOLS.includes(name)
 }
 
-/** The checklist the message's last well-formed list call carries; an emptied one is none. */
+/** The checklist the message's last well-formed list call carries: empty when it cleared the list, null when the message has no list call. */
 export function messagePlan(message: Message): PlanItem[] | null {
   for (let i = message.parts.length - 1; i >= 0; i--) {
     const part = message.parts[i]
@@ -29,7 +29,7 @@ export function messagePlan(message: Message): PlanItem[] | null {
     if (!isListCall(part)) continue
     const items = normalizePlan(part.input)
 
-    if (items) return items.length > 0 ? items : null
+    if (items) return items
   }
 
   return null
@@ -40,8 +40,18 @@ function turnBounds(messages: readonly Message[], index: number): [number, numbe
   let from = index
   let to = index
 
-  while (from > 0 && messages[from - 1].role === 'assistant') from--
-  while (to < messages.length - 1 && messages[to + 1].role === 'assistant') to++
+  while (
+    from > 0 &&
+    messages[from].turnOrigin !== 'autonomous' &&
+    messages[from - 1].role === 'assistant'
+  )
+    from--
+  while (
+    to < messages.length - 1 &&
+    messages[to + 1].role === 'assistant' &&
+    messages[to + 1].turnOrigin !== 'autonomous'
+  )
+    to++
 
   return [from, to]
 }
@@ -50,7 +60,7 @@ function turnPlan(messages: readonly Message[], from: number, to: number): PlanI
   for (let i = to; i >= from; i--) {
     const items = messagePlan(messages[i])
 
-    if (items) return items
+    if (items) return items.length > 0 ? items : null
   }
 
   return null
@@ -71,7 +81,9 @@ export function endedTurnPlan(messages: readonly Message[], messageId: string): 
   const index = messages.findIndex((message) => message.id === messageId)
 
   if (index < 0 || messages[index].role !== 'assistant') return null
-  if (messages[index + 1]?.role === 'assistant') return null
+  const following = messages[index + 1]
+
+  if (following?.role === 'assistant' && following.turnOrigin !== 'autonomous') return null
   const [from] = turnBounds(messages, index)
 
   return turnPlan(messages, from, index)

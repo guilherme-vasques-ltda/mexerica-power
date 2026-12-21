@@ -105,6 +105,27 @@ test('a secret or a home folder written in a step is hidden', () => {
   assert.doesNotMatch(item.text, /maria|abcdefghijklmnop/)
 })
 
+test('a step that names a credential and seems to carry it is hidden, an ordinary one is not', () => {
+  const shown = (content: string) =>
+    normalizePlan({ todos: [todo(content, 'pending')] })?.[0].text ?? ''
+
+  for (const secret of [
+    'Entrar com a senha Marmelada123',
+    'Usar o token: xyz',
+    'A senha é laranja',
+    'Set password=hunter2 in the form',
+    'Guardar a API key sk_live_abc',
+  ])
+    assert.equal(shown(secret), '[•••]', secret)
+  for (const plain of ['Trocar a senha do roteador', 'Ler o contrato', 'Gerar token de acesso'])
+    assert.equal(shown(plain), plain, plain)
+})
+
+test('a status named like an object property is not a status', () => {
+  for (const status of ['constructor', '__proto__', 'toString', 'hasOwnProperty'])
+    assert.equal(normalizePlan({ todos: [todo('Um', status)] }), null, status)
+})
+
 test('a long list keeps its first steps', () => {
   const items = normalizePlan({
     todos: Array.from({ length: PLAN_ITEM_LIMIT + 10 }, (_, i) =>

@@ -7,15 +7,59 @@ export type PlanItem = { text: string; status: PlanStatus }
 export const PLAN_ITEM_LIMIT = 50
 export const PLAN_TEXT_LIMIT = 160
 
-const STATUSES: Record<string, PlanStatus> = {
-  pending: 'pending',
-  in_progress: 'in_progress',
-  completed: 'completed',
-  cancelled: 'dropped',
-  canceled: 'dropped',
-  skipped: 'dropped',
-  dropped: 'dropped',
-  deleted: 'dropped',
+const STATUSES = new Map<string, PlanStatus>([
+  ['pending', 'pending'],
+  ['in_progress', 'in_progress'],
+  ['completed', 'completed'],
+  ['cancelled', 'dropped'],
+  ['canceled', 'dropped'],
+  ['skipped', 'dropped'],
+  ['dropped', 'dropped'],
+  ['deleted', 'dropped'],
+])
+
+const HIDDEN = '[•••]'
+const CREDENTIAL_CUES = [
+  'senha',
+  'password',
+  'passwd',
+  'pwd',
+  'passcode',
+  'token',
+  'secret',
+  'segredo',
+  'api key',
+  'api_key',
+  'api-key',
+  'apikey',
+  'chave',
+  'credencia',
+  'credential',
+  'contraseña',
+  'contrasena',
+  'mot de passe',
+  'passwort',
+  'kennwort',
+]
+const IS_WORDS = new Set(['é', 'is', 'es', 'est', 'ist'])
+
+/** A step that names a credential and seems to carry it, in prose the redaction patterns do not know. */
+function carriesCredential(text: string): boolean {
+  const lower = text.toLowerCase()
+  const found = CREDENTIAL_CUES.map((cue) => ({ cue, at: lower.indexOf(cue) })).filter(
+    ({ at }) => at >= 0,
+  )
+
+  if (found.length === 0) return false
+  const [{ cue, at }] = found.toSorted((a, b) => a.at - b.at)
+  const after = lower.slice(at + cue.length)
+  const words = after.split(' ').filter(Boolean)
+
+  return (
+    /[:=]\s*\S/.test(after) ||
+    (IS_WORDS.has(words[0] ?? '') && words.length > 1) ||
+    words.some((word) => /[\d_@#$%^&*+/\\]/.test(word))
+  )
 }
 
 function planText(value: unknown): string {
@@ -24,6 +68,8 @@ function planText(value: unknown): string {
     .replace(/[\p{Cc}\u2028\u2029]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+
+  if (carriesCredential(text)) return HIDDEN
   const letters = Array.from(text)
 
   return letters.length > PLAN_TEXT_LIMIT
@@ -37,12 +83,12 @@ function planText(value: unknown): string {
 function planStatus(entry: Record<string, unknown>): PlanStatus | null {
   if (typeof entry.status === 'string') {
     return (
-      STATUSES[
+      STATUSES.get(
         entry.status
           .trim()
           .toLowerCase()
-          .replace(/[\s-]+/g, '_')
-      ] ?? null
+          .replace(/[\s-]+/g, '_'),
+      ) ?? null
     )
   }
   if (typeof entry.completed === 'boolean') return entry.completed ? 'completed' : 'pending'

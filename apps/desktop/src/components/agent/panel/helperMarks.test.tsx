@@ -55,3 +55,14 @@ test('a stored call keeps its helper marks in both stored shapes', () => {
     false,
   )
 })
+
+test('a call whose result frame says a helper made it is marked from then on', () => {
+  const parts = applyEvent([call({})], {
+    type: 'tool-output-available',
+    toolCallId: 'c1',
+    output: 'ok',
+    parentToolUseId: 'task-9',
+  })
+
+  assert.equal((parts[0] as ToolPart).parentToolUseId, 'task-9')
+})
