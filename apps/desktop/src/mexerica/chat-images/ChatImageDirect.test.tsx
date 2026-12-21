@@ -42,6 +42,7 @@ mock.module('../../components/ui/toast', () => ({
 }))
 mock.module('../../components/ui/select', () => ({
   AppSelect: (props: {
+    id?: string
     ariaLabel: string
     value: string
     options: AppSelectOption[]
@@ -49,6 +50,7 @@ mock.module('../../components/ui/select', () => ({
     disabled?: boolean
   }) => (
     <select
+      id={props.id}
       aria-label={props.ariaLabel}
       value={props.value}
       disabled={props.disabled}
@@ -276,7 +278,10 @@ function options(label: string) {
 }
 
 async function pick(label: string, value: string) {
-  const field = body.querySelector(`select[aria-label="${label}"]`)
+  const labelled = [...body.querySelectorAll('label')].find((item) => item.textContent === label)
+  const field = labelled
+    ? dom.document.getElementById(labelled.htmlFor)
+    : body.querySelector(`select[aria-label="${label}"]`)
 
   assert.ok(field instanceof dom.HTMLSelectElement)
   await act(async () => {
@@ -362,6 +367,52 @@ test('a conservative Gemini quote is shown as an estimated ceiling', async () =>
   await click('Review cost')
   assert.match(text(), /Up to\s*\$0\.039/)
   assert.match(text(), /estimated ceiling, not the expected price/)
+})
+
+test('Grok quality defaults to low and a different quality needs matching consent', async () => {
+  offers = async () =>
+    offerList.map((item) =>
+      item.provider === 'grok' ? { ...item, qualities: ['low', 'medium'] } : item,
+    )
+  directPrepared = async (draft) => {
+    const prepared = quote(draft, { qualities: ['low', 'medium'] })
+    const quality = draft.quality === 'medium' ? 'medium' : 'low'
+
+    return { ...prepared, quote: { ...prepared.quote, quality, usdMicros: 60_000 } }
+  }
+  await show()
+  await fill('conn-grok', 'grok-imagine-2')
+  const qualityField = [...body.querySelectorAll('label')].find(
+    (item) => item.textContent === 'Quality',
+  )
+
+  assert.ok(qualityField)
+  const select = dom.document.getElementById(qualityField.htmlFor)
+
+  assert.ok(select instanceof dom.HTMLSelectElement)
+  assert.equal(select.value, 'low')
+  await pick('Quality', 'medium')
+  await pick('Connection', 'conn-gemini')
+  assert.doesNotMatch(text(), /Medium quality/)
+  await pick('Connection', 'conn-grok')
+  await pick('Model', 'grok-imagine-2')
+  const resetLabel = [...body.querySelectorAll('label')].find(
+    (item) => item.textContent === 'Quality',
+  )
+
+  assert.ok(resetLabel)
+  const resetSelect = dom.document.getElementById(resetLabel.htmlFor)
+
+  assert.ok(resetSelect instanceof dom.HTMLSelectElement)
+  assert.equal(resetSelect.value, 'low')
+  await pick('Quality', 'medium')
+  await click('Review cost')
+  assert.equal(calls.directPrepare[0]?.quality, 'medium')
+  assert.match(text(), /Quality\s*Medium quality/)
+  assert.match(text(), /Published price\s*\$0\.06/)
+  assert.deepEqual(calls.run, [])
+  await click('Accept the charge and send')
+  assert.deepEqual(calls.run, ['direct-approval'])
 })
 
 test('a chosen direct offer never falls back to OpenAI', async () => {

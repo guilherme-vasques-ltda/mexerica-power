@@ -79,6 +79,10 @@ const { WorktreeActions } = await import('../../src/mexerica/project-workspaces/
 const { PanelEditorModal } = await import('../../src/dashboards/PanelEditorModal')
 const { AlertModal } = await import('../../src/dashboards/AlertModal')
 const { AvatarCropDialog } = await import('../../src/views/settings/AvatarCropDialog')
+const { worktree, worktreeStatus, projectWorkspace } = await import('./workspace-data')
+const { Creation, SetPills } = await import('./workspace-fixtures')
+
+known.projectWorkspace = projectWorkspace
 
 const canvas = document.createElement('canvas')
 
@@ -105,42 +109,13 @@ const panel = {
   layout: { x: 0, y: 0, w: 6, h: 4 },
 }
 
-const worktree = {
-  id: 'w1',
-  sessionId: 's1',
-  runtimeId: 'r1',
-  projectId: 'p1',
-  projectKey: 'loja',
-  repositoryId: 'repo1',
-  sourceRoot: '/projetos/loja',
-  relativeProjectPath: '.',
-  worktreeRoot: '/projetos/copias/loja-ajuste-cardapio',
-  workspacePath: '/projetos/copias/loja-ajuste-cardapio',
-  branch: 'mep/ajuste-cardapio',
-  baseBranch: 'main',
-  baseCommit: OLD,
-  createdAt: 0,
-  state: 'ready' as const,
-}
-const worktreeStatus = {
-  ...worktree,
-  head: NEW,
-  dirty: true,
-  staged: 1,
-  modified: 3,
-  untracked: 2,
-  ignored: 4,
-  ahead: 2,
-  behind: 1,
-  conflicts: [] as string[],
-  operation: null as 'rebase' | 'other' | null,
-  locked: false,
-  missing: false,
-}
 const noop = () => {}
 const asyncNoop = () => Promise.resolve(true)
 
 const entries: Record<string, ReactNode> = {
+  'workspace-set-create': <Creation />,
+  'workspace-set-pills': <SetPills managing={false} />,
+  'workspace-set-manage': <SetPills managing />,
   'skill-updates': (
     <GithubSkillUpdatesDialog teamId="demo" scope="team" disabled={false} onUpdated={noop} />
   ),

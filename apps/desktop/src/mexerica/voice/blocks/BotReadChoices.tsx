@@ -7,7 +7,9 @@ import { queryClient } from '../../../lib/query/client'
 import { controlsFor } from '../bot-voice-area-offer'
 import { readAloudVoice, savedReadAloudVoice } from '../read-aloud-voice'
 import { speechModelLabel, voiceLabel } from '../speech-voices'
+import { useModelSelection } from '../use-model-selection'
 import { voiceKey } from '../use-voice'
+import { currentVoiceToTextAccount } from '../voice-to-text'
 
 import { accountOption, advertisedRead, service } from './bot-voice-options'
 import { useBotAreaPreview } from './BotAreaPreview'
@@ -96,15 +98,19 @@ export function BotReadChoices({
   }
   const unavailable = cloud && !serviceOptions.some(({ value }) => value === cloud.provider)
   const controls = cloud && controlsFor(offer.tuning.readAloud, cloud.provider, cloud.model)
-  const accountReader = readAloudVoice(savedReadAloudVoice(userId), voice, keys)
+  const accountPicked = savedReadAloudVoice(userId)
+  const accountModel = useModelSelection(currentVoiceToTextAccount(userId), 'tts')
+  const accountReader = readAloudVoice(accountPicked, voice, keys)
   const accountCloud = usables.find((provider) => provider === accountReader)
   const accountChoice = accountCloud && catalogs.data?.[accountCloud]?.chosen
   const preview: ReadAloud['choice'] = !choice
-    ? accountReader === 'device'
-      ? { provider: 'device' }
-      : accountCloud && accountChoice
-        ? { provider: accountCloud, ...accountChoice }
-        : null
+    ? accountModel || accountReader !== accountPicked
+      ? null
+      : accountReader === 'device'
+        ? { provider: 'device' }
+        : accountCloud && accountChoice
+          ? { provider: accountCloud, ...accountChoice }
+          : null
     : choice.provider === 'device'
       ? choice
       : playable

@@ -198,4 +198,10 @@
     <string name="agent_signin_paste_code">After signing in, copy the code shown on the page and paste it here.</string>
     <string name="agent_signin_paste_address">After signing in, your browser opens a page that won\'t load. Copy its full address and paste it here.</string>
     <string name="agent_signin_model_provider">model provider</string>
+    <string name="agent_signin_select_model">Select model</string>
+    <string name="agent_signin_select_model_provider">Select model provider</string>
+    <string name="agent_signin_vendor_api_key">%1$s API key</string>
+    <string name="agent_signin_pi_failed">Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one.</string>
+    <string name="agent_signin_saved_model_unavailable">Saved model unavailable</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s isn’t offered right now. Your choice stays saved. To switch, pick another model in the conversation.</string>
 </resources>

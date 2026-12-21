@@ -110,9 +110,9 @@ test('the models a provider offers are read from pi --list-models', () => {
 })
 
 const LISTING =
-  'provider model\ndeepseek deepseek-chat\ndeepseek deepseek-v4-pro\nxai grok-3\nxai grok-code\n'
+  'provider model\ndeepseek deepseek-chat\ndeepseek deepseek-v4-pro\nxai grok-3\nxai grok-4.6\n'
 
-async function signIn(answers, { ready = true, home } = {}) {
+async function signIn(answers, { ready = true, home, listing = LISTING, onFrame } = {}) {
   const frames = []
   const calls = []
   const lines = (async function* () {
@@ -120,9 +120,18 @@ async function signIn(answers, { ready = true, home } = {}) {
   })()
   const run = async (args, agentDir) => {
     calls.push({ args, agentDir, auth: readJson(join(agentDir, 'auth.json')) })
-    return args[0] === 'auth' ? JSON.stringify({ status: ready ? 'ready' : 'missing' }) : LISTING
+    if (args[0] !== 'auth' && listing instanceof Error) throw listing
+    return args[0] === 'auth' ? JSON.stringify({ status: ready ? 'ready' : 'missing' }) : listing
   }
-  const result = runPiLogin({ lines, emit: (frame) => frames.push(frame), home, run })
+  const result = runPiLogin({
+    lines,
+    emit: (frame) => {
+      frames.push(frame)
+      onFrame?.(frame)
+    },
+    home,
+    run,
+  })
   return { frames, calls, result }
 }
 
@@ -168,17 +177,278 @@ test("Pi signs in with an API key and starts on Pi's default model for the provi
   }
 })
 
-test('a provider whose default Pi no longer lists starts on the first model it lists', async () => {
+test('a new xAI sign-in skips retired suggestions but keeps Grok 4.6 available', async () => {
   const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
   try {
     const { result } = await signIn(['xai', 'xai-test'], { home })
     await result
     assert.deepEqual(readJson(join(home, '.pi', 'agent', 'settings.json')), {
       defaultProvider: 'xai',
-      defaultModel: 'grok-3',
+      defaultModel: 'grok-4.6',
     })
   } finally {
     rmSync(home, { recursive: true, force: true })
+  }
+})
+
+const UNSUITABLE_GROK_MODELS = [
+  'grok-4-1-fast-reasoning',
+  'grok-4-1-fast-non-reasoning',
+  'grok-4-fast-reasoning',
+  'grok-4-fast-non-reasoning',
+  'grok-4-0709',
+  'grok-code-fast-1',
+  'grok-3',
+  'grok-build-0.1',
+  'grok-4.7-fast',
+  'grok-imagine-image',
+  'grok-imagine-image-quality',
+  'grok-imagine-image-pro',
+  'grok-imagine-image-2.0-low',
+  'grok-imagine-image-2.0',
+  'grok-imagine-video',
+  'grok-imagine-video-1.5',
+  'grok-imagine-video-1.5-lite',
+  'grok-voice-transcribe-1.0',
+  'grok-voice-transcribe-2.0',
+  'grok-voice-2.0',
+  'grok-voice-3.0',
+  'grok-voice-latest',
+]
+const xaiListing = (models) => models.map((model) => `xai ${model}`).join('\n')
+const savedModel = (home) => readJson(join(home, '.pi', 'agent', 'settings.json')).defaultModel
+
+test('new xAI chat defaults skip old names and non-chat results without inventing a replacement', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { frames, result } = await signIn(['xai', 'fixture-key'], {
+    home,
+    listing: xaiListing([...UNSUITABLE_GROK_MODELS, 'grok-4.6']),
+  })
+  await result
+  assert.equal(savedModel(home), 'grok-4.6')
+  assert.equal(frames.at(-1).type, 'authenticated')
+})
+
+test('new xAI sign-in does not add Grok 4.3 if the connection lists no suitable model', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { frames, result } = await signIn(['xai', 'fixture-key'], {
+    home,
+    listing: xaiListing(UNSUITABLE_GROK_MODELS),
+  })
+  await assert.rejects(result, /No models/u)
+  assert.equal(frames.at(-1).type, 'input')
+  assert.equal(existsSync(join(home, '.pi', 'agent', 'auth.json')), false)
+})
+
+test('an xAI default uses the canonical chat ID only when both names are listed', async (t) => {
+  const alias = 'grok-4.20'
+  const canonical = 'grok-4.20-0309-reasoning'
+  for (const [models, expected] of [
+    [[alias, canonical, canonical], canonical],
+    [[alias, 'grok-4.6', canonical], canonical],
+    [['grok-4.6', alias, canonical], 'grok-4.6'],
+    [[alias], alias],
+  ]) {
+    const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+    t.after(() => rmSync(home, { recursive: true, force: true }))
+    const { result } = await signIn(['xai', 'fixture-key'], { home, listing: xaiListing(models) })
+    await result
+    assert.equal(savedModel(home), expected)
+  }
+})
+
+test('new Anthropic sign-in does not start on Opus 4.5 or assume Opus 5.5 is listed', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { result } = await signIn(['anthropic', 'fixture-key'], {
+    home,
+    listing: [
+      'anthropic claude-opus-4-5',
+      'anthropic claude-opus-4-5-20251101',
+      'anthropic claude-haiku-4-5',
+    ].join('\n'),
+  })
+  await result
+  assert.equal(savedModel(home), 'claude-haiku-4-5')
+})
+
+test('a partner list is not filtered using a direct provider retirement', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { result } = await signIn(['openrouter', 'fixture-key'], {
+    home,
+    listing: 'openrouter claude-opus-4-5\nopenrouter grok-3\n',
+  })
+  await result
+  assert.equal(savedModel(home), 'claude-opus-4-5')
+})
+
+const GOOGLE_LISTING = 'google gemini-4-argon\ngoogle gemini-4-carbon\ngoogle gemini-helium\n'
+
+test('a new Google sign-in asks instead of defaulting to Argon or unverified Carbon', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { frames, calls, result } = await signIn(['google', 'fixture-key', 'gemini-helium'], {
+    home,
+    listing: `google gemini-fixture\n${GOOGLE_LISTING}`,
+  })
+  await result
+  assert.deepEqual(
+    frames.map(({ type }) => type),
+    ['choose', 'input', 'choose', 'authenticated'],
+  )
+  assert.deepEqual(frames[2], {
+    type: 'choose',
+    message: 'Choose a model',
+    options: [
+      { value: 'gemini-fixture', label: 'gemini-fixture' },
+      { value: 'gemini-helium', label: 'gemini-helium' },
+    ],
+  })
+  assert.deepEqual(
+    calls.map(({ args }) => args[0]),
+    ['auth', '--list-models'],
+  )
+  assert.deepEqual(readJson(join(home, '.pi', 'agent', 'settings.json')), {
+    defaultProvider: 'google',
+    defaultModel: 'gemini-helium',
+  })
+})
+
+test('a Google sign-in with no other listed choice leaves the previous login intact', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const dir = join(home, '.pi', 'agent')
+  mkdirSync(dir, { recursive: true })
+  const settings = { defaultProvider: 'deepseek', defaultModel: 'deepseek-chat' }
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify(settings))
+  writeFileSync(join(dir, 'auth.json'), JSON.stringify(LOGIN))
+  const { frames, result } = await signIn(['google', 'fixture-key'], {
+    home,
+    listing: 'google gemini-4-argon\ngoogle gemini-4-carbon\n',
+  })
+  await assert.rejects(result)
+  assert.ok(!frames.some(({ type }) => type === 'authenticated'))
+  assert.deepEqual(readJson(join(dir, 'settings.json')), settings)
+  assert.deepEqual(readJson(join(dir, 'auth.json')), LOGIN)
+})
+
+test('while waiting for a Google model choice, no unfinished credential is saved', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const dir = join(home, '.pi', 'agent')
+  const { result } = await signIn(['google', 'fixture-key', 'gemini-4-carbon'], {
+    home,
+    listing: `${GOOGLE_LISTING}google prefix-fixture-key-suffix\n`,
+    onFrame(frame) {
+      if (frame.message !== 'Choose a model') return
+      assert.equal(existsSync(join(dir, 'auth.json')), false)
+      assert.deepEqual(
+        frame.options.map(({ value }) => value),
+        ['gemini-helium'],
+      )
+    },
+  })
+  await assert.rejects(result, /Unknown choice/u)
+  assert.equal(existsSync(join(dir, 'auth.json')), false)
+  assert.equal(existsSync(join(dir, 'settings.json')), false)
+})
+
+test('signing in again does not rewrite a previously saved model, even when it is unavailable', async (t) => {
+  for (const [defaultProvider, defaultModel] of [
+    ['google', 'gemini-4-argon'],
+    ['xai', 'grok-3'],
+    ['xai', 'grok-4.20'],
+    ['anthropic', 'claude-opus-4-5'],
+    ['anthropic', 'claude-opus-4-5-20251101'],
+  ]) {
+    const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+    t.after(() => rmSync(home, { recursive: true, force: true }))
+    const dir = join(home, '.pi', 'agent')
+    mkdirSync(dir, { recursive: true })
+    const settings = JSON.stringify({ defaultProvider, defaultModel, theme: 'fixture' })
+    writeFileSync(join(dir, 'settings.json'), settings)
+    const auth = { [defaultProvider]: { type: 'api_key', key: 'old-fixture' } }
+    writeFileSync(join(dir, 'auth.json'), JSON.stringify(auth))
+    const runtimeEnv = { HOME: home }
+    const session = { env: { NUPHOS_SESSION_ID: 'existing-conversation', NUPHOS_TOKEN: 'fixture' } }
+    const previous = agentEnv('pi', session, runtimeEnv)
+
+    const { calls, frames, result } = await signIn([defaultProvider, 'new-fixture'], {
+      home,
+      listing: '',
+    })
+    await result
+    assert.deepEqual(
+      calls.map(({ args }) => args[0]),
+      ['auth', '--list-models'],
+    )
+    assert.deepEqual(
+      frames.map(({ type }) => type),
+      ['choose', 'input', 'authenticated'],
+    )
+    assert.deepEqual(frames.at(-1).modelState, {
+      savedModel: defaultModel,
+      availability: 'unknown',
+    })
+    assert.equal(readFileSync(join(dir, 'settings.json'), 'utf8'), settings)
+    const reopened = agentEnv('pi', session, runtimeEnv)
+    assert.equal(reopened.PI_CODING_AGENT_DIR, previous.PI_CODING_AGENT_DIR)
+    assert.equal(
+      readJson(join(reopened.PI_CODING_AGENT_DIR, 'settings.json')).defaultProvider,
+      defaultProvider,
+    )
+    assert.equal(
+      readJson(join(reopened.PI_CODING_AGENT_DIR, 'settings.json')).defaultModel,
+      defaultModel,
+    )
+    assert.deepEqual(readJson(join(reopened.PI_CODING_AGENT_DIR, 'auth.json')), {
+      [defaultProvider]: { type: 'api_key', key: 'new-fixture' },
+    })
+  }
+})
+
+test('Pi reconnect reports only a conclusive catalog and never exposes a credential', async (t) => {
+  const header = 'provider  model  context  max-out  thinking  images'
+  const other = 'openai  some-model  100K  8K  yes  no'
+  const saved = 'google  gemini-helium  1M  64K  yes  yes'
+  for (const [listing, availability, savedModel = 'gemini-helium'] of [
+    [`${header}\n${saved}\n`, 'available'],
+    [`${header}\n${other}\n`, 'unavailable'],
+    [
+      'No models available. Use /login to log into a provider via OAuth or API key. See:\n  fixture/providers.md\n  fixture/models.md\n',
+      'unavailable',
+    ],
+    [`${header}\n${other}\ngoogle malformed\n`, 'unknown'],
+    [`${header}\n${other.replace('100K', '1..0K')}\n`, 'unknown'],
+    [`${header}\n`, 'unknown'],
+    ['google other-model\n', 'unknown'],
+    [new Error('catalog failed'), 'unknown'],
+    [`${header}\n${other}\n`, undefined, 'prefix-new-fixture-key'],
+    [`${header}\n${other}\n`, undefined, 'prefix-old-fixture-key'],
+    [`${header}\n${other}\n`, undefined, 'sk-fixture-only'],
+    [`${header}\n${other}\n`, undefined, 'bad model'],
+  ]) {
+    const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+    t.after(() => rmSync(home, { recursive: true, force: true }))
+    const dir = join(home, '.pi', 'agent')
+    mkdirSync(dir, { recursive: true })
+    const settings = `{\n  "defaultProvider": "google",\n  "defaultModel": ${JSON.stringify(savedModel)}\n}\n`
+    writeFileSync(join(dir, 'settings.json'), settings)
+    writeFileSync(
+      join(dir, 'auth.json'),
+      JSON.stringify({ google: { type: 'api_key', key: 'old-fixture-key' } }),
+    )
+    const { result, frames } = await signIn(['google', 'new-fixture-key'], { home, listing })
+    await result
+    assert.deepEqual(frames.at(-1), {
+      type: 'authenticated',
+      ...(availability ? { modelState: { savedModel, availability } } : {}),
+    })
+    assert.equal(readFileSync(join(dir, 'settings.json'), 'utf8'), settings)
+    assert.equal(readJson(join(dir, 'auth.json')).google.key, 'new-fixture-key')
   }
 })
 
@@ -235,6 +505,59 @@ test('the sign-in a computer runs asks for a provider and a key, then is done', 
     })
   } finally {
     rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('a Pi catalog process with warnings, a failed exit or truncated output is not conclusive', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const dir = join(home, '.pi', 'agent')
+  mkdirSync(dir, { recursive: true })
+  const settings = '{"defaultProvider":"google","defaultModel":"gemini-fixture"}\n'
+  const settingsFile = join(dir, 'settings.json')
+  writeFileSync(settingsFile, settings)
+  for (const failure of ['stderr', 'exit', 'overflow']) {
+    const executable = join(home, `pi-${failure}`)
+    writeFileSync(
+      executable,
+      `#!/usr/bin/env node
+if (process.argv[2] === 'auth') console.log('{"status":"ready"}')
+else {
+  console.log('provider model context max-out thinking images')
+  process.stdout.write('google gemini-other 100K 8K yes no\\n'.repeat(${failure === 'overflow' ? 100_000 : 1}))
+  ${failure === 'stderr' ? "console.error('catalog check warning')" : ''}
+  ${failure === 'exit' ? 'process.exitCode = 1' : ''}
+}
+`,
+      { mode: 0o755 },
+    )
+    const { stdout, code } = await new Promise((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        [fileURLToPath(new URL('../image/pi-login.mjs', import.meta.url))],
+        {
+          env: {
+            PATH: process.env.PATH,
+            NUPHOS_AGENT_EXECUTABLE: executable,
+            NUPHOS_AGENT_HOME: home,
+          },
+          stdio: ['pipe', 'pipe', 'ignore'],
+        },
+      )
+      let stdout = ''
+      child.on('error', reject)
+      child.stdout.setEncoding('utf8').on('data', (chunk) => {
+        stdout += chunk
+      })
+      child.on('close', (code) => resolve({ stdout, code }))
+      child.stdin.end('google\nnew-fixture\n')
+    })
+    assert.equal(code, 0)
+    assert.deepEqual(JSON.parse(stdout.trim().split('\n').at(-1)), {
+      type: 'authenticated',
+      modelState: { savedModel: 'gemini-fixture', availability: 'unknown' },
+    })
+    assert.equal(readFileSync(settingsFile, 'utf8'), settings)
   }
 })
 

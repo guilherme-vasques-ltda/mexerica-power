@@ -139,6 +139,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     config.mexericaOfficialMcp = {
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
+      titanosStudioRead: false,
       encryptionKey: '11'.repeat(32),
       encryptionKeyPrevious: undefined,
       encryptionKeyId: 'test',
@@ -723,6 +724,73 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
           })
         ).status
     }
+
+    test('Studio needs a new grant, an explicit account and its allowed Bot', async () => {
+      await seed()
+      const old = await connect(titanos)
+
+      config.mexericaOfficialMcp.titanosStudioRead = true
+      const current = await connect(titanos, userId, teamId, add)
+      const app = new Hono<{ Variables: { agent: AgentRef; teamId: string } }>()
+
+      app.onError(errorHandler)
+      app.use('*', async (c, next) => {
+        c.set('agent', { userId, sessionId: bot })
+        c.set('teamId', teamId)
+        await next()
+      })
+      app.post(
+        '/:provider/:connection',
+        createOfficialMcpProxyHandler({
+          upstream: async (url, init) => {
+            await titanosFake.fetch(url, init as never)
+
+            return Response.json({
+              jsonrpc: '2.0',
+              id: 1,
+              result: { structuredContent: { result: { data: { items: [], next_cursor: null } } } },
+            })
+          },
+          fetch: fetchAll,
+          membership: (async () => ({ role: 'MEMBER' })) as never,
+        }),
+      )
+      const read = (account: string) =>
+        app.request(`/titanos/${account}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: {
+              name: 'titanos_call_tool',
+              arguments: { name: 'list_media_library', arguments: {} },
+            },
+          }),
+        })
+
+      expect((await read(current.id)).status).toBe(403)
+      for (const connection of [old.id, current.id]) {
+        await setAccountBot({
+          teamId,
+          userId,
+          provider: 'titanos',
+          connection,
+          botId: bot,
+          allowed: true,
+        })
+      }
+      await read(old.id)
+      expect(titanosFake.state.mcpBodies).toHaveLength(0)
+      expect(await (await read(current.id)).json()).toMatchObject({
+        result: { structuredContent: { result: { data: { items: [], next_cursor: null } } } },
+      })
+      expect(titanosFake.state.mcpBodies).toHaveLength(1)
+      config.mexericaOfficialMcp.titanosStudioRead = false
+      await read(current.id)
+      expect(titanosFake.state.mcpBodies).toHaveLength(1)
+    })
 
     test('another account is kept beside the first and numbered after the provider', async () => {
       const first = await connect()

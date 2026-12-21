@@ -20,7 +20,66 @@ enum WorkspaceAPI {
         let codeSubmitted: Bool?
         /// One step of a sign-in that asks before it authorizes (OpenCode).
         var step: Step? = nil
+        var modelState: ModelState? = nil
+        private enum CodingKeys: String, CodingKey {
+            case attemptId, state, authorizationUrl, verificationUri, userCode, error, codeSubmitted, step, modelState
+        }
+
+        init(attemptId: String, state: String, authorizationUrl: String?, verificationUri: String?, userCode: String?,
+             error: String?, codeSubmitted: Bool?, step: Step? = nil, modelState: ModelState? = nil) {
+            self.attemptId = attemptId
+            self.state = state
+            self.authorizationUrl = authorizationUrl
+            self.verificationUri = verificationUri
+            self.userCode = userCode
+            self.error = error
+            self.codeSubmitted = codeSubmitted
+            self.step = step
+            self.modelState = modelState
+        }
+
+        init(from decoder: Decoder) throws {
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            attemptId = try fields.decode(String.self, forKey: .attemptId)
+            state = try fields.decode(String.self, forKey: .state)
+            authorizationUrl = try fields.decodeIfPresent(String.self, forKey: .authorizationUrl)
+            verificationUri = try fields.decodeIfPresent(String.self, forKey: .verificationUri)
+            userCode = try fields.decodeIfPresent(String.self, forKey: .userCode)
+            error = try fields.decodeIfPresent(String.self, forKey: .error)
+            codeSubmitted = try fields.decodeIfPresent(Bool.self, forKey: .codeSubmitted)
+            step = try fields.decodeIfPresent(Step.self, forKey: .step)
+            modelState = state == "connected" ? try? fields.decode(ModelState.self, forKey: .modelState) : nil
+        }
+
+        struct ModelState: Decodable, Equatable {
+            enum Availability: String, Decodable { case available, unavailable, unknown }
+            let savedModel: String
+            let availability: Availability
+
+            private enum CodingKeys: String, CodingKey { case savedModel, availability }
+
+            init(from decoder: Decoder) throws {
+                let fields = try decoder.container(keyedBy: CodingKeys.self)
+                savedModel = try fields.decode(String.self, forKey: .savedModel)
+                availability = try fields.decode(Availability.self, forKey: .availability)
+                guard savedModel.range(of: #"^[a-zA-Z0-9_.:/@\[\]-]{1,200}$"#, options: .regularExpression) == savedModel.startIndex..<savedModel.endIndex else {
+                    throw DecodingError.dataCorruptedError(forKey: .savedModel, in: fields, debugDescription: "Invalid model ID")
+                }
+            }
+        }
+
         var pending: Bool { state == "starting" || state == "awaiting_authorization" }
+        /// The model a Pi sign-in kept that the runtime no longer offers; only a list without it proves that.
+        func unavailableSavedModel(provider: RuntimeInstance.Provider) -> String? {
+            guard provider == .pi, state == "connected", let modelState, modelState.availability == .unavailable else { return nil }
+            return modelState.savedModel
+        }
+        /// The failure as the person reads it: the server's fixed words for a Pi sign-in in the app's language.
+        var errorText: String? {
+            error == "Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one."
+                ? String(localized: "Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one.")
+                : error
+        }
         var url: URL? {
             guard let raw = step?.url ?? authorizationUrl ?? verificationUri, let url = URL(string: raw), url.scheme == "https" else { return nil }
             return url
@@ -38,6 +97,14 @@ enum WorkspaceAPI {
                 let label: String
                 let hint: String?
                 var id: String { value }
+                /// The note beside the option, with the runtime's fixed English ones in the app's language.
+                var hintText: String? {
+                    switch hint {
+                    case "API key": return String(localized: "API key")
+                    case "Account": return String(localized: "Account")
+                    default: return hint
+                    }
+                }
             }
             /// `choose`, `input` or `browser`.
             let kind: String
@@ -49,6 +116,19 @@ enum WorkspaceAPI {
             let instructions: String?
             /// `code` or `address` when the page hands something back.
             let paste: String?
+            /// The question as the person reads it: the app words the runtime's fixed English ones.
+            var title: String? {
+                switch message {
+                case "Choose a model": return String(localized: "Select model")
+                case "Choose a model provider": return String(localized: "Select model provider")
+                default:
+                    guard kind == "input", secret == true, let message, message.hasSuffix(" API key"), message.count <= 68,
+                          message.range(of: #"[.:?!]\s"#, options: .regularExpression) == nil else { return message }
+                    let vendor = String(message.dropLast(" API key".count))
+                    guard let first = vendor.first, !first.isWhitespace, !vendor.contains("\n") else { return message }
+                    return String(localized: "\(vendor) API key")
+                }
+            }
         }
     }
 

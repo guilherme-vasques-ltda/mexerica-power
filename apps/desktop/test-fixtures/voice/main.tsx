@@ -3,6 +3,7 @@
 // ?eleven=1 (reading aloud with Google, Grok and ElevenLabs, with the account's own voices),
 // ?audio=on|off|some|connect (audio tools for Bots: in use for all, off, for some Bots, key missing).
 // ?dictation=1 (dictation also with Deepgram, ElevenLabs and Muse; ?muse=accepted after the notice, ?museVersion=1 an older server).
+// ?catalog=1 (account reading and dictation models with mock gateway connections).
 // ?cap=10|5 (the month's cost with a cap near or reached; none by default), ?cost=off (a server before it).
 // ?panel=narrow|wide (a Bot's settings in the chat's side panel, 304 or 440 px wide).
 // ?dictate=off (dictation in other apps turned off; on by default).
@@ -13,6 +14,7 @@ import { createRoot } from 'react-dom/client'
 
 import { areaOffer, botAreaHandlers } from './areas-data'
 import { block, costMonth, costPrices } from './cost-data'
+import { modelCatalog, modelKeys } from './model-catalog-data'
 import { reserveHandlers, reserveOffer } from './reserve-data'
 import { transcriptionHandlers } from './transcription-data'
 
@@ -22,6 +24,7 @@ const eleven = Boolean(params.get('eleven'))
 const readers = ['google', 'xai', 'elevenlabs']
 const audio = params.get('audio')
 const dictation = Boolean(params.get('dictation'))
+const catalog = params.get('catalog') === '1'
 const areas = Boolean(params.get('areas') && !params.get('v1'))
 const reserve = areas && params.get('reserve') !== 'off'
 const reserveActive = reserve && params.get('reserve') === 'active'
@@ -75,6 +78,7 @@ const voice = {
   ...(dictation
     ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 2 } }
     : {}),
+  ...(catalog && { modelCatalog: modelCatalog(dictation) }),
   ...(audio
     ? {
         audioTools: {
@@ -115,6 +119,7 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     ...(elevenKey
       ? [{ provider: 'elevenlabs', last4: 'k9q2', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
       : []),
+    ...(catalog ? modelKeys : []),
   ],
   mexericaMuseTerms: () => ({
     version: Number(params.get('museVersion') ?? 2),

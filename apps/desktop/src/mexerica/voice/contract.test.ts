@@ -50,6 +50,35 @@ test('the read-aloud voice choice is offered only where the server says, never o
   )
 })
 
+test('the personal model catalog is additive and does not add providers to Live or Bots', () => {
+  const modelCatalog = {
+    dictationModels: { server: 'gpt-transcribe', openai: 'gpt-transcribe' },
+    version: 1,
+    tts: [
+      {
+        provider: 'openai',
+        model: 'gpt-tts',
+        maxChars: 2000,
+        voices: ['alloy'],
+        funding: 'personal',
+        availableUntil: '2027-01-06T00:00:00.000Z',
+      },
+      { provider: 'openrouter', model: 'qwen/tts', voices: ['Cherry'], funding: 'personal' },
+    ],
+    stt: [{ provider: 'deepgram', model: 'nova-3', funding: 'personal' }],
+  }
+  const parsed = parseVoiceCapabilities({ voice: { ...offer, modelCatalog } })
+
+  assert.deepEqual(parsed?.modelCatalog, modelCatalog)
+  assert.deepEqual(parsed?.keys, [])
+  assert.deepEqual(parsed?.realtime, [])
+  assert.deepEqual(offerForOrigin('http://remote.example', parsed)?.modelCatalog, undefined)
+  assert.deepEqual(
+    parseVoiceCapabilities({ voice: { ...offer, modelCatalog: { ...modelCatalog, version: 2 } } }),
+    offer,
+  )
+})
+
 test('the screen in blocks shows only where the server announces it, and an older server keeps the earlier one', () => {
   assert.equal(parseVoiceCapabilities({ voice: offer })?.settingsV2, undefined)
   assert.equal(parseVoiceCapabilities({ voice: { ...offer, settingsV2: true } })?.settingsV2, true)

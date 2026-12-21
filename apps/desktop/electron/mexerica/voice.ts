@@ -15,6 +15,7 @@ import {
   VOICE_SPEECH_MAX_BYTES,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
+import { parseModelSelection } from '../../shared/mexerica/voice/model-catalog.ts'
 import { parseSpeechChoice, parseSpeechVoices } from '../../src/mexerica/voice/speech-voices.ts'
 import { signedIn } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
@@ -33,7 +34,7 @@ import {
 import { transcriptionChannels } from './transcription.ts'
 import { voiceCostChannels } from './voice-cost.ts'
 import { INSECURE_SERVER } from './voice-errors.ts'
-import { readOffer, voiceRequest } from './voice-request.ts'
+import { readOffer, speakFor, stopSpeaking, voiceRequest } from './voice-request.ts'
 import { requestSpeech, speakWithProvider } from './voice-speech.ts'
 import {
   dictationAccount,
@@ -43,7 +44,10 @@ import {
 } from './voice-transcription.ts'
 
 import type { SpeechChoice, VoiceProvider } from '../../shared/mexerica/voice/providers.ts'
-import type { SpeechToText } from '../../src/mexerica/voice/contract.ts'
+import type {
+  VoiceKeyProvider,
+  VoiceModelProvider,
+} from '../../shared/mexerica/voice/model-catalog.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export { voiceErrorFor, voiceRequest } from './voice-request.ts'
@@ -56,24 +60,26 @@ export async function readVoiceCapabilities(team?: unknown) {
   return offerForOrigin(api, capabilitiesFromResponse(status, text))
 }
 
-const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURIComponent(provider)}`
+const keyPath = (provider: VoiceKeyProvider) =>
+  `/mexerica-voice/keys/${encodeURIComponent(provider)}`
 
 /** The key goes to the server once, to be checked and sealed there; it never comes back. */
 export const voiceKeys = {
-  list: async () => parseVoiceKeys(await voiceRequest('GET', '/mexerica-voice/keys')),
-  save: async (provider: VoiceProvider, key: string) =>
+  list: async () =>
+    parseVoiceKeys(await voiceRequest('GET', '/mexerica-voice/keys?catalogVersion=1')),
+  save: async (provider: VoiceKeyProvider, key: string) =>
     parseVoiceKey(
       provider === 'meta'
         ? await requestMuseKey('PUT', keyPath(provider), { key })
         : await voiceRequest('PUT', keyPath(provider), { key }),
     ),
-  test: async (provider: VoiceProvider) =>
+  test: async (provider: VoiceKeyProvider) =>
     parseVoiceKey(
       provider === 'meta'
         ? await requestMuseKey('POST', `${keyPath(provider)}/test`)
         : await voiceRequest('POST', `${keyPath(provider)}/test`),
     ),
-  remove: async (provider: VoiceProvider) => {
+  remove: async (provider: VoiceKeyProvider) => {
     await voiceRequest('DELETE', keyPath(provider), undefined, 204)
   },
 }
@@ -95,20 +101,6 @@ export const speechVoices = {
     ),
 }
 
-/** Readings still waiting for audio, so Stop reaches the request and the server stops asking the provider. */
-const speaking = new Map<string, AbortController>()
-
-async function speakFor<T>(requestId: string, play: (stop: AbortSignal) => Promise<T>) {
-  const stop = new AbortController()
-
-  speaking.set(requestId, stop)
-  try {
-    return await play(stop.signal)
-  } finally {
-    if (speaking.get(requestId) === stop) speaking.delete(requestId)
-  }
-}
-
 async function reserveAccount(expected: unknown) {
   const account = await signedIn()
 
@@ -124,10 +116,11 @@ async function reserveAccount(expected: unknown) {
 export const voiceChannels = {
   'mexerica:voiceCapabilities': (_e: unknown, team?: unknown) => readVoiceCapabilities(team),
   'mexerica:voiceKeys': () => voiceKeys.list(),
-  'mexerica:saveVoiceKey': (_e: unknown, provider: VoiceProvider, key: string) =>
+  'mexerica:saveVoiceKey': (_e: unknown, provider: VoiceKeyProvider, key: string) =>
     voiceKeys.save(provider, key),
-  'mexerica:testVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.test(provider),
-  'mexerica:removeVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.remove(provider),
+  'mexerica:testVoiceKey': (_e: unknown, provider: VoiceKeyProvider) => voiceKeys.test(provider),
+  'mexerica:removeVoiceKey': (_e: unknown, provider: VoiceKeyProvider) =>
+    voiceKeys.remove(provider),
   ...transcriptionChannels,
   ...botVoiceChannels,
   ...audioToolsChannels,
@@ -161,15 +154,25 @@ export const voiceChannels = {
   'mexerica:speak': (
     _e: unknown,
     requestId: string,
-    provider: VoiceProvider,
+    provider: VoiceModelProvider,
     text: string,
     choice?: SpeechChoice,
     reserve?: unknown,
     expectedAccount?: unknown,
-  ) =>
-    speakFor(requestId, (stop) =>
-      speakWithProvider(provider, text, stop, choice, reserve, expectedAccount),
-    ),
+    catalogVersion?: 1,
+  ) => {
+    if (catalogVersion === 1 && (typeof expectedAccount !== 'string' || !expectedAccount))
+      throw new AccountChangedError()
+    if (
+      catalogVersion !== undefined &&
+      (catalogVersion !== 1 || !parseModelSelection({ ...choice, provider }, 'tts'))
+    )
+      throw buildAtlasError('This model or voice is not offered', 'voice_choice_invalid')
+
+    return speakFor(requestId, (stop) =>
+      speakWithProvider(provider, text, stop, choice, reserve, expectedAccount, catalogVersion),
+    )
+  },
   'mexerica:speakAsBot': (
     _e: unknown,
     requestId: string,
@@ -212,6 +215,30 @@ export const voiceChannels = {
       requestSpeech('/mexerica-voice/speech/preview', { choice, language }, stop, 2 * 1024 * 1024),
     )
   },
+  'mexerica:readModelPreview': (
+    _e: unknown,
+    requestId: string,
+    input: unknown,
+    rawLanguage: unknown,
+    expectedAccount: unknown,
+  ) => {
+    if (typeof expectedAccount !== 'string' || !expectedAccount) throw new AccountChangedError()
+    const choice = parseModelSelection(input, 'tts')
+    const language = areaText(rawLanguage, 35)
+
+    if (!choice || !language)
+      throw buildAtlasError('This model or voice is not offered', 'voice_choice_invalid')
+
+    return speakFor(requestId, (stop) =>
+      requestSpeech(
+        '/mexerica-voice/speech/preview',
+        { catalogVersion: 1, choice, language },
+        stop,
+        2 * 1024 * 1024,
+        expectedAccount,
+      ),
+    )
+  },
   'mexerica:museTerms': () => readMuseTerms(),
   'mexerica:acceptMuseTerms': (_e: unknown, version: unknown) => acceptMuseTerms(version),
   'mexerica:revokeMuseTerms': () => revokeMuseTerms(),
@@ -221,20 +248,21 @@ export const voiceChannels = {
   'mexerica:transcribe': (
     _e: unknown,
     account: string,
-    provider: SpeechToText,
+    provider: VoiceModelProvider,
     file: { filename: string; bytes: Uint8Array; contentType?: string; seconds?: number },
     prompt?: string,
     reserve?: unknown,
     requestId?: unknown,
     language?: unknown,
+    model?: unknown,
   ) => {
     const id = areaText(requestId)
 
     return id
       ? speakFor(id, (stop) =>
-          transcribeWithProvider(account, provider, file, prompt, reserve, stop, language),
+          transcribeWithProvider(account, provider, file, prompt, reserve, stop, language, model),
         )
-      : transcribeWithProvider(account, provider, file, prompt, reserve, undefined, language)
+      : transcribeWithProvider(account, provider, file, prompt, reserve, undefined, language, model)
   },
   'mexerica:transcribeOnServer': (
     _e: unknown,
@@ -258,9 +286,7 @@ export const voiceChannels = {
     prompt?: string,
   ) => transcribeAsNuphos(account, () => voiceTranscribe(teamId, file, prompt)),
   'mexerica:dictationAccount': () => dictationAccount(),
-  'mexerica:stopSpeaking': (_e: unknown, requestId: string) => {
-    speaking.get(requestId)?.abort()
-  },
+  'mexerica:stopSpeaking': (_e: unknown, requestId: string) => stopSpeaking(requestId),
   // One reading at a time across windows: the others stop theirs, pending audio included.
   'mexerica:readingStarted': (e: IpcMainInvokeEvent) => {
     for (const window of BrowserWindow.getAllWindows()) {

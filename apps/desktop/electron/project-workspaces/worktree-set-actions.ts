@@ -148,6 +148,7 @@ async function runSetAction(
           (pinned === null || (await removalFingerprint(record.worktreeRoot)) === pinned),
         guard,
         maintain,
+        true,
       )
 
       if (!done) throw new Error('Worktree changed during confirmation')

@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { capabilitiesFromResponse } from './contract.ts'
 import {
+  currentVoiceToTextAccount,
   voiceToTextFailure,
   voiceToTextHeld,
   voiceToTextLost,
@@ -26,6 +27,10 @@ const key = (provider: VoiceKey['provider'], status: VoiceKey['status'] = 'ok'):
   last4: 'WXYZ',
   status,
   checkedAt: '2026-12-05T12:00:00.000Z',
+})
+
+test('a render without the Desktop bridge does not resolve a voice account', () => {
+  assert.equal(currentVoiceToTextAccount('signed-in-user'), null)
 })
 
 test('dictation goes to the chosen provider while the server offers it and the key works', () => {

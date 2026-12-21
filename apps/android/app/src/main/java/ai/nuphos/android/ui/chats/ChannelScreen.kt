@@ -682,7 +682,7 @@ private fun BotRuntimeCard(
         BotDetailRow(
             icon = { Icon(painterResource(R.drawable.bot_runtime_cpu), null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             label = stringResource(R.string.composer_model),
-            value = models?.config?.modelTitle ?: "",
+            value = models?.config?.modelTitleFor(bot.agentRuntime) ?: "",
             onClick = if (canChoose && models != null) { { showModel = true } } else null,
             tag = "bot-details-model",
         )

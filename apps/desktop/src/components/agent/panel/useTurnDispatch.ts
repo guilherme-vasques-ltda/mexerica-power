@@ -10,6 +10,7 @@ import { runtimeAllows } from '../../../lib/runtimeExecution.ts'
 import { markTaskWorkspacePreparing, nextTaskIntent } from '../../../lib/taskProjects.ts'
 import { shownRuntimeStateLabel } from '../../../mexerica/chat/runtime-labels.ts'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields.ts'
+import { prepareWorkspace } from '../../../mexerica/project-workspaces/prepare-turn.ts'
 import {
   knownConversationWorktree,
   refreshWorktrees,
@@ -169,28 +170,17 @@ export function useTurnDispatch(acc: Acc) {
             )
               return false
             const reservation = { sessionId: uid(), projectId: project.id, runtimeId: chosen.id }
-            const result =
-              selection.mode === 'worktree'
-                ? await workspaceRequest('project-workspaces:create', teamId, {
-                    ...reservation,
-                    branchSlug: selection.branchSlug,
-                  })
-                : await workspaceRequest('project-workspaces:attach', teamId, {
-                    ...reservation,
-                    id: selection.worktreeId,
-                  })
+            const result = await prepareWorkspace(
+              teamId,
+              project,
+              selection,
+              reservation,
+              () =>
+                nextTaskIntent(teamId) === intent &&
+                selectionCurrent(teamId, chosen.id, currentUser),
+            )
 
-            if (
-              nextTaskIntent(teamId) !== intent ||
-              !selectionCurrent(teamId, chosen.id, currentUser)
-            ) {
-              await workspaceRequest('project-workspaces:release', teamId, {
-                id: result.id,
-                sessionId: reservation.sessionId,
-              })
-
-              return false
-            }
+            if (!result) return false
             void refreshWorktrees(teamId).catch(() => {})
 
             return start(chosen, result)

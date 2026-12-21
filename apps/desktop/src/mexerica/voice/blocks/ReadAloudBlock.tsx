@@ -32,20 +32,24 @@ export function ReadAloudBlock({
         label={t('Reading voice')}
         showSample
       />
-      <div className="space-y-2 px-4 py-3">
-        <VoiceOptionLines
-          standard={{ name: t('This computer’s voice'), tag: t('Free') }}
-          providers={voice.tts}
-          keys={keys}
-        />
-        {deviceVoices === 0 && (
-          <p role="status" className="text-[12px] text-warning">
-            {t(
-              'This computer has no voice installed, so the listen button stays silent. Install a voice in the system settings to hear the replies.',
-            )}
-          </p>
-        )}
-      </div>
+      {(!voice.modelCatalog || deviceVoices === 0) && (
+        <div className="space-y-2 px-4 py-3">
+          {!voice.modelCatalog && (
+            <VoiceOptionLines
+              standard={{ name: t('This computer’s voice'), tag: t('Free') }}
+              providers={voice.tts}
+              keys={keys}
+            />
+          )}
+          {deviceVoices === 0 && (
+            <p role="status" className="text-[12px] text-warning">
+              {t(
+                'This computer has no voice installed, so the listen button stays silent. Install a voice in the system settings to hear the replies.',
+              )}
+            </p>
+          )}
+        </div>
+      )}
     </SettingsCard>
   )
 }

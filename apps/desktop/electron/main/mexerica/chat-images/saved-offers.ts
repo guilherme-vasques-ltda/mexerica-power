@@ -108,6 +108,7 @@ async function grokImageOffers(
             access: { provider: 'grok', model, credential, operation },
             payer: { id: payerId, label: name },
             quote,
+            qualityPrices: { low: quote, medium: directImagePrice('grok', operation, 'medium') },
           },
         ]
       : []

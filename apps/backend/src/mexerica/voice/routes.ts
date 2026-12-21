@@ -17,7 +17,16 @@ import { overCapGuard } from './cost/cap'
 import { voiceCostRoutes } from './cost/routes'
 import { defaultDeps } from './default-route-deps'
 import { requireKeyOwner } from './key-owner'
-import { checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
+import {
+  legacyVoiceProvider,
+  visibleVoiceKeys,
+  voiceKeyActions,
+  voiceKeyProvider,
+  voiceKeyText,
+  voiceKeyView,
+} from './keys'
+import { gatewayVoiceProvider } from './model-adapter-contract'
+import { hasCatalogVoiceProvider } from './model-catalog'
 import { mountMuseTerms, mountMuseTermsRevocation, mongoMuseTermsStore } from './muse-terms'
 import { mountRealtimeRoutes } from './realtime-routes'
 import { mountBergaDrive } from './relay/berga-drive'
@@ -28,14 +37,16 @@ import { speechVoiceRoutes } from './speech-voices'
 import { mountTranscriptionRoute } from './transcription-route'
 
 export { requireVoicePerson } from './consent'
+export { VOICE_KEY_CHECKS_PER_HOUR } from './keys'
 export { VOICE_SPEECH_PER_HOUR } from './speech-route'
 
 import type { AudioToolsStore } from './audio-tools/store'
 import type { BotVoiceDeps } from './bot-voice-routes'
-import type { VOICE_IMPLEMENTED, VoiceCapabilities, VoiceProvider } from './capabilities'
+import type { VOICE_IMPLEMENTED, VoiceCapabilities } from './capabilities'
 import type { VoiceConsent } from './consent'
 import type { VoiceCostDeps } from './cost/cap'
-import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
+import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
+import type { VoiceModelAdapter } from './model-adapter-contract'
 import type { openProviderSocket } from './provider-socket'
 import type { BergaDriveOptions } from './relay/berga-drive'
 import type { ReservePreferences } from './reserve-preferences'
@@ -61,6 +72,7 @@ export type VoiceRouteDeps = {
   consented: VoiceConsent
   /** What this build offers; tests of the read-aloud code kept off turn it on here. */
   implemented: typeof VOICE_IMPLEMENTED
+  voiceModelAdapters?: readonly VoiceModelAdapter[]
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
@@ -79,8 +91,6 @@ export type VoiceRouteDeps = {
   BergaDriveOptions &
   DictationDeps
 
-/** Key checks one person may run per hour; each one is a call to the provider. */
-export const VOICE_KEY_CHECKS_PER_HOUR = 30
 /** Dictations one person may send to a provider per hour. */
 export const VOICE_TRANSCRIPTIONS_PER_HOUR = 300
 const HOUR_MS = 60 * 60 * 1000
@@ -92,28 +102,11 @@ export function createMexericaVoiceRoutes(
   const app: VoiceApp = new Hono<{ Variables: AuthVariables }>()
   const museTerms = deps.museTerms ?? mongoMuseTermsStore()
   const requireEnabled = requireVoiceOn(settings)
-  const providerOf = (value: string): VoiceProvider => {
-    if (!voiceProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
-
-    return value
-  }
   const refuseDeleted = async (userId: string): Promise<never> => {
     await deps.removeAll(userId)
     throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
   }
-  const check = async (userId: string, provider: VoiceProvider, key: string) => {
-    if (!(await deps.store.reserve(`key-check:${userId}`, VOICE_KEY_CHECKS_PER_HOUR, HOUR_MS))) {
-      throw new AppError(429, 'voice_key_checks_limited', 'Too many key checks; try again later')
-    }
-
-    return checkVoiceKey(provider, key, deps.upstream)
-  }
-  const markIfRefused = (stored: StoredVoiceKey) => async (error: unknown) => {
-    if ((error as { code?: unknown }).code === 'voice_key_invalid') {
-      await deps.store.mark(stored.userId, stored.provider, stored.revision, 'invalid', deps.now())
-    }
-    throw error
-  }
+  const { check, markIfRefused } = voiceKeyActions(deps)
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
@@ -126,12 +119,10 @@ export function createMexericaVoiceRoutes(
 
     const keys = await deps.store.list(c.get('userId'))
 
-    return c.json({
-      keys: keys.filter((entry) => voiceProvider(entry.provider)).map(voiceKeyView),
-    })
+    return c.json({ keys: visibleVoiceKeys(keys, c.req.query('catalogVersion') === '1') })
   })
   app.delete('/keys/:provider', requireAuth, requireKeyOwner, async (c) => {
-    await deps.store.remove(c.get('userId'), providerOf(c.req.param('provider')))
+    await deps.store.remove(c.get('userId'), voiceKeyProvider(c.req.param('provider')))
 
     return c.body(null, 204)
   })
@@ -208,16 +199,23 @@ export function createMexericaVoiceRoutes(
   )
   app.route(
     '/speech/voices',
-    speechVoiceRoutes(() => offer()?.speechVoices ?? [], providerOf, deps.choices, account),
+    speechVoiceRoutes(
+      () => offer()?.speechVoices ?? [],
+      legacyVoiceProvider,
+      deps.choices,
+      account,
+    ),
   )
 
   app.put('/keys/:provider', requireEnabled, async (c) => {
     const userId = c.get('userId')
-    const provider = providerOf(c.req.param('provider'))
+    const provider = voiceKeyProvider(c.req.param('provider'))
 
-    // A key only a provider that reads aloud takes is asked for only while it reads.
-    if (!voiceCapabilities(offered(), deps.implemented, deps.now())?.keys.includes(provider))
-      throw new AppError(404, 'not_found', 'Unknown voice provider')
+    const allowed = gatewayVoiceProvider(provider)
+      ? hasCatalogVoiceProvider(offer()?.modelCatalog, provider)
+      : voiceCapabilities(offered(), deps.implemented, deps.now())?.keys.includes(provider)
+
+    if (!allowed) throw new AppError(404, 'not_found', 'Unknown voice provider')
     const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null
     const key = voiceKeyText(body?.key)
     const secret = deps.sealer.seal(key)
@@ -247,9 +245,12 @@ export function createMexericaVoiceRoutes(
 
   app.post('/keys/:provider/test', requireEnabled, async (c) => {
     const userId = c.get('userId')
-    const provider = providerOf(c.req.param('provider'))
+    const provider = voiceKeyProvider(c.req.param('provider'))
 
-    if (provider === 'meta' && !offer()?.keys.includes(provider))
+    if (
+      (provider === 'meta' && !offer()?.keys.includes(provider)) ||
+      (gatewayVoiceProvider(provider) && !hasCatalogVoiceProvider(offer()?.modelCatalog, provider))
+    )
       throw new AppError(404, 'not_found', 'Unknown voice provider')
     const stored = await deps.store.get(userId, provider)
 
@@ -268,7 +269,12 @@ export function createMexericaVoiceRoutes(
     return c.json({ key: voiceKeyView({ ...stored, status, checkedAt }) })
   })
 
-  mountSpeechRoute(app, settings, deps, { offer, providerOf, account, markIfRefused })
+  mountSpeechRoute(app, settings, deps, {
+    offer,
+    providerOf: legacyVoiceProvider,
+    account,
+    markIfRefused,
+  })
   mountRealtimeRoutes(app, settings, deps)
   mountMuseTerms(
     app,

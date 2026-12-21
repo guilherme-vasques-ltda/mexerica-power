@@ -182,4 +182,10 @@
     <string name="agent_signin_paste_code">Dopo l’accesso copia il codice mostrato sulla pagina e incollalo qui.</string>
     <string name="agent_signin_paste_address">Dopo l’accesso il browser aprirà una pagina che non si carica. Copia l’indirizzo completo e incollalo qui.</string>
     <string name="agent_signin_model_provider">fornitore del modello</string>
+    <string name="agent_signin_select_model">Seleziona modello</string>
+    <string name="agent_signin_select_model_provider">Seleziona il provider di modelli</string>
+    <string name="agent_signin_vendor_api_key">Chiave API di %1$s</string>
+    <string name="agent_signin_pi_failed">L’accesso non è stato completato. Ricomincia e completa l’accesso, oppure controlla la chiave API se ne hai inserita una.</string>
+    <string name="agent_signin_saved_model_unavailable">Modello salvato non disponibile</string>
+    <string name="agent_signin_saved_model_unavailable_body">%1$s non è disponibile al momento. La tua scelta resta salvata. Per cambiare, scegli un altro modello nella conversazione.</string>
 </resources>

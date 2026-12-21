@@ -1,6 +1,8 @@
 import { logEvent } from '@/lib/observability'
+import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 
 import { agentMessages, getConversationWithMessages } from './db'
+import { parseMessageMetadata } from './message-metadata'
 
 import type { PendingUserMessage } from './pending-messages'
 
@@ -59,5 +61,10 @@ export async function readTurnHistory(
     source,
   })
 
-  return { ...history, answered }
+  const messages = history.messages.filter(
+    (message) =>
+      message.role !== 'user' || !isPublicSearchNotice(parseMessageMetadata(message.metadata)),
+  )
+
+  return { ...history, messages, answered }
 }

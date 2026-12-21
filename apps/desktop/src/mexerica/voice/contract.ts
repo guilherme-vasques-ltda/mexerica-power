@@ -4,20 +4,32 @@ import { parseReserveOffer } from '../../../shared/mexerica/voice/voice-reserve.
 import { parseAudioToolsOffer } from './audio-tools-offer.ts'
 import { parseBotVoiceAreas } from './bot-voice-area-offer.ts'
 import { parseDictationOffer } from './dictation-offer.ts'
+import {
+  availableVoiceKeyProviders,
+  parseVoiceModelCatalog,
+  VOICE_KEY_PROVIDERS,
+} from '../../../shared/mexerica/voice/model-catalog.ts'
 import { parseRelayOffer } from './relay-contract.ts'
 import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
+import { voiceOriginIsSafe } from './voice-origin.ts'
 
 import type { VoiceProvider } from '../../../shared/mexerica/voice/providers.ts'
 import type { VoiceReserve } from '../../../shared/mexerica/voice/voice-reserve.ts'
 import type { AudioToolsOffer } from './audio-tools-offer.ts'
 import type { BotVoiceAreasOffer } from './bot-voice-area-offer.ts'
 import type { DictationOffer } from './dictation-offer.ts'
+import type {
+  VoiceKeyProvider,
+  VoiceModelCatalog,
+} from '../../../shared/mexerica/voice/model-catalog.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 
 export { MUSE_TERMS_VERSION, parseMuseTerms } from './dictation-offer.ts'
 export type { SpeechToText } from './dictation-offer.ts'
 export { VOICE_PROVIDERS }
+export { availableVoiceKeyProviders }
+export { voiceOriginIsSafe }
 export type { VoiceProvider }
 export const VOICE_ENGINES = ['speech', 'realtime'] as const
 export type VoiceEngine = (typeof VOICE_ENGINES)[number]
@@ -49,6 +61,7 @@ export type VoiceCapabilities = {
   /** Dictation providers added later; without it only \`stt\` dictates. */
   dictation?: DictationOffer
   dictationHints?: 1
+  modelCatalog?: VoiceModelCatalog
   /** The month's use and approximate cost, under /cost; without it no cost shows. */
   cost?: 1
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
@@ -122,7 +135,9 @@ export function speechAudioType(contentType: string | null): string | null {
  * off, AI sharing was withdrawn or the server is on plain HTTP.
  */
 export function keysOnlyToRemove(voice: VoiceCapabilities | null, saved: VoiceKey[]): VoiceKey[] {
-  return voice?.keys.length ? [] : saved
+  const offered = availableVoiceKeyProviders(voice)
+
+  return saved.filter((key) => !offered.includes(key.provider))
 }
 
 /**
@@ -134,6 +149,7 @@ export function isVoiceKeyOwnerRequest(method: string, path: string): boolean {
   if (method === 'GET')
     return [
       '/mexerica-voice/keys',
+      '/mexerica-voice/keys?catalogVersion=1',
       `${TRANSCRIPTION_PATH}/keys`,
       `${TRANSCRIPTION_PATH}/usage`,
       `${TRANSCRIPTION_PATH}/preferences`,
@@ -141,7 +157,7 @@ export function isVoiceKeyOwnerRequest(method: string, path: string): boolean {
 
   return (
     method === 'DELETE' &&
-    (VOICE_PROVIDERS.some((provider) => path === `/mexerica-voice/keys/${provider}`) ||
+    (VOICE_KEY_PROVIDERS.some((provider) => path === `/mexerica-voice/keys/${provider}`) ||
       ['mamute', 'deepgram'].some((provider) => path === `${TRANSCRIPTION_PATH}/keys/${provider}`))
   )
 }
@@ -172,24 +188,6 @@ export function savedKeysAfterRead(
     : { keys: [], offline: false }
 }
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
-
-/**
- * Whether a voice key or text read aloud may go to this server: only over HTTPS, or to this
- * computer itself. Anything else would send them in the clear.
- */
-export function voiceOriginIsSafe(api: string): boolean {
-  try {
-    const url = new URL(api)
-
-    return (
-      url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname))
-    )
-  } catch {
-    return false
-  }
-}
-
 /** On a server that is not safe for voice, the offer stays only to say why: nothing can be used. */
 export function offerForOrigin(
   api: string,
@@ -203,6 +201,7 @@ export function offerForOrigin(
     relay: _relay,
     dictation: _dictation,
     dictationHints: _dictationHints,
+    modelCatalog: _modelCatalog,
     botVoiceAreas: _botVoiceAreas,
     reserve: _reserve,
     ...rest
@@ -236,6 +235,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
   const dictation = parseDictationOffer(voice.dictation)
   const botVoiceAreas = parseBotVoiceAreas(voice.botVoiceAreas)
   const reserve = parseReserveOffer(voice.reserve)
+  const modelCatalog = parseVoiceModelCatalog(voice.modelCatalog)
 
   return {
     version: 1,
@@ -251,6 +251,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     ...(voice.botVoice === 1 ? { botVoice: 1 as const } : {}),
     ...(botVoiceAreas && { botVoiceAreas }),
     ...(reserve && { reserve }),
+    ...(modelCatalog && { modelCatalog }),
     ...(audioTools ? { audioTools } : {}),
     ...(dictation ? { dictation } : {}),
     ...(voice.dictationHints === 1 ? { dictationHints: 1 as const } : {}),
@@ -292,8 +293,8 @@ export function capabilitiesFromResponse(status: number, text: string): VoiceCap
   return offer
 }
 
-export type VoiceKey = SavedKey<VoiceProvider>
+export type VoiceKey = SavedKey<VoiceKeyProvider>
 
-export const parseVoiceKeys = (value: unknown) => parseSavedKeys(value, VOICE_PROVIDERS)
+export const parseVoiceKeys = (value: unknown) => parseSavedKeys(value, VOICE_KEY_PROVIDERS)
 
-export const parseVoiceKey = (value: unknown) => parseSavedKey(value, VOICE_PROVIDERS)
+export const parseVoiceKey = (value: unknown) => parseSavedKey(value, VOICE_KEY_PROVIDERS)

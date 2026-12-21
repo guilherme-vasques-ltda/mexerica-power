@@ -13,10 +13,13 @@ import { ChatImageForm } from './ChatImageForm'
 import { ChatImageList } from './ChatImageList'
 import { ChatImageMetaForm, ChatImageMetaRow } from './ChatImageMeta'
 import { ChatImagePreview } from './ChatImagePreview'
+import { ChatImageProgress } from './ChatImageProgress'
 import { chatImageCatalogQuery } from './chatImageQuery'
+import { useChatImageReferences } from './useChatImageReferences'
 import { useChatImageRequest } from './useChatImageRequest'
 
 import type { ChatImageScope } from '../../../shared/mexerica/chat-images'
+import type { ChatImageReferenceItem } from './ChatImageAdvancedControls'
 import type { ChatImageFormValue } from './chatImageDraft'
 
 type View =
@@ -38,10 +41,16 @@ export function ChatImageStudio({
   const direct = useQuery(chatImageDirectQuery(scope), queryClient)
   const meta = useQuery(chatImageMetaQuery(scope), queryClient)
   const request = useChatImageRequest(scope)
+  const references = useChatImageReferences(scope)
   const [view, setView] = useState<View>({ kind: 'list' })
   const providers = catalog.data?.providers ?? []
   const offers = direct.data ?? []
   const attachments = catalog.data?.attachments ?? []
+  const gallery: ChatImageReferenceItem[] = attachments.map(({ id }, index) => ({
+    id,
+    kind: 'gallery',
+    label: t('Image {number}', { number: index + 1 }),
+  }))
   const [form, setForm] = useState<ChatImageFormValue>({ providerId: '', model: '', prompt: '' })
   const full = attachments.length >= CHAT_IMAGE_LIMIT
   const creating = chatImageChoices(providers, offers, 'create')
@@ -50,6 +59,10 @@ export function ChatImageStudio({
   const canEdit = editing.length > 0 && !full
   const refresh = () => queryClient.invalidateQueries({ queryKey: options.queryKey })
   const consent = view.kind === 'form' && (request.phase === 'ready' || request.phase === 'running')
+  const consentOperation = request.advancedQuote?.operation ?? request.quote?.operation
+  const editingRequest = consentOperation
+    ? consentOperation === 'edit'
+    : view.kind === 'form' && Boolean(view.sourceId)
   const shownId =
     view.kind === 'image' ? view.id : view.kind === 'form' && !consent ? view.sourceId : undefined
   const shown = attachments.find((item) => item.id === shownId)
@@ -59,6 +72,7 @@ export function ChatImageStudio({
     const only = choices.length === 1 ? choices[0] : undefined
 
     request.discard()
+    references.reset(gallery.find(({ id }) => id === sourceId))
     if (only && !form.providerId)
       setForm({
         ...form,
@@ -85,9 +99,11 @@ export function ChatImageStudio({
           : current,
       )
       setForm((current) => ({ ...current, prompt: '' }))
+      references.reset()
       setView({ kind: 'image', id: result.attachment.id })
     } else if (result.reason === 'saved_pending_access') {
       setForm((current) => ({ ...current, prompt: '' }))
+      references.reset()
       setView({ kind: 'list' })
     }
     await refresh()
@@ -153,11 +169,13 @@ export function ChatImageStudio({
             await refresh()
           }}
         />
+      ) : consent && request.phase === 'running' && window.api.onImageStudioProgress ? (
+        <ChatImageProgress progress={request.progress} editing={editingRequest} onCancel={stop} />
       ) : consent && request.quote ? (
         <ChatImageDirectConsent
           quote={request.quote}
           prompt={form.prompt}
-          editing={Boolean(view.sourceId)}
+          editing={editingRequest}
           running={request.phase === 'running'}
           onBack={request.discard}
           onStop={stop}
@@ -167,7 +185,8 @@ export function ChatImageStudio({
         <ChatImageConsent
           provider={providers.find((item) => item.id === form.providerId)}
           form={form}
-          editing={Boolean(view.sourceId)}
+          editing={editingRequest}
+          advanced={request.advancedQuote}
           running={request.phase === 'running'}
           onBack={request.discard}
           onStop={stop}
@@ -180,14 +199,26 @@ export function ChatImageStudio({
           offers={offers}
           choices={view.sourceId ? editing : creating}
           source={shown}
+          gallery={gallery}
+          references={references}
           form={form}
-          canCreate={canCreate}
+          canCreate={!full}
           preparing={request.phase === 'preparing'}
           onChange={setForm}
-          onBack={() =>
+          onBack={() => {
+            references.reset()
             setView(view.sourceId ? { kind: 'image', id: view.sourceId } : { kind: 'list' })
-          }
-          onDropSource={() => setView({ kind: 'form' })}
+          }}
+          onDropSource={() => {
+            if (
+              view.sourceId &&
+              references.items.length === 1 &&
+              references.items[0].id === view.sourceId
+            )
+              references.change([])
+            setView({ kind: 'form' })
+          }}
+          onCancelPrepare={request.discard}
           onReview={(draft) => void request.prepare(draft)}
         />
       )}

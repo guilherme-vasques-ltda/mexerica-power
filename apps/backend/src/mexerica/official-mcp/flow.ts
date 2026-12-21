@@ -170,7 +170,7 @@ export async function finishCallback(
 
   try {
     grant = await exchangeCode(
-      provider,
+      { ...provider, scopes: pending.scopes },
       {
         clientId: pending.clientId,
         redirectUri: pending.redirectUri,

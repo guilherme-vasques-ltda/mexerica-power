@@ -115,7 +115,7 @@ export function BotVoiceWorkspace({
   transcription,
   ...props
 }: Omit<ScopeProps, 'selected' | 'botIds' | 'botLabels' | 'portrait'> & {
-  current: VoiceTab
+  current: VoiceTab | 'audio'
   panelClass: string
   reading: ReactNode
   live: ReactNode
@@ -147,7 +147,7 @@ export function BotVoiceWorkspace({
       </div>
     ),
   }
-  const area = areaByTab[current]
+  const area = current === 'audio' ? 'tools' : areaByTab[current]
   const speech = useQuery(
     {
       queryKey: [...voiceKey(props.userId), 'speech-voices'],
@@ -156,7 +156,8 @@ export function BotVoiceWorkspace({
         area === 'readAloud' &&
         Boolean(
           props.keys?.some(
-            ({ provider, status }) => status === 'ok' && props.voice.tts.includes(provider),
+            ({ provider, status }) =>
+              status === 'ok' && props.voice.tts.some((entry) => entry === provider),
           ),
         ),
     },
@@ -165,7 +166,7 @@ export function BotVoiceWorkspace({
   const transcriptionOffer = useTranscriptionCapabilities(props.userId)
   const transcriptionPreference = useTranscriptionPreference(
     props.userId,
-    area === 'tools' && Boolean(transcriptionOffer?.choice),
+    current === 'transcription' && Boolean(transcriptionOffer?.choice),
   )
   const transcriber =
     transcriptionPreference.data?.preference.provider === 'deepgram'
@@ -178,7 +179,7 @@ export function BotVoiceWorkspace({
     props.teamId,
     area,
     botIds,
-    area !== 'tools' || Boolean(props.offer.tools),
+    current !== 'audio' && (area !== 'tools' || Boolean(props.offer.tools)),
   )
   const move = (next: number) => {
     select(undefined)
@@ -186,7 +187,7 @@ export function BotVoiceWorkspace({
   }
 
   return (
-    <div className="mt-5 min-w-0 @container @[800px]:mt-6">
+    <div hidden={current === 'audio'} className="mt-5 min-w-0 @container @[800px]:mt-6">
       <div className="grid min-w-0 gap-4 @[668px]:grid-cols-[180px_minmax(0,1fr)] @[668px]:gap-[18px] @[800px]:grid-cols-[224px_minmax(0,1fr)] @[800px]:gap-[30px]">
         <aside
           aria-label={t('Your Bots')}

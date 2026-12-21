@@ -5,6 +5,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import type {
   ChatImageDirectOption,
+  ChatImageDirectQuality,
   ChatImageDirectPrepared,
   ChatImageProvider,
   ChatImageScope,
@@ -139,17 +140,23 @@ export function chatImageChoices(
 /** A prepared quote, only when it matches exactly what the person chose. */
 export function chatImageQuote(
   prepared: unknown,
-  chosen: { providerId: string; model: string; operation: ChatImageOperation },
+  chosen: {
+    providerId: string
+    model: string
+    operation: ChatImageOperation
+    quality?: ChatImageDirectQuality
+  },
 ): ChatImageQuote | undefined {
   const quote = (prepared as { quote?: unknown } | undefined)?.quote
 
   if (!isOption(quote)) return undefined
-  const { payerLabel, usdMicros } = quote as Partial<ChatImageQuote>
+  const { payerLabel, usdMicros, quality } = quote as Partial<ChatImageQuote>
 
   if (
     quote.providerId !== chosen.providerId ||
     quote.model !== chosen.model ||
     quote.operation !== chosen.operation ||
+    quality !== chosen.quality ||
     typeof payerLabel !== 'string' ||
     payerLabel.trim() === '' ||
     typeof usdMicros !== 'number' ||

@@ -2,10 +2,11 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
-import { isBot } from '@/lib/agent/db/read-state'
+import { isBot, isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
+import { logEvent } from '@/lib/observability'
 
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 
@@ -16,6 +17,7 @@ import { stillMember } from './membership'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { officialMcpConnections, ready } from './store'
+import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
 
 import type { TokenDeps } from './tokens'
@@ -125,7 +127,7 @@ async function usableConnection(
 
   if (bot && !connection.botIds.includes(bot)) return null
 
-  return { connection, bot }
+  return { connection, bot, liveBot: isLiveBotOf(source, owner, teamId) }
 }
 
 /**
@@ -164,11 +166,15 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     }
     const body = method === 'POST' ? await readBody(c.req.raw) : undefined
 
-    if (body) {
-      const check = checkBody(provider, body)
+    const studioScopes =
+      config.mexericaOfficialMcp.titanosStudioRead && usable.liveBot && c.req.param('connection')
+        ? usable.connection.scopes
+        : []
+    const check = body ? checkBody(provider, body, studioScopes) : null
 
+    if (check) {
       if (!check.allowed) return refused(check.id)
-      if (check.calls > 0 && usable.bot) {
+      if (check.calls > 0 && usable.bot && !check.studio) {
         await enforceConfiguredConnectionPolicy(
           { teamId, botId: usable.bot, connection: `official-mcp:${provider.id}` },
           { effects: ['read'], verified: true },
@@ -183,6 +189,33 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       if (value) headers.set(name, value)
     }
     headers.set('authorization', `Bearer ${await accessTokenFor(usable.connection._id, deps)}`)
+    if (check?.studio) {
+      const current = await usableConnection(
+        c.get('agent'),
+        teamId,
+        provider.id,
+        usable.connection._id.toHexString(),
+        deps,
+      )
+
+      if (
+        !current?.liveBot ||
+        !current.bot ||
+        current.bot !== usable.bot ||
+        !current.connection.scopes.includes(check.studio.scope)
+      )
+        return refused(null)
+      await enforceConfiguredConnectionPolicy(
+        { teamId, botId: current.bot, connection: 'official-mcp:titanos' },
+        { effects: ['read'], verified: true },
+      )
+      logEvent('info', 'titanos.studio.read', {
+        teamId,
+        botId: usable.bot,
+        connection: usable.connection._id.toHexString(),
+        operation: check.studio.name,
+      })
+    }
     let response: Response
 
     try {
@@ -208,6 +241,11 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         409,
         'official_mcp_reconnect',
         'Sign in again to keep using this connection',
+      )
+    }
+    if (check?.studio) {
+      return (
+        (await studioResponse(response, check.studio, check.studio.id)) ?? refused(check.studio.id)
       )
     }
     const out = new Headers()

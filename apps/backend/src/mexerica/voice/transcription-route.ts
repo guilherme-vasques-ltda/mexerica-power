@@ -5,19 +5,19 @@ import { mongoTranscriptionKeyStore } from '@/mexerica/transcription/key-store'
 
 import type { meterVoiceUse } from '@/mexerica/metering/sources'
 
-import { STT_PROVIDERS } from './capabilities'
-import {
-  DICTATION_MODEL,
-  dictate,
-  dictationProvider,
-  dictationUnavailable,
-  museWavSeconds,
-} from './dictation'
+import { DICTATION_MODEL, dictate, dictationProvider, museWavSeconds } from './dictation'
 import { dictationHints } from './dictation-hints'
+import { gatewayVoiceProvider } from './model-adapter-contract'
+import {
+  catalogVoiceAdapter,
+  legacyDictationProvider,
+  modelChoiceInvalid,
+  sentDictationModel,
+} from './model-catalog'
 import { requireMuseTerms } from './muse-terms'
 import { indicateReserve, meteredVoiceUpstream, runReserveOperation } from './reserve-operation'
 import { reserveWorkingKey } from './reserve-preferences'
-import { TRANSCRIPTION, transcribe } from './transcription'
+import { TRANSCRIPTION, TRANSCRIPTION_TIMEOUT_MS, transcribe } from './transcription'
 import {
   recordingChecked,
   recordingOf,
@@ -30,6 +30,7 @@ import { operationReserveRevision, reserveFailed } from './voice-reserve'
 import type { SttProvider, VoiceCapabilities } from './capabilities'
 import type { DictationProvider } from './dictation'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
+import type { GatewayVoiceProvider, VoiceModelAdapter } from './model-adapter-contract'
 import type { MuseTermsStore } from './muse-terms'
 import type { ReserveOperationDeps } from './reserve-operation'
 import type { ReservePreferences } from './reserve-preferences'
@@ -64,6 +65,7 @@ type RouteDeps = DictationDeps &
     sealer: VoiceKeySealer
     upstream: Upstream
     now: () => Date
+    voiceModelAdapters?: readonly VoiceModelAdapter[]
     reservePreferences?: ReservePreferences
   }
 
@@ -85,20 +87,7 @@ export function mountTranscriptionRoute(
   },
 ) {
   const dictationKeys = deps.dictationKeys ?? mongoTranscriptionKeyStore()
-  const providerOf = (value: string): SttProvider | DictationProvider => {
-    const offer = options.offer()
-    const stt = STT_PROVIDERS.find((name) => name === value)
-
-    if (stt) {
-      if (!offer?.stt.includes(stt)) throw dictationUnavailable()
-
-      return stt
-    }
-    if (!dictationProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
-    if (!offer?.dictation?.providers.includes(value)) throw dictationUnavailable()
-
-    return value
-  }
+  const providerOf = (value: string) => legacyDictationProvider(value, options.offer())
 
   app.post(
     '/transcription',
@@ -110,10 +99,23 @@ export function mountTranscriptionRoute(
       const body = await c.req.parseBody().catch(() => {
         throw new AppError(400, 'invalid_input', 'A recording is required')
       })
-      const provider = providerOf(typeof body.provider === 'string' ? body.provider : '')
+      const catalogChoice = (provider: string, model: unknown) =>
+        options
+          .offer()
+          ?.modelCatalog?.stt.find((entry) => entry.provider === provider && entry.model === model)
+      const explicit = sentDictationModel(body, options.offer()?.modelCatalog)
+      const selectedProvider =
+        explicit?.provider ?? (typeof body.provider === 'string' ? body.provider : '')
+      const provider =
+        gatewayVoiceProvider(selectedProvider) && explicit
+          ? selectedProvider
+          : providerOf(selectedProvider)
       const prompt = transcriptionPrompt(body.prompt)
       const hints = dictationHints(body.hintsVersion, body.languageHint, prompt)
       const checked = recordingChecked(body.file, provider)
+
+      if (explicit?.audioFormats && !explicit.audioFormats.includes(checked.extension))
+        throw new AppError(415, 'voice_audio_invalid', 'This recording format is not supported')
       const vault = provider === 'deepgram' ? dictationKeys : deps.store
       const stored = await reserveWorkingKey(vault, userId, provider)
 
@@ -124,7 +126,8 @@ export function mountTranscriptionRoute(
       const key = deps.sealer.open(stored.secret)
       const run = async (
         attempt: {
-          provider: typeof provider
+          provider: SttProvider | DictationProvider | GatewayVoiceProvider
+          model?: string
           prepared: typeof audio
           stored: StoredVoiceKey
           key: string
@@ -133,6 +136,17 @@ export function mountTranscriptionRoute(
         recheck?: () => Promise<void>,
       ) => {
         const { provider: target, prepared, stored: credential } = attempt
+        const model =
+          attempt.model ??
+          (dictationProvider(target)
+            ? DICTATION_MODEL[target]
+            : gatewayVoiceProvider(target)
+              ? undefined
+              : TRANSCRIPTION[target].model)
+        const adapter = attempt.model
+          ? catalogVoiceAdapter(deps.voiceModelAdapters, target)?.stt
+          : undefined
+        const useAdapter = adapter?.models.some((choice) => choice.model === model) === true
         const attemptVault = target === 'deepgram' ? dictationKeys : deps.store
         const requestId = randomUUID()
         let accepted = false
@@ -141,42 +155,47 @@ export function mountTranscriptionRoute(
           accepted = true
         })
         const checkAccess = async () => {
-          providerOf(target)
+          if (attempt.model && !catalogChoice(target, attempt.model)) throw modelChoiceInvalid()
+          if (!gatewayVoiceProvider(target)) providerOf(target)
           if (
             (await reserveWorkingKey(attemptVault, userId, target)).revision !== credential.revision
           )
             throw new AppError(409, 'voice_key_missing', 'The voice key changed; try again')
           if (target === 'meta')
             await requireMuseTerms(options.museTerms, userId, body.museTermsVersion)
+          if (await deps.deletionPending(userId))
+            throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
           signal.throwIfAborted()
         }
 
         try {
           await recheck?.()
           await checkAccess()
-          const value = dictationProvider(target)
-            ? await dictate(target, attempt.key, prepared, upstream, signal, hints).catch(
-                async (error: unknown) => {
-                  if ((error as { code?: unknown }).code === 'voice_key_invalid')
-                    await attemptVault.mark(
-                      userId,
-                      target,
-                      credential.revision,
-                      'invalid',
-                      deps.now(),
-                    )
-                  throw error
-                },
-              )
-            : await transcribe(
-                target,
-                attempt.key,
-                prepared,
+          const value = await (async () => {
+            if (useAdapter && adapter && model) {
+              const output = await adapter.transcribe({
+                key: attempt.key,
+                model,
+                audio: prepared,
                 upstream,
                 prompt,
-                signal,
+                signal: AbortSignal.any([signal, AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS)]),
                 hints,
-              ).catch(options.markIfRefused(credential))
+              })
+
+              return { text: output.text, language: output.language ?? null }
+            }
+            if (gatewayVoiceProvider(target)) throw modelChoiceInvalid()
+
+            return dictationProvider(target)
+              ? dictate(target, attempt.key, prepared, upstream, signal, hints, attempt.model)
+              : transcribe(target, attempt.key, prepared, upstream, prompt, signal, hints)
+          })().catch(async (error: unknown) => {
+            if (target !== 'deepgram') return options.markIfRefused(credential)(error)
+            if ((error as { code?: unknown }).code === 'voice_key_invalid')
+              await attemptVault.mark(userId, target, credential.revision, 'invalid', deps.now())
+            throw error
+          })
 
           ok = true
           await checkAccess()
@@ -188,9 +207,7 @@ export function mountTranscriptionRoute(
               requestId,
               service: 'voice-dictation',
               provider: target,
-              model: dictationProvider(target)
-                ? DICTATION_MODEL[target]
-                : TRANSCRIPTION[target].model,
+              model: model ?? null,
               payerUserId: userId,
               units: {
                 seconds:
@@ -203,6 +220,16 @@ export function mountTranscriptionRoute(
             })
         }
       }
+      const selected = {
+        provider,
+        prepared: audio,
+        stored,
+        key,
+        ...(typeof explicit?.model === 'string' && { model: explicit.model }),
+      }
+
+      if (gatewayVoiceProvider(provider)) return c.json(await run(selected, c.req.raw.signal))
+
       const { value: transcript, usedReserve } = await runReserveOperation(
         c,
         deps,
@@ -217,7 +244,7 @@ export function mountTranscriptionRoute(
           costOn: settings.cost === true,
           saved: async () => (await deps.reservePreferences?.read(userId, 'dictation')) ?? null,
         },
-        (signal) => run({ provider, prepared: audio, stored, key }, signal),
+        (signal) => run(selected, signal),
         async (choice, signal, confirm) => {
           const target = providerOf(choice.provider)
           const targetVault = target === 'deepgram' ? dictationKeys : deps.store
