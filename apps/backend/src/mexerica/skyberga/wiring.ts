@@ -18,6 +18,11 @@ import { sameGrant, sameOwner } from './session-grant'
 import type { SessionOwner } from './session-grant'
 import { createSkybergaPolicy } from './session-policy'
 import { createSkybergaTools, markSkybergaRead, prepareBrowser, skybergaTools } from './tools'
+import {
+  registerVoiceVaultRoutes,
+  skybergaVoiceVault,
+  voiceVaultEnabled,
+} from './voice-vault-routes'
 
 type Context = PreviewToolContext
 type Link = (
@@ -94,6 +99,23 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
   if (!on()) return
   const liveOn = () => on() && config.mexericaSkyberga.live
 
+  registerVoiceVaultRoutes(
+    app,
+    skybergaVoiceVault(liveOn, async ({ teamId, userId }, op, proof) => {
+      const { grant } = proof
+
+      if (grant.userId !== userId) return false
+      const link = await open(
+        { teamId, userId, sessionId: grant.conversationId, locale: 'en' },
+        grant.deviceId,
+      )
+
+      return (
+        link !== null && sameOwner(link.owner, grant) && (await link.request(op, proof)) === true
+      )
+    }),
+  )
+
   // The main process checks the feature and device selection before opening a session.
   app.get('/skyberga/status', async (c) => {
     if (!on()) return c.notFound()
@@ -114,6 +136,7 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
       enabled: true,
       cloud: false,
       liveProviders: liveOn() ? config.mexericaSkyberga.liveProviders : [],
+      ...(liveOn() && voiceVaultEnabled() && { voiceVaultWebRTC: 1 }),
     })
   })
   app.post('/skyberga/live/session', (c) => {

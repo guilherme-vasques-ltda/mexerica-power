@@ -52,9 +52,9 @@ const { skybergaEnabled } = await import('@/mexerica/skyberga/legacy')
 const table = { ...declared } as Record<string, Access>
 
 if (!skybergaEnabled()) {
-  delete table['GET /teams/:teamId/skyberga/status']
-  delete table['POST /teams/:teamId/skyberga/decide']
-  delete table['POST /teams/:teamId/skyberga/live/session']
+  for (const key of Object.keys(table)) {
+    if (key.includes(' /teams/:teamId/skyberga/')) delete table[key]
+  }
 }
 
 const endpoints = [
