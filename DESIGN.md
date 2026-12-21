@@ -413,6 +413,17 @@ Abas pessoais começam com som liberado. Abas que um Bot abre começam sem som, 
 
 No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bot e nos detalhes da Agenda, apenas para quem pode gerenciar a automação. O formulário preserva a automação e seu histórico. Mostra nome, instruções, agendamento e fuso para rotinas agendadas (com até três próximas execuções no horário da pessoa), validade e, quando disponível, o tempo limite por execução. Os horários no painel, na prévia e no histórico seguem o formato da hora do app. Hora e minuto usam `AppSelect`; os dias da semana seguem as abreviações do idioma do app. A validade usa o campo de data localizado já usado em Tarefas, com hora e minuto quando há uma data. Formato de hora e idioma não mudam o fuso do agendamento nem a interpretação da validade. **Salvar alterações** é o único botão primário; falhas de gravação aparecem pelo toast sem fechar o diálogo. Não preenche a caixa de mensagem nem altera o estado ligado/desligado.
 
+### 5.22 Começar em branco (assuntos de um Bot)
+
+No Desktop, a conversa de um Bot próprio, privado e comum ganha uma faixa logo abaixo do título (`mexerica/bot-topics/BotTopicStrip.tsx`): avatar e nome do Bot (a conversa principal), depois os assuntos e um `IconButton` **+** à direita, com a dica **Começar em branco** e a descrição acessível "Abre uma conversa vazia com o mesmo Bot e suas instruções, sem copiar outras conversas". Cada item é um botão de texto de 13 px, peso 500, altura 28 px e `rounded-md`. O item atual usa `state.selected` e `aria-current="page"`; os outros, `text-secondary` com hover translúcido. A faixa rola na horizontal, sem barra visível, e os títulos longos são cortados com reticências e mostrados por inteiro na dica.
+
+- Um assunto sem título aparece como **Assunto N**, pela posição entre os assuntos do Bot, e o mesmo nome vai para o título do painel.
+- Ao voltar de um assunto, **o nome do Bot leva ao mesmo chat de onde a pessoa veio**, mesmo quando há canais antigos.
+- O **+** fica desativado enquanto cria, com o ícone girando. Uma falha vira toast, e a pessoa continua onde estava. Se a resposta chegar depois de ela trocar de Bot ou de conversa, nada a puxa de volta.
+- A faixa só aparece quando o servidor responde à lista no formato combinado. Servidor antigo, erro, Bot compartilhado, de outra pessoa, externo, arquivado ou o Berga não mostram faixa nem **+**.
+- Cada assunto é uma conversa própria: mensagens, rascunho, execução e aprovações não passam de um para o outro, e trocar de assunto não para nenhuma resposta.
+- Uma decisão que um assunto espera da pessoa (preferência, aprovação ou risco) aparece também no fim da conversa principal, com o mesmo card de decisão (`mexerica/bot-topics/TopicDecisionCard.tsx`). Acima do título, em 12 px `text.tertiary`, vai o nome do assunto (**Assunto N** ou o título dele), sem link: responder não abre o assunto nem troca a seleção. O card some ao responder e volta com a mensagem do servidor se a resposta for recusada. Aprovação de ferramenta nunca aparece aqui.
+
 ## 6. Padrões de tela e estados
 
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.

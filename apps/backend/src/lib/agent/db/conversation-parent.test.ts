@@ -12,7 +12,13 @@ class FakeConversations {
   docs: Doc[] = []
   private match(filter: Doc) {
     return this.docs.find((doc) =>
-      Object.entries(filter).every(([key, value]) => key === '$or' || doc[key] === value),
+      Object.entries(filter).every(([key, value]) => {
+        if (key === '$or') return true
+        if (value && typeof value === 'object' && '$exists' in value)
+          return Object.hasOwn(doc, key) === value.$exists
+
+        return doc[key] === value
+      }),
     )
   }
   async findOne(filter: Doc) {
@@ -43,6 +49,7 @@ beforeEach(() => {
     { sessionId: 'nested', userId: 'u', teamId: 't', parentSessionId: 'worker' },
     { sessionId: 'other-team', userId: 'u', teamId: 'x' },
     { sessionId: 'other-user', userId: 'v', teamId: 't' },
+    { sessionId: 'topic', userId: 'u', teamId: 't', botTopicOf: 'manager' },
   ]
 })
 
@@ -67,5 +74,12 @@ describe('setConversationParent', () => {
   test('reports a conversation the caller does not own', async () => {
     expect(await setConversationParent('other-user', 'u', 't', 'manager')).toBe('not_found')
     expect(await setConversationParent('other-user', 'u', 't', null)).toBe('not_found')
+  })
+
+  test('does not nest a private topic or put another conversation below it', async () => {
+    expect(await setConversationParent('topic', 'u', 't', 'manager')).toBe('not_found')
+    expect(await setConversationParent('worker', 'u', 't', 'topic')).toBe('invalid_parent')
+    expect(parentOf('topic')).toBeUndefined()
+    expect(parentOf('worker')).toBeUndefined()
   })
 })

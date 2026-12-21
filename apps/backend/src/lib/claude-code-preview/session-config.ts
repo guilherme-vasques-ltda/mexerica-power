@@ -3,6 +3,7 @@ import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
 import { logEvent, normalizeError } from '@/lib/observability'
+import { topicModelUnavailable } from '@/mexerica/bot-topics/model'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { OpenAbAcpClient } from './openab-acp-client'
@@ -113,6 +114,12 @@ export async function conversationSessionConfig(
   viewerUserId?: string,
   by: SettingsChangeBy = { actorId: viewerUserId ?? 'system', via: 'picker' },
 ): Promise<SessionConfigState> {
+  if (
+    conversation.botTopicModel &&
+    selection?.configId === 'model' &&
+    selection.value !== conversation.botTopicModel.modelId
+  )
+    throw topicModelUnavailable()
   const attachment = liveAttachment(conversation)
 
   if (!conversation.teamId) return { status: 'unsupported', options: [] }

@@ -16,6 +16,8 @@ import {
   externalMention,
   useExternalBots,
 } from '../../mexerica/bot-bridge/useExternalBots'
+import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
+import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
@@ -187,14 +189,18 @@ export function ChannelPane({
   const listedBot = useAgentSessions(teamId).data?.find((session) => session.sessionId === bot)
   const approvals = toolApprovalRows(teamId, bot, botOwned, botState, listedBot?.approvalCards)
   const cards = useBotChatCards(teamId, channelId, bot, canOpenTask, onOpenNuphosLink)
+  const topicQuestions = useTopicDecisionRows(teamId, bot && botOwned ? bot : undefined)
   const fallbackBot = useBotChatFallback(teamId, channelId, bot, detail && agents, messages)
   const events = detail?.timelineEvents ?? EMPTY_EVENTS
   const extraRows = useMemo(
     () =>
-      questions.rows.length === 0 && approvals.length === 0 && cards.length === 0
+      questions.rows.length === 0 &&
+      approvals.length === 0 &&
+      cards.length === 0 &&
+      topicQuestions.length === 0
         ? EMPTY_ROWS
-        : [...questions.rows, ...approvals, ...cards],
-    [questions.rows, approvals, cards],
+        : [...questions.rows, ...approvals, ...cards, ...topicQuestions],
+    [questions.rows, approvals, cards, topicQuestions],
   )
 
   function focusComposer() {
@@ -371,6 +377,16 @@ export function ChannelPane({
         onOpenNuphosLink={onOpenNuphosLink}
         onOpenComputers={onOpenAgentSettings}
       />
+      {bot && botOwned && (
+        <BotTopicStrip
+          teamId={teamId}
+          bot={bot}
+          botName={title}
+          current={channelId}
+          mainChatId={channelId}
+          onOpen={onOpenSession}
+        />
+      )}
       {showConnection ? (
         <ExternalBotPage
           teamId={teamId}

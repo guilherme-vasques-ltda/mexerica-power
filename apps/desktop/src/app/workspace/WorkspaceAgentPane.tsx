@@ -19,6 +19,9 @@ import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetailMenu'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
+import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
+import { useBotTopicOf } from '../../mexerica/bot-topics/topicOf'
+import { useBotTopicName } from '../../mexerica/bot-topics/topics'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { ProjectCommandsDock } from '../../mexerica/project-workspaces/commands-dock.ts'
 
@@ -83,6 +86,9 @@ export function WorkspaceAgentPane({
   useEffect(() => setChatSummaryDocked(paneId, dockOpen), [paneId, dockOpen])
   const { berga, ...project } = useConversationProject({ ws, teamId, paneInFront })
   const savedSessionId = currentHeading.saved ? selectedSessionId : null
+  // Mexerica (MEP-1539): a blank conversation with a Bot shows the Bot's strip and its own name.
+  const topicBot = useBotTopicOf(berga ? null : savedSessionId)
+  const topicName = useBotTopicName(teamId, topicBot, savedSessionId)
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null)
   const inputQueue = useSessionInputRequests(savedSessionId, teamId)
   const openQuestions = useOpenQuestions(savedSessionId, inputQueue)
@@ -176,7 +182,11 @@ export function WorkspaceAgentPane({
               key={`title-${selectedSessionId ?? 'home'}`}
               sessionId={selectedSessionId}
               teamId={teamId}
-              title={selectedSessionId ? bergaTitle(berga, currentHeading.title) : t('New Task')}
+              title={
+                selectedSessionId
+                  ? (topicName ?? bergaTitle(berga, currentHeading.title))
+                  : t('New Task')
+              }
               canRename={mayRename}
               editing={renamingSessionId === selectedSessionId}
               onEditingChange={(editing) =>
@@ -242,6 +252,14 @@ export function WorkspaceAgentPane({
             no-drag holes in page order, so the grip comes after the drag area it sits over. */}
           <PaneGrip label={currentHeading.title} />
         </div>
+        {topicBot && savedSessionId && (
+          <BotTopicStrip
+            teamId={teamId}
+            bot={topicBot}
+            current={savedSessionId}
+            onOpen={handleSessionChange}
+          />
+        )}
         <SessionFindBar
           key={selectedSessionId ?? 'home'}
           rootRef={transcriptRef}

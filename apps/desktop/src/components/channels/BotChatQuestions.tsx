@@ -18,6 +18,7 @@ import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type { ConnectCardContextValue } from '../agent/panel/connectCardContext'
 import type { CredentialSelectorControl } from '../agent/panel/credentialSections'
 import type { SessionInputRequest } from '../agent/summary/sessionInputRequests'
+import type { ReactNode } from 'react'
 
 /** One open question in a Bot's chat, answerable where the card itself can send the answer. */
 export function BotChatQuestion({
@@ -28,6 +29,7 @@ export function BotChatQuestion({
   dismissible,
   onAnswer,
   fullBody,
+  source: namedSource,
 }: {
   request: Pick<
     SessionInputRequest,
@@ -44,6 +46,8 @@ export function BotChatQuestion({
   onAnswer: (answer: DecisionAnswer, requestId: string) => void
   /** Shows the question's body in full, as the Inbox does. */
   fullBody?: boolean
+  /** Mexerica: names where it was asked in place of a conversation opened from here. */
+  source?: ReactNode
 }) {
   const hasCredentials = credentials !== undefined
   const { part, questions, answerable, replyTo } = useMemo(
@@ -62,7 +66,7 @@ export function BotChatQuestion({
   const choice = parseChoiceRequest(part.input) !== null && !request.inputRequest.desktop
   // A secure card is dismissed inside itself too, but names no source. One it cannot answer has no Dismiss.
   const dismissedInside = (choice && answerable) || Boolean(request.inputRequest.secretName)
-  const source = useMemo(
+  const askedIn = useMemo(
     () =>
       hasOpenSession ? (
         <QuestionSource
@@ -74,6 +78,7 @@ export function BotChatQuestion({
       ) : undefined,
     [hasOpenSession, request, handleOpenSession],
   )
+  const source = namedSource ?? askedIn
   const requestId = request.inputRequest.id
   const sessionId = request.sessionId
   const connectCardValue = useMemo<ConnectCardContextValue>(() => {

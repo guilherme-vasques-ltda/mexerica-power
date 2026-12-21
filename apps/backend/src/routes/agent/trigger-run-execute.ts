@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -10,6 +11,7 @@ import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
+import { AppError } from '@/lib/errors'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
 import { logError } from '@/lib/observability'
@@ -68,6 +70,15 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   // Callers hold the session's run claim before an existing conversation runs.
   const storedConversation = await getConversationBySessionId(sessionId)
   const compact = source === IDLE_COMPACTION_SOURCE
+
+  if (
+    storedConversation?.botTopicOf &&
+    ((!compact && !params.botTopicDelivery) ||
+      storedConversation.userId !== userId ||
+      storedConversation.teamId !== teamId ||
+      storedConversation.archivedAt)
+  )
+    throw new AppError(404, 'not_found', 'Conversation not found')
   const existingConversation = compact
     ? storedConversation
     : await fallBackBeforeTurn(storedConversation, userId, true)

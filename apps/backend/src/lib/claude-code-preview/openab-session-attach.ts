@@ -102,13 +102,17 @@ export async function attachOpenAbSession(
     {
       projection: {
         initialSessionConfig: 1,
+        botTopicModel: 1,
         workspace: 1,
         claudeCodePreviewGeneration: 1,
         'claudeCodePreviewContext.handoffEpoch': 1,
       },
     },
   )
-  const defaults = (stored ? storedPick(stored) : conversation?.initialSessionConfig) ?? {}
+  const defaults = {
+    ...(stored ? storedPick(stored) : conversation?.initialSessionConfig),
+    ...(conversation?.botTopicModel ? { model: conversation.botTopicModel.modelId } : {}),
+  }
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)
   const sessionRuntime = { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) }
 

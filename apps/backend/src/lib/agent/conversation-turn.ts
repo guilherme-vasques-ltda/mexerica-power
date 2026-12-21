@@ -11,6 +11,9 @@ import {
   throwDeferredRefusal,
   TurnRequeueDeferredError,
 } from '@/mexerica/bot-dispatch/deferred-requeue'
+import { topicModelRuntime, topicModelUnavailable } from '@/mexerica/bot-topics/model'
+import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorization'
+import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
@@ -48,7 +51,10 @@ type ConversationTurn = {
   deferRequeue?: true
   beforeRun?: () => Promise<void>
   // `answers`: the question this message answers, when it carries a person's answer to one.
-} & Pick<PendingUserMessage, 'answers' | 'speaksIn' | 'scheduledFor' | 'triggerTimeoutSeconds'>
+} & Pick<
+  PendingUserMessage,
+  'answers' | 'answerSessionId' | 'speaksIn' | 'scheduledFor' | 'triggerTimeoutSeconds'
+>
 
 type TurnArgs = [
   data: ConversationTurn,
@@ -67,6 +73,23 @@ export async function executeConversationTurn(...args: TurnArgs): Promise<void> 
 export async function startConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
 ): Promise<{ status: 'started' | 'queued'; run: Promise<string | undefined> }> {
+  const message = {
+    ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
+    id: data.messageId,
+    ...scheduledFireStamp(data.trigger, data.scheduledFor),
+    ...(data.triggerTimeoutSeconds !== undefined
+      ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
+      : {}),
+    ...(data.answers ? { answers: data.answers, answerSessionId: data.answerSessionId } : {}),
+    ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
+  }
+
+  if (
+    (target.botTopicOf || metadata.botTopicRelay) &&
+    (!(await acceptsTopicDeliveries(data, target)) ||
+      !(await permitsTopicDelivery(target, message)))
+  )
+    throw new AppError(404, 'not_found', 'Conversation not found')
   // Also the answer for a redelivery already accepted, not only for a busy target.
   const queued = { status: 'queued' as const, run: Promise.resolve(undefined) }
 
@@ -78,17 +101,12 @@ export async function startConversationTurn(
     )
   )
     return queued
-  const message = {
-    ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
-    id: data.messageId,
-    ...scheduledFireStamp(data.trigger, data.scheduledFor),
-    ...(data.triggerTimeoutSeconds !== undefined
-      ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
-      : {}),
-    ...(data.answers ? { answers: data.answers } : {}),
-    ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
-  }
+  if (target.botTopicModel) {
+    const instance = await topicModelRuntime(data, target.botTopicModel)
 
+    if (instance.provider !== target.agentRuntime || instance.id !== target.runtimeId)
+      throw topicModelUnavailable()
+  }
   if (data.deferRequeue) {
     return await claimOrDeferTurn(
       () => turnRunner.claimAgentRunForSession(data.userId, data.targetSessionId),
@@ -123,6 +141,40 @@ type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId
   deferRequeue?: true
 }
 
+async function acceptsTopicDeliveries(data: DeliveredTo, target: AgentConversation) {
+  return (
+    !target.archivedAt &&
+    target.sessionId === data.targetSessionId &&
+    target.userId === data.userId &&
+    target.teamId === data.teamId &&
+    (!target.botTopicOf || Boolean(await resolveBotTopicRoot(target)))
+  )
+}
+
+async function permitsTopicDelivery(
+  target: AgentConversation,
+  item: PendingUserMessage,
+): Promise<boolean> {
+  if (item.metadata?.botTopicRelay)
+    return (
+      item.source === 'agent.thread' &&
+      (await mayDeliverBotTopicRelay(target, item.metadata, item.id, item.renderedText))
+    )
+  if (!target.botTopicOf) return true
+
+  return (
+    item.source === 'agent.resource' &&
+    item.actorUserId === target.userId &&
+    item.answerSessionId === target.sessionId &&
+    Boolean(item.answers && !item.answers.channelId) &&
+    item.metadata?.sender.type === 'system' &&
+    item.metadata.sender.id === 'nuphos:decision' &&
+    !item.metadata.sourceSessionId &&
+    !item.scheduledTriggerId &&
+    !item.speaksIn
+  )
+}
+
 /**
  * Runs a turn for messages delivered to a conversation, after its history. A
  * thread message it takes and cannot run is reported to its sender.
@@ -144,6 +196,22 @@ export async function runTurn(
     const history = await readTurnHistory(data, pending, source)
 
     if (!history) throw new Error('Target conversation no longer exists.')
+    if (history.conversation.botTopicOf || pending.some((item) => item.metadata?.botTopicRelay)) {
+      const current = history.conversation
+      const valid = await acceptsTopicDeliveries(data, current)
+      const allowed = await Promise.all(
+        pending.map(async (item) =>
+          !current.botTopicOf && !item.metadata?.botTopicRelay
+            ? true
+            : valid && (await permitsTopicDelivery(current, item)),
+        ),
+      )
+
+      pending = pending.filter((_, index) => allowed[index])
+      taken = pending
+      if (pending.length === 0) return
+      if (current.botTopicOf) source = pending[0]!.source
+    }
     pending = await filterAutomaticFollowups(history.conversation, history.messages, pending)
     taken = pending
     const { messages: fresh, markRead } = await withChannelPosts(
@@ -183,7 +251,9 @@ export async function runTurn(
         source,
         ...(data.locale ? { locale: data.locale } : {}),
         // 'user' adds no Full Access default: a thread took its parent's mode at creation.
-        origin: source === 'agent.resource' ? 'trigger' : 'user',
+        origin:
+          source === 'agent.resource' && !history.conversation.botTopicOf ? 'trigger' : 'user',
+        ...(history.conversation.botTopicOf ? { botTopicDelivery: true } : {}),
         scheduledTriggerId,
         ...(head.triggerTimeoutSeconds !== undefined
           ? { triggerTimeoutSeconds: head.triggerTimeoutSeconds }
@@ -279,7 +349,7 @@ export async function reportUndelivered(
     await keepUndelivered(data, message, reason, error)
     // Only an agent's message is answered. The answer is Nuphos's own notice,
     // never an agent's, so it is never reported back: threads cannot ping-pong.
-    if (message.source !== 'agent.thread' || !senderId) continue
+    if (message.source !== 'agent.thread' || !senderId || message.metadata?.botTopicRelay) continue
     const failed = (error: unknown) => {
       logError('agent.thread.undelivered_report_failed', error, {
         session_id: data.targetSessionId,

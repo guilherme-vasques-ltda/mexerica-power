@@ -27,6 +27,7 @@ import { todoNeedsLogin } from '@/lib/agent/todos'
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
@@ -287,22 +288,34 @@ export async function preparePreviewTurn(
   const directTurnNonce = randomUUID()
 
   await persistPreviewTurnContext(args, requestId, directTurnNonce)
-  const conversation = await getConversationBySessionId(sessionId).catch(() => null)
+  const conversation = await getConversationBySessionId(sessionId).catch(async () => {
+    const topic = await agentConversations().findOne(
+      { sessionId, botTopicOf: { $exists: true } },
+      { projection: { _id: 1 } },
+    )
+
+    if (topic) throw new BotTopicPromptUnavailable()
+
+    return null
+  })
+  const topic = conversation?.botTopicOf !== undefined
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const berga = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
   const coordinationOnly = coordinationOnlyFor(berga)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
-      resolvePreviewTurnMemory({
-        sessionId,
-        userId: actorUserId,
-        teamId,
-        requestId,
-      }).catch((err: unknown): PreviewTurnMemory | null => {
-        traceAgentChatError('agent.chat.preview_memory.error', err, args.run.trace, {})
+      topic
+        ? null
+        : resolvePreviewTurnMemory({
+            sessionId,
+            userId: actorUserId,
+            teamId,
+            requestId,
+          }).catch((err: unknown): PreviewTurnMemory | null => {
+            traceAgentChatError('agent.chat.preview_memory.error', err, args.run.trace, {})
 
-        return null
-      }),
+            return null
+          }),
       buildPreviewSystemPrompt({
         ...(coordinationOnly ? { coordinationOnly } : {}),
         provider: args.endpoint.provider,
@@ -311,9 +324,11 @@ export async function preparePreviewTurn(
         conversationOwnerUserId: userId,
         teamId,
         sessionId,
+        ...(conversation ? { conversation } : {}),
         locale: args.locale,
         ...(args.slackThread ? { slackThread: args.slackThread } : {}),
       }).catch((err: unknown): string | undefined => {
+        if (topic || err instanceof BotTopicPromptUnavailable) throw err
         traceAgentChatError('agent.chat.preview_prompt.error', err, args.run.trace, {})
 
         return undefined
@@ -370,7 +385,8 @@ export async function preparePreviewTurn(
   )
   const onlyInput = inputs[0]
   const voice = heldForVoice
-    ? !args.resume &&
+    ? !topic &&
+      !args.resume &&
       !carried.length &&
       inputs.length === 1 &&
       onlyInput &&

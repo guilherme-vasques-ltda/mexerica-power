@@ -36,7 +36,7 @@ test('a teammate speaking in the owner’s session joins it', async () => {
   expect(updates).toEqual([
     {
       collection: 'agent_conversations',
-      filter: { sessionId: 'session' },
+      filter: { sessionId: 'session', botTopicOf: { $exists: false } },
       update: { $addToSet: { participantIds: { $each: ['teammate'] } } },
     },
   ])

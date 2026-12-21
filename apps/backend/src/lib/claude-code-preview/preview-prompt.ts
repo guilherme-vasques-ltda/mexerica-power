@@ -50,6 +50,7 @@ import {
 } from './preview-sandbox-notes'
 import { runtimeLabel } from './runtime-provider'
 
+import type { AgentConversation } from '@/lib/agent/db'
 import type { OpenAbProvider } from './runtime-provider'
 
 export type PreviewPromptArgs = {
@@ -59,6 +60,7 @@ export type PreviewPromptArgs = {
   conversationOwnerUserId?: string
   teamId: string
   sessionId: string
+  conversation?: AgentConversation | null
   locale: string
   slackThread?: { teamId: string; channelId: string; threadTs: string }
   /** The runtime the turn runs on; a computer's own agent is told it runs there. */
@@ -264,7 +266,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
     await Promise.all([
       agentBasePrompt(args.locale),
       credentialAndPermissionWallSections(args).catch(() => noAccess),
-      loadInstructionsBlock(args.teamId, args.userId, args.sessionId),
+      loadInstructionsBlock(args.teamId, args.userId, args.sessionId, args.conversation),
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
       runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
       taskNameSection(args.sessionId).catch(() => null),

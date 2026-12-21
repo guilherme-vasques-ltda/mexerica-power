@@ -46,6 +46,7 @@ export async function sessionConfigRestoreContext(
       userId: conversation.userId,
       teamId,
       sessionId: conversation.sessionId,
+      conversation,
       locale: conversation.metadata?.locale ?? 'en',
       ...conversation.claudeCodePreviewContext,
     }).then(brandSystemPrompt),
