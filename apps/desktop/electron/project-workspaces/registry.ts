@@ -7,21 +7,30 @@ import { object } from './store.ts'
 import type {
   WorkspaceSetRecord,
   WorktreeRecord,
+  WorktreeStatus,
 } from '../../src/mexerica/project-workspaces/contract.ts'
 
-export type { WorkspaceSetRecord }
+export type { WorkspaceSetRecord, WorktreeRecord, WorktreeStatus }
 
-type ProjectGrant = { id: string; path: string; identity: string; revoked?: boolean }
+type ProjectGrant = {
+  id: string
+  path: string
+  identity: string
+  revoked?: boolean
+  parentId?: string
+}
 export type StoredWorktree = WorktreeRecord & { identity: string | null }
 type Binding = { id: string; sessionId: string }
 export type StoredSet = {
   id: string
   slug: string
   branch: string
+  root?: string
   sessionId: string | null
   runtimeId: string
   members: string[]
   createdAt: number
+  closedAt?: number
 }
 export type Registry = {
   version: 1
@@ -40,7 +49,9 @@ function validGrant(value: unknown): value is ProjectGrant {
     path.isAbsolute(value.path) &&
     typeof value.identity === 'string' &&
     hashPattern.test(value.identity) &&
-    (value.revoked === undefined || typeof value.revoked === 'boolean')
+    (value.revoked === undefined || typeof value.revoked === 'boolean') &&
+    (value.parentId === undefined ||
+      (typeof value.parentId === 'string' && uuidPattern.test(value.parentId)))
   )
 }
 function validWorktree(value: unknown): value is StoredWorktree {
@@ -69,7 +80,9 @@ function validWorktree(value: unknown): value is StoredWorktree {
     (value.pullNumber === undefined ||
       (typeof value.pullNumber === 'number' &&
         Number.isSafeInteger(value.pullNumber) &&
-        value.pullNumber > 0))
+        value.pullNumber > 0)) &&
+    (value.setId === undefined ||
+      (typeof value.setId === 'string' && uuidPattern.test(value.setId)))
   )
 }
 function validSet(value: unknown): value is StoredSet {
@@ -79,6 +92,7 @@ function validSet(value: unknown): value is StoredSet {
     uuidPattern.test(value.id) &&
     typeof value.slug === 'string' &&
     typeof value.branch === 'string' &&
+    (value.root === undefined || (typeof value.root === 'string' && path.isAbsolute(value.root))) &&
     (value.sessionId === null ||
       (typeof value.sessionId === 'string' && uuidPattern.test(value.sessionId))) &&
     typeof value.runtimeId === 'string' &&
@@ -87,7 +101,8 @@ function validSet(value: unknown): value is StoredSet {
     value.members.length <= 20 &&
     value.members.every((member) => typeof member === 'string' && uuidPattern.test(member)) &&
     new Set(value.members).size === value.members.length &&
-    typeof value.createdAt === 'number'
+    typeof value.createdAt === 'number' &&
+    (value.closedAt === undefined || typeof value.closedAt === 'number')
   )
 }
 export function validRegistry(value: unknown): value is Registry {
@@ -116,6 +131,8 @@ export function validRegistry(value: unknown): value is Registry {
 export function workspaceSets(registry: Registry): WorkspaceSetRecord[] {
   return (registry.sets ?? []).map((set) => ({
     ...set,
+    // Sets saved before they had one folder keep an empty root and cannot run turns.
+    root: set.root ?? '',
     members: set.members.flatMap((id) => registry.worktrees.filter((record) => record.id === id)),
   }))
 }

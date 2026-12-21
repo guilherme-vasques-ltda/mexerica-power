@@ -3,7 +3,7 @@ import { whole } from './contract.ts'
 import type { AttachmentRange, InspectedAttachment, Limits, Selection } from './contract.ts'
 
 export type Picked = { path: string; file: InspectedAttachment; range: AttachmentRange }
-export type RangeIssue = 'pages' | 'time' | 'clip'
+export type RangeIssue = 'pages' | 'page_limit' | 'time' | 'clip'
 export type TotalIssue = 'count' | 'bytes'
 
 const CANDIDATE = /\.(pdf|wav)$/i
@@ -29,9 +29,10 @@ export function rangeIssue(range: AttachmentRange, limits: Limits): RangeIssue |
   if (range.kind === 'pdf') {
     const { firstPage, lastPage, pageCount } = range
 
-    return whole(pageCount) && pageCount >= 1 && firstPage === 1 && lastPage === pageCount
-      ? null
-      : 'pages'
+    if (!whole(pageCount) || pageCount < 1 || firstPage !== 1 || lastPage !== pageCount)
+      return 'pages'
+
+    return limits.pages !== undefined && pageCount > limits.pages ? 'page_limit' : null
   }
   const { startMs, endMs, durationMs } = range
 

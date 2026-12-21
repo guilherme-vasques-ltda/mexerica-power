@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import { mintPreviewMcpToken } from './mcp-token'
 import { OpenAbAcpClient } from './openab-acp-client'
@@ -213,6 +214,80 @@ describe('OpenAbAcpClient', () => {
       params: { sessionId: 'sess-slow' },
     })
     expect(h.socket().closeCalls).toBe(1)
+  })
+
+  test('the automation deadline begins at admission, cancels once and leaves the transport usable', async () => {
+    const h = harness()
+    const client = await OpenAbAcpClient.connect({
+      url: 'wss://openab.example/acp',
+      authKey: 'transport-key',
+      socketFactory: h.connect,
+    })
+    const limited = client.prompt('limited', 'work', () => {}, undefined, undefined, undefined, {
+      mcpServers: [],
+      triggerTimeoutMs: 15,
+    })
+
+    void limited.catch(() => {})
+    const sent = await nextSent(h.socket(), 0)
+
+    await Bun.sleep(30)
+    expect(h.socket().sent).toHaveLength(1)
+    h.socket().receive({
+      jsonrpc: '2.0',
+      method: '_openab/session/prompt_accepted',
+      params: { sessionId: 'limited', requestId: sent.id },
+    })
+    await expect(limited).rejects.toBeInstanceOf(TriggerTimedOut)
+    expect(await nextSent(h.socket(), 1)).toMatchObject({
+      method: 'session/cancel',
+      params: { sessionId: 'limited' },
+    })
+    const next = client.prompt('limited', 'next work', () => {})
+    const nextSentFrame = await nextSent(h.socket(), 2)
+
+    h.socket().receive({ jsonrpc: '2.0', id: sent.id, result: { stopReason: 'cancelled' } })
+    h.socket().receive({ jsonrpc: '2.0', id: nextSentFrame.id, result: { stopReason: 'end_turn' } })
+    await expect(next).resolves.toEqual({ stopReason: 'end_turn' })
+    expect(h.socket().sent).toHaveLength(3)
+    expect(h.socket().closeCalls).toBe(0)
+  })
+
+  test('finishing or pressing Stop clears the automation deadline', async () => {
+    const h = harness()
+    const client = await OpenAbAcpClient.connect({
+      url: 'wss://openab.example/acp',
+      authKey: 'transport-key',
+      socketFactory: h.connect,
+    })
+    const send = (sessionId: string) => {
+      const result = client.prompt(sessionId, 'work', () => {}, undefined, undefined, undefined, {
+        mcpServers: [],
+        triggerTimeoutMs: 15,
+      })
+      const { id } = JSON.parse(h.socket().sent.at(-1)!)
+
+      h.socket().receive({
+        jsonrpc: '2.0',
+        method: '_openab/session/prompt_accepted',
+        params: { sessionId, requestId: id },
+      })
+
+      return { result, id }
+    }
+    const finished = send('finished')
+
+    h.socket().receive({ jsonrpc: '2.0', id: finished.id, result: { stopReason: 'end_turn' } })
+    await expect(finished.result).resolves.toEqual({ stopReason: 'end_turn' })
+    const manual = send('manual')
+
+    void manual.result.catch(() => {})
+
+    client.cancel('manual')
+    await Bun.sleep(30)
+    expect(h.socket().sent.filter((frame) => frame.includes('session/cancel'))).toHaveLength(1)
+    h.socket().receive({ jsonrpc: '2.0', id: manual.id, result: { stopReason: 'cancelled' } })
+    await expect(manual.result).resolves.toEqual({ stopReason: 'cancelled' })
   })
 
   test('re-arms the prompt deadline on each streamed update', async () => {
@@ -1787,6 +1862,32 @@ test('steering forwards attachments as native resource links', async () => {
   })
   h.socket().receive({ jsonrpc: '2.0', id: frame.id, result: { outcome: 'injected' } })
   expect(await pending).toEqual({ outcome: 'injected' })
+  client.close()
+})
+
+test('quiet steering sends the execution key without starting another prompt', async () => {
+  const h = harness()
+  const client = await OpenAbAcpClient.connect({
+    url: 'ws://runtime.invalid/acp',
+    authKey: 'operator',
+    socketFactory: h.connect,
+  })
+  const pending = client.steerSession('session', 'File notice', 'receipt', [], '', 'active-turn', {
+    quiet: true,
+  })
+  const frame = await nextSent(h.socket(), 0)
+
+  expect(frame.method).toBe('_openab/session/steer')
+  expect(frame.params).toEqual({
+    sessionId: 'session',
+    prompt: [{ type: 'text', text: 'File notice' }],
+    messageId: 'receipt',
+    executionId: 'active-turn',
+    quiet: true,
+  })
+  h.socket().receive({ jsonrpc: '2.0', id: frame.id, result: { outcome: 'injected' } })
+  await pending
+  expect(h.socket().sent).toHaveLength(1)
   client.close()
 })
 

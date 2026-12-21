@@ -177,9 +177,7 @@ export function ReadReserveEditor({
             )}
           </VoiceModelPanel>
           <p className="text-[12px] text-secondary">
-            {t(
-              'The preview is a short sentence in this voice, billed to your key and never stored.',
-            )}
+            {t('The preview is a short sentence in this voice, billed to your key.')}
           </p>
         </div>
       )}

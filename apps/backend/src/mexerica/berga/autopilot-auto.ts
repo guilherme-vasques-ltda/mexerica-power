@@ -44,6 +44,7 @@ const REFUNDABLE_CODES = new Set([
   'berga_autopilot_not_sendable',
   'berga_autopilot_auto_unauthorized',
   'berga_autopilot_auto_paused',
+  'berga_autopilot_todo_login_required',
 ])
 
 export type AutoNudgeResult = {

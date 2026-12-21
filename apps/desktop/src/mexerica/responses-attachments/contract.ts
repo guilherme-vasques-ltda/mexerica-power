@@ -8,8 +8,17 @@ export type AudioRange = { kind: 'audio'; startMs: number; endMs: number; durati
 export type AttachmentRange = PdfRange | AudioRange
 export type Selection = { id: string; version: string; range: AttachmentRange }
 
-export type Limits = { count: number; bytes: number; audioMs: number }
-export type Capability = { version: 1; limits: Limits }
+export type Limits = { count: number; bytes: number; audioMs: number; pages?: number }
+export type Destination = {
+  provider: 'anthropic' | 'google'
+  model: string
+  payer: 'connected-account'
+}
+export type Capability =
+  | { version: 1; limits: Limits }
+  | { version: 2; limits: Limits & { pages: number }; destination: Destination }
+export type ProofStatus = 'ok' | 'cancelled' | 'route' | 'unsupported'
+export type DocumentScope = { teamId: string; chatId: string }
 
 export type InspectIssue = 'unsupported' | 'invalid_media' | 'limit' | 'unavailable'
 export type InspectedAttachment = {
@@ -28,6 +37,7 @@ export type PrepareRequest = {
   model: string
   prompt: string
   selections: Selection[]
+  capabilityVersion?: 2
 }
 export type PrepareIssue = 'consent_required' | InspectIssue
 
@@ -46,7 +56,14 @@ export type Coverage = {
 }
 
 export type ResponsesAttachmentsWindowApi = {
-  mexericaResponsesAttachmentsCapability?: (instanceId: string, model: string) => Promise<unknown>
+  mexericaResponsesAttachmentsCapability?: (
+    instanceId: string,
+    model: string,
+    scope?: DocumentScope,
+  ) => Promise<unknown>
+  mexericaProveOriginalPdf?: (
+    input: DocumentScope & { instanceId: string; model: string },
+  ) => Promise<unknown>
   mexericaInspectResponsesAttachments?: (paths: string[]) => Promise<unknown>
   mexericaPrepareResponsesAttachments?: (request: PrepareRequest) => Promise<unknown>
 }
@@ -73,11 +90,40 @@ export function windowApi(): ResponsesAttachmentsWindowApi | null {
   return record(api)
 }
 
-/** Only version 1 with limits no looser than the host seam turns the offer on. */
-export function parseCapability(value: unknown): Capability | null {
+/** Version 2 only for one whole PDF, sent to the provider, model and paying account named. */
+function parseOriginalPdf(body: Record<string, unknown>, model?: string): Capability | null {
+  const limits = record(body.limits)
+  const destination = record(body.destination)
+  const mimeTypes = body.mimeTypes
+
+  if (!limits || !destination) return null
+  if (!Array.isArray(mimeTypes) || mimeTypes.length !== 1 || mimeTypes[0] !== 'application/pdf')
+    return null
+  const { count, bytes, audioMs, pages } = limits
+  const { provider, model: target, payer } = destination
+
+  if (count !== 1 || audioMs !== 0 || !whole(bytes) || !whole(pages) || bytes < 1 || pages < 1)
+    return null
+  if (provider !== 'anthropic' && provider !== 'google') return null
+  if (!text(target) || (model !== undefined && target !== model) || payer !== 'connected-account')
+    return null
+
+  return {
+    version: 2,
+    limits: { count: 1, bytes: Math.min(bytes, HARD_LIMITS.bytes), audioMs: 0, pages },
+    destination: { provider, model: target, payer },
+  }
+}
+
+/**
+ * Version 1 (OpenAI) with limits no looser than the host seam, or version 2 (one whole PDF on
+ * the selected Claude or Google connection, after its test). Anything else keeps the old flow.
+ */
+export function parseCapability(value: unknown, model?: string): Capability | null {
   const body = record(value)
   const limits = record(body?.limits)
 
+  if (body?.version === 2) return parseOriginalPdf(body, model)
   if (body?.version !== 1 || !limits) return null
   const { count, bytes, audioMs } = limits
 
@@ -124,6 +170,12 @@ export function parseInspected(value: unknown): Inspected {
   if (!body) return refused('unavailable')
 
   return body.ok === false ? inspectIssue(body.issue) : inspectedKind(body)
+}
+
+export function parseProof(value: unknown): ProofStatus {
+  const status = record(value)?.status
+
+  return status === 'ok' || status === 'cancelled' || status === 'route' ? status : 'unsupported'
 }
 
 export function parseReceipt(value: unknown): string | null {

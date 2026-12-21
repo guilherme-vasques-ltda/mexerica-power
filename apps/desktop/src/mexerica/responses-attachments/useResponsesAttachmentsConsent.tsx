@@ -5,7 +5,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 
 import { AttachmentConsentDialog } from './AttachmentConsentDialog'
 import { offerFor, PrepareError, prepareConsent } from './consent-flow.ts'
-import { consentCopy, prepareIssueText } from './copy.ts'
+import { connectionTestCopy, consentCopy, prepareIssueText } from './copy.ts'
 
 import type { ConsentContext, Offer } from './consent-flow.ts'
 import type { SendMeta } from './contract.ts'
@@ -54,6 +54,14 @@ export function useResponsesAttachmentsConsent() {
 
       inspecting.current = false
       if (abandoned || offer === 'cancelled') return { kind: 'cancelled' }
+      if (offer === 'test_declined' || offer === 'test_failed') {
+        const copy = connectionTestCopy()
+
+        if (offer === 'test_declined') toast.info(copy.declined, copy.declinedDetail)
+        else toast.error(copy.failed, copy.failedDetail)
+
+        return { kind: 'cancelled' }
+      }
 
       if (!offer) return { kind: 'legacy' }
 
@@ -73,7 +81,14 @@ export function useResponsesAttachmentsConsent() {
   async function confirm(picked: Picked[]) {
     if (!asking || asking.offer.skipped.length > 0) return
     try {
-      const meta = await prepareConsent(picked, asking.context, asking.prompt)
+      const meta = await prepareConsent(
+        picked,
+        asking.context,
+        asking.prompt,
+        undefined,
+        undefined,
+        asking.offer.destination,
+      )
       const names = Object.fromEntries(picked.map(({ file }) => [file.id, file.name]))
 
       finish({ kind: 'approved', meta, names })

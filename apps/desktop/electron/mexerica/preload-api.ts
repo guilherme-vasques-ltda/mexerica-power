@@ -2,16 +2,24 @@
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import { ipcRenderer } from 'electron'
 
+import {
+  BROWSER_AUDIBILITY_CHANNEL,
+  BROWSER_POPUP_AUDIO_CHANNEL,
+} from '../../shared/mexerica/browser-audio'
+
+import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
+import { checkpointsPreloadApi } from './checkpoints-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
+import { autoCompactionPreloadApi } from './auto-compaction-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -51,7 +59,19 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
+    mexericaSetBrowserPopupAudio: (guestId: number, muted: boolean) =>
+      ipcRenderer.send(BROWSER_POPUP_AUDIO_CHANNEL, guestId, muted),
+    onMexericaBrowserAudibility: (callback: (guestId: number, audible: boolean) => void) => {
+      const listener = (_event: unknown, guestId: number, audible: boolean) =>
+        callback(guestId, audible)
+
+      ipcRenderer.on(BROWSER_AUDIBILITY_CHANNEL, listener)
+
+      return () => ipcRenderer.off(BROWSER_AUDIBILITY_CHANNEL, listener)
+    },
     ...equivalentModelPreloadApi,
+    ...autoCompactionPreloadApi,
+    ...approvalDefaultPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
       ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
@@ -219,6 +239,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       prompt?: string,
       reserveRevision?: string,
       requestId?: string,
+      language?: string,
     ) =>
       ipcRenderer.invoke(
         'mexerica:transcribe',
@@ -228,13 +249,16 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         prompt,
         reserveRevision,
         requestId,
+        language,
       ),
     mexericaTranscribeOnServer: (
       account: string,
       teamId: string,
       file: { filename: string; bytes: Uint8Array; contentType?: string },
       prompt?: string,
-    ) => ipcRenderer.invoke('mexerica:transcribeOnServer', account, teamId, file, prompt),
+      requestId?: string,
+    ) =>
+      ipcRenderer.invoke('mexerica:transcribeOnServer', account, teamId, file, prompt, requestId),
     mexericaTranscribeAsNuphos: (
       account: string,
       teamId: string,
@@ -310,6 +334,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
+    ...checkpointsPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),

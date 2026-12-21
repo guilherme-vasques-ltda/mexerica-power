@@ -35,6 +35,14 @@
 ## Signed-in Devices (`Settings → Signed-in devices`)
 Lists every device signed in to your account with name, approximate city/country (IP on hover), and last activity. Tokens expire after **14 days idle** or **30 days absolute**. **Sign out** or **Sign out all other devices** revokes sessions and closes tunnels immediately.
 
+## Action approval for new conversations (`Settings → Action approval`)
+Choose how new conversations on this computer start: **Approve automatically** (Full Access: the Bot acts without asking) or **Ask first** (Auto Mode: the Bot asks before actions that change something). Each conversation can still switch with the toggle in its composer.
+- **Desktop only for now.** The iPhone, Android and the CLI keep asking first by default until their update.
+- **If you never chose,** new conversations start in **Approve automatically**, but only on a server that checks destructive commands (below). On a server that does not check them yet, such as an older self-hosted server, they start in **Ask first**. The Desktop shows a one-time notice the first time this applies, with a shortcut to Settings.
+- **A choice you made stays.** Picking a mode in Settings, or in the composer of a new conversation, is kept on this computer and always wins over the default. If the app cannot read the saved choice, it asks first.
+- **Some conversations never get Full Access,** whatever you pick: Berga, conversations started by a live voice call and conversations a webhook starts for a Bot.
+- A new Bot starts in Full Access, as before; change it on the Bot's page.
+
 ## Destructive commands always ask, even with Full Access
 Some commands can wipe out work in one step: deleting a whole disk, the home folder or a system folder, erasing a drive, overwriting a repository's history on the remote, deleting a repository, a database, a cloud project or a cluster's resources, and deleting a Box. When a Bot tries one of these, Mexerica shows an approval card in the conversation **even when Full Access is on**. The card has no "always allow" option: each one needs its own yes. In an automatic turn (a schedule or a channel message) with nobody there to answer, the command is not run and the Bot says so. Ordinary commands, such as cleaning a project's build folder or a normal `git push`, keep running without a card under Full Access.
 
@@ -42,13 +50,17 @@ Where this applies:
 - **Bots that ask before each action (Claude Code, Antigravity):** every command and action, including the Bot's own terminal.
 - **Other Bots (for example Codex):** commands and actions that go through Mexerica's tools (running a command or typing in the shared terminal on a computer, and deleting a Box). Commands those Bots run in their own built-in terminal are not checked yet; keep Full Access off for them when the computer holds work you cannot lose.
 
+**Folders that hold access keys and sign-in settings:** when a supported command targets a change in one of these folders (`.ssh`, `.gnupg`, `.aws`, `.kube` or `.docker` under a person's home folder on Linux, macOS or Windows), even a single file needs approval from a person. The same rule applies when a Bot saves an attachment there. A Bot's explanation never replaces approval for these folders.
+
+**Bulk changes to ordinary files:** for some commands that remove or overwrite several files at once, Full Access gives the Bot one chance per reply to review the request and explain why the change helps. Only the exact same request on the same computer can use that explanation, within two minutes. Without a clear reason or where review isn't available, Mexerica asks the person instead. The shared terminal, scheduled runs and Bots that ask before every action go straight to the approval card. If nobody can answer a scheduled or channel request, the command does not run. Ordinary commands and existing mandatory approvals keep their usual behavior.
+
 How the check reads a command:
 - **Each command is read whole, on its own.** In the shared terminal, a Bot sends each command complete in one go. A piece that leaves a command unfinished for a later message (an open quote or a trailing backslash, for example), or that uses editing keys such as arrows, backspace or tab, is not run, and the Bot is told to send the command whole. To stop a running command, the Bot uses the terminal's stop action.
-- **An unknown folder counts as the riskiest one.** The check does not assume which folder a command runs in unless the same command moved there itself. So a relative path that could mean the whole disk, the home folder or a system folder (such as `*`, `..` or `etc`) shows a card, while a plainly named project folder such as `build` or `node_modules` does not.
+- **An unknown folder counts as the riskiest one.** The check does not assume which folder a command runs in unless the same command moved there itself. So a relative path that could mean the whole disk, the home folder, a system folder or a folder for access keys shows a card, while a plainly named project folder such as `build` or `node_modules` does not.
 - **When it cannot tell, it asks.** If a risky command (such as a recursive delete or erasing a drive) points to a target it cannot read before running, runs a program whose name is only known when it runs, or hands text to another program to run (directly, through helpers such as `sudo`, `xargs`, `find` or `watch`, or as input sent to a shell), the card appears instead of guessing.
-- **Reading and searching never ask.** Printing text, searching, commit messages, help pages, dry runs and read-only queries do not show a card, even when they mention a risky word.
+- **Simply mentioning a protected folder does not trigger approval.** Printing text, reading a file without changing it, searching, and read-only queries don't count as changes.
 - **A command too long to show in full is not run.** Split it into shorter commands; each one is shown whole on its card.
-- **The contents of a script file are not checked.** Running a script you already have does not show a card for what is inside it; keep Full Access off when a Bot runs scripts you have not read on a computer that holds work you cannot lose.
+- **The check reads the command, not the computer's files.** It cannot follow shortcuts to other folders, see what an already saved script does, or replace the computer's own access restrictions. Keep Full Access off when a Bot runs scripts you have not read on a computer that holds work you cannot lose.
 - **Refusals stay private.** When a command is refused, the message and the logs say why in general words and do not repeat the command.
 
 ## Vault (`Settings → Vault`)

@@ -1,4 +1,7 @@
-export const MAX_VISION_BYTES = 5 * 1024 * 1024
+import type { VisionMime } from '../../../shared/mexerica/vision-image.ts'
+
+export { MAX_VISION_BYTES } from '../../../shared/mexerica/vision-image.ts'
+
 export const MAX_VISION_INSTRUCTION = 2000
 
 export type VisionProvider = {
@@ -14,7 +17,7 @@ export type VisionRequest = {
   model: string
   instruction: string
   image: Uint8Array
-  mime: 'image/png' | 'image/jpeg' | 'image/webp'
+  mime: VisionMime
   confirmed: true
 }
 

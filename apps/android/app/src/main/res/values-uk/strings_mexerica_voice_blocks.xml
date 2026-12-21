@@ -26,4 +26,9 @@
     <string name="mexerica_voice_used_nowhere">Ніщо на цьому сервері ще не використовує його.</string>
     <string name="mexerica_voice_use_dictation">Диктант</string>
     <string name="mexerica_voice_use_bot_voice">Bot голос</string>
+    <string name="mexerica_voice_area_speech_title">Мовлення і текст</string>
+    <string name="mexerica_voice_area_files_title">Розшифрування і переклад</string>
+    <string name="mexerica_voice_add_provider">Додайте провайдера</string>
+    <string name="mexerica_voice_advanced">Просунутий</string>
+    <string name="mexerica_voice_advanced_settings">Розширені налаштування</string>
 </resources>

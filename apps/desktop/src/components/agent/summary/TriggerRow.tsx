@@ -3,6 +3,8 @@ import { clsx } from 'clsx'
 
 import { t } from '../../../i18n'
 import { WebhookDeliveryStatus } from '../../../mexerica/WebhookDeliveryStatus'
+import { useClockPresentation } from '../../../mexerica/clock-format/preference'
+import { EditTriggerButton } from '../../../mexerica/trigger-editor/EditTriggerButton'
 import { composioConditions } from '../../../views/triggers/composioEvent'
 import { viewerTimeZone } from '../../../views/triggers/cronTime'
 import { sourceScheduleRule } from '../../../views/triggers/scheduleDisplay'
@@ -31,23 +33,21 @@ function rowTitle(trigger: AgentTrigger, schedule: string): string {
 /** One Trigger: its name and schedule on a line each, its switch beside them, what it sends under. */
 export function TriggerRow({
   trigger,
+  teamId,
   open,
   busy,
   onToggleOpen,
   onToggle,
-  onEdit,
-  askHint,
 }: {
   trigger: AgentTrigger
+  teamId: string
   open: boolean
   busy: boolean
   onToggleOpen: () => void
   onToggle: (enabled: boolean) => void
-  onEdit?: (message: string) => void
-  /** Where to ask for a change when there is no Edit. */
-  askHint?: string
 }) {
-  const rule = triggerSchedule(trigger, viewerTimeZone())
+  const { format } = useClockPresentation()
+  const rule = triggerSchedule(trigger, viewerTimeZone(), undefined, format)
   const schedule =
     trigger.triggerType === 'webhook' && trigger.enabled && !trigger.nextRunAt
       ? `${rule} · ${t('Waiting for webhook')}`
@@ -124,17 +124,7 @@ export function TriggerRow({
           ))}
           {/* A paused row already says why above. */}
           {trigger.triggerType === 'cron' && trigger.enabled && <NextRuns trigger={trigger} />}
-          {onEdit ? (
-            <button
-              type="button"
-              onClick={() => onEdit(t('Edit your trigger “{name}”: ', { name: trigger.name }))}
-              className="self-start rounded-md border border-line-control px-2.5 py-1 text-xs font-medium text-secondary hover:bg-state-hover hover:text-main"
-            >
-              {t('Edit')}
-            </button>
-          ) : (
-            askHint && <p className="text-xs leading-5 text-tertiary">{askHint}</p>
-          )}
+          <EditTriggerButton teamId={teamId} trigger={trigger} disabled={busy} />
         </div>
       )}
     </div>

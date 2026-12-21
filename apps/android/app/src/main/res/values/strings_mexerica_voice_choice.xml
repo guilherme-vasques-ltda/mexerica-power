@@ -4,7 +4,7 @@
     <string name="mexerica_voice_voice">Voice</string>
     <string name="mexerica_voice_preview">Listen to a preview</string>
     <string name="mexerica_voice_preview_stop">Stop preview</string>
-    <string name="mexerica_voice_preview_text">Hi! This is the voice that will read the replies to you.</string>
+    <string name="mexerica_voice_preview_text">Hi, I\'m Mexerica! I\'m here to help you organize your day and bring your ideas to life.</string>
     <string name="mexerica_voice_choice_failed">Could not save the voice</string>
     <string name="mexerica_voice_choices_failed">Could not load the voices</string>
     <string name="mexerica_voice_choices_retry">Try again</string>

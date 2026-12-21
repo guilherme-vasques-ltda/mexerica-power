@@ -37,3 +37,16 @@ export const SKIPPED_NAMES = new Set([
 ])
 
 export const RESTORE_PREFIX = '.mexerica-restore-'
+
+/** Files that usually hold a password or a key: their content is never kept. */
+export const isSecretName = (name: string) => {
+  const lower = name.toLowerCase()
+
+  return (
+    lower.startsWith('.env') ||
+    lower.startsWith('id_rsa') ||
+    lower === '.npmrc' ||
+    lower.endsWith('.pem') ||
+    lower.endsWith('.key')
+  )
+}

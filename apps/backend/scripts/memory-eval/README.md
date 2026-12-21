@@ -46,3 +46,16 @@ A opção `--scale` acrescenta 964 registros permitidos com variações numerada
 Em 12/12/2026, com 60 registros autorizados, a busca textual acertou 45/60 e a híbrida integrada 54/60. Na metade de comparação foram 22/30 e 29/30. Com 1.024 e 2.048 registros autorizados foram 44/60 e 54/60 em cada rodada. Nos três tamanhos, o texto trouxe resultados em 6/12 perguntas sem resposta e a híbrida em 2/12. Nenhum registro proibido voltou nas consultas ou recebeu vetor.
 
 Os 57/60 do experimento original foram obtidos com outra distribuição dos pesos quantizados e uma fusão sem o filtro atual de similaridade mínima. O aplicativo pode deixar de sugerir algo quando a correspondência é fraca. Os limites foram ajustados com acesso ao corpus e às perguntas de controle. Ainda é necessário medir a qualidade em consultas independentes e em bases reais com autorização.
+
+## Ensaio offline do Jardineiro de memórias
+
+Em `apps/backend`, rode:
+
+```bash
+bun scripts/memory-eval/gardener-fixture.ts
+bun test scripts/memory-eval/gardener.test.ts
+```
+
+O comando usa apenas memórias, vetores e árvores de repositório fictícios embutidos no ensaio. Não abre banco, rede, codificador, modelo externo nem lê arquivos de um projeto. Produz um par semelhante para triagem, não uma fusão, e um possível fato vencido sobre um caminho citado na versão atual da memória. O leitor simulado prova que o arquivo existia em um commit e está ausente na árvore completa de um descendente, na ponta do ramo autorizado. Não cria itens na fila nem altera memórias. Caminhos sem prova, símbolos e regras ficam fora.
+
+O pré-agrupamento compara apenas vetores já calculados para o texto atual; não cria vetores novos nem repete a regra de duplicata exata. O limiar de 0,9 foi usado com vetores sintéticos, não calibrado em memórias reais. O ensaio simula permissões da tarefa de origem e do repositório, mudanças de preferências ou memória e dois executores compartilhando a mesma trava. A interrupção usa um sinal de cancelamento disparado por um turno humano simulado. Não comprova autorização de um repositório real, concorrência distribuída, latência de interrupção em produção nem elegibilidade de assinatura. Nada é iniciado pelo servidor e não há mudança nas configurações de Memórias.

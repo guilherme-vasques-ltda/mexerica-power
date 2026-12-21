@@ -45,6 +45,8 @@ export type AgentTrigger = {
   sourceContext?: { sessionId?: string }
   // Auto-disable time (expiry sweep) — set on time-boxed / automation triggers.
   expiresAt?: string
+  timeoutSeconds?: number | null
+  timeoutEditable?: false
   // Webhook flood guard: min seconds between runs (unset = server default).
   minIntervalSeconds?: number
   // Webhook and email/calendar Triggers: an event that fails these rules starts no turn.
@@ -77,7 +79,7 @@ export type AgentTriggerRunAnomaly = {
   kind: 'scheduled' | 'manual'
   at: string
   firedAt?: string
-  reason?: 'did-not-run' | 'cut-off-after-tools'
+  reason?: 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
 }
 
 export type AgentTriggerWebhookDeliveryStatus = 'fired' | 'held' | 'filtered' | 'paused' | 'failed'
@@ -104,8 +106,9 @@ export type UpdateAgentTriggerInput = {
   name?: string
   messageTemplate?: string
   cronExpression?: string
-  /** Moves delivery to another conversation; a Trigger cannot be unbound. */
-  targetSessionId?: string
+  timeZone?: string
+  expiresAt?: string | null
+  timeoutSeconds?: number | null
   enabled?: boolean
 }
 

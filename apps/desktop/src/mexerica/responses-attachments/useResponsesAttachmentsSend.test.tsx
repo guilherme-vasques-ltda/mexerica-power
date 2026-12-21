@@ -162,7 +162,9 @@ test('after the confirmation only the turn being sent takes the receipt', async 
 
   assert.equal(meta?.receipt, 'rcpt')
   // The host gets the engine profile id and the model the runtime reports, never the runtime id.
-  assert.deepEqual(hostCalls.capability, [[INSTANCE, 'gpt-6.3-astra']])
+  assert.deepEqual(hostCalls.capability, [
+    [INSTANCE, 'gpt-6.3-astra', { teamId: 'team-1', chatId: 'conv-1' }],
+  ])
   assert.equal(hostCalls.prepare.length, 1)
   assert.equal((hostCalls.prepare[0] as { instanceId: string }).instanceId, INSTANCE)
   assert.equal((hostCalls.prepare[0] as { model: string }).model, 'gpt-6.3-astra')

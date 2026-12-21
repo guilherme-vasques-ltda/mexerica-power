@@ -13,6 +13,7 @@ import {
   dictationUnavailable,
   museWavSeconds,
 } from './dictation'
+import { dictationHints } from './dictation-hints'
 import { requireMuseTerms } from './muse-terms'
 import { indicateReserve, meteredVoiceUpstream, runReserveOperation } from './reserve-operation'
 import { reserveWorkingKey } from './reserve-preferences'
@@ -110,6 +111,8 @@ export function mountTranscriptionRoute(
         throw new AppError(400, 'invalid_input', 'A recording is required')
       })
       const provider = providerOf(typeof body.provider === 'string' ? body.provider : '')
+      const prompt = transcriptionPrompt(body.prompt)
+      const hints = dictationHints(body.hintsVersion, body.languageHint, prompt)
       const checked = recordingChecked(body.file, provider)
       const vault = provider === 'deepgram' ? dictationKeys : deps.store
       const stored = await reserveWorkingKey(vault, userId, provider)
@@ -137,11 +140,22 @@ export function mountTranscriptionRoute(
         const upstream = meteredVoiceUpstream(deps.upstream, () => {
           accepted = true
         })
+        const checkAccess = async () => {
+          providerOf(target)
+          if (
+            (await reserveWorkingKey(attemptVault, userId, target)).revision !== credential.revision
+          )
+            throw new AppError(409, 'voice_key_missing', 'The voice key changed; try again')
+          if (target === 'meta')
+            await requireMuseTerms(options.museTerms, userId, body.museTermsVersion)
+          signal.throwIfAborted()
+        }
 
         try {
           await recheck?.()
+          await checkAccess()
           const value = dictationProvider(target)
-            ? await dictate(target, attempt.key, prepared, upstream, signal).catch(
+            ? await dictate(target, attempt.key, prepared, upstream, signal, hints).catch(
                 async (error: unknown) => {
                   if ((error as { code?: unknown }).code === 'voice_key_invalid')
                     await attemptVault.mark(
@@ -159,11 +173,13 @@ export function mountTranscriptionRoute(
                 attempt.key,
                 prepared,
                 upstream,
-                transcriptionPrompt(body.prompt),
+                prompt,
                 signal,
+                hints,
               ).catch(options.markIfRefused(credential))
 
           ok = true
+          await checkAccess()
 
           return value
         } finally {

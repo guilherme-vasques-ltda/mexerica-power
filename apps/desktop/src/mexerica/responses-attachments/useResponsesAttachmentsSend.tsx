@@ -22,7 +22,7 @@ import type { SessionConfigOption } from '../../api/session-config-types'
 import type { ComposerSend } from '../../components/agent/panel/composerMentionChips'
 import type { ConsentContext } from './consent-flow.ts'
 
-/** Only the OpenAI connection reads chosen PDF and WAV files, so it is the provider shown. */
+/** The version 1 offer is OpenAI's; a version 2 offer names its own provider, model and payer. */
 const PROVIDER = 'OpenAI'
 
 export type ResponsesAttachmentsTarget = {

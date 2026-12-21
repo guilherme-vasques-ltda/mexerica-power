@@ -5,11 +5,13 @@ import {
   FolderGit2,
   FolderOpen,
   LifeBuoy,
+  ListChecks,
   Shield,
   ShieldCheck,
 } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
+import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { BERGA_NAME } from '../berga/name.ts'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
@@ -77,7 +79,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
       'workspace.audit',
     ],
   },
-  { title: t('Bots'), keys: [BOTS_SECTION, APPROVALS_SECTION] },
+  { title: t('Bots'), keys: [BOTS_SECTION, ACTION_APPROVAL_SECTION, APPROVALS_SECTION] },
   { title: t('AI and voice'), keys: ['device.connectAi', 'account.voice'] },
   {
     title: t('Computers'),
@@ -152,8 +154,16 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
   [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), BERGA_NAME],
+  [ACTION_APPROVAL_SECTION]: [
+    t('Approve automatically'),
+    t('Ask first'),
+    t('Full Access'),
+    t('Auto Mode'),
+  ],
   // Engines and Connect your AI became this one screen.
   'device.connectAi': [
+    t('Automatic conversation summaries'),
+    t('Conversation space limit'),
     t('Mexerica AI'),
     t('Connect your AI'),
     t('Engines'),
@@ -219,6 +229,7 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
       : []),
     ...(offers.projects ? [{ key: PROJECTS_SECTION, label: t('Projects'), icon: FolderGit2 }] : []),
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
+    { key: ACTION_APPROVAL_SECTION, label: t('Action approval'), icon: ListChecks },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },
   ]
 }

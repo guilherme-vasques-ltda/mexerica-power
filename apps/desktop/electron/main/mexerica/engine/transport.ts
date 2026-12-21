@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 
 import { unavailable } from './bindings.ts'
 import { ChatModelIncompatible } from './chat-model.ts'
-import { prompt, snapshot, startSession } from './chat-session.ts'
+import { idleNativeSession, prompt, snapshot, startSession } from './chat-session.ts'
 import { fields } from './chat-tools.ts'
 import { chatContext } from './chat-turn.ts'
 
@@ -247,6 +247,24 @@ export function engineTransport(host: EngineHost) {
   const sockets = new Set<EngineSocket>()
 
   return {
+    async nativeTestTarget(instanceId: string, team: string, chat: string, model: string) {
+      const runtime = await host.runtime(instanceId)
+      const binding = JSON.stringify([instanceId, runtime.revision])
+      const sessions = instances.get(binding)
+      const target = sessions && idleNativeSession(sessions, JSON.stringify([team, chat]), model)
+
+      if (!target) return
+
+      return {
+        ...target,
+        bindingRevision: runtime.revision,
+        check() {
+          runtime.check()
+          if (instances.get(binding) !== sessions) throw unavailable()
+          target.check()
+        },
+      }
+    },
     open(purpose: TunnelPurpose, instanceId: string): SocketLike | null {
       if (typeof instanceId !== 'string' || !instanceId.startsWith('engine-')) return null
       const socket = new EngineSocket()

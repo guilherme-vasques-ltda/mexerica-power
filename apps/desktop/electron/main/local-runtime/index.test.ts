@@ -75,6 +75,9 @@ const boundaries: Record<string, Record<string, unknown>> = {
     readHostMemoryPercent: async () => 50,
   },
   '../env.ts': { isDev: false },
+  '../../mexerica/checkpoints/electron.ts': {
+    turnCheckpoints: { wrap: (connect: unknown) => connect },
+  },
   '../../mexerica/engine-updates-electron.ts': {
     startEngineUpdates: noop,
     stopEngineUpdates: noop,
