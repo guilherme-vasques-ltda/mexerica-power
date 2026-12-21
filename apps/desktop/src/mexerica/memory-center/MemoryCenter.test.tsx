@@ -6,11 +6,11 @@ import { afterEach, beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
-import type { CenterCommand, Preferences } from './contract'
-import type { MemorySettingsTab } from './settings-route'
 import type { AgentMemoryItem } from '../../api'
 import type { AtlasTeam } from '../../types'
 import type { Instruction, InstructionScope } from '../../types/instructions'
+import type { CenterCommand, Preferences } from './contract'
+import type { MemorySettingsTab } from './settings-route'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -33,6 +33,7 @@ let revoked = false
 let empty = false
 let role: AtlasTeam['role'] = 'VIEWER'
 let managesInstructions = false
+let offersResponseStyle = false
 let audience = 'a'.repeat(64)
 const memoryReads: string[] = []
 const instructionReads: string[] = []
@@ -167,6 +168,9 @@ Object.assign(dom, {
         personal: instructions.filter(({ scope }) => scope === 'personal'),
         team: instructions.filter(({ scope }) => scope === 'team'),
         canManageTeam: managesInstructions,
+        responseStyle: offersResponseStyle
+          ? { text: 'Brief and factual.', maxChars: 1200, isDefault: false }
+          : undefined,
         limits: {
           titleChars: 100,
           contentChars: 1000,
@@ -227,6 +231,7 @@ beforeEach(() => {
   empty = false
   role = 'VIEWER'
   managesInstructions = false
+  offersResponseStyle = false
   instructions = (['personal', 'team'] as const).map((scope: InstructionScope) => ({
     id: `${scope}-instruction`,
     scope,
@@ -444,12 +449,18 @@ test('switching scopes only mounts the active list and opens its default filter'
 test('team memory and team instruction controls use independent permissions', async () => {
   role = 'EDITOR'
   enabled = true
+  offersResponseStyle = true
   await render('t', 'workspace.memories#team')
   await click('One fact')
   assert.ok(button('Useful'))
+  assert.doesNotMatch(host.textContent, /Response style/)
   await click('Team instructions')
   assert.equal(button('Disable A shared rule').disabled, true)
   assert.ok(button('View'))
+  assert.equal(body.querySelector('textarea')?.readOnly, true)
+  await click('Personal')
+  await click('Personal instructions')
+  assert.doesNotMatch(host.textContent, /Response style|A shared rule/)
   assert.deepEqual(instructionWrites, [])
   assert.deepEqual(commands, [])
 })
