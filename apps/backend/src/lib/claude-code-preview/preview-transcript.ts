@@ -1,7 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Durable-transcript helpers for Claude Code preview turns: assistant messages
-// that carry their tool steps. The history preamble lives in
-// preview-history-preamble.ts (this file sits at the max-lines limit).
+// Preview transcript helpers; the history preamble is in preview-history-preamble.ts.
 
 import { getCompactionSummary } from '@/lib/agent/db'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
