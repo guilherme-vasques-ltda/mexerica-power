@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
+export class CredentialStorageUnavailable extends Error {}
+
 export type CredentialActions = {
   current: () => boolean
   test: (key: string, signal: AbortSignal) => Promise<boolean>
@@ -72,8 +74,10 @@ export function createCredentialFlow(actions: CredentialActions) {
         tested = undefined
 
         return (await actions.save(key, current)) ? 'saved' : 'failed'
-      } catch {
-        return 'failed'
+      } catch (error) {
+        return action === 'save' && error instanceof CredentialStorageUnavailable
+          ? 'storageUnavailable'
+          : 'failed'
       } finally {
         busy = false
       }

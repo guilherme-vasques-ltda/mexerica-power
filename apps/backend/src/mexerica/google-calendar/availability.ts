@@ -10,10 +10,10 @@ import type { GoogleClient } from './google-oauth'
 export const CALLBACK_PATH = '/mexerica/google-calendar/oauth/callback'
 
 /** The callback on this server's public https origin, or null when it has none. */
-export function callbackUri(): string | null {
+export function callbackUri(path = CALLBACK_PATH): string | null {
   const base = publicBackendUrl()
 
-  return base?.startsWith('https://') ? `${base.replace(/\/$/u, '')}${CALLBACK_PATH}` : null
+  return base?.startsWith('https://') ? `${base.replace(/\/$/u, '')}${path}` : null
 }
 
 /** Whether people on this server may connect (and use) a Google Calendar now. */

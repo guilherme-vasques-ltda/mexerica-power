@@ -36,6 +36,35 @@ export type GoogleCalendarGrant = {
   email: string
 }
 
+type AgentConsent = {
+  stateHash: string
+  clientId: string
+}
+
+type AgentProof = {
+  initiatorHash: string
+  sessionHash: string
+  expiresAt: Date
+}
+
+export type GoogleCalendarAgentGrant = AgentConsent &
+  (
+    | (AgentProof & {
+        phase: 'authorizing' | 'exchanging'
+        verifier: CalendarSecret
+      })
+    | { phase: 'cancelled'; expiresAt: Date }
+    | (AgentProof & { phase: 'approved'; grant: CalendarSecret; codeHash: string })
+    | { phase: 'active'; grant: CalendarSecret; lease?: { id: string; until: Date } }
+    | {
+        phase: 'closing'
+        grant: CalendarSecret
+        nextAt: Date
+        attempts: number
+        lease?: { id: string; until: Date }
+      }
+  )
+
 /** A person's own Google account in one team. Never shared with the team. */
 export type GoogleCalendarConnection = {
   _id: ObjectId
@@ -53,6 +82,7 @@ export type GoogleCalendarConnection = {
   scopes: string[]
   grant?: CalendarSecret
   accessExpiresAt?: Date | null
+  agent?: GoogleCalendarAgentGrant
   /** Calendars the person keeps away from their Bots. */
   hiddenCalendarIds: string[]
   lease?: { id: string; until: Date }
@@ -82,6 +112,9 @@ export function ready(): Promise<unknown> {
     ),
     googleCalendarConnections().createIndex({ teamId: 1, userId: 1, subject: 1 }, { unique: true }),
     googleCalendarConnections().createIndex({ userId: 1 }),
+    googleCalendarConnections().createIndex({ 'agent.stateHash': 1 }, { sparse: true }),
+    googleCalendarConnections().createIndex({ 'agent.expiresAt': 1 }, { sparse: true }),
+    googleCalendarConnections().createIndex({ 'agent.nextAt': 1 }, { sparse: true }),
   ]).catch((error: unknown) => {
     indexes = null
     throw error
@@ -99,3 +132,9 @@ export const pendingContext = (stateHash: string, field: 'verifier' | 'grant') =
 
 export const connectionContext = (connection: Pick<GoogleCalendarConnection, '_id'>) =>
   `google-connection:${connection._id.toHexString()}:grant`
+
+export const agentContext = (
+  connection: Pick<GoogleCalendarConnection, '_id'>,
+  stateHash: string,
+  field: 'verifier' | 'grant',
+) => `google-agent:${connection._id.toHexString()}:${stateHash}:${field}`

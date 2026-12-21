@@ -10,14 +10,15 @@ import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
-import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
-import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
+import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
+import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
+import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
-import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
+import { isHeadlessPublicSearch, runClaudeCodePreviewChatTurn } from './chat-preview-turn'
 import { HEADLESS_TURN_DEADLINE_MS } from './constants'
 import {
   appendAgentRunDone,
@@ -64,16 +65,17 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const locale = params.locale ?? 'en-US'
   const requestId = randomUUID()
   const streamId = randomUUID()
-  const isPotentialNewConversation = messages.length === 1 && messages[0]?.role === 'user'
   // Callers hold the session's run claim before an existing conversation runs.
-  const storedConversation = await getConversationBySessionId(sessionId)
   const compact = source === IDLE_COMPACTION_SOURCE
-  const existingConversation = compact
-    ? storedConversation
-    : await fallBackBeforeTurn(storedConversation, userId, true)
+  const stored = await getConversationBySessionId(sessionId)
+  const publicSearch = isHeadlessPublicSearch(messages, stored, compact)
 
-  if (compact && (!existingConversation || existingConversation.archivedAt))
+  if (compact && (!stored || stored.archivedAt))
     return { status: 'failed', finishReason: 'compaction_session_unavailable' }
+
+  const maybeNew = !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
+  const existingConversation =
+    publicSearch || compact ? stored : await fallBackBeforeTurn(stored, userId, true)
   const chatRuntime = await resolveConversationChatRuntime(teamId, existingConversation, {
     userId,
     ownerUserId: conversationOwnerUserId,
@@ -81,8 +83,9 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     source,
     ...(params.runtimeId ? { runtimeId: params.runtimeId } : {}),
   })
-  const runtimeProvider = chatRuntime.runtime
-  const runtimeModelId = chatRuntime.runtime
+
+  if (publicSearch && chatRuntime.endpoint.provider !== 'mexerica-engine')
+    throw publicSearchUnavailable()
 
   await restoreArchivedForTurn(existingConversation, params)
   // A conversation opened over MCP starts with the app's default selection, as a
@@ -101,15 +104,14 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       teamId,
       streamId,
       locale,
-      provider: runtimeProvider,
-      modelId: runtimeModelId,
-      isNewConversation: isPotentialNewConversation,
+      provider: chatRuntime.runtime,
+      modelId: chatRuntime.runtime,
+      isNewConversation: maybeNew,
       messageCount: messages.length,
     },
   })
 
-  // The live run belongs to the same durable conversation/session that the
-  // desktop observes, even when a teammate is the actor for this turn.
+  // Desktop observes the same durable run even when a teammate acts.
   const runTrace: AgentRunTrace = {
     requestId,
     userId,
@@ -169,7 +171,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
             ...(params.webhookId ? { webhookId: params.webhookId } : {}),
           })
     )
-      .then((acceptedTurn) => acceptedTurn?.isNew ?? (!compact && isPotentialNewConversation))
+      .then((acceptedTurn) => acceptedTurn?.isNew ?? (!compact && maybeNew))
       .catch((err: unknown) => {
         logError('agent.trigger.accepted_turn_persist.error', err, {
           request_id: requestId,
@@ -249,15 +251,13 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       ...(params.turnContext ? { turnContext: params.turnContext } : {}),
       ...(params.clientResendsRefusal ? { clientResendsRefusal: true } : {}),
       ...(params.waitsOutUsage ? { waitsOutUsage: true } : {}),
-      ...(slackThread
-        ? {
-            slackThread: {
-              teamId: slackThread.slackWorkspaceId,
-              channelId: slackThread.slackChannelId,
-              threadTs: slackThread.slackThreadTs,
-            },
-          }
-        : {}),
+      ...(slackThread && {
+        slackThread: {
+          teamId: slackThread.slackWorkspaceId,
+          channelId: slackThread.slackChannelId,
+          threadTs: slackThread.slackThreadTs,
+        },
+      }),
     })
 
     chatSpan.end()

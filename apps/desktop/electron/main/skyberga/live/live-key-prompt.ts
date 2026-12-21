@@ -2,13 +2,16 @@
 import { credentialServices } from '../../../../../../brand/credential-services.ts'
 import { secureStorageEnabled } from '../../../auth/token-store.ts'
 import { scopedItemName } from '../../mexerica/skyberga/byok-settings.ts'
+import { CredentialStorageUnavailable } from '../../mexerica/skyberga/credential-flow.ts'
 import { macKeyPresence } from '../../mexerica/skyberga/decision-credentials.ts'
-import { liveAccounts, validLiveKey } from './live-provider.ts'
+
 import { geminiClientToken } from './gemini-live.ts'
+import { liveAccounts, validLiveKey } from './live-provider.ts'
 import { openaiClientSecret } from './openai-realtime.ts'
+
 import type { LiveProvider } from '../../../../../../packages/skyberga/src/v1.4.ts'
-import type { WebContents } from 'electron'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
+import type { WebContents } from 'electron'
 
 /** Whether this account, on this server, saved a Live key. Another account's item never counts. */
 export async function liveKeyStatus(account: () => string) {
@@ -68,7 +71,11 @@ export function createLiveKeyPrompt(
     const store = async (key: string, current: () => boolean) => {
       if (!validLiveKey(key) || !current()) return false
       revoke(provider)
-      await keychain.set(liveAccounts[provider], key)
+      try {
+        await keychain.set(liveAccounts[provider], key)
+      } catch {
+        throw new CredentialStorageUnavailable()
+      }
       revoke(provider)
 
       return true

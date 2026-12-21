@@ -1,9 +1,10 @@
 import { claimToolCall, isManaged, unavailable } from './bindings.ts'
 import { runNativeToolTurn } from './native-tool-turn.ts'
 import { checkedTools } from './policy.ts'
+import { publicSearch, turnPublicSearch } from './public-search.ts'
 import { attachmentError } from './responses-attachment-bytes.ts'
-import { runTurn } from './turn.ts'
 import { turnHistory } from './responses-history.ts'
+import { runTurn } from './turn.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { Binding, bindingSession } from './bindings.ts'
@@ -84,6 +85,47 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
   session.active.set(slot, controller)
   try {
     current()
+    const search = turnPublicSearch(turn, ready.identity)
+
+    if (search) {
+      if (
+        search.blocked ||
+        adapter ||
+        binding.kind !== undefined ||
+        connection.protocol !== 'anthropic-messages' ||
+        connection.baseUrl !== 'https://api.anthropic.com/v1' ||
+        turn.model !== connection.model
+      )
+        throw unavailable()
+      const post = turn.tools?.find(({ name }) => name === 'channel_post')
+
+      if (!post) throw unavailable()
+      const selected = {
+        model: connection.model,
+        revision: binding.revision,
+      }
+      const result = await publicSearch({
+        ...search,
+        ...selected,
+        key,
+        signal,
+        check: current,
+        claim: () => search.claim(selected, signal),
+      })
+      const receipt: unknown = JSON.parse(
+        await post.run({ channelId: result.channel, text: result.markdown }, signal),
+      )
+
+      if (
+        !receipt ||
+        typeof receipt !== 'object' ||
+        !('posted' in receipt) ||
+        receipt.posted !== true
+      )
+        throw unavailable()
+
+      return { coverage: undefined, usage: undefined }
+    }
     if (
       !adapter &&
       turn.attachments &&

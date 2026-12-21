@@ -1,0 +1,30 @@
+import { instructionsUpdate } from '@/lib/instructions/prompt'
+
+import { backgroundWorkPrompt } from './background-work'
+import { retractedPrompt } from './retracted-notice'
+
+import type { PromptTurnArgs } from './prompt-turn-args'
+import type { TeamSession } from './team-openab-runtime'
+
+export async function promptLead(
+  session: TeamSession,
+  args: PromptTurnArgs,
+  fresh: boolean,
+  hasAttachments: boolean,
+) {
+  if (args.publicSearchRevision) return { lead: '' }
+  const update = await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
+  // The lead ends with the current message's header, nearest its words.
+  const lead = [
+    hasAttachments
+      ? 'Attached files are already on this runtime. Use your native image/file reading tools to inspect them before answering.'
+      : '',
+    await retractedPrompt(session, fresh),
+    session.endpoint.provider === 'codex' ? '' : update.text,
+    await backgroundWorkPrompt(session, fresh, args),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+
+  return { lead, instructions: update.text, given: () => update.given() }
+}

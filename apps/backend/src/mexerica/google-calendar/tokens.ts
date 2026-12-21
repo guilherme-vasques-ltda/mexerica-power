@@ -29,7 +29,7 @@ export const reconnect = () =>
 export const notFound = () =>
   new AppError(404, 'google_calendar_not_found', 'Calendar connection not found')
 
-const busy = () =>
+export const busy = () =>
   new AppError(503, 'google_calendar_busy', 'The connection is being renewed; try again shortly')
 
 export const grantOf = (connection: GoogleCalendarConnection): GoogleCalendarGrant => {

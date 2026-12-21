@@ -2,6 +2,8 @@
 // service.
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 
+import { agentAccessTokenFor, agentCalendarEnabled } from './agent-auth'
+import * as agentMcp from './agent-mcp'
 import { googleCalendarAvailable } from './availability'
 import {
   account,
@@ -10,14 +12,16 @@ import {
   calendarsOfAccount,
   checkWindow,
   eventView,
+  guarded,
   MAX_CALENDARS,
   MAX_EVENTS,
+  refused,
 } from './events-model'
 import { feedEvents, feedsAvailable, listFeeds } from './feeds/feeds'
 import { listEvents } from './google'
+import { notFound } from './tokens'
 
-import type { FeedEventView, FeedSource } from './feeds/feeds'
-
+import type { AgentCalendarConfirmation } from './agent-mcp-elicitation'
 import type {
   CalendarActor,
   CalendarDeps,
@@ -25,6 +29,91 @@ import type {
   CalendarView,
   Owner,
 } from './events-model'
+import type { FeedEventView, FeedSource } from './feeds/feeds'
+import type { GoogleCalendarConnection } from './store'
+
+type ReadCalendar = Pick<CalendarView, 'id' | 'name' | 'hidden'> &
+  Partial<Pick<CalendarView, 'accessRole' | 'primary'>>
+
+type ListEventsForCalendar = (
+  id: string,
+  range: Parameters<typeof listEvents>[2],
+) => ReturnType<typeof listEvents>
+
+export type CalendarReadDeps = CalendarDeps & {
+  confirmRead?: Omit<AgentCalendarConfirmation, 'reauthorize'> & {
+    sameTurn: () => Promise<boolean>
+  }
+}
+
+async function calendarReader(
+  connection: GoogleCalendarConnection,
+  deps: CalendarReadDeps,
+  agent?: { owner: Owner; actor: Extract<CalendarActor, { kind: 'bot' }> },
+): Promise<{ calendars: ReadCalendar[]; events: ListEventsForCalendar }> {
+  if (agent) {
+    let current = connection
+    let token = await agentAccessTokenFor(current, deps)
+    const hidden = (id: string) => id === 'primary' || current.hiddenCalendarIds.includes(id)
+    const confirmation = (calendarId?: string): AgentCalendarConfirmation | undefined => {
+      if (!deps.confirmRead) return undefined
+      const { sameTurn, ...scope } = deps.confirmRead
+
+      if (
+        scope.userId !== agent.owner.userId ||
+        scope.teamId !== agent.owner.teamId ||
+        scope.sessionId !== agent.actor.botId
+      ) {
+        return undefined
+      }
+
+      return {
+        ...scope,
+        reauthorize: async () => {
+          if (!agentCalendarEnabled() || !(await sameTurn())) {
+            throw refused(
+              'google_calendar_forbidden',
+              'Google does not allow this on that calendar',
+            )
+          }
+          const latest = await account(agent.owner, connection._id.toHexString())
+
+          if (
+            latest.subject !== connection.subject ||
+            latest.agent?.phase !== 'active' ||
+            latest.agent.stateHash !== connection.agent?.stateHash
+          ) {
+            throw notFound()
+          }
+          await allowBot(agent.owner, agent.actor, latest, ['read'])
+          current = latest
+          if (calendarId !== undefined && hidden(calendarId)) throw notFound()
+          token = await agentAccessTokenFor(current, deps)
+
+          return token
+        },
+      }
+    }
+    const entries = await guarded(() => agentMcp.listCalendars(token, deps.fetch, confirmation()))
+    const calendars = entries.map(({ id, summary, summaryOverride, hidden: providerHidden }) => ({
+      id,
+      name: summaryOverride ?? summary ?? id,
+      hidden: hidden(id) || providerHidden === true,
+    }))
+
+    return {
+      calendars,
+      events: async (id, range) => {
+        if (hidden(id)) throw notFound()
+
+        return agentMcp.listEvents(token, id, range, deps.fetch, confirmation(id))
+      },
+    }
+  }
+  const { token, calendars } = await calendarsOfAccount(connection, deps)
+
+  return { calendars, events: (id, range) => listEvents(token, id, range, deps.fetch) }
+}
 
 export async function calendarsFor(
   owner: Owner,
@@ -50,7 +139,7 @@ export async function eventsFor(
   owner: Owner,
   window: { from: string; to: string },
   actor: CalendarActor,
-  deps: CalendarDeps = {},
+  deps: CalendarReadDeps = {},
 ): Promise<{
   events: (CalendarEventView | FeedEventView)[]
   sources: (SourceStatus | FeedSource)[]
@@ -58,8 +147,9 @@ export async function eventsFor(
   const range = checkWindow(window.from, window.to)
   const events: (CalendarEventView | FeedEventView)[] = []
   const sources: (SourceStatus | FeedSource)[] = []
+  const agent = actor.kind === 'bot' && agentCalendarEnabled() ? { owner, actor } : undefined
 
-  for (const connection of googleCalendarAvailable() ? await accountsOf(owner) : []) {
+  for (const connection of agent || googleCalendarAvailable() ? await accountsOf(owner) : []) {
     const name = connection.label ?? connection.email
 
     try {
@@ -68,19 +158,17 @@ export async function eventsFor(
       continue
     }
     try {
-      const { token, calendars } = await calendarsOfAccount(connection, deps)
+      const { calendars, events: readEvents } = await calendarReader(connection, deps, agent)
       const allowed = calendars.filter((calendar) => actor.kind === 'person' || !calendar.hidden)
       const visible = allowed.slice(0, MAX_CALENDARS)
-      let partial = allowed.length > visible.length
+      let partial = agent !== undefined || allowed.length > visible.length
 
       for (const calendar of visible) {
         try {
-          const page = await listEvents(
-            token,
-            calendar.id,
-            { ...range, limit: MAX_EVENTS - events.length },
-            deps.fetch,
-          )
+          const page = await readEvents(calendar.id, {
+            ...range,
+            limit: MAX_EVENTS - events.length,
+          })
 
           partial ||= page.truncated
           events.push(...page.items.map((event) => eventView(event, connection, calendar)))
@@ -119,15 +207,16 @@ export async function eventsFor(
 }
 
 /** The person's accounts and the calendars a Bot may use in them, for the Bot to choose from. */
-export async function sourcesFor(owner: Owner, actor: CalendarActor, deps: CalendarDeps = {}) {
+export async function sourcesFor(owner: Owner, actor: CalendarActor, deps: CalendarReadDeps = {}) {
   const out: {
     accountId: string
     name: string
     status: 'ok' | 'unavailable'
-    calendars: Omit<CalendarView, 'hidden' | 'color'>[]
+    calendars: (Omit<ReadCalendar, 'hidden'> & { readOnly?: true })[]
   }[] = []
+  const agent = actor.kind === 'bot' && agentCalendarEnabled() ? { owner, actor } : undefined
 
-  for (const connection of googleCalendarAvailable() ? await accountsOf(owner) : []) {
+  for (const connection of agent || googleCalendarAvailable() ? await accountsOf(owner) : []) {
     try {
       await allowBot(owner, actor, connection, ['read'])
     } catch {
@@ -136,7 +225,7 @@ export async function sourcesFor(owner: Owner, actor: CalendarActor, deps: Calen
     const name = connection.label ? `${connection.label} (${connection.email})` : connection.email
 
     try {
-      const { calendars } = await calendarsOfAccount(connection, deps)
+      const { calendars } = await calendarReader(connection, deps, agent)
 
       out.push({
         accountId: connection._id.toHexString(),
@@ -144,12 +233,11 @@ export async function sourcesFor(owner: Owner, actor: CalendarActor, deps: Calen
         status: 'ok',
         calendars: calendars
           .filter((calendar) => actor.kind === 'person' || !calendar.hidden)
-          .map(({ id, name: calendarName, primary, accessRole }) => ({
-            id,
-            name: calendarName,
-            primary,
-            accessRole,
-          })),
+          .map(({ id, name: calendarName, primary, accessRole }) =>
+            agent
+              ? { id, name: calendarName, readOnly: true }
+              : { id, name: calendarName, primary, accessRole },
+          ),
       })
     } catch {
       out.push({
