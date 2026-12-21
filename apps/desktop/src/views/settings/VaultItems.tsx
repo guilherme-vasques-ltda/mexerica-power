@@ -10,6 +10,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { vaultItemsQuery } from '../../lib/query/vault'
+import { isVaultConfirmDeclined } from '../../mexerica/vault-confirm-contract'
 import { personalReaders } from '../../mexerica/vault-readers'
 
 import { inputClasses } from './styles'
@@ -55,8 +56,11 @@ export function VaultItems({ userId, thisDeviceId, devices }: Props) {
   })
   const share = useMutation({
     // Saved on each toggle; the list is read again before the next one can be made.
+    // Not confirmed on the device: nothing changes and nothing is said; the list reads it back.
     mutationFn: ({ item, ids }: { item: VaultItemSummary; ids: string[] }) =>
-      api.vaultShare(item.name, ids, item.updatedAt),
+      api.vaultShare(item.name, ids, item.updatedAt).catch((err: unknown) => {
+        if (!isVaultConfirmDeclined(err)) throw err
+      }),
     onSettled: refresh,
   })
   const remove = useMutation({
@@ -72,7 +76,7 @@ export function VaultItems({ userId, thisDeviceId, devices }: Props) {
 
       setRevealed((r) => ({ ...r, [item]: plain }))
     } catch (err) {
-      toast.apiError(t('Could not open the item'), err)
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not open the item'), err)
     }
   }
 
