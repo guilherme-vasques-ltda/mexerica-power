@@ -113,6 +113,7 @@ export function chatTurn(
   const posted: string[] = []
   const tools = chatTools(identity.server, env, token, (text) => posted.push(text))
   const grant = runtime.managed ? managedTurn(identity, instanceId, session.id, meta) : undefined
+  const system = instructions(systemPrompt)
 
   const cancel = () => {
     current = ''
@@ -140,21 +141,26 @@ export function chatTurn(
       revision,
       prompt,
       postedText: () => posted,
-      systemPrompt: instructions(systemPrompt),
+      systemPrompt: system,
       tools,
       grant,
       attachments,
+      async preparePlan(signal: AbortSignal) {
+        try {
+          const plan = await negotiatePlan(identity.server, env, token, signal)
+
+          if (plan)
+            return {
+              tools: [...tools, plan.tool],
+              planLedger: plan.ledger,
+              systemPrompt: `${system.replace('the four provided actions', 'the provided actions')}\nFor a requested Mexerica Plugins plan, propose it directly using the given destinations. Do not post a separate reply; the app displays the card or the receipt.`,
+            }
+        } catch {
+          token()
+        }
+      },
     },
     cancel,
-    async preparePlan() {
-      try {
-        return await negotiatePlan(identity.server, env, token, stop.signal)
-      } catch {
-        token()
-
-        return undefined
-      }
-    },
     refresh(expected: unknown, next: unknown) {
       if (token() !== credential(expected)) throw unavailable()
       try {

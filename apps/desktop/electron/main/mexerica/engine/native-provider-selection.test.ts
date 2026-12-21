@@ -134,6 +134,8 @@ async function fixture(
 ) {
   let evidenceMode = options.mode
   let termsRevision = 'fixture-terms'
+  let offersPlan = false
+  let planRequests = 0
   const observations = nativeObservations()
   const source: NativeProviderSource = {
     card: (id) => catalog.current()?.profiles.find((row) => row.instanceId === id && row.ready),
@@ -215,7 +217,25 @@ async function fixture(
     if (url === 'https://example.invalid/agent-sessions/bot/teams/team/mcp-tools') {
       const legacy = legacyPlanReply(body.params)
 
-      if (legacy) return legacy
+      if (legacy) {
+        planRequests++
+        if (!offersPlan) return legacy
+
+        return Response.json({
+          jsonrpc: '2.0',
+          id: 1,
+          result: {
+            content: [{ type: 'text', text: '{"planTurn":1}' }],
+            structuredContent: {
+              planTurn: 1,
+              sessionId: 'bot',
+              turnKey: 'turn-fixture',
+              proposalId: '11111111-1111-4111-8111-111111111111',
+              targets: [{ id: '22222222-2222-4222-8222-222222222222', project: 'Fixture' }],
+            },
+          },
+        })
+      }
       toolRequests.push(body.params)
       assert.notEqual(headers.get('authorization'), `Bearer ${key}`)
       if (options.revoke) {
@@ -357,7 +377,20 @@ async function fixture(
     })
   }
 
-  return { prompt, anotherPrompt, text, usage, prove, posts, samples, toolRequests }
+  return {
+    prompt,
+    anotherPrompt,
+    text,
+    usage,
+    prove,
+    posts,
+    samples,
+    toolRequests,
+    offerPlan: () => {
+      offersPlan = true
+    },
+    planRequests: () => planRequests,
+  }
 }
 
 test('real ACP prompts select the native adapter and run an authorized app tool once', async (t) => {
@@ -434,6 +467,46 @@ test('voluntary native tests admit only a verified response and do not run a too
       assert.deepEqual((await bad.prompt()).result, { stopReason: 'end_turn' })
       assert.equal(bad.posts.length, 0)
       assert.equal(bad.toolRequests.length, 0)
+    })
+})
+
+test('opted-in native adapters do not negotiate a compatible-worker plan offer', async (t) => {
+  for (const route of [grok, google])
+    await t.test(route.card, async (child) => {
+      const f = await fixture(child, route, { voluntary: true })
+
+      assert.equal(await f.prove(true), 'ok')
+      assert.deepEqual((await f.prompt('before the plan offer')).result, { stopReason: 'end_turn' })
+      f.offerPlan()
+      assert.deepEqual((await f.prompt('after the plan offer')).result, { stopReason: 'end_turn' })
+      assert.equal(f.posts.length, 3)
+      assert.equal(f.planRequests(), 0)
+      assert.deepEqual(f.toolRequests, [{ name: toolCall.name, arguments: toolCall.args }])
+      const [first, , followup] = f.posts
+      const history = route.card === 'xai' ? followup.input : followup.contents
+
+      assert.match(JSON.stringify(history), /before the plan offer/u)
+      const fresh = await fixture(child, route, { voluntary: true })
+
+      assert.equal(await fresh.prove(true), 'ok')
+      fresh.offerPlan()
+      assert.deepEqual((await fresh.prompt('first turn with an offer')).result, {
+        stopReason: 'end_turn',
+      })
+      assert.equal(fresh.posts.length, 2)
+      assert.equal(fresh.planRequests(), 0)
+      for (const post of [followup, fresh.posts[0]]) {
+        assert.deepEqual(post.tools, first.tools)
+        const definitions = JSON.stringify(post.tools)
+        const names = [...definitions.matchAll(/"name":"([^"]+)"/gu)].map((match) => match[1])
+
+        assert.deepEqual(names.sort(), [
+          'channel_post',
+          'channel_read',
+          'request_user_decision',
+          'update_self',
+        ])
+      }
     })
 })
 

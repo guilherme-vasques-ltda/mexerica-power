@@ -5,6 +5,8 @@ import { createElement, useCallback, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { decideErrorToast } from '../../../api/errors'
+import { useAccountLabelledInstances } from '../../../hooks/useAccountLabelledInstances'
+import { useRuntimeInstances } from '../../../hooks/useRuntimeInstances'
 import { t } from '../../../i18n/index.ts'
 import { agentAvatarPick } from '../../../lib/agentAvatarChoices.ts'
 import { localAgentMoveWarning, moveNotice } from '../../../lib/localAgentSharing'
@@ -30,9 +32,15 @@ const ENGINE = 'mexerica-engine'
 export function useConversationRuntimeControl(c: PanelViewCtx): {
   runtimeControl: RuntimeControl | undefined
 } {
+  const catalog = useRuntimeInstances(c.activeTab ? c.teamId : undefined)
+  const instances = useAccountLabelledInstances(catalog.instances)
+
   return {
     runtimeControl: useSessionRuntimeControl({
       ...c,
+      runtimeInstances: instances,
+      runtimeInstancesLoading: catalog.loading,
+      runtimeInstancesError: catalog.error,
       update: (patch) =>
         c.setTabs((previous) =>
           previous.map((entry) => (entry.id === c.activeTab?.id ? { ...entry, ...patch } : entry)),

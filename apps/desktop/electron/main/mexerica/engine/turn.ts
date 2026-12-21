@@ -13,10 +13,10 @@ import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { UsageEvent } from '../resource-monitor/worker.ts'
 import type { ManagedGrant } from './managed.ts'
 import type { NativeMessage } from './native-transcript.ts'
+import type { PlanLedger, SealedPlanTurn } from './plan-turn.ts'
 import type { AttachmentIntent } from './responses-attachment-host.ts'
 import type { ResponsesHistory } from './responses-history.ts'
 import type { ModelCallUsage } from './responses-turn-usage.ts'
-import type { PlanLedger, SealedPlanTurn } from './plan-turn.ts'
 
 export type EngineTool = {
   name: string
@@ -31,6 +31,9 @@ export type Turn = {
   revision?: string
   tools?: readonly EngineTool[]
   planLedger?: PlanLedger
+  preparePlan?: (
+    signal: AbortSignal,
+  ) => Promise<Required<Pick<Turn, 'tools' | 'planLedger' | 'systemPrompt'>> | undefined>
   systemPrompt?: string
   prompt: string
   text: (part: string) => void
