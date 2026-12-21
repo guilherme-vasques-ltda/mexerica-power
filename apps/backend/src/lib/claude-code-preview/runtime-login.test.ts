@@ -153,6 +153,7 @@ test('Pi model availability is published only for the connected attempt and is c
     ...deps,
     exec: (_target, emit) => {
       emit({ type: 'authenticated', modelState })
+
       return Promise.resolve()
     },
   })

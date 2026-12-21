@@ -86,6 +86,7 @@ test('a Pi reconnection carries only validated model state, while old and other 
     { type: 'authenticated', modelState: { ...modelState, savedModel: 'bad\nid' } },
     { type: 'authenticated', modelState: { ...modelState, savedModel: 'a'.repeat(201) } },
   ]
+
   for (const pi of [false, true]) {
     const frames: RuntimeLoginFrame[] = []
     const { client } = runtime({ frames: wireFrames })
