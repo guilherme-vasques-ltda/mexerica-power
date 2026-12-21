@@ -20,6 +20,12 @@ import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-
 const owner: Owner = { userId: 'person', teamId: 'team', membership: 1 }
 const bot = { kind: 'bot', botId: 'bot' } satisfies CalendarActor
 const person = { kind: 'person' } satisfies CalendarActor
+const consent = {
+  phase: 'active',
+  stateHash: 'original-consent',
+  clientId: 'fixture-client',
+  grant: { v: 1, alg: 'A256GCM', keyId: 'fixture', iv: '', authTag: '', ciphertext: '' },
+} as const
 const connection: GoogleCalendarConnection = {
   ...owner,
   _id: new ObjectId(),
@@ -29,6 +35,7 @@ const connection: GoogleCalendarConnection = {
   generation: 1,
   status: 'active',
   scopes: [],
+  agent: consent,
   hiddenCalendarIds: ['hidden'],
   createdAt: new Date(0),
   updatedAt: new Date(0),
@@ -249,6 +256,30 @@ describe('the opt-in Bot calendar path', () => {
       code: 'google_calendar_not_found',
     })
     account.mockResolvedValueOnce({ ...connection, subject: 'different' })
+    await expect(confirmation?.reauthorize()).rejects.toMatchObject({
+      code: 'google_calendar_not_found',
+    })
+    expect(agentToken).toHaveBeenCalledTimes(1)
+    expect(manual).not.toHaveBeenCalled()
+  })
+
+  test('a confirmation for one consent cannot use its replacement or a closed grant', async () => {
+    const deps = { confirmRead: { ...owner, sessionId: bot.botId, locale: 'en', sameTurn: yes } }
+
+    await eventsFor(owner, window, bot, deps)
+    const confirmation = read.mock.calls[0]?.[4]
+
+    account.mockResolvedValueOnce({
+      ...connection,
+      agent: { ...consent, stateHash: 'replacement-consent' },
+    })
+    await expect(confirmation?.reauthorize()).rejects.toMatchObject({
+      code: 'google_calendar_not_found',
+    })
+    account.mockResolvedValueOnce({
+      ...connection,
+      agent: { ...consent, phase: 'closing', nextAt: new Date(0), attempts: 0 },
+    })
     await expect(confirmation?.reauthorize()).rejects.toMatchObject({
       code: 'google_calendar_not_found',
     })

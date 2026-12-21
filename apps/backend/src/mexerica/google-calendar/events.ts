@@ -78,7 +78,13 @@ async function calendarReader(
           }
           const latest = await account(agent.owner, connection._id.toHexString())
 
-          if (latest.subject !== connection.subject) throw notFound()
+          if (
+            latest.subject !== connection.subject ||
+            latest.agent?.phase !== 'active' ||
+            latest.agent.stateHash !== connection.agent?.stateHash
+          ) {
+            throw notFound()
+          }
           await allowBot(agent.owner, agent.actor, latest, ['read'])
           current = latest
           if (calendarId !== undefined && hidden(calendarId)) throw notFound()
