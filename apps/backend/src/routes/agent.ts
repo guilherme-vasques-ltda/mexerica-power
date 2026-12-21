@@ -47,7 +47,7 @@ import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 
 import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
 import { agent } from './agent/router'
-import { createBotTopicRoutes } from '@/mexerica/bot-topics/routes'
+import { createBotTopicRoutes } from './agent/routes-bot-topics'
 import { channelRoutes } from './agent/routes-channels'
 import { conversationParticipantsRoutes } from './agent/routes-conversation-participants'
 import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-audit'

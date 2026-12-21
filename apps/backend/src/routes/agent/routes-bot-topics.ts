@@ -3,15 +3,15 @@ import { Hono } from 'hono'
 import { routePathForMount } from '@/lib/api/registry'
 import { AppError } from '@/lib/errors'
 import { isAgentCaller } from '@/mexerica/berga/guard'
-import { ENGINE } from '@/mexerica/engine/report'
 import {
-  normalizeOptionalTeamId,
-  readTeamIdCandidate,
-  resolveVerifiedTeamId,
-} from '@/routes/agent/team-scope'
+  botTopicOperations,
+  createTopicSchema,
+  topicCapabilities,
+} from '@/mexerica/bot-topics/contract'
+import { createBotTopic, getBotTopicRoot, listBotTopics } from '@/mexerica/bot-topics/store'
+import { ENGINE } from '@/mexerica/engine/report'
 
-import { botTopicOperations, createTopicSchema, topicCapabilities } from './contract'
-import { createBotTopic, getBotTopicRoot, listBotTopics } from './store'
+import { normalizeOptionalTeamId, readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
 import type { AuthVariables } from '@/middleware/auth'
 
