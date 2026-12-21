@@ -267,7 +267,7 @@ struct AgentSetupView: View {
                             if let card = ConnectAiCards.option(option.value) { ConnectAiMark(card: card, size: 24) }
                             Text(ConnectAiCards.option(option.value)?.displayName ?? option.label).foregroundStyle(Theme.heading)
                             Spacer()
-                            if let hint = option.hint { Text(hint).font(.footnote).foregroundStyle(Theme.body) }
+                            if let hint = option.hintText { Text(hint).font(.footnote).foregroundStyle(Theme.body) }
                         }
                         .contentShape(Rectangle())
                     }

@@ -99,6 +99,17 @@ export function stepTitle(step: Exclude<RuntimeLoginStep, { kind: 'browser' }>):
   return vendor ? t('{vendor} API key', { vendor }) : step.message
 }
 
+/** The fixed English notes a runtime puts beside its options, in the person's language. */
+const OPTION_HINTS = new Map([
+  ['API key', () => t('API key')],
+  ['Account', () => t('Account')],
+])
+
+/** An option's note as the person reads it; any other note stays as the runtime words it. */
+export function hintOf({ hint }: { hint?: string }): string | undefined {
+  return hint && (OPTION_HINTS.get(hint)?.() ?? hint)
+}
+
 /** Whose account an agent signs in with, as the person reads it. */
 export function signInAccount(provider: string): string {
   const { account } = agentProvider(provider)

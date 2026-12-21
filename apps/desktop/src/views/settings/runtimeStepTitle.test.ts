@@ -10,7 +10,7 @@ Object.assign(globalThis, {
   window: { addEventListener() {} },
   localStorage: { getItem: () => 'pt-BR' },
 })
-const { answered, signInAccount, stepTitle } = await import('./runtimeLogin.ts')
+const { answered, hintOf, signInAccount, stepTitle } = await import('./runtimeLogin.ts')
 
 const apps = new URL('../../../../', import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, apps), 'utf8')
@@ -57,6 +57,22 @@ test('the sign-in names a model provider in the person’s language and a vendor
   assert.equal(signInAccount('claude-code'), 'Claude')
 })
 
+test('the notes beside Pi’s provider options read in the person’s language; other notes stay', () => {
+  assert.equal(hintOf({ hint: 'API key' }), 'Chave de acesso')
+  assert.equal(hintOf({ hint: 'Account' }), 'Conta')
+  assert.equal(hintOf({ hint: 'Free' }), 'Free')
+  assert.equal(hintOf({}), undefined)
+  assert.match(read('runtime/image/pi-login.mjs'), /hint: 'Account'[\s\S]*hint: 'API key'/u)
+  assert.match(
+    read('android/app/src/main/java/ai/nuphos/android/mexerica/ConnectAiCards.kt'),
+    /"API key" -> stringResource\(R\.string\.connectors_field_api_key\)/u,
+  )
+  assert.match(
+    read('ios/nuphos-ios/Services/WorkspaceAPI.swift'),
+    /case "API key": return String\(localized: "API key"\)/u,
+  )
+})
+
 test('Pi asks and fails in the fixed words every client translates', () => {
   const pi = read('runtime/image/pi-login.mjs')
 
@@ -66,7 +82,9 @@ test('Pi asks and fails in the fixed words every client translates', () => {
     'Sign-in did not complete. Start again and finish the sign-in, or check the API key if you entered one.'
 
   assert.ok(
-    read('backend/src/lib/claude-code-preview/runtime-login-control.ts').includes(`pi: '${failed}'`),
+    read('backend/src/lib/claude-code-preview/runtime-login-control.ts').includes(
+      `pi: '${failed}'`,
+    ),
   )
   assert.ok(read('desktop/src/mexerica/runtime-login/setupErrors.ts').includes(`'${failed}'`))
   assert.ok(read('ios/nuphos-ios/Services/WorkspaceAPI.swift').includes(`error == "${failed}"`))

@@ -44,6 +44,14 @@ enum WorkspaceAPI {
                 let label: String
                 let hint: String?
                 var id: String { value }
+                /// The note beside the option, with the runtime's fixed English ones in the app's language.
+                var hintText: String? {
+                    switch hint {
+                    case "API key": return String(localized: "API key")
+                    case "Account": return String(localized: "Account")
+                    default: return hint
+                    }
+                }
             }
             /// `choose`, `input` or `browser`.
             let kind: String

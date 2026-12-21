@@ -46,6 +46,14 @@ enum AgentSignInTests {
         #expect(failed("Sign-in ended").errorText == "Sign-in ended")
     }
 
+    @Test static func wordsOptionNotesItself() {
+        let option = { (hint: String?) in WorkspaceAPI.Login.Step.Option(value: "google", label: "Google Gemini", hint: hint) }
+        #expect(option("API key").hintText == String(localized: "API key"))
+        #expect(option("Account").hintText == String(localized: "Account"))
+        #expect(option("Free").hintText == "Free")
+        #expect(option(nil).hintText == nil)
+    }
+
     private static func attempt(_ state: String) -> WorkspaceAPI.Login {
         WorkspaceAPI.Login(attemptId: "a1", state: state, authorizationUrl: nil, verificationUri: "https://example.com/device",
                            userCode: "ABCD-1234", error: state == "failed" ? "Sign-in ended" : nil, codeSubmitted: nil)

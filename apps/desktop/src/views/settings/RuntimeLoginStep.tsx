@@ -13,7 +13,7 @@ import {
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { stepTitle } from './runtimeLogin'
+import { hintOf, stepTitle } from './runtimeLogin'
 import { inputClasses } from './styles'
 
 import type { RuntimeLoginStep as Step } from '../../types/runtime'
@@ -57,7 +57,7 @@ function Choose({
               <span className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate">{option.label}</span>
                 {option.hint && (
-                  <span className="shrink-0 text-xs text-tertiary">{option.hint}</span>
+                  <span className="shrink-0 text-xs text-tertiary">{hintOf(option)}</span>
                 )}
               </span>
             </ComboboxItem>
@@ -119,7 +119,7 @@ function Pick({
           {sending === option.value ? (
             <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
           ) : (
-            option.hint && <span className="shrink-0 text-xs text-tertiary">{option.hint}</span>
+            option.hint && <span className="shrink-0 text-xs text-tertiary">{hintOf(option)}</span>
           )}
         </button>
       ))}
