@@ -82,6 +82,15 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
   - **Open terminal links in the conversation (Linux and macOS, on by default):** when a command in a local terminal opens a web page, like a sign-in page, it opens as a tab in that conversation's browser instead of your computer's default browser. Turn it off in Computer settings; terminals you open after changing it use the new setting. A `BROWSER` you set yourself is left alone.
   - **Workspace folder** and **Local ports** (refreshes every 10 s, shows PID and allows stopping allowed processes).
 
+### Credentials for Integrations (Desktop, this computer)
+
+- In the **Credentials for integrations** card, save a key for an outside service: a name, the key, one fixed `https://` address, the allowed methods (such as GET and POST) and the path the key may be used on.
+- A Bot never sees the key. To use the service, the Bot asks Mexerica to call that address: `mexerica-credential list` shows the names it may use, and `mexerica-credential call NAME METHOD PATH` makes the call. The key is sent only to the address you saved.
+- Replacing or revoking a key takes effect on the next call, without restarting anything.
+- The card works only in Mexerica Desktop, on a computer you own (this computer), not on a remote computer Mexerica provides.
+- A key for an AI provider that the command-line agent reads when it starts still needs a restart of that agent after you change it.
+- Integrations that accept the key only from an environment variable or a file are not supported.
+
 ### Watching a Computer's Screen Live
 
 - In Mexerica Desktop, a Mac or Linux computer's screen (including Boxes) can arrive over a faster direct connection when the server is set up for it; if that connection can't be made, the app quietly keeps the usual one. Nothing to turn on, and taking or handing back control works the same way.

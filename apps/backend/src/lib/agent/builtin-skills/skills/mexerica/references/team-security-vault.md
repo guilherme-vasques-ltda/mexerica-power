@@ -66,6 +66,7 @@ How the check reads a command:
 
 ## Vault (`Settings → Vault`)
 End-to-end encrypted store for API keys, tokens, and passwords — the server stores only ciphertext and cannot open items.
+The team Vault is a different thing: it shares items with people, and it does not feed the Credentials for Integrations card.
 - **Crypto:** per-device **X25519** keys (private key stays in OS keychain), **HPKE (RFC 9180)** key wrapping, **AES-256-GCM** payloads (max **64 KiB**/item). Item **names are not encrypted** (`[A-Za-z0-9][A-Za-z0-9._-]{0,127}`). Bots see `[vault:NAME]` in outputs instead of raw values.
 - **Device enrollment & Vault Password:** the first device enrolls directly; additional devices are approved by comparing fingerprints (`XXXX-XXXX-XXXX-XXXX-XXXX`) from an existing device or entering your **Vault Password** (Argon2id, min 12 chars, optional 24-char Base32 recovery key).
 - **Safety invariant:** an item can never be saved for Bots/Boxes only — at least one confirmed personal device must remain a reader.
