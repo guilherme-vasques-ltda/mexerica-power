@@ -66,7 +66,7 @@ How the check reads a command:
 - **The check reads the command, not the computer's files.** It cannot follow shortcuts to other folders, see what an already saved script does, or replace the computer's own access restrictions. Keep Full Access off when a Bot runs scripts you have not read on a computer that holds work you cannot lose.
 - **Refusals stay private.** When a command is refused, the message and the logs say why in general words and do not repeat the command.
 
-## Vault (`Settings → Vault`)
+## Vault (`Settings → Privacy and security → Vault` on Desktop)
 End-to-end encrypted store for API keys, tokens, and passwords — the server stores only ciphertext and cannot open items.
 - **Crypto:** per-device **X25519** keys (private key stays in OS keychain), **HPKE (RFC 9180)** key wrapping, **AES-256-GCM** payloads (max **64 KiB**/item). Item **names are not encrypted** (`[A-Za-z0-9][A-Za-z0-9._-]{0,127}`). Bots see `[vault:NAME]` in outputs instead of raw values.
 - **Device enrollment & Vault Password:** the first device enrolls directly; additional devices are approved by comparing fingerprints (`XXXX-XXXX-XXXX-XXXX-XXXX`) from an existing device or entering your **Vault Password** (Argon2id, min 12 chars, optional 24-char Base32 recovery key).
@@ -76,6 +76,7 @@ End-to-end encrypted store for API keys, tokens, and passwords — the server st
 ## Incognito (Private E2E Conversation)
 Parallel side chat between you and one Bot (**New incognito conversation**, also `mexerica private` in CLI).
 - End-to-end encrypted with **HPKE** between your device and the Bot's computer (requires verifying the Vault fingerprint the first time).
+- On Desktop, if Incognito cannot verify the Bot's computer, check **Where it runs** in the Bot's details. The message does not prove the computer is offline or that it needs to be added. If the current computer needs Vault setup, go to **Settings → Privacy and security → Vault** on that computer. Incognito does not open Settings, enroll or switch devices, or make a Box a supported host.
 - **Text-only, zero tools, outside history:** the server never opens it, nothing enters Memory, and the Bot runs no tools.
 
 ## Privacy, Audit Log, Billing & Server Administration
