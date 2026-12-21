@@ -83,7 +83,9 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const groupOf = (key: string) => groups.find((g) => g.items.some((i) => i.key === key))?.title
 
-  assert.equal(groupOf('preferences.instructions'), 'You')
+  assert.equal(groupOf('workspace.memories'), 'You')
+  assert.equal(groupOf('preferences.instructions'), undefined)
+  assert.equal(groupOf('workspace.instructions'), undefined)
   assert.equal(groupOf(APPEARANCE_SECTION), 'You')
   assert.equal(groupOf('device.connectAi'), 'AI and voice')
   assert.equal(groupOf('account.voice'), 'AI and voice')
@@ -109,7 +111,7 @@ test('the search finds a section by an option inside it and by its old place', (
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const found = (query: string) => keysOf(filterSettingsNavGroups(groups, query))
 
-  assert.ok(found('my preferences').includes('preferences.instructions'))
+  assert.ok(found('my preferences').includes('workspace.memories'))
   assert.ok(found('local exec').includes('device.localExec'))
   assert.ok(found('terminal').includes('workspace.computers'))
   assert.ok(found('quiet hours').includes(APPEARANCE_SECTION))
@@ -127,6 +129,41 @@ test('the search finds a section by an option inside it and by its old place', (
     'account.vault',
     'device.privacy',
   ])
+})
+
+test('legacy memory and instruction targets resolve to the same settings page', () => {
+  for (const [key, memoryTab] of [
+    ['workspace.memories', 'personal'],
+    ['preferences.instructions', 'personal-instructions'],
+    ['workspace.instructions', 'team-instructions'],
+    ['workspace.memories#team', 'team'],
+    ['workspace.memories#reviews', 'reviews'],
+    ['workspace.memories#constructor', 'personal'],
+  ]) {
+    assert.deepEqual(resolveSection(key), { section: 'workspace.memories', memoryTab })
+  }
+})
+
+test('settings search finds the relevant memory destination without reading personal content', () => {
+  const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
+
+  for (const [query, tab] of [
+    ['memories', 'personal'],
+    ['personal information', 'personal'],
+    ['personal instructions', 'personal-instructions'],
+    ['instructions', 'team-instructions'],
+    ['team instructions', 'team-instructions'],
+    ['my preferences', 'personal-instructions'],
+    ['reviews', 'reviews'],
+    ['team shared', 'team'],
+  ]) {
+    const matches = filterSettingsNavGroups(groups, query)
+      .flatMap((group) => group.items)
+      .filter(({ key }) => key === 'workspace.memories')
+
+    assert.equal(matches.length, 1, query)
+    assert.equal(resolveSection(matches[0].searchTarget ?? matches[0].key).memoryTab, tab, query)
+  }
 })
 
 test('a word typed without its accents finds the accented one', () => {

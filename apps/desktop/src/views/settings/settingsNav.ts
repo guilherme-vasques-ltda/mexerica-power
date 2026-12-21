@@ -7,11 +7,9 @@ import {
   CircleUserRound,
   CreditCard,
   Download,
-  FileText,
   LockKeyhole,
   Monitor,
   MonitorSmartphone,
-  NotebookPen,
   RefreshCw,
   ScrollText,
   Settings,
@@ -24,6 +22,10 @@ import {
 } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
+import {
+  MEMORY_SETTINGS_SECTION,
+  memorySettingsSearchTargets,
+} from '../../mexerica/memory-center/settings-route.ts'
 
 import type { LucideIcon } from 'lucide-react'
 
@@ -35,6 +37,8 @@ export type SettingsNavItem = {
   icon: LucideIcon
   /** Other words the search box finds this section by. */
   keywords?: string[]
+  searchTargets?: { key: string; keywords: string[] }[]
+  searchTarget?: string
 }
 
 export type SettingsNavGroup = {
@@ -50,7 +54,7 @@ export const MY_PREFERENCES_DEFAULT_SECTION = 'preferences.instructions'
 const SETTINGS_SECTION_FOR_PAGE: Partial<Record<string, string>> = {
   'team.agents': 'workspace.computers',
   'team.agent-skills': 'workspace.skills',
-  'team.agent-memories': 'workspace.memories',
+  'team.agent-memories': MEMORY_SETTINGS_SECTION,
   'team.billing': 'workspace.billing',
 }
 
@@ -83,9 +87,13 @@ const TEAM_GROUPS: SettingsNavGroup[] = [
       { key: 'workspace.computers', label: t('Computers'), icon: Monitor },
       { key: 'workspace.members', label: t('Members'), icon: Users },
       { key: 'workspace.billing', label: t('Billing'), icon: CreditCard },
-      { key: 'workspace.instructions', label: t('Instructions'), icon: FileText },
       { key: 'workspace.skills', label: t('Skills'), icon: BookOpen },
-      { key: 'workspace.memories', label: t('Memories'), icon: Brain },
+      {
+        key: MEMORY_SETTINGS_SECTION,
+        label: t('Memories and instructions'),
+        icon: Brain,
+        searchTargets: memorySettingsSearchTargets(),
+      },
       { key: 'workspace.webhooks', label: t('Webhooks'), icon: Webhook },
       { key: 'workspace.archived', label: t('Archived'), icon: Archive },
       { key: 'workspace.audit', label: t('Audit log'), icon: ScrollText },
@@ -93,10 +101,7 @@ const TEAM_GROUPS: SettingsNavGroup[] = [
   },
   {
     title: t('My preferences'),
-    items: [
-      { key: 'preferences.instructions', label: t('Personal instructions'), icon: NotebookPen },
-      { key: 'preferences.localSetup', label: t('Sync my setup'), icon: RefreshCw },
-    ],
+    items: [{ key: 'preferences.localSetup', label: t('Sync my setup'), icon: RefreshCw }],
   },
 ]
 
@@ -150,16 +155,33 @@ export function filterSettingsNavGroups(
   groups: SettingsNavGroup[],
   query: string,
 ): SettingsNavGroup[] {
-  const needle = query.trim().toLowerCase()
+  const normalized = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+  const needle = normalized(query.trim())
 
   if (!needle) return groups
 
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) =>
-        [item.label, ...(item.keywords ?? [])].some((word) => word.toLowerCase().includes(needle)),
-      ),
+      items: group.items.flatMap((item) => {
+        const targets = item.searchTargets ?? []
+        const searchTarget =
+          targets.find(({ keywords }) => keywords.some((word) => normalized(word) === needle)) ??
+          targets.find(({ keywords }) =>
+            keywords.some((word) => normalized(word).startsWith(needle)),
+          ) ??
+          targets.find(({ keywords }) => keywords.some((word) => normalized(word).includes(needle)))
+
+        return searchTarget
+          ? [{ ...item, searchTarget: searchTarget.key }]
+          : [item.label, ...(item.keywords ?? [])].some((word) => normalized(word).includes(needle))
+            ? [item]
+            : []
+      }),
     }))
     .filter((group) => group.items.length > 0)
 }

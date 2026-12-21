@@ -9,7 +9,6 @@ import { ToolbarSlotsContext } from '../../hooks/useToolbarControls'
 import { ToolbarPrimaryActionContext } from '../../hooks/useToolbarPrimaryAction'
 import { WorkspaceTabContext } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
-import { AgentMemoriesView } from '../AgentMemoriesView'
 import { TeamSkillsView } from '../TeamSkillsView'
 
 import type { ToolbarPrimaryAction } from '../../hooks/useToolbarPrimaryAction'
@@ -43,6 +42,7 @@ export function SettingsPageFrame({
   count,
   searchLabel,
   searchPlaceholder,
+  navigation,
   children,
 }: {
   title: string
@@ -57,6 +57,7 @@ export function SettingsPageFrame({
   /** What the search searches, when that is not plain from the page. */
   searchLabel?: string
   searchPlaceholder?: string
+  navigation?: ReactNode
   children: ReactNode
 }) {
   const [left, setLeft] = useState<HTMLElement | null>(null)
@@ -85,6 +86,7 @@ export function SettingsPageFrame({
           )
         }
       />
+      {navigation}
       {/* Shown only while something is in it: a form has no search and no controls. */}
       <div className="hidden h-[42px] flex-shrink-0 items-center gap-2 border-b border-line-control/60 px-6 has-[>:not(:empty)]:flex">
         {searchable && (
@@ -158,30 +160,6 @@ export function SkillsSection({
         onCount={setCount}
         onOpenAgentChat={onOpenAgentChat}
         onApprovalOpenChange={setApprovalOpen}
-      />
-    </SettingsPageFrame>
-  )
-}
-
-export function MemoriesSection({ teamId, onOpenAgentChat }: Omit<PageProps, 'currentUserId'>) {
-  const [filter, setFilter] = useState('')
-  const [count, setCount] = useState(0)
-
-  if (!teamId) return <NoTeam />
-
-  return (
-    <SettingsPageFrame
-      title={t('Memories')}
-      filter={filter}
-      onFilterChange={setFilter}
-      count={count}
-    >
-      <AgentMemoriesView
-        teamId={teamId}
-        filter={filter}
-        refreshKey={0}
-        onCount={setCount}
-        onOpenAgentChat={onOpenAgentChat}
       />
     </SettingsPageFrame>
   )

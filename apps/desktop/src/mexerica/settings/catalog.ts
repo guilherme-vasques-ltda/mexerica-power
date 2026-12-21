@@ -13,10 +13,12 @@ import {
 import { t } from '../../i18n/index.ts'
 import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { BERGA_NAME } from '../berga/name.ts'
+import { MEMORY_SETTINGS_SECTION, resolveMemorySettings } from '../memory-center/settings-route.ts'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
+import type { MemorySettingsTab } from '../memory-center/settings-route.ts'
 
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
@@ -38,7 +40,14 @@ export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
 }
 
 /** An old section key lands on Appearance, at the part it became. */
-export function resolveSection(key: string): { section: string; anchor?: string } {
+export function resolveSection(key: string): {
+  section: string
+  anchor?: string
+  memoryTab?: MemorySettingsTab
+} {
+  const memoryTab = resolveMemorySettings(key)
+
+  if (memoryTab) return { section: MEMORY_SETTINGS_SECTION, memoryTab }
   const anchor = APPEARANCE_PARTS[key]
 
   return anchor ? { section: APPEARANCE_SECTION, anchor } : { section: key }
@@ -60,7 +69,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     keys: [
       'account.profile',
       APPEARANCE_SECTION,
-      'preferences.instructions',
+      MEMORY_SETTINGS_SECTION,
       'preferences.localSetup',
       FILES_SECTION,
     ],
@@ -72,9 +81,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
       'workspace.members',
       PROJECTS_SECTION,
       'workspace.billing',
-      'workspace.instructions',
       'workspace.skills',
-      'workspace.memories',
       'workspace.archived',
       'workspace.audit',
     ],
@@ -133,7 +140,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Notice settings'),
     BERGA_NAME,
   ],
-  'preferences.instructions': [t('My preferences')],
   'preferences.localSetup': [t('My preferences')],
   [FILES_SECTION]: [
     t('Mexerica storage'),

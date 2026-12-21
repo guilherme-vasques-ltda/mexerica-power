@@ -1,0 +1,130 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
+import clsx from 'clsx'
+import { useState } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { t } from '../../i18n'
+import { AgentMemoriesView } from '../../views/AgentMemoriesView'
+import { InstructionsSection } from '../../views/settings/InstructionsSection'
+import { NoTeam, SettingsPageFrame } from '../../views/settings/TeamPageSections'
+import { useResetOnKey } from '../../views/useResetOnKey'
+
+import { memoryTabLabel } from './settings-route'
+
+import type { MemorySettingsTab } from './settings-route'
+import type { AtlasTeam } from '../../types'
+
+const personal = ['personal', 'personal-instructions', 'preferences'] as const
+const shared = ['team', 'team-instructions'] as const
+const within = (tabs: readonly MemorySettingsTab[], tab: MemorySettingsTab) => tabs.includes(tab)
+
+function MemoryNavigation({
+  tab,
+  onSelect,
+}: {
+  tab: MemorySettingsTab
+  onSelect: (tab: MemorySettingsTab) => void
+}) {
+  const scope = within(personal, tab) ? 'personal' : within(shared, tab) ? 'team' : undefined
+  const renderRoute = (id: MemorySettingsTab, current: boolean, label = memoryTabLabel(id)) => (
+    <Button
+      key={id}
+      type="button"
+      variant="ghost"
+      size="sm"
+      aria-current={current ? 'page' : undefined}
+      className={clsx(
+        current && 'bg-surface-sunken font-semibold text-main underline underline-offset-4',
+      )}
+      onClick={() => onSelect(id)}
+    >
+      {label}
+    </Button>
+  )
+
+  return (
+    <div className="shrink-0 border-b border-line-control/60 px-6 py-2">
+      <nav aria-label={t('Memories and instructions')} className="flex flex-wrap gap-1">
+        {renderRoute('personal', scope === 'personal', t('Personal'))}
+        {renderRoute('team', scope === 'team', t('Team'))}
+        {(['notebooks', 'reviews', 'methods', 'projects'] as const).map((id) =>
+          renderRoute(id, id === tab),
+        )}
+      </nav>
+      {scope && (
+        <nav
+          aria-label={scope === 'personal' ? t('Personal') : t('Team')}
+          className="mt-1 flex flex-wrap gap-1 border-t border-line-control/60 pt-1"
+        >
+          {(scope === 'personal' ? personal : shared).map((id) => renderRoute(id, id === tab))}
+        </nav>
+      )}
+      {(tab === 'personal' || tab === 'team') && (
+        <p className="mt-1 max-w-prose text-[12.5px] text-secondary">
+          {tab === 'personal'
+            ? t(
+                'Facts and preferences the Bots use for you in this team. Only you can see and manage them here.',
+              )
+            : t('Shared memories are visible to the team. Changes depend on your permissions.')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function MemorySettings({
+  team,
+  tab,
+  onSelect,
+  initialFilter = '',
+  onOpenAgentChat,
+}: {
+  team: AtlasTeam | undefined
+  tab: MemorySettingsTab
+  onSelect: (tab: MemorySettingsTab) => void
+  initialFilter?: string
+  onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
+}) {
+  const [filter, setFilter] = useState(initialFilter)
+  const [count, setCount] = useState<number>()
+  useResetOnKey(tab, () => setCount(undefined))
+
+  const searchable =
+    tab === 'personal' || tab === 'team' || tab === 'notebooks' || tab === 'reviews'
+
+  return (
+    <SettingsPageFrame
+      title={t('Memories and instructions')}
+      subtitle={t('Memories are what Bots remember. Instructions are rules they should follow.')}
+      searchable={Boolean(team && searchable)}
+      filter={filter}
+      onFilterChange={setFilter}
+      count={searchable ? count : undefined}
+      navigation={team && <MemoryNavigation tab={tab} onSelect={onSelect} />}
+    >
+      {!team ? (
+        <NoTeam />
+      ) : tab === 'team-instructions' || tab === 'personal-instructions' ? (
+        <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
+          <div className="mx-auto max-w-[640px] px-6 py-5">
+            <InstructionsSection
+              key={tab}
+              team={team}
+              scope={tab === 'team-instructions' ? 'team' : 'personal'}
+            />
+          </div>
+        </div>
+      ) : (
+        <AgentMemoriesView
+          tab={tab}
+          teamId={team.id}
+          filter={filter}
+          refreshKey={0}
+          onCount={setCount}
+          onOpenAgentChat={onOpenAgentChat}
+        />
+      )}
+    </SettingsPageFrame>
+  )
+}
