@@ -213,6 +213,7 @@ test('a saved default is read again after remount, isolated to its own team and 
   saves.length = 0
   await show(async (node) => {
     const picker = select(node)!
+
     picker.value = picker.options[2]!.value
     await act(async () => picker.dispatchEvent(new dom.Event('change', { bubbles: true }) as never))
   })
@@ -230,6 +231,7 @@ test('a saved default is read again after remount, isolated to its own team and 
     assert.equal(select(node), null)
     assert.match(node.textContent ?? '', /gpt-6\.3/u)
     const clear = node.querySelector('button')
+
     assert.equal(clear?.textContent, 'Clear default')
     await act(async () => clear?.click())
     assert.deepEqual(saves, [{ runtimeId: 'rt-codex', model: 'gpt-6.3' }, null])
