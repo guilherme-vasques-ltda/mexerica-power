@@ -244,10 +244,14 @@ const claude = {
 }
 const waiting = { attemptId: 'a', state: 'awaiting_authorization', userCode: 'ABCD-1234' }
 
-function click(container: Element, name: string) {
-  const button = Array.from(container.querySelectorAll('button')).find(
+function buttonNamed(container: Element, name: string) {
+  return Array.from(container.querySelectorAll('button')).find(
     (element) => element.textContent?.trim() === name,
   )
+}
+
+function click(container: Element, name: string) {
+  const button = buttonNamed(container, name)
 
   assert.ok(button, `no ${name} button`)
   act(() => (button as unknown as HTMLElement).click())
@@ -393,8 +397,10 @@ test('answered questions stay above the next one, and Change starts over', async
   try {
     await view.show({ attemptId: 'a', state: 'awaiting_authorization', step: choose })
     await view.wait(700)
+    // Each option's fixed note reads in the app's words; English says "Access key".
+    assert.ok(buttonNamed(view.container, 'Nous PortalAccount'))
     await act(async () => {
-      click(view.container, 'DeepInfraAPI key')
+      click(view.container, 'DeepInfraAccess key')
       await Promise.resolve()
     })
     await view.show({
