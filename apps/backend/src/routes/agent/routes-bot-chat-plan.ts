@@ -4,10 +4,10 @@ import { Hono } from 'hono'
 
 import { getReadableConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
-import { channelOrNotFound } from '@/routes/agent/channel-or-not-found'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
+import { botChatPlan } from '@/mexerica/bot-chat-plan/plan'
 
-import { botChatPlan } from './plan'
+import { channelOrNotFound } from './channel-or-not-found'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { AuthVariables } from '@/middleware/auth'

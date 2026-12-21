@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 
-import { createBotChatPlanRoutes } from './routes'
+import { createBotChatPlanRoutes } from './routes-bot-chat-plan'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { AuthVariables } from '@/middleware/auth'

@@ -349,21 +349,18 @@ export function ChannelPane({
     Boolean(bot && botOwned && detail && !detail.readOnly),
   )
   // Mexerica (MEX-2043): the Bot's checklist of its owner's private chat, as the server proves it theirs.
-  const botPlan = useBotChatPlan(
-    {
-      teamId,
-      channelId,
-      enabled: Boolean(bot && botOwned && detail && !detail.readOnly),
-      turnActive: preparingFirstReply,
-    },
-    messages,
-  )
+  const botPlan = useBotChatPlan({
+    teamId,
+    channelId,
+    enabled: Boolean(bot && botOwned && detail && !detail.readOnly),
+    turnActive: preparingFirstReply,
+  })
   const timelineRows = useMemo(
     () =>
-      failure.length === 0 && pluginPlans.rows.length === 0 && botPlan.rows.length === 0
+      failure.length === 0 && pluginPlans.rows.length === 0
         ? extraRows
-        : [...extraRows, ...failure, ...pluginPlans.rows, ...botPlan.rows],
-    [extraRows, failure, pluginPlans.rows, botPlan.rows],
+        : [...extraRows, ...failure, ...pluginPlans.rows],
+    [extraRows, failure, pluginPlans.rows],
   )
 
   return (
