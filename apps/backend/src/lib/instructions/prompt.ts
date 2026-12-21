@@ -6,19 +6,15 @@ import { ObjectId } from 'mongodb'
 import { getConversationBySessionId, setConversationInstructionsDigest } from '@/lib/agent/db'
 import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
-import { conversationRole } from '@/mexerica/agent-prompt/roles'
+import { mexericaRole } from '@/mexerica/agent-prompt/mexerica-role'
 import { isBerga } from '@/mexerica/berga/marker'
-import {
-  bergaInstructions,
-  bergaTurnReminder,
-  privateBotConsultNote,
-} from '@/mexerica/berga/prompt'
-import { coordinatorRole } from '@/mexerica/berga/role'
+import { bergaTurnReminder } from '@/mexerica/berga/prompt'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/store'
 import { movedFilesBlock } from '@/mexerica/conversation-move/prompt'
 import { languageBlockFor } from '@/mexerica/language-prompt'
 import { brandForModel } from '@/mexerica/model-brand'
 import { projectBlock } from '@/mexerica/projects/prompt'
+import { renderResponseStyle } from '@/mexerica/response-style/prompt'
 import { readResponseStyle } from '@/mexerica/response-style/store'
 
 import type { AgentInstruction } from '@/models'
@@ -93,17 +89,6 @@ function renderBot(bot: BotSelf): string {
   ].join('\n\n')
 }
 
-/** The team's base response style: below team and personal instructions on tone and format. */
-function renderResponseStyle(style: string): string {
-  return [
-    '<nuphos_response_style>',
-    'Base style. Team and personal instructions win on tone and format.',
-    '',
-    style,
-    '</nuphos_response_style>',
-  ].join('\n')
-}
-
 export function renderInstructionsBlock(
   team: InstructionSnippet[],
   personal: InstructionSnippet[],
@@ -126,7 +111,7 @@ export function renderInstructionsBlock(
   const blocks = [
     configured,
     bot ? renderBot(bot) : null,
-    responseStyle ? renderResponseStyle(responseStyle) : null,
+    renderResponseStyle(responseStyle),
   ].filter(Boolean)
 
   return blocks.length ? blocks.join('\n\n') : null
@@ -201,25 +186,6 @@ async function topicBot(
   return bot
 }
 
-/** BERGA's fixed role, or a Bot's or Task's role and a private Bot's hand-off note; read from code, never stored. */
-function mexericaRole(
-  conversation: Conversation,
-  teamId: string,
-  userId: string | null | undefined,
-): string {
-  if (isBerga(conversation)) return `\n\n${bergaInstructions()}`
-  const role = conversationRole(conversation)
-
-  if (
-    userId &&
-    !conversation?.public &&
-    coordinatorRole(conversation, { teamId, userId }) === 'specialist'
-  )
-    return `${role}\n\n${privateBotConsultNote()}`
-
-  return role
-}
-
 /**
  * Enabled team and personal instructions for one member, plus the Bot's own
  * when this conversation is a Bot or one of its topics, rendered as a system context block.
@@ -260,8 +226,7 @@ const UNCHANGED: InstructionsUpdate = { text: '', given: () => Promise.resolve()
  * reads its system prompt only when its session starts: neither Claude Code nor Codex replaces it
  * on session/load, so an edit or `update_self` reaches a running session only as part of a turn.
  * Call `given` once the runtime accepts the turn; until then the next turn carries it again. A
- * session that just started has them already; one with no recorded digest may predate the
- * response style, so it is told once.
+ * session that just started has them already; one with no recorded digest is told once.
  * A topic reaffirms its Bot's current instructions on a fresh attachment, in case they
  * changed since the system prompt was composed. An ordinary failed read is no change.
  */
