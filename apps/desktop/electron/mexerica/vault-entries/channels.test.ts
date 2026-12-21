@@ -45,7 +45,7 @@ const person: Entry = {
 
 const EV = { sender: { id: 7 } }
 
-function setup(stored: Entry = site, { allow = true, devices = ['d1'] } = {}) {
+function setup(stored: Entry = site, { allow = true, devices = ['d1'], handOver = true } = {}) {
   const asked: [number, string, string][] = []
   const reads: string[] = []
   const totpCalls: string[] = []
@@ -82,7 +82,13 @@ function setup(stored: Entry = site, { allow = true, devices = ['d1'] } = {}) {
     confirm: async (sender, kind, title) => {
       asked.push([sender, kind, title])
       if (!allow) throw new Error('mexerica-vault-confirm-declined')
+
+      // handOver false: the screen locked or the account changed between the yes and the use.
+      return async () => {
+        if (!handOver) throw new Error('mexerica-vault-confirm-declined')
+      }
     },
+    own: async () => 'd1',
     legacy: async (name) => `legacy-value-of-${name}`,
     later: (run, ms) => {
       assert.equal(ms, CLIPBOARD_CLEAR_MS)
@@ -314,12 +320,11 @@ test('a save asks only when it gives the entry to a device it does not reach now
   )
   assert.deepEqual(wider.asked, [[7, 'share', 'Banco X']])
   assert.equal(wider.saves.length, 0)
+  // An older revision that reaches no one new does not ask; the server refuses it on its own.
   const stale = setup(site, { allow: false })
 
-  await assert.rejects(
-    stale.channels['vaultEntries:save'](EV, form, { id: ID, revision: 2, deviceIds: ['d1'] }),
-    /declined/,
-  )
+  await stale.channels['vaultEntries:save'](EV, form, { id: ID, revision: 2, deviceIds: ['d1'] })
+  assert.deepEqual(stale.asked, [])
   const same = setup(site, { devices: ['d1', 'd2'] })
 
   await same.channels['vaultEntries:save'](EV, form, { id: ID, revision: 3, deviceIds: ['d1'] })
@@ -338,6 +343,29 @@ test('a save asks only when it gives the entry to a device it does not reach now
   await fresh.channels['vaultEntries:save'](EV, form, { deviceIds: ['d1'] })
   assert.equal(fresh.saves.length, 2)
   assert.deepEqual(fresh.asked, [])
+  await assert.rejects(
+    fresh.channels['vaultEntries:save'](EV, form, { deviceIds: ['d1', 'd2'] }),
+    /declined/,
+  )
+  assert.deepEqual(fresh.asked, [[7, 'share', 'Banco X']])
+  assert.equal(fresh.saves.length, 2)
+})
+
+test('a yes that no longer holds when the value is handed over hands nothing over', async () => {
+  const late = setup(site, { handOver: false })
+
+  await assert.rejects(late.channels['vaultEntries:reveal'](EV, ID, 'password'), /declined/)
+  await assert.rejects(late.channels['vaultEntries:copy'](EV, ID, 'password'), /declined/)
+  assert.equal(late.board.text, '')
+  await assert.rejects(
+    late.channels['vaultEntries:save'](
+      EV,
+      { type: 'site', title: 'Banco X', fields: { password: null } },
+      { id: ID, revision: 3, deviceIds: ['d1', 'd2'] },
+    ),
+    /declined/,
+  )
+  assert.equal(late.saves.length, 0)
 })
 
 test('removing and moving a legacy secret never ask', async () => {

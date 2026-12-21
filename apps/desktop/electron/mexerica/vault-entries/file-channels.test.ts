@@ -27,6 +27,7 @@ function setup({
   agree = true,
   refuse = false,
   allow = true,
+  handOver = true,
 } = {}) {
   const asked: [number, string, string][] = []
   const opened: string[] = []
@@ -52,6 +53,10 @@ function setup({
     confirm: async (sender, kind, title) => {
       asked.push([sender, kind, title])
       if (!allow) throw new Error('mexerica-vault-confirm-declined')
+
+      return async () => {
+        if (!handOver) throw new Error('mexerica-vault-confirm-declined')
+      }
     },
   })
 
@@ -109,4 +114,11 @@ test('a picked token unused for an hour is gone', () => {
   const fresh = picked.add(REF, 1000)
 
   assert.deepEqual(picked.take(fresh, 2000), REF)
+})
+
+test('a yes that no longer holds after the save dialog writes nothing', async () => {
+  const late = setup({ handOver: false })
+
+  await assert.rejects(late.channels['vaultEntries:saveFileCopy'](EV as never, 'e1'), /declined/)
+  assert.deepEqual(late.written, [])
 })

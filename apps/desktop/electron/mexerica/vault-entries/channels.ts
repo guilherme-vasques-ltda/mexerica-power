@@ -12,9 +12,10 @@ import { InvalidEntry, createEntryClient } from './client.ts'
 import { picked } from './file-channels.ts'
 import { FIELDS } from './schema.ts'
 
-import type { Entry } from './schema.ts'
-import type { EntryConfirmKind } from '../vault-confirm-live.ts'
 import type { EntryForm, EntrySaved, EntryView } from '../../../src/mexerica/vault-entries/contract'
+import type { EntryConfirmKind } from '../vault-confirm-live.ts'
+import type { Still } from '../vault-confirm.ts'
+import type { Entry } from './schema.ts'
 
 type Sender = { sender: { id: number } }
 
@@ -29,8 +30,11 @@ export type EntryChannelDeps = {
   legacy: (name: string) => Promise<string>
   later: (run: () => void, ms: number) => void
   totp: () => Promise<LocalTotp>
-  /** Resolves when the person confirmed on this device; rejects with the declined marker. */
-  confirm: (sender: number, kind: EntryConfirmKind, title: string) => Promise<void>
+  /** Resolves when the person confirmed on this device, with `still` to call right before the
+   *  value or access is handed over; rejects with the declined marker. */
+  confirm: (sender: number, kind: EntryConfirmKind, title: string) => Promise<Still>
+  /** This device's id in the vault: a new entry saved for it alone reaches no one new. */
+  own: () => Promise<string | null>
 }
 
 const maskedIds = (entry: Entry) =>
@@ -97,6 +101,7 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
     totp: async () => (await import('../vault-totp/live.ts')).totpStore,
     confirm: async (sender, kind, title) =>
       (await import('../vault-confirm-live.ts')).entryConfirm(sender, kind, title),
+    own: async () => (await (await import('../../vault/vault.ts')).loadDevice())?.deviceId ?? null,
     ...deps,
   }
   // Never fails the entry's own call: a code left behind is deleted on a later list.
@@ -122,7 +127,9 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
       const { entry } = await d.client.read(id)
       const value = maskedValue(entry, field)
 
-      await d.confirm(e.sender.id, 'show', entry.title)
+      const still = await d.confirm(e.sender.id, 'show', entry.title)
+
+      await still()
 
       return value
     },
@@ -131,7 +138,9 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
       const value = entry.fields[field]
 
       if (value === undefined) throw new Error('This entry has no such field.')
-      await d.confirm(e.sender.id, 'copy', entry.title)
+      const still = await d.confirm(e.sender.id, 'copy', entry.title)
+
+      await still()
       d.clip.writeText(value)
       d.later(() => {
         void Promise.resolve(d.clip.readText()).then((now) => {
@@ -147,13 +156,11 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
       saved(async () => {
         const read = at.id ? await d.client.read(at.id) : null
         const kept = read?.entry ?? null
-
-        if (
-          read &&
-          at.deviceIds &&
-          (at.revision !== read.revision || at.deviceIds.some((id) => !read.deviceIds.includes(id)))
-        )
-          await d.confirm(e.sender.id, 'share', read.entry.title)
+        // A changed entry is refused by the server: only the devices that hold it now count.
+        const reach = read ? read.deviceIds : [await d.own()]
+        const still = at.deviceIds?.some((id) => !reach.includes(id))
+          ? await d.confirm(e.sender.id, 'share', read?.entry.title ?? form.title)
+          : null
         const fields: Record<string, string> = {}
 
         for (const [field, value] of Object.entries(form.fields)) {
@@ -162,6 +169,8 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
           if (value !== null) fields[field] = value
           else if (old !== undefined && maskedIds(kept!).includes(field)) fields[field] = old
         }
+
+        await still?.()
 
         return d.client.save(
           {

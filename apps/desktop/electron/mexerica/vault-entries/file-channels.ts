@@ -1,22 +1,22 @@
 // The IPC for a typed Vault document's file (MEP-561). Picking one opens the system dialog here,
 // checks, seals and uploads the file, and hands the window a token; saving a copy asks first.
+import { randomUUID } from 'node:crypto'
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { randomUUID } from 'node:crypto'
 
 import { app, dialog } from 'electron'
 
 import { requireMainProcessConsent } from '../../consent.ts'
-
 import { t } from '../../main/i18n.ts'
 
 import { createEntryClient } from './client.ts'
 import { FileRefused } from './files.ts'
 
-import type { IpcMainInvokeEvent, WebContents } from 'electron'
 import type { PickedFile } from '../../../src/mexerica/vault-entries/contract'
-import type { FileRef } from './file.ts'
 import type { EntryConfirmKind } from '../vault-confirm-live.ts'
+import type { Still } from '../vault-confirm.ts'
+import type { FileRef } from './file.ts'
+import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 export const PICKED_TTL_MS = 60 * 60_000
 
@@ -52,7 +52,7 @@ export type FileChannelDeps = {
   read: (path: string) => Promise<Buffer>
   write: (path: string, bytes: Buffer) => Promise<void>
   /** Resolves when the person confirmed on this device; rejects with the declined marker. */
-  confirm: (sender: number, kind: EntryConfirmKind, title: string) => Promise<void>
+  confirm: (sender: number, kind: EntryConfirmKind, title: string) => Promise<Still>
 }
 
 // Under the e2e harness the system dialogs are skipped, as channels-file-transfer.ts does: the
@@ -121,11 +121,12 @@ export function vaultFileChannels(deps: Partial<FileChannelDeps> = {}) {
       }
     },
     'vaultEntries:saveFileCopy': async (e: IpcMainInvokeEvent, id: string): Promise<boolean> => {
-      await d.confirm(e.sender.id, 'copy', (await d.client.read(id)).entry.title)
+      const still = await d.confirm(e.sender.id, 'copy', (await d.client.read(id)).entry.title)
       const { name, bytes } = await d.client.fileOf(id)
       const path = await d.saveTo(name, e.sender)
 
       if (!path) return false
+      await still()
       await d.write(path, bytes)
 
       return true
