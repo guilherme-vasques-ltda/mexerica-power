@@ -19,6 +19,7 @@ import * as linearInstall from '../linear-install'
 import * as personalCredentialDeepLink from '../personal-credential-deeplink'
 import * as catalogConnection from '../mexerica/composio-connections'
 import * as googleCalendar from '../mexerica/google-calendar'
+import * as calendarAgent from '../mexerica/google-calendar-agent'
 import * as officialMcp from '../mexerica/official-mcp'
 import * as plaudInstall from '../plaud-install'
 import * as posthogInstall from '../posthog-install'
@@ -90,6 +91,7 @@ export function findDeepLinkInArgv(argv: readonly string[]): string | null {
     if (catalogConnection.isCatalogConnectionUrl(arg)) return arg
     if (officialMcp.isOfficialMcpUrl(arg)) return arg
     if (googleCalendar.isGoogleCalendarUrl(arg)) return arg
+    if (calendarAgent.isGoogleCalendarAgentUrl(arg)) return arg
   }
 
   return null
@@ -254,6 +256,13 @@ export function handleDeepLink(url: string) {
     captureMain('deep_link_opened', { kind: 'google_calendar' })
     void googleCalendar.completeGoogleCalendarUrl(url).then((result) => {
       if (result) queueDeepLink('deep-link:google-calendar', result)
+    })
+
+    return
+  }
+  if (calendarAgent.isGoogleCalendarAgentUrl(url)) {
+    void calendarAgent.completeCalendarAgent(url).then((result) => {
+      if (result) queueDeepLink('deep-link:google-calendar-agent', result)
     })
   }
 }

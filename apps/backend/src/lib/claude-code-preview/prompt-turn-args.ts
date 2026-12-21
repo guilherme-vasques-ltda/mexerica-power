@@ -10,6 +10,7 @@ import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
 import type { renewTurnCredentials } from './turn-credential-renewal'
 
 export type PromptTurnArgs = {
+  publicSearchRevision?: string
   teamId: string
   conversationId: string
   userId: string
@@ -18,6 +19,8 @@ export type PromptTurnArgs = {
   /** Immutable turn key and origin for this turn; carried into handoffs. */
   turnKey?: string
   turnOrigin?: AgentSessionOrigin
+  /** Mexerica: the server's key of the round this turn starts on a person's computer (MEP-1488). */
+  undoKey?: string
   locale: string
   /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */
   message: string

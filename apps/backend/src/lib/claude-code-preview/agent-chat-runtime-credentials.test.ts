@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
+import { fileTouchIndex } from '@/mexerica/file-touch/index'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { SESSION_CONTEXT_REFRESH_MS, runClaudeCodePreviewPrompt } from './agent-chat-runtime'
@@ -101,9 +102,10 @@ afterEach(() => {
   sessionsByConversation.delete('team:conversation')
 })
 
-const run = (token: string, systemPrompt?: string) =>
+const run = (token: string, systemPrompt?: string, publicSearchRevision?: string) =>
   runClaudeCodePreviewPrompt({
     ...(systemPrompt ? { systemPrompt } : {}),
+    publicSearchRevision,
     teamId: 'team',
     conversationId: 'conversation',
     userId: 'user',
@@ -138,6 +140,21 @@ test('every prompt on a live session carries the turn’s fresh credentials', as
   expect(promptedContexts[1]?.mcpServers[0]?.headers).toEqual([
     { name: 'Authorization', value: 'Bearer turn-3' },
   ])
+})
+
+test('an isolated public search does not touch shared file-activity state', async () => {
+  placeSession(Date.now())
+  const release = spyOn(fileTouchIndex, 'release')
+
+  try {
+    await run('search', undefined, 'search-revision')
+    expect(promptedContexts[0]?.publicSearch?.revision).toBe('search-revision')
+    expect(release).not.toHaveBeenCalled()
+    await run('normal')
+    expect(release).toHaveBeenCalledWith('team', 'conversation')
+  } finally {
+    release.mockRestore()
+  }
 })
 
 test('re-resumes a session whose delivered context is stale before prompting', async () => {

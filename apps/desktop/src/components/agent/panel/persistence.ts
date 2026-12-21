@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { readTurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import { readCloudSetupHandoff } from '../../../mexerica/cloud-setup-handoff.ts'
 import { readStickerPart } from '../../../mexerica/reactions/sticker.ts'
 
@@ -44,6 +45,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
       : null
   }
   if (value.type === 'data-sticker') return readStickerPart(value)
+  if (value.type === 'data-mexerica-turn') return readTurnPart(value)
   if (value.type === 'local-file' && typeof value.path === 'string') {
     return { type: 'local-file', path: value.path }
   }
