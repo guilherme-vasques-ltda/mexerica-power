@@ -11,6 +11,7 @@ import { announced, setAutoRule } from './auto-dispatch'
 import { captainChat, isChatOp } from './captain-chat'
 import { invalid, knownServices, laterProviders, operation } from './contract'
 import { advance, startWorker } from './dispatch'
+import { createPlatformRoutes } from './platform/routes'
 import { services } from './runtime'
 import { grantOverview, projectOverview, projectThread } from './overview'
 import { linkProject } from './project-link'
@@ -88,6 +89,7 @@ export async function respond(
 export function createPluginRoutes(deps: Services = services) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
+  app.route('/v1', createPlatformRoutes(requirePerson))
   app.post('/:teamId', requireAuth, requireTeamMember(), async (c) => {
     c.header('Cache-Control', 'no-store')
     requirePerson(c.var)

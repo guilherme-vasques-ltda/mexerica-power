@@ -6,7 +6,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { readPluginSnapshot } from './client'
+import { readPluginCatalog, readPluginSnapshot } from './client'
 import { saveRefusal } from './save-error'
 
 import type { PluginOp } from './contract'
@@ -17,6 +17,22 @@ export const pluginKeys = {
     [...queryKeys.team(teamId), 'native-plugins', userId] as const,
   list: (teamId: string, userId: string, sessionId?: string) =>
     [...pluginKeys.all(teamId, userId), sessionId ?? 'all'] as const,
+}
+
+/** Not shown anywhere yet; the new catalog is read only when a screen asks for it. */
+export function usePluginCatalog(teamId: string, enabled = true) {
+  const userId = useCurrentUser()?.id ?? ''
+
+  return useQuery(
+    {
+      queryKey: [...pluginKeys.all(teamId, userId), 'catalog'] as const,
+      queryFn: () => readPluginCatalog(teamId),
+      enabled: enabled && Boolean(userId),
+      retry: false,
+      staleTime: 60_000,
+    },
+    queryClient,
+  )
 }
 
 export function usePlugins(teamId: string, sessionId?: string, enabled = true) {
