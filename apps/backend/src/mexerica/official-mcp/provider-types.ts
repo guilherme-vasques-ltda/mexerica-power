@@ -5,6 +5,7 @@ export type OfficialMcpProviderId =
   | 'higgsfield'
   | 'helium10'
   | 'junglescout'
+  | 'keepa'
   | 'conty'
   | 'himetrica'
   | 'dinzo'

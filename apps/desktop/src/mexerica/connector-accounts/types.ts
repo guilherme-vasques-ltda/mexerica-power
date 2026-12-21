@@ -23,6 +23,8 @@ export type BotVerb = {
 export type BotAccess = {
   allowed: boolean | null
   disabled?: boolean
+  /** The Bot is allowed here, but the service is not running, so nothing is used yet. */
+  waiting?: boolean
   onToggle: (on: boolean) => void
   level?: {
     value: string | null
