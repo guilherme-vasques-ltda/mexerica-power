@@ -7,6 +7,7 @@ import {
   isOpenRouterDecisionModel,
   isJevKeyStatus,
   isJevModel,
+  isVoiceConnectionAvailability,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import { LIVE, readLive } from './live-shape.ts'
@@ -167,12 +168,30 @@ function readSpend(value: unknown): SkybergaSettingsState['cloudSpend'] | undefi
 
 /** The settings as main sent them, copied field by field. Null when anything is not right. */
 export function readSettings(value: unknown): SkybergaSettingsState | null {
-  if (!fields(value, [...STATE, ...STATE_OPTIONAL, ...LIVE, 'openrouterModel', 'quick'], false))
+  if (
+    !fields(
+      value,
+      [
+        ...STATE,
+        ...STATE_OPTIONAL,
+        ...LIVE,
+        'openrouterModel',
+        'quick',
+        'openaiLiveVoiceConnection',
+      ],
+      false,
+    )
+  )
     return null
   if (!STATE.every((name) => Object.hasOwn(value, name))) return null
-  const { shortcuts, decision, openrouterModel } = value
+  const { shortcuts, decision, openrouterModel, openaiLiveVoiceConnection } = value
 
   if (Object.hasOwn(value, 'openrouterModel') && !isOpenRouterDecisionModel(openrouterModel))
+    return null
+  if (
+    Object.hasOwn(value, 'openaiLiveVoiceConnection') &&
+    !isVoiceConnectionAvailability(openaiLiveVoiceConnection)
+  )
     return null
   const quick = Object.hasOwn(value, 'quick') ? readQuickSettings(value.quick) : undefined
   const switches = [value.enabled, value.allowAct, value.listenWhilePointing, value.keySaved]
@@ -219,6 +238,7 @@ export function readSettings(value: unknown): SkybergaSettingsState | null {
     keySaved: value.keySaved === true,
     ...optional,
     ...live,
+    ...(isVoiceConnectionAvailability(openaiLiveVoiceConnection) && { openaiLiveVoiceConnection }),
     ...(quick ? { quick } : {}),
     cloudSpend,
   }
