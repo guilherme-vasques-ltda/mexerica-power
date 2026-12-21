@@ -20,8 +20,7 @@ type BuiltinCategory = (typeof BUILTIN_CATEGORIES)[number]
 export type ProjectCategory = BuiltinCategory | { name: string }
 export type CategoryChoice = (typeof CATEGORY_CHOICES)[number]
 
-export function parseCategory(value: unknown): ProjectCategory | undefined {
-  for (const key of BUILTIN_CATEGORIES) if (value === key) return key
+function parseCustomCategory(value: unknown): { name: string } | undefined {
   if (!value || typeof value !== 'object' || Object.keys(value).length !== 1) return
   if (!Object.hasOwn(value, 'name') || !('name' in value) || typeof value.name !== 'string') return
   const name = value.name.trim()
@@ -30,6 +29,12 @@ export function parseCategory(value: unknown): ProjectCategory | undefined {
     return { name }
 }
 
+export function parseCategory(value: unknown): ProjectCategory | undefined {
+  return BUILTIN_CATEGORIES.find((key) => key === value) ?? parseCustomCategory(value)
+}
+
 export function categoryChoice(category?: ProjectCategory | null): CategoryChoice {
-  return typeof category === 'string' ? category : category ? 'custom' : 'general'
+  if (typeof category === 'string') return category
+
+  return category ? 'custom' : 'general'
 }

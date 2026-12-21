@@ -10,7 +10,7 @@ export const projects = () => db().collection<ProjectDoc>('mexerica_projects')
 
 export type ProjectChanges = Partial<
   Pick<ProjectDoc, 'name' | 'repos' | 'instructions' | 'visibility' | 'memberIds'>
-> & { category?: ProjectDoc['category'] | null }
+> & { category?: NonNullable<ProjectDoc['category']> | null }
 
 export type ProjectStore = {
   list(teamId: string): Promise<ProjectDoc[]>
