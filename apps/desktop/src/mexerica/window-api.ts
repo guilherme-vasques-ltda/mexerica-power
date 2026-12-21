@@ -15,6 +15,7 @@ import type {
 import type { MetaPdfWindowApi } from '../../shared/mexerica/meta-pdf'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
+import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
 import type { Area, CloudRead, Pace, Tone } from '../../shared/mexerica/voice/bot-voice-areas'
@@ -125,6 +126,7 @@ export type MexericaWindowApi = SealedWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
   ChatPreviewsWindowApi &
+  PublicSearchWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
   AutoCompactionWindowApi &

@@ -832,7 +832,10 @@ final class AgentStore {
 
     // MARK: - Composer settings (IAM + permission mode)
 
-    private var permissionModeKey: String { "nuphos.agentPermissionMode.\(LaunchCache.accountKey(token))" }
+    /// Mexerica (MEP-1429): the mode new conversations start in when nobody picked one.
+    @ObservationIgnored lazy var approvalDefault = ApprovalDefaultModel(
+        storage: UserDefaults.standard, keys: .init(account: LaunchCache.accountKey(token))
+    ) { [token] in try await NuphosAPI.botCapabilities(token: token) }
 
     private var credentials = CredentialDraft()
     var credentialCatalog: CredentialCatalog? { credentials.catalog }
@@ -843,9 +846,10 @@ final class AgentStore {
         get { credentials.selection }
         set { credentials.selection = newValue }
     }
-    /// Nothing stored yet, or anything unreadable, means Auto Mode.
-    var permissionMode: PermissionMode = .auto {
-        didSet { UserDefaults.standard.set(permissionMode.rawValue, forKey: permissionModeKey) }
+    /// A saved pick, else the default the server allows (Mexerica, MEP-1429).
+    var permissionMode: PermissionMode {
+        get { approvalDefault.mode }
+        set { approvalDefault.pick(newValue) }
     }
 
     /// Loads the IAM catalog for the selected team (cached per team).
@@ -871,9 +875,7 @@ final class AgentStore {
         sharingOwner = SharedShareSession.Owner(token: token)
         unread = ConversationUnread.forAccount(token)
         observations = RuntimeObservations.forAccount(token)
-        if let stored = UserDefaults.standard.string(forKey: permissionModeKey) {
-            permissionMode = stored == PermissionMode.bypass.rawValue ? .bypass : .auto
-        }
+        Task { [weak self] in await self?.approvalDefault.load() }
         unread.markRead = { team, session, seq in
             try? await AgentChatAPI.markRead(token: token, teamId: team, sessionId: session, seq: seq)
         }
@@ -1115,6 +1117,7 @@ final class AgentStore {
         session.me = me
         session.userId = userId
         session.presetPermissionMode(permissionMode)
+        session.confirmFirstMode = { [approvalDefault] in await approvalDefault.confirm() }
         session.credentialAccess = credentialSelection.isBlank ? nil : credentialSelection
         session.runtime = newConversationRuntime
         if newModelRuntimeId == newConversationRuntime?.id { session.presetSessionConfig(newModelConfig, pick: newModelPick) }

@@ -197,6 +197,7 @@ struct HomeView: View {
             .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
                 ProfileSheet(user: user, openTwoFactor: resumeTwoFactor)
             }
+            .mexericaApprovalNotice(store?.approvalDefault) { showProfile = true }
             .sheet(item: workspaceSheet) { destination in
                 NavigationStack {
                     workspaceContent(destination)

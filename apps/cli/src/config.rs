@@ -98,26 +98,19 @@ pub fn use_account(session: Session) {
 
 /// What this client remembers between runs; the desktop keeps the same
 /// choices in its own storage.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Prefs {
     #[serde(default, rename = "teamId", skip_serializing_if = "Option::is_none")]
     pub team_id: Option<String>,
     /// Last runtime picked for new conversations, per team.
     #[serde(default, rename = "runtimeIds")]
     pub runtime_ids: HashMap<String, String>,
-    /// New conversations start in Auto Mode, or in the last pick in /full-access.
-    #[serde(default = "default_full_access", rename = "fullAccess")]
-    pub full_access: bool,
-}
-
-fn default_full_access() -> bool {
-    false
-}
-
-impl Default for Prefs {
-    fn default() -> Self {
-        Self { team_id: None, runtime_ids: HashMap::new(), full_access: default_full_access() }
-    }
+    /// The last pick in /full-access; none picked yet is `mexerica/approval_default.rs`'s call.
+    #[serde(default, rename = "fullAccess", skip_serializing_if = "Option::is_none")]
+    pub full_access: Option<bool>,
+    /// The one-time notice about automatic approval was shown (MEP-1429).
+    #[serde(default, rename = "approvalNotice", skip_serializing_if = "std::ops::Not::not")]
+    pub approval_notice: bool,
 }
 
 /// `NUPHOS_CLI_CONFIG` or the product config directory, as on the desktop.
@@ -240,7 +233,7 @@ fn api_url_path() -> PathBuf {
     session_path().with_extension("api-url")
 }
 
-fn prefs_path() -> PathBuf {
+pub(crate) fn prefs_path() -> PathBuf {
     session_path().with_extension("tui.json")
 }
 
@@ -581,10 +574,10 @@ pub fn read_prefs() -> Prefs {
     read_checked(&prefs_path()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 
-pub fn write_prefs(prefs: &Prefs) {
-    if let (Ok(path), Ok(text)) = (checked_path(&prefs_path()), serde_json::to_vec_pretty(prefs)) {
-        let _ = write_private(&path, &text);
-    }
+pub fn write_prefs(prefs: &Prefs) -> anyhow::Result<()> {
+    let path = checked_path(&prefs_path())?;
+    let text = serde_json::to_vec_pretty(prefs)?;
+    write_private(&path, &text)
 }
 
 pub fn write_private(path: &Path, data: &[u8]) -> anyhow::Result<()> {
@@ -1204,10 +1197,10 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn full_access_defaults_off_but_keeps_an_explicit_full_access_choice() {
-        assert!(!Prefs::default().full_access);
-        assert!(!serde_json::from_str::<Prefs>("{}").unwrap().full_access);
-        assert!(serde_json::from_str::<Prefs>(r#"{"fullAccess":true}"#).unwrap().full_access);
-        assert!(!serde_json::from_str::<Prefs>(r#"{"fullAccess":false}"#).unwrap().full_access);
+    fn full_access_is_unpicked_by_default_but_keeps_an_explicit_choice() {
+        assert_eq!(Prefs::default().full_access, None);
+        assert_eq!(serde_json::from_str::<Prefs>("{}").unwrap().full_access, None);
+        assert_eq!(serde_json::from_str::<Prefs>(r#"{"fullAccess":true}"#).unwrap().full_access, Some(true));
+        assert_eq!(serde_json::from_str::<Prefs>(r#"{"fullAccess":false}"#).unwrap().full_access, Some(false));
     }
 }

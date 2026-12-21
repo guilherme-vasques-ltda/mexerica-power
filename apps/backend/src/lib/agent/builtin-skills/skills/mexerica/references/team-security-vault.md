@@ -35,11 +35,12 @@
 ## Signed-in Devices (`Settings → Signed-in devices`)
 Lists every device signed in to your account with name, approximate city/country (IP on hover), and last activity. Tokens expire after **14 days idle** or **30 days absolute**. **Sign out** or **Sign out all other devices** revokes sessions and closes tunnels immediately.
 
-## Action approval for new conversations (`Settings → Action approval`)
-Choose how new conversations on this computer start: **Approve automatically** (Full Access: the Bot acts without asking) or **Ask first** (Auto Mode: the Bot asks before actions that change something). Each conversation can still switch with the toggle in its composer.
-- **Desktop only for now.** The iPhone, Android and the CLI keep asking first by default until their update.
-- **If you never chose,** new conversations start in **Approve automatically**, but only on a server that checks destructive commands (below). On a server that does not check them yet, such as an older self-hosted server, they start in **Ask first**. The Desktop shows a one-time notice the first time this applies, with a shortcut to Settings.
-- **A choice you made stays.** Picking a mode in Settings, or in the composer of a new conversation, is kept on this computer and always wins over the default. If the app cannot read the saved choice, it asks first.
+## Action approval for new conversations
+Choose how new conversations on this device start: **Approve automatically** (Full Access: the Bot acts without asking) or **Ask first** (Auto Mode: the Bot asks before actions that change something). Each conversation can still switch with the toggle in its composer.
+- **Where:** on the Desktop in `Settings → Bots → Action approval`; on the iPhone and Android in `Account → Action approval` (tap your avatar, then **Settings** if the account menu appears); in the CLI with `/full-access`, which switches between approving automatically and asking first.
+- **If you never chose,** new conversations start in **Approve automatically**, but only on a server that checks destructive commands (below). On a server that does not check them yet, such as an older self-hosted server, they start in **Ask first**. The one-time notice links to **Settings** on the Desktop and **Account** on the iPhone and Android. In the CLI, it tells you to type `/full-access`.
+- **Checked again before the first message.** Right before the first message of a conversation that would start with Full Access you never picked, the app asks the server again. If the server no longer checks destructive commands, or does not answer, the conversation starts in **Ask first**. Pressing Stop (or Esc in the CLI) during that moment keeps the message from being sent.
+- **A choice you made stays.** Picking a mode in Settings, in the composer of a new conversation on the home screen, or with `/full-access` in the CLI, is kept on that device and always wins over the default. If the app cannot read the saved choice, it asks first.
 - **Some conversations never get Full Access,** whatever you pick: Berga, conversations started by a live voice call and conversations a webhook starts for a Bot.
 - A new Bot starts in Full Access, as before; change it on the Bot's page.
 

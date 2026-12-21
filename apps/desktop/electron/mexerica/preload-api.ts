@@ -30,6 +30,7 @@ import { personalAreasPreloadApi } from './personal-areas-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { projectsPreloadApi } from './projects-preload'
+import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
@@ -331,6 +332,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...skillsDiscoverPreloadApi,
     ...skillApprovalPreloadApi,
     ...chatPreviewsPreloadApi,
+    ...publicSearchPreloadApi,
     ...projectsPreloadApi,
     ...searchPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
