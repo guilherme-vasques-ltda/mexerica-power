@@ -15,6 +15,7 @@ import { CRON_TIME_ZONE, parseUtcCron, spreadWithinMinute } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
+import type { Placement } from './trigger-box-prewake-placement'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 export const BOX_PREWAKE_JOB = 'box-prewake'
@@ -47,10 +48,12 @@ export type PrewakeDeps = {
   boxes: () => boolean
   trigger: (triggerId: string) => Promise<AgentTrigger | null>
   /**
-   * The runtime the Trigger's Task runs on, only while the fire would be authorized: the Task is
-   * the Trigger's team's, not archived, and its owner still a member (trigger-executor-authorization).
+   * Where the fire would run, resolved now as the fire resolves it: the Task is the Trigger's
+   * team's and not archived, its owner still a member (trigger-executor-authorization), and the
+   * owner may still use that computer and agent (resolveConversationChatRuntime). Offline is
+   * the placement that resolution just authorized; anything it refuses is `refused`.
    */
-  runtimeOf: (trigger: AgentTrigger) => Promise<string | undefined>
+  placement: (trigger: AgentTrigger) => Promise<Placement>
   /** Whether that runtime is on a Box (a machine Mexerica rents), not a person's computer. */
   onBox: (runtimeId: string | undefined) => Promise<boolean>
   /** wakeOfflineBox: true when it started waking an offline Box. */
@@ -68,18 +71,8 @@ const defaultDeps: PrewakeDeps = {
       ? agentTriggers().findOne({ _id: new ObjectId(triggerId) })
       : null
   },
-  runtimeOf: async (trigger) => {
-    const { getConversationBySessionId } = await import('@/lib/agent/db/conversations')
-    const { getTeamMembership } = await import('@/lib/identity')
-    const target = trigger.targetSessionId
-      ? await getConversationBySessionId(trigger.targetSessionId)
-      : null
-
-    if (!target?.teamId || target.teamId !== trigger.teamId || target.archivedAt) return
-    if (!(await getTeamMembership(target.userId, target.teamId))) return
-
-    return target.runtimeId
-  },
+  placement: async (trigger) =>
+    (await import('./trigger-box-prewake-placement')).firePlacement(trigger),
   onBox: async (runtimeId) => {
     const { parseLocalRuntimeId } = await import('@/lib/agent/devices/local-runtime/address')
     const { getAgentDevice } = await import('@/lib/agent/devices/store')
@@ -164,7 +157,9 @@ export async function schedulePrewake(
   const delay = fireAt.getTime() - BOX_PREWAKE_LEAD_MS - now
 
   if (atFire && delay <= 0) return undefined
-  if (!(await deps.onBox(await deps.runtimeOf(trigger)))) return undefined
+  const placement = await deps.placement(trigger)
+
+  if ('refused' in placement || !(await deps.onBox(placement.runtimeId))) return undefined
   const jobId = prewakeJobId(triggerId, fireAt)
 
   await queue.add(
@@ -222,13 +217,22 @@ export async function cancelPrewakes(queue: PrewakeQueue, triggerId: string): Pr
 
 export type PrewakeOutcome = 'woken' | 'not-needed' | 'not-due' | 'stale' | 'refused' | 'failed'
 
+/** Wakes the Trigger's Box only where its fire would run now, after reading that again. */
 async function wakeTarget(triggerId: string, trigger: AgentTrigger): Promise<PrewakeOutcome> {
   try {
-    const runtimeId = await deps.runtimeOf(trigger)
+    const placement = await deps.placement(trigger)
 
-    if (!runtimeId) return 'not-needed'
+    if ('refused' in placement) {
+      logEvent('info', 'agent.trigger.box_prewake_refused', {
+        trigger_id: triggerId,
+        reason: placement.refused,
+      })
 
-    return (await deps.wake(runtimeId)) ? 'woken' : 'not-needed'
+      return 'refused'
+    }
+    if (placement.online || !(await deps.onBox(placement.runtimeId))) return 'not-needed'
+
+    return (await deps.wake(placement.runtimeId)) ? 'woken' : 'not-needed'
   } catch (error) {
     // The team's limit or the provider said no: the fire meets the same answer and reports it.
     if (
@@ -283,7 +287,9 @@ export async function prepareBoxForFire(queue: PrewakeQueue, trigger: AgentTrigg
   } catch (error) {
     logError('agent.trigger.box_prewake_schedule_failed', error, { trigger_id: triggerId })
   }
-  const outcome = await wakeTarget(triggerId, trigger)
+  // Read again: the Trigger may have changed between the fire's read and now.
+  const fresh = await deps.trigger(triggerId).catch(() => null)
+  const outcome = mayWake(fresh, deps.now()) ? await wakeTarget(triggerId, fresh) : 'not-due'
 
   if (outcome === 'woken')
     logEvent('info', 'agent.trigger.box_woken_at_fire', { trigger_id: triggerId })

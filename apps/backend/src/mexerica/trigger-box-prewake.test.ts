@@ -95,7 +95,8 @@ beforeEach(() => {
   setPrewakeDeps({
     boxes: () => true,
     trigger: () => Promise.resolve(trigger),
-    runtimeOf: () => Promise.resolve(runtime),
+    placement: () =>
+      Promise.resolve(runtime ? { runtimeId: runtime, online: false } : { refused: 'owner_left' }),
     onBox: (runtimeId) => Promise.resolve(runtimeId === BOX_RUNTIME),
     wake: (runtimeId) => {
       wakes.push(runtimeId)
@@ -328,7 +329,7 @@ test('a Task whose fire would not be authorized gets no wake, early or at the fi
   runtime = undefined
   expect(await schedulePrewake(queue, { triggerId })).toBeUndefined()
   now = Date.parse(fireAt) - 120_000
-  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('not-needed')
+  expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('refused')
   now = Date.parse(fireAt)
   await prepareBoxForFire(queue, cron('0 8 * * *'))
   expect(wakes).toEqual([])
@@ -383,10 +384,12 @@ test('at the fire, a routine off a Box or a refusing limit leaves the fire as it
   wakeAnswer = () => Promise.resolve(false)
   await prepareBoxForFire(queue, cron('0 8 * * *'))
   expect(jobs.size).toBe(0)
+  // A person's computer is never asked to wake.
+  expect(wakes).toEqual([])
 
   runtime = BOX_RUNTIME
   wakeAnswer = () => Promise.reject(new AppError(402, 'box_vcpu_limit', 'Over the limit'))
   await prepareBoxForFire(queue, cron('0 8 * * *'))
   await prepareBoxForFire(queue, cron('0 8 * * *', { scheduledGate: {} as never }))
-  expect(wakes).toHaveLength(2)
+  expect(wakes).toEqual([BOX_RUNTIME])
 })
