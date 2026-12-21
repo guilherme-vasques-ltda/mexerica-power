@@ -11,7 +11,7 @@ import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
 export type RelayQuestion = AgentMessage & {
-  topicRelayState?: { cancelled?: true; answer?: string }
+  topicRelayState?: { cancelled?: true; answer?: string; answerPostId?: string }
 }
 
 export function privateTopicRoom(bot: AgentConversation & { teamId: string }) {
@@ -93,6 +93,28 @@ export function relayText(row: AgentMessage | null) {
   return item.type === 'text' && typeof item.text === 'string' ? item.text : undefined
 }
 
+export async function readOwnerTopicReply(
+  room: AgentConversation,
+  messageId: string,
+  questionId: string,
+  text: string,
+) {
+  const post = await agentMessages().findOne({
+    sessionId: room.sessionId,
+    userId: room.userId,
+    messageId,
+    role: 'user',
+    'metadata.source': 'nuphos',
+    'metadata.sender.type': 'user',
+    'metadata.sender.id': room.userId,
+    'metadata.sender.onBehalfOf': { $exists: false },
+    'metadata.cliTokenId': { $exists: false },
+    'metadata.replyTo.id': questionId,
+  })
+
+  return post?.metadata && relayText(post) === text ? post.metadata : undefined
+}
+
 export function relayQuestionOpen(
   row: RelayQuestion,
   pair: NonNullable<Awaited<ReturnType<typeof relayPair>>>,
@@ -120,15 +142,7 @@ export async function mayDeliverBotTopicRelay(
   const note = metadata.botTopicRelay
   const from = metadata.sourceSessionId
 
-  if (
-    !note ||
-    note.kind === 'result' ||
-    !from ||
-    metadata.sender.id !== from ||
-    metadata.source !== 'agent.thread' ||
-    metadata.sender.type !== 'agent'
-  )
-    return false
+  if (!note || note.kind === 'result' || !from || metadata.source !== 'agent.thread') return false
   try {
     const topic =
       note.kind === 'answer'
@@ -157,14 +171,31 @@ export async function mayDeliverBotTopicRelay(
     )
       return false
 
-    return note.kind === 'question'
-      ? target.sessionId === pair.root.sessionId &&
-          note.questionId === messageId &&
-          !record.topicRelayState?.answer &&
-          relayText(record) === text
-      : from === pair.root.sessionId &&
-          topicAnswerId(note.questionId) === messageId &&
-          record.topicRelayState?.answer === text
+    if (note.kind === 'question')
+      return (
+        metadata.sender.type === 'agent' &&
+        metadata.sender.id === from &&
+        target.sessionId === pair.root.sessionId &&
+        note.questionId === messageId &&
+        !record.topicRelayState?.answer &&
+        relayText(record) === text
+      )
+
+    if (
+      from !== pair.root.sessionId ||
+      topicAnswerId(note.questionId) !== messageId ||
+      record.topicRelayState?.answer !== text
+    )
+      return false
+    const postId = record.topicRelayState.answerPostId
+
+    if (!postId) return metadata.sender.type === 'agent' && metadata.sender.id === from
+    if (metadata.sender.type !== 'user' || metadata.sender.id !== pair.room.userId) return false
+    const post = await readOwnerTopicReply(pair.room, postId, note.questionId, text)
+
+    return (
+      post?.sender.displayName === metadata.sender.displayName && post.sentAt === metadata.sentAt
+    )
   } catch {
     return false
   }

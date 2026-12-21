@@ -8,6 +8,7 @@ import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import {
   privateTopicRoom,
+  readOwnerTopicReply,
   readRelayQuestion,
   relayPair,
   relayQuestionFilter,
@@ -205,7 +206,7 @@ export async function answerInRoom(
   room: AgentConversation,
   questionId: string,
   text: string,
-  liveRoot = true,
+  ownerReply?: { id: string; persist: () => Promise<boolean> },
 ) {
   const question = await readRelayQuestion(room, questionId)
   const topicId = question?.metadata?.sourceSessionId
@@ -217,36 +218,57 @@ export async function answerInRoom(
       teamId: ctx.teamId,
       botTopicOf: actor.sessionId,
     }))
-  const pair = topic && (await relayPair(topic, liveRoot))
+  const pair = topic && (await relayPair(topic, !ownerReply))
+  const state = question?.topicRelayState
 
   if (
     !question ||
     !pair ||
     !relayQuestionOpen(question, pair) ||
     pair.room.sessionId !== room.sessionId ||
-    question.metadata?.sender.id !== pair.topic.sessionId
+    question.metadata?.sender.id !== pair.topic.sessionId ||
+    (state?.answer !== undefined &&
+      (state.answer !== text || state.answerPostId !== ownerReply?.id))
   )
     throw refused()
+  const metadata = relayMetadata(actor, { kind: 'answer', questionId })
+
+  if (ownerReply) {
+    if (!(await ownerReply.persist())) throw refused()
+    const post = await readOwnerTopicReply(room, ownerReply.id, questionId, text)
+
+    if (!post) throw refused()
+    metadata.sender = { type: 'user', id: post.sender.id, displayName: post.sender.displayName }
+    metadata.sentAt = post.sentAt
+  }
   const reserved = await agentMessages().updateOne(
     {
       ...relayQuestionFilter(room, questionId),
       'metadata.sourceSessionId': pair.topic.sessionId,
       'topicRelayState.cancelled': { $ne: true },
-      $or: [{ 'topicRelayState.answer': { $exists: false } }, { 'topicRelayState.answer': text }],
+      $or: [
+        {
+          'topicRelayState.answer': { $exists: false },
+          'topicRelayState.answerPostId': { $exists: false },
+        },
+        {
+          'topicRelayState.answer': text,
+          'topicRelayState.answerPostId': ownerReply?.id ?? { $exists: false },
+        },
+      ],
     },
-    { $set: { 'topicRelayState.answer': text } },
+    {
+      $set: {
+        'topicRelayState.answer': text,
+        ...(ownerReply ? { 'topicRelayState.answerPostId': ownerReply.id } : {}),
+      },
+    },
   )
 
   if (!reserved.matchedCount) throw refused()
 
   return {
-    status: await deliver(
-      ctx,
-      pair.topic,
-      topicAnswerId(questionId),
-      text,
-      relayMetadata(actor, { kind: 'answer', questionId }),
-    ),
+    status: await deliver(ctx, pair.topic, topicAnswerId(questionId), text, metadata),
   }
 }
 

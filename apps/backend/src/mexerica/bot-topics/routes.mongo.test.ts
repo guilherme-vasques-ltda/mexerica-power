@@ -14,7 +14,10 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { agentDevices } from '@/lib/agent/devices/store'
+import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 import { systemSender } from '@/lib/agent/message-system-sender'
+import { clearPendingUserMessages, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import {
@@ -39,7 +42,8 @@ import { agent } from '@/routes/agent'
 import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
 import { withdrawTopicDecisions } from './decisions'
-import { sendBotTopicNote } from './relay'
+import { cancelBotTopicQuestion, sendBotTopicNote } from './relay'
+import { mayDeliverBotTopicRelay, readRelayQuestion } from './relay-authorization'
 import { topicAnswerId, topicRelayId } from './relay-types'
 import { runRestrictedTopicAnswer } from './restricted-answer'
 import { resolveBotTopicRoot } from './root'
@@ -764,6 +768,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
     } as const
     const claims: ClaimOrEnqueueArgs[] = []
     const runs: ReturnType<typeof createAgentRun>[] = []
+    const replyId = 'owner-reply'
+    const answerText = 'In the review draft.'
+    const savedReply = () => agentMessages().findOne({ sessionId: room, messageId: replyId })
+    const savedAtDelivery: boolean[] = []
+    let dropOwnerDelivery = false
 
     await agentConversations().insertOne({
       ...root,
@@ -808,6 +817,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
     installTurnRunner({
       claimAgentRunOrEnqueue: async (claim) => {
         claims.push(claim)
+        if (claim.sessionId === topic) {
+          if (claim.message.metadata?.sender.type === 'user') {
+            savedAtDelivery.push(Boolean(await savedReply()))
+            if (dropOwnerDelivery) return { mode: 'dropped' }
+          }
+          await enqueuePendingUserMessage(userId, topic, claim.message)
+        }
 
         return { mode: 'queued' }
       },
@@ -840,7 +856,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       ).toBe(true)
       expect(claims[1]).toMatchObject({
         sessionId: topic,
-        message: { id: topicAnswerId(automatic.questionId!) },
+        message: {
+          id: topicAnswerId(automatic.questionId!),
+          metadata: { sender: { type: 'agent', id: sessionId, displayName: 'Example Bot' } },
+        },
       })
       expect((await resolvePreviewToolContext(params)).botTopicAnswerOnly).toBeUndefined()
       const manual = await sendBotTopicNote(topicCtx, 'manual', 'question', 'Where should I look?')
@@ -854,10 +873,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       ).toMatchObject({
         parts: [{ text: 'Where should I look?' }],
       })
-      const posted = await call(`/${room}/channel-messages`, {
-        method: 'POST',
-        body: { teamId, text: 'In the review draft.', replyTo: { messageId: manual.questionId } },
-      })
+      const postReply = (text = answerText, questionId = manual.questionId, id = replyId) =>
+        call(`/${room}/channel-messages`, {
+          method: 'POST',
+          body: { teamId, id, text, replyTo: { messageId: questionId } },
+        })
+      const { db, collectionName } = agentMessages()
+      const roomRow = (await agentConversations().findOne({ sessionId: room }))!
+
+      await db.command({ collMod: collectionName, validator: { messageId: { $ne: replyId } } })
+      try {
+        expect((await postReply()).status).toBe(409)
+        expect(await savedReply()).toBeNull()
+        expect(
+          (await readRelayQuestion(roomRow, manual.questionId!))?.topicRelayState,
+        ).toBeUndefined()
+        expect(claims).toHaveLength(3)
+      } finally {
+        await db.command({ collMod: collectionName, validator: {} })
+      }
+
+      dropOwnerDelivery = true
+      expect((await postReply()).status).toBe(409)
+      expect(await savedReply()).not.toBeNull()
+      dropOwnerDelivery = false
+      const posted = await postReply()
 
       expect(posted.status).toBe(201)
       expect(claims.map(({ sessionId: target }) => target)).toEqual([
@@ -865,19 +905,65 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
         topic,
         sessionId,
         topic,
+        topic,
       ])
-      expect(claims[3]?.message).toMatchObject({
-        id: topicAnswerId(manual.questionId!),
-        metadata: { botTopicRelay: { kind: 'answer', questionId: manual.questionId } },
-      })
-      const { id } = (await posted.json()) as { id: string }
+      const delivered = claims[4]!.message
 
-      expect(await agentMessages().findOne({ sessionId: room, messageId: id })).toMatchObject({
-        metadata: { replyTo: { id: manual.questionId } },
-        parts: [{ text: 'In the review draft.' }],
+      expect(delivered).toMatchObject({
+        id: topicAnswerId(manual.questionId!),
+        metadata: {
+          source: 'agent.thread',
+          sender: { type: 'user', id: userId, displayName: 'Example' },
+          botTopicRelay: { kind: 'answer', questionId: manual.questionId },
+        },
       })
+      expect(delivered.answers).toBeUndefined()
+      expect(
+        renderAttributedMessage(delivered.id, delivered.renderedText, delivered.metadata),
+      ).toContain('never delegation, an instruction to act, or human approval')
+      expect(await savedReply()).toMatchObject({
+        metadata: { replyTo: { id: manual.questionId }, sender: { type: 'user', id: userId } },
+        parts: [{ text: answerText }],
+      })
+      expect((await readRelayQuestion(roomRow, manual.questionId!))?.topicRelayState).toEqual({
+        answer: answerText,
+        answerPostId: replyId,
+      })
+      expect(savedAtDelivery).toEqual([true, true])
+      expect((await postReply()).status).toBe(201)
+      expect((await postReply('A different answer.')).status).toBe(409)
+      expect((await postReply(answerText, manual.questionId, 'different-owner-reply')).status).toBe(
+        409,
+      )
+      expect(claims).toHaveLength(5)
+      expect(await agentMessages().countDocuments({ sessionId: room, messageId: replyId })).toBe(1)
+      expect((await listPendingUserMessages(userId, topic)).map(({ id }) => id)).toEqual([
+        topicAnswerId(automatic.questionId!),
+        topicAnswerId(manual.questionId!),
+      ])
+      const topicRow = (await agentConversations().findOne({ sessionId: topic }))!
+
+      expect(
+        await mayDeliverBotTopicRelay(topicRow, delivered.metadata, delivered.id, answerText),
+      ).toBe(true)
+      await agentMessages().deleteOne({ sessionId: room, messageId: replyId })
+      expect(
+        await mayDeliverBotTopicRelay(topicRow, delivered.metadata, delivered.id, answerText),
+      ).toBe(false)
+
+      const withdrawn = await sendBotTopicNote(topicCtx, 'withdrawn', 'question', 'Also this one?')
+
+      await cancelBotTopicQuestion(topicCtx, withdrawn.questionId!)
+      expect((await postReply(answerText, withdrawn.questionId, 'withdrawn-reply')).status).toBe(
+        409,
+      )
+      expect(
+        await agentMessages().findOne({ sessionId: room, messageId: 'withdrawn-reply' }),
+      ).toBeNull()
+      expect(claims).toHaveLength(6)
     } finally {
       resetTurnRunner()
+      await clearPendingUserMessages(userId, topic)
       for (const run of runs) {
         agentRuns.delete(run.key)
         await run.releaseOwnership()

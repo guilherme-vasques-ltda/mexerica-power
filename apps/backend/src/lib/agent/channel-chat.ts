@@ -13,9 +13,10 @@ import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
 
 import { externalPost } from './channel-external-post'
+import { hasChannelPost, persistChannelPost } from './channel-post-transcript'
 import { replyQuote } from './channel-reply'
 import { channelNoticeSender, steerQueuedNotice, steerRunningTurn } from './channel-wake'
-import { agentMessages, appendConversationMessages, getConversationBySessionId } from './db'
+import { agentMessages, getConversationBySessionId } from './db'
 import { assertGuestPostAllowed, assertNotGuestChat, guestOf } from './db/bot-guests'
 import { channelNotice } from './db/channel-notes'
 import { chatName, isChannel } from './db/channels'
@@ -30,6 +31,8 @@ import { lastTurnTooLong, noteReplyFailed } from './reply-failed'
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 
+export { hasChannelPost } from './channel-post-transcript'
+
 type Post = {
   id: string
   text: string
@@ -37,7 +40,11 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
-  topicReply?: (channel: AgentConversation, post: Post) => Promise<boolean>
+  topicReply?: (
+    channel: AgentConversation,
+    post: Post,
+    persist: () => Promise<boolean>,
+  ) => Promise<boolean>
   publicSearch?: import('@/mexerica/engine/public-search-policy').SearchConsent
 }
 
@@ -48,23 +55,15 @@ export async function postChannelMessage(
 ): Promise<boolean> {
   const teamId = channel.teamId
 
-  if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, post.id))) return false
-  const skipWake =
-    post.publicSearch || (!authorSessionId && (await post.topicReply?.(channel, post)))
+  if (!teamId) return false
+  const duplicate = await hasChannelPost(channel.sessionId, channel.userId, post.id)
+  const persist = () => persistChannelPost({ ...channel, teamId }, post)
+  const topicReply =
+    !post.publicSearch &&
+    !authorSessionId &&
+    (await post.topicReply?.(channel, post, duplicate ? async () => true : persist))
 
-  await appendConversationMessages({
-    sessionId: channel.sessionId,
-    userId: channel.userId,
-    teamId,
-    messages: [
-      {
-        id: post.id,
-        role: 'user',
-        parts: [...(post.text ? [{ type: 'text', text: post.text }] : []), ...(post.files ?? [])],
-        metadata: post.metadata,
-      },
-    ],
-  })
+  if (duplicate || (!topicReply && !(await persist()))) return false
   await stampSignedInPost(channel, post, authorSessionId)
   await bumpConversationActivity(channel.sessionId, channel.userId)
   await notePost({ ...channel, teamId }, post, authorSessionId !== undefined)
@@ -75,16 +74,14 @@ export async function postChannelMessage(
       { sessionId: authorSessionId },
       { $addToSet: { channelWakes: channel.sessionId } },
     )
-  } else if (!skipWake && !(await reactedInChannel({ ...channel, teamId }, post)))
+  } else if (
+    !topicReply &&
+    !post.publicSearch &&
+    !(await reactedInChannel({ ...channel, teamId }, post))
+  )
     await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true
-}
-
-export async function hasChannelPost(sessionId: string, userId: string, messageId: string) {
-  return Boolean(
-    await agentMessages().findOne({ sessionId, userId, messageId }, { projection: { _id: 1 } }),
-  )
 }
 
 /**

@@ -19,7 +19,7 @@ You can choose a model and add instructions just for the new topic. To start wor
 
 While you stay in the main conversation, a topic can send a short result, ask the Bot for a specific detail or ask you to decide. Check the topic name on each decision before answering. Your answer goes back to that topic, even if you answer a newer question first. The Bot can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
 
-Automatic replies to information questions require a compatible built-in provider or a Claude Code connection that supports answering without tools. If the Bot cannot reply automatically, select **Reply** on the exact question in the main conversation and send a short text answer (up to 600 characters, without attachments). The answer returns to that topic without starting a new turn in the main chat.
+Automatic replies to information questions require a compatible built-in provider or a Claude Code connection that supports answering without tools. If the Bot cannot reply automatically, select **Reply** on the exact question in the main conversation and send a short text answer (up to 600 characters, without attachments). Once saved in the main chat, your reply returns to that topic under your name, without starting a new turn in the main chat. It is information, not permission or approval.
 
 Topics work with Claude Code, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy, MiniMax Code and compatible custom programs that can use the server’s tools. Availability depends on the computer and the connection.
 

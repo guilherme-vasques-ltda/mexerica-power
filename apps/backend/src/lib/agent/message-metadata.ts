@@ -129,9 +129,13 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     m.source === 'nuphos' && nonEmpty(m.sender?.onBehalfOf?.id)
       ? { id: m.sender.onBehalfOf.id, displayName: m.sender.onBehalfOf.displayName || '' }
       : undefined
+  const botTopicRelay =
+    m.source === 'agent.thread' ? parseBotTopicRelay(m.botTopicRelay) : undefined
   const senderType =
     m.source === 'agent.thread' || onBehalfOf
-      ? 'agent'
+      ? botTopicRelay?.kind === 'answer' && m.sender?.type === 'user'
+        ? 'user'
+        : 'agent'
       : m.source === 'agent.resource'
         ? 'system'
         : 'user'
@@ -153,8 +157,6 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
       : undefined
   const createdTriggers =
     m.source === 'agent.thread' ? parseCreatedTriggers(m.createdTriggers) : undefined
-  const botTopicRelay =
-    m.source === 'agent.thread' ? parseBotTopicRelay(m.botTopicRelay) : undefined
   const replyTo =
     m.replyTo && nonEmpty(m.replyTo.authorName) && nonEmpty(m.replyTo.text)
       ? {
