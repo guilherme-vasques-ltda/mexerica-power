@@ -13,6 +13,7 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { isAgentCaller } from '@/mexerica/berga/guard'
 import { newBotWithTeamDefault } from '@/mexerica/default-model/apply'
+import { clearReservedMarks } from '@/mexerica/reserved-bots/groups'
 import {
   oincognitoPlan,
   provisionOIncognito,
@@ -147,6 +148,7 @@ export function createReservedBotRoutes(deps: ReservedRouteDeps = defaultReserve
       { sessionId, userId, teamId },
       input.reserved ? { $set: { reservedFromBots: true } } : { $unset: { reservedFromBots: '' } },
     )
+    if (!input.reserved) await clearReservedMarks(sessionId)
     logEvent('info', 'agent.reserved_bot.changed', {
       user_id: userId,
       team_id: teamId,

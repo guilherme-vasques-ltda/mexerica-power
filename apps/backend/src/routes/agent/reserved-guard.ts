@@ -1,21 +1,20 @@
 import { AppError } from '@/lib/errors'
-import { isAgentCaller } from '@/mexerica/berga/guard'
 
-import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
+import { callerMayReach } from '@/mexerica/reserved-bots/caller'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { MiddlewareHandler } from 'hono'
 
 /**
- * An agent's run token or Bot token never opens a conversation inside a reserved boundary over the
- * agent routes: the token does not say which Bot is calling, so it reaches nothing there. People and
- * the apps pass untouched.
+ * An agent never opens a conversation inside a reserved boundary it is not part of: a Bot token is
+ * the Bot it is bound to, a run names no Bot and so reaches nothing there. People and the apps pass
+ * untouched. Call it with the id of the conversation the route has resolved.
  */
 export async function refuseAgentIntoReserved(
-  c: Parameters<typeof isAgentCaller>[0],
+  c: Parameters<typeof callerMayReach>[0],
   sessionId: string | undefined,
 ): Promise<void> {
-  if (sessionId && isAgentCaller(c) && !(await observerMayReach('', sessionId)))
+  if (!(await callerMayReach(c, sessionId)))
     throw new AppError(404, 'not_found', 'Conversation not found')
 }
 

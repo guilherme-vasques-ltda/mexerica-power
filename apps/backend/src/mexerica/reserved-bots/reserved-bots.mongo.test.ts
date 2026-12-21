@@ -921,16 +921,12 @@ describe('reserved Bots (MEP-1574)', () => {
       await cliTokens().deleteMany({ userId: owner })
     })
 
-    test('a path segment: ingest, attribution and the Bot engine refuse another Bot, an unbound token and a run', async () => {
+    test('a path segment that follows a conversation word: the Bot engine refuses another Bot, an unbound token and a run', async () => {
       const outside = [await agentToken(), runToken()]
 
       for (const bearer of outside) {
-        for (const target of [secret, secretChild, secretGrandchild, secretChat]) {
-          expect(await call(bearer, `/agent/memories/ingest/${target}`)).toBe(404)
-          expect(await call(bearer, `/agent/memories/attribution/${target}`)).toBe(404)
+        for (const target of [secret, secretChild, secretGrandchild, secretChat])
           expect(await call(bearer, `/agent/bots/${target}/engine`, { method: 'POST' })).toBe(404)
-        }
-        expect(await call(bearer, `/agent/memories/ingest/${plainChild}`)).toBe(200)
         expect(await call(bearer, `/agent/bots/${plain}/engine`, { method: 'POST' })).toBe(200)
       }
     })
@@ -943,15 +939,33 @@ describe('reserved Bots (MEP-1574)', () => {
       expect(await call(await agentToken(secret), channel(secretChat))).toBe(200)
     })
 
-    test('a query value or a field of the body, whatever its name, is held to the same line', async () => {
+    test('a query value or a field of the body named for a conversation is held to the same line', async () => {
       const other = await agentToken()
 
-      expect(await call(other, `/agent/lookup?anything=${secretChild}`)).toBe(404)
+      expect(await call(other, `/agent/lookup?session_id=${secretChild}`)).toBe(404)
       expect(await call(other, `/agent/lookup?ids=${plain},${secret}`)).toBe(404)
-      expect(await call(other, `/agent/anything`, json({ whatever: secretGrandchild }))).toBe(404)
-      expect(await call(other, `/agent/anything`, json({ list: [plain, secretChat] }))).toBe(404)
-      expect(await call(other, `/agent/lookup?anything=${plainChild}`)).toBe(200)
-      expect(await call(other, `/agent/anything`, json({ whatever: plainChild }))).toBe(200)
+      expect(
+        await call(other, `/agent/anything`, json({ parentSessionId: secretGrandchild })),
+      ).toBe(404)
+      expect(await call(other, `/agent/anything`, json({ threadIds: [plain, secretChat] }))).toBe(
+        404,
+      )
+      expect(await call(other, `/agent/lookup?session_id=${plainChild}`)).toBe(200)
+      expect(await call(other, `/agent/anything`, json({ sessionId: plainChild }))).toBe(200)
+    })
+
+    test('free text that happens to equal an id is not read as a target, and many ids are not refused for being many', async () => {
+      const other = await agentToken()
+
+      expect(await call(other, `/agent/lookup?anything=${secretChild}`)).toBe(200)
+      expect(await call(other, `/agent/anything`, json({ text: secretGrandchild }))).toBe(200)
+      expect(await call(other, `/agent/anything`, json({ note: [secretChat] }))).toBe(200)
+      const many = Array.from({ length: 80 }, () => uuid())
+
+      expect(await call(other, `/agent/anything`, json({ sessionIds: [...many, plain] }))).toBe(200)
+      expect(await call(other, `/agent/anything`, json({ sessionIds: [...many, secret] }))).toBe(
+        404,
+      )
     })
 
     test('the Bot itself, a person and a personal token pass untouched', async () => {

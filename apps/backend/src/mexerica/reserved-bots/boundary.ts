@@ -36,30 +36,57 @@ async function row(sessionId: string): Promise<Row | null> {
   return agentConversations().findOne({ sessionId }, { projection: PROJECTION })
 }
 
-/**
- * The reserved Bot whose boundary this session is inside (itself, a sub-agent below it at any
- * depth, or a chat that has it as a member), or null for a session in no reserved boundary.
- */
-export async function reservedRootOf(sessionId: string): Promise<string | null> {
+/** Stands for a boundary that could not be walked to its end: it equals no real Bot and no other session's. */
+export const unprovableRoot = (sessionId: string) => `unprovable:${sessionId}`
+
+export const isUnprovableRoot = (root: string | null | undefined): boolean =>
+  typeof root === 'string' && root.startsWith('unprovable:')
+
+async function locate(
+  sessionId: string,
+): Promise<{ root: string | null; depth: number; exhausted: boolean }> {
   const seen = new Set<string>()
   let current = await row(sessionId)
+  let depth = 0
 
-  for (let depth = 0; current && depth < MAX_DEPTH; depth++) {
-    if (seen.has(current.sessionId)) return null
+  for (; current && depth < MAX_DEPTH; depth++) {
+    if (seen.has(current.sessionId)) return { root: null, depth, exhausted: false }
     seen.add(current.sessionId)
-    if (isReserved(current)) return current.sessionId
+    if (isReserved(current)) return { root: current.sessionId, depth, exhausted: false }
     if (current.kind === 'channel' && current.agentSessionIds?.length) {
       const member = await agentConversations().findOne(
         { sessionId: { $in: current.agentSessionIds }, reservedFromBots: true },
         { projection: { sessionId: 1 } },
       )
 
-      if (member) return member.sessionId
+      if (member) return { root: member.sessionId, depth, exhausted: false }
     }
     current = current.parentSessionId ? await row(current.parentSessionId) : null
   }
 
-  return null
+  return { root: null, depth, exhausted: Boolean(current) }
+}
+
+/**
+ * The reserved Bot whose boundary this session is inside (itself, a sub-agent below it at any
+ * depth, or a chat that has it as a member), or null for a session in no reserved boundary. A chain
+ * too deep to walk to its end is answered as a boundary of its own (`unprovableRoot`), never as none.
+ */
+export async function reservedRootOf(sessionId: string): Promise<string | null> {
+  const { root, exhausted } = await locate(sessionId)
+
+  return exhausted ? unprovableRoot(sessionId) : root
+}
+
+/**
+ * Before a sub-agent is made below `sessionId`: refuses when it sits in a boundary (or one that cannot
+ * be walked) and the new one would be deeper than the boundary can be checked.
+ */
+export async function assertRoomBelow(sessionId: string): Promise<void> {
+  const { root, depth, exhausted } = await locate(sessionId)
+
+  if (exhausted || (root !== null && depth + 1 >= MAX_DEPTH))
+    throw new Error('A Task this deep inside a reserved Bot cannot start another one.')
 }
 
 /**

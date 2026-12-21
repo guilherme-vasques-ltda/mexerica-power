@@ -1,7 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { guardBotJoin } from '@/mexerica/plugins/private-bots'
-import { guardReservedJoin } from '@/mexerica/reserved-bots/groups'
+import {
+  clearReservedMember,
+  guardReservedJoin,
+  reservedGroup,
+  reservedJoinTerms,
+} from '@/mexerica/reserved-bots/groups'
 import { assertPublicBotsAllowed } from '@/mexerica/public-bots'
 
 import { isBotChat, withdrawQuestionsAbout } from './archive'
@@ -44,15 +49,18 @@ export async function addChannelAgent(
   await guardBotJoin(channelId, agentSessionId, guest)
   // Mexerica (MEP-1574): a reserved Bot shares no chat with another Bot.
   await guardReservedJoin(channelId, agentSessionId)
-  const chat = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
+  const { where, whereNew, mark } = await reservedJoinTerms(agentSessionId)
+  const base = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
+  const chat = { ...base, ...where }
 
   if (guest) {
     // Joining opens the span its owner may read.
     const joined = await agentConversations().findOneAndUpdate(
-      { ...chat, agentSessionIds: { $ne: agentSessionId } },
+      { ...base, ...whereNew },
       {
         $addToSet: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
         $push: { guestSpans: { agentSessionId, from: new Date() } },
+        ...mark,
       },
       { returnDocument: 'after' },
     )
@@ -61,11 +69,23 @@ export async function addChannelAgent(
   }
   await closeGuestSpan(channelId, agentSessionId)
 
-  return agentConversations().findOneAndUpdate(
+  const entered = await agentConversations().findOneAndUpdate(
     chat,
-    { $addToSet: { agentSessionIds: agentSessionId }, $pull: { guestAgentIds: agentSessionId } },
+    {
+      $addToSet: {
+        agentSessionIds: agentSessionId,
+        ...(guest ? { guestAgentIds: agentSessionId } : {}),
+      },
+      ...mark,
+    },
     { returnDocument: 'after' },
   )
+
+  // Refused by the terms of the write itself, not for want of a chat: another entry got there first.
+  if (!entered && (await agentConversations().countDocuments(base, { limit: 1 })) > 0)
+    throw reservedGroup()
+
+  return entered
 }
 
 export async function removeChannelAgent(
@@ -74,7 +94,7 @@ export async function removeChannelAgent(
 ): Promise<AgentConversation | null> {
   await closeGuestSpan(channelId, agentSessionId)
 
-  return await agentConversations().findOneAndUpdate(
+  const left = await agentConversations().findOneAndUpdate(
     { sessionId: channelId, kind: 'channel', agentSessionIds: agentSessionId },
     {
       $pull: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
@@ -82,6 +102,10 @@ export async function removeChannelAgent(
     },
     { returnDocument: 'after' },
   )
+
+  await clearReservedMember(channelId, agentSessionId)
+
+  return left
 }
 
 /**
@@ -138,6 +162,7 @@ async function leaveChat(chat: AgentConversation, agentSessionId: string) {
       ...(chat.leadAgentSessionId === agentSessionId ? { $unset: { leadAgentSessionId: '' } } : {}),
     },
   )
+  await clearReservedMember(chat.sessionId, agentSessionId)
 }
 
 /** Who speaks in a chat for this agent: itself as a Bot, else the Bot above it, the same owner's. */

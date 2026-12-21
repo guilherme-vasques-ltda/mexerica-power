@@ -11,6 +11,7 @@ import {
   resolveLineages,
 } from '@/lib/agent/memory-slots/attribution-store'
 
+import { refuseAgentIntoReserved } from './reserved-guard'
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
@@ -21,10 +22,13 @@ agent.get('/memories/attribution/:sessionId', async (c) => {
   const userId = c.get('userId')
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
   const turnKey = c.req.query('turnKey') || undefined
+  const sessionId = c.req.param('sessionId')
+
+  await refuseAgentIntoReserved(c, sessionId)
   const rows = await attributionEvents()
     .find(
       {
-        conversationId: c.req.param('sessionId'),
+        conversationId: sessionId,
         ...(turnKey ? { turnKey } : {}),
         // Scope-aware: personal-memory rows are stamped with the conversation's
         // teamId, so a plain userId-or-teamId predicate would hand a teammate

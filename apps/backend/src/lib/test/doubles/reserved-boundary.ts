@@ -13,6 +13,7 @@ export const useReservedBoundary = makeInstaller<typeof actual>('@/mexerica/rese
 /** A team with no reserved Bot: what suites written before the mode existed take for granted. */
 export const noReservedBots = {
   reservedRootOf: async () => null,
+  assertRoomBelow: async () => undefined,
   observerMayReach: async () => true,
   sameBoundary: async () => true,
   reservedBoundaries: async () => new Map(),

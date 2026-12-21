@@ -50,10 +50,15 @@ export async function reservedMemoryGate(
     return {
       refusal: 'A reserved Bot shares a short team memory only; a Playbook cannot be approved.',
     }
-  const bot = await agentConversations().findOne({ sessionId: root }, { projection: { title: 1 } })
+  const bot = await agentConversations().findOne(
+    { sessionId: root },
+    { projection: { title: 1, userId: 1 } },
+  )
+
+  if (!bot) return { refusal: 'The reserved Bot could not be found, so its owner cannot be asked.' }
   const refusal = await askOwnerToShare(
     { userId: args.userId, sessionId: args.conversationId },
-    { kind: 'memory', bot: bot?.title ?? 'Bot', text: sharedMemoryText(args.input) },
+    { kind: 'memory', bot: bot.title, owner: bot.userId, text: sharedMemoryText(args.input) },
     deps,
   )
 

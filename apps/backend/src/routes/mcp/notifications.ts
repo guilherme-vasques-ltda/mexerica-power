@@ -8,6 +8,7 @@ import { logError } from '@/lib/observability'
 import { inBotScope } from '@/routes/mcp/bot-scope'
 import { nuphosCheck } from '@/routes/mcp/check'
 import { admitMcpSubscription } from '@/routes/mcp/subscription-limit'
+import { callerMayReach } from '@/mexerica/reserved-bots/caller'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -63,6 +64,8 @@ export async function subscribeMcpSession(c: Context<{ Variables: AuthVariables 
   const botSessionId = c.get('cliToken')?.botSessionId
 
   if (botSessionId && !inBotScope(botSessionId, await getConversationBySessionId(sessionId)))
+    return c.json(fail(null, -32000, 'Session not found.'), 404)
+  if (!(await callerMayReach(c, sessionId)))
     return c.json(fail(null, -32000, 'Session not found.'), 404)
   const initial = await sessionNotification(sessionId, userId)
 

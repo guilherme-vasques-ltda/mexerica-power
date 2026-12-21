@@ -1,4 +1,5 @@
 import { toolError } from '@/lib/mcp/protocol'
+import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
 import { idCandidates, mayReachAll } from '@/mexerica/reserved-bots/targets'
 
 import { actsForPerson } from './bot-scope'
@@ -16,6 +17,23 @@ export function mcpObserver(ctx: McpCallContext): string | null {
   if (bot) return bot
 
   return actsForPerson(ctx) ? '' : null
+}
+
+/**
+ * Whether the caller may reach every session a tool has resolved. A person passes; an agent token is
+ * the Bot it is bound to, and a run or an unbound token reaches nothing inside a boundary.
+ */
+export async function mcpMayReach(
+  ctx: McpCallContext,
+  ...sessionIds: (string | null | undefined)[]
+): Promise<boolean> {
+  const observer = mcpObserver(ctx)
+
+  if (observer === null) return true
+  for (const sessionId of sessionIds)
+    if (sessionId && !(await observerMayReach(observer, sessionId))) return false
+
+  return true
 }
 
 /** MCP tools that take a session id, under whatever argument name, answer "not found" for one inside a boundary the caller is not in. */

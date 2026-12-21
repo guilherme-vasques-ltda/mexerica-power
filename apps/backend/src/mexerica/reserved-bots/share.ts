@@ -19,6 +19,8 @@ export type ShareRequest = {
   kind: ShareKind
   /** The reserved Bot's name, as its owner knows it. */
   bot: string
+  /** Who owns the reserved Bot at the root of the boundary: the only one whose approval counts. */
+  owner: string
   /** Where it goes: the other Bot's name for a message; unused for a memory. */
   destination?: string
   /** Exactly what leaves. */
@@ -104,6 +106,8 @@ export function shareLine(request: ShareRequest, language: SupportedLanguage = '
 }
 
 export const SHARE_TOO_LONG = `Not shared: the owner reads the whole text on the approval card, which fits ${String(SHARE_TEXT_MAX)} characters. Send a shorter text.`
+export const SHARE_NOT_OWNER =
+  'Not shared: only the owner of the reserved Bot approves what leaves it.'
 export const SHARE_NOT_APPROVED = 'Not shared: the owner did not approve it.'
 export const SHARE_NOT_ANSWERED = `Not shared: no approval arrived in time (${String(SHARE_CARD_WAIT_MS / 1000)} s). The card stays open for a late answer. Tell the owner, and do not ask again in this turn.`
 
@@ -114,6 +118,12 @@ export async function askOwnerToShare(
   deps: ShareDeps = defaultShareDeps,
 ): Promise<string | null> {
   if (request.text.length > SHARE_TEXT_MAX) return SHARE_TOO_LONG
+  // The card is answered by the person whose turn it is: it speaks for the Bot only when that is its owner.
+  if (
+    ctx.userId !== request.owner ||
+    (ctx.conversationOwnerUserId ?? request.owner) !== request.owner
+  )
+    return SHARE_NOT_OWNER
   const language = (await deps.language(ctx.userId).catch(() => null)) ?? 'en'
   const outcome = await deps.ask(ctx, shareLine(request, language)).catch(() => 'rejected' as const)
 

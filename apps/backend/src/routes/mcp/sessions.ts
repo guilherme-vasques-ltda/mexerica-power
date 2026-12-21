@@ -4,7 +4,7 @@ import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { setThreadModel } from '@/lib/agent/thread-runtime'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
-import { mcpObserver } from './reserved'
+import { mcpMayReach, mcpObserver } from './reserved'
 import { hasActiveAgentRunForSession } from '@/routes/agent'
 
 import type { ToolResult } from '@/lib/mcp/protocol'
@@ -89,6 +89,9 @@ export async function nuphosUpdateSession(
   // A Task under a Bot runs in its Bot's permission mode. Refused before
   // anything changes, like update_task.
   const modeFrom = await modeSource(sessionId)
+
+  if (!(await mcpMayReach(ctx, conversation.sessionId, modeFrom)))
+    return toolError(`Session not found: ${sessionId}`)
 
   if (fullAccess !== undefined && modeFrom !== sessionId) {
     return toolError(

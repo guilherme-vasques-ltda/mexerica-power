@@ -112,6 +112,8 @@ export type AgentConversation = ConversationTaskState & {
   public?: boolean
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
   reservedFromBots?: true
+  /** Mexerica (MEP-1574): on a chat, the reserved Bot in it, set by the same write that lets it in. */
+  reservedMemberId?: string
   botTemplate?: {
     templateId: string
     version: string

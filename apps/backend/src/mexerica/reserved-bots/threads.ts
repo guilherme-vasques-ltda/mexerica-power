@@ -23,14 +23,15 @@ export async function threadShareGate(
 
   if (!from || from === to || to) return {}
   const [bot, target] = await Promise.all([
-    agentConversations().findOne({ sessionId: from }, { projection: { title: 1 } }),
+    agentConversations().findOne({ sessionId: from }, { projection: { title: 1, userId: 1 } }),
     agentConversations().findOne({ sessionId: targetSessionId }, { projection: { title: 1 } }),
   ])
 
   if (!target) return {}
+  if (!bot) return { refusal: 'The reserved Bot could not be found, so its owner cannot be asked.' }
   const refusal = await askOwnerToShare(
     ctx,
-    { kind: 'message', bot: bot?.title ?? 'Bot', destination: target.title, text },
+    { kind: 'message', bot: bot.title, owner: bot.userId, destination: target.title, text },
     deps,
   )
 
