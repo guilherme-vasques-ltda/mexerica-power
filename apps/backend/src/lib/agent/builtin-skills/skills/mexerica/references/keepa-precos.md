@@ -2,11 +2,13 @@
 
 A conexão Keepa permite que Bots autorizados consultem preços, histórico de preços, vendedores e buscas de produtos da Amazon. A disponibilidade dos dados depende da Keepa e da conta conectada.
 
-## Conectar e escolher Bots
+## Estado atual
 
-A conexão só aparece quando estiver habilitada para sua conta. Quando estiver disponível, abra **Conexões**, escolha **Keepa** e siga a entrada no navegador para conectar sua própria conta e autorizar o acesso. Se ela não aparecer, peça ao administrador para verificar a disponibilidade.
+Hoje a conexão Keepa ainda não está disponível para entrar com a sua conta Keepa. Por isso, não é possível conectar uma conta Keepa pelo Mexerica agora.
 
-Em **Contas conectadas**, escolha a conta e, em **Bots que podem usar esta conta**, ligue apenas os Bots que você quer autorizar. A conta começa sem nenhum Bot autorizado. Você pode retirar o acesso de um Bot pela mesma lista.
+## Escolher Bots, quando a conexão estiver liberada
+
+Quando o administrador liberar a Keepa, abra **Conexões**, escolha **Keepa** e siga a entrada no navegador para conectar a sua conta. Em **Contas conectadas**, escolha a conta e, em **Bots que podem usar esta conta**, ligue apenas os Bots que você quer autorizar. A conta começa sem nenhum Bot autorizado. Você pode retirar o acesso de um Bot pela mesma lista.
 
 ## Limites e desconexão
 

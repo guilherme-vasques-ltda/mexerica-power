@@ -101,6 +101,45 @@ test('Keepa is hidden unless the server offers it, without changing other cards'
   )
 })
 
+test('an existing Keepa account stays listed while unavailable, so it can be disconnected', () => {
+  const account = {
+    id: '0123456789abcdef01234567',
+    name: 'Loja de exemplo',
+    provider: 'keepa',
+    status: 'active',
+    scopes: ['mcp'],
+    botIds: [],
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  }
+  const providers = parseOfficialMcpList({
+    version: 1,
+    providers: [
+      { id: 'keepa', name: 'Keepa', available: false, broadOnly: false, connections: [account] },
+    ],
+  })
+
+  assert.deepEqual(
+    providers?.map(({ id, available, connections }) => ({
+      id,
+      available,
+      accounts: connections?.map(({ id }) => id),
+    })),
+    [{ id: 'keepa', available: false, accounts: ['0123456789abcdef01234567'] }],
+  )
+})
+
+test('an unavailable Keepa with an empty account list stays hidden', () => {
+  const providers = parseOfficialMcpList({
+    version: 1,
+    providers: [
+      { id: 'keepa', name: 'Keepa', available: false, broadOnly: false, connections: [] },
+    ],
+  })
+
+  assert.deepEqual(providers, [])
+})
+
 test('the list keeps known providers in the app order, with their connection', () => {
   const list = parseOfficialMcpList({
     version: 1,

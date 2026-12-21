@@ -140,8 +140,7 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
       !isOfficialMcpId(row.id) ||
       typeof row.name !== 'string' ||
       typeof row.available !== 'boolean' ||
-      typeof row.broadOnly !== 'boolean' ||
-      (row.id === 'keepa' && !row.available)
+      typeof row.broadOnly !== 'boolean'
     ) {
       return []
     }
@@ -155,6 +154,8 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
             : []
         })
       : undefined
+
+    if (row.id === 'keepa' && !row.available && !connections?.length && !connection) return []
 
     return [
       {
