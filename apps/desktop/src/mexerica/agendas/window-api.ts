@@ -1,6 +1,7 @@
 import type {
   GoogleCalendarAccount,
   GoogleCalendarAccountChange,
+  GoogleCalendarAgentReturn,
   GoogleCalendarCalendar,
   GoogleCalendarEvent,
   GoogleCalendarEventInput,
@@ -15,6 +16,11 @@ import type {
 export type GoogleCalendarWindowApi = {
   mexericaGoogleCalendarList(teamId: string): Promise<GoogleCalendarState | null>
   mexericaGoogleCalendarStart(teamId: string): Promise<void>
+  mexericaGoogleCalendarAgentStart(teamId: string, accountId: string): Promise<void>
+  mexericaGoogleCalendarAgentDisconnect(
+    teamId: string,
+    accountId: string,
+  ): Promise<{ revoked: boolean }>
   mexericaGoogleCalendarDisconnect(teamId: string, accountId: string): Promise<{ revoked: boolean }>
   mexericaGoogleCalendarUpdateAccount(
     teamId: string,
@@ -52,4 +58,5 @@ export type GoogleCalendarWindowApi = {
   ): Promise<GoogleCalendarFeed>
   mexericaGoogleCalendarRemoveFeed(teamId: string, feedId: string): Promise<void>
   onGoogleCalendarDeepLink(cb: (payload: GoogleCalendarReturn) => void): () => void
+  onGoogleCalendarAgentDeepLink?(cb: (payload: GoogleCalendarAgentReturn) => void): () => void
 }

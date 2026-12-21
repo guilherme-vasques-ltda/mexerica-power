@@ -1,3 +1,4 @@
+import type { BoxAccountsWindowApi } from '../box-accounts/window-api'
 import type { GoogleCalendarWindowApi } from '../agendas/window-api'
 import type { CalendlyWindowApi } from '../calendly/window-api'
 import type { LinearWindowApi } from '../linear/window-api'
@@ -52,5 +53,6 @@ export type CatalogWindowApi = {
 } & OfficialMcpWindowApi &
   GoogleCalendarWindowApi &
   OttoWindowApi &
+  BoxAccountsWindowApi &
   CalendlyWindowApi &
   LinearWindowApi

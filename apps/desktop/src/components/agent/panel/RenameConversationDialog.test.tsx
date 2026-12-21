@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
+import { QueryClientProvider } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
@@ -68,14 +69,18 @@ test('Edit Bot saves the background and, from Advanced, the instructions with on
   try {
     await act(() =>
       root.render(
-        createElement(RenameConversationDialog, {
-          sessionId: 'bot-1',
-          teamId: 'team-1',
-          title: 'Pip',
-          onClose: () => {
-            closed = true
-          },
-        }),
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(RenameConversationDialog, {
+            sessionId: 'bot-1',
+            teamId: 'team-1',
+            title: 'Pip',
+            onClose: () => {
+              closed = true
+            },
+          }),
+        ),
       ),
     )
     await act(async () => {
@@ -101,6 +106,7 @@ test('Edit Bot saves the background and, from Advanced, the instructions with on
     const advanced = container.querySelector('[role="tab"]:nth-child(2)') as unknown as HTMLElement
 
     await act(async () => advanced.click())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     assert.match(container.textContent, /No triggers yet/)
     const textarea = container.querySelector('textarea') as unknown as HTMLTextAreaElement
 

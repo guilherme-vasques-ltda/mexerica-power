@@ -4,6 +4,7 @@
 Open **Automation calendar** from the sidebar to see scheduled work across **Day**, **Week**, or **Month** views (with **Today**, mini-month picker, and time zone).
 - **Combined sources:**
   - **Google Calendar** (connected calendars — Bots only touch your calendar when you ask in a direct chat; **inviting guests and deleting events with guests can only be done by you in the app**, never by Bots).
+    - **Separate Google authorization for Bots** is an optional server feature, off by default. When enabled, connecting your calendar for yourself does not give Bots access. Google must separately authorize the same account for reading, and your Bot permissions and hidden calendars still apply. Until that authorization is available, use the calendar yourself. Bots cannot create, change or delete events in this mode, including by voice.
   - **Linked calendars** (iCal / URL feeds).
   - **Scheduled posts** (posts scheduled in your connected Otto accounts, read only).
   - **Calendly** is connected from **Connectors → Calendars → Calendly** (see Connectors); its meetings do not show in this calendar yet.
@@ -24,6 +25,12 @@ Triggers wake an existing Bot or Task conversation automatically without anyone 
    - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_CREATED_TRIGGER`
    - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_UPDATED_TRIGGER`
    - `GOOGLECALENDAR_EVENT_CANCELED_DELETED_TRIGGER`
+
+### Edit an automation on Desktop
+
+Open the automation in the conversation's side panel, in **Edit Bot → Advanced**, or in its **Automation Calendar** details, then choose **Edit**. The owner can change the name, instructions, expiry, and (for scheduled automations) the schedule and time zone. The preview uses your local time. Saving updates the same automation: its conversation, past runs, failures, and usage stay in place. It does not turn the automation on or off.
+
+**Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
 ### Safety rules & limits
 - **Draft off by default:** any trigger created by a Bot (or shipped with a Bot template) starts as a **disabled draft** (`enabled: false`). A Bot can **never** enable a trigger on its own, and once you arm a trigger it becomes read-only to Bots.

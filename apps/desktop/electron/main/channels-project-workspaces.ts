@@ -5,6 +5,7 @@ import { shell } from 'electron'
 
 import { stillCurrent } from '../account-request.ts'
 import { localTerminals } from '../local-terminal.ts'
+import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
 import { requireUuid } from '../project-workspaces/paths.ts'
 import {
   assertWorkspaceAvailable,
@@ -18,14 +19,13 @@ import { taskChanges } from '../project-workspaces/task-changes.ts'
 import { worktreeAction } from '../project-workspaces/worktree-actions.ts'
 import { queue } from '../project-workspaces/worktree-status.ts'
 
-import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
-
 import { projectCommandChannels } from './channels-project-commands.ts'
+import { projectWorkspaceSetChannels } from './channels-project-workspace-sets.ts'
 import { pickPaths } from './dialogs.ts'
 import { t } from './i18n.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
+import { aheadSummary, changedSummary, plainWorktree } from './project-workspace-plain.ts'
 
-import type { WorktreeRecord } from '../../src/mexerica/project-workspaces/contract.ts'
 import type { worktreesFor } from '../project-workspaces/service.ts'
 
 const reconciled = new WeakMap<ReturnType<typeof worktreesFor>, Promise<void>>()
@@ -42,15 +42,6 @@ function actionTitles() {
     continue: t('Continue the update?'),
   }
 }
-function changedSummary(count: number) {
-  return count === 1 ? t('1 file changed') : t('{count} files changed', { count })
-}
-function aheadSummary(ahead: number | null) {
-  if (ahead === null) return t('Could not count the changes waiting to be added')
-  if (ahead === 1) return t('1 change ready to add to the main project')
-
-  return t('{count} changes ready to add to the main project', { count: ahead })
-}
 const plainProject = (
   project: { id: string; projectKey: string; path: string; baseBranch: string | null } | null,
 ) =>
@@ -60,13 +51,6 @@ const plainProject = (
     path: project.path,
     baseBranch: project.baseBranch,
   }
-
-function plainWorktree({
-  identity: _identity,
-  ...record
-}: WorktreeRecord & { identity: string | null }): WorktreeRecord {
-  return record
-}
 
 export const projectWorkspaceChannels = {
   'project-workspaces:authorize': handler(
@@ -297,4 +281,5 @@ export const projectWorkspaceChannels = {
   }),
   ...projectCommandChannels,
   ...projectPublishChannels,
+  ...projectWorkspaceSetChannels,
 }

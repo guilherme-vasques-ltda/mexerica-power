@@ -26,6 +26,7 @@ import { validateCreateTriggerShape } from './create-validation'
 import { assertTriggerCreationQuota, resolveTriggerCredentialSelection } from './quota'
 import {
   assertBindableSession,
+  assertTriggerTimeoutTarget,
   serializeTrigger,
   isDuplicateKeyError,
   validateExpiresAt,
@@ -61,6 +62,7 @@ export async function createTrigger(
 
   validateCreateTriggerShape(input)
   await assertBindableSession(input.targetSessionId, ctx.teamId, ctx.userId)
+  await assertTriggerTimeoutTarget(input.timeoutSeconds, input.targetSessionId)
 
   const messageTemplate = input.messageTemplate.trim()
 
@@ -159,6 +161,7 @@ export async function createTrigger(
       ...(ctx.source !== 'user' ? { source: ctx.source } : {}),
       ...(ctx.sourceContext ? { sourceContext: ctx.sourceContext } : {}),
       ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
+      ...(input.timeoutSeconds !== undefined ? { timeoutSeconds: input.timeoutSeconds } : {}),
       ...(dedupeKey ? { dedupeKey } : {}),
       ...(minIntervalSeconds !== undefined ? { minIntervalSeconds } : {}),
       ...(payloadFilters.length > 0 ? { payloadFilters } : {}),

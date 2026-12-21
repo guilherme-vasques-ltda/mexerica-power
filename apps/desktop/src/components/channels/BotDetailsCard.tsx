@@ -31,7 +31,6 @@ export function BotDetailsCard({
   onOpenTask,
   canOpenDesktop,
   onEdited,
-  onEditTrigger,
   runtime,
   onClose,
 }: {
@@ -45,7 +44,6 @@ export function BotDetailsCard({
   canOpenDesktop: boolean
   onEdited: () => void
   /** Starts this message to the Bot in the chat's composer. */
-  onEditTrigger?: (message: string) => void
   /** The owner's control of the Bot's runtime, changed in Edit Bot. */
   runtime?: RuntimeControl
   /** Hides the details; the chat's heading opens them again. */
@@ -113,7 +111,6 @@ export function BotDetailsCard({
             sessionId={bot}
             teamId={teamId}
             title={title}
-            onEditTrigger={onEditTrigger}
             runtime={runtime}
             onClose={() => {
               setEditing(false)

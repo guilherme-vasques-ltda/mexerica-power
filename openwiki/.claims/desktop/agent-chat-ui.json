@@ -82,7 +82,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx",
-          "version": "repo-file-v1:sha256:39dcb11321569bbf421582bfd56e524a104e952819e2208d54b4acd81234dc73"
+          "version": "repo-file-v1:sha256:1afc63697be31b609fa4f7d70fc28430ef959e46d5e51e8526e702d8fcf7e1fb"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/entity-ref-changes.ts",
@@ -246,7 +246,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx",
-          "version": "repo-file-v1:sha256:23842ca609bfe26a569fb906b96f4f4a331a22704d93c2c37135acaa9c1d24ca"
+          "version": "repo-file-v1:sha256:7e55b1f3f4dca6239422d1448c08698abe91e0f8f7b1c308f8894cbbf63bc863"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts",
@@ -550,11 +550,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:57dd31ecaf2fb1a67442c3047f9b3f6a801f94662138ffd80f726899bb53a527"
+          "version": "repo-file-v1:sha256:a04fdf88abf49eaa4eec376a263def02390910794e2c477c402e5b89f7b59ad0"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:1cfad62e1d4724b5a7e990ffbb2576991272c4a1eb624932859c0349c0f2a9ea"
+          "version": "repo-file-v1:sha256:2e45ff17350998a98cd0174530212aff8371fe5b3f3a838f5641c1ec6bbe9081"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -562,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
-          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
+          "version": "repo-file-v1:sha256:b98ac169c8c7a1621856adc666c8c4fafee42d2f664e15af727ad3de92be494d"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
@@ -804,11 +804,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:57dd31ecaf2fb1a67442c3047f9b3f6a801f94662138ffd80f726899bb53a527"
+          "version": "repo-file-v1:sha256:a04fdf88abf49eaa4eec376a263def02390910794e2c477c402e5b89f7b59ad0"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:1cfad62e1d4724b5a7e990ffbb2576991272c4a1eb624932859c0349c0f2a9ea"
+          "version": "repo-file-v1:sha256:2e45ff17350998a98cd0174530212aff8371fe5b3f3a838f5641c1ec6bbe9081"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -816,7 +816,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
-          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
+          "version": "repo-file-v1:sha256:b98ac169c8c7a1621856adc666c8c4fafee42d2f664e15af727ad3de92be494d"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",

@@ -9,9 +9,11 @@ import type { GoogleCalendarAccount } from '../../../shared/mexerica/google-cale
 export function CalendarSwitches({
   teamId,
   account,
+  preferenceOnly,
 }: {
   teamId: string
   account: GoogleCalendarAccount
+  preferenceOnly: boolean
 }) {
   const calendars = useAccountCalendars(teamId, account.id, account.status === 'active')
   const update = useUpdateGoogleCalendarAccount(teamId)
@@ -25,9 +27,23 @@ export function CalendarSwitches({
     return <p className="px-1 text-[12px] text-tertiary">{t('No calendars found.')}</p>
   }
 
+  const labels = preferenceOnly
+    ? {
+        heading: t('Calendar visibility after authorization'),
+        shown: t('Show after authorization'),
+        hidden: t('Keep hidden'),
+        toggle: (name: string) => t('Show {name} to Bots after authorization', { name }),
+      }
+    : {
+        heading: t('Calendars the Bots can see'),
+        shown: t('Can see'),
+        hidden: t('Hidden from Bots'),
+        toggle: (name: string) => t('The Bot can see {name}', { name }),
+      }
+
   return (
     <div className="space-y-1.5">
-      <h4 className="text-[12.5px] font-medium text-main">{t('Calendars the Bots can see')}</h4>
+      <h4 className="text-[12.5px] font-medium text-main">{labels.heading}</h4>
       <ul className="space-y-1">
         {calendars.data.map((calendar) => (
           <li key={calendar.id} className="flex items-center gap-2 py-1">
@@ -47,10 +63,10 @@ export function CalendarSwitches({
                 hidden.has(calendar.id) ? 'text-[12px] text-tertiary' : 'text-[12px] text-main'
               }
             >
-              {hidden.has(calendar.id) ? t('Hidden from Bots') : t('Can see')}
+              {hidden.has(calendar.id) ? labels.hidden : labels.shown}
             </span>
             <Switch
-              label={t('The Bot can see {name}', { name: calendar.name })}
+              label={labels.toggle(calendar.name)}
               checked={!hidden.has(calendar.id)}
               disabled={update.isPending}
               onChange={(visible) => {
