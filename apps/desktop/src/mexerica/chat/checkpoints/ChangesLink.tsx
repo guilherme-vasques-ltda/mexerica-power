@@ -6,7 +6,6 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { fileCount } from '../../files/labels'
 
-import { repliesOf } from './replyKeys'
 import { hasUnplaced } from './turnMatch'
 import { openUndoPage } from './undoPage'
 import { filesOf, turnsVersion, useTurns } from './useCheckpoints'
@@ -18,7 +17,7 @@ export function ChangesLink({ tab }: { tab: Tab }) {
   const turns = all.filter((turn) => !turn.undone && filesOf(turn) > 0)
   const files = turns.reduce((total, turn) => total + filesOf(turn), 0)
 
-  if (turns.length < 2 && !hasUnplaced(tab.messages, turns, repliesOf(tab.sessionId))) return null
+  if (turns.length < 2 && !hasUnplaced(tab.messages, turns)) return null
 
   return (
     <div className="px-3 pt-2">
