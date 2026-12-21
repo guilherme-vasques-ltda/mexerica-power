@@ -16,6 +16,7 @@ import {
   processDueIdleCompactions,
 } from '@/mexerica/idle-compaction/service'
 import { idleCompactions } from '@/mexerica/idle-compaction/store'
+import { TURN_PART } from '@/mexerica/turn-undo/reply-key'
 import {
   claimAgentRunForSession,
   claimAgentRunOrEnqueue,
@@ -38,7 +39,10 @@ const model = 'claude-fixture'
 const priorText = 'Prior reply kept in the conversation'
 const searchText = 'Query from the failed search'
 const fakeReply = 'The runtime answered the next turn'
-const sent: Pick<PromptTurnArgs, 'message' | 'text' | 'compaction' | 'publicSearchRevision'>[] = []
+const sent: Pick<
+  PromptTurnArgs,
+  'message' | 'text' | 'compaction' | 'publicSearchRevision' | 'undoKey'
+>[] = []
 
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useClaudeCodePreviewRuntime({
@@ -48,9 +52,10 @@ useClaudeCodePreviewRuntime({
     text,
     compaction,
     publicSearchRevision,
+    undoKey,
     onTextDelta,
   }) => {
-    sent.push({ message, text, compaction, publicSearchRevision })
+    sent.push({ message, text, compaction, publicSearchRevision, undoKey })
     onTextDelta(fakeReply)
 
     return { stopReason: 'end_turn' }
@@ -203,10 +208,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovery after search preparatio
         expect(sent).toHaveLength(1)
         expect(sent[0]?.publicSearchRevision).toBeUndefined()
         expect(JSON.stringify(sent)).not.toContain(searchText)
+        const turnKey = sent[0]?.undoKey
+
+        expect(turnKey).toEqual(expect.any(String))
         expect(await transcript()).toContainEqual(
           expect.objectContaining({
             role: 'assistant',
-            parts: [{ type: 'text', text: fakeReply }],
+            parts: [
+              { type: 'text', text: fakeReply },
+              { type: TURN_PART, data: { turnKey } },
+            ],
           }),
         )
         expect((await transcript()).filter(({ messageId }) => messageId === noticeId)).toHaveLength(
