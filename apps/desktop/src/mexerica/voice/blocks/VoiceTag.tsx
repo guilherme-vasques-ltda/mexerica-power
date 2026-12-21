@@ -1,9 +1,10 @@
 import clsx from 'clsx'
 
 import { t } from '../../../i18n'
-import { speechToTextName } from '../providers'
+import { voiceModelProviderName } from '../providers'
 
-import type { DictationKey, SpeechToText } from '../dictation-offer'
+import type { VoiceModelProvider } from '../model-catalog'
+import type { ModelKey } from '../model-selection'
 
 export type VoiceTagTone = 'good' | 'paid' | 'attention' | 'soon'
 
@@ -28,7 +29,7 @@ export function VoiceTag({ tone, children }: { tone: VoiceTagTone; children: str
   )
 }
 
-const hasWorkingKey = (provider: SpeechToText, keys: DictationKey[] | undefined) =>
+const hasWorkingKey = (provider: VoiceModelProvider, keys: ModelKey[] | undefined) =>
   Boolean(keys?.some((key) => key.provider === provider && key.status === 'ok'))
 
 /** A provider's tag: paid with the person's key once it works, else the account still to connect. */
@@ -36,8 +37,8 @@ export function ProviderTag({
   provider,
   keys,
 }: {
-  provider: SpeechToText
-  keys: DictationKey[] | undefined
+  provider: VoiceModelProvider
+  keys: ModelKey[] | undefined
 }) {
   return hasWorkingKey(provider, keys) ? (
     <VoiceTag tone="paid">{t('Paid to the provider, with your key')}</VoiceTag>
@@ -54,10 +55,10 @@ export function VoiceOptionLines({
   note,
 }: {
   standard?: { name: string; tag: string }
-  providers: SpeechToText[]
-  keys: DictationKey[] | undefined
+  providers: VoiceModelProvider[]
+  keys: ModelKey[] | undefined
   /** A plain sentence under a provider, such as what it does with the audio. */
-  note?: (provider: SpeechToText) => string | null
+  note?: (provider: VoiceModelProvider) => string | null
 }) {
   return (
     <details>
@@ -74,7 +75,7 @@ export function VoiceOptionLines({
         {providers.map((provider) => (
           <li key={provider} className="space-y-0.5">
             <div className="flex items-center justify-between gap-3 text-[12px] text-secondary">
-              <span>{speechToTextName(provider)}</span>
+              <span>{voiceModelProviderName(provider)}</span>
               <ProviderTag provider={provider} keys={keys} />
             </div>
             {note?.(provider) && <p className="text-[11px] text-tertiary">{note(provider)}</p>}

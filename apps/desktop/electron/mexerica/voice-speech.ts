@@ -16,7 +16,8 @@ import { accountOf } from '../main/account-leave-core.ts'
 
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
-import type { SpeechChoice, VoiceProvider } from '../../shared/mexerica/voice/providers.ts'
+import type { SpeechChoice } from '../../shared/mexerica/voice/providers.ts'
+import type { VoiceModelProvider } from '../../src/mexerica/voice/model-catalog.ts'
 
 const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 
@@ -25,12 +26,13 @@ const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
  * handed straight back. Nothing is kept here either; the window plays it from memory.
  */
 export async function speakWithProvider(
-  provider: VoiceProvider,
+  provider: VoiceModelProvider,
   text: string,
   stop?: AbortSignal,
   choice?: SpeechChoice,
   reserve?: unknown,
   expectedAccount?: unknown,
+  catalogVersion?: 1,
 ) {
   return requestSpeech(
     '/mexerica-voice/speech',
@@ -38,6 +40,7 @@ export async function speakWithProvider(
       provider,
       text,
       ...(choice && { model: choice.model, voice: choice.voice }),
+      ...(catalogVersion && { catalogVersion }),
       ...reserveRequest(reserve),
     },
     stop,

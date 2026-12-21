@@ -1,8 +1,10 @@
 import { t } from '../../i18n/index.ts'
 
+import { voiceModelProviderName } from './providers.ts'
 import { transcriptionErrorText } from './transcription-text.ts'
 
-import type { VoiceKey, VoiceProvider } from './contract'
+import type { VoiceKey } from './contract'
+import type { VoiceKeyProvider } from './model-catalog'
 
 export type VoiceKeyTestResult = { ok: boolean; text: string }
 
@@ -33,11 +35,13 @@ export function voiceKeyTestFailed(code: string | undefined): VoiceKeyTestResult
 }
 
 /** Each name read the way its language says it: "do Google", "da OpenAI". */
-export function voiceKeyPageLabel(provider: VoiceProvider): string {
+export function voiceKeyPageLabel(provider: VoiceKeyProvider): string {
   if (provider === 'openai') return t('Get an OpenAI key')
   if (provider === 'google') return t('Get a Google key')
   if (provider === 'elevenlabs') return t('Get an ElevenLabs key')
   if (provider === 'meta') return t('Get a Meta key')
+  if (provider === 'openrouter' || provider === 'vercel')
+    return t('Get a key in the {place}', { place: voiceModelProviderName(provider) })
 
   return t('Get a Grok (xAI) key')
 }

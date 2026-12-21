@@ -156,7 +156,8 @@ export function BotVoiceWorkspace({
         area === 'readAloud' &&
         Boolean(
           props.keys?.some(
-            ({ provider, status }) => status === 'ok' && props.voice.tts.includes(provider),
+            ({ provider, status }) =>
+              status === 'ok' && props.voice.tts.some((entry) => entry === provider),
           ),
         ),
     },

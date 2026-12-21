@@ -177,6 +177,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       choice?: { model: string | null; voice: string },
       reserveRevision?: string,
       account?: string,
+      catalogVersion?: 1,
     ) =>
       ipcRenderer.invoke(
         'mexerica:speak',
@@ -186,6 +187,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         choice,
         reserveRevision,
         account,
+        catalogVersion,
       ),
     mexericaSpeakAsBot: (
       requestId: string,
@@ -212,6 +214,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:saveVoiceReserve', area, value, revision, account),
     mexericaReadVoicePreview: (requestId: string, choice: unknown, language: string) =>
       ipcRenderer.invoke('mexerica:readVoicePreview', requestId, choice, language),
+    mexericaReadModelPreview: (
+      requestId: string,
+      choice: unknown,
+      language: string,
+      account: string,
+    ) => ipcRenderer.invoke('mexerica:readModelPreview', requestId, choice, language, account),
     mexericaSpeechVoices: () => ipcRenderer.invoke('mexerica:speechVoices'),
     mexericaBotVoices: (teamId: string, botIds: string[]) =>
       ipcRenderer.invoke('mexerica:botVoices', teamId, botIds),
@@ -242,6 +250,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       reserveRevision?: string,
       requestId?: string,
       language?: string,
+      model?: string,
     ) =>
       ipcRenderer.invoke(
         'mexerica:transcribe',
@@ -252,6 +261,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         reserveRevision,
         requestId,
         language,
+        model,
       ),
     mexericaTranscribeOnServer: (
       account: string,

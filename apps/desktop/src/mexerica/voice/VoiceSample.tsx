@@ -6,10 +6,10 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { stopVoiceSample, VOICE_SAMPLE_ID } from './preview-turn'
-import { VOICE_PROVIDER_INFO } from './providers'
+import { voiceModelProviderName } from './providers'
 import { onReadingChange, readAloud, readingId } from './read-aloud'
 
-import type { VoiceProvider } from './contract'
+import type { VoiceModelProvider } from './model-catalog'
 import type { SpeechChoice } from './speech-voices'
 
 /**
@@ -20,10 +20,12 @@ export function VoiceSampleButton({
   provider,
   choice,
   sample = t('Hi! This is the voice that will read the replies to you.'),
+  account,
 }: {
-  provider: VoiceProvider
+  provider: VoiceModelProvider
   choice: SpeechChoice
   sample?: string
+  account?: string
 }) {
   const playing = useSyncExternalStore(onReadingChange, readingId, readingId) === VOICE_SAMPLE_ID
   const toggle = () => {
@@ -32,9 +34,15 @@ export function VoiceSampleButton({
 
       return
     }
-    readAloud(VOICE_SAMPLE_ID, sample, provider, choice).catch((err: unknown) =>
-      toast.apiError(t('Could not play the preview'), err),
-    )
+    readAloud(
+      VOICE_SAMPLE_ID,
+      sample,
+      provider,
+      choice,
+      undefined,
+      undefined,
+      account ? { catalog: 'preview', account } : undefined,
+    ).catch((err: unknown) => toast.apiError(t('Could not play the preview'), err))
   }
 
   return (
@@ -50,12 +58,12 @@ export function VoiceSampleButton({
 }
 
 /** What a person should know before a provider reads aloud: the voice is AI and the text leaves. */
-export function ProviderVoiceNotice({ provider }: { provider: VoiceProvider }) {
+export function ProviderVoiceNotice({ provider }: { provider: VoiceModelProvider }) {
   return (
     <p className="text-[12px] text-tertiary">
       {t(
         'This voice is made by AI. The text of each reply you listen to is sent to {provider}, using your key.',
-        { provider: VOICE_PROVIDER_INFO[provider].name },
+        { provider: voiceModelProviderName(provider) },
       )}
     </p>
   )

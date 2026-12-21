@@ -16,6 +16,23 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.t
 
 import { INSECURE_SERVER, VOICE_ERRORS, voiceErrorCode } from './voice-errors.ts'
 
+const speaking = new Map<string, AbortController>()
+
+export async function speakFor<T>(requestId: string, play: (stop: AbortSignal) => Promise<T>) {
+  const stop = new AbortController()
+
+  speaking.set(requestId, stop)
+  try {
+    return await play(stop.signal)
+  } finally {
+    if (speaking.get(requestId) === stop) speaking.delete(requestId)
+  }
+}
+
+export function stopSpeaking(requestId: string) {
+  speaking.get(requestId)?.abort()
+}
+
 /** An offer read by status, not by body, so a server without it behind any proxy leaves it hidden. */
 export async function readOffer(path: string) {
   const account = await signedIn()

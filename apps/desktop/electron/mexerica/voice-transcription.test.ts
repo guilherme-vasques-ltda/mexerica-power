@@ -71,6 +71,35 @@ test('personal dictation adds versioned vocabulary hints, but team dictation sta
   assert.equal(team.get('languageHint'), null)
 })
 
+test('catalog dictation sends the exact gateway and model under the new field, never a legacy provider', async () => {
+  sent.length = 0
+  const text = await transcribeWithProvider(
+    A,
+    'vercel',
+    take,
+    'Mexerica',
+    undefined,
+    undefined,
+    undefined,
+    'fixture/stt',
+  )
+  const explicit = sent[0]?.init.body as FormData
+
+  assert.deepEqual(text, { text: 'oi', language: 'pt' })
+  assert.equal(explicit.get('catalogProvider'), 'vercel')
+  assert.equal(explicit.get('model'), 'fixture/stt')
+  assert.equal(explicit.get('provider'), null)
+  assert.equal(explicit.get('reserveVersion'), null)
+  assert.equal(explicit.get('prompt'), 'Mexerica')
+  assert.equal(sent[0]?.init.redirect, 'error')
+  await transcribeWithProvider(A, 'openai', take)
+  const legacy = sent[1]?.init.body as FormData
+
+  assert.equal(legacy.get('provider'), 'openai')
+  assert.equal(legacy.get('catalogProvider'), null)
+  assert.equal(legacy.get('model'), null)
+})
+
 test('an interrupted take returns no late transcript even if the response body ignores the abort', async () => {
   const stop = new AbortController()
   const fetch = globalThis.fetch

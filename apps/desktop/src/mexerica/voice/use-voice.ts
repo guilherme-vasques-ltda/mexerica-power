@@ -6,12 +6,14 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { refreshBotTranscriptions } from '../bot-tools/use-bot-tools'
 
-import { keysOnlyToRemove, savedKeysAfterRead } from './contract'
+import { availableVoiceKeyProviders, keysOnlyToRemove, savedKeysAfterRead } from './contract'
 import { liveCallOptionsRoot } from './realtime-contract'
 import { withVoiceSettings } from './settings-nav'
+import { useModelSelection } from './use-model-selection'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
 
-import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
+import type { VoiceCapabilities, VoiceKey } from './contract'
+import type { VoiceKeyProvider } from './model-catalog'
 import type { SavedKey } from './saved-keys'
 import type {
   TranscriptionCapabilities,
@@ -89,9 +91,12 @@ export function useSavedVoiceKeys(userId: string, enabled: boolean) {
  */
 export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) {
   const voice = useVoiceCapabilities(userId)
-  const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
+  const saved = useSavedVoiceKeys(userId, !availableVoiceKeyProviders(voice).length)
   const transcription = useTranscriptionCapabilities(userId)
   const transcriptionKey = useTranscriptionKeysQuery(userId, !transcription?.personalKey)
+  const account = currentVoiceToTextAccount(userId)
+  const reading = useModelSelection(account, 'tts')
+  const dictation = useModelSelection(account, 'stt')
 
   return withVoiceSettings(
     groups,
@@ -100,7 +105,8 @@ export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) 
       Boolean(transcriptionKey.data?.length) ||
       keysOnlyToRemove(voice, saved.keys).length > 0 ||
       (!voice && saved.offline) ||
-      pickedVoiceProvider(savedVoiceToText(currentVoiceToTextAccount(userId))),
+      Boolean(reading || dictation) ||
+      pickedVoiceProvider(savedVoiceToText(account)),
   )
 }
 
@@ -116,7 +122,7 @@ export type KeyVault<P extends string> = {
   dependents?: () => Promise<unknown>
 }
 
-export const VOICE_KEY_VAULT: KeyVault<VoiceProvider> = {
+export const VOICE_KEY_VAULT: KeyVault<VoiceKeyProvider> = {
   queryKey: (userId) => [...voiceKey(userId), 'keys'],
   list: () => window.api.mexericaVoiceKeys(),
   save: (provider, key) => window.api.mexericaSaveVoiceKey(provider, key),

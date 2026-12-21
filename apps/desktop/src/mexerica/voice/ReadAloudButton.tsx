@@ -7,6 +7,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
 import { botReadAloud, botSpeaks } from './bot-voice'
+import { modelChoiceHeld, savedModelSelection, VOICE_MODEL_CHANGED } from './model-selection'
 import { useOwnVoiceBot } from './own-voice-bots'
 import { VOICE_PROVIDER_INFO } from './providers'
 import {
@@ -21,11 +22,26 @@ import {
 } from './read-aloud'
 import { useBotVoice } from './use-bot-voice'
 import { readBotArea, useBotArea } from './use-bot-voice-areas'
-import { refreshVoiceCapabilities, useVoiceCapabilities, useVoiceKeys } from './use-voice'
+import {
+  refreshVoiceCapabilities,
+  useTranscriptionKeysQuery,
+  useVoiceCapabilities,
+  useVoiceKeys,
+} from './use-voice'
 import { accountReserveFor } from './use-voice-reserve'
 import { currentVoiceToTextAccount } from './voice-to-text'
 
 import type { CloudRead } from '../../../shared/mexerica/voice/bot-voice-areas'
+import type { SavedKey } from './saved-keys'
+
+class ReadingChoiceUnavailable extends Error {
+  readonly reason: 'voice_choice_invalid' | 'voice_key_lost'
+
+  constructor(reason: 'voice_choice_invalid' | 'voice_key_lost') {
+    super(reason)
+    this.reason = reason
+  }
+}
 
 function reservePlayback(
   reserve: { revision: string; provider: CloudRead['provider'] } | undefined,
@@ -76,7 +92,12 @@ export function ReadAloudButton({
   ).data
   const own = scoped ? undefined : botReadAloud(botVoice)
   const chosen = own ? own.provider : savedReadAloudVoice(user?.id ?? '')
-  const keys = useVoiceKeys(user?.id ?? '', Boolean(voice) && chosen !== 'device')
+  const accountId = currentVoiceToTextAccount(userId)
+  const model = savedModelSelection(accountId, 'tts')
+  const keys = useVoiceKeys(userId, Boolean(voice) && (chosen !== 'device' || Boolean(model)))
+  const deepgram = useTranscriptionKeysQuery(userId, model?.provider === 'deepgram').data?.filter(
+    (key): key is SavedKey<'deepgram'> => key.provider === 'deepgram',
+  )
   const reading = useSyncExternalStore(onReadingChange, readingId, readingId) === id
 
   useEffect(() => {
@@ -84,8 +105,12 @@ export function ReadAloudButton({
     const refresh = () => changed((count) => count + 1)
 
     window.addEventListener('storage', refresh)
+    window.addEventListener(VOICE_MODEL_CHANGED, refresh)
 
-    return () => window.removeEventListener('storage', refresh)
+    return () => {
+      window.removeEventListener('storage', refresh)
+      window.removeEventListener(VOICE_MODEL_CHANGED, refresh)
+    }
   }, [])
 
   if (!user || !voice || !speakableText(text)) return null
@@ -105,13 +130,45 @@ export function ReadAloudButton({
     const withdrawn = () => refreshVoiceCapabilities(user.id)
     // Read at the click, so a voice changed since this button rendered is never billed.
     const accountReading = async () => {
-      const reader = readAloudVoice(savedReadAloudVoice(user.id), voice, keys)
+      const picked = savedModelSelection(accountId, 'tts')
+
+      if (picked) {
+        const held = modelChoiceHeld(
+          'tts',
+          voice.modelCatalog,
+          picked,
+          picked.provider === 'deepgram' ? deepgram : keys,
+        )
+
+        if (held || !accountId) throw new ReadingChoiceUnavailable(held ?? 'voice_key_lost')
+
+        return readAloud(
+          id,
+          text,
+          picked.provider,
+          { model: picked.model, voice: picked.voice },
+          withdrawn,
+          undefined,
+          {
+            catalog: 'read',
+            account: accountId,
+          },
+        )
+      }
+      const selected = savedReadAloudVoice(user.id)
+      const reader = readAloudVoice(selected, voice, keys)
+
+      if (selected !== 'device' && reader !== selected)
+        throw new ReadingChoiceUnavailable(
+          voice.tts.includes(selected) ? 'voice_key_lost' : 'voice_choice_invalid',
+        )
       const reserve =
         reader !== 'device' && (await accountReserveFor(userId, 'readAloud', voice.reserve, reader))
 
       return readAloud(id, text, reader, undefined, withdrawn, undefined, {
         reserve: reservePlayback(reserve || undefined),
         account,
+        strict: true,
       })
     }
     const started = owned
@@ -165,11 +222,23 @@ export function ReadAloudButton({
               'Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.',
             ),
           )
-        else if (scoped)
+        else if (err instanceof ReadingChoiceUnavailable)
+          toast.error(
+            t('Could not read the reply aloud'),
+            err.reason === 'voice_key_lost'
+              ? t('The voice key you chose is not working. Change it in Settings > Voice.')
+              : t('This model or voice is not offered. Pick another one.'),
+          )
+        else if (scoped || model)
           toast.apiError(t('Could not read the reply aloud'), err, {
             fallback: t('Something went wrong'),
-            safeDescription: (code) =>
-              code === 'voice_key_missing' ? t('No key saved yet.') : t('Something went wrong'),
+            safeDescription: (code) => {
+              if (code === 'voice_key_missing') return t('No key saved yet.')
+              if (code === 'voice_choice_invalid' || code === 'not_found')
+                return t('This model or voice is not offered. Pick another one.')
+
+              return t('Something went wrong')
+            },
           })
         else toast.apiError(t('Could not read the reply aloud'), err)
       })

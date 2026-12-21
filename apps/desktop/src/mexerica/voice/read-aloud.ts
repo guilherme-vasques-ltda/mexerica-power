@@ -1,6 +1,10 @@
 import { parseAtlasError } from '../../api/errors.ts'
 import { locale } from '../../i18n/index.ts'
 
+import { requestReading } from './read-aloud-request.ts'
+
+import type { VoiceModelProvider } from './model-catalog'
+import type { ReadingOptions } from './read-aloud-request'
 import type { ReadAloudVoice } from './read-aloud-voice.ts'
 import type { SpeechChoice } from './speech-voices'
 
@@ -161,16 +165,11 @@ export function stopReading() {
 export async function readAloud(
   id: string,
   text: string,
-  voice: ReadAloudVoice,
+  voice: ReadAloudVoice | VoiceModelProvider,
   choice?: SpeechChoice,
   withdrawn?: () => void,
   deviceVoice?: string,
-  options?: {
-    bot?: { teamId: string; botId: string; revision: string }
-    language?: string
-    account?: string
-    reserve?: { revision: string; used: () => void }
-  },
+  options?: ReadingOptions,
 ): Promise<void> {
   const speakable = speakableText(text)
   const { bot, language = locale } = options ?? {}
@@ -201,8 +200,6 @@ export async function readAloud(
   try {
     const chunks = speechChunks(speakable)
     const reserve = chunks.length === 1 ? options?.reserve : undefined
-    const reserveArgs: [] | [string | undefined, string | undefined] =
-      reserve || options?.account ? [reserve?.revision, options?.account] : []
 
     for (let part = 0; part < chunks.length; part++) {
       const chunk = chunks[part]
@@ -245,21 +242,21 @@ export async function readAloud(
       let spoken: Awaited<ReturnType<typeof window.api.mexericaSpeak>>
 
       try {
-        spoken = bot
-          ? await window.api.mexericaSpeakAsBot(
-              request,
-              bot.teamId,
-              bot.botId,
-              chunk,
-              bot.revision,
-              ...reserveArgs,
-            )
-          : await window.api.mexericaSpeak(request, reader, chunk, choice, ...reserveArgs)
+        spoken = await requestReading(
+          request,
+          reader,
+          chunk,
+          choice,
+          language,
+          options,
+          reserve?.revision,
+        )
       } catch (error) {
         if (state.stopped) return
-        if (bot || choice || reserve || parseAtlasError(error).code !== 'not_found') throw error
-        reader = 'device'
+        if (parseAtlasError(error).code !== 'not_found') throw error
         withdrawn?.()
+        if (bot || choice || reserve || options?.strict) throw error
+        reader = 'device'
         part--
         continue
       } finally {

@@ -1,9 +1,11 @@
 import { t } from '../../i18n/index.ts'
 
 import { dictationChoices } from './dictation-offer.ts'
+import { VOICE_MODEL_CHANGED } from './model-selection.ts'
 
 import type { VoiceCapabilities } from './contract'
-import type { DictationKey, SpeechToText } from './dictation-offer.ts'
+import type { SpeechToText } from './dictation-offer.ts'
+import type { ModelKey } from './model-selection.ts'
 
 /** Who turns dictation into text: the server's own dictation, or a provider with the person's key. */
 export type VoiceToText = 'server' | SpeechToText
@@ -66,6 +68,7 @@ export function saveVoiceToText(
   storage: Pick<Storage, 'setItem'> | undefined = browserStorage(),
 ) {
   if (account && storage) storage.setItem(`${KEY}.${account}`, choice)
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(VOICE_MODEL_CHANGED))
 }
 
 /** Whether a provider was picked, which keeps Settings > Voice reachable to change it. */
@@ -75,7 +78,7 @@ export const pickedVoiceProvider = (chosen: VoiceToText | null): boolean =>
 /** The providers offered for dictation whose key works, Deepgram's from the transcription vault. */
 export const usableForDictation = (
   voice: VoiceCapabilities | null | undefined,
-  keys: DictationKey[] | undefined,
+  keys: ModelKey[] | undefined,
 ) =>
   dictationChoices(voice).filter((provider) =>
     keys?.some((key) => key.provider === provider && key.status === 'ok'),
@@ -90,7 +93,7 @@ export const usableForDictation = (
 export function voiceToTextProvider(
   chosen: VoiceToText | null,
   voice: VoiceCapabilities | null | undefined,
-  keys: DictationKey[] | undefined,
+  keys: ModelKey[] | undefined,
 ): SpeechToText | null {
   if (chosen === 'server' || !voice) return null
   const usable = usableForDictation(voice, keys)
@@ -108,7 +111,7 @@ export function voiceToTextProvider(
 export function voiceToTextHeld(
   chosen: VoiceToText | null,
   voice: VoiceCapabilities | null | undefined,
-  keys: DictationKey[] | undefined,
+  keys: ModelKey[] | undefined,
   unknown: boolean,
 ): 'voice_key_lost' | 'voice_provider_unreachable' | null {
   if (!voiceToTextLost(chosen, voice, keys)) return null
@@ -124,7 +127,7 @@ export function voiceToTextHeld(
 export function voiceToTextLost(
   chosen: VoiceToText | null,
   voice: VoiceCapabilities | null | undefined,
-  keys: DictationKey[] | undefined,
+  keys: ModelKey[] | undefined,
 ): boolean {
   return !!chosen && chosen !== 'server' && voiceToTextProvider(chosen, voice, keys) === null
 }
@@ -159,6 +162,7 @@ export function voiceToTextFailure(
     voice_dictation_provider_unavailable: t(
       'This server no longer offers the provider you chose. Pick another in Settings > Voice.',
     ),
+    voice_choice_invalid: t('This model or voice is not offered. Pick another one.'),
     voice_muse_terms_required: t(
       'Before using Muse, read and accept the notice about Meta in Settings > Voice.',
     ),
@@ -190,7 +194,7 @@ export function voiceToTextFailure(
 export function personalDictationHeld(
   chosen: VoiceToText | null,
   voice: VoiceCapabilities | null | undefined,
-  keys: DictationKey[] | undefined,
+  keys: ModelKey[] | undefined,
   unknown: boolean,
 ): 'voice_key_lost' | 'voice_provider_unreachable' | 'voice_personal_key' | null {
   if (voiceToTextProvider(chosen, voice, keys)) return null
