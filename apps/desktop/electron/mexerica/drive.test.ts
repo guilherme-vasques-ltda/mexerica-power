@@ -65,6 +65,24 @@ test('Drive routes preserve scope and reject unknown targets, path injection and
   })
 })
 
+test('the read-only browser has distinct scoped GET routes and no legacy fallback', () => {
+  assert.deepEqual(driveRequest('team', { kind: 'browser' }), {
+    method: 'GET',
+    path: '/agent/teams/team/drive/browser',
+  })
+  assert.deepEqual(driveRequest('team', { kind: 'browserFiles', target, folder: 'a/b ?' }), {
+    method: 'GET',
+    path: '/agent/teams/team/drive/browser/personal/files?folder=a%2Fb+%3F',
+  })
+  assert.deepEqual(driveRequest('team', { ...download, kind: 'browserDownload' }), {
+    method: 'GET',
+    path: '/agent/teams/team/drive/browser/personal/files/file/download',
+  })
+  assert.throws(() =>
+    driveRequest('team', { ...download, kind: 'browserDownload', target: { scope: 'group' } }),
+  )
+})
+
 class HttpError extends Error {
   status = 409
 }

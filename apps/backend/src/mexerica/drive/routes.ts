@@ -7,6 +7,7 @@ import { sharedFolder } from '../bot-storage/names'
 import { registerSpaceRoutes } from '../bot-storage/space-routes'
 
 import { actorFor, choices } from './access'
+import { registerDriveBrowser } from './browser'
 import { listFor, recoveryFor } from './catalog'
 import { confirmMoveFor, moveFor } from './move'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
@@ -17,17 +18,30 @@ import type { Context, Hono } from 'hono'
 
 type Env = { Variables: AuthVariables }
 
-export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
+export function registerDrive(
+  app: Hono<Env>,
+  ready: () => BotStorageContext,
+  requireShared: () => void,
+) {
   const base = '/teams/:teamId/drive'
-  const enter = async (c: Context<Env>) => {
-    const ctx = ready()
-
+  const authorize = (c: Context<Env>) => {
     personOnly(c)
     c.header('Cache-Control', 'private, no-store')
-    const actor = await actorFor(c.req.param('teamId') ?? '', c.get('userId'))
+
+    return actorFor(c.req.param('teamId') ?? '', c.get('userId'))
+  }
+  const enter = async (c: Context<Env>) => {
+    const ctx = ready()
+    const actor = await authorize(c)
 
     return { ctx, actor }
   }
+
+  registerDriveBrowser(app, base, (c) => {
+    requireShared()
+
+    return authorize(c)
+  })
 
   registerSpaceRoutes(
     app,

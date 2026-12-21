@@ -1,3 +1,5 @@
+export const DRIVE_BROWSER = 'browse:'
+
 export type DriveScope = 'personal' | 'team' | 'group' | 'bot'
 export type DriveTarget = { scope: DriveScope; ref?: string }
 export type DriveGrant = { kind: 'user' | 'bot'; id: string; role: 'reader' | 'editor' }
@@ -100,6 +102,9 @@ export type DriveOperation =
   | { kind: 'change'; id: string; version: number; change: DriveAction }
   | { kind: 'files'; target: DriveTarget; folder: string }
   | { kind: 'download'; target: DriveTarget; id: string; name: string }
+  | { kind: 'browser' }
+  | { kind: 'browserFiles'; target: DriveTarget; folder: string }
+  | { kind: 'browserDownload'; target: DriveTarget; id: string; name: string }
   | {
       kind: 'upload'
       target: DriveTarget

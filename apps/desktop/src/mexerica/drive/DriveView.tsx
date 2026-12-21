@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { PageMeta } from '../../app/pageMeta'
+import { MessageResponse } from '../../components/agent/MessageResponse'
 import { openBotChannel } from '../../components/channels/botChannel'
 import { seedChannelComposer } from '../../components/channels/channelSeed'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
@@ -13,6 +14,12 @@ import { queryKeys } from '../../lib/query/keys'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 
 import { AccessRecovery } from './AccessRecovery'
+import {
+  DRIVE_RECHECK_MS,
+  driveAccessRejected,
+  recheckDriveBrowser,
+  useDriveBrowser,
+} from './browser'
 import { driveChoices, readDocument } from './client'
 import { DriveLibrary } from './DriveLibrary'
 import { PlaceLine } from './DrivePlace'
@@ -30,9 +37,12 @@ type Props = {
   userId: string
   page: DrivePage
   documentId: string
+  browseOnly?: boolean
   onNavigate: (key: DrivePage, id?: string) => void
   onOpenConversation: (id: string) => void
 }
+
+const emptyChoices = { bots: [], groups: [], users: [] }
 
 // The list has no place of its own: the last team document seen says where the team's are.
 const teamPlaceKey = (teamId: string, userId: string) => [
@@ -47,28 +57,37 @@ function noteTeamPlace(teamId: string, userId: string, mine: boolean | undefined
 }
 
 export function DriveView(props: Props) {
-  const check = useDriveAvailability()
+  const check = useDriveAvailability(!props.browseOnly)
+  const browser = useDriveBrowser(props.teamId, props.userId, props.browseOnly === true)
+  const loading = props.browseOnly ? browser.loading : check.isPending
+  const available = props.browseOnly ? browser.available : !check.isError && check.data
+  const retry = props.browseOnly ? browser.refetch : check.refetch
 
-  if (check.isPending)
+  if (loading)
     return (
       <p role="status" className="p-6 text-sm text-secondary">
         {t('Loading…')}
       </p>
     )
-  if (check.isError || !check.data)
+  if (!available)
     return (
       <div
         role="alert"
         className="flex items-center justify-center gap-3 p-6 text-sm text-secondary"
       >
-        {t('Drive is unavailable.')}
-        <Button size="sm" disabled={check.isFetching} onClick={() => void check.refetch()}>
+        {props.browseOnly && browser.denied ? t('Access removed') : t('Drive is unavailable.')}
+        <Button size="sm" onClick={() => void retry()}>
           {t('Retry')}
         </Button>
       </div>
     )
 
-  return <DrivePageView key={JSON.stringify([props.teamId, props.userId, props.page])} {...props} />
+  return (
+    <DrivePageView
+      key={JSON.stringify([props.teamId, props.userId, props.page, props.browseOnly])}
+      {...props}
+    />
+  )
 }
 
 function DrivePageView({
@@ -76,6 +95,7 @@ function DrivePageView({
   userId,
   page,
   documentId,
+  browseOnly,
   onNavigate,
   onOpenConversation,
 }: Props) {
@@ -83,28 +103,44 @@ function DrivePageView({
   const [location, setLocation] = useState(() => start(page))
   const key = [...queryKeys.team(teamId), 'drive', userId] as const
   const choices = useQuery(
-    { queryKey: [...key, 'choices'], queryFn: () => driveChoices(teamId) },
+    { queryKey: [...key, 'choices'], queryFn: () => driveChoices(teamId), enabled: !browseOnly },
     queryClient,
   )
   const doc = useQuery(
     {
-      queryKey: [...key, 'document', wiki, documentId],
+      queryKey: browseOnly
+        ? [...key, 'browser-document', documentId]
+        : [...key, 'document', wiki, documentId],
       queryFn: () => readDocument(teamId, documentId, wiki ? 'wiki' : undefined),
       enabled: Boolean(documentId),
       gcTime: 0,
       retry: false,
+      refetchInterval: browseOnly ? DRIVE_RECHECK_MS : false,
     },
     queryClient,
   )
   const item = DRIVE_NAV_ITEMS.find((nav) => nav.key === page)!
   const close = () => onNavigate(page)
-  const ownPlace = useDriveOwnPlace()
+  const preview =
+    browseOnly && doc.data && ['personal', 'team'].includes(doc.data.scope) && !doc.data.archived
+      ? doc.data
+      : undefined
+  const previewRef = useRef<HTMLHeadingElement>(null)
+
+  useLayoutEffect(() => {
+    if (preview?.id) previewRef.current?.focus()
+  }, [preview?.id])
+  useEffect(() => {
+    if (browseOnly) recheckDriveBrowser(teamId, userId, doc.error)
+  }, [browseOnly, doc.error, teamId, userId])
+  const ownPlace = useDriveOwnPlace(!browseOnly)
   const teamOnComputer = useQuery(
     {
       queryKey: teamPlaceKey(teamId, userId),
       queryFn: () => false,
       staleTime: Infinity,
       gcTime: Infinity,
+      enabled: !browseOnly,
     },
     queryClient,
   ).data
@@ -155,6 +191,53 @@ function DrivePageView({
   }
 
   function content() {
+    if (browseOnly && documentId) {
+      if (doc.isPending)
+        return (
+          <p role="status" className="p-6 text-sm text-secondary">
+            {t('Loading…')}
+          </p>
+        )
+      if (doc.isError || !preview) {
+        return (
+          <div className="flex flex-col items-center gap-3 p-8 text-sm text-secondary">
+            <p role="alert">
+              {driveAccessRejected(doc.error)
+                ? t('Access removed')
+                : t('Could not open this document.')}
+            </p>
+            <div className="flex gap-2">
+              <Button size="sm" variant="ghost" onClick={close}>
+                {t('Back')}
+              </Button>
+              <Button size="sm" onClick={() => void doc.refetch()}>
+                {t('Retry')}
+              </Button>
+            </div>
+          </div>
+        )
+      }
+
+      return (
+        <section className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <Button size="sm" variant="ghost" onClick={close}>
+            {t('Back')}
+          </Button>
+          <h1
+            ref={previewRef}
+            tabIndex={-1}
+            className="mt-3 text-xl font-semibold break-words focus-visible:ring-2 focus-visible:ring-line-focus"
+          >
+            {preview.title}
+          </h1>
+          <div className="selectable py-4">
+            <MessageResponse disableRawHtml teamId={teamId}>
+              {preview.content}
+            </MessageResponse>
+          </div>
+        </section>
+      )
+    }
     if (documentId && doc.isError)
       return (
         <div role="alert" className="flex flex-col items-center gap-3 p-8 text-sm text-secondary">
@@ -181,7 +264,7 @@ function DrivePageView({
           </div>
         </div>
       )
-    const options = choices.data ?? { bots: [], groups: [], users: [] }
+    const options = browseOnly ? emptyChoices : (choices.data ?? emptyChoices)
 
     if (!documentId)
       return (
@@ -195,6 +278,7 @@ function DrivePageView({
           onNavigate={onNavigate}
           onCreated={changed}
           teamOnComputer={ownPlace && teamOnComputer === true}
+          browseOnly={browseOnly}
         />
       )
     if (!doc.data) return <p className="p-6 text-sm text-secondary">{t('Loading…')}</p>
@@ -231,11 +315,11 @@ function DrivePageView({
   return (
     <PageMeta
       pageKey={page}
-      title={doc.isError ? item.label : (doc.data?.title ?? item.label)}
+      title={browseOnly || doc.isError ? item.label : (doc.data?.title ?? item.label)}
       icon={<item.icon className="size-3.5 text-tertiary" />}
     >
       <div className="flex h-full min-h-0 flex-col text-main">
-        {choices.isError && (
+        {!browseOnly && choices.isError && (
           <p role="alert" className="px-5 py-2 text-sm text-warning">
             {t('Could not load people, groups and Bots.')}{' '}
             <Button size="xs" variant="ghost" onClick={() => void choices.refetch()}>

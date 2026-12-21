@@ -127,11 +127,17 @@ function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 }
 
-export async function listFiles(space: StorageSpace, folder: string, trash: boolean) {
+export async function listFiles(
+  space: StorageSpace,
+  folder: string,
+  trash: boolean,
+  existingOnly = false,
+) {
+  const listed = { $in: ['ready', 'unavailable'] } as const
   const files = await storageFiles()
     .find({
       spaceId: space._id,
-      state: { $in: ['ready', 'unavailable'] },
+      state: listed,
       trashedAt: { $exists: trash },
       ...(trash ? {} : { folder }),
     })
@@ -143,6 +149,7 @@ export async function listFiles(space: StorageSpace, folder: string, trash: bool
     : (
         await storageFiles().distinct('folder', {
           spaceId: space._id,
+          ...(existingOnly ? { state: listed } : {}),
           trashedAt: { $exists: false },
           folder: { $regex: folder ? `^${escape(folder)}/` : '.' },
         })

@@ -6,6 +6,10 @@ Para usar uma página publicada ou um documento próprio nas tarefas de um siste
 
 ## Uso no Desktop
 
+Na barra principal, **Drive** aparece após o servidor confirmar o acesso na conta e equipe atuais. Nesse atalho, escolha **Pessoal** ou **Equipe**, consulte pastas pelo caminho ou por **Voltar**, abra a prévia dos documentos e baixe os arquivos disponíveis. É uma vista de leitura dos itens existentes; ela não cria pastas, muda o destino dos arquivos ou abre o disco do computador. Ao trocar de equipe, a página não carrega os dados da anterior; se o acesso for removido, o atalho e o conteúdo somem quando o app verifica novamente. Em servidores antigos sem essa confirmação, o atalho não aparece.
+
+Na biblioteca completa de Drive, Documentos e Wiki:
+
 1. Em **Drive**, selecione seu espaço pessoal, uma equipe, um grupo ou um bot. Envie arquivos ou crie uma pasta ao salvar um documento. Pastas como `Projetos/Lançamento` organizam o espaço e herdam suas permissões. Para separar clientes, escolha um espaço com os participantes corretos.
 2. Em **Documentos**, crie um texto, importe um arquivo UTF-8 em `.md` ou `.txt`, use um modelo ou faça uma cópia. Para aproveitar um resultado Markdown do chat, clique em **Salvar no Drive**. A janela lembra até 128 vínculos recentes por identificação de conta, equipe e versão do artefato. Outra janela ou uma sessão reiniciada pode criar outra cópia.
 3. Edite o Markdown e confira a prévia. O espaço pessoal salva após 850 ms sem digitação. Nos outros espaços, use **Salvar**. O histórico permite comparar versões e restaurar uma antiga criando uma nova. Se outra pessoa salvou primeiro, o editor conserva o rascunho e pede uma decisão. Uma cópia local de recuperação dura apenas na sessão dessa janela, quando o navegador permite.
