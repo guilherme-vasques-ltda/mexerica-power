@@ -95,7 +95,7 @@ export const privateRoomChannels = {
       fingerprint: host.fingerprint,
       needsConfirmation: decision === 'needs-confirmation',
     }
-  }, 'private_no_host'),
+  }, 'private_bot_unavailable'),
   'mexerica:privateCreate': guarded(
     async (
       _e: unknown,
@@ -120,7 +120,7 @@ export const privateRoomChannels = {
         confirmed,
       )
     },
-    'private_no_host',
+    'private_bot_unavailable',
   ),
   'mexerica:privateSend': guarded(
     async (_e: unknown, room: string, text: string): Promise<{ ok: true }> => {
