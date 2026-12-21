@@ -23,7 +23,7 @@ const runtimeModelCatalogSchema = z.object({
     .object({
       // The model these controls were read for; absent when the runtime lists no
       // models and its settings therefore belong to the session, not a model.
-      modelId: z.string().min(1).max(500).optional(),
+      modelId: z.string().max(500).optional(),
       effort: z
         .array(
           z.object({
@@ -175,6 +175,16 @@ export function requireModelRuntimeInstance(
 
 export const runtimeModelCatalog = createRuntimeModelCatalog({
   requireInstance: requireModelRuntimeInstance,
-  discover: async (teamId, instance, model) =>
-    resolveDefaultModel(await discoverModels(teamId, instance, model)),
+  discover: async (teamId, instance, model) => {
+    const catalog = await discoverModels(teamId, instance, model)
+
+    // A probe shows what Pi offers, not what a particular conversation is running.
+    if (instance.provider === 'pi' && catalog.models.length)
+      return {
+        ...catalog,
+        controls: { effort: [], fast: [], ...catalog.controls, modelId: '' },
+      }
+
+    return resolveDefaultModel(catalog)
+  },
 })

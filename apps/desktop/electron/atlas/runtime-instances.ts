@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MEXERICA_ENGINE_ENABLED } from '../../src/mexerica/availability.ts'
+import { decodeRuntimeLogin } from '../../src/types/runtime.ts'
 
 import { call } from './client'
 
@@ -68,11 +69,19 @@ export async function listRuntimeQuotas(teamId: string): Promise<RuntimeQuota[]>
   return (await call<{ quotas: RuntimeQuota[] }>('GET', `${path(teamId)}/quota`)).quotas
 }
 
-export function startRuntimeLogin(teamId: string, runtimeId: string): Promise<RuntimeLoginStatus> {
-  return call('POST', `${path(teamId, runtimeId)}/login`, undefined, { retry: false })
+export async function startRuntimeLogin(
+  teamId: string,
+  runtimeId: string,
+): Promise<RuntimeLoginStatus> {
+  return decodeRuntimeLogin(
+    await call('POST', `${path(teamId, runtimeId)}/login`, undefined, { retry: false }),
+  )
 }
-export function getRuntimeLogin(teamId: string, runtimeId: string): Promise<RuntimeLoginStatus> {
-  return call('GET', `${path(teamId, runtimeId)}/login`)
+export async function getRuntimeLogin(
+  teamId: string,
+  runtimeId: string,
+): Promise<RuntimeLoginStatus> {
+  return decodeRuntimeLogin(await call('GET', `${path(teamId, runtimeId)}/login`))
 }
 export function cancelRuntimeLogin(
   teamId: string,
@@ -81,17 +90,19 @@ export function cancelRuntimeLogin(
 ): Promise<void> {
   return call('DELETE', `${path(teamId, runtimeId)}/login`, { attemptId }, { retry: false })
 }
-export function submitRuntimeLoginCode(
+export async function submitRuntimeLoginCode(
   teamId: string,
   runtimeId: string,
   attemptId: string,
   code: string,
 ): Promise<RuntimeLoginStatus> {
-  return call(
-    'POST',
-    `${path(teamId, runtimeId)}/login/code`,
-    { attemptId, code },
-    { retry: false },
+  return decodeRuntimeLogin(
+    await call(
+      'POST',
+      `${path(teamId, runtimeId)}/login/code`,
+      { attemptId, code },
+      { retry: false },
+    ),
   )
 }
 

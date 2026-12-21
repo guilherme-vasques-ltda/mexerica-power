@@ -151,6 +151,22 @@ class AgentRuntimeApiTest {
         status = 401
         try { api.catalog(); fail() } catch (_: NuphosApi.Failure.Unauthorized) { }
     }
+    @Test fun optionalPiModelStateUsesOnlyConnectedAndRecognizedResponses() = runTest {
+        status = 200
+        val model = """{"savedModel":"gemini-fixture","availability":"unavailable"}"""
+        fun body(state: String, field: String) =
+            """{"attemptId":"$attemptId","state":"$state","expiresAt":"2030-01-01T00:00:00Z","modelState":$field}"""
+        response = body("connected", model)
+        assertEquals(RuntimeLoginModelState("gemini-fixture", "unavailable"), api.login("saved-id").modelState)
+        response = body("starting", model)
+        assertNull(api.login("saved-id").modelState)
+        for (invalid in listOf("null", "[]", model.replace("unavailable", "future"), model.replace("gemini-fixture", "not a model id"))) {
+            response = body("connected", invalid)
+            assertNull(api.login("saved-id").modelState)
+        }
+        response = login("connected")
+        assertNull(api.login("saved-id").modelState)
+    }
     @Test fun malformedResponsesAndUnexpectedSuccessStatusAreRejected() = runTest {
         response = "{}"; try { api.catalog(); fail() } catch (_: NuphosApi.Failure.InvalidResponse) { }
         response = login("invented"); try { api.login("saved-id"); fail() } catch (_: NuphosApi.Failure.InvalidResponse) { }

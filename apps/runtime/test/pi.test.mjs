@@ -120,6 +120,7 @@ async function signIn(answers, { ready = true, home, listing = LISTING, onFrame 
   })()
   const run = async (args, agentDir) => {
     calls.push({ args, agentDir, auth: readJson(join(agentDir, 'auth.json')) })
+    if (args[0] !== 'auth' && listing instanceof Error) throw listing
     return args[0] === 'auth' ? JSON.stringify({ status: ready ? 'ready' : 'missing' }) : listing
   }
   const result = runPiLogin({
@@ -382,12 +383,16 @@ test('signing in again does not rewrite a previously saved model, even when it i
     await result
     assert.deepEqual(
       calls.map(({ args }) => args[0]),
-      ['auth'],
+      ['auth', '--list-models'],
     )
     assert.deepEqual(
       frames.map(({ type }) => type),
       ['choose', 'input', 'authenticated'],
     )
+    assert.deepEqual(frames.at(-1).modelState, {
+      savedModel: defaultModel,
+      availability: 'unknown',
+    })
     assert.equal(readFileSync(join(dir, 'settings.json'), 'utf8'), settings)
     const reopened = agentEnv('pi', session, runtimeEnv)
     assert.equal(reopened.PI_CODING_AGENT_DIR, previous.PI_CODING_AGENT_DIR)
@@ -402,6 +407,48 @@ test('signing in again does not rewrite a previously saved model, even when it i
     assert.deepEqual(readJson(join(reopened.PI_CODING_AGENT_DIR, 'auth.json')), {
       [defaultProvider]: { type: 'api_key', key: 'new-fixture' },
     })
+  }
+})
+
+test('Pi reconnect reports only a conclusive catalog and never exposes a credential', async (t) => {
+  const header = 'provider  model  context  max-out  thinking  images'
+  const other = 'openai  some-model  100K  8K  yes  no'
+  const saved = 'google  gemini-helium  1M  64K  yes  yes'
+  for (const [listing, availability, savedModel = 'gemini-helium'] of [
+    [`${header}\n${saved}\n`, 'available'],
+    [`${header}\n${other}\n`, 'unavailable'],
+    [
+      'No models available. Use /login to log into a provider via OAuth or API key. See:\n  fixture/providers.md\n  fixture/models.md\n',
+      'unavailable',
+    ],
+    [`${header}\n${other}\ngoogle malformed\n`, 'unknown'],
+    [`${header}\n${other.replace('100K', '1..0K')}\n`, 'unknown'],
+    [`${header}\n`, 'unknown'],
+    ['google other-model\n', 'unknown'],
+    [new Error('catalog failed'), 'unknown'],
+    [`${header}\n${other}\n`, undefined, 'prefix-new-fixture-key'],
+    [`${header}\n${other}\n`, undefined, 'prefix-old-fixture-key'],
+    [`${header}\n${other}\n`, undefined, 'sk-fixture-only'],
+    [`${header}\n${other}\n`, undefined, 'bad model'],
+  ]) {
+    const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+    t.after(() => rmSync(home, { recursive: true, force: true }))
+    const dir = join(home, '.pi', 'agent')
+    mkdirSync(dir, { recursive: true })
+    const settings = `{\n  "defaultProvider": "google",\n  "defaultModel": ${JSON.stringify(savedModel)}\n}\n`
+    writeFileSync(join(dir, 'settings.json'), settings)
+    writeFileSync(
+      join(dir, 'auth.json'),
+      JSON.stringify({ google: { type: 'api_key', key: 'old-fixture-key' } }),
+    )
+    const { result, frames } = await signIn(['google', 'new-fixture-key'], { home, listing })
+    await result
+    assert.deepEqual(frames.at(-1), {
+      type: 'authenticated',
+      ...(availability ? { modelState: { savedModel, availability } } : {}),
+    })
+    assert.equal(readFileSync(join(dir, 'settings.json'), 'utf8'), settings)
+    assert.equal(readJson(join(dir, 'auth.json')).google.key, 'new-fixture-key')
   }
 })
 

@@ -20,7 +20,7 @@ import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
-import { MODEL_SETTINGS, readJson, writeJson } from './pi-session.mjs'
+import { MODEL_SETTINGS, readJson, redactKeys, writeJson } from './pi-session.mjs'
 import { networkEnv } from './network-env.mjs'
 
 const PI = process.env.NUPHOS_AGENT_EXECUTABLE || 'pi'
@@ -110,6 +110,13 @@ const EXCLUDED_STARTING_MODELS = new Map([
 
 class LoginError extends Error {}
 
+const MODEL_ID = /^[\w.:/@[\]-]{1,200}$/u
+const CATALOG_HEADER = /^provider\s+model\s+context\s+max-out\s+thinking\s+images$/u
+const CATALOG_ROW =
+  /^([\w.-]+)\s+(\S+)\s+\d+(?:\.\d)?[KM]?\s+\d+(?:\.\d)?[KM]?\s+(?:yes|no)\s+(?:yes|no)$/u
+const NO_MODELS =
+  /^No models available\. Use \/login to log into a provider via OAuth or API key\. See:\r?\n +[^\r\n]+[/\\]providers\.md\r?\n +[^\r\n]+[/\\]models\.md$/u
+
 // The sign-in ends here when nobody finishes it; a test shortens it.
 // The backend's `timeout` sign-in message (runtime-login-frames.ts) says 15 minutes; keep the two in step.
 const LOGIN_TIMEOUT_MS = Number(process.env.NUPHOS_PI_LOGIN_TIMEOUT_MS) || 15 * 60_000
@@ -155,6 +162,21 @@ export function listedModels(output, provider) {
     .map((line) => line.trim().split(/\s+/u))
     .filter(([name, model]) => name === provider && model)
     .map(([, model]) => model)
+}
+
+function catalogAvailability(output, provider, savedModel) {
+  const text = output?.trim()
+  if (!text) return 'unknown'
+  if (NO_MODELS.test(text)) return 'unavailable'
+  const [header, ...rows] = text.split(/\r?\n/u)
+  if (!CATALOG_HEADER.test(header) || !rows.length) return 'unknown'
+  let found = false
+  for (const row of rows) {
+    const match = CATALOG_ROW.exec(row.trim())
+    if (!match || !MODEL_ID.test(match[2])) return 'unknown'
+    if (match[1] === provider && match[2] === savedModel) found = true
+  }
+  return found ? 'available' : 'unavailable'
 }
 
 /**
@@ -284,6 +306,7 @@ export async function runPiLogin({
         },
       },
     })
+  let modelState
   try {
     if (account) await piAccountLogin(provider, agentDir, { emit, answer })
     const check = JSON.parse(
@@ -298,7 +321,23 @@ export async function runPiLogin({
       settings[defaultProvider] === provider &&
       typeof settings[defaultModel] === 'string' &&
       settings[defaultModel] !== ''
-    if (!keepSelection) {
+    if (keepSelection) {
+      const savedModel = settings[defaultModel]
+      const credentials = [
+        key,
+        ...Object.values(before).flatMap((entry) => [entry?.key, entry?.access, entry?.refresh]),
+      ]
+      if (
+        MODEL_ID.test(savedModel) &&
+        redactKeys(savedModel) === savedModel &&
+        !credentials.some(
+          (value) => typeof value === 'string' && value && savedModel.includes(value),
+        )
+      ) {
+        const output = await run(['--list-models'], agentDir).catch(() => undefined)
+        modelState = { savedModel, availability: catalogAvailability(output, provider, savedModel) }
+      }
+    } else {
       const listed = listedModels(await run(['--list-models'], agentDir), provider)
       const models = excluded ? [...new Set(listed)].filter((id) => !excluded.has(id)) : listed
       if (!models.length) throw new LoginError('No models')
@@ -311,7 +350,7 @@ export async function runPiLogin({
         chosen = 'grok-4.20-0309-reasoning'
       if (provider === 'google') {
         const options = models
-          .filter((id) => /^[\w.:/@[\]-]{1,200}$/u.test(id) && !id.includes(key))
+          .filter((id) => MODEL_ID.test(id) && !id.includes(key))
           .slice(0, 100)
           .map((id) => ({ value: id, label: id }))
         if (!options.length) throw new LoginError('No models')
@@ -331,7 +370,7 @@ export async function runPiLogin({
     if (endpoint) restore(modelsFile, beforeModels)
     throw error
   }
-  emit({ type: 'authenticated' })
+  emit({ type: 'authenticated', ...(modelState ? { modelState } : {}) })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

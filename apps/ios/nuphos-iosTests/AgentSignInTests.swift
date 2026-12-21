@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import nuphos_ios
 
@@ -56,6 +57,22 @@ enum AgentSignInTests {
         #expect(option("Account").hintText == String(localized: "Account"))
         #expect(option("Free").hintText == "Free")
         #expect(option(nil).hintText == nil)
+    }
+
+    @Test static func decodesOptionalPiModelState() throws {
+        let model = #"{"savedModel":"gemini-fixture","availability":"unavailable"}"#
+        func decode(_ state: String, _ fields: String = "") throws -> WorkspaceAPI.Login {
+            let data = Data("{\"attemptId\":\"a1\",\"state\":\"\(state)\"\(fields)}".utf8)
+            return try JSONDecoder().decode(WorkspaceAPI.Login.self, from: data)
+        }
+        let connected = try decode("connected", ",\"modelState\":\(model)")
+        #expect(connected.modelState?.savedModel == "gemini-fixture")
+        #expect(connected.modelState?.availability == .unavailable)
+        #expect(try decode("starting", ",\"modelState\":\(model)").modelState == nil)
+        #expect(try decode("connected").modelState == nil)
+        for invalid in ["null", "[]", model.replacingOccurrences(of: "unavailable", with: "future"), model.replacingOccurrences(of: "gemini-fixture", with: "bad id")] {
+            #expect(try decode("connected", ",\"modelState\":\(invalid)").modelState == nil)
+        }
     }
 
     private static func attempt(_ state: String) -> WorkspaceAPI.Login {

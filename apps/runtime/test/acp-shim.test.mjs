@@ -1746,12 +1746,93 @@ test('pi runs through the pi-acp adapter and gets the session MCP servers as its
     assert.match(adapter, /node_modules[\\/]pi-acp[\\/]dist[\\/]index\.js$/u)
     const { readdir, readFile } = await import('node:fs/promises')
     const sessions = join(home, '.mexerica', 'session-homes')
-    const [sessionHome] = await readdir(sessions)
+    const [sessionHome] = (await readdir(sessions, { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
     const mcp = JSON.parse(
       await readFile(join(sessions, sessionHome, '.pi', 'agent', 'mcp.json'), 'utf8'),
     )
     assert.deepEqual(Object.keys(mcp.mcpServers), ['nuphos'])
   })
+})
+
+const PI_MODEL_STATE = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const first = 'google/first'
+const outside = 'google/saved'
+let current = first
+let choices = [first, 'google/second']
+const config = () => [{
+  id: 'model', category: 'model', currentValue: current, name: 'Model', type: 'select',
+  options: choices.map(value => ({ value, name: value })),
+}]
+const write = (message) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\\n')
+const update = (sessionId) => write({
+  method: 'session/update',
+  params: { sessionId, update: { sessionUpdate: 'config_option_update', configOptions: config() } },
+})
+rl.on('line', (line) => {
+  const { id, method, params } = JSON.parse(line)
+  let result = {}
+  if (['session/new', 'session/load', 'session/resume'].includes(method)) {
+    current = method === 'session/load' ? outside : first
+    choices = method === 'session/resume' ? [] : [first, 'google/second']
+    result = {
+      sessionId: 's1', configOptions: config(),
+      models: { currentModelId: current, availableModels: choices.map(modelId => ({ modelId })) },
+    }
+  }
+  if (method === 'session/set_config_option') {
+    if (params.configId === 'model') {
+      if (!choices.includes(params.value)) {
+        update(params.sessionId)
+        return write({ id, error: { code: -32602, message: 'not offered' } })
+      }
+      current = params.value
+    }
+    update(params.sessionId)
+    result = { configOptions: config() }
+  }
+  write({ id, result })
+})
+`
+
+test('Pi never treats the first advertised model as active without confirmation', async () => {
+  await withShim(
+    'pi',
+    async ({ call, notifications }) => {
+      const current = (result) => result.configOptions.find(({ id }) => id === 'model').currentValue
+      const lastUpdate = () =>
+        notifications.findLast(
+          ({ params }) => params?.update?.sessionUpdate === 'config_option_update',
+        ).params.update
+      await call('initialize', { protocolVersion: 1 })
+      const opened = (await call('session/new', session(''))).result
+      assert.equal(current(opened), '')
+      assert.equal(opened.models.currentModelId, '')
+      assert.equal(opened.models.availableModels[0].modelId, 'google/first')
+      const set = (configId, value) =>
+        call('session/set_config_option', { sessionId: 's1', configId, value })
+      const refused = await set('model', 'google/missing')
+      assert.ok(refused.error)
+      assert.equal(current(lastUpdate()), '')
+      assert.equal(current((await set('thought_level', 'none')).result), '')
+      assert.equal(current(lastUpdate()), '')
+      assert.equal(current((await set('model', 'google/first')).result), 'google/first')
+      assert.equal(current(lastUpdate()), 'google/first')
+      assert.equal(current((await set('thought_level', 'none')).result), 'google/first')
+
+      const load = (method) => call(method, { ...session(''), sessionId: 's1' })
+      const loaded = (await load('session/load')).result
+      assert.equal(current(loaded), 'google/saved')
+      assert.equal(loaded.models.currentModelId, 'google/saved')
+      const resumed = (await load('session/resume')).result
+      assert.equal(current(resumed), 'google/first')
+      assert.equal(resumed.models.currentModelId, 'google/first')
+      assert.equal(current((await call('session/new', session(''))).result), '')
+    },
+    PI_MODEL_STATE,
+  )
 })
 
 // pi-acp as it answers a provider's refusal: Pi records the error in its session file

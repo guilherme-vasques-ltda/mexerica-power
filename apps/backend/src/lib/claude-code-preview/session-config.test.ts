@@ -10,7 +10,12 @@ import {
   shouldPrewarm,
 } from './session-config'
 import { catalogSessionConfig, offeredSessionConfig, namedModel } from './session-config-catalog'
-import { parseSessionConfigOptions, pickOf, storedPick } from './session-config-options'
+import {
+  displayedPick,
+  parseSessionConfigOptions,
+  pickOf,
+  storedPick,
+} from './session-config-options'
 
 const model = (currentValue = 'a') => ({
   id: 'model',
@@ -457,6 +462,35 @@ test('prewarms only the owner’s recently active conversations', () => {
   expect(shouldPrewarm(recent, 'viewer', now)).toBe(false)
   // A legacy doc without lastActiveAt fails closed instead of throwing.
   expect(shouldPrewarm({ userId: 'owner' } as typeof recent, 'owner', now)).toBe(false)
+})
+
+test('Pi catalog choices and saved settings do not stand in for an unconfirmed active model', async () => {
+  const catalog = {
+    models: [{ id: 'google/first', name: 'First' }],
+    controls: { modelId: '', effort: [], fast: [] },
+  }
+  const attachment = {
+    runtimeDefaults: { model: 'google/first' },
+    sessionConfig: parseSessionConfigOptions([model('')]),
+  }
+
+  expect(storedPick(attachment)).toEqual({ model: 'google/first' })
+  expect(catalogSessionConfig(catalog, {})[0]?.currentValue).toBe('')
+  expect(
+    (await sessionConfigView(displayedPick(attachment), async () => catalog)).options[0]
+      ?.currentValue,
+  ).toBe('')
+  expect(
+    (
+      await sessionConfigView(
+        displayedPick({
+          ...attachment,
+          sessionConfig: parseSessionConfigOptions([model('google/first')]),
+        }),
+        async () => catalog,
+      )
+    ).options[0]?.currentValue,
+  ).toBe('google/first')
 })
 
 test('a started conversation does not report catalog defaults as confirmed settings', async () => {

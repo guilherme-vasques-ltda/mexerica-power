@@ -187,9 +187,30 @@ export type RuntimeLoginStatus = {
   userCode?: string
   authorizationUrl?: string
   step?: RuntimeLoginStep
+  modelState?: {
+    savedModel: string
+    availability: 'available' | 'unavailable' | 'unknown'
+  }
   codeSubmitted?: boolean
   /** The computer is installing the agent's CLI before the sign-in starts. */
   installing?: true
   error?: string
   expiresAt: string
+}
+
+export function decodeRuntimeLogin(status: RuntimeLoginStatus): RuntimeLoginStatus {
+  const { modelState, ...rest } = status
+
+  if (
+    status.state !== 'connected' ||
+    typeof modelState?.savedModel !== 'string' ||
+    !/^[\w.:/@[\]-]{1,200}$/u.test(modelState.savedModel) ||
+    !['available', 'unavailable', 'unknown'].includes(modelState.availability)
+  )
+    return rest
+
+  return {
+    ...rest,
+    modelState: { savedModel: modelState.savedModel, availability: modelState.availability },
+  }
 }
