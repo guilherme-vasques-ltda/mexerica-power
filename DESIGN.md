@@ -585,6 +585,10 @@ Quando o servidor anuncia o recurso, a ação secundária na conta abre o seleto
 - A lista de armazenamento próprio usa os serviços oferecidos ao app naquele servidor, com nome, ícone local, finalidade e estado em texto. Use símbolo neutro para o Mamute Cloud e para serviços sem marca local com licença definida. Não use preço, localização ou capacidade como argumento. Use uma ação para abrir ou gerenciar a conexão; nada é salvo ao abrir.
 - O Bot pode explicar e oferecer um link que abre apenas o formulário nativo no time atual, por clique. A pessoa abre os guias externos e preenche e testa as chaves no app, fora do chat. Voltar do formulário devolve o foco à ação de conexão quando ela está disponível.
 
+### Estilo de resposta da equipe
+
+No Desktop, Equipe › Instruções ganha um cartão no topo (`mexerica/response-style/ResponseStyleCard.tsx`), só na aba da equipe e só quando o servidor devolve o estilo na listagem de instruções; com servidor mais antigo o cartão não aparece e nada quebra. O cartão tem título **Estilo de resposta**, uma frase de explicação, uma etiqueta de estado (**Usando o padrão** ou **Editado**), um campo de texto com contador `usado / limite` e dois botões: **Restaurar padrão** (`ghost`) e **Salvar** (único botão primário). **Salvar** só habilita com texto alterado; **Restaurar padrão** só habilita quando há texto salvo ou edição pendente. Quem não gerencia instruções vê o campo somente leitura, sem botões, e a frase de quem pode mudar. Carregar e falhar ao carregar seguem a lista de instruções (esqueleto e `LoadFailed`); falha ao salvar vai pelo `toast.apiError` e mantém o texto digitado. O estilo é a base: instruções da equipe e pessoais mandam sobre tom e formato, e o cartão diz isso em uma linha.
+
 ## 7. Texto, tom e idiomas
 
 ### 7.1 Voz e tom
