@@ -5,7 +5,7 @@ import { mexericaPromptContext } from './prompt-context'
 const args = {
   teamId: 'team-1',
   conversationId: 'conversation-1',
-  turnKey: 'request-1',
+  undoKey: 'request-1',
   userId: 'sender',
   conversationOwnerUserId: 'user-1',
 }

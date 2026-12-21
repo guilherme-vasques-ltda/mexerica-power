@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/step-up.ts",
-          "version": "repo-file-v1:sha256:d9a222eab00de5d866392e68deb42884d1e13c7e49bb91110f0cd7f5d44c4497"
+          "version": "repo-file-v1:sha256:fa225ccf161b4e9f517d5027a1115fadfff1aff3df02c688db900d29161b0ee0"
         },
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",
@@ -168,7 +168,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/identity/teams.ts",
-          "version": "repo-file-v1:sha256:fc0ee343a5c9498bee679bf1b1f65f7cd16110037bf9babe796dd759c29d1ce1"
+          "version": "repo-file-v1:sha256:1bfa7386e1e7d9953dfe2ddfb499c46e491baaa1d61a2674e642137fc2c58bc1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts",
@@ -228,7 +228,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/step-up.ts",
-          "version": "repo-file-v1:sha256:d9a222eab00de5d866392e68deb42884d1e13c7e49bb91110f0cd7f5d44c4497"
+          "version": "repo-file-v1:sha256:fa225ccf161b4e9f517d5027a1115fadfff1aff3df02c688db900d29161b0ee0"
         },
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",

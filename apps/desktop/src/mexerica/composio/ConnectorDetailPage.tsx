@@ -1,4 +1,5 @@
 import { AgendasPanel } from '../agendas/AgendasPanel'
+import { BoxAccountsPage } from '../box-accounts/BoxAccountsPage'
 import { CalendlyScreen } from '../calendly/CalendlyPage'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { OfficialMcpDetail } from '../official-mcp/OfficialMcpDetail'
@@ -24,6 +25,8 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
         <CatalogServiceDetail grid={grid} />
       ) : grid.otto.open && grid.otto.state ? (
         <OttoPage teamId={grid.otto.teamId} state={grid.otto.state} />
+      ) : grid.boxAccounts.open && grid.boxAccounts.state ? (
+        <BoxAccountsPage teamId={grid.boxAccounts.teamId} state={grid.boxAccounts.state} />
       ) : grid.agendas.calendly ? (
         <CalendlyScreen teamId={grid.agendas.teamId} />
       ) : grid.agendas.open && grid.agendas.state ? (

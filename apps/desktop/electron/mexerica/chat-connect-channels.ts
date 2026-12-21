@@ -4,6 +4,7 @@ import { BrowserWindow } from 'electron'
 import { call } from '../atlas/client'
 import { openExternal } from '../main/open-external'
 
+import { boxAccountChannels } from './box-accounts'
 import { calendlyChannels } from './calendly'
 import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
@@ -11,6 +12,7 @@ import { catalogProjectChannels, startCatalogConnection } from './composio-conne
 import { teamConnectionChannels } from './composio-team'
 import { answerChatConnect } from './connection-policies'
 import { googleCalendarChannels, startGoogleCalendar } from './google-calendar'
+import { disconnectCalendarAgent, startCalendarAgent } from './google-calendar-agent'
 import { googleCalendarDataChannels } from './google-calendar-data'
 import { linearChannels } from './linear'
 import { officialMcpChannels, startOfficialMcp } from './official-mcp'
@@ -40,10 +42,15 @@ export const chatConnectChannels = {
   ...googleCalendarChannels,
   ...googleCalendarDataChannels,
   ...ottoChannels,
+  ...boxAccountChannels,
   ...calendlyChannels,
   ...linearChannels,
   'mexerica:googleCalendarStart': (_e: unknown, teamId: string) =>
     startGoogleCalendar(teamId).then(openExternal),
+  'mexerica:googleCalendarAgentStart': (_e: unknown, teamId: string, accountId: string) =>
+    startCalendarAgent(teamId, accountId).then(openExternal),
+  'mexerica:googleCalendarAgentDisconnect': (_e: unknown, teamId: string, accountId: string) =>
+    disconnectCalendarAgent(teamId, accountId),
   'atlas:startTeamConnection': (_e: unknown, teamId: string, toolkit: string, reconnect?: string) =>
     startCatalogConnection(teamId, toolkit, reconnect, undefined, 'team').then(openExternal),
   'atlas:connectCatalogInWindow': (

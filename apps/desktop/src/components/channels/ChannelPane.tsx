@@ -140,10 +140,10 @@ export function ChannelPane({
   )
 
   useConversationRead(channelId, visible)
-  const [restore, setRestore] = useState<AgentPromptSeed | null>(null)
   const unsent = useRef<{ key: string; id: string } | null>(null)
   const externalPending = useRef(false)
   const externalRequest = useRef<{ stamp: string; id: string } | undefined>(undefined)
+  const [restore, setRestore] = useState<AgentPromptSeed | null>(null)
   const [sending, setSending] = useState<AgentPersistedMessage[]>([])
   const [replying, setReplying] = useState<ComposerQuote | null>(null)
   const [composer, setComposer] = useState<HTMLDivElement | null>(null)
@@ -553,7 +553,6 @@ export function ChannelPane({
                 onEdited={refresh}
                 onOpenSession={onOpenSession}
                 onOpenLink={onOpenNuphosLink}
-                onEditTrigger={(text) => setRestore({ text, nonce: Date.now() })}
                 credentials={questions.credentials}
                 runtime={controls.runtime}
               />

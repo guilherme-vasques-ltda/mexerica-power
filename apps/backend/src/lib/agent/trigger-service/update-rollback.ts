@@ -6,7 +6,7 @@ import { writeTrigger } from '../trigger-history'
 import { scheduleCronTrigger, unscheduleCronTrigger } from '../trigger-scheduler'
 
 import type { AgentTrigger } from '../trigger-db'
-import type { ObjectId } from 'mongodb'
+import type { ObjectId, UpdateFilter } from 'mongodb'
 
 export async function rollbackTriggerUpdate(input: {
   _id: ObjectId
@@ -16,9 +16,22 @@ export async function rollbackTriggerUpdate(input: {
   updated: AgentTrigger
   currentConfigRevision: number
   reconcileCron: boolean
+  update: UpdateFilter<AgentTrigger>
 }): Promise<void> {
-  const { _id, triggerId, trigger, updated, currentConfigRevision, reconcileCron } = input
-  // Revert only if nobody changed or claimed the row after our write.
+  const { _id, triggerId, trigger, updated, currentConfigRevision, reconcileCron, update } = input
+  const set: Record<string, unknown> = {}
+  const unset: Record<string, ''> = {}
+
+  for (const field of [
+    ...Object.keys(update.$set ?? {}),
+    ...Object.keys(update.$unset ?? {}),
+    ...Object.keys(update.$inc ?? {}),
+  ]) {
+    const before = trigger[field as keyof AgentTrigger]
+
+    if (before === undefined) unset[field] = ''
+    else set[field] = before
+  }
   const rolledBack = await writeTrigger(
     {
       before: updated,
@@ -28,9 +41,9 @@ export async function rollbackTriggerUpdate(input: {
     },
     async (session) =>
       (
-        await agentTriggers().replaceOne(
+        await agentTriggers().updateOne(
           { _id, ...triggerConfigRevisionFilter(currentConfigRevision + 1) },
-          trigger,
+          { $set: set, $unset: unset },
           { session },
         )
       ).matchedCount > 0,
@@ -62,6 +75,7 @@ export async function reconcileUpdatedCronTrigger(input: {
   updated: AgentTrigger
   currentConfigRevision: number
   reconcileCron: boolean
+  update: UpdateFilter<AgentTrigger>
 }): Promise<void> {
   const { _id, triggerId, updated, currentConfigRevision, reconcileCron } = input
 

@@ -3561,7 +3561,13 @@ async fn handle_acp_connection(
                             .and_then(|v| v.as_str())
                             .map(str::trim)
                             .filter(|s| !s.is_empty());
-                        if let (Some(channel), Some(prompt), Some(steer), Some(message_id)) = (
+                        if params["quiet"] == true && expected_execution_id.is_none() {
+                            JsonRpcResponse::error(
+                                id,
+                                -32602,
+                                "Quiet steering requires an executionId",
+                            )
+                        } else if let (Some(channel), Some(prompt), Some(steer), Some(message_id)) = (
                             channel,
                             prompt,
                             state.acp_session_steer.as_ref(),
@@ -3664,9 +3670,13 @@ async fn handle_acp_connection(
                                                                     })
                                                             });
                                                         if let Some((session_id, output)) = route {
-                                                            let text =
-                                                                steering_receipt_text(prompt);
-                                                            let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":{"sessionUpdate":"steering_message","id":message_id,"text":text}}}).to_string());
+                                                            let update = if params["quiet"] == true {
+                                                                json!({"sessionUpdate":"steering_message","id":message_id,"quiet":true})
+                                                            } else {
+                                                                let text = steering_receipt_text(prompt);
+                                                                json!({"sessionUpdate":"steering_message","id":message_id,"text":text})
+                                                            };
+                                                            let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":update}}).to_string());
                                                         }
                                                     }
                                                     JsonRpcResponse::success(id, result)
@@ -4623,6 +4633,7 @@ fn version_handshake_meta(
     let mut meta = serde_json::Map::new();
     meta.insert("dev.openab/permissionRelay".into(), json!(true));
     meta.insert(computer_wait::CAPABILITY.into(), json!(1));
+    meta.insert("ai.mexerica/quietBoundSteer".into(), json!(1));
     for (value, key) in [
         (build_sha, "dev.openab/buildSha"),
         (adapter_version, "dev.openab/adapterVersion"),
@@ -8979,6 +8990,7 @@ mod acp_review_fixes {
     fn version_handshake_meta_reports_stamped_values_and_omits_absent_ones() {
         let bare = version_handshake_meta(None, None);
         assert_eq!(bare.get("dev.openab/permissionRelay"), Some(&json!(true)));
+        assert_eq!(bare.get("ai.mexerica/quietBoundSteer"), Some(&json!(1)));
         assert!(!bare.contains_key("dev.openab/buildSha"));
         assert!(!bare.contains_key("dev.openab/adapterVersion"));
 
@@ -9183,6 +9195,23 @@ mod acp_ws_integration {
     async fn steering_enforces_execution_id_and_returns_typed_pre_delivery_refusals() {
         let (tx, _events) = tokio::sync::broadcast::channel(16);
         let mut state = crate::AppState::test_default(tx);
+        let channel = "acp_173201f5-7973-4186-ae78-e63c2988d1b9";
+        let session = "sess_173201f5-7973-4186-ae78-e63c2988d1b9";
+        let registry = new_reply_registry();
+        let (out_tx, mut out_rx) = mpsc::unbounded_channel::<String>();
+        registry.lock().unwrap().insert(
+            channel.into(),
+            ReplySink {
+                turn_id: None,
+                tx: None,
+                session_id: session.into(),
+                out_tx,
+                owner: "conn-test".into(),
+                generation: 0,
+                permission_relay: None,
+            },
+        );
+        state.acp_reply_registry = Some(registry);
         state.acp = Some(AcpConfig {
             auth_key: None,
             control_key: Some("operator-fixture-key".into()),
@@ -9251,7 +9280,6 @@ mod acp_ws_integration {
         send(&mut ws, json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"clientCapabilities":{"_meta":{"dev.openab/sessionSnapshots":true}}}})).await;
         let _ = recv(&mut ws).await;
 
-        let channel = "acp_173201f5-7973-4186-ae78-e63c2988d1b9";
         let _exec_guard = ops.accepted_execution(channel, Some("turn-42".into()));
 
         // 1) actions.steer == false -> typed pre-delivery refusal, adapter never called.
@@ -9292,6 +9320,35 @@ mod acp_ws_integration {
         assert_eq!(rotated["result"]["outcome"], "injected");
         assert!(rotated["result"].get("executionId").is_none());
         assert_eq!(calls.load(Ordering::SeqCst), 3);
+
+        let mut read_boundaries = || {
+            let mut updates = Vec::new();
+            while let Ok(frame) = out_rx.try_recv() {
+                let value: Value = serde_json::from_str(&frame).unwrap();
+                let update = &value["params"]["update"];
+                if update["sessionUpdate"] == "steering_message" {
+                    updates.push(update.clone());
+                }
+            }
+            updates
+        };
+        let human = read_boundaries();
+        assert_eq!(human.len(), 2);
+        assert_eq!(human[0]["text"], "Hi");
+        let _next = ops.accepted_execution(channel, Some("turn-100".into()));
+        let message = "173201f5-7973-4186-ae78-e63c2988d1b8";
+        send(&mut ws, json!({"jsonrpc":"2.0","id":7,"method":"_openab/session/steer","params":{"sessionId":session,"messageId":message,"quiet":true,"prompt":[{"type":"text","text":"File notice"}]}})).await;
+        assert_eq!(recv(&mut ws).await["error"]["code"], -32602);
+        assert_eq!(calls.load(Ordering::SeqCst), 3);
+        send(&mut ws, json!({"jsonrpc":"2.0","id":8,"method":"_openab/session/steer","params":{"sessionId":session,"messageId":message,"quiet":true,"executionId":"turn-100","prompt":[{"type":"text","text":"File notice"}]}})).await;
+        let quiet = recv(&mut ws).await;
+        assert_eq!(quiet["result"]["outcome"], "injected");
+        assert_eq!(quiet["result"]["executionId"], "turn-100");
+        assert_eq!(calls.load(Ordering::SeqCst), 4);
+        let system = read_boundaries();
+        assert_eq!(system.len(), 1);
+        assert_eq!(system[0]["quiet"], true);
+        assert!(system[0].get("text").is_none());
     }
 
     #[tokio::test]

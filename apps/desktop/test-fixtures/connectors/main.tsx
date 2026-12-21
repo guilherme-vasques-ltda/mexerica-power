@@ -4,6 +4,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { accountMocks } from './accounts'
+import { boxAccountsMocks } from './box-accounts'
 import { calendlyMocks } from './calendly'
 import { githubAccountRuleMocks } from './github-account-rules'
 import { linearMocks } from './linear'
@@ -146,6 +147,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
   ...calendlyMocks(params),
   ...linearMocks(params),
   ...githubAccountRuleMocks(params),
+  ...boxAccountsMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }

@@ -4,6 +4,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 import { bergaRequests } from '@/mexerica/berga/dispatch-store'
+import { agentCalendarEnabled } from '@/mexerica/google-calendar/agent-auth'
 import { createEventFor } from '@/mexerica/google-calendar/event-changes'
 import { accountsOf, allowBot, calendarsOfAccount } from '@/mexerica/google-calendar/events-model'
 import { currentEntry } from '@/mexerica/official-mcp/membership'
@@ -188,7 +189,7 @@ async function allowed(deps: EventDeps, userId: string, step: VoiceStep) {
 
 /** Everything that has to hold, read now: the step, the permission, the person and the calendar. */
 async function standing(deps: EventDeps, ctx: Ctx) {
-  if (!bergaActsByVoice() || (await deps.onlyReads(ctx))) return null
+  if (agentCalendarEnabled() || !bergaActsByVoice() || (await deps.onlyReads(ctx))) return null
   const step = await deps.step(ctx.userId, ctx.sessionId)
 
   if (!step || step.used || !(await allowed(deps, ctx.userId, step))) return null
