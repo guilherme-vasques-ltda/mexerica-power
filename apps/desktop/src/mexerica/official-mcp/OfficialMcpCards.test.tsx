@@ -420,6 +420,22 @@ const keepa = (connections: NonNullable<OfficialMcpProvider['connections']> = []
     ...(connections[0] && { connection: connections[0] }),
   })
 
+test('Keepa unavailable shows a saved Bot permission as waiting, not as usable', async () => {
+  const view = await render([
+    { ...keepa([{ ...keepaAccount, botIds: ['bot-ana'] }]), available: false },
+  ])
+
+  try {
+    await view.click(view.card('Open Keepa'))
+    assert.ok(view.text().includes('Permission saved, not running yet'))
+    assert.ok(!view.text().includes('Can use'))
+    assert.ok(view.text().includes('Cannot use'))
+    assert.ok(view.text().includes('Disconnect'))
+  } finally {
+    await view.unmount()
+  }
+})
+
 test('Keepa shows the connected account and allows only the chosen Bot on that account', async () => {
   const view = await render([
     keepa([keepaAccount, { ...keepaAccount, id: TWO, name: 'Outra loja', botIds: ['bot-ana'] }]),

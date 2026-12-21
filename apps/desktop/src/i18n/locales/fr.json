@@ -1357,6 +1357,7 @@
   "Cannot preview this file type. Use Download to inspect.": "Aperçu impossible pour ce type de fichier. Utilisez Télécharger pour l’examiner.",
   "Cannot read its own permissions": "Ne peut pas lire ses propres autorisations",
   "Cannot use": "Ne peut pas utiliser",
+  "Permission saved, not running yet": "Autorisation enregistrée, pas encore active",
   "Canva": "Canva",
   "Canva account": "Compte Canva",
   "Canva authorization did not complete. Try again or ask a team administrator to check the connection settings.": "L’autorisation Canva n’a pas abouti. Réessayez ou demandez à un administrateur de l’équipe de vérifier les paramètres de connexion.",

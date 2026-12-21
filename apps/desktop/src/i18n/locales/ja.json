@@ -1357,6 +1357,7 @@
   "Cannot preview this file type. Use Download to inspect.": "このファイル形式はプレビューできません。ダウンロードして確認してください。",
   "Cannot read its own permissions": "自身の権限を読み取れません",
   "Cannot use": "使用できない",
+  "Permission saved, not running yet": "許可は保存済みですが、まだ動いていません",
   "Canva": "Canva",
   "Canva account": "Canva アカウント",
   "Canva authorization did not complete. Try again or ask a team administrator to check the connection settings.": "Canva の承認が完了しませんでした。もう一度お試しいただくか、チームの管理者に接続設定の確認を依頼してください。",

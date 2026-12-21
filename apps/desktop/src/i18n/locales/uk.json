@@ -1357,6 +1357,7 @@
   "Cannot preview this file type. Use Download to inspect.": "Неможливо переглянути цей тип файлу. Використовуйте Завантажити для перевірки.",
   "Cannot read its own permissions": "Неможливо прочитати власні дозволи",
   "Cannot use": "Не може використовувати",
+  "Permission saved, not running yet": "Доступ збережено, поки не працює",
   "Canva": "Canva",
   "Canva account": "Обліковий запис Canva",
   "Canva authorization did not complete. Try again or ask a team administrator to check the connection settings.": "Авторизацію Canva не завершено. Спробуйте ще раз або попросіть адміністратора команди перевірити налаштування підключення.",

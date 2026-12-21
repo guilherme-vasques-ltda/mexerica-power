@@ -97,6 +97,7 @@ function useAccountViews(
               return {
                 allowed,
                 disabled: !usable && !allowed,
+                waiting: allowed && !usable,
                 onToggle: (on) =>
                   toggle.mutate({
                     id: provider.id,

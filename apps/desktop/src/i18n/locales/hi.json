@@ -1357,6 +1357,7 @@
   "Cannot preview this file type. Use Download to inspect.": "इस फ़ाइल प्रकार का पूर्वावलोकन नहीं किया जा सकता. निरीक्षण करने के लिए डाउनलोड का उपयोग करें।",
   "Cannot read its own permissions": "अपनी स्वयं की अनुमतियाँ नहीं पढ़ सकता",
   "Cannot use": "इस्तेमाल नहीं कर सकता",
+  "Permission saved, not running yet": "अनुमति सहेजी गई, अभी चालू नहीं है",
   "Canva": "कैनवा",
   "Canva account": "कैनवा खाता",
   "Canva authorization did not complete. Try again or ask a team administrator to check the connection settings.": "Canva प्राधिकरण पूरा नहीं हुआ. पुनः प्रयास करें या किसी टीम व्यवस्थापक से कनेक्शन सेटिंग्स की जाँच करने के लिए कहें।",

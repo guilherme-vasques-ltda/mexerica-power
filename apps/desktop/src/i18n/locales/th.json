@@ -1357,6 +1357,7 @@
   "Cannot preview this file type. Use Download to inspect.": "ไม่สามารถแสดงตัวอย่างไฟล์ประเภทนี้ได้ ใช้ดาวน์โหลดเพื่อตรวจสอบ",
   "Cannot read its own permissions": "อ่านสิทธิ์ของตนเองไม่ได้",
   "Cannot use": "ใช้ไม่ได้",
+  "Permission saved, not running yet": "บันทึกสิทธิ์แล้ว แต่ยังใช้งานไม่ได้",
   "Canva": "Canva",
   "Canva account": "บัญชี Canva",
   "Canva authorization did not complete. Try again or ask a team administrator to check the connection settings.": "การให้สิทธิ์ Canva ไม่สำเร็จ ลองอีกครั้ง หรือขอให้ผู้ดูแลทีมตรวจสอบการตั้งค่าการเชื่อมต่อ",
