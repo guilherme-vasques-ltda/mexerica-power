@@ -10,7 +10,7 @@ test('macOS suspension and resume both invalidate the consent and never request 
   const pauses: string[] = []
 
   t.mock.module('electron', {
-    namedExports: { powerMonitor, BrowserWindow: class {}, session: {} },
+    namedExports: { powerMonitor, BrowserWindow: {}, session: {} },
   })
   t.mock.module('./voice-vault.ts', {
     namedExports: {

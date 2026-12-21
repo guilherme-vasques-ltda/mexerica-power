@@ -39,6 +39,7 @@ export function desktopVoiceVault(core: Core, live: () => Live) {
     voice.invalidate(true)
     if (isVoiceConnectionConfig(live().snapshot()?.config)) live().suspend('user_interrupted')
   }
+
   powerMonitor?.on('suspend', powerChanged)
   powerMonitor?.on('resume', powerChanged)
 

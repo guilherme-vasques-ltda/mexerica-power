@@ -40,6 +40,7 @@ type Options = {
 }
 
 const OFFER_MAX_LOCAL_MS = 30_000
+
 export function createVoiceVault(options: Options) {
   const now = options.now ?? (() => performance.now())
   let pending: Pending | undefined
@@ -71,6 +72,7 @@ export function createVoiceVault(options: Options) {
 
         return attempt === revision && matches(identity) && active && sameGrant(active, grant)
       }
+
       if (!(await api.capability(grant)) || !stillAdmitted()) return null
       const since = now()
       const offer = await api.prepare(scope)
