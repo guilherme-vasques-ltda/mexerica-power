@@ -9,6 +9,13 @@ import { serving } from '@/lib/event-loop-stall'
 import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { berga } from '@/mexerica/berga/hooks'
+import {
+  BOX_PREWAKE_JOB,
+  cancelPrewakes,
+  prepareBoxForFire,
+  reschedulePrewake,
+  runPrewake,
+} from '@/mexerica/trigger-box-prewake'
 import { countingTriggerFailures } from '@/mexerica/trigger-auto-pause'
 import { dispatchCronWithPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -107,6 +114,11 @@ export async function initTriggerScheduler(): Promise<boolean> {
 
           return
         }
+        if (job.name === BOX_PREWAKE_JOB) {
+          await runPrewake(job.data as { triggerId: string; fireAt: string })
+
+          return
+        }
         if (job.name === EXPIRY_SWEEP_JOB) {
           const expired = await expireTriggers()
 
@@ -122,6 +134,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
         // fire that races it must not execute an already-expired trigger.
         if (trigger.expiresAt && trigger.expiresAt.getTime() <= Date.now()) return
         if (trigger.triggerType !== 'cron') return
+        await prepareBoxForFire(_queue!, trigger)
         if (trigger.precheck) {
           await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
             fireTrigger(trigger, undefined, { ...scheduledFireOf(job), fireId: deliveryKey }),
@@ -185,7 +198,14 @@ export async function initTriggerScheduler(): Promise<boolean> {
 
   for (const trigger of cronTriggers) {
     if (trigger._id && trigger.cronExpression) {
-      await _upsertJobScheduler(trigger._id.toString(), trigger.cronExpression, trigger.timeZone)
+      const triggerId = trigger._id.toString()
+
+      await _upsertJobScheduler(triggerId, trigger.cronExpression, trigger.timeZone)
+      await reschedulePrewake(
+        _queue,
+        { triggerId, cronExpression: trigger.cronExpression, timeZone: trigger.timeZone },
+        { drop: false },
+      )
     }
   }
   const removedOrphanCount = await removeOrphanJobSchedulers()
@@ -271,6 +291,7 @@ export async function scheduleCronTrigger(
 ): Promise<void> {
   if (!_queue) return
   await _upsertJobScheduler(triggerId, cronExpression, timeZone)
+  await reschedulePrewake(_queue, { triggerId, cronExpression, timeZone })
 }
 
 /** A delayed flush for a Trigger's held deliveries; the caller keeps one pending per batch. */
@@ -288,6 +309,7 @@ export async function enqueueHeldFlush(triggerId: string, delayMs: number): Prom
 export async function unscheduleCronTrigger(triggerId: string): Promise<void> {
   if (!_queue) return
   await _queue.removeJobScheduler(`trigger:${triggerId}`)
+  await cancelPrewakes(_queue, triggerId)
 }
 
 /**
