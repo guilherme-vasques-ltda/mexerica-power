@@ -31,6 +31,10 @@ When separate authorization for Google Calendar is enabled on the server, a Bot 
 
 When the server and Titanos both enable these reads, sign in again, grant library or Studio access and allow the specific Bot on that account. Ask it to list private media or projects, inspect an item by ID, check a project's progress or compare versions of a piece. To resume later, keep the project and piece IDs and use the same account. These reads do not generate, change, attach or publish anything. Never paste a private file link or file contents into the conversation.
 
+### Private Titanos uploads (Desktop, off by default)
+
+Bots still only read. If your server and Titanos both offer private uploads, open **Connectors → Titanos**. Choose **Enable uploads** on your account and sign in again. Allow the Bot on that account again, then choose **Private upload**. Pick the Bot and one local JPEG, PNG or WebP up to 5 MiB. The app sends the image to your Mexerica server to check it, not to chat. Confirm that exact transfer in Titanos, then return and choose **Send**. Without confirmation no image goes to Titanos. Cancel to change the file or Bot. The receipt identifies a private library item; nothing is added to a project or published. This requires the private storage and approval service from Titanos and is not available on older servers.
+
 ### Per-Bot Connection Policies
 Connections are **never** blindly shared with every Bot. For each Bot you control access per connection: **Nothing**, **Custom** (`read`, `create`, `edit`, `delete` where actions are classified), or **Everything** (requires explicit confirmation). Unclassified connections use all-or-nothing. MCP approval cards offer `Approve once` / `Deny`.
 

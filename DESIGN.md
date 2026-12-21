@@ -536,6 +536,10 @@ Diagnóstico da Voz Live (iPhone, Conta › Ajustes › Voz): só quando há um 
 
 Permissão dada antes de dirigir (iPhone, Ajustes → Voz → "Antes de dirigir"): o que a pessoa deixa o Berga fazer por voz na próxima ligação é escolhido só no celular, nunca na tela do carro nem por voz. A seção só aparece quando o servidor oferece a função. Cada tipo de ação é uma chave desligada por padrão; a pessoa escolhe por quanto tempo e marca que entendeu que qualquer voz ouvida no carro pode confirmar; o botão só destrava com tudo isso, e o iPhone pede Face ID, Touch ID ou código antes de enviar. Se o servidor pedir um login mais recente, a seção pede o código do app autenticador ou diz, em uma frase, para entrar de novo; nunca mostra o erro cru. Com a permissão valendo, a seção mostra até que horas, o que foi permitido e o botão destrutivo **Deixar de permitir**.
 
+### Biblioteca privada do Titanos
+
+Quando o servidor anuncia o recurso, a ação secundária na conta abre o seletor privado em um Modal. Mostre a conta, o Bot autorizado e o arquivo escolhido, nunca o caminho. A confirmação acontece no Titanos; congele a escolha até cancelar ou obter o recibo. Não coloque a imagem nem o nome na conversa.
+
 ## 7. Texto, tom e idiomas
 
 ### 7.1 Voz e tom

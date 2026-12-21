@@ -39,14 +39,21 @@ const titanosAccounts = [
   account('a'.repeat(24), 'Titanos', ['bot-vendas', 'bot-estoque']),
   account('b'.repeat(24), 'Loja Sul', []),
 ]
-const officialAccounts = () =>
+const officialAccounts = (media: boolean) =>
   ['titanos', 'helium10', 'junglescout'].map((id) => {
-    const connections = id === 'titanos' ? titanosAccounts.map((row) => ({ ...row })) : []
+    const connections =
+      id === 'titanos'
+        ? titanosAccounts.map((row, index) => ({
+            ...row,
+            ...(media && !index ? { scopes: ['media:library:upload'] } : {}),
+          }))
+        : []
 
     return {
       id,
       name: { titanos: 'Titanos', helium10: 'Helium 10', junglescout: 'Jungle Scout' }[id],
       available: true,
+      privateMedia: media && id === 'titanos',
       broadOnly: id !== 'titanos',
       ...(connections[0] ? { connection: connections[0] } : {}),
       connections,
@@ -62,6 +69,12 @@ export const officialMocks = (params: URLSearchParams) => {
   let sequence = 0
 
   return {
+    mexericaTitanosMedia: ({ step }: { step: string }) =>
+      Promise.resolve(
+        step === 'prepare'
+          ? { status: 'awaiting_confirmation', uploadId: crypto.randomUUID() }
+          : { status: 'completed', assetId: crypto.randomUUID() },
+      ),
     onOfficialMcpDeepLink: (listener: (event: OfficialMcpReturn) => void) => {
       listeners.add(listener)
 
@@ -118,7 +131,7 @@ export const officialMocks = (params: URLSearchParams) => {
     mexericaOfficialMcpList: () =>
       Promise.resolve(
         params.get('official') === 'accounts'
-          ? officialAccounts()
+          ? officialAccounts(params.get('media') === '1')
           : params.get('official') === 'off'
             ? ['titanos', 'helium10', 'junglescout'].map((id) => ({
                 id,
