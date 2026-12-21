@@ -9,11 +9,23 @@ import { record, renderUi, status } from './ui-test-fixtures.tsx'
 const setId = '0b9c2d4e-1f3a-4b5c-8d6e-7f8a9b0c1d2e'
 const clean = { ...status, dirty: false, staged: 0, modified: 0, untracked: 0, ahead: 0, behind: 0 }
 const one = { ...record, id: 'one', sourceRoot: '/projects/shop', createdAt: 3 }
-const two = { ...record, id: 'two', sourceRoot: '/projects/blog', worktreeRoot: '/w/blog', createdAt: 2 }
+const two = {
+  ...record,
+  id: 'two',
+  sourceRoot: '/projects/blog',
+  worktreeRoot: '/w/blog',
+  createdAt: 2,
+}
 const api = { ...record, id: 'm1', sourceRoot: '/projects/api', setId, createdAt: 1 }
 const site = { ...record, id: 'm2', sourceRoot: '/projects/site', setId, createdAt: 1 }
 const set = { id: setId, members: [api, site], root: '/w/set', createdAt: 1 }
-const closed = { ...record, id: 'old', sourceRoot: '/projects/old', state: 'closed' as const, createdAt: 0 }
+const closed = {
+  ...record,
+  id: 'old',
+  sourceRoot: '/projects/old',
+  state: 'closed' as const,
+  createdAt: 0,
+}
 
 type Pending = Record<string, (value: { bytes: number | null }) => void>
 
@@ -32,7 +44,11 @@ function backend(records: unknown[], opts: { statuses?: Record<string, unknown> 
     if (channel === 'project-workspaces:set-status')
       return Promise.resolve({
         set,
-        members: [api, site].map((m) => ({ id: m.id, status: { ...clean, id: m.id }, closed: false })),
+        members: [api, site].map((m) => ({
+          id: m.id,
+          status: { ...clean, id: m.id },
+          closed: false,
+        })),
       })
     if (channel === 'project-workspaces:usage')
       return new Promise((resolve) => {
@@ -52,7 +68,9 @@ const settle = () =>
 
 async function mount(
   records: unknown[],
-  run: (ui: Parameters<Parameters<typeof renderUi>[1]>[0] & ReturnType<typeof backend>) => Promise<void>,
+  run: (
+    ui: Parameters<Parameters<typeof renderUi>[1]>[0] & ReturnType<typeof backend>,
+  ) => Promise<void>,
   opts: { active?: boolean; statuses?: Record<string, unknown> } = {},
 ) {
   const fake = backend(records, opts)
@@ -108,7 +126,11 @@ test('a multi-repository copy is one row and is measured and deleted as a set', 
   await mount([api, site], async ({ body, click, calls, pending }) => {
     assert.equal(body.querySelectorAll('li').length, 1)
     assert.match(body.textContent, /api, site/)
-    assert.ok(calls.some(([c, i]) => c === 'project-workspaces:usage' && (i as { setId?: string }).setId === setId))
+    assert.ok(
+      calls.some(
+        ([c, i]) => c === 'project-workspaces:usage' && (i as { setId?: string }).setId === setId,
+      ),
+    )
     assert.equal(calls.filter(([c]) => c === 'project-workspaces:usage').length, 1)
     pending[setId]({ bytes: 10 })
     await settle()
@@ -116,8 +138,7 @@ test('a multi-repository copy is one row and is measured and deleted as a set', 
     assert.ok(
       calls.some(
         ([c, i]) =>
-          c === 'project-workspaces:set-action' &&
-          (i as { action: string }).action === 'discard',
+          c === 'project-workspaces:set-action' && (i as { action: string }).action === 'discard',
       ),
     )
     assert.equal(calls.filter(([c]) => c === 'project-workspaces:action').length, 0)
@@ -170,10 +191,18 @@ test('a finished copy with its branch still there only offers deleting the branc
     [closed, one],
     async ({ body, click, calls }) => {
       assert.match(body.textContent, /Finished\. Its branch is still there/)
-      assert.ok(!calls.some(([c, i]) => c === 'project-workspaces:usage' && (i as { id: string }).id === 'old'))
+      assert.ok(
+        !calls.some(
+          ([c, i]) => c === 'project-workspaces:usage' && (i as { id: string }).id === 'old',
+        ),
+      )
       await click('Delete finished branch')
       assert.ok(
-        calls.some(([c, i]) => c === 'project-workspaces:action' && (i as { action: string }).action === 'delete-branch'),
+        calls.some(
+          ([c, i]) =>
+            c === 'project-workspaces:action' &&
+            (i as { action: string }).action === 'delete-branch',
+        ),
       )
     },
     { statuses: { old: { ...clean, id: 'old', missing: true, branchKept: true } } },

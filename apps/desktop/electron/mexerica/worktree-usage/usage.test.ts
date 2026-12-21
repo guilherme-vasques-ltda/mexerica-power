@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { chmod, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -34,7 +34,10 @@ async function copy(directory: string, state: StoredWorktree['state'] = 'ready')
 
   await mkdir(root, { recursive: true })
 
-  return { root, record: { id, repositoryId, worktreeRoot: root, state, identity: null } as StoredWorktree }
+  return {
+    root,
+    record: { id, repositoryId, worktreeRoot: root, state, identity: null } as StoredWorktree,
+  }
 }
 
 const bytes = (size: number) => Buffer.alloc(size, 1)
@@ -174,4 +177,51 @@ test('a short cache returns the same value until the folder identity changes', a
   await writeFile(path.join(root, 'b'), bytes(10))
   assert.equal(await meter.folder(directory, record, never), 10)
   assert.equal(await new UsageMeter().folder(directory, record, never), 20)
+})
+
+test('a subfolder swapped for a link or another folder during the measurement is unavailable', async (t) => {
+  for (const swap of ['link', 'folder'] as const) {
+    const directory = await scratch(t)
+    const outside = await scratch(t)
+    const { root, record } = await copy(directory)
+    const sub = path.join(root, 'sub')
+
+    await mkdir(sub)
+    await writeFile(path.join(sub, 'a.txt'), bytes(10))
+    await writeFile(path.join(outside, 'big.bin'), bytes(5000))
+    let swapped = false
+    const meter = new UsageMeter(defaultLimits, {
+      beforeOpen: (opening) => {
+        if (opening !== sub || swapped) return
+        swapped = true
+        renameSync(sub, `${sub}-old`)
+        if (swap === 'link') symlinkSync(outside, sub)
+        else mkdirSync(sub)
+      },
+    })
+
+    assert.equal(await meter.folder(directory, record, never), null, swap)
+    assert.equal(swapped, true)
+  }
+})
+
+test('a subfolder replaced while it is being read is unavailable', async (t) => {
+  const directory = await scratch(t)
+  const { root, record } = await copy(directory)
+  const sub = path.join(root, 'sub')
+
+  await mkdir(sub)
+  await writeFile(path.join(sub, 'a.txt'), bytes(10))
+  let calls = 0
+  const stopped = () => {
+    calls += 1
+    if (calls === 3) {
+      renameSync(sub, `${sub}-old`)
+      mkdirSync(sub)
+    }
+
+    return false
+  }
+
+  assert.equal(await new UsageMeter().folder(directory, record, stopped), null)
 })

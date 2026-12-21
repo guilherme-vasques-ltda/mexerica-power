@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { lstat, readdir } from 'node:fs/promises'
+import { lstat, opendir } from 'node:fs/promises'
 import path from 'node:path'
 
 import { expectedRoot, folderIdentity } from '../../project-workspaces/paths.ts'
@@ -39,29 +39,51 @@ class Limiter {
   }
 }
 
+type Mark = { dev: bigint; ino: bigint }
+export type MeasureHooks = { beforeOpen?: (directory: string) => void | Promise<void> }
+
+const same = (a: Mark, b: Mark) => a.dev === b.dev && a.ino === b.ino
+
 /** Sums file sizes below `root` without following links; null when it cannot be trusted. */
 export async function measureFolder(
   root: string,
   stopped: () => boolean,
   limits: Pick<UsageLimits, 'maxEntries' | 'maxMs'>,
+  hooks: MeasureHooks = {},
 ) {
   const deadline = Date.now() + limits.maxMs
-  const device = (await lstat(root, { bigint: true })).dev
-  const pending = [root]
+  const start = await lstat(root, { bigint: true })
+
+  if (!start.isDirectory()) return null
+  const pending: { directory: string; mark: Mark }[] = [{ directory: root, mark: start }]
   let entries = 0
   let bytes = 0n
 
-  for (let directory = pending.pop(); directory !== undefined; directory = pending.pop()) {
-    for (const name of await readdir(directory)) {
-      entries += 1
-      if (entries > limits.maxEntries || Date.now() > deadline || stopped()) return null
-      const location = path.join(directory, name)
-      const stat = await lstat(location, { bigint: true })
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    const { directory, mark } = next
+    const before = await lstat(directory, { bigint: true })
 
-      if (stat.dev !== device) return null
-      if (stat.isDirectory()) pending.push(location)
-      else bytes += stat.size
+    if (!before.isDirectory() || !same(before, mark) || before.dev !== start.dev) return null
+    await hooks.beforeOpen?.(directory)
+    const handle = await opendir(directory)
+
+    try {
+      for await (const entry of handle) {
+        entries += 1
+        if (entries > limits.maxEntries || Date.now() > deadline || stopped()) return null
+        const location = path.join(directory, entry.name)
+        const stat = await lstat(location, { bigint: true })
+
+        if (stat.dev !== start.dev) return null
+        if (stat.isDirectory()) pending.push({ directory: location, mark: stat })
+        else bytes += stat.size
+      }
+    } finally {
+      await handle.close().catch(() => {})
     }
+    const after = await lstat(directory, { bigint: true })
+
+    if (!after.isDirectory() || !same(after, mark)) return null
   }
   const total = Number(bytes)
 
@@ -71,10 +93,12 @@ export async function measureFolder(
 export class UsageMeter {
   private readonly limits: UsageLimits
   private readonly queue: Limiter
+  private readonly hooks: MeasureHooks
   private readonly cache = new Map<string, { identity: string; bytes: number; expires: number }>()
 
-  constructor(limits: UsageLimits = defaultLimits) {
+  constructor(limits: UsageLimits = defaultLimits, hooks: MeasureHooks = {}) {
     this.limits = limits
+    this.hooks = hooks
     this.queue = new Limiter(limits.parallel)
   }
 
@@ -92,7 +116,9 @@ export class UsageMeter {
       const cached = this.cache.get(record.id)
 
       if (cached?.identity === before.identity && cached.expires > Date.now()) return cached.bytes
-      const bytes = await this.queue.run(() => measureFolder(root, stopped, this.limits))
+      const bytes = await this.queue.run(() =>
+        measureFolder(root, stopped, this.limits, this.hooks),
+      )
 
       if (bytes === null) return null
       await verifyStorageParents(directory, record)

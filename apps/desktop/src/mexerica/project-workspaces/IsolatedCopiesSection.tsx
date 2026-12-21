@@ -73,7 +73,9 @@ export function IsolatedCopiesSection({
   }, [teamId, attempt, records])
 
   const rows = sets ? copyRows(records, sets) : []
-  const shape = rows.map((row) => `${row.key}:${row.members.map((m) => m.state).join(',')}`).join('|')
+  const shape = rows
+    .map((row) => `${row.key}:${row.members.map((m) => m.state).join(',')}`)
+    .join('|')
   const rowsRef = useRef(rows)
 
   useEffect(() => {
@@ -89,8 +91,10 @@ export function IsolatedCopiesSection({
     async (row: CopyRow) => {
       try {
         const raw = row.setId
-          ? (await workspaceRequest('project-workspaces:set-status', teamId, { id: row.setId }))
-              .members.filter((member) => !member.closed)
+          ? (
+              await workspaceRequest('project-workspaces:set-status', teamId, { id: row.setId })
+            ).members
+              .filter((member) => !member.closed)
               .map((member) => member.status)
           : [await workspaceRequest('project-workspaces:status', teamId, { id: row.lead.id })]
         const busy = row.lead.sessionId ? await isActive(row.lead.sessionId, teamId) : false

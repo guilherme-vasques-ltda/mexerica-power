@@ -119,10 +119,7 @@ export function LocalExecSection({
             onOpenConversation={onOpenConversation}
           />
           {currentTeamId && (
-            <IsolatedCopiesSection
-              teamId={currentTeamId}
-              onOpenConversation={onOpenConversation}
-            />
+            <IsolatedCopiesSection teamId={currentTeamId} onOpenConversation={onOpenConversation} />
           )}
         </div>
       )}

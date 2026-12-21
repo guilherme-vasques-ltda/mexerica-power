@@ -293,7 +293,9 @@ test('usage measures a whole set as one number and rejects ambiguous or invalid 
   assert.equal(typeof total.bytes, 'number')
   assert.ok(total.bytes! > 0)
   const parts = await Promise.all(
-    set.members.map((member) => usage(ipc, 'team', { id: member.id }) as Promise<{ bytes: number }>),
+    set.members.map(
+      (member) => usage(ipc, 'team', { id: member.id }) as Promise<{ bytes: number }>,
+    ),
   )
 
   assert.equal(
@@ -315,7 +317,10 @@ test('usage is unavailable, not zero, when a set member folder is gone', async (
 
   currentStore = store
   await rm(set.members[1].worktreeRoot, { recursive: true, force: true })
-  assert.deepEqual(await projectUsageChannels['project-workspaces:usage'](ipc, 'team', { setId: set.id }), {
-    bytes: null,
-  })
+  assert.deepEqual(
+    await projectUsageChannels['project-workspaces:usage'](ipc, 'team', { setId: set.id }),
+    {
+      bytes: null,
+    },
+  )
 })

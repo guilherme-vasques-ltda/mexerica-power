@@ -83,8 +83,10 @@ async function single(t: Parameters<typeof fixture>[0]) {
     { projectId: projects[0].id, sessionId, runtimeId: 'local-runtime', branchSlug: 'task' },
     guard,
   )) as WorktreeRecord
-  const discard = (confirmProcesses: (commands: number, terminals: number) => Promise<boolean> = () =>
-      Promise.resolve(true)) =>
+  const discard = (
+    confirmProcesses: (commands: number, terminals: number) => Promise<boolean> = () =>
+      Promise.resolve(true),
+  ) =>
     worktreeAction(
       store,
       record.id,

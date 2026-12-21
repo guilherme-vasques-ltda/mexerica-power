@@ -133,35 +133,56 @@ async function runSetAction(
 
   if (!(await authorize(statuses))) return false
   const finished: string[] = []
+  const held = statuses.reduceRight<() => Promise<void>>(
+    (next, { record }) =>
+      () =>
+        maintain(record, undefined, next),
+    async () => {
+      // Every member passed its turn, queue and process checks: re-pin them all before any removal.
+      for (const [index, { record, status }] of statuses.entries()) {
+        const pinned = fingerprints[index]
 
-  for (const [index, { record, status }] of statuses.entries()) {
-    const confirmed = confirmable(status)
-    const pinned = fingerprints[index]
+        if (
+          confirmable(await store.readStatus(store.get(record.id))) !== confirmable(status) ||
+          (pinned !== null && (await removalFingerprint(record.worktreeRoot)) !== pinned)
+        )
+          throw new Error(
+            `Workspace set ${action} stopped at project ${record.projectId}; finished: none`,
+            { cause: new Error('Worktree changed during confirmation') },
+          )
+      }
+      for (const [index, { record, status }] of statuses.entries()) {
+        const confirmed = confirmable(status)
+        const pinned = fingerprints[index]
 
-    try {
-      const done = await worktreeAction(
-        store,
-        record.id,
-        action,
-        async (current) =>
-          confirmable(current) === confirmed &&
-          (pinned === null || (await removalFingerprint(record.worktreeRoot)) === pinned),
-        guard,
-        maintain,
-        true,
-      )
+        try {
+          const done = await worktreeAction(
+            store,
+            record.id,
+            action,
+            async (current) =>
+              confirmable(current) === confirmed &&
+              (pinned === null || (await removalFingerprint(record.worktreeRoot)) === pinned),
+            guard,
+            (_record, _target, run) => run(),
+            true,
+          )
 
-      if (!done) throw new Error('Worktree changed during confirmation')
-    } catch (error) {
-      const names = finished.length ? finished.join(', ') : 'none'
+          if (!done) throw new Error('Worktree changed during confirmation')
+        } catch (error) {
+          const names = finished.length ? finished.join(', ') : 'none'
 
-      throw new Error(
-        `Workspace set ${action} stopped at project ${record.projectId}; finished: ${names}`,
-        { cause: error },
-      )
-    }
-    finished.push(record.projectId)
-  }
+          throw new Error(
+            `Workspace set ${action} stopped at project ${record.projectId}; finished: ${names}`,
+            { cause: error },
+          )
+        }
+        finished.push(record.projectId)
+      }
+    },
+  )
+
+  await held()
   markClosed(store, setId)
   await removeEmptyDirectory(setRootPath(store.directory, set.id))
 

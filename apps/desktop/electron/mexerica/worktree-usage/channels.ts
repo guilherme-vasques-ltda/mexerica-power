@@ -25,7 +25,9 @@ export const projectUsageChannels = {
       if ((single === undefined) === (group === undefined))
         throw new Error('Invalid project request')
       if (single !== undefined)
-        return { bytes: await meter.folder(store.directory, store.get(requireUuid(single)), stopped) }
+        return {
+          bytes: await meter.folder(store.directory, store.get(requireUuid(single)), stopped),
+        }
       const set = store.getSet(requireUuid(group))
       const ids = new Set(set.members.map((member) => member.id))
       const members = store.registry.read().worktrees.filter((record) => ids.has(record.id))
