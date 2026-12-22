@@ -11,7 +11,7 @@ export type TaskType = 'task' | 'appointment'
 export type Area = 'personal' | 'work'
 export type RepeatInput = { every: 'day' | 'week' | 'month'; interval: number; until?: string }
 export type Repeat = RepeatInput & { day?: number }
-export type Feature = 'details' | 'repeat' | 'archive'
+export type Feature = 'details' | 'repeat' | 'archive' | 'blocks'
 export type Fields = {
   title: string
   notes?: string
@@ -33,8 +33,30 @@ export type Item = Omit<Fields, 'due' | 'repeat'> & {
   occurrence?: string
 }
 export type List = { id: string; rev: number; name: string }
-export type Snapshot = { revision: number; items: Item[]; lists: List[] }
+/** Time set aside in the Agenda for a task. It is a plan: it reminds no one and starts nothing. */
+export type Block = {
+  id: string
+  rev: number
+  taskId: string
+  date: string
+  time: string
+  zone: string
+  instant: string
+  minutes: number
+  status: 'open' | 'done' | 'skipped'
+}
+export type BlockTime = {
+  start: { date: string; time: string; zone: string }
+  minutes: number
+}
+/** `blocks` is absent when nothing was set aside or the server does not offer it. */
+export type Snapshot = { revision: number; items: Item[]; lists: List[]; blocks?: Block[] }
+export type BlockCommand =
+  | ({ kind: 'block.create'; id: string; taskId: string } & BlockTime)
+  | ({ kind: 'block.move'; id: string; baseRev: number } & BlockTime)
+  | { kind: 'block.delete'; id: string; baseRev: number }
 export type Command =
+  | BlockCommand
   | { kind: 'item.create'; id: string; fields: Fields }
   | { kind: 'item.edit'; id: string; baseRev: number; fields: Fields }
   | {

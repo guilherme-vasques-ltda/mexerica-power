@@ -6,7 +6,8 @@ All three areas are **strictly private per person and team**, synced across your
 - Custom lists plus a default **Inbox** list (pressing Enter in quick-add sends items there).
 - Views: **Overdue**, **Scheduled**, **Whenever**, **Later**, **Completed**, **Archived**, **Next 7 days**, and **Today's progress**.
 - Supports priority, due date/time with time zone, and recurrence (completing a recurring item generates the next one).
-- **Limits:** up to **50 lists** and **500 tasks** per person per team.
+- **Reserved time (Desktop):** open a task and choose **Reserve time** to set aside a day, a start time and a duration for it; it shows on the **Agenda** with the task's name. You can also open the task or the reserved time on the Agenda to reserve, change or remove it there. A task can have several. It does not change the task's deadline, send a reminder or go to Google Calendar, and no Bot or automation starts working because of it. Completing the task marks its time up to today as done and removes what was ahead; reopening it the same day brings today's back; archiving or deleting the task takes its time off the Agenda. Berga and your Bots can see the reserved time when they list your tasks, but they cannot create or change it. On iPhone, Android and the CLI, My Tasks is not available yet. If **Reserve time** does not appear, the server is older or its administrator turned it off.
+- **Limits:** up to **50 lists**, **500 tasks** and **500 reserved times** per person per team.
 
 ## People (*Pessoas*)
 - **Saving on mobile (People and Notes):** wait for the save to finish. If the connection fails, keep the editor open and try again. If the item changed elsewhere, load the latest version to discard your draft, or choose **Save my version** to keep your changes. If it was removed, you can save your draft as a new item.

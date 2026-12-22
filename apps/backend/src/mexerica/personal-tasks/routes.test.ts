@@ -37,6 +37,7 @@ function harness() {
     },
   }
   let allowed = true
+  let blocks = true
   const service = () => createPersonalTasksService(repository, 'test-fingerprint-key', () => now)
   const app = () => {
     const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -57,7 +58,12 @@ function harness() {
     })
     app.route(
       path,
-      createPersonalTasksRoutes({ enabled: () => allowed, server: 'test', service: service() }),
+      createPersonalTasksRoutes({
+        enabled: () => allowed,
+        blocks: () => blocks,
+        server: 'test',
+        service: service(),
+      }),
     )
 
     return (url: string, body?: object, headers?: Record<string, string>) =>
@@ -77,6 +83,9 @@ function harness() {
     reconnect: app,
     disable: () => {
       allowed = false
+    },
+    blocksOff: () => {
+      blocks = false
     },
     records,
   }
@@ -98,6 +107,34 @@ describe('private personal tasks', () => {
     app.route('/teams', teamsRoutes)
     expect((await app.request(`/teams/${team}${path}/capability`)).status).toBe(401)
     expect((await app.request(`/teams/${team}${path}/apply`, { method: 'POST' })).status).toBe(401)
+  })
+
+  test('time set aside is offered by default; turned off, it is hidden and refused while tasks go on', async () => {
+    const h = harness()
+    const reserve = () => ({
+      opId: op(),
+      kind: 'block.create',
+      id: crypto.randomUUID(),
+      taskId: itemId,
+      start: { date: '2026-12-18', time: '10:00', zone: 'America/Sao_Paulo' },
+      minutes: 30,
+    })
+    const read = async (url: string) =>
+      (await (await h.request(url)).json()) as { features?: string[]; blocks?: unknown[] }
+
+    expect((await h.request('/apply', create())).status).toBe(200)
+    expect((await h.request('/apply', reserve())).status).toBe(200)
+    expect((await read('/capability')).features).toContain('blocks')
+    expect((await read('/snapshot')).blocks).toHaveLength(1)
+
+    h.blocksOff()
+    expect((await read('/capability')).features).toEqual(['details', 'repeat', 'archive'])
+    expect(await read('/snapshot')).not.toHaveProperty('blocks')
+    const refused = await h.request('/apply', reserve())
+
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({ error: { code: 'personal_tasks_blocks_off' } })
+    expect((await h.request('/apply', create({ id: crypto.randomUUID() }))).status).toBe(200)
   })
 
   test('off, non-human, and mismatched accounts cannot reach any data', async () => {

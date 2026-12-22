@@ -11,18 +11,20 @@ export const civilDay = z
 
     return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
   })
+export const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u)
+export const timeZone = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z][A-Za-z0-9_+/-]*$/u)
 export const due = z.union([
   z.null(),
   z.object({ date: civilDay }).strict(),
   z
     .object({
       date: civilDay,
-      time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u),
-      zone: z
-        .string()
-        .min(1)
-        .max(64)
-        .regex(/^[A-Za-z][A-Za-z0-9_+/-]*$/u),
+      time: clockTime,
+      zone: timeZone,
       offset: z
         .string()
         .regex(/^[+-](?:[01]\d|2[0-3]):[0-5]\d$/u)

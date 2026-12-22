@@ -88,7 +88,7 @@ export function AutomationCalendarView({
     [conversations, teamId],
   )
   const triggers = useMemo(() => query.data ?? [], [query.data])
-  const { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers, google } =
+  const { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers, ...own } =
     useCalendarEvents({ teamId, userId, loopsOn, triggers, sessions, days, day, mode, now, hidden })
   const detail =
     query.isError || !detailKey
@@ -194,7 +194,7 @@ export function AutomationCalendarView({
             {t('Time zone')}: {zoneLabel(timeZone, day)}
           </span>
         </p>
-        {showCalendar && <NewGoogleEvent teamId={teamId} day={day} state={google} />}
+        {showCalendar && <NewGoogleEvent teamId={teamId} day={day} state={own.google} />}
         <AutomationTabs shown={shown} loopsOn={loopsOn} checksOn={checksOn} onChange={setTab} />
       </header>
 
@@ -280,6 +280,7 @@ export function AutomationCalendarView({
             userId={userId}
             timeZone={timeZone}
             target={target(detail)}
+            personalTasks={own.personalTasks}
             onOpenConversation={onOpenConversation}
             onDone={() => setDetailKey(null)}
           />
