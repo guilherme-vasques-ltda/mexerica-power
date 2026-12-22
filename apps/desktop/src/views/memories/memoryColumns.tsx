@@ -3,7 +3,8 @@ import clsx from 'clsx'
 
 import { Age } from '../../components/Age'
 import { t } from '../../i18n'
-import { ValidityCell, validityOrder } from '../../mexerica/memory-center/ValidityCell'
+import { validityOrder } from '../../mexerica/memory-center/freshness'
+import { ValidityCell } from '../../mexerica/memory-center/ValidityCell'
 
 import type { AgentMemoryItem, AgentMemoryScore } from '../../api'
 import type { Column } from '../../components/Table'
