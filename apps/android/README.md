@@ -50,8 +50,9 @@ Play app signing and CI upload keys remain separate from this development key.
 
 The app follows the system language, using the eight languages Desktop ships
 (`zh-rTW`, `zh-rCN`, `ja`, `ko`, `th`, `in` for Indonesian, `es`, `fr`) with English as
-the fallback. Android 13 and later list them in the app's language setting; there
-is no in-app picker.
+the fallback. Android 13 and later list them in the app's language setting, and the
+welcome screen has a picker. The store bundle does not split by language
+(`bundle.language.enableSplit = false`), so every install carries them all.
 
 Put user-facing text in `res/values/strings_<area>.xml` and read it with
 `stringResource` in Compose. Code outside Compose, such as a store's error
