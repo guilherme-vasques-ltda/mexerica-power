@@ -8,6 +8,7 @@ type TurnArgs = Parameters<typeof turnUndoContext>[0] & {
   executionId?: string
   publicSearchRevision?: string
   signal?: AbortSignal
+  ownRequest?: string
 }
 
 export function mexericaPromptContext(
@@ -21,5 +22,6 @@ export function mexericaPromptContext(
       : {}),
     onWatchdog: conversationWatchdogs(session),
     turn: turnUndoContext(args),
+    ownRequest: args.ownRequest,
   }
 }

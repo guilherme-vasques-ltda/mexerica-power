@@ -3,6 +3,8 @@ import { loadComposerDraft, saveComposerDraft } from '../../components/agent/pan
 import { dictationInsert, levelFromSamples } from '../../components/agent/panel/voiceDictation'
 import { t } from '../../i18n'
 
+import { isMicrophoneMissing, microphoneMissingText } from './microphone'
+
 import type { Recording } from './dictation-take'
 
 export type DictationPhase = 'idle' | 'recording' | 'transcribing'
@@ -75,6 +77,7 @@ export function microphoneHelp(cause: unknown): string {
 
   if (name === 'NotAllowedError' || name === 'SecurityError')
     return t('Allow Nuphos to use the microphone in System Settings, then try again.')
+  if (isMicrophoneMissing(cause)) return microphoneMissingText()
   if (name === 'NotFoundError') return t('No microphone was found.')
   if (name === 'MicBusyError')
     return t('The microphone is already recording in a conversation. Finish that first.')

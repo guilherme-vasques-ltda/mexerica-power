@@ -255,6 +255,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/MarkdownImages.swift \
   nuphos-ios/Services/Chat/Visualize.swift \
   nuphos-ios/Models/AgentConversation.swift \
+  nuphos-ios/Mexerica/QuestionExplain/QuestionExplanation.swift nuphos-ios/Mexerica/QuestionExplain/QuestionExplainAPI.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift \
   nuphos-ios/Services/ConversationNesting.swift \
   nuphos-ios/Services/Chat/BotQuestions.swift \

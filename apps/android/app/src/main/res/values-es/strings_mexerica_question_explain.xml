@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">No lo entiendo</string>
+    <string name="mexerica_question_explain_title">En otras palabras</string>
+    <string name="mexerica_question_explain_pending">Explicándolo de otra manera. La pregunta sigue abierta.</string>
+    <string name="mexerica_question_explain_failed">No se pudo pedir la explicación. Inténtalo de nuevo.</string>
+    <string name="mexerica_question_explain_asked">Pidió la pregunta en otras palabras</string>
+</resources>

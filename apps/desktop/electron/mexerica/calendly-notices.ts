@@ -5,11 +5,13 @@ import { Notification } from 'electron'
 
 import { parseCalendlyNotices } from '../../shared/mexerica/calendly.ts'
 import { formatClock, systemHourCycle } from '../../shared/mexerica/clock-format.ts'
-import { call } from '../atlas/client'
-import { openAppPath } from '../main/deep-links'
-import { activeLocaleCode, t } from '../main/i18n'
+import { call } from '../atlas/client.ts'
+import { openAppPath } from '../main/deep-links.ts'
+import { activeLocaleCode, t } from '../main/i18n.ts'
 
-import { clockSettings } from './clock-format'
+import { clockSettings } from './clock-format.ts'
+import { openNotice } from './notice-gate.ts'
+import { refreshNoticeSilence } from './notice-silence.ts'
 
 import type { CalendlyNotice } from '../../shared/mexerica/calendly.ts'
 import type { ClockSettings } from '../../shared/mexerica/clock-format.ts'
@@ -59,7 +61,10 @@ export function noticeText(
 
 function show(notice: CalendlyNotice, clock: ClockSettings): boolean {
   if (!Notification.isSupported()) return false
-  const n = new Notification(noticeText(notice, activeLocaleCode(), clock))
+  const n = openNotice('other', noticeText(notice, activeLocaleCode(), clock))
+
+  // Silenced: marked seen all the same, so it does not pour in when the silence ends.
+  if (!n) return true
 
   live.add(n)
   n.on('close', () => live.delete(n))
@@ -82,7 +87,7 @@ export async function announceCalendlyNotices(): Promise<void> {
     return
   }
   if (notices.length === 0) return
-  const clock = await clockSettings()
+  const [clock] = await Promise.all([clockSettings(), refreshNoticeSilence()])
   const ids = notices.filter((notice) => show(notice, clock)).map(({ id }) => id)
 
   if (ids.length > 0)

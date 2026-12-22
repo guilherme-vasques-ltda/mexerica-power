@@ -4,9 +4,14 @@ import { MAX_DRIVE_UPLOAD } from './contract.ts'
 
 import type { DriveOperation, DriveTarget } from './contract.ts'
 
-type Request = { method: 'GET' | 'POST' | 'PATCH'; path: string; body?: unknown }
+type Request = { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; path: string; body?: unknown }
 
-function filePath(team: string, target: DriveTarget, folder?: string, file?: string) {
+function spacePath(
+  team: string,
+  target: DriveTarget,
+  rest: string,
+  query: Record<string, string> = {},
+) {
   const params = new URLSearchParams()
   let prefix = `/agent/teams/${team}`
 
@@ -24,12 +29,10 @@ function filePath(team: string, target: DriveTarget, folder?: string, file?: str
     default:
       throw new Error('Invalid Drive scope')
   }
-  if (folder !== undefined) params.set('folder', folder)
-  const suffix = file === undefined ? '' : `/${safeId(file)}/download`
+  for (const [key, value] of Object.entries(query)) params.set(key, value)
+  const search = params.size ? `?${params.toString()}` : ''
 
-  const query = params.size ? `?${params.toString()}` : ''
-
-  return `${prefix}/mexerica-storage/files${suffix}${query}`
+  return `${prefix}/mexerica-storage/${rest}${search}`
 }
 
 /** Only main maps renderer operations to authenticated routes. */
@@ -115,16 +118,54 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
         body: { version: op.version, change: op.change },
       }
     case 'files':
-      return { method: 'GET', path: filePath(team, op.target, op.folder) }
+      return { method: 'GET', path: spacePath(team, op.target, 'files', { folder: op.folder }) }
     case 'download':
-      return { method: 'GET', path: filePath(team, op.target, undefined, safeId(op.id)) }
+      return { method: 'GET', path: spacePath(team, op.target, `files/${safeId(op.id)}/download`) }
+    case 'trash':
+      return { method: 'GET', path: spacePath(team, op.target, 'files', { trash: 'true' }) }
+    case 'changeFile':
+      return {
+        method: 'PATCH',
+        path: spacePath(team, op.target, `files/${safeId(op.id)}`),
+        body: {
+          ...(op.folder === undefined ? {} : { folder: op.folder }),
+          ...(op.name === undefined ? {} : { name: op.name }),
+        },
+      }
+    case 'trashFile':
+    case 'restoreFile':
+      return {
+        method: 'POST',
+        path: spacePath(
+          team,
+          op.target,
+          `files/${safeId(op.id)}/${op.kind === 'trashFile' ? 'trash' : 'restore'}`,
+        ),
+      }
+    case 'createFolder':
+      return {
+        method: 'POST',
+        path: spacePath(team, op.target, 'folders'),
+        body: { folder: op.folder },
+      }
+    case 'renameFolder':
+      return {
+        method: 'PATCH',
+        path: spacePath(team, op.target, 'folders'),
+        body: { folder: op.folder, to: op.to },
+      }
+    case 'deleteFolder':
+      return {
+        method: 'DELETE',
+        path: spacePath(team, op.target, 'folders', { folder: op.folder }),
+      }
     case 'upload':
       if (!(op.bytes instanceof ArrayBuffer) || op.bytes.byteLength > MAX_DRIVE_UPLOAD)
         throw new Error('Invalid upload')
 
       return {
         method: 'POST',
-        path: filePath(team, op.target),
+        path: spacePath(team, op.target, 'files'),
         body: {
           folder: op.folder,
           name: op.name,

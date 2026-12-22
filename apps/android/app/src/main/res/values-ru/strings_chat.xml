@@ -230,4 +230,11 @@
     <string name="chat_bot_edit_instructions">Инструкции</string>
     <string name="chat_bot_edit_instructions_placeholder">Расскажите этому Bot, как работать…</string>
     <string name="chat_bot_edit_save_failed">Не удалось сохранить Bot</string>
+    <string name="chat_trigger_run">Запустить сейчас</string>
+    <string name="chat_trigger_run_title">Запустить «%1$s» сейчас?</string>
+    <string name="chat_trigger_run_body">Это настоящий запуск с разрешениями этой автоматизации. Следующее запланированное время не изменится.</string>
+    <string name="chat_trigger_run_body_event">Это настоящий запуск с разрешениями этой автоматизации, но с тестовым событием вместо реального.</string>
+    <string name="chat_trigger_run_paused">Она приостановлена и останется приостановленной после этого запуска.</string>
+    <string name="chat_trigger_run_started">Автоматизация запущена. Если Bot занят, она выполнится, как только он освободится.</string>
+    <string name="chat_trigger_run_failed">Не удалось запустить автоматизацию</string>
 </resources>

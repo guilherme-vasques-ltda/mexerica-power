@@ -28,7 +28,7 @@ function hasControl(text: string) {
 }
 
 // Match bot-storage/names.ts sharedFolder, plus Drive's 256-character path limit.
-function validFolder(folder: string) {
+export function validFolder(folder: string) {
   if (!folder) return true
   const segments = folder.split('/')
 

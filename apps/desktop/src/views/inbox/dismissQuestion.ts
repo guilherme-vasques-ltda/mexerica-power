@@ -57,6 +57,25 @@ export async function snoozeQuestion(
   }
 }
 
+/** Mexerica (MEP-1740): asks for a question in other words. It stays open, unanswered. */
+export async function explainQuestion(
+  teamId: string | undefined,
+  sessionId: string,
+  requestId: string,
+): Promise<boolean> {
+  try {
+    await api.agentExplainDecision(sessionId, requestId, teamId)
+
+    return true
+  } catch (error) {
+    toast.apiError(t('Could not ask for an explanation'), error)
+
+    return false
+  } finally {
+    refreshInputRequests()
+  }
+}
+
 /**
  * A conversation's cards dismissed, snoozed or unsnoozed through the server, each naming
  * the open request it shows. Only the owner snoozes: it is their Inbox it leaves.
@@ -71,6 +90,8 @@ export function cardAsides(
   return {
     dismiss: (card: DecisionCardRef, reason?: string) =>
       dismissQuestion(teamId, sessionId, cardReplyId(card, questions), reason),
+    explain: (card: DecisionCardRef) =>
+      explainQuestion(teamId, sessionId, cardReplyId(card, questions)),
     snooze: owner
       ? (card: DecisionCardRef, until: Date) =>
           void snoozeQuestion(teamId, sessionId, cardReplyId(card, questions), until)
