@@ -7,6 +7,7 @@ import type {
   DriveChoices,
   DriveDoc,
   DriveEntry,
+  DriveFound,
   DriveHost,
   DriveInput,
   DriveOperation,
@@ -54,6 +55,9 @@ export function driveChoices(teamId: string) {
 }
 export function listDocuments(teamId: string, wiki = false, query = '') {
   return request<DriveEntry[]>(teamId, { kind: 'list', wiki, ...(wiki && query ? { query } : {}) })
+}
+export function searchDocuments(teamId: string, wiki: boolean, query: string) {
+  return request<DriveFound>(teamId, { kind: 'search', wiki, query })
 }
 export function readRecovery(teamId: string, id: string, wiki: boolean) {
   return request<DriveRecovery>(teamId, { kind: 'access', id, wiki })

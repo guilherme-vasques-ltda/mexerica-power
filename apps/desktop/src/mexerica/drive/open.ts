@@ -13,9 +13,11 @@ export function openDrivePage(actions: WorkspaceActions, navigation: NavigationS
   )
 }
 
-/** After saving a Markdown artifact, open the document in the focused pane. */
-export function openDriveDocument(teamId: string, id: string): void {
-  const page = emptyNavigation({ kind: 'team', teamId }, 'team.documents', { filter: id })
+/** Opens a document, or its Wiki page, in the focused pane: from ⌘K or a saved artifact. */
+export function openDriveDocument(teamId: string, id: string, wiki = false): void {
+  const page = emptyNavigation({ kind: 'team', teamId }, wiki ? 'team.wiki' : 'team.documents', {
+    filter: id,
+  })
 
   openInApp(pageLocationForNavigation(page).href)
 }

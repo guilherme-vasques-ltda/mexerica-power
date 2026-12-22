@@ -7,7 +7,7 @@ import { sharedFolder } from '../bot-storage/names'
 import { registerSpaceRoutes } from '../bot-storage/space-routes'
 
 import { actorFor, choices } from './access'
-import { listFor, recoveryFor } from './catalog'
+import { listFor, recoveryFor, searchFor } from './catalog'
 import { confirmMoveFor, moveFor } from './move'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 
@@ -65,6 +65,15 @@ export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
     if (query.length > 256) throw new AppError(400, 'invalid_request', 'Query too long')
 
     return c.json(await listFor(ctx, actor, c.req.query('wiki') === 'true', query))
+  })
+  app.get(`${base}/search`, async (c) => {
+    const { ctx, actor } = await enter(c)
+    const query = (c.req.query('q') ?? '').trim()
+
+    if (query.length < 2 || query.length > 200)
+      throw new AppError(400, 'invalid_request', 'Search with 2 to 200 characters')
+
+    return c.json(await searchFor(ctx, actor, c.req.query('wiki') === 'true', query))
   })
   app.post(`${base}/documents`, async (c) => {
     const { ctx, actor } = await enter(c)

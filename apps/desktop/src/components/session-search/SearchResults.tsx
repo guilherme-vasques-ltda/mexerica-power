@@ -1,15 +1,21 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 
 import { t } from '../../i18n'
 import { isMac } from '../../lib/platform'
 import { searchKeyAction } from '../../lib/searchKeyboard'
 import { selectedRow } from '../../mexerica/search/askBergaCommand'
 import { openExtraSearchByIndex } from '../../mexerica/search/extraSearchOpen'
-import { filterShows, splitSessions } from '../../mexerica/search/searchFilter'
-import { useInboxMatches } from '../../mexerica/search/inboxSearch'
+import {
+  filterShows,
+  isSource,
+  listedSources,
+  splitSessions,
+} from '../../mexerica/search/searchFilter'
 import { SearchCommandRows } from '../../mexerica/search/SearchCommandRows'
+import { SourceNotices, SourceResults } from '../../mexerica/search/sources/SourceResults'
+import { NO_SOURCES } from '../../mexerica/search/sources/types'
 import { SearchResultsFooter, UnifiedSearchExtras } from '../../mexerica/search/UnifiedSearchExtras'
-import { useMessageSearch } from '../../mexerica/search/useMessageSearch'
+import { useSearchExtras } from '../../mexerica/search/useSearchExtras'
 import { useSearchCommands } from '../../mexerica/search/useSearchCommands'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { Avatar } from '../Avatar'
@@ -24,7 +30,8 @@ import { useSearchResults } from './useSearchResults'
 
 import type { SessionResult } from './useSearchResults'
 import type { AskBerga } from '../../mexerica/search/askBergaCommand'
-import type { SearchFilter } from '../../mexerica/search/searchFilter'
+import type { SearchFilter, Tallies } from '../../mexerica/search/searchFilter'
+import type { SourceItem, SourceSearch, SourceTarget } from '../../mexerica/search/sources/types'
 import type { TeamMember } from '../../types'
 import type { RefObject } from 'react'
 
@@ -39,12 +46,16 @@ export function SearchResults({
   query,
   owner,
   filter = 'all',
+  sources = NO_SOURCES,
   inputRef,
   pending,
   loadPeople,
   onChoosePerson,
   onOpen,
   onCommand,
+  onOpenSource,
+  onFilter,
+  onTally,
 }: {
   teamId: string
   userId: string
@@ -57,12 +68,18 @@ export function SearchResults({
   owner: TeamMember | null
   /** Which kind of result to list; the Inbox's questions are found only in the unified search. */
   filter?: SearchFilter
+  /** What the other sources found; the dialog searches them, for its chips. */
+  sources?: SourceSearch
   inputRef: RefObject<HTMLInputElement | null>
   pending: boolean
   loadPeople: () => Promise<TeamMember[]>
   onChoosePerson: (person: TeamMember) => void
   onOpen: (sessionId: string, beside: boolean) => void
   onCommand: (id: string) => void
+  onOpenSource?: (target: SourceTarget) => void
+  onFilter?: (filter: SearchFilter) => void
+  /** How many Bots, tasks, messages and questions were found, whatever the filter. */
+  onTally?: (tallies: Tallies) => void
 }) {
   const results = useSearchResults(teamId, userId, mode, query, loadPeople, owner?.id)
   const [selected, setSelected] = useState<number | null>(null)
@@ -73,26 +90,66 @@ export function SearchResults({
     () => splitSessions(results.sessions, filter, ({ conversation }) => onBotsPage(conversation)),
     [results.sessions, filter],
   )
-  const inbox = useInboxMatches(
-    teamId,
-    query,
-    mode === 'sessions' && !owner && filterShows(filter, 'inbox'),
-  )
-  const messages = useMessageSearch({
+  // Every kind is searched whatever the filter, so the chips can count them all.
+  const { inbox, messages, foundInbox, foundMessages } = useSearchExtras({
     teamId,
     query,
     ownerId: owner?.id,
-    enabled: mode === 'sessions' && filterShows(filter, 'messages'),
+    filter,
+    sessions: mode === 'sessions',
   })
+  const listed = useMemo(() => listedSources(sources.groups, filter), [sources.groups, filter])
+  const sourceItems = useMemo(() => listed.flatMap(({ found }) => found.items), [listed])
+  const waiting = isSource(filter) ? sources.pending.includes(filter) : sources.pending.length > 0
+  const incomplete =
+    sources.failed.some((key) => filterShows(filter, key)) ||
+    listed.some(({ found }) => found.unseen.length > 0)
   const resultCount =
     mode === 'people'
       ? results.people.length
-      : sessions.ordered.length + inbox.length + messages.hits.length
+      : sessions.ordered.length + inbox.length + messages.hits.length + sourceItems.length
   const busy = pending || results.loading || (filter === 'messages' && messages.loading)
   // Commands are local, so they stay usable while only the sessions load.
   const count = commands.length + (busy ? 0 : resultCount)
-  const selectedIndex = selectedRow(selected, count, ask !== null, busy || messages.loading)
+  const selectedIndex = selectedRow(
+    selected,
+    count,
+    ask !== null,
+    busy || messages.loading || waiting,
+  )
   const activeId = count > 0 && selectedIndex >= 0 ? `${listId}-${selectedIndex}` : undefined
+
+  const bots = results.sessions.filter(({ conversation }) => onBotsPage(conversation)).length
+  const tasks = results.sessions.length - bots
+  const tallied = !busy && !foundMessages.loading && mode === 'sessions' && Boolean(query)
+
+  useEffect(() => {
+    if (!tallied) return
+    onTally?.({
+      bots: { count: bots, more: results.hasMore },
+      tasks: { count: tasks, more: results.hasMore },
+      inbox: { count: foundInbox.length, more: false },
+      messages: { count: foundMessages.hits.length, more: foundMessages.hasMore },
+    })
+  }, [
+    tallied,
+    onTally,
+    bots,
+    tasks,
+    results.hasMore,
+    foundInbox.length,
+    foundMessages.hits.length,
+    foundMessages.hasMore,
+  ])
+
+  const openSourceItem = useCallback(
+    (item: SourceItem, at: number, method: 'mouse' | 'keyboard') => {
+      trackOpened(item.target.kind, at, method, query)
+      onOpenSource?.(item.target)
+    },
+    [onOpenSource, query],
+  )
+  const firstSource = resultCount - sourceItems.length + commands.length
 
   useEffect(() => {
     const input = inputRef.current
@@ -117,6 +174,8 @@ export function SearchResults({
       } else if (mode === 'people') {
         trackOpened('person', selectedIndex, 'keyboard', query)
         onChoosePerson(results.people[selectedIndex])
+      } else if (selectedIndex >= firstSource) {
+        openSourceItem(sourceItems[selectedIndex - firstSource], selectedIndex, 'keyboard')
       } else if (selectedIndex - commands.length >= sessions.ordered.length) {
         openExtraSearchByIndex({
           extraIndex: selectedIndex - commands.length - sessions.ordered.length,
@@ -162,6 +221,9 @@ export function SearchResults({
     messages.hits,
     teamId,
     selectedIndex,
+    firstSource,
+    sourceItems,
+    openSourceItem,
   ])
 
   const ownerName = owner ? owner.name || owner.email : ''
@@ -279,10 +341,23 @@ export function SearchResults({
             onCommand={onCommand}
           />
         )}
+        {!busy && (
+          <SourceResults
+            listId={listId}
+            groups={listed}
+            first={firstSource}
+            selectedIndex={selectedIndex}
+            query={query}
+            whole={filter !== 'all'}
+            onSelect={setSelected}
+            onOpen={(item, at) => openSourceItem(item, at, 'mouse')}
+            onShowAll={(key) => onFilter?.(key)}
+          />
+        )}
       </div>
       <SearchResultsFooter
         busy={busy}
-        messagesLoading={messages.loading}
+        messagesLoading={messages.loading || waiting}
         error={results.error}
         recent={results.recent}
         mode={mode}
@@ -290,9 +365,12 @@ export function SearchResults({
         count={count}
         hasMore={results.hasMore}
         loadingMore={results.loadingMore}
+        incomplete={incomplete}
+        oneSource={isSource(filter)}
         onRetry={results.retry}
         onLoadMore={() => void results.loadMore()}
       />
+      {mode === 'sessions' && <SourceNotices sources={sources} />}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import type { Actor } from './access'
 import type { DriveEntry } from './contract'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { DocumentRow, Revision } from './storage'
+import type { Coverage } from './wiki-search'
 
 export const readonly = { canManage: false, canEdit: false, canPublish: false }
 
@@ -47,7 +48,13 @@ export function summary(
   }
 }
 
-export async function listFor(ctx: BotStorageContext, actor: Actor, wiki: boolean, query = '') {
+export async function listFor(
+  ctx: BotStorageContext,
+  actor: Actor,
+  wiki: boolean,
+  query = '',
+  coverage?: Coverage,
+) {
   await ensureIndexes()
   const check = permissions(actor)
 
@@ -55,7 +62,7 @@ export async function listFor(ctx: BotStorageContext, actor: Actor, wiki: boolea
   const rows = await documents()
     .find({ teamId: actor.teamId, ...listingFilter(actor, wiki) }, { projection: { history: 0 } })
     .toArray()
-  const found = wiki && query.trim() ? await wikiMatches(ctx, actor, rows, query) : rows
+  const found = wiki && query.trim() ? await wikiMatches(ctx, actor, rows, query, coverage) : rows
   const entries: DriveEntry[] = []
   const terms = query.trim().toLowerCase().split(/\s+/u)
 
@@ -72,6 +79,30 @@ export async function listFor(ctx: BotStorageContext, actor: Actor, wiki: boolea
   }
 
   return entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+/** How many documents or Wiki pages one search of ⌘K answers with. */
+const FOUND_LIMIT = 20
+
+/** What ⌘K finds (MEP-1560): the same list the person already opens, and how much was not read. */
+export async function searchFor(
+  ctx: BotStorageContext,
+  actor: Actor,
+  wiki: boolean,
+  query: string,
+) {
+  const coverage: Coverage = { unread: 0 }
+  const entries = (await listFor(ctx, actor, wiki, query, coverage)).filter(
+    (entry) => !entry.archived,
+  )
+
+  return {
+    total: entries.length,
+    unread: coverage.unread,
+    items: entries
+      .slice(0, FOUND_LIMIT)
+      .map(({ id, title, folder, updatedAt }) => ({ id, title, folder, updatedAt })),
+  }
 }
 
 function listingFilter(actor: Actor, wiki: boolean) {
