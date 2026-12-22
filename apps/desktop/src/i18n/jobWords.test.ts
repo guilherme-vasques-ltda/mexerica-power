@@ -112,6 +112,7 @@ function android(): Text[] {
 /** Texts whose task belongs to a person or to another product, or is the everyday word. */
 const PERSONAL: Record<string, string[]> = {
   desktop: [
+    'A conversation or task in the check is not available to you.',
     'Add a task',
     'All tasks in “{name}” will move to Inbox. No tasks will be deleted.',
     'Assign task',
@@ -149,9 +150,11 @@ const PERSONAL: Record<string, string[]> = {
     'Start task|shared-task',
     'Task Definition',
     'Task ID|ecs',
+    'Task ID|personalTasks',
     'Task assigned',
     'Task assigned. See Assigned by me.',
     'Task cancelled',
+    'Task changed',
     'Task completed',
     'Task details',
     'Task organizer (GTD)',
