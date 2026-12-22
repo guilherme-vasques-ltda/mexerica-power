@@ -2,7 +2,11 @@ import { expect, test } from 'bun:test'
 
 import { syncConversationTranscriptUnlocked } from './transcript'
 
+import { useBotDeletion } from '@/lib/test/doubles/bot-deletion'
 import { useDb } from '@/lib/test/doubles/db'
+
+// No conversation here went with a deleted Bot.
+useBotDeletion({ wasDeletedWithBot: async () => false })
 
 const metadata = {
   version: 1 as const,

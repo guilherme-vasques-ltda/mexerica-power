@@ -338,6 +338,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the documents of a deleted Bot',
       freedFiles: 0,
     })
     expect(await documents().countDocuments({ _id: own.id })).toBe(1)
+    // The id is refused while the deletion waits, too.
+    expect((await importChat(COLLEAGUE, bot)).status).toBe(409)
+    expect(await agentConversations().countDocuments({ sessionId: bot })).toBe(0)
     await storageFiles().updateMany(
       { folder: own.id },
       { $set: { location: { provider: 'local' } } },
