@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { attachDebugger } from './debugger-hub'
+import { keyEvents } from './keyboard'
 import { DATA_RESOURCE_TYPES, NetworkDevtoolsTracker } from './network-devtools'
 import { isWebUrl } from '../shared/protocol'
 
@@ -234,6 +235,10 @@ async function waitForSettle(tabId: number, maxMs = 4500): Promise<void> {
   }
 }
 
+async function pressKey(tabId: number, name: string): Promise<void> {
+  for (const event of keyEvents(name)) await sendCdp(tabId, 'Input.dispatchKeyEvent', event)
+}
+
 export async function performTabAction(args: {
   tabId: number
   action: BrowserAction
@@ -284,10 +289,7 @@ export async function performTabAction(args: {
   }
 
   if (action.kind === 'press') {
-    const key = action.key ?? 'Enter'
-
-    await sendCdp(tabId, 'Input.dispatchKeyEvent', { type: 'keyDown', key })
-    await sendCdp(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key })
+    await pressKey(tabId, action.key ?? 'Enter')
     if (args.settle) await waitForSettle(tabId)
 
     return {}
@@ -376,10 +378,10 @@ export async function performTabAction(args: {
           `(() => {
             const el = globalThis.__mexericaRefs?.get(${JSON.stringify(action.target.ref)});
             if (el && 'select' in el && typeof el.select === 'function') el.select();
+            else if (el?.isContentEditable) getSelection()?.selectAllChildren(el);
           })()`,
         )
-        await sendCdp(tabId, 'Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace' })
-        await sendCdp(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace' })
+        await pressKey(tabId, 'Backspace')
       }
     }
     if (action.text) {
