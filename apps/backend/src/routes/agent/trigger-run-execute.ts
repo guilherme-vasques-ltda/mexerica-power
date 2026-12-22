@@ -315,7 +315,11 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       if (!ended && (aborted || outcome?.kind !== 'finished'))
         return { status: 'completed', finishReason: 'incomplete' }
 
-      return { status: 'completed', finishReason: ended ?? activeRun.lastFinishReason ?? 'stop' }
+      return {
+        status: 'completed',
+        finishReason: ended ?? activeRun.lastFinishReason ?? 'stop',
+        ...(run.ranToEnd ? { ranToEnd: true } : {}),
+      }
     }
 
     return { status: compact && ended ? 'failed' : 'completed', finishReason: ended ?? 'stop' }

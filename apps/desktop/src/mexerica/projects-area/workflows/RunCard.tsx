@@ -132,6 +132,13 @@ export function RunCard({
         )}
       </div>
       <StageLine stages={workflow.stages} run={run} />
+      {run.status === 'paused' && run.reason === 'conversation_shared' && (
+        <p className="text-[12.5px] text-secondary">
+          {t(
+            'Other people can now read the conversation of this workflow, so the Bot was not called. Make it only yours again and resume, or cancel the run.',
+          )}
+        </p>
+      )}
       {approvalPrompt && (
         <div className="space-y-2">
           <p className="text-[13px] text-main">{approvalPrompt}</p>

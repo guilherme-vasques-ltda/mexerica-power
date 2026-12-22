@@ -515,6 +515,25 @@ test('a cancelled run names the step that may still finish, then its result and 
   }
 })
 
+test('a run paused because its conversation was shared says why and what to do', async () => {
+  const paused = runs.find((item) => item.id === runPaused)
+  const why = 'Outras pessoas agora podem ler a conversa deste fluxo de trabalho'
+
+  assert.ok(paused)
+  const view = await mount()
+  const shows = () => (view.container.textContent ?? '').includes(why)
+
+  try {
+    await settle(() => view.container.querySelectorAll('article').length === 2, 'workflows')
+    assert.equal(shows(), false)
+    Object.assign(paused, { reason: 'conversation_shared' })
+    await queryClient.invalidateQueries()
+    await settle(shows, 'why it paused')
+  } finally {
+    await view.close()
+  }
+})
+
 test('removes a workflow after confirmation and explains open runs', async () => {
   const view = await mount()
 

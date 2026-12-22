@@ -2,10 +2,11 @@
 // already started may still finish; what it reports then is kept without reopening the run.
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity/teams'
+import { projects } from '@/mexerica/projects/store'
 
 import { applyDecision } from './machine'
 import { push } from './machine-shared'
-import { getWorkflowRun } from './management'
+import { canDecideOnRun, getWorkflowRun } from './management'
 import { MAX_OUTPUT } from './policy'
 import { lastApplied, repairHolds } from './repair/machine'
 import { workflowRuns } from './store'
@@ -16,12 +17,18 @@ import type { CancelledStage, StageOutcome } from './policy'
 import type { WorkflowRun } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 
-/** Cancelling drops the offer to undo, so it is its owner's while they are in the team. */
+/** Cancelling drops the offer to undo, so it is its owner's while they can still answer it. */
 async function assertMayDropRepair(run: WorkflowRun, by: string | undefined): Promise<void> {
   if (by === undefined || !run.repair || !lastApplied(run.repair)) return
   const { ownerUserId } = run.repair
 
-  if (by === ownerUserId || !(await getTeamMembership(ownerUserId, run.teamId))) return
+  if (by === ownerUserId) return
+  const [member, project] = await Promise.all([
+    getTeamMembership(ownerUserId, run.teamId),
+    projects().findOne({ _id: run.projectId, teamId: run.teamId }),
+  ])
+
+  if (!member || !project || !canDecideOnRun(project, ownerUserId, member.role)) return
   throw new AppError(403, 'repair_needs_owner', 'Only the owner of the automation can cancel this')
 }
 

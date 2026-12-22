@@ -6767,6 +6767,7 @@
   "Other conversation": "その他の会話",
   "Other members’ private Tasks": "他のメンバーの非公開 Task",
   "Other models": "その他のモデル",
+  "Other people can now read the conversation of this workflow, so the Bot was not called. Make it only yours again and resume, or cancel the run.": "このワークフローの会話を他の人も読めるようになったため、Bot は呼び出されませんでした。会話を自分だけが読める状態に戻して再開するか、実行をキャンセルしてください。",
   "Other people can read the conversation of this workflow. Create the workflow in a conversation only you can read.": "このワークフローの会話は他の人も読めます。自分だけが読める会話でワークフローを作成してください。",
   "Other providers in the Mexerica catalogue": "Mexerica カタログのその他のプロバイダー",
   "Other ways": "その他の方法",

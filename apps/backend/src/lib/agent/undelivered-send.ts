@@ -7,7 +7,6 @@ import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-reg
 import { logError, logEvent } from '@/lib/observability'
 import { keepUndeliveredComputerWait } from '@/mexerica/computer-wait/notice'
 import { isLateApprovalNotice, markLateApprovalDelivery } from '@/mexerica/decision-cards/store'
-import { endedWell } from '@/mexerica/trigger-good-run'
 
 import { channelIdOf } from './channel-wake'
 import { noteReplyFailed } from './reply-failed'
@@ -83,14 +82,13 @@ export async function reopenUndeliveredAnswer(
  * restarted under it (an OOMKill, an update): the turn is gone.
  *
  * MEP-781: what that says of the turn. `kept` only when the runtime proves it: back on the air
- * and running it or holding its outcome, and `finished` when that outcome is a turn that ran to
- * its end (Mexerica, MEP-1627). `unknown` when nothing does: no reattach under way, one
+ * and running it or holding its outcome. `unknown` when nothing does: no reattach under way, one
  * superseded or shutting down, or a state that tells neither.
  */
 export async function lostTurnFate(data: {
   teamId?: string
   targetSessionId: string
-}): Promise<'restarted' | 'kept' | 'finished' | 'unknown'> {
+}): Promise<'restarted' | 'kept' | 'unknown'> {
   const session = sessionsByConversation.get(`${data.teamId}:${data.targetSessionId}`)
 
   if (!session?.reattached) return 'unknown'
@@ -109,7 +107,7 @@ export async function lostTurnFate(data: {
     state,
     outcome: Boolean(lastOutcome),
   })
-  if (lastOutcome) return endedWell(lastOutcome) ? 'finished' : 'kept'
+  if (lastOutcome) return 'kept'
   if (state === 'idle' || state === 'dormant' || state === 'interrupted') return 'restarted'
 
   return state === 'active' ? 'kept' : 'unknown'

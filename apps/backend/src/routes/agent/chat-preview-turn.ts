@@ -517,6 +517,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     await clearActiveTurn()
   }
   state.finish()
+  if (completed.stopReason === 'end_turn') args.run.ranToEnd = true
 
   // A Stop on the runtime settles the prompt without aborting this run.
   return cancelled ? 'cancelled' : undefined

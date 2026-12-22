@@ -6,6 +6,10 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { systemSender } from '@/lib/agent/message-metadata'
+import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
+import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
+import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { triggerHistory } from '@/lib/agent/trigger-history'
 import { recordTriggerRan, runDeps } from '@/lib/agent/trigger-missed-runs'
 import { updateTrigger } from '@/lib/agent/trigger-service/update'
@@ -31,6 +35,7 @@ import {
 import { workflowStageRunners } from '../runners'
 import { setupWorkflowIndexes, workflowRuns, workflows } from '../store'
 import { sweepWorkflows } from '../sweeper'
+import { liveWorkflowSteps, skipStaleWorkflowAlarm, stageReminderKey } from '../withdraw'
 
 import { repairAction, resetRepairActions, setRepairActions } from './actions'
 import { LEASE_MS, PROOF_MS, RETRY_MS } from './clock'
@@ -38,6 +43,7 @@ import { LEASE_MS, PROOF_MS, RETRY_MS } from './clock'
 import type { RepairAction, RepairOrder } from './actions'
 import type { RepairDecision } from './types'
 import type { WorkflowRun } from '../store'
+import type { Reminder } from '@/lib/agent/reminders'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 const TEAM = new ObjectId()
@@ -203,6 +209,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
   beforeAll(async () => {
     await connectDb()
     await setupWorkflowIndexes()
+    await setupReminderIndexes()
     const now = new Date()
 
     await teams().insertOne({
@@ -799,6 +806,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
       expect(await codeOf(begin(resumed))).toBe('automation_not_stopped')
     })
 
+    test('a pause marked late never lands on one its owner switched off since', async () => {
+      const id = await automation({ consecutiveFailures: 4, failingSince: new Date() })
+
+      await recordTriggerFailure(id, {
+        triggers: agentTriggers(),
+        pause: async (trigger: AgentTrigger, reason: string, now: Date) => {
+          const { pauseTrigger } = await import('@/lib/agent/trigger-executor-authorization')
+          const paused = await pauseTrigger(trigger, reason, now, agentTriggers(), 'failed_runs')
+
+          await updateTrigger(id, actor, { enabled: true })
+          await updateTrigger(id, actor, { enabled: false })
+
+          return paused
+        },
+        notify: () => {},
+        language: async () => 'en-US',
+        now: () => new Date(),
+      } as never)
+      expect((await row(id))?.autoPausedAt).toBeUndefined()
+      expect(await codeOf(begin(id))).toBe('automation_not_stopped')
+    })
+
     test('refusing leaves it stopped, with its reason', async () => {
       const id = await automation()
 
@@ -879,16 +908,63 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
         expect(
           await workflowStageRunners().agentStep(run, investigate as never, run.idempotencyKey),
         ).toEqual({ outcome: 'block', reason: 'conversation_shared' })
+        await share({ generalAccess: 'none' })
+        setStageRunners(workflowStageRunners())
+        const looks = [
+          (alarm: Reminder) => skipStaleWorkflowAlarm(alarm, new Date()),
+          async (alarm: Reminder) =>
+            (
+              await liveWorkflowSteps([
+                buildPendingUserMessage({
+                  renderedText: 'Look',
+                  source: 'agent.resource',
+                  actorUserId: owner,
+                  metadata: systemSender(
+                    `${SCHEDULED_WORK_SENDER}${alarm._id.toHexString()}`,
+                    'Scheduled work',
+                  ),
+                }),
+              ])
+            ).length === 0,
+        ]
+
+        // Shared after its wake-up was scheduled: neither the delivery nor the queue starts it.
+        for (const refuses of looks) {
+          const waiting = await begin(id, [investigate, repairStage])
+          const alarm = async () => {
+            const { pendingEffectKey } = await read(waiting)
+
+            return (await reminders().findOne({
+              userId: owner,
+              dedupeKey: stageReminderKey(pendingEffectKey!),
+            }))!
+          }
+          const scheduled = await alarm()
+
+          expect(await refuses(scheduled)).toBe(false)
+          await share({ generalAccess: 'view' })
+          expect(await refuses(scheduled)).toBe(true)
+          expect(await read(waiting)).toMatchObject({
+            status: 'paused',
+            reason: 'conversation_shared',
+          })
+          await share({ generalAccess: 'none' })
+          await resumeRun(team, waiting._id.toHexString(), new Date(), owner)
+          await sweepWorkflows()
+          expect(await refuses(await alarm())).toBe(false)
+        }
+        await share({ generalAccess: 'view' })
         // A Bot is its owner's alone, whatever access was stored with it.
         await share({ avatar: 'bot' })
         expect(await codeOf(begin(id))).toBe('ok')
       } finally {
         await larkAgentThreads().deleteMany({ sessionId })
+        await reminders().deleteMany({ userId: owner })
         await share({ generalAccess: 'none' }, { avatar: '', participantIds: '' })
       }
     })
 
-    test('once it is on, only its owner drops the repair, unless they left the team', async () => {
+    test('once it is on, only its owner drops the repair, while they can still decide it', async () => {
       const cancel = (run: WorkflowRun, by: string) =>
         codeOf(cancelRun(team, run._id.toHexString(), new Date(), by))
       const unanswered = await begin(await stoppedAutomation())
@@ -900,17 +976,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
       expect(await cancel(first, mate)).toBe('repair_needs_owner')
       expect((await read(first)).status).toBe('running')
       expect(await cancel(first, owner)).toBe('ok')
-      const second = await begin(await stoppedAutomation())
-
-      await answer(second, 'approve')
-      const setLeft = (update: object) =>
+      const change = (update: object) =>
         teams().updateOne({ _id: TEAM, 'members.userId': OWNER }, update as never)
 
-      await setLeft({ $set: { 'members.$.deletedAt': new Date() } })
-      try {
-        expect(await cancel(second, mate)).toBe('ok')
-      } finally {
-        await setLeft({ $unset: { 'members.$.deletedAt': '' } })
+      for (const [away, back] of [
+        [{ $set: { 'members.$.role': 'VIEWER' } }, { $set: { 'members.$.role': 'ADMINISTRATOR' } }],
+        [
+          { $set: { 'members.$.deletedAt': new Date() } },
+          { $unset: { 'members.$.deletedAt': '' } },
+        ],
+      ] as const) {
+        const run = await begin(await stoppedAutomation())
+
+        await answer(run, 'approve')
+        await change(away)
+        try {
+          expect(await cancel(run, mate)).toBe('ok')
+        } finally {
+          await change(back)
+        }
       }
     })
 

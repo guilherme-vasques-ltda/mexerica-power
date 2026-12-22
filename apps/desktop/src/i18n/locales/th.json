@@ -6767,6 +6767,7 @@
   "Other conversation": "การสนทนาอื่น",
   "Other members’ private Tasks": "Task ส่วนตัวของสมาชิกคนอื่น",
   "Other models": "โมเดลอื่น ๆ",
+  "Other people can now read the conversation of this workflow, so the Bot was not called. Make it only yours again and resume, or cancel the run.": "ตอนนี้คนอื่นอ่านการสนทนาของเวิร์กโฟลว์นี้ได้ จึงไม่ได้เรียก Bot ทำให้การสนทนาเป็นของคุณคนเดียวอีกครั้งแล้วเริ่มต่อ หรือยกเลิกการทำงาน",
   "Other people can read the conversation of this workflow. Create the workflow in a conversation only you can read.": "คนอื่นอ่านการสนทนาของเวิร์กโฟลว์นี้ได้ สร้างเวิร์กโฟลว์ในการสนทนาที่มีเพียงคุณเท่านั้นที่อ่านได้",
   "Other providers in the Mexerica catalogue": "ผู้ให้บริการอื่นในแคตตาล็อก Mexerica",
   "Other ways": "วิธีอื่น",

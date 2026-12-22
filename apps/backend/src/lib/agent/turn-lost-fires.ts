@@ -2,7 +2,6 @@
 import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
-import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 
 import { requeueTurnQueue } from './session-released'
 import { writeRunSettled } from './trigger-anomaly-write'
@@ -73,9 +72,8 @@ export async function reportIfRestarted(
     fate = 'unknown'
   }
   try {
-    if (fate === 'kept' || fate === 'finished') {
+    if (fate === 'kept') {
       await settleFires(messages)
-      if (fate === 'finished') await recordGoodRuns(messages)
 
       return
     }

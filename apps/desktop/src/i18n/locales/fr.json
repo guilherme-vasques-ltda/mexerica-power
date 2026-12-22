@@ -6767,6 +6767,7 @@
   "Other conversation": "Autre conversation",
   "Other members’ private Tasks": "Tâches privées des autres membres",
   "Other models": "Autres modèles",
+  "Other people can now read the conversation of this workflow, so the Bot was not called. Make it only yours again and resume, or cancel the run.": "D’autres personnes peuvent désormais lire la conversation de ce workflow, le Bot n’a donc pas été appelé. Rendez-la de nouveau privée et reprenez, ou annulez l’exécution.",
   "Other people can read the conversation of this workflow. Create the workflow in a conversation only you can read.": "D’autres personnes peuvent lire la conversation de ce workflow. Créez le workflow dans une conversation que vous seul pouvez lire.",
   "Other providers in the Mexerica catalogue": "Autres fournisseurs du catalogue Mexerica",
   "Other ways": "Autres moyens",
