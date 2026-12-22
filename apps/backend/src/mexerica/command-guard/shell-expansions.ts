@@ -7,7 +7,17 @@ export const VARIABLE = '\u0001'
 /** In a word, the output of another command: `$(...)`, backticks, `<(...)`. */
 export const SUBSTITUTION = '\u0002'
 
-export const unreadable = (word: string) => word.includes(VARIABLE) || word.includes(SUBSTITUTION)
+/** At the start of a word, a temporary folder, or nothing when its variable is not set. */
+export const TEMPORARY = '\u0004'
+/** At the start of a word, the folder the command runs in. */
+export const WORKING = '\u0005'
+
+const MARKS = [VARIABLE, SUBSTITUTION, TEMPORARY, WORKING]
+
+export const unreadable = (word: string) => MARKS.some((mark) => word.includes(mark))
+
+/** What a variable, or `$(pwd)`, stands for when it names a known folder. */
+export type KnownFolders = ReadonlyMap<string, string>
 
 /** Where the parenthesis opened at `open` closes, or the end of the line. */
 export function closing(line: string, open: number): number {
@@ -24,7 +34,12 @@ export function closing(line: string, open: number): number {
 export type Expansion = { text: string; end: number; nested?: string; open?: boolean }
 
 /** The `$` at `at`: `$HOME` at the start of a word reads as `~`. */
-export function dollar(line: string, at: number, wordStart: boolean): Expansion {
+export function dollar(
+  line: string,
+  at: number,
+  wordStart: boolean,
+  known: KnownFolders = new Map(),
+): Expansion {
   const next = line[at + 1] ?? ''
   const profile = wordStart ? /^env:USERPROFILE(?=[\\/]|["'\s]|$)/iu.exec(line.slice(at + 1)) : null
 
@@ -33,19 +48,25 @@ export function dollar(line: string, at: number, wordStart: boolean): Expansion 
   if (next === '(') {
     const end = closing(line, at + 1)
 
+    const nested = line.slice(at + 2, end)
+    const pwd = wordStart && /^\s*pwd(?:\s+-[LP])?\s*$/u.test(nested) && known.get('$(pwd)')
+
     return {
-      text: SUBSTITUTION,
+      text: pwd || SUBSTITUTION,
       end: end + 1,
-      nested: line.slice(at + 2, end),
+      nested,
       open: end === line.length,
     }
   }
   if (next === '{' || next === "'") {
     const close = line.indexOf(next === '{' ? '}' : "'", at + 2)
-    const home = wordStart && next === '{' && line.slice(at + 2, close) === 'HOME'
+    const inside = wordStart && next === '{' ? line.slice(at + 2, close) : ''
+    const [, name = '', fallback] = /^(\w+)(:?-\/tmp\/?)?$/u.exec(inside) ?? []
+    const folder = known.get(name)
+    const read = fallback === undefined || folder === TEMPORARY ? folder : undefined
 
     return {
-      text: home ? '~' : VARIABLE,
+      text: inside === 'HOME' ? '~' : (read ?? VARIABLE),
       end: close === -1 ? line.length : close + 1,
       open: close === -1,
     }
@@ -53,7 +74,10 @@ export function dollar(line: string, at: number, wordStart: boolean): Expansion 
   const name = /^[A-Za-z_]\w*/u.exec(line.slice(at + 1))?.[0]
 
   if (name)
-    return { text: wordStart && name === 'HOME' ? '~' : VARIABLE, end: at + 1 + name.length }
+    return {
+      text: (wordStart && (name === 'HOME' ? '~' : known.get(name))) || VARIABLE,
+      end: at + 1 + name.length,
+    }
   if (/[\d@*#?$!-]/u.test(next)) return { text: VARIABLE, end: at + 2 }
 
   return { text: '$', end: at + 1 }

@@ -4,7 +4,7 @@
 // A flag that only asks for help, a version or a dry run spares a command only where that
 // program reads it so.
 import { findsEverything } from './find'
-import { UNREADABLE_TARGET, criticalTarget } from './paths'
+import { UNREADABLE_TARGET, braced, criticalTarget } from './paths'
 import { unreadable } from './shell-expansions'
 import { program, shortOption, withoutRedirects } from './words'
 
@@ -134,6 +134,19 @@ const disk: Rule = (words, at) => {
   return null
 }
 
+const MAIN_BRANCH = /^(?:refs\/)?(?:heads\/)?(?:main|master|\*)$/u
+
+/** Whether a push names the main branch as what it changes, by itself or among all of them. */
+function pushesMain(args: string[]): boolean {
+  const refs = operands(args).flatMap((word) => braced(word) ?? [word])
+  const leases = args.map((word) => /^--force-with-lease=([^:]+)/u.exec(word)?.[1] ?? '')
+
+  return (
+    args.some((word) => word === '--all' || word === '--branches') ||
+    [...refs, ...leases].some((ref) => MAIN_BRANCH.test(ref.slice(ref.lastIndexOf(':') + 1)))
+  )
+}
+
 const git: Rule = (words, at) => {
   const name = program(words[at] ?? '')
   const rest = words.slice(at + 1)
@@ -168,7 +181,15 @@ const git: Rule = (words, at) => {
 
   if (asksForHelp(args) || (dryRun !== undefined && dryRun !== '--no-dry-run')) return null
 
-  return forced ? 'overwrites the history of a remote repository' : null
+  if (forced) return 'overwrites the history of a remote repository'
+  if (!pushesMain(args)) return null
+  if (args.some((word) => /^--force-[wi]/u.test(word)))
+    return 'overwrites the history of a remote repository'
+  const deletes = args.some(
+    (word) => /^--del/u.test(word) || /^:./u.test(word) || shortOption(word, 'd'),
+  )
+
+  return deletes ? 'deletes the main branch of a remote repository' : null
 }
 
 const cloud: Rule = (words, at) => {

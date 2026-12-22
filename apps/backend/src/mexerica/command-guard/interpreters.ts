@@ -1,7 +1,7 @@
 // The text a command hands to an interpreter to run: a shell's `-c` script, a remote command,
 // `eval`. Code an interpreter reads that cannot be read here asks instead: piped in, sent as
 // a here-document or a here-string, read from `/dev/stdin`, decoded or filled in when it runs.
-import { SUBSTITUTION, VARIABLE, unreadable } from './shell-expansions'
+import { SUBSTITUTION, unreadable } from './shell-expansions'
 import { program, shortOption, withoutRedirects } from './words'
 
 import type { ShellCommand } from './shell-words'
@@ -20,7 +20,7 @@ const SSH_VALUES = new Set('bcDEeFIiJLlmOoPpQRSWw'.split('').map((letter) => `-$
 const INPUT_FILE = /^(?:-|\/dev\/stdin|\/dev\/fd\/\d+|\/proc\/[^/]+\/fd\/\d+)$/u
 
 const substituted = (word: string) => word.includes(SUBSTITUTION)
-const fed = (command: ShellCommand) => command.piped || command.stdin !== undefined
+export const fed = (command: ShellCommand) => command.piped || command.stdin !== undefined
 
 function shellScript(command: ShellCommand, rest: string[]): Scripts {
   const flagEnd = rest.findIndex((word) => !word.startsWith('-'))
@@ -41,7 +41,7 @@ function shellScript(command: ShellCommand, rest: string[]): Scripts {
   const positional = rest.length > c + 2
 
   if (script === undefined) return command.piped ? FED : NONE
-  if ([VARIABLE, SUBSTITUTION].includes(script.trimStart().charAt(0))) return HIDDEN
+  if (unreadable(script.trimStart().charAt(0))) return HIDDEN
   if (positional && (/\$\{?[\d@*]/u.test(script) || unreadable(script))) return HIDDEN
 
   return { scripts: [script] }

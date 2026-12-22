@@ -5,6 +5,8 @@
 // here-document, a trailing backslash or operator.
 import { SUBSTITUTION, closing, dollar, heredocStart, substitutions } from './shell-expansions'
 
+import type { KnownFolders } from './shell-expansions'
+
 export type ShellCommand = {
   words: string[]
   /** The command reads the output of the one before it. */
@@ -18,7 +20,7 @@ export type ShellCommand = {
 export type ShellLine = { commands: ShellCommand[]; nested: string[]; open: boolean }
 
 /** POSIX shells escape with a backslash, Windows ones do not; `#` starts a comment, or not (zsh). */
-export type Reading = { escapes: boolean; comments: boolean }
+export type Reading = { escapes: boolean; comments: boolean; known?: KnownFolders }
 
 export const READINGS: readonly Reading[] = [true, false].flatMap((escapes) =>
   [true, false].map((comments) => ({ escapes, comments })),
@@ -35,7 +37,7 @@ export function shellWords(
   line: string,
   reading: Reading = { escapes: true, comments: false },
 ): ShellLine {
-  const { escapes, comments } = reading
+  const { escapes, comments, known } = reading
   const commands: ShellCommand[] = []
   const nested: string[] = []
   const heredocs: { delimiter: string; strip: boolean; expands: boolean; command: ShellCommand }[] =
@@ -98,7 +100,7 @@ export function shellWords(
     quotedWord ||= isQuoted
   }
   const expand = (at: number) => {
-    const found = dollar(line, at, word === '')
+    const found = dollar(line, at, word === '', known)
 
     if (found.nested !== undefined) nested.push(found.nested)
     open ||= found.open === true
