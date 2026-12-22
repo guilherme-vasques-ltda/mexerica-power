@@ -126,6 +126,10 @@ export class ResourceTable {
       : undefined
   }
 
+  generation(key: string) {
+    return this.live.get(key)?.generation
+  }
+
   count(key: string) {
     return this.live.get(key)?.entries.length ?? 0
   }
