@@ -22,6 +22,8 @@ export type ConnectCardContextValue = {
   snooze?: (card: DecisionCardRef, until: Date) => void
   /** Brings a snoozed card's question back to its owner's Inbox now. */
   unsnooze?: (card: DecisionCardRef) => void
+  /** Mexerica: asks the Bot to say a card's question in other words; it stays open. False when it could not be asked. */
+  explain?: (card: DecisionCardRef) => Promise<boolean>
   /** Who asked, drawn first on a question card shown outside the conversation that asked. */
   source?: ReactNode
   // Writes a secret to a file on the agent's runtime and returns its path; absent when read-only.

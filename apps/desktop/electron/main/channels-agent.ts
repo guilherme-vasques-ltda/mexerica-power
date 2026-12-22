@@ -20,6 +20,8 @@ export const agentChannels = {
     agent.decideToolApproval(...args),
   'agent:catalogApproval': (_e: unknown, ...args: Parameters<typeof catalogApproval>) =>
     catalogApproval(...args),
+  'agent:explainDecision': (_e: unknown, ...args: Parameters<typeof agent.explainDecision>) =>
+    agent.explainDecision(...args),
   'agent:snoozeDecision': (_e: unknown, ...args: Parameters<typeof agent.snoozeDecision>) =>
     agent.snoozeDecision(...args),
   'agent:getSessionConfig': (_e: unknown, sessionId: string, teamId: string) =>

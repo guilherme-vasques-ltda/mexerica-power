@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 
@@ -46,6 +46,67 @@ function desktop(): Text[] {
     english: plain[key] ?? key.replace(/\|[^|]*$/u, ''),
     translations: Object.fromEntries(LOCALES.map((locale) => [locale, [messages[locale]![key]!]])),
   }))
+}
+
+type Unit = { stringUnit?: { value: string } } & Record<string, unknown>
+const IOS: Record<string, string> = { 'zh-CN': 'zh-Hans', 'zh-TW': 'zh-Hant' }
+
+function values(node: unknown): string[] {
+  if (!node || typeof node !== 'object') return []
+  const unit = (node as Unit).stringUnit
+
+  return unit ? [unit.value] : Object.values(node).flatMap(values)
+}
+
+function ios(): Text[] {
+  const { strings } = json('ios/Shared/Localizable.xcstrings') as {
+    strings: Record<string, { localizations?: Record<string, unknown> }>
+  }
+
+  return Object.entries(strings).map(([key, { localizations = {} }]) => ({
+    id: key,
+    english: localizations.en ? values(localizations.en).join('\n') : key,
+    translations: Object.fromEntries(
+      LOCALES.map((locale) => [locale, values(localizations[IOS[locale] ?? locale])]),
+    ),
+  }))
+}
+
+const ANDROID: Record<string, string> = {
+  'pt-BR': 'pt-rBR',
+  'pt-PT': 'pt-rPT',
+  'es-AR': 'es-rAR',
+  id: 'in',
+  gn: 'b+gn',
+  'zh-CN': 'zh-rCN',
+  'zh-TW': 'zh-rTW',
+}
+const ENTRY = /<(string|plurals|string-array) name="(\w+)"[^>]*>([\s\S]*?)<\/\1>/gu
+
+function android(): Text[] {
+  return ['android/app/src/main/res', 'android/mexerica/res'].flatMap((root) => {
+    const read = (qualifier: string) => {
+      const dir = join(APPS, root, `values${qualifier}`)
+
+      return new Map(
+        readdirSync(dir)
+          .filter((name) => name.endsWith('.xml'))
+          .flatMap((name) => [...readFileSync(join(dir, name), 'utf8').matchAll(ENTRY)])
+          .map((match) => [match[2]!, match[3]!]),
+      )
+    }
+    const translated = LOCALES.map(
+      (locale) => [locale, read(`-${ANDROID[locale] ?? locale}`)] as const,
+    )
+
+    return [...read('')].map(([name, english]) => ({
+      id: name,
+      english,
+      translations: Object.fromEntries(
+        translated.map(([locale, texts]) => [locale, texts.has(name) ? [texts.get(name)!] : []]),
+      ),
+    }))
+  })
 }
 
 /** Texts whose task belongs to a person or to another product, or is the everyday word. */
@@ -109,6 +170,17 @@ const PERSONAL: Record<string, string[]> = {
     'Your tasks of the day, without AI. Shown less often while unread.',
     '{n} tasks',
   ],
+  ios: [
+    'Asana is connected. Please list up to three of my open tasks.',
+    'Projects & tasks',
+    'Tasks and projects.',
+  ],
+  android: [
+    'mexerica_catalog_grid_line_tasks',
+    'mexerica_catalog_grid_title_tasks',
+    'onboarding_tools_projects',
+    'onboarding_try_prompt_asana',
+  ],
 }
 
 const JOB = /\bjobs?\b/iu
@@ -116,7 +188,7 @@ const JOB = /\bjobs?\b/iu
 const OTHER_JOBS =
   /CronJob|Jobs History|DNS-1123|^Could not load Jobs|^Trigger job$|^Migrate the billing jobs$/u
 
-for (const [app, texts] of Object.entries({ desktop: desktop() })) {
+for (const [app, texts] of Object.entries({ desktop: desktop(), ios: ios(), android: android() })) {
   test(`${app}: English says "task" only for what a person does`, () => {
     const found = texts.filter(({ english }) => TASK.test(english)).map(({ id }) => id)
 

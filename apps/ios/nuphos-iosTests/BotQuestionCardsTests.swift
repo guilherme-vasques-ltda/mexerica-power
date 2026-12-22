@@ -10,6 +10,20 @@ enum BotQuestionCardsTests {
         aPlanOrASecretIsNeverAnsweredInWords()
         everyOpenQuestionIsAnsweredOnItsCard()
         aQuestionNamingTheMembersOwnCredentialIsConnectable()
+        onlyAServerThatExplainsAQuestionOffersIt()
+    }
+
+    /// Mexerica (MEP-1740): without `explain`, as from an older server, the card draws no button.
+    private static func onlyAServerThatExplainsAQuestionOffersIt() {
+        func explain(_ json: String) -> QuestionExplanation? {
+            try! JSONDecoder().decode(AgentConversation.InputRequest.self, from: Data(json.utf8)).explain
+        }
+        #expect(explain(#"{"id":"r","category":"approval","question":"Go?"}"#) == nil)
+        #expect(explain(#"{"id":"r","category":"approval","question":"Go?","explain":{"status":"available"}}"#)?.canAsk == true)
+        let pending = explain(#"{"id":"r","category":"approval","question":"Go?","explain":{"status":"pending","text":"Like a shelf."}}"#)
+        #expect(pending?.canAsk == false && pending?.isPending == true && pending?.text == "Like a shelf.")
+        #expect(explain(#"{"id":"r","category":"approval","question":"Go?","explain":{"status":"used"}}"#)?.canAsk == false)
+        #expect(explain(#"{"id":"r","category":"approval","question":"Go?","explain":{"status":"later"}}"#)?.canAsk == false)
     }
 
     /// The listing names the secret, so a Bot's chat asks for it as the task does.

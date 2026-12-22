@@ -220,6 +220,7 @@ internal fun TaskSummarySheet(
                         onForm = { if (allowed()) inbox.answer(selected, it, scope) },
                         failure = inbox.failures[selected.id],
                         onConnect = { connect(selected) },
+                        questions = inbox, allowed = allowed,
                     ) }
                 }
             } else {
