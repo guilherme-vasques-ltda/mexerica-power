@@ -195,7 +195,9 @@ struct MexericaChatConnectCard: View {
                            onBack: { server = nil; step = .ownServer; notice = nil }) { await finishServer(choice) }
         case .done(let answered):
             Group {
-                if answered.forThisBot {
+                if answered.forThisBot, answered.bots.count == 1 {
+                    Text("Connected. Enabled for this Bot.")
+                } else if answered.forThisBot {
                     Text("Connected. Enabled for \(answered.bots.count) Bots, this one included.")
                 } else {
                     Text("Connected. This Bot is not enabled to use it.")

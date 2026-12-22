@@ -4,7 +4,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { checkStart, placeSignIn, tooMany } from './accounts'
-import { availableProvider, callbackUri, privateMediaEnabled } from './availability'
+import { availableProvider, privateMediaEnabled, redirectUriFor } from './availability'
 import { clientFor, forgetClient, metadataFailure } from './clients'
 import {
   closeConnection,
@@ -55,6 +55,8 @@ export async function startSignIn(
     initiator: string
     acceptBroad?: boolean
     privateMedia?: boolean
+    /** Where the starting Desktop app listens on 127.0.0.1, for a provider that needs it. */
+    loopbackPort?: number
     target?: NonNullable<OfficialMcpPending['target']>
   },
   deps: FlowDeps = {},
@@ -80,7 +82,7 @@ export async function startSignIn(
 
   if (membership === null) throw notMember()
   await checkStart({ ...input, provider }, input.target)
-  const redirectUri = callbackUri(provider)
+  const redirectUri = redirectUriFor(provider, input.loopbackPort)
 
   if (!redirectUri) throw new AppError(404, 'official_mcp_unavailable', 'Not available')
   try {

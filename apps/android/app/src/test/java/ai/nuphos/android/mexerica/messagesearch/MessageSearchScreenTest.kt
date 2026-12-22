@@ -137,7 +137,7 @@ class MessageSearchScreenTest {
 
     @Test fun nothingFound() {
         search(false) { """{"hits":[],"nextCursor":null,"indexingPending":false}""" }
-        waitText("Nenhum Bot, tarefa, pergunta ou mensagem")
+        waitText("Nenhum Bot, trabalho, pergunta ou mensagem")
         shot("busca-vazia", false)
     }
 

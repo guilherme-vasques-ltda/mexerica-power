@@ -1,7 +1,7 @@
 // Original clean-room implementation for Mexerica (MEP-898).
 import { isBot } from '@/lib/agent/db/access'
 
-import { buildSafeSnippet, textHasAnyToken } from './snippet'
+import { bestPage, buildSafeSnippet, textHasAnyToken } from './snippet'
 
 import type {
   MessageSearchAttachmentEntry,
@@ -145,7 +145,12 @@ export function toMessageSearchHit(
   tokens: readonly string[],
 ): MessageSearchHit {
   const { doc, conv, match } = candidate
-  const { snippet, matchRanges } = buildSafeSnippet(match.snippetSourceText, tokens)
+  // Words found inside a file are shown from the page that has most of them.
+  const inside =
+    match.attachment?.extractedText && match.snippetSourceText === match.attachment.extractedText
+      ? bestPage(match.snippetSourceText, tokens)
+      : null
+  const { snippet, matchRanges } = buildSafeSnippet(inside?.text ?? match.snippetSourceText, tokens)
 
   return {
     sessionId: doc.sessionId,
@@ -165,7 +170,9 @@ export function toMessageSearchHit(
           attachment: {
             fileName: match.attachment.fileName,
             ...(match.attachment.groupId ? { groupId: match.attachment.groupId } : {}),
+            ...(match.attachment.fileId ? { fileId: match.attachment.fileId } : {}),
             ...(match.attachment.mimeType ? { mimeType: match.attachment.mimeType } : {}),
+            ...(inside ? { page: inside.page } : {}),
           },
         }
       : {}),
