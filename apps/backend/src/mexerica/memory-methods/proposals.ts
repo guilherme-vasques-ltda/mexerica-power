@@ -1,6 +1,8 @@
 // A way of working a Bot offered to keep (MEP-1561). Until the person accepts, it is only a
 // question on their screen: no search reads it and it expires. Accepting makes it a candidate
 // in Methods, where the three confirmations and the approval still decide.
+import { randomBytes } from 'node:crypto'
+
 import { MongoServerError } from 'mongodb'
 
 import { db, withTransaction } from '@/lib/db'
@@ -53,6 +55,11 @@ export async function indexMethodProposals() {
   await Promise.all([
     methodProposals().createIndex({ userId: 1, teamId: 1, sessionId: 1, state: 1 }),
     methodProposals().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    // One open proposal per conversation, also when two calls arrive at once.
+    methodProposals().createIndex(
+      { userId: 1, teamId: 1, sessionId: 1 },
+      { unique: true, partialFilterExpression: { state: 'proposed' } },
+    ),
   ])
 }
 
@@ -68,6 +75,13 @@ export async function proposeMethod(
   )
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    // The database clears expired rows about once a minute; until then they must not count.
+    await methodProposals().deleteMany({
+      userId,
+      teamId,
+      state: 'proposed',
+      expiresAt: { $lte: new Date() },
+    })
     const known = await methodProposals().findOne(
       { userId, teamId, ruleHashes: { $all: [...incoming.keys()] } },
       { projection: { _id: 1 } },
@@ -108,9 +122,9 @@ export async function proposeMethod(
       continue
     }
     try {
-      // One open proposal per conversation: two calls at once ask for the same ID.
       await methodProposals().insertOne({
-        _id: digest('method-proposal', userId, teamId, sessionId, answered.length),
+        // Never reused, so an old screen cannot answer a later proposal.
+        _id: randomBytes(32).toString('hex'),
         userId,
         teamId,
         state: 'proposed',
@@ -132,7 +146,13 @@ export async function openProposal(owner: Owner, sessionId: string) {
   const { userId, teamId } = owner
 
   if (!allows(await preferences(owner), sessionId)) return null
-  const row = await methodProposals().findOne({ userId, teamId, sessionId, state: 'proposed' })
+  const row = await methodProposals().findOne({
+    userId,
+    teamId,
+    sessionId,
+    state: 'proposed',
+    expiresAt: { $gt: new Date() },
+  })
 
   return row
     ? {
@@ -163,6 +183,7 @@ export async function answerProposal(owner: Owner, id: string, revision: number,
     if (!row) throw new AppError(404, 'not_found', 'Proposal not found')
     if (row.state === state) return
     if (row.state !== 'proposed' || row.revision !== revision) stale()
+    if (accept && !(row.expiresAt && row.expiresAt > new Date())) stale()
     if (accept && !(await lockedPreferences(owner, row.sessionId, session))) stale()
     await methodProposals().updateOne(
       { _id: id },

@@ -157,3 +157,21 @@ test('a paused card does not advertise future executions', async () => {
   assert.equal(await footer('bot-1'), 'img svg: Metrics Bot')
   trigger.enabled = true
 })
+
+// MEP-461: the day is read before the automation is switched on.
+test('switching a cron Trigger on first names its next day, time and zone', async () => {
+  trigger.enabled = false
+  try {
+    await footer('task-1')
+    const card = dom.document.body.lastElementChild as unknown as HTMLElement
+
+    await act(async () => {
+      card.querySelector<HTMLElement>('[role="switch"]')?.click()
+    })
+    const text = dom.document.body.textContent ?? ''
+
+    assert.match(text, /will run on its schedule again\. Next run: \w+day, \w+ \d+, \d{4}/)
+  } finally {
+    trigger.enabled = true
+  }
+})

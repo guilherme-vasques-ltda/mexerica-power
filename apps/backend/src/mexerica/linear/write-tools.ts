@@ -1106,6 +1106,18 @@ export async function linkConversationTool(
         orgId,
         issueId: issue.id,
       })
+
+      if (
+        existing &&
+        !existing.account.startsWith('workspace:') &&
+        account.source === 'workspace' &&
+        !args.accountId
+      )
+        throw new AppError(
+          403,
+          'linear_not_allowed',
+          `This issue is linked with the person's own Linear account. Only if they agree to the team's account reading it from now on, call again with accountId: ${account.id}`,
+        )
       let attachment = partial.attachment as
         { id: string; title?: string | null; url?: string | null } | undefined
 

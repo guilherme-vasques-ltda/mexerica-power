@@ -7,6 +7,10 @@ import type { ImapFlow, MessageStructureObject } from 'imapflow'
 
 const INLINE_IMAGE = { type: /^image\/(png|jpe?g|gif|webp)$/u, bytes: 1024 * 1024, count: 20 }
 
+/** With neither, the only way out of a folder also removes every message marked as deleted in it. */
+export const canMoveOnly = ({ capabilities }: ImapFlow) =>
+  ['MOVE', 'UIDPLUS'].some((name) => capabilities.has(name))
+
 /** Runs `work` with `folder` open. Read only unless asked, so looking never marks a message as read. */
 export async function inFolder<T>(
   client: ImapFlow,

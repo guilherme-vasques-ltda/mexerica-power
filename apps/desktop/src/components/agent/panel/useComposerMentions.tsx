@@ -8,6 +8,7 @@ import { t } from '../../../i18n'
 import { participantsQuery, teamMembersQuery } from '../../../lib/query/team'
 import { MODEL_HINT_ATTR, mentionedModelHint } from '../../../mexerica/mention/modelHint'
 import { useMentionExtras } from '../../../mexerica/mention/useMentionExtras'
+import { useMentionQuery } from '../../../mexerica/mention/useMentionQuery'
 import { offersDevMention } from '../../../mexerica/support/dev-mention'
 import { useSupportCapabilities } from '../../../mexerica/support/use-support'
 import { agentSessionsQuery } from '../../sidebar/agentSessions'
@@ -15,7 +16,7 @@ import { AppAlertDialog } from '../../ui/alert-dialog'
 import { computerUseNeeded, needsComputerUse } from '../computerUse'
 import { ComputerUseConfirm } from '../ComputerUseConfirm'
 
-import { matchDevices, matchMembers, matchSessions, mentionQuery } from './composerMention'
+import { matchDevices, matchMembers, matchSessions } from './composerMention'
 import { optionChip } from './composerMentionChips'
 import { MentionPicker } from './composerMentionOptions'
 import { mentionedChipOffsetsFor } from './draftMentionSpans'
@@ -59,8 +60,7 @@ export function useComposerMentions(
   },
   credentials?: Pick<CredentialSelectorControl, 'options' | 'value' | 'onChange'>,
 ) {
-  const [query, setQuery] = useState<string | null>(null)
-  const [active, setActive] = useState(0)
+  const { query, setQuery, active, setActive, track, move, dismiss } = useMentionQuery()
   const [anchor, setAnchor] = useState<{
     getBoundingClientRect: () => DOMRect
     contextElement: HTMLElement
@@ -121,11 +121,8 @@ export function useComposerMentions(
   function onInput() {
     const el = editorRef.current
     const caret = el && caretText(el)
-    const next = caret && scope ? mentionQuery(caret.node.data.slice(0, caret.offset)) : null
 
-    setQuery(next)
-    setActive(0)
-    if (next === null || !el || !caret) return
+    if (!track(scope ? caret : null) || !el || !caret) return
     const range = document.createRange()
 
     range.setStart(caret.node, caret.offset)
@@ -182,13 +179,16 @@ export function useComposerMentions(
     // An IME's Enter confirms its candidate, not a member.
     if (matches.length === 0 || e.nativeEvent.isComposing) return false
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      const step = e.key === 'ArrowDown' ? 1 : -1
-
-      setActive((index) => (index + step + matches.length) % matches.length)
+      move(e.key === 'ArrowDown' ? 1 : -1, matches.length)
     } else if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) {
+      if (active < 0) {
+        setQuery(null)
+
+        return false
+      }
       select(matches[active] ?? matches[0])
     } else if (e.key === 'Escape') {
-      setQuery(null)
+      dismiss()
     } else return false
     e.preventDefault()
 

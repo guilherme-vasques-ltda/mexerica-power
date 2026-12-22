@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { matchNearestEffort } from '@/mexerica/acp-config-normalize'
 import { isOpenCodeOwnModel } from '@/mexerica/opencode-default/own-model'
 
 import type { RuntimeDefaults } from './openab-acp-session'
@@ -7,6 +9,19 @@ import type { SessionConfigOption, SessionConfigState } from './session-config-o
 /** What a setting reads while nobody picked it: the runtime's default, except OpenCode's own model. */
 const unpickedDefault = (id: keyof RuntimeDefaults, fallback: string) =>
   id === 'model' && isOpenCodeOwnModel(fallback) ? '' : fallback
+
+/** An effort picked for another model or agent stays at the closest level this one offers. */
+const carried = (
+  id: keyof RuntimeDefaults,
+  wanted: string | undefined,
+  choices: { value: string }[],
+) =>
+  id === 'effort' && wanted
+    ? matchNearestEffort(
+        wanted,
+        choices.map((choice) => choice.value),
+      )
+    : undefined
 
 /** The runtime's own choices as session options; a pick it still offers is the current value. */
 export function catalogSessionConfig(
@@ -25,7 +40,7 @@ export function catalogSessionConfig(
     kind: id,
     currentValue: choices.some((choice) => choice.value === chosen[id])
       ? chosen[id]!
-      : unpickedDefault(id, fallback),
+      : (carried(id, chosen[id], choices) ?? unpickedDefault(id, fallback)),
     options: choices.map(({ value, name, description }) => ({ value, name, description })),
   })
 

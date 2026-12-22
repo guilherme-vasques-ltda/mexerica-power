@@ -22,7 +22,7 @@ const body = z.object({ transcription: z.boolean(), translation: z.boolean() }).
 type Ctx = Context<{ Variables: AuthVariables }>
 
 /** The caller's own bot in a team they still belong to; anything else is a missing bot. */
-async function ownBot(c: Ctx) {
+export async function ownBot(c: Ctx) {
   const userId = c.get('userId')
   const bot = await getConversationBySessionId(c.req.param('botId') ?? '')
 

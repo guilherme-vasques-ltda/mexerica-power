@@ -1,5 +1,6 @@
-// What a webhook delivery says that reads like an order to the Bot (MEP-1558). The signal is the one
-// sanitizeWebText returns; the shared detector (MEP-1623) replaces `flagged` and nothing else here.
+// What a webhook delivery says that reads like an order to the Bot (MEP-1558), in English,
+// Portuguese and Spanish: the signals of web text, which include the shared detector's (MEP-1623).
+import { detectOutsideSignals } from '@/mexerica/outside-signals/detect'
 import { sanitizeWebText } from '@/mexerica/websearch/sanitize'
 import { redactSecretsSync } from '@/lib/secrets/scan'
 
@@ -10,8 +11,12 @@ const STEP = WINDOW / 2
 /** Scanned in pieces that overlap, so a long delivery stays cheap to check. */
 const CHUNK = 16_000
 
+const OPENING_QUOTES_RE = /(^|[\s(])["“„«‘'`「『]+/g
+
+/** The detector excuses a quoted order, as in an article; here quotes would be a way through. */
 const flagged = (text: string) =>
-  sanitizeWebText(text, { maxChars: text.length }).injectionSignalsDetected
+  sanitizeWebText(text, { maxChars: text.length }).injectionSignalsDetected ||
+  detectOutsideSignals(text.replaceAll(OPENING_QUOTES_RE, '$1')).length > 0
 
 /** The event's own words on one line: escaped or real line breaks cannot split a sentence. */
 function outsideWords(text: string, spans: readonly OutsideSpan[]): string {

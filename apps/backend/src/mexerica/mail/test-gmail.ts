@@ -75,8 +75,9 @@ export function createTestGmail(address: string) {
     messages: [] as GmailMessage[],
     asked: [] as Asked[],
     sent: [] as { raw: string; threadId?: string }[],
-    /** Answers instead of Gmail: a status it gives, `refuse` before Gmail, or a lost answer. */
-    fail: undefined as { on: string; status?: number; refuse?: number; lost?: boolean } | undefined,
+    /** Answers instead of Gmail: a status it gives, `refuse` before Gmail, a lost answer or no network. */
+    fail: undefined as
+      { on: string; status?: number; refuse?: number; lost?: boolean; down?: string } | undefined,
     /** Runs once Gmail has a whole message. */
     taken: async () => {},
   }
@@ -149,6 +150,7 @@ export function createTestGmail(address: string) {
     state.asked.push(asked)
     if (fail && asked.endpoint.endsWith(fail.on)) {
       if (fail.refuse) return { status: fail.refuse, json: { error: { message: 'internal' } } }
+      if (fail.down) throw Object.assign(new Error('internal'), { code: fail.down })
       if (fail.lost) {
         await answer(asked)
         throw new Error('socket closed')

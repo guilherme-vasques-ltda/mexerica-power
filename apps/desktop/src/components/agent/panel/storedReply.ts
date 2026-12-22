@@ -9,7 +9,10 @@ import { fromPersistedMessages } from './persistence.ts'
 import { CONVERSATION_TAIL_LIMIT } from './taskTranscript.ts'
 
 import type { AgentConversationDetail } from '../../../api/agent-types.ts'
+import type { ConversationRewind } from '../../../../shared/mexerica/rewind.ts'
 import type { Message } from './model.ts'
+
+const cutIds = (rewinds: ConversationRewind[] = []) => rewinds.map(({ id }) => id).join()
 
 export async function readStoredReply<
   T extends {
@@ -17,6 +20,7 @@ export async function readStoredReply<
     historyBaseIndex?: number
     messages: Message[]
     error: string | null
+    rewinds?: ConversationRewind[]
   },
 >(options: {
   current: T
@@ -29,17 +33,22 @@ export async function readStoredReply<
   messageCount: number
   contentChanged: boolean
   manual: boolean
+  /** What the server has set aside. When the tab knows of other cuts, the conversation was cut or
+   *  restored since: what is loaded may no longer be in it. */
+  rewinds?: ConversationRewind[]
 }) {
-  const { current, readTab, load, messageCount, contentChanged, manual } = options
-  const tail = manual
-    ? CONVERSATION_TAIL_LIMIT
-    : wakeupTranscriptTail(
-        messageCount,
-        current.historyBaseIndex,
-        current.messages.length,
-        CONVERSATION_TAIL_LIMIT,
-        contentChanged,
-      )
+  const { current, readTab, load, messageCount, contentChanged, manual, rewinds } = options
+  const rewound = cutIds(rewinds) !== cutIds(current.rewinds)
+  const tail =
+    manual || rewound
+      ? CONVERSATION_TAIL_LIMIT
+      : wakeupTranscriptTail(
+          messageCount,
+          current.historyBaseIndex,
+          current.messages.length,
+          CONVERSATION_TAIL_LIMIT,
+          contentChanged,
+        )
 
   if (tail === 0) return null
   const fetched = await fetchWakeupTranscriptTail(readTab, load, tail, CONVERSATION_TAIL_LIMIT)
@@ -56,7 +65,8 @@ export async function readStoredReply<
   const currentBase = latest.historyBaseIndex ?? 0
   const serverBase = detail.messagesFirstIndex ?? 0
   const retainedPrefixCount = Math.max(0, serverBase - currentBase)
-  const keepPrefix = retainedPrefixCount > 0 && latest.messages.length >= retainedPrefixCount
+  const keepPrefix =
+    !rewound && retainedPrefixCount > 0 && latest.messages.length >= retainedPrefixCount
 
   return {
     kind: 'stored' as const,
@@ -67,6 +77,7 @@ export async function readStoredReply<
         ? [...latest.messages.slice(0, retainedPrefixCount), ...serverTail]
         : serverTail,
       historyBaseIndex: keepPrefix ? currentBase : serverBase,
+      rewinds,
     },
   }
 }

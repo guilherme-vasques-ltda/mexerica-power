@@ -13,7 +13,7 @@ const CONTROL_CHAR = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
 const compare = (left: string, right: string) =>
   left.localeCompare(right, 'en-US') || (left < right ? -1 : Number(left > right))
 
-function shortDescription(value: string) {
+export function shortDescription(value: string) {
   return Array.from(value.slice(0, DESCRIPTION_LIMIT * 2))
     .slice(0, DESCRIPTION_LIMIT)
     .join('')

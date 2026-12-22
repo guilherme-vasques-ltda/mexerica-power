@@ -15,6 +15,7 @@ import { readOrdinaryReply } from '@/mexerica/mcp-discovery/ordinary-reply'
 const recorded: Record<string, unknown>[] = []
 
 import { useDownloadHandoffRateLimit } from '@/lib/test/doubles/download-handoff-rate-limit'
+import { useNoBotPacks } from '@/lib/test/no-bot-packs'
 
 useDownloadHandoffRateLimit({ consumeQuota: () => Promise.resolve('allowed') })
 
@@ -146,6 +147,8 @@ async function run(upstream: () => Promise<Response> | Response, requestBody = c
 
   return server
 }
+
+useNoBotPacks()
 
 describe('external servers are not audited', () => {
   const upstream = () =>

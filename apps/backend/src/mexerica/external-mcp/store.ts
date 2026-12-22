@@ -2,57 +2,15 @@ import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
-import { db } from '@/lib/db'
 import { getNuphosUserForCredential } from '@/lib/identity/auth'
 import { teams } from '@/lib/identity/shared'
 import { generateOpaqueToken, hashToken } from '@/lib/oauth/tokens'
+import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
+import { externalClients, externalConnections, externalKeys, externalRequests } from './collections'
+
+import type { ExternalConnection, ExternalKey, ExternalRequest, KeyOwner } from './collections'
 import type { NuphosUser } from '@/lib/identity'
-
-/** An app that registered itself. Its name is only what it says about itself. */
-export type ExternalClient = {
-  _id: string
-  name: string | null
-  redirectUris: string[]
-  expiresAt: Date
-}
-
-/** An authorization the app asked for and the person has not answered yet. */
-export type ExternalRequest = {
-  _id: string
-  clientId: string
-  redirectUri: string
-  state: string
-  codeChallenge: string
-  expiresAt: Date
-}
-
-/** What a person let one app see, in one team. Its row is the authority: no row, no access. */
-export type ExternalConnection = {
-  _id: string
-  userId: string
-  teamId: string
-  clientId: string
-  clientName: string | null
-  redirectUri: string
-  botIds: string[]
-  /** When the person allowed it: what "sign out everywhere" and leaving the team compare with. */
-  grantedAt: Date
-  expiresAt: Date
-  lastUsedAt?: Date
-}
-
-type KeyOwner = { connectionId: string; userId: string; teamId: string; clientId: string }
-
-export type ExternalKey = KeyOwner & {
-  /** The hash of the key; the key itself is never stored. */
-  _id: string
-  kind: 'code' | 'access' | 'refresh'
-  expiresAt: Date
-  usedAt?: Date
-  /** Only on a code: what the connection will be once the app proves it asked. */
-  grant?: { connection: ExternalConnection; codeChallenge: string }
-}
 
 const MINUTE = 60 * 1000
 const CODE_TTL_MS = MINUTE
@@ -62,14 +20,6 @@ export const ACCESS_TTL_MS = 10 * MINUTE
 /** A registration nobody approved goes in a day; an approved one outlasts any connection. */
 const NEW_CLIENT_TTL_MS = 24 * 60 * MINUTE
 const USED_CLIENT_TTL_MS = 90 * 24 * 60 * MINUTE
-
-export const externalClients = () =>
-  db().collection<ExternalClient>('mexerica_external_mcp_clients')
-export const externalRequests = () =>
-  db().collection<ExternalRequest>('mexerica_external_mcp_requests')
-export const externalConnections = () =>
-  db().collection<ExternalConnection>('mexerica_external_mcp_connections')
-export const externalKeys = () => db().collection<ExternalKey>('mexerica_external_mcp_keys')
 
 const inFuture = (ms: number) => new Date(Date.now() + ms)
 const live = () => ({ expiresAt: { $gt: new Date() } })
@@ -87,6 +37,7 @@ export async function setupExternalMcpIndexes() {
     ),
     externalKeys().createIndex({ expiresAt: 1 }, ttl),
     externalKeys().createIndex({ connectionId: 1 }, { name: 'external_mcp_connection' }),
+    externalKeys().createIndex({ userId: 1 }, { name: 'external_mcp_person' }),
   ])
 }
 
@@ -200,13 +151,30 @@ export async function spendKey(kind: 'code' | 'refresh', key: string, clientId: 
   return null
 }
 
-/** Starts the connection, in place of an earlier one of the same app in the same team. */
-export async function startConnection(connection: ExternalConnection) {
+/** Undoes a permission before its code reaches the app. */
+export const takeBackCode = (code: string) => externalKeys().deleteOne({ _id: hashToken(code) })
+
+/** Which connection an unspent renewal key belongs to, read before spending it. */
+export const renewalOf = (key: string, clientId: string) =>
+  externalKeys().findOne(
+    { _id: hashToken(key), kind: 'refresh', clientId, usedAt: { $exists: false }, ...live() },
+    { projection: { connectionId: 1 } },
+  )
+
+/**
+ * Starts the connection, in place of an earlier one of the same app in the same team. False when
+ * its code is gone by then: the person signed out everywhere, or the code was seen twice.
+ */
+export async function startConnection(connection: ExternalConnection, codeId: string) {
   const { userId, teamId, clientId } = connection
   const earlier = await externalConnections().findOneAndDelete({ userId, teamId, clientId })
 
   if (earlier) await externalKeys().deleteMany({ connectionId: earlier._id })
   await externalConnections().insertOne(connection)
+  if (await externalKeys().findOne({ _id: codeId }, { projection: { _id: 1 } })) return true
+  await endConnection(connection._id, userId)
+
+  return false
 }
 
 /** A short access key and the key that renews it, neither outliving the connection. */
@@ -242,11 +210,12 @@ async function inTeamSince(userId: string, teamId: string, grantedAt: Date) {
   return team !== null
 }
 
-/** Whether the person behind a grant still stands: account, sign-ins and team, read now. */
+/** Whether the person behind a grant still stands: account, not being deleted, sign-ins and team, read now. */
 export async function grantHolder(grant: ExternalConnection): Promise<NuphosUser | null> {
   const user = await getNuphosUserForCredential(grant.userId, grant.grantedAt)
 
-  if (!user || !(await inTeamSince(grant.userId, grant.teamId, grant.grantedAt))) return null
+  if (!user || (await accountDeletionRequested(grant.userId))) return null
+  if (!(await inTeamSince(grant.userId, grant.teamId, grant.grantedAt))) return null
 
   return user
 }
@@ -279,6 +248,15 @@ export async function endConnection(id: string, userId: string) {
   await externalKeys().deleteMany({ connectionId: id, userId })
 
   return deletedCount > 0
+}
+
+/**
+ * Ends every connection of a person. The keys go first, codes included, so a connection starting
+ * meanwhile either is deleted here or finds its code gone (`startConnection`).
+ */
+export async function endConnectionsOf(userId: string) {
+  await externalKeys().deleteMany({ userId })
+  await externalConnections().deleteMany({ userId })
 }
 
 /** The app gives a key back (RFC 7009), which ends its connection. */

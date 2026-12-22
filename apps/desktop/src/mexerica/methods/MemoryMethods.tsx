@@ -130,6 +130,7 @@ function MethodCard({
               : t('{count} of 3 confirmations', { count: confirmed.length })}
         </span>
       </header>
+      {item.origin && <p className="text-xs text-secondary">{t('Suggested by a Bot')}</p>}
       {item.text && <p className="whitespace-pre-wrap break-words text-secondary">{item.text}</p>}
       {item.text && !approved && (
         <Button

@@ -1,5 +1,5 @@
 // Apps a person let read their Bots' names and state (MEP-1600), for the registry.
-import { externalConnections, externalKeys } from '../external-mcp/store'
+import { externalConnections, externalKeys } from '../external-mcp/collections'
 
 import type { TeamDataEntry } from './types'
 

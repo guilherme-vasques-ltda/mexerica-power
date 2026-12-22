@@ -42,6 +42,7 @@ type ExecutionStateConversation = Pick<
   | 'runtimeId'
   | 'claudeCodePreview'
   | 'runtimeMigration'
+  | 'mexericaRewoundAt'
 > &
   Partial<Pick<AgentConversation, 'messageCount'>>
 
@@ -81,7 +82,9 @@ export async function probeExecutionState(
   if (!attachment && conversation.messageCount === 0) return READY_FOR_NEXT_MESSAGE
   // A move clears the attachment; only the next prompt can create its replacement.
   // Keep probing legacy conversations with history: they may have an untracked session.
-  if (!attachment && conversation.runtimeMigration) return READY_FOR_NEXT_MESSAGE
+  // So does a rewind (MEP-1551).
+  if (!attachment && (conversation.runtimeMigration || conversation.mexericaRewoundAt))
+    return READY_FOR_NEXT_MESSAGE
   let client: OpenAbAcpClient | undefined
 
   try {

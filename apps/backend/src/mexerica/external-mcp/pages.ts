@@ -5,7 +5,7 @@ import { browserFavicon } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
 import { languageFromAcceptLanguage, normalizeLanguage } from '@/mexerica/error-copy'
 
-import { CONSENT_PATH, DURATIONS, MANAGE_PATH, SIGN_IN_PATH } from './contract'
+import { CONSENT_PATH, DURATIONS, MANAGE_PATH, SIGN_IN_PATH, SIGN_OUT_PATH } from './contract'
 import copyJson from './copy.json'
 
 import type { TeamChoice } from './bots'
@@ -162,6 +162,8 @@ export function choicePage(
   opts: {
     asker: Asker
     user: { id: string; email: string }
+    /** The account is being deleted, so it shares nothing. */
+    closing?: boolean
     teams: TeamChoice[]
     teamId?: string
     error?: CopyKey
@@ -181,7 +183,7 @@ export function choicePage(
     ({ id, name }) =>
       `<a class="btn btn-secondary" href="${here}&amp;team=${encodeURIComponent(id)}"><bdi>${escapeHtml(name)}</bdi></a>`,
   )
-  let body = `<p>${say(lang, 'noBots')}</p>${deny}`
+  let body = `<p>${say(lang, opts.closing ? 'closing' : 'noBots')}</p>${deny}`
 
   if (team)
     body = `${hidden('team', team.id)}<p>${say(lang, 'team', { team: team.name })}</p><fieldset><legend>${say(lang, 'bots')}</legend>${bots!.join('')}</fieldset><fieldset><legend>${say(lang, 'duration')}</legend>${durations.join('')}</fieldset><p class="muted">${say(lang, 'after')}</p>${alert(lang, opts.error)}<div class="answers"><button class="secondary" name="decision" value="allow">${say(lang, 'allow')}</button>${deny}</div>`
@@ -226,6 +228,6 @@ export function connectionsPage(
   return page(
     lang,
     'apps',
-    `${list}<p class="muted">${say(lang, 'after')}</p><p class="switch">${sayEmail(lang, 'signedInAs', email)}<br><a href="${MANAGE_PATH}?switch=1">${say(lang, 'switchAccount')}</a></p>`,
+    `${list}<p class="muted">${say(lang, 'after')}</p><p class="switch">${sayEmail(lang, 'signedInAs', email)}<br><a href="${MANAGE_PATH}?switch=1">${say(lang, 'switchAccount')}</a></p><form method="post" action="${SIGN_OUT_PATH}"><button class="secondary">${say(lang, 'signOut')}</button></form>`,
   )
 }

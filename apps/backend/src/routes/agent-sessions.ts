@@ -137,8 +137,13 @@ agentSessions.use('/:sessionId/*', async (c, next) => {
 
   if (!ref) throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
   const credentialLimit = c.get('previewCredentialLimit')
+  const turnKey = c.get('previewTurnKey')
 
-  c.set('agent', credentialLimit ? { ...ref, credentialLimit } : ref)
+  c.set('agent', {
+    ...ref,
+    ...(credentialLimit ? { credentialLimit } : {}),
+    ...(turnKey ? { turnKey } : {}),
+  })
   await next()
 })
 

@@ -20,6 +20,7 @@ import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
+import { BOT_PACKS_TEAM_DATA } from './bot-packs-data'
 import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
@@ -47,6 +48,8 @@ import { PLUGIN_PLATFORM_DATA } from './plugin-platform-data'
 import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
+import { RESEARCH_TEAM_DATA } from './research-data'
+import { REWIND_TEAM_DATA } from './rewind-data'
 import { SEARCH_TEAM_DATA } from './search-data'
 import {
   eraseDepartureMarks,
@@ -93,6 +96,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...MAIL_TEAM_DATA,
   ...APPROVAL_DATA,
   ...BOT_DISPATCH_TEAM_DATA,
+  ...BOT_PACKS_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
   ...OPENAI_ASYNC_TEAM_DATA,
   ...CALENDAR_TEAM_DATA,
@@ -316,6 +320,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...COMPOSIO_SERVER_DATA,
   ...MODEL_CATALOG_DATA,
   ...VOICE_TEAM_DATA,
+  ...RESEARCH_TEAM_DATA,
   ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...WORKFLOWS_TEAM_DATA,
@@ -327,6 +332,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...ADMIN_DATA,
   ...VAULT_ENTRIES_TEAM_DATA,
   ...SEARCH_TEAM_DATA,
+  ...REWIND_TEAM_DATA,
   ...MCP_EXTRAS_DATA,
   {
     collection: 'mexerica_data_erasures',

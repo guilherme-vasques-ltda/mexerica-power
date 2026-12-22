@@ -1,6 +1,7 @@
 // The Gmail accounts a person already connected to Mexerica Plugins, and the one way E-mail asks Gmail for something.
 import { config } from '@/config'
 import { composioPostOnce } from '@/lib/composio'
+import { AppError } from '@/lib/errors'
 import { composioUserId } from '@/lib/personal-credentials/composio'
 import { personalCredentials } from '@/models'
 
@@ -124,8 +125,8 @@ export function createGmailConnection(post: GmailPost = composioPostOnce) {
     try {
       answer = await request(row, run, what)
     } catch (error) {
-      if (error instanceof Error && 'code' in error && typeof error.code === 'string') throw error
-      throw mailErrors.unreachable()
+      if (error instanceof AppError) throw error
+      throw mailErrors.gmailUnreachable()
     }
     const { status, refusal, data } = answer
 
@@ -134,7 +135,7 @@ export function createGmailConnection(post: GmailPost = composioPostOnce) {
     if (status === 401 || (status === null && (refusal === 404 || refusal === 410)))
       throw mailErrors.gmailReconnect()
     if (status === 400 || status === 404) throw mailErrors.notFound()
-    throw mailErrors.unreachable()
+    throw mailErrors.gmailUnreachable()
   }
 
   /** The address Gmail itself gives has to be the one the person sees here. */

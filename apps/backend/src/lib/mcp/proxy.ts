@@ -3,6 +3,7 @@ import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
+import { assertPackAllowed } from '@/mexerica/bot-packs/call-guard'
 import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
 import { resolveLanguage } from '@/mexerica/error-copy'
 import { checkedMcpCallId, checkedMcpFailure } from '@/mexerica/mcp-call-diagnostic'
@@ -30,12 +31,13 @@ import {
 import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { runQueryMcp } from '@/mexerica/mcp-query-dispatch'
 import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
-import { readCappedBody } from '@/mexerica/strict-json'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
+import { readBoundedBody } from './proxy-body'
 import { mcpServerUrlReason, teamMcpServers } from './team-servers'
 
 import type { AgentRef } from '@/lib/agents/identity'
+import type { GuardDeps } from '@/mexerica/bot-packs/call-guard'
 import type { CatalogBridge } from '@/mexerica/mcp-discovery/bridge'
 import type { ProxyElicitationDeps } from '@/mexerica/mcp-extras/proxy-elicitation'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -54,21 +56,13 @@ const PASSTHROUGH_RESPONSE_HEADERS = ['content-type', 'mcp-session-id', 'cache-c
 
 const MAX_PROXY_BODY_BYTES = 1024 * 1024 // 1 MiB
 
-async function readBoundedBody(req: Request, maxBytes: number): Promise<Uint8Array> {
-  const body = await readCappedBody(req, maxBytes)
-
-  if (!body)
-    throw new AppError(413, 'payload_too_large', 'MCP proxy request body exceeds 1 MiB limit.')
-
-  return body
-}
-
 export type McpProxyFetch = typeof pinnedFetch
 
 export type TeamMcpProxyDeps = {
   fetch?: McpProxyFetch
   ordinaryTransport?: NonNullable<Parameters<typeof catalogFetch>[1]>
   getAccess?: typeof getAgentCredentialAccess
+  packs?: GuardDeps
   elicitation?: ProxyElicitationDeps
   discovery?: (request: {
     path: string
@@ -174,12 +168,15 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     const body =
       method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
 
+    const send = catalogFetch(fetchUpstream, deps.ordinaryTransport, () =>
+      assertPackAllowed(c.get('agent'), teamId, serverObjectId.toHexString(), deps.packs),
+    )
     const forward = async (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) => {
       if (!(await catalogForwardAllowed(serverObjectId.toHexString(), upstreamBody)))
         throw new AppError(403, 'connection_policy_denied', 'MCP approval is no longer current.')
 
       return forwardMcp(
-        catalogFetch(fetchUpstream, deps.ordinaryTransport),
+        send,
         server.url,
         method,
         upstreamHeaders,
@@ -245,7 +242,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
         requestHeaders: headers,
         locale,
         signal: c.req.raw.signal,
-        fetchUpstream: catalogFetch(fetchUpstream, deps.ordinaryTransport),
+        fetchUpstream: send,
         deps: deps.elicitation,
       })
     } catch (error) {

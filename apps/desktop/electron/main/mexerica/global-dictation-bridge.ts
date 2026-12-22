@@ -13,6 +13,8 @@ import {
 } from '../../../../../packages/personal-areas/src/global-dictation.ts'
 import { t } from '../i18n.ts'
 
+import { isAuxiliaryWindow } from './auxiliary-windows.ts'
+
 import type { GlobalDictationSettings } from '../../../../../packages/personal-areas/src/global-dictation.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
@@ -48,16 +50,20 @@ function saveSettings(): void {
 
 const holds = (kind: MicKind) => holder?.kind === kind
 
+/** Whether any window is recording a meeting now. */
+export const meetingHoldsMic = () => holds('meeting')
+
 /** A running dictation keeps its window; otherwise the window in use gets the press. */
 function dictationTarget(): WebContents | undefined {
   const owner = holder && holds('global') ? webContents.fromId(holder.id) : undefined
 
   if (owner && !owner.isDestroyed()) return owner
   const windows = BrowserWindow.getAllWindows()
-    .filter((win) => !win.isDestroyed())
+    .filter((win) => !win.isDestroyed() && !isAuxiliaryWindow(win))
     .toSorted((a, b) => a.id - b.id)
+  const focused = BrowserWindow.getFocusedWindow()
   const chosen =
-    BrowserWindow.getFocusedWindow() ??
+    (focused && !isAuxiliaryWindow(focused) ? focused : undefined) ??
     windows.find((win) => win.id === lastFocusedWindow) ??
     windows[0]
 
@@ -88,7 +94,7 @@ export function disposeGlobalDictation(): void {
 /** Applies the saved choice at launch; a taken shortcut stays off without a prompt. */
 export function initGlobalDictation(): void {
   app.on('browser-window-focus', (_event, win) => {
-    lastFocusedWindow = win.id
+    if (!isAuxiliaryWindow(win)) lastFocusedWindow = win.id
   })
   configureGlobalDictation(readSettings(), { persist: false })
 }

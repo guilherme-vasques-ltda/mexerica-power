@@ -212,6 +212,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
       'triage-fix-approve-pr',
       'incident-triage',
       'review-and-publish',
+      'stopped-automation',
     ])
     for (const template of templates.templates)
       for (const step of template.stages) {

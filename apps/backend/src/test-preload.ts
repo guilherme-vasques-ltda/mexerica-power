@@ -54,6 +54,9 @@ process.env.MEXERICA_CLI_INSTALL_URL ??= 'https://unit-test.mexerica.app/install
 process.env.MEXERICA_REACTIONS ??= 'true'
 // The same for files on an agent's question; the off state is tested in mexerica/decision-files.
 process.env.MEXERICA_DECISION_FILES ??= 'true'
+// Packs per Bot run on, as they ship, whatever a developer's .env says; a suite with no database that
+// reaches them uses `useNoBotPacks`.
+delete process.env.MEXERICA_BOT_PACKS
 
 // Tests can use real operations without starting index-app. Resolve individual
 // implementations lazily so preloading does not import routes or freeze config.

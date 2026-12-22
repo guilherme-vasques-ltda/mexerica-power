@@ -155,6 +155,7 @@ async function setup(answer: Reply = ok({})) {
     hosts: () => Promise.resolve([MAC]),
     grants,
     liveTurn: () => Promise.resolve(TURN),
+    asked: () => Promise.resolve(''),
     member: () => Promise.resolve(true),
     approve: (_ctx, _target, card) => {
       cards.push(card)

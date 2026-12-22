@@ -9,7 +9,7 @@ import { linearEnabled } from './availability'
 import { RESOLVE_ISSUE_QUERY } from './queries'
 import { linearItemLinks } from './store'
 
-import type { LinearAccessAccount } from './access'
+import type { LinearAccessAccount, LinearAccessDeps } from './access'
 import type { LinearFetch } from './api'
 import type { LinkedIssue } from './links'
 import type { ResolvedResource } from '@/lib/agent/session-resource-lookup'
@@ -35,6 +35,7 @@ async function accountsForConversation(
   conversation: AgentConversation,
   actorId: string,
   verb: 'read',
+  deps: LinearAccessDeps = {},
 ): Promise<LinearAccessAccount[]> {
   if (!linearEnabled() || !conversation.teamId) return []
   const chat = await loadLinearConversation(conversation.teamId, conversation.sessionId)
@@ -42,8 +43,28 @@ async function accountsForConversation(
   if (!chat) return []
 
   return usableLinearAccounts(conversationContext(conversation, actorId), verb, {
+    ...deps,
     conversation: async () => chat,
   })
+}
+
+/**
+ * A stored link refreshes with the account that made it. One made with an account of the person's
+ * own never turns to the team's: without any of their own, the card keeps its last state.
+ */
+function accountForLookup(
+  accounts: LinearAccessAccount[],
+  orgId: string,
+  linked: string | undefined,
+  stored: boolean,
+): LinearAccessAccount | undefined {
+  const same = accounts.find((entry) => entry.id === linked)
+  const ownOnly = stored && linked && !linked.startsWith('workspace:')
+  const inOrg = accounts.find(
+    (entry) => entry.organizationId === orgId && !(ownOnly && entry.source === 'workspace'),
+  )
+
+  return stored ? (same ?? inOrg) : (inOrg ?? same)
 }
 
 /** The origin's resource lookup hook for native Linear links; null keeps its old workspace path. */
@@ -52,7 +73,7 @@ export async function resolveNativeLinearResource(
   actorId: string,
   input: { provider: string; workspaceId: string; issueId: string },
   known: { resourceId?: string; kind?: unknown } = {},
-  options: { fetch?: LinearFetch } = {},
+  options: { fetch?: LinearFetch; access?: LinearAccessDeps } = {},
 ): Promise<ResolvedResource | null> {
   if (!linearEnabled() || input.provider !== 'linear' || !conversation.teamId) return null
   const link = await linearItemLinks().findOne({
@@ -64,10 +85,13 @@ export async function resolveNativeLinearResource(
   })
 
   if (!link && /^[a-f\d]{24}$/iu.test(input.workspaceId)) return null
-  const accounts = await accountsForConversation(conversation, actorId, 'read')
-  const account =
-    accounts.find((entry) => entry.organizationId === input.workspaceId) ??
-    accounts.find((entry) => entry.id === link?.account)
+  const accounts = await accountsForConversation(conversation, actorId, 'read', options.access)
+  const account = accountForLookup(
+    accounts,
+    input.workspaceId,
+    link?.account,
+    Boolean(known.resourceId),
+  )
 
   if (!account)
     throw new AppError(

@@ -26,7 +26,7 @@ notifyManager.setScheduler(queueMicrotask)
 const team = 'a'.repeat(24)
 const proposal: MethodProposal = {
   id: 'b'.repeat(64),
-  revision: 2,
+  revision: 1,
   origin: 'chat',
   title: 'Release notes',
   summary: 'When a version is about to ship.',
@@ -106,7 +106,7 @@ test('shows the rules as plain text and remembers exactly the revision on screen
   await click('Remember')
   expect(calls.at(-1)).toEqual({
     teamId: team,
-    cmd: { kind: 'answer', id: proposal.id, revision: 2, accept: true },
+    cmd: { kind: 'answer', id: proposal.id, revision: 1, accept: true },
   })
   expect(host.textContent).toContain('Remembered')
   expect(host.textContent).toContain('three confirmations and your approval')
@@ -115,11 +115,30 @@ test('shows the rules as plain text and remembers exactly the revision on screen
   expect(host.textContent).toBe('')
 })
 
+test('the rules are open, and a rule added later opens them again with a warning', async () => {
+  const warning = 'The Bot changed this suggestion. Check the rules before you answer.'
+  const details = () => host.querySelector('details')
+
+  served = { proposal }
+  await render({ active: true })
+  expect(details()?.open).toBe(true)
+  expect(host.textContent).not.toContain(warning)
+  await act(async () => {
+    details()!.open = false
+  })
+  served = { proposal: { ...proposal, revision: 2, rules: [...proposal.rules, 'Add a date.'] } }
+  await render({ active: false })
+  expect(details()?.open).toBe(true)
+  expect(host.textContent).toContain('Add a date.')
+  expect(host.textContent).toContain(warning)
+  expect(body.querySelector('[role=status][aria-live=polite]')?.textContent).toBe(warning)
+})
+
 test('No takes the line away without keeping anything', async () => {
   reply = async () => ({ state: 'dismissed' })
   await render()
   await click('No')
-  expect(answers()).toEqual([{ kind: 'answer', id: proposal.id, revision: 2, accept: false }])
+  expect(answers()).toEqual([{ kind: 'answer', id: proposal.id, revision: 1, accept: false }])
   expect(host.textContent).toBe('')
 })
 
@@ -163,7 +182,7 @@ test('a proposal that changed is read again and asked again, never accepted unse
   reply = async () => {
     throw refusal('conflict')
   }
-  served = { proposal: { ...proposal, revision: 3, rules: [...proposal.rules, 'Add a date.'] } }
+  served = { proposal: { ...proposal, revision: 2, rules: [...proposal.rules, 'Add a date.'] } }
   await click('Remember')
   expect(host.textContent).toContain(QUESTION)
   expect(host.textContent).toContain('Add a date.')

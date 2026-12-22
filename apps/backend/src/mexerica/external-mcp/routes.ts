@@ -56,7 +56,7 @@ export function createExternalMcp(
 
   issuer.use('*', async (c, next) => {
     // Seeing and ending a connection, and giving a key back, outlive the switch.
-    const ending = /\/(manage|sign-in|revoke)$/u.test(c.req.path)
+    const ending = /\/(manage|sign-in|sign-out|revoke)$/u.test(c.req.path)
     const signedIn = /\/connections(\/|$)/u.test(c.req.path)
 
     if (!signedIn && !(ending ? deps.manageable() : deps.available()))

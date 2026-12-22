@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
+
+import { flattenConfigChoices } from '@/mexerica/acp-config-normalize'
 
 import type { RuntimeDefaults } from './openab-acp-session'
 import type { RuntimeModelCatalog } from './runtime-models'
@@ -55,7 +58,7 @@ export function parseSessionConfigOptions(value: unknown): SessionConfigOption[]
       !Array.isArray(option.options)
     )
       return []
-    const choices = option.options.flatMap((rawChoice: unknown) => {
+    const choices = flattenConfigChoices(option.options).flatMap((rawChoice) => {
       const choice = record(rawChoice)
 
       if (!choice || typeof choice.value !== 'string' || typeof choice.name !== 'string') return []

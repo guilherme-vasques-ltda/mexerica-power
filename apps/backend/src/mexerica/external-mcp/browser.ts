@@ -1,17 +1,18 @@
-import { getCookie, setCookie } from 'hono/cookie'
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import { requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { authenticateSession, getNuphosUserById } from '@/lib/identity/auth'
 import { isMfaEnabled } from '@/lib/identity/mfa'
 import { createMfaChallenge, verifyMfaChallenge } from '@/lib/identity/mfa-challenge'
+import { revokeUserSession } from '@/lib/identity/sessions'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
 import { providerName, providerSettings, SOCIAL_PROVIDERS } from '@/lib/identity/social'
 import { issueSession } from '@/lib/identity/start-session'
 import { logEvent } from '@/lib/observability'
 import { clientIp, signInSource } from '@/lib/request-origin'
 
-import { shareableTeams } from './bots'
+import { choicesOf } from './bots'
 import { connectionViews } from './connections'
 import { DURATIONS, MANAGE_PATH, MAX_BOTS } from './contract'
 import { callerOverLimit } from './limits'
@@ -25,7 +26,14 @@ import {
   pageLanguage,
   signInPage,
 } from './pages'
-import { closeRequest, endConnection, findExternalClient, findRequest, issueCode } from './store'
+import {
+  closeRequest,
+  endConnection,
+  findExternalClient,
+  findRequest,
+  issueCode,
+  takeBackCode,
+} from './store'
 
 import type { Duration, ExternalMcpDeps } from './contract'
 import type { Asker, SignInStep } from './pages'
@@ -34,11 +42,12 @@ import type { Context, Hono, MiddlewareHandler } from 'hono'
 
 const SESSION_COOKIE = '__Host-nuphos-social'
 
-async function signedInUser(c: Context) {
+async function signedIn(c: Context) {
   const token = getCookie(c, SESSION_COOKIE)
 
-  return token ? ((await authenticateSession(token))?.user ?? null) : null
+  return token ? await authenticateSession(token) : null
 }
+const signedInUser = async (c: Context) => (await signedIn(c))?.user ?? null
 
 /**
  * The session cookie is SameSite=Lax, so another site's form never carries it; Sec-Fetch-Site also
@@ -185,7 +194,7 @@ export function registerBrowser(app: Hono, deps: ExternalMcpDeps) {
       choicePage(pageLanguage(c, user.language), {
         asker,
         user,
-        teams: await shareableTeams(user.id),
+        ...(await choicesOf(user.id)),
         teamId: c.req.query('team'),
       }),
     )
@@ -209,7 +218,7 @@ export function registerBrowser(app: Hono, deps: ExternalMcpDeps) {
         ? c.redirect(returnTo(deps, denied, { error: 'access_denied' }), 303)
         : invalid(c)
     }
-    const teams = await shareableTeams(user.id)
+    const { closing, teams } = await choicesOf(user.id)
     const team = teams.find(({ id }) => id === one('team'))
     const own = new Set(team?.bots.map(({ id }) => id))
     const botIds = [...new Set(all('bot'))]
@@ -225,6 +234,7 @@ export function registerBrowser(app: Hono, deps: ExternalMcpDeps) {
         choicePage(pageLanguage(c, user.language), {
           asker,
           user,
+          closing,
           teams,
           teamId: team?.id,
           error: 'missing',
@@ -240,7 +250,23 @@ export function registerBrowser(app: Hono, deps: ExternalMcpDeps) {
       asker.name,
     )
 
+    // Signed out everywhere while this was being answered: the permission goes too.
+    if (!(await signedInUser(c))) {
+      await takeBackCode(code)
+
+      return invalid(c)
+    }
+
     return c.redirect(returnTo(deps, request, { code }), 303)
+  })
+
+  app.post('/sign-out', fromThisPage, async (c) => {
+    const current = await signedIn(c)
+
+    if (current?.sessionId) await revokeUserSession(current.user.id, current.sessionId)
+    deleteCookie(c, SESSION_COOKIE, { path: '/', secure: true })
+
+    return c.redirect(MANAGE_PATH, 303)
   })
 
   app.get('/manage', async (c) => {
