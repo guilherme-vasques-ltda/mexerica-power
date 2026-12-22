@@ -7,6 +7,7 @@ import { withConnectAiSettings } from '../connect-ai/settings-nav'
 import { useConnectedAppsOffered } from '../connected-apps/query'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav'
 import { useStorageCapabilities } from '../files/use-bot-files'
+import { useNoticeSilence } from '../notice-silence/useNoticeSilence'
 import { useProjectManagementEnabled } from '../projects/queries'
 import { withReactionSettings } from '../reactions/settings-nav'
 import { useReactionCapabilities } from '../reactions/state'
@@ -40,6 +41,7 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   const berga = useBergaEnabled(teamId)
   const files = useStorageCapabilities()
   const connectedApps = useConnectedAppsOffered(userId)
+  const silence = useNoticeSilence().data?.supported === true
   const projects = useProjectManagementEnabled(teamId)
 
   return unifiedSettingsGroups(offered, {
@@ -48,5 +50,6 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
     projects,
     connectedApps,
     teamChatSettings: Boolean(teamId),
+    silence,
   })
 }
