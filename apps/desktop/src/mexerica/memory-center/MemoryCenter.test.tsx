@@ -7,6 +7,7 @@ import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
 import type { AgentMemoryItem } from '../../api'
+import type { Column } from '../../components/Table'
 import type { AtlasTeam } from '../../types'
 import type { Instruction, InstructionScope } from '../../types/instructions'
 import type { CenterCommand, Preferences } from './contract'
@@ -156,7 +157,7 @@ Object.assign(dom, {
 
       return {
         enabled,
-        memories: enabled && !empty ? [memory] : [],
+        memories: enabled && !empty ? [structuredClone(memory)] : [],
         hasMore: false,
         nextCursor: null,
       }
@@ -183,7 +184,7 @@ Object.assign(dom, {
       instructionWrites.push({ teamId, id, input })
       instructions = instructions.map((item) => (item.id === id ? { ...item, ...input } : item))
     },
-    agentGetMemory: async () => memory,
+    agentGetMemory: async () => structuredClone(memory),
     agentGetMemoryScorecard: async () => ({ scores: {} }),
   },
 })
@@ -199,15 +200,18 @@ mock.module('../../components/EmptyState', () => ({
 mock.module('../../components/Table', () => ({
   Table: ({
     rows,
+    columns,
     onPrimaryAction,
   }: {
     rows: AgentMemoryItem[]
+    columns: Column<AgentMemoryItem>[]
     onPrimaryAction: (row: AgentMemoryItem) => void
   }) =>
     rows.map((row) => (
-      <button key={row.id} onClick={() => onPrimaryAction(row)}>
-        {row.text}
-      </button>
+      <div key={row.id}>
+        <button onClick={() => onPrimaryAction(row)}>{row.text}</button>
+        {columns.find((column) => column.key === 'validity')?.render(row)}
+      </div>
     )),
 }))
 mock.module('../methods/MemoryMethods', () => ({ MemoryMethods: () => <span>Methods panel</span> }))
@@ -355,6 +359,51 @@ test('memory health names each search state and stays hidden on servers without 
   settings = { ...settings, semantic: { status: 'new-state' as 'off' } }
   await act(async () => client.invalidateQueries())
   assert.doesNotMatch(body.textContent, /Memory health/)
+})
+
+test('preferences explain when memories ask for a check, with the periods of the server', async () => {
+  settings = { ...settings, shelfLife: { fact: 91, artifact: 31, episode: 15 } }
+  await render()
+  await click('Preferences')
+  assert.match(body.textContent, /When to checkFacts ask for a check after 91 days/)
+  assert.match(body.textContent, /files after 31 and episodes after 15/)
+  assert.doesNotMatch(body.textContent, /Search by meaning/)
+})
+
+test('only memories past their period ask for a check, and Useful renews them', async () => {
+  const saved = memory.governance!
+  const old = { ...saved, stale: true, staleAfterDays: 90 }
+
+  enabled = true
+  try {
+    memory.governance = old
+    await render()
+    assert.match(body.textContent, /One factNeeds a check/)
+    await click('One fact')
+    assert.match(
+      body.textContent,
+      /Not confirmed for more than 90 days\. If it still holds, mark it “Useful”/,
+    )
+    for (const [index, quiet] of [
+      { ...old, stale: false },
+      { ...old, expired: true },
+      { ...old, feedback: 'wrong' as const },
+      saved,
+    ].entries()) {
+      memory.governance = { ...quiet, revision: 10 + index }
+      await act(async () => client.invalidateQueries())
+      assert.doesNotMatch(body.textContent, /Needs a check|Not confirmed/)
+    }
+    memory.governance = { ...old, revision: 20, feedback: 'useful' }
+    await act(async () => client.invalidateQueries())
+    await click('Useful')
+    assert.deepEqual(commands.filter((cmd) => cmd.op === 'manage').at(-1)?.change, {
+      action: 'feedback',
+      feedback: 'useful',
+    })
+  } finally {
+    memory.governance = saved
+  }
 })
 
 test('personal evidence requires explicit approval and never publishes a Skill', async () => {

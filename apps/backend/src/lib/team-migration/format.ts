@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -116,6 +117,7 @@ export const portableSchemas = {
     // Carry only scoped hashes for purged entries. History is private to the original team.
     forgottenAt: date.optional(),
     feedback: z.enum(['useful', 'wrong']).optional(),
+    lastVerifiedAt: date.optional(),
     textHash: text.regex(/^[0-9a-f]{32}$/).optional(),
     retiredHashes: z
       .array(text.regex(/^[0-9a-f]{32}$/))

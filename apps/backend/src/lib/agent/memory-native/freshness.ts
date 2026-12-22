@@ -41,6 +41,13 @@ export function memoryShelfLifeDays(input: {
   return DEFAULT_SHELF_LIFE_DAYS[input.type]
 }
 
+/** The latest moment a person or Bot vouched for the text: an edit or a "Useful" mark. */
+export function confirmedAt(row: { updatedAt: Date; lastVerifiedAt?: Date }): Date {
+  const { updatedAt, lastVerifiedAt } = row
+
+  return lastVerifiedAt && lastVerifiedAt > updatedAt ? lastVerifiedAt : updatedAt
+}
+
 export function memoryFreshness(
   input: {
     type: AgentMemoryRecordType
@@ -61,8 +68,7 @@ export function memoryFreshness(
   }
   if (staleAfterDays === null) return { stale: false, staleAfterDays: null }
 
-  const reference = input.lastVerifiedAt ?? input.updatedAt
-  const stale = reference.getTime() + staleAfterDays * DAY_MS < now.getTime()
+  const stale = confirmedAt(input).getTime() + staleAfterDays * DAY_MS < now.getTime()
 
   return { stale, staleAfterDays }
 }

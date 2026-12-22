@@ -2,7 +2,7 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { t } from '../../i18n'
 
 import type { HealthTone } from '../../lib/k8sHealth'
-import type { SemanticStatus } from './contract'
+import type { Preferences, SemanticStatus } from './contract'
 
 type State = { tone: HealthTone; label: string; description: string }
 
@@ -37,21 +37,42 @@ function searchState(status: SemanticStatus): State | undefined {
   }
 }
 
-/** Older servers do not report a status, and a newer one may add states: show nothing then. */
-export function MemoryHealth({ status }: { status?: SemanticStatus }) {
-  const state = status && searchState(status)
+type Props = { status?: SemanticStatus; shelfLife?: Preferences['shelfLife'] }
 
-  if (!state) return null
+/** Older servers report neither, and a newer one may add states: hide what is unknown. */
+export function MemoryHealth({ status, shelfLife }: Props) {
+  const search = status && searchState(status)
+
+  if (!search && !shelfLife) return null
 
   return (
     <section className="space-y-2">
       <h3 className="font-semibold">{t('Memory health')}</h3>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-line-control/60 px-4 py-3">
-        <div className="min-w-0 space-y-1">
-          <h4 className="font-semibold">{t('Search by meaning')}</h4>
-          <p className="text-secondary">{state.description}</p>
-        </div>
-        <StatusBadge status={state.label} tone={state.tone} />
+      <div className="divide-y divide-line-control/60 rounded-xl border border-line-control/60 px-4">
+        {search && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+            <div className="min-w-0 space-y-1">
+              <h4 className="font-semibold">{t('Search by meaning')}</h4>
+              <p className="text-secondary">{search.description}</p>
+            </div>
+            <StatusBadge status={search.label} tone={search.tone} />
+          </div>
+        )}
+        {shelfLife && (
+          <div className="space-y-1 py-3">
+            <h4 className="font-semibold">{t('When to check')}</h4>
+            <p className="text-secondary">
+              {t(
+                'Facts ask for a check after {fact} days, files after {artifact} and episodes after {episode}. Preferences, rules and memories included in your profile never do. Nothing is deleted on its own.',
+                {
+                  fact: String(shelfLife.fact),
+                  artifact: String(shelfLife.artifact),
+                  episode: String(shelfLife.episode),
+                },
+              )}
+            </p>
+          </div>
+        )}
       </div>
     </section>
   )
