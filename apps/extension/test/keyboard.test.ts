@@ -140,8 +140,10 @@ describe.skipIf(!chromePath)('keys in a real Chrome page', () => {
     socket.onmessage = ({ data }) => {
       const message = JSON.parse(String(data))
 
-      pending.get(message.id)?.(message)
-      pending.delete(message.id)
+      const settle = pending.get(Number(message.id))
+
+      pending.delete(Number(message.id))
+      if (typeof settle === 'function') settle(message)
     }
     await new Promise((resolve) => (socket.onopen = resolve))
     ;(globalThis as { chrome?: unknown }).chrome = {
