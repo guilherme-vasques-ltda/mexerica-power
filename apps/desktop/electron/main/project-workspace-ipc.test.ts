@@ -90,3 +90,35 @@ test('drops late replies on logout and when the originating renderer navigates',
     assert.equal(page.listenerCount('destroyed'), 0)
   }
 })
+
+test('the usage channel needs an object request and stops when the page goes away', async () => {
+  auth = new AbortController()
+  checkTeam = () => Promise.resolve([])
+  const { ipc, page } = event()
+  const request = handler('project-workspaces:usage', () => ({ bytes: 1 }))
+
+  await assert.rejects(request(ipc, 'team', null as never), /Invalid project request/)
+  assert.equal(page.listenerCount('destroyed'), 0)
+  const second = event()
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let started!: () => void
+  const begun = new Promise<void>((resolve) => {
+    started = resolve
+  })
+  const slow = handler('project-workspaces:usage', async ({ guard }) => {
+    started()
+    await pending
+    guard()
+
+    return { bytes: 1 }
+  })
+  const reply = slow(second.ipc, 'team', { id: 'x' })
+
+  await begun
+  second.page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
+  release()
+  await assert.rejects(reply, /changed/i)
+})

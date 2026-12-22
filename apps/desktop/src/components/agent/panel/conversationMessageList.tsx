@@ -6,7 +6,7 @@ import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
-import { ChangesCard, UndoGate } from '../../../mexerica/chat/checkpoints'
+import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
@@ -26,6 +26,7 @@ import { OpenQuestionCards } from './OpenQuestionCards'
 import { CollapsedWorkView } from './partChrome'
 import { collapseRepeatedFailures } from './repeatedFailures'
 import { DEFERRED_MESSAGE_STYLE } from './status'
+import { ReplyFooter } from './replyFooter'
 import { TabSignInCard } from './TabSignInCard'
 import { MovingSessionLine, TimelineEventLine } from './TimelineEventLine'
 import { placeTimelineEvents } from './timelineEvents'
@@ -144,7 +145,7 @@ function MessageList({
         onRequestFeedbackComment={onRequestFeedbackComment}
         reactTo={isStreamingMessage ? undefined : reactTo}
       />
-      {!history && <ChangesCard tab={tab} message={m} />}
+      {!history && <ReplyFooter tab={tab} message={m} all={messages} live={isStreamingMessage} />}
     </div>
   )
 

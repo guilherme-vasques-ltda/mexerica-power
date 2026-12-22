@@ -121,7 +121,7 @@ and falls back to the previous behavior when the answer is missing.
 
 | Server | App | Result                                                                                         |
 | ------ | --- | ---------------------------------------------------------------------------------------------- |
-| N      | N   | The catalog shows, read-only, when the flag is on.                                             |
+| N      | N   | The catalog shows, read-only, when a flag is on.                                               |
 | N      | N−1 | The older app never asks, so its Plugins or Connectors page is unchanged and keeps working.    |
 | N−1    | N   | No such route (or the flag is off), so the app treats the catalog as unavailable and hides it. |
 | N−1    | N−1 | Unchanged.                                                                                     |
@@ -143,9 +143,19 @@ No client switches a plugin on or off yet, and none gets more power than the sig
 
 ### Flag and states
 
-The server flag `MEXERICA_PLUGIN_PLATFORM` is **off by default**. While it is off, the catalog
-routes answer "not found", so no app shows anything, and the existing integrations (delegation,
-WhatsApp, Gmail) behave exactly as before.
+Two server flags, both **off by default**:
+
+- `MEXERICA_PLUGIN_CATALOG` shows the read-only catalog and nothing else. The existing integrations
+  (delegation, WhatsApp, Gmail) behave exactly as before, and no plugin tool or job runs.
+- `MEXERICA_PLUGIN_PLATFORM` turns on the platform itself: plugin tools, jobs and the restrictions on
+  existing integrations. It also shows the catalog.
+
+While both are off, the catalog routes answer "not found", so no app shows anything.
+
+Switching an instance off aborts what is still running in this process: the signal given to the
+plugin fires, the caller gets a refusal and a late result is dropped, even when the instance is
+switched on again in the meantime. If something could not be cleared, the instance stays
+`deactivating` until it is switched off again or reconciled.
 
 Catalog entries are `available`, `unavailable` or `error`; an item that fails to load marks only
 itself. The lifecycle of an instance on the server is `available`, `installed`,

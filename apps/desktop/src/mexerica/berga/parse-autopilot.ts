@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { parseGuardSettings, parseScheduleEvents } from './parse-autopilot-guards.ts'
 import { isRaw, list, present, text } from './parse-raw.ts'
 import {
   AUTOPILOT_AUDIT_OUTCOMES,
@@ -20,6 +21,7 @@ import {
 
 import type { Raw } from './parse-raw.ts'
 import type {
+  AutopilotActivity,
   AutopilotAuditEntry,
   AutopilotDiagnoseResult,
   AutopilotProposal,
@@ -133,6 +135,11 @@ export function parseAutopilotAudit(raw: unknown): AutopilotAuditEntry[] {
   return list(raw.entries).map(parseAuditEntry).filter(present)
 }
 
+export const parseAutopilotActivity = (raw: unknown): AutopilotActivity => ({
+  entries: parseAutopilotAudit(raw),
+  events: isRaw(raw) ? parseScheduleEvents(raw.events) : [],
+})
+
 const INVALID_SETTINGS = 'Invalid autopilot settings'
 
 function parseDailyScanLimit(value: unknown): number {
@@ -236,5 +243,6 @@ export function parseAutopilotSettings(raw: unknown): AutopilotSettings {
     quietNow: raw.quietNow === true,
     focusNow: raw.focusNow === true,
     ...parseScheduleOptionalMeta(raw),
+    ...parseGuardSettings(raw),
   }
 }

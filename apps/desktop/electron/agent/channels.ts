@@ -79,6 +79,11 @@ export async function listChannelAgents(
   return callJson('GET', `${at(channelId)}/agents${teamQuery(teamId)}`)
 }
 
+/** The Bot's checklist in the viewer's own private chat, as the server projects it. */
+export async function getBotChatPlan(channelId: string, teamId: string): Promise<unknown> {
+  return callJson('GET', `${at(channelId)}/bot-plan${teamQuery(teamId)}`)
+}
+
 /** Only the agent's owner can add it: their word that the channel may talk to it. */
 export async function addChannelAgent(
   channelId: string,

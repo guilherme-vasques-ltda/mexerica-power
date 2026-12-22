@@ -23,6 +23,7 @@ import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpT
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
@@ -353,12 +354,22 @@ export function ChannelPane({
     },
     Boolean(bot && botOwned && detail && !detail.readOnly),
   )
+  // Mexerica (MEX-2043): the Bot's checklist of its owner's private chat, as the server proves it theirs.
+  const botPlan = useBotChatPlan(
+    {
+      teamId,
+      channelId,
+      enabled: Boolean(bot && botOwned && detail && !detail.readOnly),
+      turnActive: preparingFirstReply,
+    },
+    messages,
+  )
   const timelineRows = useMemo(
     () =>
-      failure.length === 0 && pluginPlans.rows.length === 0
+      failure.length === 0 && pluginPlans.rows.length === 0 && botPlan.rows.length === 0
         ? extraRows
-        : [...extraRows, ...failure, ...pluginPlans.rows],
-    [extraRows, failure, pluginPlans.rows],
+        : [...extraRows, ...failure, ...pluginPlans.rows, ...botPlan.rows],
+    [extraRows, failure, pluginPlans.rows, botPlan.rows],
   )
 
   return (
@@ -483,20 +494,23 @@ export function ChannelPane({
               >
                 <Composer
                   aboveStatus={
-                    replying ? (
-                      replying.excerpt ? (
-                        <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
+                    <>
+                      {botPlan.strip}
+                      {replying ? (
+                        replying.excerpt ? (
+                          <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
+                        ) : (
+                          <ReplyingBanner reply={replying} onCancel={setReplying} />
+                        )
+                      ) : grokWaiting ? (
+                        <ExternalBotHint bots={bridgeBots} channel={channelId} />
                       ) : (
-                        <ReplyingBanner reply={replying} onCancel={setReplying} />
-                      )
-                    ) : grokWaiting ? (
-                      <ExternalBotHint bots={bridgeBots} channel={channelId} />
-                    ) : (
-                      bot &&
-                      botOwned && (
-                        <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
-                      )
-                    )
+                        bot &&
+                        botOwned && (
+                          <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
+                        )
+                      )}
+                    </>
                   }
                   onSend={send}
                   onStop={() => {}}
