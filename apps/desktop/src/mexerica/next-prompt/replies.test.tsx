@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, expect, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, createRef } from 'react'
+import { act, createRef, useEffect } from 'react'
 
 import type { ReplySwitch } from '../../../shared/mexerica/reply-suggestions'
 import type { AgentPersistedMessage } from '../../api'
@@ -101,7 +101,11 @@ async function mount(node: React.ReactNode) {
 let offer: ReplyOffer | undefined
 
 function Chat({ messages, free = true }: { messages: AgentPersistedMessage[]; free?: boolean }) {
-  offer = useReplySuggestions('team', 'chat', messages, free)
+  const current = useReplySuggestions('team', 'chat', messages, free)
+
+  useEffect(() => {
+    offer = current
+  }, [current])
 
   return null
 }

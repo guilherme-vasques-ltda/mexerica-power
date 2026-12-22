@@ -131,7 +131,15 @@ For a built-in provider, both the server and the connected Desktop must support 
 - The options button next to the suggestion explains the two controls:
   - **Show on this device** hides suggestions for your account on this device only. It does not change what others see in a shared Job and does not reduce AI use. Turn them back on in **Settings → Appearance → Suggested next message** (Desktop) or in the Appearance part of Settings on iPhone and Android.
   - **Generate in this Job** appears only for the Job owner. Turning it off stops new suggestions for everyone in that Job, from future replies on (not an answer already in progress). The switch changes only after the server confirms; if it fails, a short message asks you to try again and nothing changes. While generation is off, the owner sees **Next-message suggestions are off in this Job.** with **Turn on** above the empty box.
-- Older servers do not offer the **Generate in this Job** control; suggestions they send still appear and can be hidden. Bots, channels, group chats, archived Jobs and AIs that do not support next-message suggestions do not show them.
+- Older servers do not offer the **Generate in this Job** control; suggestions they send still appear and can be hidden. Bots, channels, group chats, archived Jobs and AIs that do not support next-message suggestions do not show them. Private chats with a Bot have suggested replies instead (below).
+
+## Suggested replies in Bot chats
+
+- After your own Bot writes to you in its private chat, up to three short **Suggested replies** can appear above the empty message box (Desktop). Choosing one (or **Tab** for the first) only puts it in the box: you edit it and send it yourself. **Dismiss** (or **Esc**) removes them for that message.
+- **Off until you turn them on:** **Settings → Appearance → Suggested replies**. The options button next to the suggestions turns them off again. The choice follows your account.
+- **Whose AI writes them:** the AI you connected, with your own plan or key, and it counts toward that use. It is never Mexerica's AI or a teammate's. The Bot's own AI is used when it can; otherwise another one you connected. Today this works with Claude Code and with an AI connected by key on Desktop; other AIs cannot write suggestions yet. Without one, Settings says so and offers **Connect an AI**. Your computer has to be online.
+- **When they do not appear:** the Bot is working, sent its own buttons, or a question, approval or plan is waiting for you; the message is more than a day old; you already wrote something; the chat is a channel or group; nothing useful to suggest; or the daily limit of 200 requests was reached. Hiding **Suggested next message** on a device hides these there too.
+- They are not saved. Older servers do not offer the setting.
 
 ## Mentions and choosing a model in a request
 
