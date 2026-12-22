@@ -192,7 +192,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx",
-          "version": "repo-file-v1:sha256:947358c77e61cfb3ea11ec12059c817688cb974784695fc0cd0d157200cbe8ca"
+          "version": "repo-file-v1:sha256:9ddcf48fc51971e0acd6588f4717e16a3bf2cf6b9d6dd9a07e3bb132deb88f95"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift",
@@ -660,7 +660,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
-          "version": "repo-file-v1:sha256:91ae799163f4960182ed22d070df5f9d610d0ad05aff2542b571cf85a02186f0"
+          "version": "repo-file-v1:sha256:3dd4c95fb5003e6f4aea4f81efc3165ebf34e1544ecc0e0eb451ded3cc71a94c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/instructions.ts",
