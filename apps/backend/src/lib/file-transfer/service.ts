@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Core file-transfer service, shared by the team-scoped (Desktop) and agent-session-scoped
 // (sandbox) routes. Mechanics are symmetric: a producer writes via presigned PUT, finalize
 // confirms, a consumer reads via presigned GET. `direction` only records who produces:

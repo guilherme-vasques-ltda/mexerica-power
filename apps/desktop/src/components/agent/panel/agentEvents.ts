@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { noteInputRequestFrame } from '../../../lib/inputRequestRefresh.ts'
 import { refreshOutbox } from '../../../mexerica/files/keep-send'

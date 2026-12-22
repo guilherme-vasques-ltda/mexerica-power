@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // File-transfer routes. Mounted twice with the same handlers:
 //   - team-scoped (Desktop):  /teams/:teamId/file-transfers
 //   - agent-scoped (sandbox): /agent-sessions/:sid/teams/:teamId/file-transfers
