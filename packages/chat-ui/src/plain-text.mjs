@@ -31,10 +31,7 @@ export const plainLineSchema = (max) =>
  */
 export function escapeMarkdown(text) {
   return text
-    .replaceAll('\\', '\\\\')
-    .replace(/[`~*|]/gu, '\\$&')
-    .replace(/<(?=[a-z/!?])/giu, '\\<')
-    .replace(/\](?=[(:])/gu, '\\]')
+    .replace(/[\\`~*|]|<(?=[a-z/!?])|\](?=[(:])/giu, '\\$&')
     .replace(/\r\n?/gu, '\n')
     .replace(/(?<=[^\n])\n(?=[^\n])/gu, '  \n')
 }
