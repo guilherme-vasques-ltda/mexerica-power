@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 
 import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities'
+import { parseAtlasError } from '../../api/errors'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -33,12 +34,7 @@ export function PersonalCapy({ teamId, active = true, tasks, onClose }: Props) {
     capyConnectionState,
   )
   const scope = taskScope && { ...taskScope, connectionVersion: change.version }
-  const capability = useCapy<unknown>(
-    scope,
-    { kind: 'capabilities' },
-    false,
-    active && !change.pending,
-  )
+  const capability = useCapy<unknown>(scope, { kind: 'capabilities' }, active && !change.pending)
   const supported = capability.isSuccess && readCapabilities(capability.data).personalCapy === 3
 
   if (!scope || !active || change.pending || (capability.isSuccess && !supported)) return null
@@ -76,16 +72,18 @@ function CapySidebar({
   manage,
   setManage,
 }: Omit<Props, 'teamId'> & { scope: Scope; manage: boolean; setManage: (open: boolean) => void }) {
-  const catalog = useCapy<Catalog>(scope, { kind: 'capy-captains' }, true, active)
+  const catalog = useCapy<Catalog>(scope, { kind: 'capy-captains' }, active)
   const data = catalog.isSuccess && catalog.data.connected ? catalog.data : null
+  const denied = catalog.isError && parseAtlasError(catalog.error).code === 'agent_unauthorized'
+  const showHeader = !tasks || denied
   const close = onClose ?? (() => setManage(false))
   const managing = manage || Boolean(onClose)
 
-  if (!active || (!data && tasks)) return null
+  if (!active || (!data && !showHeader)) return null
 
   return (
     <section data-ph-mask="" className="shrink-0 space-y-1 px-2 py-2">
-      {!onClose && !tasks && (
+      {!onClose && showHeader && (
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-secondary">
             <CapyMark />
@@ -95,6 +93,11 @@ function CapySidebar({
             {t('Manage')}
           </Button>
         </div>
+      )}
+      {denied && !managing && (
+        <p role="status" className="text-[12px] text-secondary">
+          {t('No access')}
+        </p>
       )}
       {data ? (
         <ConnectedCapy
@@ -145,7 +148,6 @@ function ConnectedCapy({
       pinned: [...ids],
       revision: data.revision,
     },
-    true,
     ids.length > 0,
   )
   const visible = pins.isSuccess && pins.data.connected ? pins.data.chosen : []
