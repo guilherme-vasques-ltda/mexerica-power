@@ -46,6 +46,7 @@ import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/
 import { createMcpCallAuditRoutes } from '@/mexerica/mcp-call-audit/routes'
 import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
 import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
+import { createMailRoutes } from '@/mexerica/mail/routes'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
@@ -224,6 +225,7 @@ app.route(
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
 )
 app.route('/mexerica-plugins', createPluginRoutes())
+app.route('/mexerica-mail', createMailRoutes())
 app.route('/mexerica-whatsapp', createWhatsappRoutes())
 app.route('/mexerica-whatsapp-turn', createWhatsappTurnRoutes())
 app.route('/mexerica-guest-turn', createPublicBotsGuestTurnRoutes())

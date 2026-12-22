@@ -8,6 +8,7 @@ import { teamWebhooks } from '@/lib/webhooks/store'
 import { whatsappAgents } from '@/lib/whatsapp/store'
 import { BOX_ACCOUNT_SEALED, boxAccountsCollection } from '@/mexerica/box-accounts/store'
 import { googleRevocations } from '@/mexerica/google-direct-revocations'
+import { ACCOUNT_SEALED, ACCOUNTS, mailAccounts } from '@/mexerica/mail/accounts'
 import { pluginConnections, pluginPlans } from '@/mexerica/plugins/store'
 import { transcriptionKeyCollection, voiceKeyCollection } from '@/mexerica/voice/key-store'
 import { personalCredentials, teamByosBindings } from '@/models'
@@ -206,6 +207,11 @@ export async function rewrapByokSecrets(options: {
         field === 'encryptedToken'
           ? sealerOf(doc.provider as PersonalCredentialProvider)
           : undefined,
+      options.dryRun,
+    ),
+    [ACCOUNTS]: await rewrapCollection(
+      mailAccounts() as unknown as Collection,
+      sealerForFields(ACCOUNT_SEALED.sealer, ACCOUNT_SEALED.fields),
       options.dryRun,
     ),
     mexerica_voice_keys: await rewrapCollection(
