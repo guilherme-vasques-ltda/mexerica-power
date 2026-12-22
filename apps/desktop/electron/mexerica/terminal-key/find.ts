@@ -211,7 +211,14 @@ function piLogin(env: Env): TerminalLogin | undefined {
     const headers = Object.fromEntries(
       Object.entries(record(custom.headers)).map(([name, value]) => [name, piValue(value, env)]),
     )
-    const { apiKey: _key, headers: _headers, baseUrl: _base, models, ...rest } = custom
+    const {
+      apiKey: _key,
+      headers: _headers,
+      baseUrl: _base,
+      models,
+      modelOverrides,
+      ...rest
+    } = custom
 
     upstreams[id] = { base, key, headers: headersOf(headers) }
     providers[id] = {
@@ -219,6 +226,17 @@ function piLogin(env: Env): TerminalLogin | undefined {
       // A model with an address or headers of its own would go around the relay.
       ...(Array.isArray(models)
         ? { models: models.filter((model) => !record(model).baseUrl && !record(model).headers) }
+        : {}),
+      ...(modelOverrides
+        ? {
+            modelOverrides: Object.fromEntries(
+              Object.entries(record(modelOverrides)).map(([model, override]) => {
+                const { headers: _own, baseUrl: _address, ...kept } = record(override)
+
+                return [model, kept]
+              }),
+            ),
+          }
         : {}),
     }
   }

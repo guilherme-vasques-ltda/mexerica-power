@@ -123,6 +123,7 @@ test('Pi: its files and variables, never a command', (t) => {
           apiKey: 'house-1',
           headers: { 'x-team': '$TEAM' },
           models: [{ id: 'm1' }, { id: 'm2', baseUrl: 'https://elsewhere.example' }],
+          modelOverrides: { m1: { name: 'One', headers: { 'x-own': 'own-1' } } },
         },
       },
     },
@@ -143,6 +144,7 @@ test('Pi: its files and variables, never a command', (t) => {
   assert.deepEqual(login?.pi?.providers.house, {
     api: 'openai-completions',
     models: [{ id: 'm1' }],
+    modelOverrides: { m1: { name: 'One' } },
   })
   assert.deepEqual(hostsOf(login!).sort(), [
     'api.anthropic.com',
