@@ -12,6 +12,7 @@ import { areaPreferenceChannels } from './area-preferences'
 import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
 import { botBridgeChannels } from './bot-bridge'
+import { botDataChannels } from './bot-data/channels'
 import { botStorageChannels } from './bot-storage'
 import { checkpointChannels } from './checkpoints/channels'
 import { chatConnectChannels } from './chat-connect-channels'
@@ -103,6 +104,7 @@ export const mexericaAppChannels = {
   ...windowCaptureChannels,
   ...showOnScreenChannels,
   ...botStorageChannels,
+  ...botDataChannels,
   ...bergaChannels,
   ...pluginChannels,
   ...mailChannels,

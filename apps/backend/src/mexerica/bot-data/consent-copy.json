@@ -1,0 +1,86 @@
+{
+  "en": {
+    "ask": "Allow {bot} to read and save records on this computer across your private conversations?",
+    "purpose": "Purpose"
+  },
+  "bn": {
+    "ask": "{bot} কে আপনার ব্যক্তিগত কথোপকথন জুড়ে এই কম্পিউটারে রেকর্ড পড়তে এবং সংরক্ষণ করার অনুমতি দেবেন?",
+    "purpose": "উদ্দেশ্য"
+  },
+  "de": {
+    "ask": "Erlaube {bot}, Aufzeichnungen über deine privaten Gespräche auf diesem Computer zu lesen und zu speichern?",
+    "purpose": "Zweck"
+  },
+  "es-AR": {
+    "ask": "¿Permitir que {bot} lea y guarde registros en este equipo en tus conversaciones privadas actuales y futuras?",
+    "purpose": "Propósito"
+  },
+  "es": {
+    "ask": "¿Permitir que {bot} lea y guarde registros en este equipo en tus conversaciones privadas actuales y futuras?",
+    "purpose": "Propósito"
+  },
+  "fr": {
+    "ask": "Autoriser {bot} à lire et enregistrer des données sur cet ordinateur dans vos conversations privées actuelles et futures ?",
+    "purpose": "Objectif"
+  },
+  "gn": {
+    "ask": "Eheja {bot} omoñe’ẽ ha oñongatu registro ko komputadórape ne ñomongeta privado rupive?",
+    "purpose": "Hembipotápe"
+  },
+  "hi": {
+    "ask": "क्या आप {bot} को इस कंप्यूटर पर आपकी निजी बातचीत के रिकॉर्ड पढ़ने और सहेजने की अनुमति देते हैं?",
+    "purpose": "प्रयोजन"
+  },
+  "id": {
+    "ask": "Izinkan {bot} membaca dan menyimpan catatan di komputer ini di percakapan pribadi sekarang dan mendatang?",
+    "purpose": "Tujuan"
+  },
+  "it": {
+    "ask": "Consentire a {bot} di leggere e salvare record su questo computer durante le tue conversazioni private?",
+    "purpose": "Scopo"
+  },
+  "ja": {
+    "ask": "今後も含め、非公開の会話で {bot} がこの端末上の記録を読み書きできるようにしますか？",
+    "purpose": "目的"
+  },
+  "ko": {
+    "ask": "현재 및 향후 비공개 대화에서 {bot}이 이 컴퓨터의 기록을 읽고 저장하도록 허용할까요?",
+    "purpose": "목적"
+  },
+  "pl": {
+    "ask": "Zezwolić {bot} na odczytywanie i zapisywanie zapisów na tym komputerze podczas Twoich prywatnych rozmów?",
+    "purpose": "Cel"
+  },
+  "pt-BR": {
+    "ask": "Permitir que {bot} leia e guarde registros neste computador nas suas conversas privadas, inclusive nas próximas?",
+    "purpose": "Finalidade"
+  },
+  "pt-PT": {
+    "ask": "Permitir que {bot} leia e guarde registos neste computador nas suas conversas privadas, inclusive nas próximas?",
+    "purpose": "Finalidade"
+  },
+  "ru": {
+    "ask": "Разрешить {bot} читать и сохранять записи ваших личных разговоров на этом компьютере?",
+    "purpose": "Цель"
+  },
+  "th": {
+    "ask": "อนุญาตให้ {bot} อ่านและบันทึกข้อมูลในคอมพิวเตอร์นี้ในการสนทนาส่วนตัวทั้งปัจจุบันและอนาคตไหม",
+    "purpose": "วัตถุประสงค์"
+  },
+  "uk": {
+    "ask": "Дозволити {bot} читати та зберігати записи на цьому комп’ютері у ваших приватних розмовах?",
+    "purpose": "призначення"
+  },
+  "ur": {
+    "ask": "{bot} کو آپ کی نجی گفتگو میں اس کمپیوٹر پر ریکارڈز پڑھنے اور محفوظ کرنے کی اجازت دیں؟",
+    "purpose": "مقصد"
+  },
+  "zh-Hans": {
+    "ask": "允许 {bot} 在当前和以后的私密对话中读写此电脑上的记录吗？",
+    "purpose": "用途"
+  },
+  "zh-Hant": {
+    "ask": "允許 {bot} 在目前和日後的私人對話中讀寫此電腦上的紀錄嗎？",
+    "purpose": "用途"
+  }
+}

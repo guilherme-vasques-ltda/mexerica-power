@@ -2,6 +2,7 @@ import { settingsNavGroups } from '../../views/settings/settingsNav'
 import { withManagementSettings } from '../admin/settings-nav'
 import { useAdminAccess } from '../admin/use-admin'
 import { useBergaEnabled } from '../berga/queries'
+import { keepsBotData } from '../bot-data/available'
 import { withConnectAiSettings } from '../connect-ai/settings-nav'
 import { useConnectedAppsOffered } from '../connected-apps/query'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav'
@@ -43,7 +44,7 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
 
   return unifiedSettingsGroups(offered, {
     berga,
-    files: files.quota || Boolean(files.move),
+    files: keepsBotData() || files.quota || Boolean(files.move),
     projects,
     connectedApps,
     teamChatSettings: Boolean(teamId),

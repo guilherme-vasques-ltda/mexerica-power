@@ -40,6 +40,8 @@ export type TunnelClientDeps = {
   connectDeviceApps?: () => SocketLike
   /** A bot's files kept on this computer (\`mexerica/bot-storage-device.ts\`). */
   connectStorage?: () => SocketLike
+  /** The records a person's Bots keep on this computer (`mexerica/bot-data/device.ts`). */
+  connectBotData?: () => SocketLike
   /** A private room read by this computer's local agent (`mexerica/private-room-device.ts`). */
   connectPrivate?: () => SocketLike
   /** The WhatsApp bridge program on this computer (`mexerica/whatsapp-bridge-stream.ts`). */
@@ -79,6 +81,7 @@ export function connectLocalStream(
     vnc: deps.connectVnc,
     deviceApps: deps.connectDeviceApps,
     storage: deps.connectStorage,
+    botData: deps.connectBotData,
     private: deps.connectPrivate,
     whatsapp: deps.connectWhatsapp,
   }

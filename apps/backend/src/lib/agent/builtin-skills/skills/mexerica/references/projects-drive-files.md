@@ -113,3 +113,16 @@ For Bots: answer in the person's language and ask only which of the services sho
 | Backblaze B2 | Keeps files in a private Backblaze bucket. Find its name and S3 endpoint under **Buckets**; in **Application Keys**, use a read-and-write key limited to that bucket, not the master key. | [Create a bucket](https://www.backblaze.com/docs/cloud-storage-create-and-manage-buckets) · [Application keys](https://www.backblaze.com/docs/cloud-storage-create-and-manage-app-keys) |
 | Bunny Storage | Keeps files in a storage zone. Create a zone with **S3 Compatibility** turned on. In **Access**, find the zone name (also used as the access key ID), zone password and S3 address. Bunny labels this compatibility as preview. | [Bunny S3 setup](https://bunny.net/docs/storage/s3) |
 | Mamute Cloud | Keeps files in an object storage bucket. In **Object Storage**, create a bucket and find its S3 address and bucket access key pair, not the management key. | [Mamute Cloud setup](https://docs.mamutecloud.com/docs/getting-started) |
+
+## Numbers your Bots keep on your computer
+
+In a private chat, a Bot can keep dated numbers for you and add them up later: pages read, hours per project, spending. It is on for everyone and needs no plan.
+
+- **Start:** ask in plain words, for example "Keep track of how many pages I read each day". The Bot shows a card with what it will keep and why; nothing is kept until you approve.
+- **Use:** "Save 24 pages for today", "Change that to 27", "How much did I read this week?". There is one whole number per item and day; for smaller amounts the Bot uses a smaller unit, such as grams, minutes or cents.
+- **Where it stays:** only on your computer, never in the cloud, and separate for each Bot. A Bot that runs on one of your computers keeps them there. Otherwise it uses the one computer you have on, or asks which one.
+- **See and delete:** Mexerica Desktop on that computer, in **Settings > Files and storage > Local databases** (server administrators also have it in **Management > Storage**). Open a dataset to see each record, where it came from and why it was kept. **Preview cleanup** says how many records will go; only you can confirm, and it cannot be undone. A Bot can never delete.
+- **Limits:** 50 datasets for each Bot and 1,000 records for each dataset.
+- **Needs:** the latest Mexerica Desktop, open and signed in, on Mac, Windows or Linux. From a phone or the browser you can chat with the Bot as usual while that computer is on, but the screen exists only on Desktop. It does not work in groups, on schedules, or on a rented computer.
+- **Not for** passwords, texts or documents: those go to the Vault, Notes and Drive.
+- Signing out keeps the records on that computer; another account there does not see them.

@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron'
 
 import type { BotDeletionOp } from '../../shared/mexerica/bot-deletion'
+import type { BotDataOp } from '../../src/mexerica/bot-data/records'
 import type { DriveOperation } from '../../src/mexerica/drive/contract'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type { StoragePlaceOp } from '../../src/mexerica/files/places'
@@ -8,6 +9,7 @@ import type { StoragePlaceOp } from '../../src/mexerica/files/places'
 export const storagePreloadApi = {
   mexericaDrive: (teamId: string, op: DriveOperation) =>
     ipcRenderer.invoke('mexerica:drive', teamId, op),
+  mexericaBotData: (op: BotDataOp) => ipcRenderer.invoke('mexerica:botData', op),
   mexericaStorageCapabilities: () => ipcRenderer.invoke('mexerica:storageCapabilities'),
   mexericaStorageQuota: () => ipcRenderer.invoke('mexerica:storageQuota'),
   mexericaBotStorage: (teamId: string | undefined, sessionId: string, op: BotStorageOp) =>

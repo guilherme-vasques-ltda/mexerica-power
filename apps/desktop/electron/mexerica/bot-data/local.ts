@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 
-import { describeDataset, parseRequest, requireValue } from './contract.ts'
+import { describeDataset, digest, extendsDataset, parseRequest, requireValue } from './contract.ts'
 import { parameters } from './guidance.ts'
 import { createFile, disposalPlan, privateRoot, sizes } from './private-files.ts'
 
@@ -12,10 +11,6 @@ import type { Context, Dataset, Right } from './contract.ts'
 
 type Row = { key: string; date: string; value: number; updated: number; revision: number }
 type Preview = { dataset: string; count: number; version: number }
-
-function digest(...parts: string[]) {
-  return createHash('sha256').update(JSON.stringify(parts)).digest('hex')
-}
 
 export function localData(root: string, current: () => Context) {
   const ctx = structuredClone(current())
@@ -82,8 +77,12 @@ export function localData(root: string, current: () => Context) {
           CREATE TABLE state(version INTEGER NOT NULL,schema TEXT NOT NULL) STRICT`)
         db.prepare('INSERT INTO state VALUES(0,?)').run(schema)
       }
-      if (right !== 'recover')
-        requireValue(db.prepare('SELECT schema FROM state').get()?.schema === schema)
+      if (right !== 'recover') {
+        const stored = db.prepare('SELECT schema FROM state').get()?.schema
+
+        requireValue(extendsDataset(stored, schema))
+        if (writing && stored !== schema) db.prepare('UPDATE state SET schema=?').run(schema)
+      }
       const result = fn(db)
 
       check(right, signal)

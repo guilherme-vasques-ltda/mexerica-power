@@ -145,6 +145,8 @@ export const localRuntimeStatusSchema = z.object({
   folderCheck: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
   botStorageDocuments: z.boolean().optional(),
+  /** Mexerica (MEP-825): this computer keeps the records its owner's Bots save. */
+  botDataDevice: z.boolean().optional(),
   /** This computer opens sealed private-room packets for its owner's bot (MEP-396). */
   privateRoomHost: z.boolean().optional(),
   secureFileRead: z.boolean().optional(),

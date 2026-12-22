@@ -6,15 +6,18 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { requireValue } from './contract.ts'
 
+// Windows has neither owner ids nor modes; there the folder sits in the person's profile, which
+// only their account can open, like the Bot files kept beside it.
+const WINDOWS = process.platform === 'win32'
+
+function owned(stat: { uid: number; mode: number }, mode: number) {
+  return WINDOWS || (stat.uid === process.getuid?.() && (stat.mode & 0o777) === mode)
+}
+
 export function privateRoot(root: string) {
   const stat = lstatSync(root)
 
-  return (
-    stat.isDirectory() &&
-    stat.uid === process.getuid?.() &&
-    (stat.mode & 0o777) === 0o700 &&
-    realpathSync(root) === resolve(root)
-  )
+  return stat.isDirectory() && owned(stat, 0o700) && realpathSync(root) === resolve(root)
 }
 
 export function createPrivateRoot(root: string) {
@@ -31,12 +34,7 @@ function bytes(path: string) {
   const stat = lstatSync(path, { throwIfNoEntry: false })
 
   if (!stat) return 0
-  requireValue(
-    stat.isFile() &&
-      stat.nlink === 1 &&
-      stat.uid === process.getuid?.() &&
-      (stat.mode & 0o777) === 0o600,
-  )
+  requireValue(stat.isFile() && stat.nlink === 1 && owned(stat, 0o600))
 
   return stat.size
 }
@@ -115,10 +113,12 @@ export function disposalPlan(
       requireValue(isDeepStrictEqual(capture(db), preview))
       authorize()
       requireValue(Date.now() < expires && isDeepStrictEqual(identity(path), fingerprint))
-      unlinkSync(path)
+      if (!WINDOWS) unlinkSync(path)
     } finally {
       db.close()
     }
+    // Windows refuses to remove a file that is still open.
+    if (WINDOWS) unlinkSync(path)
   }
 
   return Object.freeze({

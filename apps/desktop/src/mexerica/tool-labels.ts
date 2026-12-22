@@ -46,6 +46,8 @@ function known(tool: string): string | null {
       return t('Update this Bot')
     case 'create_bot':
       return t('Create a Bot')
+    case 'local_data':
+      return t('Local databases')
     case 'device_app':
       return t('Use an app on your device')
     case 'transcribe_media':
