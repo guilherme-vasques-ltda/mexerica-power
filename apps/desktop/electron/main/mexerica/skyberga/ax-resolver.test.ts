@@ -228,7 +228,7 @@ test('a covered name in the request must be on the chosen control', async () => 
   }
 })
 
-test('a name inside another name is asked about, never chosen on this Mac', async () => {
+test('a part of a name finds the button, except where a wrong click costs', async () => {
   const pick = (label: string, ...labels: string[]) =>
     createAxResolver(async () => {
       throw new Error('settled on this Mac')
@@ -254,16 +254,23 @@ test('a name inside another name is asked about, never chosen on this Mac', asyn
     ['Enviar para Ana', 'Enviar para Anabela'],
     ['Enviar para Ana', 'Enviar para Anabela', 'Enviar para Anastácia'],
     ['Ana', 'Enviar para Mariana', 'Cancelar'],
-    ['Анна', 'Аннабель', 'Отмена'],
+    ['Отправить Анна', 'Отправить Аннабель', 'Отмена'],
+    ['ana@a.com', 'ana@a.com.br', 'Cancelar'],
     ['Enviar para ana@a.com', 'Enviar para ana@a.com.br', 'Cancelar'],
     ['souza@a.com', 'Enviar para ana.souza@a.com', 'Cancelar'],
     ['Pagar 10', 'Pagar 100', 'Pagar 10,50'],
     ['Angelo', 'Enviar para D’Angelo', 'Cancelar'],
-    ['Ana', 'Ana\u2010Maria', 'Cancelar'],
+    ['Ana', 'Enviar para Ana\u2010Maria', 'Cancelar'],
     ['Ver', 'Remover', 'Cancelar'],
     ['Да', 'Удалить', 'Отмена'],
     ['Salvar', 'Não salvar', 'Cancelar'],
     ['保存', '不保存', '取消'],
+    ['保存', '保存しない', 'キャンセル'],
+    ['Arquivo', 'Excluir arquivo', 'Cancelar'],
+    ['Arquivo', 'Enviar arquivo', 'Cancelar'],
+    ['Assinatura', 'Cancelar assinatura', 'Voltar'],
+    ['Excl', 'Excluir', 'Cancelar'],
+    ['Ativar', 'Desativar', 'Cancelar'],
   ] as const)
     assert.deepEqual(await pick(label, ...labels), { error: 'target_not_found' }, label)
 
@@ -272,6 +279,14 @@ test('a name inside another name is asked about, never chosen on this Mac', asyn
     ['Enviar para Ana', 'Enviar para Ana', 'Enviar para Anabela'],
     ['Ana', 'Enviar para “Ana”.', 'Cancelar'],
     ['Download', 'Downloads', 'Cancelar'],
+    ['Arquivo', 'Abrir arquivo', 'Excluir arquivo'],
+    ['Config', 'Configurações', 'Cancelar'],
+    ['Relat', 'Relatórios mensais', 'Cancelar'],
+    ['Navegador', 'Abrir no navegador', 'Cancelar'],
+    ['Options', 'Plus d’options', 'Annuler'],
+    ['Instaluj', 'Zainstaluj', 'Anuluj'],
+    ['Excluir', 'Excluir conversa', 'Cancelar'],
+    ['Não salvar', 'Não salvar alterações', 'Cancelar'],
     ['Download', '↓ Download…', 'Cancelar'],
     ['Ana', 'Anaさんに送信', 'キャンセル'],
     ['佐藤', '佐藤さんに送信', 'キャンセル'],
