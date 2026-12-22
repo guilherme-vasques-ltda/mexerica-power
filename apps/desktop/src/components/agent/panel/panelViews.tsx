@@ -32,6 +32,7 @@ import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
 import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
+import { useTaskWhereYouLeftOff } from '../../../mexerica/where-you-left-off/TaskWhereYouLeftOff'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { PermissionResumeContext } from '../permissionResumeContext'
@@ -327,10 +328,20 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     () => (running && shown ? liveTurnPlan(shown.messages) : null),
     [running, shown],
   )
+  // Mexerica (MEP-1777): what changed since the person last looked at this conversation.
+  const leftOff = useTaskWhereYouLeftOff({
+    tab: shown,
+    teamId,
+    userId: currentUserId,
+    visible: c.visible && c.showingConversationPage && !c.hideTranscript,
+    questions,
+    box: composer,
+  })
   // Only when there is something to show: a node here also silences the prompt suggestion.
   const aboveStatus =
-    planItems || quote.activeQuote ? (
+    planItems || quote.activeQuote || leftOff ? (
       <>
+        {leftOff}
         {planItems && <PlanStrip items={planItems} />}
         {quote.activeQuote && (
           <QuoteBanner quote={quote.activeQuote} onCancel={quote.clearActiveQuote} />
