@@ -1,14 +1,14 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files calls (MEP-1353) add their lines. */
+import { AtlasHttpError, callJson, teamQuery } from './http.ts'
+import { importInChunks } from './transcript-import.ts'
+import { storedMessageCountFromDetails } from './transcript-window.ts'
+
 import type {
   ConversationMoveCheck,
   ConversationMoveFilesStatusView,
   ConversationMoveFilesSummary,
 } from '../../src/api/agent-types'
 import type { AgentProvider } from '../../src/types/runtime'
-import { AtlasHttpError, callJson, teamQuery } from './http.ts'
-import { importInChunks } from './transcript-import.ts'
-import { storedMessageCountFromDetails } from './transcript-window.ts'
-
 import type { SignedIn } from '../account-request.ts'
 import type {
   AgentConversationCredentialsResponse,
@@ -208,12 +208,21 @@ export async function deleteConversation(
   teamId?: string,
   account?: SignedIn,
 ): Promise<void> {
+  const active = account ?? (await (await import('./http.ts')).agentAccount())
+
   await callJson<{ ok: boolean }>(
     'DELETE',
     `/agent/conversations/${encodeURIComponent(sessionId)}${teamQuery(teamId)}`,
     undefined,
     undefined,
-    account,
+    active,
+  )
+  if (!teamId || !active.userId) return
+  const { selectedVideoArchive } = await import('../mexerica/video-attachments/archive-electron.ts')
+
+  await selectedVideoArchive().removeConversation(
+    { hub: active.api, account: active.userId, team: teamId, conversation: sessionId },
+    () => {},
   )
 }
 

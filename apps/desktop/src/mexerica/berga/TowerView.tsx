@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
 
 import { UrgentNotices } from './BriefPanel'
+import { HistoryEntryButton } from './history/HistoryEntryButton'
 import { useBergaEnabled } from './queries'
 import { useBergaShell, useOpenBergaChat } from './shell'
 import { EMPTY_FILTER } from './tower-model'
@@ -160,6 +161,9 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
         chatVariant={open ? 'secondary' : 'primary'}
         onRefresh={() => void refresh()}
         onChat={openChat}
+        history={
+          <HistoryEntryButton teamId={teamId} size="sm" onOpenSession={onOpenConversation} />
+        }
       />
       <UrgentNotices teamId={teamId} userId={userId} onOpenSession={onOpenConversation} />
       <TowerBanners

@@ -7,6 +7,7 @@ import {
   BROWSER_POPUP_AUDIO_CHANNEL,
 } from '../../shared/mexerica/browser-audio'
 
+import { agentCredentialsPreloadApi } from './agent-credentials/preload'
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
@@ -78,6 +79,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...autoCompactionPreloadApi,
     ...responseStylePreloadApi,
     ...approvalDefaultPreloadApi,
+    ...agentCredentialsPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
       ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
@@ -412,6 +414,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsCapabilities'),
     mexericaDeviceAppsPersonalComputers: (teamId: string, userId: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsPersonalComputers', teamId, userId),
+    mexericaDeviceAppsAccountDevices: (teamId: string, userId: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsAccountDevices', teamId, userId),
     mexericaDeviceAppsGrants: (botId: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsGrants', botId),
     mexericaDeviceAppsSetGrant: (input: unknown) =>

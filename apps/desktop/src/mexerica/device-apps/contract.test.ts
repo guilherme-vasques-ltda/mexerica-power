@@ -4,6 +4,7 @@ import { describe, test } from 'node:test'
 import {
   deviceAppsFor,
   NO_DEVICE_APPS,
+  parseAccountDevices,
   parseDeviceAppsCapabilities,
   parsePersonalComputers,
 } from './contract.ts'
@@ -62,6 +63,39 @@ describe('the app asks the server before showing device apps', () => {
     assert.throws(() =>
       parsePersonalComputers({ computers: [{ deviceId: 'a', label: 'Studio', online: 1 }] }),
     )
+  })
+
+  test('the devices list is optional, and none, not verified and a failure stay apart', () => {
+    for (const accountDevices of [undefined, 2, '1', true]) {
+      assert.deepEqual(
+        parseDeviceAppsCapabilities({ deviceApps: { version: 1, apps: [], accountDevices } }),
+        NO_DEVICE_APPS,
+      )
+    }
+    assert.deepEqual(
+      parseDeviceAppsCapabilities({ deviceApps: { version: 1, apps: [], accountDevices: 1 } }),
+      { apps: [], accountDevices: 1 },
+    )
+    const device = { deviceId: 'a', platform: 'ios' }
+
+    assert.deepEqual(
+      parseAccountDevices({
+        devices: [
+          { ...device, label: 'iPhone', apps: ['calendar', 'messages'], ip: '192.0.2.1' },
+          { ...device, apps: [] },
+          { ...device, apps: ['messages'] },
+          { ...device, online: true },
+        ],
+      }),
+      [
+        { ...device, label: 'iPhone', apps: ['calendar'] },
+        { ...device, apps: [] },
+        device,
+        { ...device, online: true },
+      ],
+    )
+    for (const bad of [{}, { devices: [{ deviceId: 'a' }] }, { devices: [{ ...device, apps: 1 }] }])
+      assert.throws(() => parseAccountDevices(bad))
   })
 
   test('a newer server: unknown apps, platforms and fields are left out', () => {

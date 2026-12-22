@@ -101,11 +101,24 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
     const dismissed = 'dismissed' in reply
 
     move(rows?.at(at + 1) ?? rows?.at(at - 1))
-    replyInInbox(teamId, row.conversation.sessionId, row.request.id, reply, (reason) =>
-      toast.error(
-        dismissed ? t('Could not dismiss question') : t('Could not send your answer'),
-        reason,
-      ),
+    replyInInbox(
+      teamId,
+      row.conversation.sessionId,
+      row.request.id,
+      reply,
+      (reason) =>
+        toast.error(
+          dismissed ? t('Could not dismiss question') : t('Could not send your answer'),
+          reason,
+        ),
+      () => {
+        if ('suggestedFrom' in reply && reply.suggestedFrom)
+          toast.success(
+            t('Berga answered: {answer}', {
+              answer: reply.choices?.join(', ') ?? reply.text ?? '',
+            }),
+          )
+      },
     )
   }
 

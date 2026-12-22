@@ -12,6 +12,7 @@ import type {
 import type { EntityRef, ResolvedEntityRef } from '../../src/api/entity-ref-types'
 import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
 import type { FileTransferGroup } from '../../src/types'
+import type { SignedIn } from '../account-request.ts'
 
 const at = (sessionId: string) => `/agent/conversations/${encodeURIComponent(sessionId)}`
 
@@ -124,14 +125,21 @@ export async function postChannelMessage(
   upload?: string,
   mentions?: string[],
   replyTo?: ChannelReplyPayload,
+  account?: SignedIn,
 ): Promise<{ id: string }> {
-  return callJson('POST', `${at(channelId)}/channel-messages${teamQuery(teamId)}`, {
-    text,
-    id,
-    ...(upload ? { upload } : {}),
-    ...(mentions?.length ? { mentions } : {}),
-    ...(replyTo ? { replyTo } : {}),
-  })
+  return callJson(
+    'POST',
+    `${at(channelId)}/channel-messages${teamQuery(teamId)}`,
+    {
+      text,
+      id,
+      ...(upload ? { upload } : {}),
+      ...(mentions?.length ? { mentions } : {}),
+      ...(replyTo ? { replyTo } : {}),
+    },
+    undefined,
+    account,
+  )
 }
 
 /** A file posted in the channel, with fresh links, for anyone who can read it. */
