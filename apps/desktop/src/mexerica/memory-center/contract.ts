@@ -9,6 +9,8 @@ export type Governance = {
   expired: boolean
   stale?: boolean
   staleAfterDays?: number | null
+  /** 1 just confirmed, 0 due for a check, null when it never asks. Absent on older servers. */
+  freshnessRatio?: number | null
 }
 
 export type MemoryChange =

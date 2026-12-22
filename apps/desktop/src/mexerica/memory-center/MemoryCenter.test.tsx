@@ -427,6 +427,46 @@ test('only memories past their period ask for a check, and Useful renews them', 
   }
 })
 
+test('the validity column shows the time left, its reading and older servers as before', async () => {
+  const saved = memory.governance!
+  const cell = () =>
+    [...host.querySelectorAll('[role=img]')].map((item) => item.getAttribute('aria-label'))
+  const filled = () => host.querySelectorAll('[role=img] > .bg-current').length
+  const rows = [
+    [{ freshnessRatio: 1 }, 4, ['About 90 days left before it asks for a check.']],
+    [{ freshnessRatio: 0.7 }, 3, ['About 63 days left before it asks for a check.']],
+    [{ freshnessRatio: 0.3 }, 2, ['About 27 days left before it asks for a check.']],
+    [{ freshnessRatio: 0.001 }, 2, ['About 1 day left before it asks for a check.']],
+    [{ freshnessRatio: 0 }, 0, ['About 1 day left before it asks for a check.']],
+    [{ freshnessRatio: null, staleAfterDays: null }, 4, ['Never asks for a check.']],
+    [
+      { freshnessRatio: 0.3, feedback: 'useful' },
+      2,
+      ['About 27 days left before it asks for a check.', 'Useful'],
+    ],
+    [{ freshnessRatio: 0.6, validUntil: '2099-01-02T12:00:00.000Z' }, 3, ['Valid until 1/2/2099']],
+    [{}, 0, []],
+    [{ freshnessRatio: 0, stale: true }, 0, []],
+    [{ freshnessRatio: 0, stale: true, expired: true }, 0, []],
+    [{ freshnessRatio: 0, stale: true, feedback: 'wrong' }, 0, []],
+  ] as const
+
+  enabled = true
+  try {
+    await render()
+    for (const [index, [extra, level, labels]] of rows.entries()) {
+      memory.governance = { ...saved, staleAfterDays: 90, ...extra, revision: 30 + index }
+      await act(async () => client.invalidateQueries())
+      assert.deepEqual([filled(), cell()], [level, labels], JSON.stringify(extra))
+      if ('expired' in extra) assert.match(host.textContent, /One factExpired/)
+      if ('feedback' in extra && extra.feedback === 'wrong')
+        assert.match(host.textContent, /One factIncorrect/)
+    }
+  } finally {
+    memory.governance = saved
+  }
+})
+
 test('personal evidence requires explicit approval and never publishes a Skill', async () => {
   await render()
   await click('Reviews')
