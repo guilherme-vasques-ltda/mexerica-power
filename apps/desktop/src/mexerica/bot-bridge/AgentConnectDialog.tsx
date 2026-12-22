@@ -9,7 +9,8 @@ import { t } from '../../i18n'
 
 import { openAgentChat, readRemotes, serviceName } from './agentChat'
 import { KeyForm, Picker } from './AgentConnectForms'
-import { bridgeCall, useExternalBots } from './useExternalBots'
+import { PersonalCapy } from './PersonalCapy'
+import { bridgeCall, useExternalBots, useExternalCapabilities } from './useExternalBots'
 
 import type { AgentProviderId, AgentRemote } from '../../../shared/mexerica/bot-bridge'
 
@@ -28,19 +29,30 @@ const TITLES: Record<AgentProviderId, () => string> = {
  * Paste the key once, then pick who to talk to; the chat opens on the list of chats. With
  * `keyOnly`, only the key: the dialog closes once the new key is accepted.
  */
-export function AgentConnectDialog({
-  teamId,
-  provider,
-  keyOnly = false,
-  onClose,
-  onCreated,
-}: {
+type AgentDialogProps = {
   teamId: string
   provider: AgentProviderId
   keyOnly?: boolean
   onClose: () => void
   onCreated: (channel: string) => void
-}) {
+}
+
+export function AgentConnectDialog(props: AgentDialogProps) {
+  const offer = useExternalCapabilities(props.teamId)
+
+  if (props.provider === 'capy' && !props.keyOnly && offer.personalCapy === 3)
+    return <PersonalCapy teamId={props.teamId} onClose={props.onClose} />
+
+  return <LinkedChatDialog {...props} />
+}
+
+function LinkedChatDialog({
+  teamId,
+  provider,
+  keyOnly = false,
+  onClose,
+  onCreated,
+}: AgentDialogProps) {
   const external = useExternalBots(teamId)
   const [step, setStep] = useState<Step>({ kind: 'loading' })
   const [busy, setBusy] = useState(false)
