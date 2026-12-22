@@ -5,6 +5,7 @@ import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import type { MailService } from './service'
+import type { AuthVariables } from '@/middleware/auth'
 
 const TEAM = '64b5f1c2e4b0a1d2c3e4f501'
 const OTHER_TEAM = '64b5f1c2e4b0a1d2c3e4f502'
@@ -22,6 +23,8 @@ useIdentity({
 })
 
 const { createMailRoutes } = await import('./routes')
+const { requirePerson } = await import('../plugins/routes')
+const { requireAuth, requireTeamMember } = await import('@/middleware/auth/core')
 const calls: string[] = []
 const service = {
   accounts: async (scope) => {
@@ -37,7 +40,11 @@ const get = (path: string, token: string | null = 'member', enabled = true) => {
   root.onError(errorHandler)
   root.route(
     '/mexerica-mail',
-    createMailRoutes(service, () => enabled),
+    createMailRoutes<AuthVariables>(
+      { guards: [requireAuth, requireTeamMember()], person: requirePerson },
+      service,
+      () => enabled,
+    ),
   )
 
   return root.request(`/mexerica-mail${path}`, {

@@ -3,9 +3,6 @@ import { Hono } from 'hono'
 
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
-
-import { requirePerson } from '../plugins/routes'
 
 import { mailSealingReady } from './accounts'
 import { MAIL_VERSION, actionBody, connectBody, messagesQuery, updateAccountBody } from './contract'
@@ -15,10 +12,10 @@ import { createMailService } from './service'
 import type { MailState } from './contract'
 import type { MailScope } from './plugin'
 import type { MailService } from './service'
-import type { AuthVariables } from '@/middleware/auth'
-import type { Context, MiddlewareHandler } from 'hono'
+import type { PlatformAccess } from '../plugins/platform/routes'
+import type { Context } from 'hono'
 
-type Env = { Variables: AuthVariables }
+type Env = { Variables: { userId: string } }
 
 const scopeOf = (c: Context<Env>): MailScope => ({
   teamId: c.req.param('teamId')!.toLowerCase(),
@@ -29,7 +26,8 @@ const stateView = (active: boolean): MailState => ({
   active,
 })
 
-export function createMailRoutes(
+export function createMailRoutes<V extends { userId: string }>(
+  access: PlatformAccess<V>,
   service: MailService = createMailService(),
   enabled: () => boolean = mailEnabled,
 ) {
@@ -40,10 +38,10 @@ export function createMailRoutes(
     if (!enabled()) throw new AppError(404, 'not_found', 'Not found')
     await next()
   })
-  app.use('/v1/:teamId/*', requireAuth, requireTeamMember() as MiddlewareHandler)
+  app.use('/v1/:teamId/*', ...access.guards)
   app.use('/v1/:teamId/*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
-    requirePerson(c.var)
+    access.person(c.var as unknown as V)
     await next()
   })
 
