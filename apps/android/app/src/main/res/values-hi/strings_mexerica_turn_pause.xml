@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">बॉट ने वही कार्रवाई %1$s बार दोहराई और रुक गया।</string>
+    <string name="mexerica_turn_pause_cycle">बॉट एक ही चरणों के बीच %1$s बार आगे-पीछे गया और रुक गया।</string>
+    <string name="mexerica_turn_pause_error">बॉट को एक ही समस्या %1$s बार मिली और वह रुक गया।</string>
+    <string name="mexerica_turn_pause_label">बॉट रुक गया है और उसे आपकी ज़रूरत है</string>
+    <string name="mexerica_turn_pause_nothing_lost">कुछ भी नहीं खोया। आगे क्या हो, यह चुनें।</string>
+    <string name="mexerica_turn_pause_others_decide">इस Bot की देखभाल करने वाला व्यक्ति फ़ैसला करता है। आपका नया संदेश भी इसे आगे बढ़ा देता है।</string>
+    <string name="mexerica_turn_pause_pick">वह Bot चुनें जो यह काम संभालेगा</string>
+    <string name="mexerica_turn_pause_back">वापस</string>
+    <string name="mexerica_turn_pause_continue">जारी रखें</string>
+    <string name="mexerica_turn_pause_reassign">फिर से सौंपें</string>
+    <string name="mexerica_turn_pause_cancel">रद्द करें</string>
+    <string name="mexerica_turn_pause_continuing">जारी रखा जा रहा है…</string>
+    <string name="mexerica_turn_pause_cancelling">रद्द किया जा रहा है…</string>
+    <string name="mexerica_turn_pause_reassigning">फिर से सौंपा जा रहा है…</string>
+    <string name="mexerica_turn_pause_cancelled">काम रद्द कर दिया गया।</string>
+    <string name="mexerica_turn_pause_reassigned">काम %1$s को सौंप दिया गया।</string>
+    <string name="mexerica_turn_pause_settled">यह पहले ही किसी और जगह निपटाया जा चुका है।</string>
+    <string name="mexerica_turn_pause_expired">यह बहुत देर तक रुका रहा और बंद कर दिया गया। जारी रखने के लिए नया संदेश भेजें।</string>
+    <string name="mexerica_turn_pause_gone">यह विराम अब यहाँ नहीं है।</string>
+    <string name="mexerica_turn_pause_refused">आप यह यहाँ नहीं कर सकते।</string>
+    <string name="mexerica_turn_pause_failed">आपका जवाब नहीं भेजा जा सका। फिर से कोशिश करें।</string>
+</resources>

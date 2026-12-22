@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">Бот %1$s разів повторив ту саму дію й зупинився.</string>
+    <string name="mexerica_turn_pause_cycle">Бот %1$s разів ходив туди й назад між тими самими кроками й зупинився.</string>
+    <string name="mexerica_turn_pause_error">Бот %1$s разів зіткнувся з тією самою проблемою й зупинився.</string>
+    <string name="mexerica_turn_pause_label">Бот зупинився й потребує вас</string>
+    <string name="mexerica_turn_pause_nothing_lost">Нічого не втрачено. Виберіть, що робити далі.</string>
+    <string name="mexerica_turn_pause_others_decide">Вирішує той, хто відповідає за цей Bot. Ваше нове повідомлення теж запустить його знову.</string>
+    <string name="mexerica_turn_pause_pick">Виберіть Bot, який візьме це доручення</string>
+    <string name="mexerica_turn_pause_back">Назад</string>
+    <string name="mexerica_turn_pause_continue">Продовжити</string>
+    <string name="mexerica_turn_pause_reassign">Перепризначити</string>
+    <string name="mexerica_turn_pause_cancel">Скасувати</string>
+    <string name="mexerica_turn_pause_continuing">Продовжуємо…</string>
+    <string name="mexerica_turn_pause_cancelling">Скасовуємо…</string>
+    <string name="mexerica_turn_pause_reassigning">Перепризначаємо…</string>
+    <string name="mexerica_turn_pause_cancelled">Доручення скасовано.</string>
+    <string name="mexerica_turn_pause_reassigned">Доручення передано: %1$s.</string>
+    <string name="mexerica_turn_pause_settled">Це вже вирішено в іншому місці.</string>
+    <string name="mexerica_turn_pause_expired">Це чекало надто довго й було закрите. Надішліть нове повідомлення, щоб продовжити.</string>
+    <string name="mexerica_turn_pause_gone">Цієї паузи вже немає.</string>
+    <string name="mexerica_turn_pause_refused">Тут цього зробити не можна.</string>
+    <string name="mexerica_turn_pause_failed">Не вдалося надіслати відповідь. Спробуйте ще раз.</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">Bot mengulang tindakan yang sama sebanyak %1$s kali, lalu berhenti.</string>
+    <string name="mexerica_turn_pause_cycle">Bot bolak-balik di langkah yang sama sebanyak %1$s kali, lalu berhenti.</string>
+    <string name="mexerica_turn_pause_error">Bot menemui masalah yang sama sebanyak %1$s kali, lalu berhenti.</string>
+    <string name="mexerica_turn_pause_label">Bot berhenti dan membutuhkan Anda</string>
+    <string name="mexerica_turn_pause_nothing_lost">Tidak ada yang hilang. Pilih langkah selanjutnya.</string>
+    <string name="mexerica_turn_pause_others_decide">Orang yang mengurus Bot ini yang memutuskan. Pesan baru dari Anda juga membuatnya lanjut.</string>
+    <string name="mexerica_turn_pause_pick">Pilih Bot yang mengambil pekerjaan ini</string>
+    <string name="mexerica_turn_pause_back">Kembali</string>
+    <string name="mexerica_turn_pause_continue">Lanjutkan</string>
+    <string name="mexerica_turn_pause_reassign">Tugaskan ulang</string>
+    <string name="mexerica_turn_pause_cancel">Batal</string>
+    <string name="mexerica_turn_pause_continuing">Melanjutkan…</string>
+    <string name="mexerica_turn_pause_cancelling">Membatalkan…</string>
+    <string name="mexerica_turn_pause_reassigning">Menugaskan ulang…</string>
+    <string name="mexerica_turn_pause_cancelled">Pekerjaan dibatalkan.</string>
+    <string name="mexerica_turn_pause_reassigned">Pekerjaan dipindahkan ke %1$s.</string>
+    <string name="mexerica_turn_pause_settled">Ini sudah ditangani di tempat lain.</string>
+    <string name="mexerica_turn_pause_expired">Ini menunggu terlalu lama dan dilepas. Kirim pesan baru untuk melanjutkan.</string>
+    <string name="mexerica_turn_pause_gone">Jeda ini sudah tidak ada.</string>
+    <string name="mexerica_turn_pause_refused">Anda tidak dapat melakukan ini di sini.</string>
+    <string name="mexerica_turn_pause_failed">Jawaban Anda tidak bisa dikirim. Coba lagi.</string>
+</resources>
