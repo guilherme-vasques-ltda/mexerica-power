@@ -135,6 +135,21 @@ describe('localizedErrorMessage', () => {
     ).toBe('O computador está offline. Abra-o e tente de novo.')
   })
 
+  test('tells an app left open how to reach the terms, in every language', () => {
+    const original =
+      'Review and accept the current Terms of Service and Privacy Policy before continuing'
+
+    expect(localizedErrorMessage('legal_consent_required', original, 'pt-BR')).toBe(
+      'Feche e abra o Mexerica para ler e aceitar os Termos de Uso e a Política de Privacidade.',
+    )
+    for (const language of SUPPORTED_LANGUAGES) {
+      const message = localizedErrorMessage('legal_consent_required', original, language)
+
+      expect(message).not.toBe(original)
+      expect(message).toContain('Mexerica')
+    }
+  })
+
   test('keeps the required-roles detail when translating forbidden', () => {
     expect(
       localizedErrorMessage('forbidden', 'Requires one of: ADMINISTRATOR, EDITOR', 'pt-BR'),
