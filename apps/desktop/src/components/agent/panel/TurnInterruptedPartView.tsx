@@ -26,7 +26,10 @@ export function TurnInterruptedPartView({ part }: { part: TurnInterruptedPart })
   // Mexerica: a known reason is said in the person's language; the server's own line is the fallback.
   const known = part.reason === 'cancelled' ? 'unknown' : failureReason(part.message, part)
   // The code the server names comes first; its English line is only what an older server sends.
-  const detail = voiceNotRunText(part.code) ?? interruptionDetail(part, known)
+  // A Task that ended without an answer (MEP-1739): the server's line is already in the person's language.
+  const detail =
+    voiceNotRunText(part.code) ??
+    (part.code === 'no_reply' ? part.message : interruptionDetail(part, known))
   const copyText = [HEADLINE[part.reason], detail, part.createdAt].filter(Boolean).join('\n')
   const turnSwitch = useContext(TurnSwitchAgentContext)
 

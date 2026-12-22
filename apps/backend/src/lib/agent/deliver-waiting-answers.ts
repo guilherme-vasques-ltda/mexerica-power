@@ -86,6 +86,7 @@ export async function deliverWaitingAnswers(sessionId: string, claimedOnly = fal
       await startConversationTurn(
         {
           userId: conversation.userId,
+          actorUserId: message.actorUserId,
           teamId: conversation.teamId,
           targetSessionId: sessionId,
           messageId: randomUUID(),

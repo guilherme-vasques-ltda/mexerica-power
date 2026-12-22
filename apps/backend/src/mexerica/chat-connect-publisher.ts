@@ -115,7 +115,7 @@ export async function closeAnswer(
     conversation: AgentConversation
     requestId: string
     answer: DecisionAnswer
-    actor?: { id: string }
+    actor: { id: string }
     verifiedChatConnect?: VerifiedChatConnect
     expectedRevision?: number
     requireUnarchived?: boolean
@@ -130,7 +130,8 @@ export async function closeAnswer(
     ...buildPendingUserMessage({
       renderedText: notice({ text }),
       source: 'agent.resource',
-      metadata: withAskedBy(systemSender('nuphos:decision', 'Nuphos'), args.actor?.id),
+      actorUserId: args.actor.id,
+      metadata: withAskedBy(systemSender('nuphos:decision', 'Nuphos'), args.actor.id),
     }),
     answers: asked,
   })
@@ -180,6 +181,7 @@ export async function deliver(
   const { run } = await startConversationTurn(
     {
       userId: conversation.userId,
+      actorUserId: message.actorUserId,
       teamId,
       targetSessionId: sessionId,
       messageId: randomUUID(),

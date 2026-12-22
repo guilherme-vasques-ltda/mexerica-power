@@ -59,6 +59,15 @@ describe('classifyTurn', () => {
     ).toBeNull()
   })
 
+  test('a Task that wrote no answer, even when asked again, says so in the person’s language', () => {
+    const noReply = { type: 'turn-interrupted', reason: 'error', message: 'x', code: 'no_reply' }
+    const outcome = classifyTurn({ frames: [frame(noReply), complete, done], aborted: false })
+
+    expect(outcome?.kind).toBe('failed')
+    expect(outcomeBody(outcome!, null)).toBe('The agent finished without a text response.')
+    expect(outcomeBody(outcome!, null, 'pt-BR')).toBe('O bot terminou sem responder com texto.')
+  })
+
   test('an error frame is a failure with its first line', () => {
     const frames = [
       text('Working'),

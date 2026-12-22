@@ -32,14 +32,21 @@ export function ownsBot(
 
 const making = new Map<string, Promise<string>>()
 
-/** Makes a Bot's chat: a new channel with the Bot in it. One at a time per Bot. */
-export function createBotChannel(teamId: string, botId: string): Promise<string> {
+/**
+ * Makes a Bot's chat: a new channel with the Bot in it. One at a time per Bot. `noticed`: for a
+ * teammate's Bot, the person saw that its owner can read the chat (MEP-207).
+ */
+export function createBotChannel(
+  teamId: string,
+  botId: string,
+  noticed?: boolean,
+): Promise<string> {
   const made =
     making.get(botId) ??
     api.agentCreateChannel(teamId).then(async ({ sessionId }) => {
       markChannel(sessionId)
       try {
-        await api.agentAddChannelAgent(sessionId, teamId, botId)
+        await api.agentAddChannelAgent(sessionId, teamId, botId, noticed)
       } catch (error) {
         // A chat the Bot could not join is an empty channel: file it away again.
         await api.agentSetConversationArchived(sessionId, true, teamId).catch(() => null)
@@ -74,10 +81,14 @@ function listBotChats(teamId: string, botId: string) {
  * A 1:1 chat with a Bot, own or a teammate's public one: the open one the viewer already
  * has, else a new one, so asking twice never piles up empty chats.
  */
-export async function openChatWithBot(teamId: string, botId: string): Promise<string> {
+export async function openChatWithBot(
+  teamId: string,
+  botId: string,
+  noticed?: boolean,
+): Promise<string> {
   const open = (await listBotChats(teamId, botId)).find((chat) => !chat.archivedAt)
 
-  return open?.sessionId ?? createBotChannel(teamId, botId)
+  return open?.sessionId ?? createBotChannel(teamId, botId, noticed)
 }
 
 type BotChat = { chatId: string; archived: boolean }

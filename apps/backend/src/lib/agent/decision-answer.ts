@@ -15,6 +15,7 @@ import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile
 
 import { reopenInputRequest, resolveInputRequestRecord } from './db/pending-decision'
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
+import { canReplyIn } from './devices/conversation-computer'
 import { systemSender } from './message-metadata'
 import { COMPUTER_OPTIONS, ownBody } from './tools-skilled/decision-tools'
 
@@ -168,7 +169,7 @@ export async function answerDecision(args: {
   // Only the original conversation may see the full card. Related conversations and
   // the model still receive only the excerpt in the notice.
   else
-    await wakeAsker(conversation, askedWithRefs, teamId, actor.id, notice(answer), {
+    await wakeAsker(conversation, askedWithRefs, actor.id, teamId, notice(answer), {
       body: ownBody(asked.body, asked.questions),
       options: asked.questions?.length
         ? asked.questions.map((q) => q.options ?? [])
@@ -183,7 +184,7 @@ export async function answerDecision(args: {
     await recordInChannel(conversation, asked, visible, actor, teamId)
   }
   if (!args.verifiedChatConnect && !conversation.botTopicOf)
-    await tellAbout(conversation, asked, answer, who, teamId, actor.id)
+    await tellAbout(conversation, asked, answer, { ...who, id: actor.id }, teamId)
   if (!args.skipSlackReconcile && freshSlackMessages?.length) {
     void reconcileSlackDecisionCards(
       {
@@ -257,8 +258,8 @@ export async function dismissDecision(args: {
   await wakeAsker(
     conversation,
     askedWithRefs,
-    teamId,
     actor.id,
+    teamId,
     [
       `Your question (requestId ${request.id}) was dismissed by ${by}: no answer is coming.`,
       ...(reason ? [`Reason: ${JSON.stringify(reason)}`] : []),
@@ -290,13 +291,14 @@ export async function dismissDecision(args: {
 /**
  * Wakes the agent that asked with what became of its question, which is
  * already taken: if the agent cannot be told, now or once its turn comes, the
- * question is open again so it can be retried.
+ * question is open again so it can be retried. The turn runs as the person who
+ * answered: a teammate's answer never uses what only the owner may.
  */
 async function wakeAsker(
   conversation: AgentConversation,
   request: InputRequest,
+  actorUserId: string,
   teamId: string,
-  answeredBy: string,
   notice: string,
   answeredCard?: MessageMetadata['answeredCard'],
 ) {
@@ -304,6 +306,7 @@ async function wakeAsker(
   const { run } = await startConversationTurn(
     {
       userId: conversation.userId,
+      actorUserId,
       teamId,
       targetSessionId: conversation.sessionId,
       messageId: randomUUID(),
@@ -315,7 +318,7 @@ async function wakeAsker(
     notice,
     'agent.resource',
     {
-      ...withAskedBy(systemSender(SENDER, 'Nuphos'), answeredBy),
+      ...withAskedBy(systemSender(SENDER, 'Nuphos'), actorUserId),
       ...(answeredCard ? { answeredCard } : {}),
     },
   ).catch(async (error: unknown) => {
@@ -331,15 +334,15 @@ async function wakeAsker(
 /**
  * Tells each conversation the question was `about` the answer, as Nuphos, so
  * it need not ask again: only those the asker may message, as when it was
- * asked. The asker already has the answer, so a failure here is only logged.
+ * asked, and where the person who answered may reply, as whom it runs. The
+ * asker already has the answer, so a failure here is only logged.
  */
 async function tellAbout(
   conversation: AgentConversation,
   request: InputRequest,
   answer: DecisionAnswer,
-  who: Answerer,
+  who: Answerer & { id: string },
   teamId: string,
-  answeredBy: string,
 ) {
   const linked = new Set(conversation.linkedResources?.map((resource) => resource.id))
   const refs = (request.about ?? []).filter((ref) => !linked.has(ref))
@@ -359,12 +362,21 @@ async function tellAbout(
         locale,
         targetSessionId: ref,
       })
+
+      if (target.userId !== who.id && !(await canReplyIn(target, who.id))) continue
       const { run } = await startConversationTurn(
-        { userId: target.userId, teamId, targetSessionId: ref, messageId: randomUUID(), locale },
+        {
+          userId: target.userId,
+          actorUserId: who.id,
+          teamId,
+          targetSessionId: ref,
+          messageId: randomUUID(),
+          locale,
+        },
         target,
         answerNotice(request, answer, who, asker),
         'agent.resource',
-        withAskedBy(systemSender(SENDER, 'Nuphos'), answeredBy),
+        withAskedBy(systemSender(SENDER, 'Nuphos'), who.id),
       )
 
       run.catch((error: unknown) => {

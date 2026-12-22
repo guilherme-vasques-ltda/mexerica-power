@@ -4,9 +4,8 @@ import { config } from '@/config'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
 import { stabilizeBeforeComputerWait } from '@/mexerica/computer-wait/barrier'
 import { readQueueAndEpochs, requeueLocalAtHead } from '@/mexerica/message-queue-snapshot'
-import { isPauseNote } from '@/mexerica/turn-pause/actor'
 
-import { requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
+import { isTeammateNotice, requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
 import {
   localQueues,
   pendingKey,
@@ -82,10 +81,10 @@ export function queueHead(
     (message) =>
       isTranscriptMessage(message) &&
       (message.chat !== undefined ||
-        isPauseNote(message) ||
+        isTeammateNotice(message, ownerUserId) ||
         (message.actorUserId ?? ownerUserId) === ownerUserId),
   )
-  const chat = waiting.findIndex(requiresOwnTurn)
+  const chat = waiting.findIndex((m) => requiresOwnTurn(m) || isTeammateNotice(m, ownerUserId))
 
   if (chat === 0) return waiting.slice(0, 1)
 

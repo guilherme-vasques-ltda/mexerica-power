@@ -77,6 +77,21 @@ Available by default, and nothing happens until a person saves a key and lets a 
 - **Privacy:** the key is stored encrypted, only its last four characters are shown, and it never reaches a Bot. The service in use receives the search text or the page address, so a request that looks like it holds a password or key is refused before it is sent. Only public addresses can be read.
 - **Not included yet:** deep research, crawling whole sites, and setting it up on iOS, Android or the CLI. A search built into the AI model itself is a separate feature and does not follow this choice.
 
+## Image Creation for Bots (`Settings → Image creation`, own fal.ai key)
+
+On by default on a server that keeps Bots' files; the server administrator can turn it off. While it is off, or on an older server or app, nothing about it is shown.
+
+- **What it does:** a Bot asks for **one image from a text**, created by the FLUX.1 [schnell] model with the person's own **fal.ai** account. The person confirms each image on a card in the chat before anything is sent.
+- **Two separate steps on Desktop:** (1) save a fal.ai key in Settings → Image creation; (2) let each Bot in, there or in the Bot's own settings. Saving the key does not let any Bot in.
+- **The card:** shows the exact text, the size (square 1024 × 1024, landscape 1024 × 768 or portrait 768 × 1024), the model and the most it can cost. **Create image** sends it; **Cancel** sends nothing. Only the person can confirm, never the Bot. A card lasts 1 hour, and a newer request from the same Bot takes the place of an open one. To change the text or the size, ask the Bot again.
+- **Who can use it:** only the person who made the Bot, in messages they send to it themselves. Other people, automations and work passed on by another Bot cannot ask for an image.
+- **Cost and limits:** fal.ai bills the person's own account. The card shows the most that image can cost at fal.ai's list price; a square one can cost more than the others. By default each Bot creates up to **10** images per day (UTC); the administrator can change it. One image per message.
+- **Canceling is not a refund:** once sent, fal.ai may still finish and charge.
+- **When the answer is lost:** the card says it is not known whether the image was created. Mexerica never sends it again on its own; the person checks their usage on fal.ai before asking for another.
+- **Where the image goes:** it shows on the card, can be downloaded there, and is kept in the Bot's files, in the artifacts folder, using the person's storage space.
+- **Privacy:** the text goes to fal.ai. Image links there are public by default; Mexerica asks for a restricted link that is deleted after 1 hour and keeps its own copy. What fal.ai does inside its service follows its own terms. The key is stored encrypted, only its last four characters are shown, and it never reaches a Bot. A text that looks like it holds a password or key is refused.
+- **Not included yet:** starting from a photo, editing an image, video, music, other models, and setting it up or confirming on iOS, Android or the CLI.
+
 ## Computers (`Settings → Computers & AI`)
 
 - **Working context after an app restart (Desktop):** when the AI that is built into the desktop app finishes a reply, the app keeps that conversation's working context on this computer, encrypted with the system's secure storage, so the Bot can continue from the same point after a restart. It lasts up to 24 hours from the last finished reply and works only for the same account, server, computer, AI connection, app version, team and chat. It is not kept for an official OpenAI connection or for chats that use Grok or Gemini's own tools (the Bot rereads the chat from the server instead), when the system has no secure storage, for messages with attachments or images, for very long contexts, or when a reply was stopped or interrupted. It is erased when you sign out or switch accounts, disconnect or change the AI, close the session, or when the computer's access is removed while the app is running. Your chat history is not affected.

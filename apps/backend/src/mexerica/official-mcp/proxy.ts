@@ -18,6 +18,7 @@ import { closeConnection } from './grants'
 import { stillMember } from './membership'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
+import { rankAgentsReply } from './rankagents'
 import { officialMcpConnections, ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
@@ -112,7 +113,9 @@ async function usableConnection(
       userId: owner,
       provider: providerId as never,
       ...(accountId === undefined ? {} : { _id: new ObjectId(accountId) }),
-      status: 'active',
+      status: officialMcpProvider(providerId)?.signInLapses
+        ? { $in: ['active', 'reconnect'] }
+        : 'active',
     },
     { sort: { createdAt: 1, _id: 1 } },
   )
@@ -187,6 +190,26 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         )
       }
     }
+    // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
+    const send = catalogFetch(upstream, undefined, () =>
+      assertConnectorAllowed(
+        c.get('agent'),
+        teamId,
+        usable.connection._id.toHexString(),
+        deps.packs,
+      ),
+    )
+
+    if (provider.id === 'rankagents') {
+      return rankAgentsReply({
+        provider,
+        connection: usable.connection,
+        body,
+        send,
+        signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
+        deps,
+      })
+    }
     const headers = new Headers()
 
     for (const name of REQUEST_HEADERS) {
@@ -222,15 +245,6 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         operation: check.studio.name,
       })
     }
-    // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
-    const send = catalogFetch(upstream, undefined, () =>
-      assertConnectorAllowed(
-        c.get('agent'),
-        teamId,
-        usable.connection._id.toHexString(),
-        deps.packs,
-      ),
-    )
     let response: Response
 
     try {
