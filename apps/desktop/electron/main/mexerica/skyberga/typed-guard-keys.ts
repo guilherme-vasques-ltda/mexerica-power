@@ -30,6 +30,8 @@ export function keyEffect(keys: string): KeyEffect {
     if (key === 'c') return { clears: true }
     if (CONTROL_RETURN.has(key)) return { types: '\n' }
   }
+  // Down walks a menu or a list. In a shell it brings text back only after another history key.
+  if (plain && key === 'down') return {}
   if (plain || shifted) {
     if (NAMED[key]) return { types: NAMED[key] }
     if (/^[a-z]$/u.test(key)) return { types: shifted ? key.toUpperCase() : key }

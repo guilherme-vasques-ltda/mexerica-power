@@ -581,6 +581,8 @@ test('ordinary Live keys pass, and Return starts a new line', () => {
   )
   f.setSurface(vscode)
   assert.equal(press(f, ['l', 's', 'return', 'cmd+s', 'cmd+p', 'a', 'enter']), null)
+  assert.equal(press(f, ['cmd+p', 'a', 'down', 'down', 'return']), null)
+  assert.equal(press(f, ['up', 'down', 'return']), 'return')
 })
 
 test('where a shell may be listening, Return waits for the person after text nobody read', () => {
