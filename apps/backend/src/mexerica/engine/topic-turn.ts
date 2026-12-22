@@ -12,6 +12,27 @@ import type { ChatGrant } from './actions'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
+/** Whether the owner typed this post in the chat, signed in to the app. */
+export async function signedInOwnerPost(userId: string, channel: string, messageId: string) {
+  return Boolean(
+    await agentMessages().findOne(
+      {
+        sessionId: channel,
+        userId,
+        messageId,
+        signedInPostId: messageId,
+        role: 'user',
+        'metadata.sender.type': 'user',
+        'metadata.sender.id': userId,
+        'metadata.source': 'nuphos',
+        'metadata.cliTokenId': { $exists: false },
+        'metadata.unattested': { $exists: false },
+      },
+      { projection: { _id: 1 } },
+    ),
+  )
+}
+
 async function ownerRoomPost(actor: AgentConversation & { teamId: string }, channel: string) {
   const stamp = actor.claudeCodePreviewContext?.notebookSource
 
@@ -21,23 +42,7 @@ async function ownerRoomPost(actor: AgentConversation & { teamId: string }, chan
   if (room?.sessionId !== channel || !internal(room, actor.teamId, await externalLinks([channel])))
     return false
 
-  return Boolean(
-    await agentMessages().findOne(
-      {
-        sessionId: channel,
-        userId: actor.userId,
-        messageId: stamp.messageId,
-        signedInPostId: stamp.messageId,
-        role: 'user',
-        'metadata.sender.type': 'user',
-        'metadata.sender.id': actor.userId,
-        'metadata.source': 'nuphos',
-        'metadata.cliTokenId': { $exists: false },
-        'metadata.unattested': { $exists: false },
-      },
-      { projection: { _id: 1 } },
-    ),
-  )
+  return signedInOwnerPost(actor.userId, channel, stamp.messageId)
 }
 
 export async function authorizedTopicTurn(ctx: PreviewToolContext, grant: ChatGrant) {
