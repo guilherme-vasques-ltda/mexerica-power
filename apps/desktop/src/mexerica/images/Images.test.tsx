@@ -176,6 +176,10 @@ describe('the card', () => {
       /safety check held this image back.*may have charged you/,
     )
     assert.match(card({ state: 'failed', problem: 'unreachable' }), /Nothing was charged/)
+    assert.match(
+      card({ state: 'failed', problem: 'refused' }),
+      /Check your credit.*Nothing was charged/,
+    )
     const unknown = card({ state: 'failed', problem: 'raw_new_code' })
 
     assert.match(unknown, /Something went wrong/)

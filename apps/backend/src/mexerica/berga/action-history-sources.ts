@@ -10,9 +10,11 @@ import { proposals } from './proposal-store'
 import type { AutopilotAuditDoc } from './autopilot-audit'
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { Scope } from './proposal-store'
+import type { AloneKind } from '../act-alone/kinds'
+import type { Change } from '../personal-areas-tools/run-shared'
 import type { RecordPlan, Step } from '../plugins/contract'
 
-export const HISTORY_KINDS = ['reply', 'delegation', 'plugin'] as const
+export const HISTORY_KINDS = ['reply', 'delegation', 'plugin', 'change'] as const
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
 
 /** `done` only when the record itself confirms it; an unclear end is `unconfirmed` or `review`. */
@@ -30,6 +32,7 @@ export type HistoryOutcome =
   | 'declined'
   | 'stopped'
   | 'skipped'
+  | 'undone'
 
 export type HistoryEntry = {
   id: string
@@ -47,6 +50,10 @@ export type HistoryEntry = {
   service?: string
   project?: string
   sessionId?: string
+  /** For a `change`: what it was about, what it replaced and the id that undoes it. */
+  subject?: AloneKind
+  changes?: Change[]
+  undoId?: string
 }
 
 export type HistoryQuery = {
@@ -56,7 +63,7 @@ export type HistoryQuery = {
   limit: number
 }
 
-type Source = (scope: Scope, query: HistoryQuery) => Promise<HistoryEntry[]>
+export type Source = (scope: Scope, query: HistoryQuery) => Promise<HistoryEntry[]>
 
 const TITLE_CHARS = 160
 /** More receipts than a person can create in the seven days they are kept. */
@@ -70,7 +77,7 @@ const firstLine = (text: string) => {
   return line.length > TITLE_CHARS ? `${line.slice(0, TITLE_CHARS - 1)}…` : line
 }
 
-const olderThan = (before: HistoryQuery['before']) =>
+export const olderThan = (before: HistoryQuery['before']) =>
   before
     ? [
         {
