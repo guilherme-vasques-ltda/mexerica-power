@@ -1,6 +1,6 @@
 # Skyberga (macOS Screen Assistant)
 
-Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-control component ships inside the app, with telemetry and auto-update off). It is available on servers by default, while each new account starts with Skyberga **off** until you turn it on in **Settings → Skyberga**.
+Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-control component ships inside the app, with telemetry and auto-update off). It is **on** for every account, so the **Open Skyberga** button and its settings are in sight from the start. Being on opens nothing by itself: no session and no microphone starts until you ask, and macOS still asks for its permissions the first time you open it. Turn it off in **Settings → Skyberga** or with its button on the side bar, and it stays off. On Windows and Linux, Settings says that it runs only on the Mac for now.
 
 ## macOS Permissions Required
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).

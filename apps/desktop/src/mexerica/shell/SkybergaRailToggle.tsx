@@ -1,43 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { MousePointerClick, ShieldAlert } from 'lucide-react'
+import { MousePointerClick } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
-import { api } from '../../api'
-import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { RailButton } from './RailButton'
 
+import { useGrantNotice } from './GrantNotice'
 import { resolveSkybergaPreloadApi } from '../skyberga/preload-adapter.ts'
 import { railText } from '../skyberga/rail-copy.ts'
-import {
-  NOTICE_PERMISSION,
-  NOTICE_TEXT,
-  SCREEN_SEEN_KEY,
-  railNotice,
-} from '../skyberga/rail-toggle.ts'
 
 import type { SkybergaSettingsBridge } from '../skyberga/bridge.ts'
-import type { MacGrants, RailNotice } from '../skyberga/rail-toggle.ts'
-
-type Grants = {
-  read: () => Promise<MacGrants>
-  ask: (permission: 'screen' | 'accessibility') => Promise<void>
-}
-
-const macGrants: Grants = {
-  read: () => api.appMacPermissions(),
-  ask: (permission) => api.appAskMacPermission(permission),
-}
-
-function screenSeen(grants: MacGrants): boolean {
-  try {
-    if (grants?.screen) localStorage.setItem(SCREEN_SEEN_KEY, '1')
-
-    return localStorage.getItem(SCREEN_SEEN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
+import type { Grants } from './GrantNotice'
 
 /**
  * The main Skyberga switch on the app rail: the same one as in Settings › Skyberga. Turning it
@@ -45,7 +18,7 @@ function screenSeen(grants: MacGrants): boolean {
  */
 export function SkybergaRailToggle({
   bridge = resolveSkybergaPreloadApi()?.settings ?? null,
-  grants = macGrants,
+  grants,
 }: {
   bridge?: Pick<SkybergaSettingsBridge, 'load' | 'update'> | null
   grants?: Grants
@@ -53,7 +26,7 @@ export function SkybergaRailToggle({
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [notice, setNotice] = useState<RailNotice | null>(null)
+  const permission = useGrantNotice(grants)
 
   const refresh = useCallback(() => {
     if (!bridge) return
@@ -80,11 +53,7 @@ export function SkybergaRailToggle({
       const next = await bridge.update({ enabled: !enabled })
 
       setEnabled(next.enabled)
-      if (next.enabled) {
-        const read = await grants.read().catch(() => null)
-
-        setNotice(railNotice(read, screenSeen(read)))
-      }
+      if (next.enabled) await permission.check()
     } catch {
       setFailed(true)
     } finally {
@@ -121,16 +90,7 @@ export function SkybergaRailToggle({
         }
         onClick={() => void toggle()}
       />
-      <AppAlertDialog
-        open={notice !== null}
-        title={railText('Skyberga needs a permission on this Mac')}
-        description={notice ? railText(NOTICE_TEXT[notice]) : ''}
-        icon={<ShieldAlert className="h-4 w-4" strokeWidth={2} />}
-        confirmLabel={railText('Open System Settings')}
-        cancelLabel={railText('Not now')}
-        onConfirm={() => (notice ? grants.ask(NOTICE_PERMISSION[notice]) : undefined)}
-        onClose={() => setNotice(null)}
-      />
+      {permission.dialog}
     </>
   )
 }

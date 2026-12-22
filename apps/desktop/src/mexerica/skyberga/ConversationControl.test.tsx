@@ -36,6 +36,7 @@ const { ConversationControl } = await import('./ConversationControl')
 
 let state: string
 let bridgeUp: boolean
+let grants: { screen: boolean; accessibility: boolean }
 let runtime: (() => void) | undefined
 const starts: unknown[] = []
 const sent: string[] = []
@@ -45,6 +46,7 @@ const roots: ReturnType<typeof createRoot>[] = []
 beforeEach(() => {
   state = 'ready'
   bridgeUp = true
+  grants = { screen: true, accessibility: true }
   runtime = undefined
   for (const list of [starts, sent, app]) list.length = 0
   Object.assign(dom, {
@@ -77,6 +79,7 @@ beforeEach(() => {
         app.push('reconnect')
         state = 'ready'
       },
+      appMacPermissions: async () => grants,
       appRelaunch: async () => {
         app.push('restart')
       },
@@ -194,4 +197,15 @@ test('Reconnect, Try again and Close do what they say', async () => {
   assert.equal(gone.notice(), null)
   assert.equal(starts.length, 4)
   assert.deepEqual(sent, [])
+})
+
+test('the first time it opens without what macOS has to allow, it says which one', async () => {
+  const dialog = () => dom.document.querySelector('[role="alertdialog"]')?.textContent ?? null
+
+  await open()
+  assert.equal(dialog(), null)
+  grants = { screen: true, accessibility: false }
+  await open()
+  assert.equal(starts.length, 2)
+  assert.match(dialog() ?? '', /Mexerica needs Accessibility/)
 })

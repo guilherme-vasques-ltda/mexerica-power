@@ -35,9 +35,10 @@ test('fresh account offers Quick and respects the master switch hierarchy', (t) 
   const initial = prefs.load('acct-1')
 
   assert.deepEqual(initial.quick, DEFAULT_QUICK_SETTINGS)
-  assert.equal(initial.enabled, false)
-  assert.equal(effectiveQuickSettings(initial).enabled, false)
-  assert.equal(effectiveQuickSettings(prefs.update('acct-1', { enabled: true })).enabled, true)
+  assert.equal(initial.enabled, true)
+  assert.equal(initial.liveConsent, false)
+  assert.equal(initial.decision.consent, false)
+  assert.equal(effectiveQuickSettings(initial).enabled, true)
   prefs.update('acct-1', { quick: { enabled: false } })
 
   // Cannot enable a child flag while Quick parent flag is off.
@@ -74,12 +75,12 @@ test('fresh account offers Quick and respects the master switch hierarchy', (t) 
   assert.throws(() => prefs.update('acct-1', { quick: { enabled: true } }), /Skyberga is disabled/)
 })
 
-test('persisted settings saved before Phase 0 start off until the person turns Skyberga on', (t) => {
+test('an account that never chose starts on, and one turned off by choice stays off', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'skyberga-quick-legacy-'))
 
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const legacy = {
-    enabled: true,
+    enabled: false,
     allowAct: false,
     listenWhilePointing: false,
     userApps: [],
@@ -91,11 +92,15 @@ test('persisted settings saved before Phase 0 start off until the person turns S
   writeFileSync(accountFile(dir, 'legacy-acct'), JSON.stringify(legacy), { mode: 0o600 })
   const loaded = preferences(dir).load('legacy-acct')
 
-  assert.equal(loaded.enabled, false)
-  assert.equal(loaded.allowAct, false)
+  assert.equal(loaded.enabled, true)
+  assert.equal(loaded.allowAct, false, 'the other saved choices stay as they were')
   assert.deepEqual(loaded.quick, DEFAULT_QUICK_SETTINGS)
-  preferences(dir).update('legacy-acct', { enabled: true })
+  preferences(dir).update('legacy-acct', { shortcuts: { focusHud: 'ctrl+shift+k' } })
   assert.equal(preferences(dir).load('legacy-acct').enabled, true)
+  preferences(dir).update('legacy-acct', { enabled: false })
+  assert.equal(preferences(dir).load('legacy-acct').enabled, false)
+  preferences(dir).update('legacy-acct', { allowAct: true })
+  assert.equal(preferences(dir).load('legacy-acct').enabled, false)
 })
 
 test('corrupted quick settings in persisted JSON fail closed', (t) => {
@@ -175,8 +180,7 @@ test('Quick settings flow safely through IPC, preload and guardSettings and reje
   const loaded = await guarded.load()
 
   assert.deepEqual(loaded.quick, DEFAULT_QUICK_SETTINGS)
-  assert.equal(loaded.enabled, false)
-  await guarded.update({ enabled: true })
+  assert.equal(loaded.enabled, true)
 
   const updated = await guarded.update({ quick: { enabled: true, ink: true } })
 
