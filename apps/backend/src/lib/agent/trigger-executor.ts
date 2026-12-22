@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
+import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
 import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
@@ -190,6 +191,7 @@ export async function deliverToTargetSession(
   if (target.kind === 'channel') {
     await postChannelMessage(target, { id: messageId, text, metadata: triggerMetadata(trigger) })
     await recordTriggerRan(triggerId, runDeps(), delivery.scheduledFor)
+    await recordGoodRun(triggerId)
 
     return { run: Promise.resolve() }
   }

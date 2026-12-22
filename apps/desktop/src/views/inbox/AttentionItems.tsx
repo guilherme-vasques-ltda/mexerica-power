@@ -23,7 +23,7 @@ import type { BergaAttentionItem } from '../../mexerica/berga/contract'
 function iconFor(kind: BergaAttentionItem['kind']) {
   if (kind === 'task_failed') return CircleX
   if (kind === 'step_blocked') return CircleMinus
-  if (kind === 'workflow_waiting') return UserCheck
+  if (kind === 'workflow_waiting' || kind === 'workflow_repair') return UserCheck
   if (kind === 'autopilot_review') return CircleQuestionMark
 
   return CirclePause
@@ -79,7 +79,8 @@ export function AttentionItems({
         {items.map((item) => {
           const detail = attentionDetail(item)
           const { projectId, runId, sessionId } = item
-          const workflowWaiting = item.kind === 'workflow_waiting'
+          const repair = item.kind === 'workflow_repair'
+          const workflowWaiting = repair || item.kind === 'workflow_waiting'
           const autopilotPaused = item.kind === 'autopilot_paused'
           const review = item.kind === 'autopilot_review'
           const Icon = iconFor(item.kind)
@@ -104,7 +105,7 @@ export function AttentionItems({
               </span>
               {workflowWaiting ? (
                 <>
-                  {projectId && runId && (
+                  {projectId && runId && !repair && (
                     <Button
                       size="xs"
                       variant="primary"

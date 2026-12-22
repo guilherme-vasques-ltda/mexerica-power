@@ -204,16 +204,20 @@ export type RouteView = {
 
 export type ProposalAnswer = { sessionId?: string; requestId?: string }
 
-/** A Task that failed, a routine or automatic checks the server paused, or a workflow waiting for approval. */
+/**
+ * A Task that failed, a routine or automatic checks the server paused, or a workflow waiting for
+ * approval. A repair is approved on its card, where the change is shown.
+ */
 export type BergaAttentionItem = {
   key: string
   kind:
     | 'task_failed'
     | 'step_blocked'
     | 'routine_paused'
-    | 'workflow_waiting'
     | 'autopilot_paused'
     | 'autopilot_review'
+    | 'workflow_waiting'
+    | 'workflow_repair'
   title: string
   /** Unread notices behind an automatic-check pause. */
   unread?: number

@@ -38,6 +38,7 @@ export type ShowOnScreenNotice =
   | 'unsupported'
   | 'capture_failed'
   | 'sent'
+  | 'handed'
   | 'saved_draft'
 
 /** What the floating panel shows. The image travels only with the preview. */

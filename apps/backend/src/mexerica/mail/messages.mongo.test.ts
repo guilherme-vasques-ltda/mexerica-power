@@ -161,6 +161,22 @@ test('an attachment comes whole, and only a real one', async () => {
     expect(await codeOf(service.attachment(scope, id, at(3), part))).toBe('mail_not_found')
 })
 
+test('the largest attachment still fits the limits of the connection', async () => {
+  const largest = fakeMessage(200, 'Large')
+  const body = Buffer.alloc(LIMITS.downloadBytes, 7).toString('base64')
+  const small = largest.parts['4']!.body
+
+  largest.parts['4']!.body = body
+  largest.structure = largest.structure.replace(
+    `"BASE64" ${small.length} NIL ("ATTACHMENT"`,
+    `"BASE64" ${body.length} NIL ("ATTACHMENT"`,
+  )
+  inbox().push(largest)
+  const { bytes } = await service.attachment(scope, id, at(200), '4')
+
+  expect(bytes).toHaveLength(LIMITS.downloadBytes)
+}, 60_000)
+
 test('a made-up, old or missing message is not found', async () => {
   for (const wrong of ['x', at(3, '6'), at(999), at(3, '7', 'Nowhere')])
     expect(await codeOf(service.message(scope, id, wrong, false))).toBe('mail_not_found')
@@ -183,6 +199,39 @@ test('marks, archives and moves to the trash only what was selected', async () =
   expect(mailbox.folders.Everything!.messages.map(({ uid }) => uid)).toEqual([3])
   expect(mailbox.folders.Bin!.messages.map(({ uid }) => uid)).toEqual([4, 5])
   expect(inbox()).toHaveLength(many - 3)
+})
+
+test('a message marked as deleted elsewhere stays, whatever the server can do', async () => {
+  const usual = mailbox.capabilities
+  const uids = () => inbox().map(({ uid }) => uid)
+  const all = uids()
+  const moved = () => mailbox.folders.Everything!.messages.map(({ uid }) => uid)
+
+  inbox()[9]!.flags.add(String.raw`\Deleted`)
+  try {
+    mailbox.capabilities = 'IMAP4rev1 SPECIAL-USE'
+    const plain = createMailService(servers.dial)
+
+    for (const action of ['archive', 'trash'] as const)
+      expect(await codeOf(plain.act(scope, id, { messageIds: [at(3)], action }))).toBe(
+        'mail_move_unsupported',
+      )
+    expect(uids()).toEqual(all)
+    expect(moved()).toEqual([])
+    expect(inbox()[2]!.flags.size).toBe(0)
+    await plain.act(scope, id, { messageIds: [at(3)], action: 'star' })
+    expect([...inbox()[2]!.flags]).toEqual([String.raw`\Flagged`])
+
+    mailbox.capabilities = 'IMAP4rev1 UIDPLUS SPECIAL-USE'
+    await createMailService(servers.dial).act(scope, id, {
+      messageIds: [at(3)],
+      action: 'archive',
+    })
+    expect(uids()).toEqual(all.filter((uid) => uid !== 3))
+    expect(moved()).toEqual([3])
+  } finally {
+    mailbox.capabilities = usual
+  }
 })
 
 test('nobody else reads or changes the mailbox, and switched off nobody does', async () => {

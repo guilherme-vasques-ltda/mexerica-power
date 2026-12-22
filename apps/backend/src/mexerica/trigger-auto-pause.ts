@@ -73,8 +73,9 @@ export async function recordTriggerFailure(
   const reason = pauseReason(cause)
 
   if (!(await deps.pause(trigger, reason, now))) return
+  // Turning it on meanwhile erased this reason, so a late mark never lands on a later choice.
   await deps.triggers.updateOne(
-    { _id: trigger._id },
+    { _id: trigger._id, enabled: false, executionAuthorizationError: reason },
     { $set: { autoPausedAt: now, autoPauseReason: reason } },
   )
   logEvent('warn', 'agent.trigger.auto_paused', { trigger_id: triggerId, team_id: trigger.teamId })

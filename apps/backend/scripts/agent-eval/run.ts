@@ -7,6 +7,9 @@ import { parseArgs } from 'node:util'
 
 import { mock } from 'bun:test'
 
+if (process.env.NODE_ENV === 'production')
+  throw new Error('agent-eval does not run in production; use an isolated machine')
+
 const { values: args } = parseArgs({
   options: {
     'dry-run': { type: 'boolean', default: false },
