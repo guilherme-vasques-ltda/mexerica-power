@@ -11,11 +11,30 @@ import type { ImapRow } from './accounts'
 import type { MailDial } from './network'
 
 const IDLE_MS = 60_000
+const MB = 1024 * 1024
+/** One answer. The largest attachment (`LIMITS.downloadBytes`) still fits when it comes in one piece. */
+const ANSWER = {
+  maxLineLength: 8 * MB,
+  maxLiteralSize: 36 * MB,
+  maxResponseSize: 40 * MB,
+  maxResponseTokens: 200_000,
+}
+/** Everything the server says until it accepts the sign-in, and then for one piece of work. */
+const SIGN_IN_BYTES = MB
+const WORK_BYTES = 8 * MB
+
+/** Work that reads the content of a message. */
+export const CONTENT_BYTES = 64 * MB
+const METER_MS = 50
+
+/** How much the server may have sent, in all, by now. */
+type Room = { bytes: number }
 
 type Entry = {
   revision: number
   client: Promise<ImapFlow>
   busy: number
+  room: Room
   /** Closes the connection, even one still being made. */
   close: () => void
   idle?: ReturnType<typeof setTimeout>
@@ -24,7 +43,13 @@ type Entry = {
 const isSignInFailure = (error: unknown) =>
   (error as { authenticationFailed?: unknown } | null)?.authenticationFailed === true
 
-async function connect(row: ImapRow, dial: MailDial, gone: AbortSignal): Promise<ImapFlow> {
+async function connect(
+  row: ImapRow,
+  dial: MailDial,
+  gone: AbortSignal,
+  room: Room,
+  close: () => void,
+): Promise<ImapFlow> {
   const target = await dial(row.imap)
 
   if (gone.aborted) throw mailErrors.unreachable()
@@ -41,14 +66,22 @@ async function connect(row: ImapRow, dial: MailDial, gone: AbortSignal): Promise
     connectionTimeout: NETWORK_TIMEOUT_MS,
     greetingTimeout: NETWORK_TIMEOUT_MS,
     socketTimeout: 2 * NETWORK_TIMEOUT_MS,
+    ...ANSWER,
   })
+  const meter = setInterval(() => {
+    if (client.stats().received > room.bytes) close()
+  }, METER_MS)
 
   // Without a listener a dropped connection would end the process; the next call reconnects.
   client.on('error', () => {})
+  client.once('close', () => {
+    clearInterval(meter)
+  })
   const closed = new Promise<never>((_resolve, reject) => {
     gone.addEventListener(
       'abort',
       () => {
+        clearInterval(meter)
         client.close()
         reject(mailErrors.unreachable())
       },
@@ -87,10 +120,14 @@ export function createImapPool(dial: MailDial = dialPublic) {
 
     if (entry?.revision !== row.revision) {
       const gone = new AbortController()
+      const room = { bytes: SIGN_IN_BYTES }
       const opened: Entry = {
         revision: row.revision,
-        client: connect(row, dial, gone.signal),
+        client: connect(row, dial, gone.signal, room, () => {
+          drop(row._id, opened)
+        }),
         busy: 0,
+        room,
         close: () => {
           signal.removeEventListener('abort', off)
           gone.abort()
@@ -110,12 +147,13 @@ export function createImapPool(dial: MailDial = dialPublic) {
 
   /**
    * Runs `work` on the account's connection. `signal` belongs to the running plugin: switching it off
-   * closes the connection, idle or not.
+   * closes the connection, idle or not. So does a server that sends more than `maxBytes` for it.
    */
   async function use<T>(
     row: ImapRow,
     signal: AbortSignal,
     work: (client: ImapFlow) => Promise<T>,
+    maxBytes = WORK_BYTES,
   ): Promise<T> {
     const limit = AbortSignal.any([signal, AbortSignal.timeout(NETWORK_TIMEOUT_MS)])
     let held: Entry | undefined
@@ -134,6 +172,7 @@ export function createImapPool(dial: MailDial = dialPublic) {
       held = entry
       if (limit.aborted) throw mailErrors.unreachable()
       clearTimeout(entry.idle)
+      entry.room.bytes = (entry.busy ? entry.room.bytes : client.stats().received) + maxBytes
       entry.busy++
       try {
         return await work(client)

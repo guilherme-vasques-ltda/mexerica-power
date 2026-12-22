@@ -11,6 +11,7 @@ const TEXT: Record<string, () => string> = {
     t('We could not reach the email server. Check the server address and port.'),
   mail_host_not_allowed: () =>
     t('This server address is not allowed. Use the public server of your provider.'),
+  mail_gmail_unreachable: () => t('Gmail did not answer. Try again in a moment.'),
   mail_gmail_reconnect: () =>
     t('Gmail no longer accepts this connection. Connect it again in Connectors.'),
   mail_gmail_off: () => t('Gmail is turned off for you in this team.'),
@@ -20,6 +21,12 @@ const TEXT: Record<string, () => string> = {
   mail_inactive: () => t('Email is turned off. Turn it on again to continue.'),
   mail_not_found: () => t('This no longer exists. Refresh the list.'),
   mail_draft_limit: () => t('You have too many drafts. Delete some and try again.'),
+  mail_draft_space: () =>
+    t(
+      'The files in your drafts take up too much space. Delete some drafts or attachments and try again.',
+    ),
+  mail_move_unsupported: () =>
+    t('Your email server cannot move only the selected messages, so nothing was changed.'),
   mail_draft_changed: () => t('This draft changed. Review it before you continue.'),
   mail_send_refused: () =>
     t(
