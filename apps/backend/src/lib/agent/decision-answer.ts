@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import * as chatConnect from '@/mexerica/chat-connect-publisher'
+import { withAskedBy } from '@/mexerica/own-request/mark'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'
 import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
 
@@ -167,7 +168,7 @@ export async function answerDecision(args: {
   // Only the original conversation may see the full card. Related conversations and
   // the model still receive only the excerpt in the notice.
   else
-    await wakeAsker(conversation, askedWithRefs, teamId, notice(answer), {
+    await wakeAsker(conversation, askedWithRefs, teamId, actor.id, notice(answer), {
       body: ownBody(asked.body, asked.questions),
       options: asked.questions?.length
         ? asked.questions.map((q) => q.options ?? [])
@@ -182,7 +183,7 @@ export async function answerDecision(args: {
     await recordInChannel(conversation, asked, visible, actor, teamId)
   }
   if (!args.verifiedChatConnect && !conversation.botTopicOf)
-    await tellAbout(conversation, asked, answer, who, teamId)
+    await tellAbout(conversation, asked, answer, who, teamId, actor.id)
   if (!args.skipSlackReconcile && freshSlackMessages?.length) {
     void reconcileSlackDecisionCards(
       {
@@ -257,6 +258,7 @@ export async function dismissDecision(args: {
     conversation,
     askedWithRefs,
     teamId,
+    actor.id,
     [
       `Your question (requestId ${request.id}) was dismissed by ${by}: no answer is coming.`,
       ...(reason ? [`Reason: ${JSON.stringify(reason)}`] : []),
@@ -294,6 +296,7 @@ async function wakeAsker(
   conversation: AgentConversation,
   request: InputRequest,
   teamId: string,
+  answeredBy: string,
   notice: string,
   answeredCard?: MessageMetadata['answeredCard'],
 ) {
@@ -311,7 +314,10 @@ async function wakeAsker(
     conversation,
     notice,
     'agent.resource',
-    { ...systemSender(SENDER, 'Nuphos'), ...(answeredCard ? { answeredCard } : {}) },
+    {
+      ...withAskedBy(systemSender(SENDER, 'Nuphos'), answeredBy),
+      ...(answeredCard ? { answeredCard } : {}),
+    },
   ).catch(async (error: unknown) => {
     await reopenInputRequest(conversation.sessionId, conversation.userId, request)
     throw error
@@ -333,6 +339,7 @@ async function tellAbout(
   answer: DecisionAnswer,
   who: Answerer,
   teamId: string,
+  answeredBy: string,
 ) {
   const linked = new Set(conversation.linkedResources?.map((resource) => resource.id))
   const refs = (request.about ?? []).filter((ref) => !linked.has(ref))
@@ -357,7 +364,7 @@ async function tellAbout(
         target,
         answerNotice(request, answer, who, asker),
         'agent.resource',
-        systemSender(SENDER, 'Nuphos'),
+        withAskedBy(systemSender(SENDER, 'Nuphos'), answeredBy),
       )
 
       run.catch((error: unknown) => {

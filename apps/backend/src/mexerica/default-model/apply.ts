@@ -13,6 +13,7 @@ import { instructionReviewCapabilities } from '../instruction-audit/capability'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
 import { resourceMonitorCapabilities } from '../resource-monitor/capability'
 import { mcpCallAuditCapabilities } from '../mcp-call-audit/capabilities'
+import { ownRequestCapabilities } from '../own-request/own-request'
 import { turnUndoCapabilities } from '../turn-undo/meta'
 
 import { defaultModelCapabilities } from './routes'
@@ -82,6 +83,7 @@ export const mexericaBotCapabilities = () => ({
   ...(config.mexericaIdleWarmCompaction ? { autoCompaction: 1 } : {}),
   ...resourceMonitorCapabilities(),
   ...turnUndoCapabilities(),
+  ...ownRequestCapabilities(),
   ...mcpCallAuditCapabilities(),
   ...commandGuardCapabilities(),
   ...instructionReviewCapabilities(),
