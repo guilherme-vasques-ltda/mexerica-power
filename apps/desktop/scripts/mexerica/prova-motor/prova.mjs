@@ -9,6 +9,8 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -31,6 +33,10 @@ const registro = path.join(pasta, 'chamadas.log')
 const recebidoPeloAlvo = path.join(pasta, 'alvo.log')
 const programa = opcoes.motor ?? baixarMotor(pasta)
 const so = sistema(pasta)
+
+// Temporary branch only: the app floor instead of the bare driver.
+execFileSync('git', ['sparse-checkout', 'disable'], { stdio: 'inherit' })
+process.exit(spawnSync(process.execPath, ['--experimental-strip-types', fileURLToPath(new URL('app.ts', import.meta.url)), programa, pasta, opcoes.rodadas], { stdio: 'inherit' }).status ?? 1)
 const linhas = []
 const dizer = (linha) => {
   console.log(linha)
