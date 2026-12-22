@@ -66,6 +66,10 @@ How the check reads a command:
 - **The check reads the command, not the computer's files.** It cannot follow shortcuts to other folders, see what an already saved script does, or replace the computer's own access restrictions. Keep Full Access off when a Bot runs scripts you have not read on a computer that holds work you cannot lose.
 - **Refusals stay private.** When a command is refused, the message and the logs say why in general words and do not repeat the command.
 
+## Installed Desktop app and debugging options
+
+The installed Mexerica Desktop does not open when it is started with debugging or inspection options (for example a remote debugging port), and it ignores development settings from the system environment. Open it normally. Running Mexerica from source in development is not affected.
+
 ## Vault (`Settings → Privacy and security → Vault` on Desktop)
 End-to-end encrypted store for API keys, tokens, and passwords — the server stores only ciphertext and cannot open items.
 The team Vault is a different thing: it shares items with people, and it does not feed the Credentials for Integrations card.
