@@ -49,11 +49,12 @@ export function BotResearchSection({ bot, owned }: { bot: string; owned: boolean
             control={
               <Switch
                 checked={allowed}
-                disabled={change.isPending || (!works && !allowed)}
+                disabled={!works && !allowed}
                 label={t('{name} for this Bot', { name })}
-                onChange={(on) =>
+                onChange={(on) => {
+                  if (change.isPending) return
                   change.mutate({ kind: 'bot', botId: bot, services: { [service]: on } })
-                }
+                }}
               />
             }
           />

@@ -27,11 +27,15 @@ export type BergaAttentionItem = {
     | 'step_blocked'
     | 'routine_paused'
     | 'autopilot_paused'
+    | 'autopilot_review'
     | 'workflow_waiting'
     | 'workflow_repair'
   title: string
   /** Unread notices behind an automatic-check pause. */
   unread?: number
+  /** Automatic checks run and notices opened in the period behind the monthly question. */
+  scans?: number
+  opened?: number
   detail?: string
   reasonCode?: BergaReasonCode
   /** The conversation that holds the case: the failed Task, or where the routine posts. */
@@ -130,17 +134,30 @@ async function pausedRoutines(scope: BergaScope): Promise<BergaAttentionItem[]> 
   })
 }
 
-/** The person's automatic checks, paused because their notices went unread. */
-async function pausedAutopilot(scope: BergaScope): Promise<BergaAttentionItem[]> {
+/** The person's automatic checks: paused over unread notices, or asking to be kept or paused. */
+async function autopilotAttention(scope: BergaScope): Promise<BergaAttentionItem[]> {
   if (!config.mexericaBergaAutopilot.schedulerEnabled) return []
   const doc = await autopilotSettings().findOne({
     ...normalizeAutopilotScope(scope),
     scheduleEnabled: true,
-    paused: true,
-    pausedReason: 'unread_notices',
   })
 
-  if (!doc?.pausedAt) return []
+  if (doc?.reviewAsk && !doc.paused) {
+    const { at: askedAt, scans, opened } = doc.reviewAsk
+    const at = askedAt.toISOString()
+
+    return [
+      {
+        key: `autopilot-review:${at}`,
+        kind: 'autopilot_review',
+        title: 'Automatic checks',
+        scans,
+        opened,
+        at,
+      },
+    ]
+  }
+  if (!doc?.paused || doc.pausedReason !== 'unread_notices' || !doc.pausedAt) return []
   const at = doc.pausedAt.toISOString()
 
   return [
@@ -235,7 +252,7 @@ export async function listBergaAttention(
     failedSteps(scope, since),
     failedReports(scope, since),
     pausedRoutines(scope),
-    pausedAutopilot(scope),
+    autopilotAttention(scope),
     waitingWorkflowRuns(scope, role),
   ])
   const inRequests = new Set(steps.map((item) => item.sessionId))

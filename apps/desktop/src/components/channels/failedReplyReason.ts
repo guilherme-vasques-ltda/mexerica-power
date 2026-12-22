@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
 
 /**
@@ -25,7 +26,7 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   ],
   [
     'model_unavailable',
-    /Invalid model name passed in model=|not_found_error[^}]*"model: |model_not_found|The model `[^`]+` does not exist/iu,
+    /Invalid model name passed in model=|not_found_error[^}]*"model: |model_not_found|The model `[^`]+` does not exist|\bThis model is not available in your country\b|\bunknown model '[^'\n]+'|\bModel \S+ isn['’]t included in\b/iu,
   ],
   [
     'agent_cli_unstartable',
@@ -59,6 +60,8 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
       'u',
     ),
   ],
+  // Claude Code signed in with a Claude subscription it can no longer use.
+  ['auth', new RegExp(String.raw`${LEAD}Claude Code can['’]t use your Claude subscription\b`, 'u')],
 ]
 
 export function failedReplyCause(message: string): FailedReplyCause {

@@ -92,6 +92,10 @@ mock.module('../channels/botChannel', () => ({
   openChatWithBot: () => Promise.resolve('made-dm'),
 }))
 mock.module('../agent/useTeamDirectory', () => ({ useTeamDirectory: () => [] }))
+// What the server announces about public Bots.
+let publicBots = false
+
+mock.module('../../mexerica/guest-bot/usePublicBots', () => ({ usePublicBots: () => publicBots }))
 mock.module('../channels/BotImportDialog', () => ({ BotImportDialog: () => null }))
 mock.module('../channels/BotTemplateDialog', () => ({ BotTemplateDialog: () => null }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'me' }) }))
@@ -184,6 +188,13 @@ test('connect before creating, preserving the name and avatar when returning to 
     await pick('New Bot')
     assert.match(container.textContent ?? '', /Choose your mascot/)
     assert.match(container.textContent ?? '', /ready-made role and instructions/)
+    // A server that does not announce public Bots gets no switch for them.
+    assert.doesNotMatch(container.textContent ?? '', /Teammates can find this Bot/)
+    publicBots = true
+    await render()
+    assert.match(container.textContent ?? '', /Teammates can find this Bot/)
+    publicBots = false
+    await render()
     // A new Bot starts on a Mexeriquinha the server could have derived, never a legacy face.
     assert.ok(MEXERIQUINHA_DEFAULTS.includes(offered[0] ?? ''), `offered ${String(offered[0])}`)
     const input = container.querySelector('input')!

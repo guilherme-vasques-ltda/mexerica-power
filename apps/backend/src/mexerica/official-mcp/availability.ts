@@ -29,7 +29,9 @@ export function providerAvailable(
 ): boolean {
   return (
     settings.enabled &&
-    settings.providers.includes(provider.id) &&
+    (provider.id === 'rankagents'
+      ? settings.rankAgents
+      : settings.providers.includes(provider.id)) &&
     isClassified(provider) &&
     sealAvailable(settings) &&
     callbackUri(provider) !== null
