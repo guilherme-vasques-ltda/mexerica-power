@@ -1,9 +1,4 @@
-import {
-  createMcpHandler,
-  fromJsonSchema,
-  McpServer,
-  UnsupportedProtocolVersionError,
-} from '@modelcontextprotocol/server'
+import { createMcpHandler, fromJsonSchema, McpServer } from '@modelcontextprotocol/server'
 import { Hono } from 'hono'
 
 import { logError } from '@/lib/observability'
@@ -14,7 +9,7 @@ import { overLimit } from './limits'
 import { connectionForAccess, markUsed } from './store'
 
 import type { ExternalMcpDeps } from './contract'
-import type { ExternalConnection } from './store'
+import type { ExternalConnection } from './collections'
 import type { Context } from 'hono'
 
 export const RESOURCE_METADATA_PATH = `/.well-known/oauth-protected-resource${RESOURCE_PATH}`
@@ -92,31 +87,11 @@ function challenge(c: Context, deps: ExternalMcpDeps, sentKey: boolean) {
   return c.json({ error: sentKey ? 'invalid_token' : 'unauthorized' }, 401)
 }
 
-/** An `initialize` for a revision not spoken here is refused by name, never served as another one. */
-function unsupportedRevision(body: unknown) {
-  const message = body as {
-    id?: string | number
-    method?: unknown
-    params?: { protocolVersion?: unknown }
-  } | null
-
-  if (message?.method !== 'initialize') return null
-  const requested = message.params?.protocolVersion
-
-  if (typeof requested !== 'string' || PROTOCOL_VERSIONS.includes(requested)) return null
-  const error = new UnsupportedProtocolVersionError({ supported: PROTOCOL_VERSIONS, requested })
-
-  return {
-    jsonrpc: '2.0',
-    id: message.id ?? null,
-    error: { code: error.code, message: error.message, data: error.data },
-  }
-}
-
 export function createResource(deps: ExternalMcpDeps) {
   const app = new Hono()
 
-  app.all('/', async (c) => {
+  // By name, so the general body limit and the route-access table cover them; ALL escapes both.
+  app.on(['GET', 'POST', 'DELETE'], '/', async (c) => {
     c.header('Cache-Control', 'no-store')
     if (!deps.available()) return c.json({ error: 'not_found' }, 404)
     const origin = c.req.header('Origin')
@@ -142,9 +117,12 @@ export function createResource(deps: ExternalMcpDeps) {
         { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } },
         400,
       )
-    const refused = unsupportedRevision(body)
-
-    if (refused) return c.json(refused, 400)
+    // Neither revision has batches, and one would spend many reads as a single call.
+    if (Array.isArray(body))
+      return c.json(
+        { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } },
+        400,
+      )
     const handler = createMcpHandler(() => serverFor(connection), {
       // The tools never change, and no stream may outlive a connection the person ends.
       maxSubscriptions: 0,
