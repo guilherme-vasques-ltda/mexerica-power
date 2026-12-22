@@ -211,6 +211,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappContacts.swift tests/support/LinuxLocalized.swift \
   tests/support/MexericaWhatsappFakes.swift tests/MexericaWhatsappTests.swift -o "$test_dir/mexerica-whatsapp-tests"
 "$test_dir/mexerica-whatsapp-tests"
+# A turn that stopped by itself: the contract, and one conversation's or chat's cards against servers with and without it (MEP-1787).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift tests/support/LinuxLocalized.swift \
+  nuphos-ios/Mexerica/TurnPause/TurnPause.swift nuphos-ios/Mexerica/TurnPause/TurnPauses.swift tests/TurnPauseTests.swift \
+  -o "$test_dir/turn-pause-tests"
+"$test_dir/turn-pause-tests" tests/fixtures/turn-pause-responses.json Shared/Localizable.xcstrings
 swiftc -parse-as-library ShareSupport/ShareSendGate.swift tests/ShareSendGateTests.swift -o "$test_dir/share-send-gate-tests"
 "$test_dir/share-send-gate-tests"
 # The role words, row for row and word for word Desktop's (#6839).
@@ -285,6 +290,7 @@ chat_sources=(
   nuphos-ios/Services/Passkeys.swift \
   nuphos-ios/Mexerica/MexericaPasskeys.swift \
   nuphos-ios/Mexerica/MexericaQueueAPI.swift \
+  nuphos-ios/Mexerica/TurnPause/TurnPause.swift nuphos-ios/Mexerica/TurnPause/TurnPauses.swift nuphos-ios/Mexerica/TurnPause/TurnPauseAPI.swift \
   nuphos-ios/Mexerica/Reactions/MexericaReactionCapabilities.swift \
   nuphos-ios/Mexerica/Reactions/ReactionsAPI.swift \
   nuphos-ios/Services/Chat/SSEClient.swift \
@@ -323,7 +329,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
 "$test_dir/team-members-tests"
 
 # The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, a pinned Bot whose Task's only question is snoozed (#6646), a queued message taken back that a read in flight must not bring back, and a team that removed this account, which the store leaves (#6813), with what they name. Analytics and AuthSession are stand-ins in the tests.
-for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests VoiceMarkRowsTests; do
+for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests TurnPauseLiveTests VoiceMarkRowsTests; do
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \
