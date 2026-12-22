@@ -67,6 +67,7 @@
     "test-fixtures/composer-send/*.tsx",
     "test-fixtures/window-capture/*.tsx",
     "test-fixtures/next-prompt/*.tsx",
+    "test-fixtures/method-proposal/*.tsx",
     "test-fixtures/responses-attachments/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and

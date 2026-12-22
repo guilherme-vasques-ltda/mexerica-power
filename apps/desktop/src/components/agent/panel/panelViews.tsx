@@ -15,6 +15,7 @@ import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/Compu
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
+import { MethodProposalDock } from '../../../mexerica/method-proposal/MethodProposalDock'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { heldInFull } from '../../../mexerica/queue/held'
 import { McpElicitationPanel } from '../../../mexerica/mcp-extras/McpElicitationPanel'
@@ -448,6 +449,12 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         streaming={shown.streaming}
                       />
                       <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                      <MethodProposalDock
+                        teamId={teamId}
+                        sessionId={shown.sessionId}
+                        enabled={c.visible && c.showingConversationPage}
+                        active={shown.streaming}
+                      />
                     </>
                   )}
                   <MexericaLiveCall tab={shown} panel={c} />

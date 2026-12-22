@@ -23,6 +23,7 @@ import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpT
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
@@ -349,6 +350,13 @@ export function ChannelPane({
     },
     Boolean(bot && botOwned && detail && !detail.readOnly),
   )
+  // Mexerica (MEP-1561): "Keep this way of working?" above the box of the person's own Bot chat.
+  const methodProposal = useMethodProposalDock({
+    teamId,
+    sessionId: channelId,
+    enabled: Boolean(visible && bot && botOwned && detail && !detail.readOnly),
+    active: preparingFirstReply,
+  })
   const timelineRows = useMemo(
     () =>
       failure.length === 0 && pluginPlans.rows.length === 0
@@ -494,6 +502,7 @@ export function ChannelPane({
                       )
                     )
                   }
+                  queued={methodProposal}
                   onSend={send}
                   onStop={() => {}}
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
