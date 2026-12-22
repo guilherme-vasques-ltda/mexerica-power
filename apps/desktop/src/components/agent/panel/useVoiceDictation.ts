@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
+import { microphoneHelp } from '../../../mexerica/voice/dictationSessionHelpers'
+import { openMicrophoneStream } from '../../../mexerica/voice/microphone'
 import {
   useDictationTranscriber,
   useOwnKeyDictation,
@@ -32,17 +34,6 @@ import { createTakes } from './voiceTakes'
 
 export type VoicePhase =
   { kind: 'idle' } | { kind: 'recording'; startedAt: number } | { kind: 'transcribing' }
-
-/** Why the microphone would not start, in words the person can act on. */
-function microphoneHelp(cause: unknown): string {
-  const name = (cause as { name?: unknown } | null)?.name
-
-  if (name === 'NotAllowedError' || name === 'SecurityError')
-    return t('Allow Nuphos to use the microphone in System Settings, then try again.')
-  if (name === 'NotFoundError') return t('No microphone was found.')
-
-  return t('The microphone could not be started.')
-}
 
 /** How often the waveform takes a level, as on iOS. */
 const METER_MS = 60
@@ -169,7 +160,7 @@ export function useVoiceDictation({
 
     try {
       stream = await openMicrophone(
-        () => navigator.mediaDevices.getUserMedia({ audio: true }),
+        () => openMicrophoneStream(),
         () => discard.current,
       )
     } catch (cause) {

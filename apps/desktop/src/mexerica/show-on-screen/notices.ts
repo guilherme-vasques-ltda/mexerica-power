@@ -1,4 +1,5 @@
 import { t } from '../../i18n'
+import { microphoneMissingText } from '../voice/microphone'
 
 import type { ShowOnScreenNotice } from '../../../shared/mexerica/show-on-screen'
 
@@ -10,6 +11,8 @@ export function noticeText(notice: ShowOnScreenNotice): string {
       return t('The microphone is already recording in a conversation. Finish that first.')
     case 'mic_unavailable':
       return t('Check microphone permission in your system settings and try again.')
+    case 'mic_missing':
+      return microphoneMissingText()
     case 'no_team':
       return t('Sign in and open a team before using this shortcut.')
     case 'no_conversation':
