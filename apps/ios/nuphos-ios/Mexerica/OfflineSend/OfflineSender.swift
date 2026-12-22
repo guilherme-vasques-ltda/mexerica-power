@@ -37,7 +37,8 @@ struct DeliveryFailure: Error, Equatable {
 }
 
 /// Delivers what the outbox holds (MEP-725): in order within each conversation, one at a time,
-/// again with the same id until the server says it took the message.
+/// again with the same id until the server says it took the message. One that only its person can
+/// send again stays, and does not hold the ones behind it.
 @Observable
 final class OfflineSender {
     struct Ports {
@@ -162,7 +163,7 @@ final class OfflineSender {
 
     private func drain(_ session: String) async {
         var tries = 0
-        while !Task.isCancelled, let send = outbox.waiting(in: session).first, !live.contains(send.id) {
+        while !Task.isCancelled, let send = outbox.waiting(in: session).first(where: { $0.state != .failed }), !live.contains(send.id) {
             let wanted = asked.remove(send.id) != nil
             guard wanted || send.teamId == team && ports.online() else { break }
             let outcome = await deliver(send)
@@ -182,7 +183,6 @@ final class OfflineSender {
     }
 
     private func deliver(_ send: KeptSend) async -> Outcome {
-        guard send.state != .failed else { return .stop }
         guard !isOld(send) else { return refuse(send) }
         available = await ports.available()
         guard available else { return .stop }
@@ -223,6 +223,6 @@ final class OfflineSender {
 
     private func refuse(_ send: KeptSend) -> Outcome {
         outbox.update(send.id) { $0.state = .failed }
-        return .stop
+        return .next
     }
 }

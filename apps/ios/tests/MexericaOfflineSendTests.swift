@@ -254,16 +254,19 @@ enum MexericaOfflineSendTests {
         try keep(sender, send("a"))
         await sender.settled()
         check(hub.ids == ["a"] && !sender.needsPerson(sender.outbox.items[0]), "a 401 waits for the sign-in")
-        hub.answers = [DeliveryFailure(status: 403)]
+        hub.answers = [DeliveryFailure(status: 403), .lost]
         try keep(sender, send("b"))
+        try keep(sender, send("c"))
         await sender.settled()
-        check(hub.ids == ["a", "a"] && sender.outbox["a"]?.state == .failed && sender.outbox["b"] != nil, "a refusal stops the conversation")
+        check(hub.ids == ["a", "a", "b", "b", "c"], "a refusal does not hold the next ones, which keep their order: \(hub.ids)")
+        check(sender.shown(team: "team", session: "chat").map(\.id) == ["a"] && sender.outbox["a"]?.state == .failed, "the refused one stays")
+        check(!sender.waits(in: "chat"), "a new message does not wait behind it")
         sender.kick()
         await sender.settled()
-        check(hub.ids.count == 2, "a refused message does not go by itself")
+        check(hub.ids.count == 5, "a refused message does not go by itself")
         sender.tryNow("a")
         await sender.settled()
-        check(hub.ids == ["a", "a", "a", "b"] && sender.outbox.items.isEmpty, "Try now sends it and what waits behind")
+        check(hub.ids.last == "a" && hub.ids.count == 6 && sender.outbox.items.isEmpty, "Try now sends it")
     }
 
     static func tooOld() async throws {
@@ -273,14 +276,17 @@ enum MexericaOfflineSendTests {
         hub.online = false
         try keep(sender, send("a"))
         hub.now += 24 * 60 * 60 + 1
+        try keep(sender, send("b", at: hub.now))
+        try keep(sender, send("c", at: hub.now))
         hub.online = true
         check(sender.needsPerson(sender.outbox.items[0]), "a day later it reads as not sent")
         sender.kick()
         await sender.settled()
-        check(hub.bodies.isEmpty, "a day later it does not go by itself")
+        check(hub.ids == ["b", "c"], "a day later it does not go by itself, nor hold the ones behind it: \(hub.ids)")
+        check(sender.outbox.items.map(\.id) == ["a"], "it stays for its person")
         sender.tryNow("a")
         await sender.settled()
-        check(hub.ids == ["a"], "its person sends it")
+        check(hub.ids == ["b", "c", "a"], "its person sends it")
     }
 
     static func isolation() async throws {

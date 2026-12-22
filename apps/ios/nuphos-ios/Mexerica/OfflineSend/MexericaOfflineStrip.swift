@@ -54,7 +54,7 @@ struct MexericaOfflineStrip: View {
                 ScrollView {
                     VStack(spacing: 6) {
                         ForEach(items) { item in
-                            MexericaOfflineRow(item: item, sender: sender, leads: leads(item))
+                            MexericaOfflineRow(item: item, sender: sender, canTry: canTry(item))
                         }
                     }
                 }
@@ -71,16 +71,16 @@ struct MexericaOfflineStrip: View {
         }
     }
 
-    /// Only the first of a conversation can go: the others wait behind it.
-    private func leads(_ item: KeptSend) -> Bool {
-        items.first { $0.sessionId == item.sessionId }?.id == item.id
+    /// One its person has to send again, or the first of the conversation still waiting: the others go behind it.
+    private func canTry(_ item: KeptSend) -> Bool {
+        sender.needsPerson(item) || items.first { $0.sessionId == item.sessionId && !sender.needsPerson($0) }?.id == item.id
     }
 }
 
 private struct MexericaOfflineRow: View {
     let item: KeptSend
     let sender: OfflineSender
-    let leads: Bool
+    let canTry: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -99,7 +99,7 @@ private struct MexericaOfflineRow: View {
             HStack(spacing: 16) {
                 status.font(Theme.Text.micro).foregroundStyle(Theme.muted)
                 Spacer(minLength: 0)
-                if leads {
+                if canTry {
                     Button { sender.tryNow(item.id) } label: {
                         Text("Try now").frame(minHeight: 44).contentShape(Rectangle())
                     }
