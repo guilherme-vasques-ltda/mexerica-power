@@ -163,6 +163,17 @@ Open **Bot resource use** near the bottom of the sidebar to see the processor an
 
 The first version does not show work started by separately installed programs or on other computers, even if they belong to the same team. It never acts on either. It is offered by servers that support it and can be turned off by the server administrator. The readings stay on this computer.
 
+## Send a .zip to a Bot
+
+Attach a `.zip` to a message and the Bot receives, with it, the list of the files inside and the text of the ones that can be read: plain text files (notes, CSV, code and similar) and PDFs that have text. The Bot also gets the file itself, so it can open the rest with its own tools when you ask.
+
+- **Limits:** a `.zip` of up to **25 MB**; the first **3** in one message; the first **200** files listed and up to **50** read, each up to **10 MB** and **50 MB** in all once opened. About **20,000 characters** of text go to the Bot, at most 8,000 from one file.
+- **Only listed, never opened:** a `.zip` inside the `.zip`, a file with a password (send a copy without the password), a link, and a file whose name points outside the folder.
+- Images, Word, Excel and PowerPoint files inside the `.zip` are listed without their text.
+- If the `.zip` is damaged, too large or takes too long, your message is still sent and the Bot is told it could not be listed.
+- The server opens the `.zip` to do this and does not keep the text it read. The message search does not look inside `.zip` files.
+- In a channel, or in a file that arrives from Slack during a task, the Bot gets the `.zip` without this list and opens it with its own tools.
+
 ## Window capture (Desktop)
 
 In a Job, Project or Bot chat, open the attachment menu and choose **Capture window**, or press **⌘⇧2** (Ctrl+Shift+2 on Windows and Linux). On macOS, Mexerica steps aside and captures the window right behind it; pressing the shortcut while another app is in front captures that app's window. On macOS the window's on-screen text also arrives as a removable **Window text** chip, with secrets replaced by `[redacted]`. On Windows and Linux a picker shows the open windows, and the chosen one arrives as an image only. The picture is a normal image attachment, so you can draw on it before sending. Nothing is sent automatically: review the draft and send it yourself. Mexerica windows, payment and bank apps or pages, password managers, System Settings and the apps you protected in the screen assistant settings are never captured. If macOS Screen Recording is off, Mexerica tells you and offers **Allow screen recording**. Turn the feature off in **Settings → Appearance → Window capture** (on by default); that also turns off the shortcut and the menu item.

@@ -6,6 +6,7 @@ import { attributionHeader } from '@/lib/agent/message-metadata'
 import { recordSteerSender, takeSteerSender } from '@/lib/agent/steer-senders'
 import { AppError } from '@/lib/errors'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
+import { withZipContents } from '@/mexerica/zip/attached-zips'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { abandonPendingPreviewWaits } from './decision-waiter'
@@ -253,11 +254,9 @@ export async function steerConversationRuntime(
         sessionId: conversation.sessionId,
       })
     : []
-  const attachments = await materializeRuntimeAttachments(
-    conversation.teamId,
-    conversation.userId,
-    endpoint,
+  const attachments = await withZipContents(
     files,
+    materializeRuntimeAttachments(conversation.teamId, conversation.userId, endpoint, files),
   )
   const text = steeringText(
     steer.text,

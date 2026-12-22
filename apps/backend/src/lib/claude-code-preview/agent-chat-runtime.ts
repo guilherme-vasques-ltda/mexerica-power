@@ -16,6 +16,7 @@ import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
+import { withZipContents } from '@/mexerica/zip/attached-zips'
 
 import { registry } from './agent-chat-registry'
 import {
@@ -223,11 +224,15 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
         observeSession(session)
       }
     }
-    const attachments = await materializeRuntimeAttachments(
-      args.teamId,
-      args.conversationOwnerUserId ?? args.userId,
-      args.endpoint,
-      args.attachments ?? [],
+    const files = args.attachments ?? []
+    const attachments = await withZipContents(
+      files,
+      materializeRuntimeAttachments(
+        args.teamId,
+        args.conversationOwnerUserId ?? args.userId,
+        args.endpoint,
+        files,
+      ),
     )
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
