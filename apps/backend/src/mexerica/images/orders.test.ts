@@ -234,6 +234,13 @@ function lifeOfAnOrder(stores: () => Stores) {
     ['key_refused', answer(401, {})],
     ['refused', answer(403, {})],
     ['refused', answer(422, {})],
+    [
+      'refused',
+      answer(403, {
+        detail:
+          'User is locked. Reason: Exhausted balance. Top up your balance at fal.ai/dashboard/billing.',
+      }),
+    ],
   ] as const)('a sure refusal (%s) ends it, uncharged and not counted', async (problem, reply) => {
     world.state.answers.submit = () => reply
     world.state.settings.perDay = 1

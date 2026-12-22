@@ -34,6 +34,7 @@ export {
   exportAxNode,
   isExportableRole,
   choiceDoubt,
+  standsIn,
 } from './decision-redaction.ts'
 export {
   jevKeyAccount,
