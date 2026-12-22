@@ -4,7 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { BotDeletion, BotDeletionOp } from '../mexerica/archived-chats/deletion'
+import type { BotDeletion, BotDeletionOp } from '../../shared/mexerica/bot-deletion'
 
 const VIEWER = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const at = '2026-12-01T10:00:00.000Z'

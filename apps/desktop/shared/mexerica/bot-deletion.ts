@@ -1,8 +1,8 @@
 // Deleting one's own archived Bot for good (MEP-1606), as the server answers it. The server says
 // `botDeletion` on the storage capabilities; an older one never does, and the action stays off.
-import { safeId } from '../files/contract.ts'
+import { safeId } from '../../src/mexerica/files/contract.ts'
 
-import type { StorageRequest } from '../files/client.ts'
+import type { StorageRequest } from '../../src/mexerica/files/client.ts'
 
 /** What goes and what stays, read before the person confirms. */
 export type BotDeletionPreview = {

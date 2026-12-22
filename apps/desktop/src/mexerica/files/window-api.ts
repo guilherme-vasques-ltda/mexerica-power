@@ -1,7 +1,7 @@
 import type { BotStorageResult } from './client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './contract'
 import type { StoragePlaceOp, StoragePlaceResult } from './places'
-import type { BotDeletionOp, BotDeletionResult } from '../archived-chats/deletion'
+import type { BotDeletionOp, BotDeletionResult } from '../../../shared/mexerica/bot-deletion'
 import type { DriveOperation, DriveResponse } from '../drive/contract'
 
 export type StorageWindowApi = {

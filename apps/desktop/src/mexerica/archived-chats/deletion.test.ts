@@ -3,7 +3,12 @@ import { test } from 'node:test'
 
 import { parseStorageCapabilities } from '../files/contract.ts'
 
-import { parseBotDeletion, parseBotDeletionPreview, runBotDeletion, typedName } from './deletion.ts'
+import {
+  parseBotDeletion,
+  parseBotDeletionPreview,
+  runBotDeletion,
+  typedName,
+} from '../../../shared/mexerica/bot-deletion.ts'
 
 const PREVIEW = {
   name: 'Suporte',

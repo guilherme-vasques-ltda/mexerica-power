@@ -1,6 +1,6 @@
 import { ipcRenderer } from 'electron'
 
-import type { BotDeletionOp } from '../../src/mexerica/archived-chats/deletion'
+import type { BotDeletionOp } from '../../shared/mexerica/bot-deletion'
 import type { DriveOperation } from '../../src/mexerica/drive/contract'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type { StoragePlaceOp } from '../../src/mexerica/files/places'

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, dialog } from 'electron'
 
-import { runBotDeletion } from '../../src/mexerica/archived-chats/deletion.ts'
+import { runBotDeletion } from '../../shared/mexerica/bot-deletion.ts'
 import {
   botDownloadLink,
   openUploadSlot,
@@ -18,7 +18,7 @@ import { readDownload, saveDownload } from './bot-download.ts'
 import { uploadBotFile } from './bot-upload.ts'
 import { driveHandler } from './drive.ts'
 
-import type { BotDeletionOp } from '../../src/mexerica/archived-chats/deletion.ts'
+import type { BotDeletionOp } from '../../shared/mexerica/bot-deletion.ts'
 import type { StorageRequest } from '../../src/mexerica/files/client.ts'
 import type { BotStorageOp } from '../../src/mexerica/files/contract.ts'
 import type { StoragePlaceOp } from '../../src/mexerica/files/places.ts'

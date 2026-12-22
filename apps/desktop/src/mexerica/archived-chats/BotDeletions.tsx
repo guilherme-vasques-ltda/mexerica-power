@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { t } from '../../i18n'
 import { fileCount, size } from '../files/labels'
 
-import type { BotDeletion } from './deletion'
+import type { BotDeletion } from '../../../shared/mexerica/bot-deletion'
 
 function outcome(deletion: BotDeletion): string | undefined {
   if (deletion.state === 'done')

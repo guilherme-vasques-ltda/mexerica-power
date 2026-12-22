@@ -9,10 +9,10 @@ import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { size } from '../files/labels'
 
-import { typedName } from './deletion'
+import { typedName } from '../../../shared/mexerica/bot-deletion'
 import { useBotDeletionPreview, useConfirmBotDeletion } from './useBotDeletions'
 
-import type { BotDeletionPreview } from './deletion'
+import type { BotDeletionPreview } from '../../../shared/mexerica/bot-deletion'
 
 function refusal(error: unknown): string {
   switch (parseAtlasError(error).code) {

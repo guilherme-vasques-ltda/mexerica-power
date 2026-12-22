@@ -4,8 +4,8 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { teamOf } from '../bot-storage/access'
 import { json, parsed, personOnly } from '../bot-storage/http'
 
 import {
@@ -16,26 +16,24 @@ import {
 } from './request'
 import { runBotDeletion } from './run'
 
+import type { AuthedEnv } from '../bot-storage/access'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { BotOwner } from './request'
-import type { AuthVariables } from '@/middleware/auth'
 import type { Context, Hono } from 'hono'
-
-type Env = { Variables: AuthVariables }
 
 const confirmBody = z.object({ name: z.string().min(1).max(1024) }).strict()
 
 /** The person and the team they are looking at; membership is checked here and again at the end. */
-async function ownerOf(c: Context<Env>): Promise<BotOwner> {
+async function ownerOf(c: Context<AuthedEnv>): Promise<BotOwner> {
   personOnly(c)
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const teamId = await teamOf(c)
 
   if (!teamId) throw new AppError(404, 'not_found', 'Bot not found')
 
   return { teamId, userId: c.get('userId') }
 }
 
-export function registerBotDeletionRoutes(app: Hono<Env>, ready: () => BotStorageContext) {
+export function registerBotDeletionRoutes(app: Hono<AuthedEnv>, ready: () => BotStorageContext) {
   app.get('/mexerica-bot-deletions', async (c) => {
     ready()
 
