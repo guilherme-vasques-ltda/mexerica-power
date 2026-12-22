@@ -26,19 +26,19 @@ Open from Berga's chat header. Shows **Overview** and **Work** with status filte
 - **Not included yet:** actions taken directly in Mexerica Plugins connectors (e-mail, calendar and others).
 - The button appears only when the server supports it.
 
-## Acting without asking when it can be undone (Desktop and Android)
+## Acting without asking when it can be undone (Desktop, iPhone and Android)
 On by default. When you ask for one of these in your private chat, Berga does it right away, with no approval card. So does a Bot whose conversation is set to **Approve automatically**:
 - replace something saved in **Notes** (title, category or text) or **People** (name, category, contact or notes);
 - change the Bot's own face, when the current one is from the catalog (a photo of yours still asks);
 - rename a conversation (Berga). Renaming a Bot's chat renames the Bot, so it still asks.
 
 The chat shows one line with what changed (before → after) and **Undo**. The same line is in **History** for **30 days**, and it is still there after you reopen the app. If the item changed after that, Undo says so and touches nothing: your later work always stays.
-- **On Android:** the same line and **Undo** show in the chat. The choices are in your **Account**, below **Action approval**, and **Changes you can undo** there lists the last 30 days, each with **Undo**.
+- **On iPhone and Android:** the same line and **Undo** show in the chat. The choices are in your **Account**, below **Action approval**, and **Changes you can undo** there lists the last 30 days, each with **Undo**.
 - **Turn it off, or ask first about one kind:** on the Desktop, **Settings → Privacy and security → Automatic approvals → Act without asking when it can be undone**. One switch turns it all off; **Always ask first** picks Notes, People, Bot faces or Conversation names. After an undo, the chat also offers **Always ask first** for that kind.
 - **What still asks:** deleting, publishing, sending outside, spending, credentials, limits, and changes to a Bot's name or instructions. A conversation set to **Ask first** keeps asking.
 - **It also asks when the request may not be yours:** a turn you did not start yourself, a message from someone else, or a turn that read something from outside (a page, a file, an attachment, another service).
-- **In the CLI:** the conversation shows the same line with what changed, without **Undo**. Undo it on the Desktop or Android.
-- **The iPhone, the CLI and older versions of the app** have no undo for this yet, so requests sent from them keep asking. An older server does not show the option.
+- **In the CLI:** the conversation shows the same line with what changed, without **Undo**. Undo it on the Desktop or your phone.
+- **The CLI and older versions of the app** have no undo for this yet, so requests sent from them keep asking. An older server does not show the option.
 
 ## Automatic Approvals (the exact 5-approval rule)
 - **Where on Desktop:** **Settings → Privacy and security → Automatic approvals** (when Berga is available), separate from **Action approval**, which sets how new conversations start.
