@@ -1,0 +1,71 @@
+# Temporary: compiles the iOS app and captures the new bar. Deleted once the evidence is saved.
+name: iOS captures (temporary)
+on:
+  push:
+    branches: [claude/project-thread-hk60g7]
+concurrency:
+  group: capturas-ios-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  capturas:
+    if: contains(github.event.head_commit.message, '[run]')
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: produtos
+        with:
+          path: apps/ios/build/Build/Products
+          key: capturas-ios-${{ hashFiles('apps/ios/**') }}
+      - name: Build
+        if: steps.produtos.outputs.cache-hit != 'true'
+        working-directory: apps/ios
+        run: |
+          code=0
+          xcodebuild -project nuphos-ios.xcodeproj -scheme nuphos-ios -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || code=$?
+          grep -E "^/.*error:|BUILD (FAILED|SUCCEEDED)" "$RUNNER_TEMP/build.log" | sort -u | head -40 || true
+          tail -25 "$RUNNER_TEMP/build.log"
+          exit $code
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.produtos.outputs.cache-hit != 'true'
+        with:
+          path: apps/ios/build/Build/Products
+          key: ${{ steps.produtos.outputs.cache-primary-key }}
+      - name: Capture
+        working-directory: apps/ios
+        run: |
+          set +e
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailable and (.identifier|contains("SimRuntime.iOS")) and any(.supportedDeviceTypes[]; .name == "iPhone 17 Pro"))]|sort_by(.version|split(".")|map(tonumber))|last.identifier')
+          type=$(xcrun simctl list devicetypes | sed -n 's/^iPhone 17 Pro (\(.*\))$/\1/p' | head -1)
+          id=$(xcrun simctl create capturas "$type" "$runtime") || exit 1
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
+          xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100
+          fail=0
+          for style in claro escuro; do
+            xcrun simctl ui "$id" appearance $([ $style = claro ] && echo light || echo dark)
+            TEST_RUNNER_NUPHOS_SHOTS="$RUNNER_TEMP/shots" TEST_RUNNER_NUPHOS_SHOTS_STYLE=$style \
+            xcodebuild -xctestrun "$(ls build/Build/Products/*.xctestrun | head -1)" -destination "id=$id" \
+              -parallel-testing-enabled NO -only-testing:nuphos-iosUITests/MexericaBarraCapturasUITests -only-testing:nuphos-iosUITests/BotPinsUITests/testPinnedRowStaysInTheListAndUnpins -only-testing:nuphos-iosUITests/BotPinsUITests/testPinsSayTheirStateAndNoWords -only-testing:nuphos-iosUITests/BotPinsUITests/testAPinnedBotThatStartsAReplySaysSo -only-testing:nuphos-iosUITests/BergaRowUITests/testTheRowCountsWhatWaitsAndAProposalIsAnsweredFromTheList -only-testing:nuphos-iosUITests/BergaRowUITests/testTheRowOpensThePersonsConversation -only-testing:nuphos-iosTests/HomeListIndexTests \
+              test-without-building > "$RUNNER_TEMP/$style.log" 2>&1 || fail=1
+            grep -E "Test Case .*(passed|failed|skipped)|error:" "$RUNNER_TEMP/$style.log" | cut -c1-300
+            tail -5 "$RUNNER_TEMP/$style.log"
+          done
+          exit $fail
+      # The fixture's fictitious screens, reduced, in the log.
+      - name: Screens in the log
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          for f in *.png; do
+            sips -s format jpeg -s formatOptions 82 --resampleWidth 804 "$f" --out "${f%.png}.jpg" > /dev/null
+            echo "@@BEGIN ${f%.png}"; base64 -b 4000 -i "${f%.png}.jpg"; echo "@@END"
+          done
