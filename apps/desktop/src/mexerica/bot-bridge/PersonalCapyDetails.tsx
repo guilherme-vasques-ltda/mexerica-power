@@ -1,15 +1,19 @@
-import { useMutation } from '@tanstack/react-query'
 import { ArrowUp, RefreshCw } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { InputGroup, inputGroupControlClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
-import { queryClient } from '../../lib/query/client'
 
 import { call, statusText, useCapy } from './personal-capy-queries'
-import { capyConnectionState } from './personal-capy-session'
+import {
+  capyConnectionState,
+  editDraft,
+  readDraft,
+  sendDraft,
+  subscribeCapyConnection,
+} from './personal-capy-session'
 import { CapyMark, QueryState } from './PersonalCapyStates'
 
 import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
@@ -150,51 +154,34 @@ function Composer({
   data: History | null
   refresh: () => void
 }) {
-  const [text, setText] = useState('')
-  const key = useRef<string | null>(null)
-  const sending = useRef(false)
-  const send = useMutation(
-    {
-      gcTime: 0,
-      networkMode: 'always',
-      retry: false,
-      mutationFn: async () => {
-        if (!data || capyConnectionState().version !== scope.connectionVersion)
-          throw new Error('Connection changed')
-        key.current ??= crypto.randomUUID()
-
-        return call<Receipt>(scope, {
-          kind: 'capy-send',
-          ...target,
-          text: text.trim(),
-          clientKey: key.current,
-        })
-      },
-      onSettled: () => {
-        sending.current = false
-      },
-    },
-    queryClient,
-  )
+  const id = JSON.stringify([
+    scope.userId,
+    scope.teamId,
+    scope.epoch,
+    scope.connectionVersion,
+    target.revision,
+    target.projectId,
+    target.captain,
+  ])
+  const draft = useSyncExternalStore(subscribeCapyConnection, () => readDraft(id))
+  const uncertain = draft.clientKey && !draft.pending
 
   if (!data) return null
 
-  const confirmed = send.data && data.items.some((item) => item.id === send.data.id)
+  const confirmed = data.items.some((item) => item.id === draft.receipt)
 
   return (
     <form
       className="space-y-2 border-t border-line-control pt-3"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!text.trim() || sending.current) return
-        sending.current = true
-        send.mutate(undefined, {
-          onSuccess: () => {
-            key.current = null
-            setText('')
-            refresh()
-          },
-          onError: refresh,
+        if (capyConnectionState().version !== scope.connectionVersion) return
+        const form = event.currentTarget
+
+        void sendDraft(id, (text, clientKey) =>
+          call<Receipt>(scope, { kind: 'capy-send', ...target, text, clientKey }),
+        ).then(() => {
+          if (form.isConnected) refresh()
         })
       }}
     >
@@ -209,13 +196,9 @@ function Composer({
           aria-label={t('Message to the captain')}
           placeholder={t('Message to the captain')}
           className={`${inputGroupControlClass} min-w-0 flex-1 resize-none px-1 py-1 text-[13px] text-main placeholder:text-tertiary`}
-          disabled={send.isPending}
-          value={text}
-          onChange={(event) => {
-            key.current = null
-            setText(event.target.value)
-            if (send.isError) send.reset()
-          }}
+          disabled={draft.pending}
+          value={draft.text}
+          onChange={(event) => editDraft(id, event.target.value)}
           onKeyDown={(event) => {
             if (
               event.key !== 'Enter' ||
@@ -228,17 +211,17 @@ function Composer({
             if (!event.repeat) event.currentTarget.form?.requestSubmit()
           }}
         />
-        <Button type="submit" size="sm" disabled={!text.trim() || send.isPending}>
+        <Button type="submit" size="sm" disabled={!draft.text.trim() || draft.pending}>
           <ArrowUp className="size-3.5" aria-hidden />
-          {send.isPending ? t('Sending…') : send.isError ? t('Try again') : t('Send')}
+          {draft.pending ? t('Sending…') : uncertain ? t('Try again') : t('Send')}
         </Button>
       </InputGroup>
-      {send.isError && (
+      {uncertain && (
         <p role="alert" className="text-[12px] text-secondary">
           {t('Could not confirm what happened to this message.')}
         </p>
       )}
-      {send.data && !confirmed && (
+      {draft.receipt && !confirmed && (
         <p role="status" className="text-[12px] text-secondary">
           {t('Queued')} · Capy
         </p>

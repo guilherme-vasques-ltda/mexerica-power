@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit'
 
 import { AppError } from '@/lib/errors'
 import { authenticateSession, authenticateToken } from '@/lib/identity/auth'
+import { redisEnabled } from '@/lib/redis'
 
 import { agentRemotes, agentStatus, connectAgent, disconnectAgent, openAgent } from './agents'
 import { setBell, switchBell, testBell } from './bell'
@@ -75,7 +76,7 @@ export function createBotBridge({
         error.status,
       )
 
-    return c.json({ error: { code: 'bridge_unavailable', message: 'Operação indisponível.' } }, 503)
+    return c.json({ error: { code: 'bridge_temporary', message: 'Operação indisponível.' } }, 503)
   })
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
@@ -223,7 +224,11 @@ export function createBotBridge({
       if (op.kind === 'capabilities')
         return c.json({
           ...bridgeCapabilities(offProviders, privateAddress),
-          ...(!capyOff && (await supportsPersonalCapy()) ? { personalCapy: 3 } : {}),
+          ...(!capyOff &&
+          (takeSlot !== takeMcpSlot || redisEnabled()) &&
+          (await supportsPersonalCapy())
+            ? { personalCapy: 3 }
+            : {}),
         })
       if (personal) {
         const slot = await takeSlot(`personal-capy:${scope.teamId}:${scope.userId}`)
@@ -233,7 +238,8 @@ export function createBotBridge({
 
           return c.body(null, 429)
         }
-        if (slot === 'unavailable') return c.body(null, 503)
+        if (slot === 'unavailable')
+          throw new AppError(503, 'bridge_temporary', 'Operação indisponível.')
         const token = /^Bearer (\S+)$/u.exec(c.req.header('Authorization') ?? '')?.[1]
 
         return c.json(

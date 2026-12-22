@@ -23,8 +23,12 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 dom.localStorage.setItem('nuphos.locale', 'en')
 const { createRoot } = await import('react-dom/client')
 const { CapyHistory } = await import('./PersonalCapyDetails')
+const { PersonalCapy } = await import('./PersonalCapy')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { queryClient } = await import('../../lib/query/client')
-const { capyConnectionState } = await import('./personal-capy-session')
+const { capyConnectionState, selectCaptain } = await import('./personal-capy-session')
+const apiError = (code: string) =>
+  new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code, message: 'Failure' })}`)
 const captain: Captain = {
   id: 'jam_example',
   projectId: 'orchard',
@@ -47,7 +51,7 @@ test('an uncertain send is retried manually, once, without an optimistic message
   Object.assign(dom, {
     api: {
       mexericaBotBridge: async (_team: string, op: BridgeOp) => {
-        if (revoked) throw new Error('Unavailable')
+        if (revoked) throw apiError('agent_unauthorized')
         if (op.kind === 'capy-history')
           return { captain, items: [...items], cursor: null, beforeCursor: null }
         assert.equal(op.kind, 'capy-send')
@@ -134,3 +138,146 @@ test('an uncertain send is retried manually, once, without an optimistic message
     container.remove()
   }
 })
+
+for (const failure of ['capabilities', 'catalog', 'chosen', 'history', 'missing']) {
+  test(`personal Capy handles ${failure} without losing a draft or duplicating an uncertain send`, async () => {
+    const revision = 'b'.repeat(64)
+    const teamId = `team-${failure}`
+    const accepted = new Set<string>()
+    const attempts: string[] = []
+    let temporary = false
+    let denied = false
+
+    Object.assign(dom, {
+      api: {
+        mexericaSharedTaskEpoch: async () => 1,
+        onMexericaSharedTaskScope: () => () => {},
+        mexericaBotBridge: async (_team: string, op: BridgeOp) => {
+          if (failure === 'missing') throw new Error('HTTP 404')
+          if (op.kind === 'capy-send') {
+            attempts.push(op.clientKey)
+            accepted.add(op.clientKey)
+            if (attempts.length === 1) throw new Error('Network timeout')
+
+            return { id: 'sent', deduped: true }
+          }
+          const source =
+            op.kind === 'capy-captains'
+              ? op.pinned
+                ? 'chosen'
+                : 'catalog'
+              : op.kind === 'capy-history'
+                ? 'history'
+                : 'capabilities'
+
+          if (source === failure && denied) throw apiError('bridge_unavailable')
+          if (source === failure && temporary)
+            throw failure === 'capabilities'
+              ? new Error('fetch failed')
+              : apiError('bridge_temporary')
+          if (op.kind === 'capabilities') return { personalCapy: 3 }
+          if (op.kind === 'capy-history')
+            return { captain, items: [], cursor: null, beforeCursor: null }
+
+          return { revision, connected: true, items: [captain], chosen: [captain], cursor: null }
+        },
+      },
+    })
+    selectCaptain(`${teamId}:user:1:${revision}`, captain.id, true)
+    const container = dom.document.createElement('div')
+
+    dom.document.body.append(container)
+    const root = createRoot(container as unknown as HTMLElement)
+    const wait = async () => {
+      for (let i = 0; i < 4; i++)
+        await act(async () => {
+          await Bun.sleep(8)
+        })
+    }
+    const show = async (tasks = false) => {
+      await act(async () => {
+        root.render(
+          createElement(
+            CurrentUserContext.Provider,
+            { value: { id: 'user' } as never },
+            createElement(PersonalCapy, { teamId, tasks }),
+          ),
+        )
+      })
+      await wait()
+    }
+    const refresh = async () => {
+      await act(async () => {
+        await queryClient.invalidateQueries()
+      })
+      await wait()
+    }
+    const input = () => dom.document.querySelector('textarea')
+    const open = async () => {
+      const button = [...container.querySelectorAll('button')].find((b) =>
+        b.textContent.includes('Orchard'),
+      )
+
+      assert(button)
+      await act(() => button.click())
+      await wait()
+      assert(input())
+    }
+    const submit = async () => {
+      await act(() => {
+        dom.document
+          .querySelector('form')!
+          .dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }))
+      })
+      await wait()
+    }
+
+    try {
+      await show()
+      if (failure === 'missing') {
+        assert.equal(container.textContent, '')
+        await show(true)
+        assert.equal(container.textContent, '')
+
+        return
+      }
+      await open()
+      await act(() => {
+        Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')!.set!.call(
+          input(),
+          'Approve the order',
+        )
+        input()!.dispatchEvent(new dom.Event('input', { bubbles: true }))
+      })
+      temporary = true
+      await refresh()
+      assert.equal(input()?.value, 'Approve the order')
+      await submit()
+      await refresh()
+      assert.equal(input()?.value, 'Approve the order')
+      assert.match(dom.document.body.textContent, /Could not confirm/)
+      temporary = false
+      await act(() => root.render(null))
+      await wait()
+      await show()
+      await open()
+      assert.equal(input()?.value, 'Approve the order')
+      assert.match(dom.document.body.textContent, /Could not confirm/)
+      await submit()
+      assert.equal(attempts.length, 2)
+      assert.equal(accepted.size, 1)
+      assert.equal(input()?.value, '')
+      denied = true
+      await refresh()
+      assert.equal(input(), null)
+      denied = false
+      temporary = true
+      await refresh()
+      assert.equal(input(), null)
+    } finally {
+      await act(() => root.unmount())
+      queryClient.clear()
+      container.remove()
+    }
+  })
+}

@@ -125,6 +125,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       )
 
       expect(disabled.status).toBe(404)
+      expect(await disabled.json()).toMatchObject({ error: { code: 'bridge_unavailable' } })
       expect(disabled.headers.get('Cache-Control')).toBe('no-store')
       expect(disabledConnect.status).toBe(404)
       expect(await disabledConnect.text()).not.toContain(key)
@@ -145,6 +146,24 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         return
       }
       expect(await capabilities.json()).toMatchObject({ personalCapy: 3 })
+      const noQuota = new Hono().route(
+        '/mexerica-bot-bridge',
+        createBotBridge({ allowed: [scope], takeSlot: async () => 'unavailable' }),
+      )
+      const outage = await request(token, { kind: 'capy-captains' }, noQuota)
+
+      expect(outage.status).toBe(503)
+      expect(await outage.json()).toMatchObject({ error: { code: 'bridge_temporary' } })
+      if (!config.redis.enabled) {
+        const noRedis = new Hono().route(
+          '/mexerica-bot-bridge',
+          createBotBridge({ allowed: [scope] }),
+        )
+        const offer = await request(token, { kind: 'capabilities' }, noRedis)
+
+        expect(offer.status).toBe(200)
+        expect(await offer.json()).not.toHaveProperty('personalCapy')
+      }
       const getHistory = async () => {
         const list = await request(token, { kind: 'capy-captains' })
 

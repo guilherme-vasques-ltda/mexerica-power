@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 
 import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities'
-import { parseAtlasError } from '../../api/errors'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -43,13 +42,8 @@ export function PersonalCapy({ teamId, active = true, tasks, onClose }: Props) {
   const supported = capability.isSuccess && readCapabilities(capability.data).personalCapy === 3
 
   if (!scope || !active || change.pending || (capability.isSuccess && !supported)) return null
-  if (
-    !onClose &&
-    capability.isError &&
-    parseAtlasError(capability.error).code === 'bridge_unavailable'
-  )
-    return null
-  if (active && capability.isError)
+  if (capability.isError && !onClose) return null
+  if (capability.isError)
     return (
       <div className="px-2 py-2">
         <QueryState query={capability} server />

@@ -7,10 +7,13 @@ import { bridgeRequest } from '../../../shared/mexerica/bot-bridge.ts'
 import {
   capyConnectionState,
   duringCapyConnectionChange,
+  editDraft,
   nextCapyPage,
   previousCapyPage,
+  readDraft,
   selectedCaptains,
   selectCaptain,
+  sendDraft,
 } from './personal-capy-session.ts'
 
 const team = '0'.repeat(24)
@@ -117,4 +120,29 @@ test('a local connection change invalidates the previous scope before and after 
   release()
   await waiting
   assert.deepEqual(capyConnectionState(), { pending: 0, version: before.version + 2 })
+})
+
+test('drafts are scoped and late send results cannot restore a disconnected draft', async () => {
+  const id = 'team:user:window:captain'
+  const other = 'team:other:window:captain'
+  let release!: () => void
+  const wait = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  editDraft(id, 'First')
+  editDraft(other, 'Second')
+  assert.equal(readDraft(id).text, 'First')
+  assert.equal(readDraft(other).text, 'Second')
+  const pending = sendDraft(id, async () => {
+    await wait
+    throw new Error('timeout')
+  })
+
+  assert.equal(readDraft(id).pending, true)
+  await duringCapyConnectionChange(() => Promise.resolve())
+  release()
+  await pending
+  assert.deepEqual(readDraft(id), { text: '' })
+  assert.deepEqual(readDraft(other), { text: '' })
 })

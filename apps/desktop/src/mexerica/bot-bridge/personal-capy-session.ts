@@ -3,6 +3,44 @@ const listeners = new Set<() => void>()
 const empty: readonly string[] = []
 let selection = { scope: '', ids: empty }
 
+type Draft = { text: string; clientKey?: string; pending?: boolean; receipt?: string }
+const blank: Draft = { text: '' }
+const drafts = new Map<string, Draft>()
+
+export const readDraft = (id: string) => drafts.get(id) ?? blank
+
+function saveDraft(id: string, draft: Draft) {
+  if (draft.text || draft.receipt) drafts.set(id, draft)
+  else drafts.delete(id)
+  listeners.forEach((listener) => listener())
+}
+
+export function editDraft(id: string, text: string) {
+  const draft = readDraft(id)
+
+  if (!draft.pending) saveDraft(id, { text, receipt: draft.receipt })
+}
+
+export async function sendDraft(
+  id: string,
+  send: (text: string, clientKey: string) => Promise<{ id: string }>,
+) {
+  const draft = readDraft(id)
+
+  if (!draft.text.trim() || draft.pending) return
+  const clientKey = draft.clientKey ?? crypto.randomUUID()
+  const attempt = { text: draft.text, clientKey, pending: true }
+
+  saveDraft(id, attempt)
+  try {
+    const receipt = await send(draft.text.trim(), clientKey)
+
+    if (readDraft(id) === attempt) saveDraft(id, { text: '', receipt: receipt.id })
+  } catch {
+    if (readDraft(id) === attempt) saveDraft(id, { text: draft.text, clientKey })
+  }
+}
+
 export function selectedCaptains(scope: string) {
   return selection.scope === scope ? selection.ids : empty
 }
@@ -24,6 +62,7 @@ export function subscribeCapyConnection(listener: () => void) {
 }
 
 function change(pending: number) {
+  drafts.clear()
   selection = { scope: '', ids: empty }
   current = { version: current.version + 1, pending: current.pending + pending }
   listeners.forEach((listener) => listener())

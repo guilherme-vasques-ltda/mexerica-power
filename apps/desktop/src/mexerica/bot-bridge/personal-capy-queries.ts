@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { isAccountGone, isNetworkError, parseAtlasError } from '../../api/errors'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
@@ -52,22 +53,69 @@ export const root = (scope: Scope | null) =>
     scope?.connectionVersion,
   ] as const
 
+function temporaryFailure(error: unknown) {
+  const { code, message } = parseAtlasError(error)
+
+  if (code) return code === 'bridge_temporary'
+
+  return (
+    !isAccountGone(error) &&
+    (isNetworkError(error) || /HTTP (?:5\d\d|429)\b|offline|timeout/iu.test(message))
+  )
+}
+
 export async function call<T>(scope: Scope, op: Operation): Promise<T> {
   const invoke = window.api.mexericaBotBridge
 
   if (!invoke) throw new Error('Bridge unavailable')
 
-  return (await invoke(scope.teamId, op, {
-    userId: scope.userId,
-    epoch: scope.epoch,
-  })) as T
+  try {
+    return (await invoke(scope.teamId, op, {
+      userId: scope.userId,
+      epoch: scope.epoch,
+    })) as T
+  } catch (error) {
+    const { code, message } = parseAtlasError(error)
+
+    if (
+      op.kind === 'capy-send' &&
+      (isAccountGone(error) ||
+        [
+          'agent_unauthorized',
+          'bridge_unavailable',
+          'bridge_session_required',
+          'unauthorized',
+          'forbidden',
+        ].includes(code ?? '') ||
+        /HTTP (401|403|404)\b/u.test(message))
+    )
+      void queryClient.resetQueries({ queryKey: root(scope) })
+    throw error
+  }
 }
 
 export function useCapy<T>(scope: Scope | null, op: ReadOp, poll = true, enabled = true) {
+  const key = [...root(scope), op]
+
   return useQuery<T>(
     {
-      queryKey: [...root(scope), op],
-      queryFn: () => call<T>(scope!, op),
+      queryKey: key,
+      queryFn: async () => {
+        if (!scope) throw new Error('Missing account')
+        try {
+          return await call<T>(scope, op)
+        } catch (error) {
+          const previous = queryClient.getQueryState<T>(key)
+
+          if (
+            temporaryFailure(error) &&
+            previous?.status === 'success' &&
+            previous.data !== undefined
+          )
+            return previous.data
+          throw error
+        }
+      },
       enabled: Boolean(enabled && scope && window.api?.mexericaBotBridge),
       retry: false,
       networkMode: 'always',
