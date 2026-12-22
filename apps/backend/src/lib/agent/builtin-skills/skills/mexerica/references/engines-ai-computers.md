@@ -49,8 +49,12 @@ With a direct OpenAI API key in Desktop, the server records the usage OpenAI rep
 
 When direct Google Gemini or Grok requests are available, usage is recorded separately for each request, including requests that continue a reply after using a tool. Grok can report what the request cost, including tools that ran on its side. If the provider does not report a cost, Mexerica only estimates it when the request has enough usage details and a known rate, using the rate at the time of the request. A missing cost does not mean the request was free. These records do not change who pays or recalculate earlier requests. If Mexerica recognizes the connection key or a distinctive part of it in a provider reply, it stops the reply instead of showing that text in the conversation.
 
+**When OpenCode does not open:** the reply says so in one sentence instead of showing the program's own error. Send the message again; if it keeps failing, update OpenCode on that computer or choose another AI for the Bot. Desktop and the Mexerica CLI show it in the app's or terminal's language; iPhone and Android show the sentence in English for now.
+
 ### When a model changes or is retired
 
+- If the AI refuses the model or effort you picked, your previous choice stays and the app says so in your language. Check that AI's provider or start a new conversation. If a provider does not serve the model in your country or on your plan, the reply asks you to pick another model.
+- If a Claude subscription ends or its payment is late, an answer you already gave to the Bot's question is kept and delivered once Claude Code can run again. You do not need to type it twice.
 - **New and retired models (Desktop):** once a day the server reads two public model lists, without a key and without sending anything about your team. A model first seen there less than 14 days ago shows **New** in the model picker. Models that were already listed at the first reading are not marked.
   - A model missing from the public lists for three daily readings in a row counts as retired. If three or more models of one provider go missing together, Mexerica waits 14 readings, because that usually means the list itself failed. A list that cannot be read changes nothing.
   - The picker hides a retired model once your connection offers a replacement. The model in use and the ones you starred stay visible.
@@ -72,6 +76,21 @@ Available by default, and nothing happens until a person saves a key and lets a 
 - **Cost and limits:** Exa or Firecrawl bills the person's own account. By default each Bot makes up to **10** searches and page reads per message and **50** per day (UTC); the administrator can change both. Letting a Bot in is the approval: it does not ask before each search.
 - **Privacy:** the key is stored encrypted, only its last four characters are shown, and it never reaches a Bot. The service in use receives the search text or the page address, so a request that looks like it holds a password or key is refused before it is sent. Only public addresses can be read.
 - **Not included yet:** deep research, crawling whole sites, and setting it up on iOS, Android or the CLI. A search built into the AI model itself is a separate feature and does not follow this choice.
+
+## Image Creation for Bots (`Settings → Image creation`, own fal.ai key)
+
+On by default on a server that keeps Bots' files; the server administrator can turn it off. While it is off, or on an older server or app, nothing about it is shown.
+
+- **What it does:** a Bot asks for **one image from a text**, created by the FLUX.1 [schnell] model with the person's own **fal.ai** account. The person confirms each image on a card in the chat before anything is sent.
+- **Two separate steps on Desktop:** (1) save a fal.ai key in Settings → Image creation; (2) let each Bot in, there or in the Bot's own settings. Saving the key does not let any Bot in.
+- **The card:** shows the exact text, the size (square 1024 × 1024, landscape 1024 × 768 or portrait 768 × 1024), the model and the most it can cost. **Create image** sends it; **Cancel** sends nothing. Only the person can confirm, never the Bot. A card lasts 1 hour, and a newer request from the same Bot takes the place of an open one. To change the text or the size, ask the Bot again.
+- **Who can use it:** only the person who made the Bot, in messages they send to it themselves. Other people, automations and work passed on by another Bot cannot ask for an image.
+- **Cost and limits:** fal.ai bills the person's own account. The card shows the most that image can cost at fal.ai's list price; a square one can cost more than the others. By default each Bot creates up to **10** images per day (UTC); the administrator can change it. One image per message.
+- **Canceling is not a refund:** once sent, fal.ai may still finish and charge.
+- **When the answer is lost:** the card says it is not known whether the image was created. Mexerica never sends it again on its own; the person checks their usage on fal.ai before asking for another.
+- **Where the image goes:** it shows on the card, can be downloaded there, and is kept in the Bot's files, in the artifacts folder, using the person's storage space.
+- **Privacy:** the text goes to fal.ai. Image links there are public by default; Mexerica asks for a restricted link that is deleted after 1 hour and keeps its own copy. What fal.ai does inside its service follows its own terms. The key is stored encrypted, only its last four characters are shown, and it never reaches a Bot. A text that looks like it holds a password or key is refused.
+- **Not included yet:** starting from a photo, editing an image, video, music, other models, and setting it up or confirming on iOS, Android or the CLI.
 
 ## Computers (`Settings → Computers & AI`)
 

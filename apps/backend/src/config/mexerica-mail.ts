@@ -1,10 +1,10 @@
 import { bool } from './env'
 
-/** The E-mail plugin (MEP-1587), off by default. Read each time. */
+/** The E-mail plugin (MEP-1587), on by default. Read each time. */
 export function mexericaMailConfig() {
   return {
     get enabled() {
-      return bool('MEXERICA_MAIL', false)
+      return bool('MEXERICA_MAIL', true)
     },
     /** Outlook accounts in it, off by default. Switching it off stops the connected ones at once. */
     get outlook() {

@@ -238,6 +238,7 @@ agent.post('/chat', async (c) => {
       secretCardEnabled: body.clientCapabilities?.secretCard === true,
       chartTypes: normalizeClientChartTypes(body.clientCapabilities?.chartTypes),
       uiCatalog: normalizeClientUiCatalog(body.clientCapabilities?.uiCatalog),
+      turnPauseClient: body.clientCapabilities?.turnPause === true,
       kubeContext,
       canvasContext: c.req.header('X-Atlas-Canvas'),
       diagramId: c.req.header('X-Atlas-Diagram-Id')?.trim() || undefined,

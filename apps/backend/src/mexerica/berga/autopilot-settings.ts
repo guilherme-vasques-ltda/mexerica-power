@@ -3,6 +3,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { patchedGuardLimits, resumeGuards } from './autopilot-guards-policy'
+import { reviewTransition } from './autopilot-review-policy'
 import { recordScheduleEvent } from './autopilot-schedule-events'
 import { applyAutopilotKillSwitch, autopilotSettings } from './autopilot-scheduler-store'
 import {
@@ -204,11 +205,13 @@ function buildUpdatePayload(
   const nextActive = scheduleEnabled && !paused
   const nextScanAt = nextScheduleDate(current, nextActive, intervalMinutes, now)
   const resume = resumeGuards(current, paused, now)
+  const review = reviewTransition(current, nextActive, now)
   const unset: Record<string, ''> = {
     scanLeaseId: '',
     scanDueAt: '',
     ...auto.unset,
     ...resume.unset,
+    ...review.unset,
   }
   const set: Record<string, unknown> = {
     scheduleEnabled,
@@ -218,6 +221,7 @@ function buildUpdatePayload(
     ...auto.set,
     ...patchedGuardLimits(current, patch),
     ...resume.set,
+    ...review.set,
     locale: patch.locale ?? current.locale,
     updatedAt: now,
   }

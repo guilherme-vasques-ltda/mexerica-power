@@ -15,19 +15,20 @@ export function useComposerAttachmentPaths() {
   }>(() => ({ folders: new Set(), rev: 0 }))
   const queuedFileRevRef = useRef(0)
   const queuedFolderRevRef = useRef(0)
+  // Image chips change the DOM immediately. A send or a second paste in the same
+  // batch must see the paths that belong to those chips.
+  const pathsRef = useRef(filePaths)
 
   function setFilePaths(update: SetStateAction<string[]>) {
     const seq = ++queuedFileRevRef.current
+    const paths = typeof update === 'function' ? update(pathsRef.current) : update
 
-    setAttachments((current) => {
-      const paths = typeof update === 'function' ? update(current.filePaths) : update
-
-      return {
-        filePaths: paths,
-        deferredPreviewPaths: current.deferredPreviewPaths.filter((path) => paths.includes(path)),
-        rev: Math.max(current.rev, seq),
-      }
-    })
+    pathsRef.current = paths
+    setAttachments((current) => ({
+      filePaths: paths,
+      deferredPreviewPaths: current.deferredPreviewPaths.filter((path) => paths.includes(path)),
+      rev: Math.max(current.rev, seq),
+    }))
   }
 
   function setFolderPaths(update: SetStateAction<Set<string>>) {
@@ -42,6 +43,7 @@ export function useComposerAttachmentPaths() {
   function restoreAttachments(paths: string[], deferred: string[] = []) {
     const seq = ++queuedFileRevRef.current
 
+    pathsRef.current = paths
     setAttachments((current) => ({
       filePaths: paths,
       deferredPreviewPaths: deferred,
@@ -51,9 +53,11 @@ export function useComposerAttachmentPaths() {
 
   function addDeferredFiles(paths: string[]) {
     const seq = ++queuedFileRevRef.current
+    const next = [...new Set([...pathsRef.current, ...paths])]
 
+    pathsRef.current = next
     setAttachments((current) => ({
-      filePaths: [...new Set([...current.filePaths, ...paths])],
+      filePaths: next,
       deferredPreviewPaths: [...new Set([...current.deferredPreviewPaths, ...paths])],
       rev: Math.max(current.rev, seq),
     }))
@@ -75,6 +79,7 @@ export function useComposerAttachmentPaths() {
 
   return {
     filePaths,
+    readFilePaths: () => pathsRef.current,
     deferredPreviewPaths,
     folderPaths,
     hasPendingAttachmentEdit,

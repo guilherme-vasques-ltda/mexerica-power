@@ -45,8 +45,12 @@ export const channelsApi = {
     window.api.agentGetBotChatPlan(channelId, teamId),
   agentGetWorkPlan: (sessionId: string, teamId: string) =>
     window.api.agentGetWorkPlan(sessionId, teamId),
-  agentAddChannelAgent: (channelId: string, teamId: string, agentSessionId: string) =>
-    window.api.agentAddChannelAgent(channelId, teamId, agentSessionId),
+  agentAddChannelAgent: (
+    channelId: string,
+    teamId: string,
+    agentSessionId: string,
+    ownerReadsNoticed?: boolean,
+  ) => window.api.agentAddChannelAgent(channelId, teamId, agentSessionId, ownerReadsNoticed),
   agentRemoveChannelAgent: (channelId: string, teamId: string, agentSessionId: string) =>
     window.api.agentRemoveChannelAgent(channelId, teamId, agentSessionId),
   agentPostChannelMessage: (

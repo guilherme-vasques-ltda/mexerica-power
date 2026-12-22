@@ -884,3 +884,76 @@ test('same-batch folder edit survives a pending held-send acknowledgement', asyn
     await close()
   }
 })
+
+test('a pending paste counts as an attached file in the composer and never enters the saved draft', async () => {
+  const draftKey = 'test:pending-paste'
+  const api = window.api as unknown as Record<string, unknown>
+  const reads: PromiseWithResolvers<string[]>[] = []
+  const onSend = mock((..._sent: Parameters<ComposerSend>) => true)
+
+  api.getPathForFile = () => ''
+  api.savePastedAttachments = () => {
+    const read = Promise.withResolvers<string[]>()
+
+    reads.push(read)
+
+    return read.promise
+  }
+  claimComposerDrafts('test')
+  const composer = (outbox?: Parameters<typeof Composer>[0]['outbox']) => (
+    <Composer {...chat} onSend={onSend} draftKey={draftKey} outbox={outbox} />
+  )
+  const { host, render, close } = await mount(composer())
+  const button = (label: string) => host.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)
+
+  try {
+    const editor = host.querySelector<HTMLDivElement>('[aria-label="Message"]')
+
+    assert.ok(editor)
+    assert.equal(button('Send')?.disabled, true)
+    await act(async () => {
+      insertTextIntoEditor(editor, 'caption')
+      const event = new Event('paste', { bubbles: true, cancelable: true })
+
+      Object.assign(event, {
+        clipboardData: {
+          files: [new File(['png'], 'shot.png', { type: 'image/png' })],
+          items: [],
+          getData: () => '',
+        },
+      })
+      editor.dispatchEvent(event)
+    })
+    assert.ok(host.querySelector('[role="status"][aria-label="shot.png"]'))
+    assert.equal(button('Send')?.disabled, false)
+    await render(composer({ isOffline: true, queue: async () => true }))
+    assert.doesNotMatch(host.textContent ?? '', /Send when online/)
+    await render(composer())
+    await act(async () => void window.dispatchEvent(new Event('pagehide')))
+    const saved = loadComposerDraft(draftKey)
+
+    assert.equal(saved?.text.trim(), 'caption')
+    assert.deepEqual(saved?.filePaths, [])
+
+    await act(async () => button('Send')?.click())
+    assert.equal(button('Send')?.disabled, true)
+    assert.equal(button('Send')?.getAttribute('aria-busy'), 'true')
+    await act(async () => reads[0]?.reject(new Error('disk full')))
+    assert.equal(onSend.mock.calls.length, 0)
+    assert.equal(button('Send (Could not attach files)')?.disabled, true)
+    assert.ok(button('Remove file shot.png'))
+    await act(async () => button('Retry')?.click())
+    await act(async () => reads[1]?.resolve(['/shot.png']))
+    assert.equal(onSend.mock.calls.length, 0)
+    await act(async () => button('Send')?.click())
+    assert.deepEqual(
+      onSend.mock.calls.map(([text, files]) => [text, files]),
+      [['caption [Image #1]', ['/shot.png']]],
+    )
+  } finally {
+    await close()
+    clearComposerDrafts()
+    delete api.getPathForFile
+    delete api.savePastedAttachments
+  }
+})

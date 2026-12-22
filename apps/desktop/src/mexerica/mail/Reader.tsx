@@ -101,7 +101,8 @@ function Toolbar({
   onAct: (action: MessageAction) => void
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    // The first row under the workspace panel's button stops short of it, here and in the other panes.
+    <div className="flex flex-wrap items-center gap-1 @5xl/mail:pr-[calc(var(--dock-toggle-pad)-1rem)]">
       <div className="me-auto flex flex-wrap items-center gap-1">
         <Button size="sm" variant="secondary" onClick={() => answers.reply(message)}>
           <Reply className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />
@@ -171,7 +172,12 @@ export function Reader({
   const message = query.data?.id === open.id ? query.data : undefined
   const account = accounts.find((item) => item.id === open.accountId)
   const back = (
-    <Button size="sm" variant="ghost" className="self-start @5xl/mail:hidden" onClick={onBack}>
+    <Button
+      size="sm"
+      variant="ghost"
+      className="mr-[calc(var(--dock-toggle-pad)-1rem)] self-start @5xl/mail:hidden"
+      onClick={onBack}
+    >
       <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
       {t('Back')}
     </Button>

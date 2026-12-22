@@ -230,7 +230,13 @@
       "checkUncertain": "It was interrupted while running, so the result is unknown. It was not run again.",
       "checkExpired": "It did not run, because the server was unavailable at the set time.",
       "checkAnswer": "Start of the answer:",
-      "checkAnswerHidden": "The answer is not shown here because other people can read this conversation."
+      "checkAnswerHidden": "The answer is not shown here because other people can read this conversation.",
+      "noReplyAsk": "The Bot did the work but wrote no answer. It was asked to answer now.",
+      "noReplyNotice": "The Bot did the work but wrote no answer, even when asked again. See the steps above or send a message asking for the result.",
+      "guestLimit": "This Bot did not answer a teammate: it reached today’s limit of {count} guest replies. It answers again tomorrow.",
+      "guestNotClaude": "This Bot did not answer a teammate: as a guest it answers only while it runs on Claude Code.",
+      "guestUpdate": "This Bot did not answer a teammate: the app on its computer needs an update first.",
+      "guestUnavailable": "This Bot did not answer a teammate: its computer is off, or Claude Code is signed out there."
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -271,7 +277,13 @@
       "checkUncertain": "Foi interrompida no meio, então o resultado é desconhecido. Ela não rodou de novo.",
       "checkExpired": "Não rodou, porque o servidor estava fora do ar na hora marcada.",
       "checkAnswer": "Começo da resposta:",
-      "checkAnswerHidden": "A resposta não aparece aqui porque outras pessoas podem ler esta conversa."
+      "checkAnswerHidden": "A resposta não aparece aqui porque outras pessoas podem ler esta conversa.",
+      "noReplyAsk": "O Bot fez o trabalho, mas não escreveu a resposta. Pedimos que ele responda agora.",
+      "noReplyNotice": "O Bot fez o trabalho, mas não escreveu a resposta, mesmo depois de um novo pedido. Veja as etapas acima ou mande uma mensagem pedindo o resultado.",
+      "guestLimit": "Este Bot não respondeu a um colega: ele chegou ao limite de {count} respostas como convidado hoje. Ele volta a responder amanhã.",
+      "guestNotClaude": "Este Bot não respondeu a um colega: como convidado, ele só responde enquanto usa o Claude Code.",
+      "guestUpdate": "Este Bot não respondeu a um colega: o app no computador dele precisa ser atualizado antes.",
+      "guestUnavailable": "Este Bot não respondeu a um colega: o computador dele está desligado ou o Claude Code está sem login lá."
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -312,7 +324,13 @@
       "checkUncertain": "Se interrumpió a la mitad, así que el resultado es desconocido. No se volvió a hacer.",
       "checkExpired": "No se hizo, porque el servidor no estaba disponible a la hora fijada.",
       "checkAnswer": "Inicio de la respuesta:",
-      "checkAnswerHidden": "La respuesta no se muestra aquí porque otras personas pueden leer esta conversación."
+      "checkAnswerHidden": "La respuesta no se muestra aquí porque otras personas pueden leer esta conversación.",
+      "noReplyAsk": "El Bot hizo el trabajo, pero no escribió la respuesta. Le pedimos que responda ahora.",
+      "noReplyNotice": "El Bot hizo el trabajo, pero no escribió la respuesta, ni siquiera al pedírsela de nuevo. Revisa los pasos de arriba o envía un mensaje pidiendo el resultado.",
+      "guestLimit": "Este Bot no respondió a un compañero: llegó al límite de {count} respuestas como invitado de hoy. Volverá a responder mañana.",
+      "guestNotClaude": "Este Bot no respondió a un compañero: como invitado solo responde mientras usa Claude Code.",
+      "guestUpdate": "Este Bot no respondió a un compañero: primero hay que actualizar la aplicación en su computadora.",
+      "guestUnavailable": "Este Bot no respondió a un compañero: su computadora está apagada o Claude Code no tiene la sesión iniciada allí."
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -353,7 +371,13 @@
       "checkUncertain": "Elle a été interrompue en cours de route : le résultat est inconnu. Elle n’a pas été relancée.",
       "checkExpired": "Elle n’a pas eu lieu, car le serveur était indisponible à l’heure prévue.",
       "checkAnswer": "Début de la réponse :",
-      "checkAnswerHidden": "La réponse n’est pas affichée ici, car d’autres personnes peuvent lire cette conversation."
+      "checkAnswerHidden": "La réponse n’est pas affichée ici, car d’autres personnes peuvent lire cette conversation.",
+      "noReplyAsk": "Le Bot a fait le travail, mais n’a pas écrit de réponse. Nous lui avons demandé de répondre maintenant.",
+      "noReplyNotice": "Le Bot a fait le travail, mais n’a pas écrit de réponse, même après une nouvelle demande. Consultez les étapes ci-dessus ou envoyez un message pour demander le résultat.",
+      "guestLimit": "Ce Bot n’a pas répondu à un collègue : il a atteint la limite de {count} réponses en tant qu’invité pour aujourd’hui. Il répondra de nouveau demain.",
+      "guestNotClaude": "Ce Bot n’a pas répondu à un collègue : en tant qu’invité, il ne répond que lorsqu’il utilise Claude Code.",
+      "guestUpdate": "Ce Bot n’a pas répondu à un collègue : l’application de son ordinateur doit d’abord être mise à jour.",
+      "guestUnavailable": "Ce Bot n’a pas répondu à un collègue : son ordinateur est éteint, ou Claude Code y est déconnecté."
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -394,7 +418,13 @@
       "checkUncertain": "Terhenti di tengah jalan, jadi hasilnya tidak diketahui. Tidak dijalankan lagi.",
       "checkExpired": "Tidak dijalankan karena server tidak tersedia pada waktu yang ditentukan.",
       "checkAnswer": "Awal jawaban:",
-      "checkAnswerHidden": "Jawaban tidak ditampilkan di sini karena orang lain dapat membaca percakapan ini."
+      "checkAnswerHidden": "Jawaban tidak ditampilkan di sini karena orang lain dapat membaca percakapan ini.",
+      "noReplyAsk": "Bot sudah mengerjakannya, tetapi tidak menulis jawaban. Bot diminta menjawab sekarang.",
+      "noReplyNotice": "Bot sudah mengerjakannya, tetapi tidak menulis jawaban, bahkan setelah diminta lagi. Lihat langkah-langkah di atas atau kirim pesan untuk menanyakan hasilnya.",
+      "guestLimit": "Bot ini tidak menjawab rekan tim: batas {count} balasan sebagai tamu hari ini sudah tercapai. Bot akan menjawab lagi besok.",
+      "guestNotClaude": "Bot ini tidak menjawab rekan tim: sebagai tamu, Bot hanya menjawab selama berjalan di Claude Code.",
+      "guestUpdate": "Bot ini tidak menjawab rekan tim: aplikasi di komputernya perlu diperbarui dulu.",
+      "guestUnavailable": "Bot ini tidak menjawab rekan tim: komputernya mati, atau Claude Code di sana belum login."
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -435,7 +465,13 @@
       "checkUncertain": "途中で中断されたため、結果は不明です。再実行はしていません。",
       "checkExpired": "予定の時刻にサーバーが利用できなかったため、実行しませんでした。",
       "checkAnswer": "応答の冒頭:",
-      "checkAnswerHidden": "ほかの人もこの会話を読めるため、応答はここに表示しません。"
+      "checkAnswerHidden": "ほかの人もこの会話を読めるため、応答はここに表示しません。",
+      "noReplyAsk": "Bot は作業を終えましたが、回答を書きませんでした。今すぐ回答するよう依頼しました。",
+      "noReplyNotice": "Bot は作業を終えましたが、もう一度依頼しても回答を書きませんでした。上の手順を確認するか、結果をたずねるメッセージを送ってください。",
+      "guestLimit": "この Bot はチームメンバーに返信できませんでした。ゲストとしての今日の返信上限（{count} 件）に達しています。明日また返信します。",
+      "guestNotClaude": "この Bot はチームメンバーに返信できませんでした。ゲストとして返信するのは Claude Code で動いているときだけです。",
+      "guestUpdate": "この Bot はチームメンバーに返信できませんでした。先に Bot のコンピューターのアプリを更新してください。",
+      "guestUnavailable": "この Bot はチームメンバーに返信できませんでした。Bot のコンピューターがオフか、そこで Claude Code にサインインしていません。"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -476,7 +512,13 @@
       "checkUncertain": "실행 중에 중단되어 결과를 알 수 없습니다. 다시 실행하지 않았습니다.",
       "checkExpired": "예약한 시간에 서버를 사용할 수 없어 실행하지 않았습니다.",
       "checkAnswer": "응답의 시작 부분:",
-      "checkAnswerHidden": "다른 사람도 이 대화를 읽을 수 있어 응답을 여기에 표시하지 않습니다."
+      "checkAnswerHidden": "다른 사람도 이 대화를 읽을 수 있어 응답을 여기에 표시하지 않습니다.",
+      "noReplyAsk": "Bot이 작업을 마쳤지만 답변을 쓰지 않았습니다. 지금 답변하도록 요청했습니다.",
+      "noReplyNotice": "Bot이 작업을 마쳤지만 다시 요청해도 답변을 쓰지 않았습니다. 위의 단계를 확인하거나 결과를 묻는 메시지를 보내세요.",
+      "guestLimit": "이 Bot이 팀원에게 답하지 못했습니다. 오늘 게스트로 답할 수 있는 한도 {count}회에 도달했습니다. 내일 다시 답합니다.",
+      "guestNotClaude": "이 Bot이 팀원에게 답하지 못했습니다. 게스트일 때는 Claude Code로 실행 중일 때만 답합니다.",
+      "guestUpdate": "이 Bot이 팀원에게 답하지 못했습니다. 먼저 Bot이 있는 컴퓨터의 앱을 업데이트해야 합니다.",
+      "guestUnavailable": "이 Bot이 팀원에게 답하지 못했습니다. Bot의 컴퓨터가 꺼져 있거나 그곳에서 Claude Code에 로그인되어 있지 않습니다."
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -517,7 +559,13 @@
       "checkUncertain": "ถูกขัดจังหวะระหว่างทำงาน จึงไม่ทราบผล และไม่ได้ทำงานซ้ำ",
       "checkExpired": "ไม่ได้ทำงานเพราะเซิร์ฟเวอร์ไม่พร้อมใช้งานในเวลาที่ตั้งไว้",
       "checkAnswer": "ส่วนต้นของคำตอบ:",
-      "checkAnswerHidden": "ไม่แสดงคำตอบที่นี่ เพราะคนอื่นอ่านการสนทนานี้ได้"
+      "checkAnswerHidden": "ไม่แสดงคำตอบที่นี่ เพราะคนอื่นอ่านการสนทนานี้ได้",
+      "noReplyAsk": "Bot ทำงานเสร็จแล้วแต่ไม่ได้เขียนคำตอบ เราขอให้ Bot ตอบตอนนี้แล้ว",
+      "noReplyNotice": "Bot ทำงานเสร็จแล้วแต่ไม่ได้เขียนคำตอบ แม้จะขออีกครั้งแล้ว ดูขั้นตอนด้านบนหรือส่งข้อความเพื่อถามผลลัพธ์",
+      "guestLimit": "Bot นี้ไม่ได้ตอบเพื่อนร่วมทีม: ครบจำนวนคำตอบในฐานะผู้เยี่ยมชม {count} ครั้งของวันนี้แล้ว จะตอบอีกครั้งพรุ่งนี้",
+      "guestNotClaude": "Bot นี้ไม่ได้ตอบเพื่อนร่วมทีม: ในฐานะผู้เยี่ยมชม Bot จะตอบเฉพาะเมื่อทำงานบน Claude Code",
+      "guestUpdate": "Bot นี้ไม่ได้ตอบเพื่อนร่วมทีม: ต้องอัปเดตแอปบนคอมพิวเตอร์ของ Bot ก่อน",
+      "guestUnavailable": "Bot นี้ไม่ได้ตอบเพื่อนร่วมทีม: คอมพิวเตอร์ของ Bot ปิดอยู่ หรือยังไม่ได้ลงชื่อเข้าใช้ Claude Code ที่นั่น"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -558,7 +606,13 @@
       "checkUncertain": "运行途中被中断，结果未知。没有再次运行。",
       "checkExpired": "未运行，因为服务器在预定时间不可用。",
       "checkAnswer": "响应的开头：",
-      "checkAnswerHidden": "其他人可以阅读此对话，因此这里不显示响应内容。"
+      "checkAnswerHidden": "其他人可以阅读此对话，因此这里不显示响应内容。",
+      "noReplyAsk": "Bot 完成了工作，但没有写出回答。已请它现在回答。",
+      "noReplyNotice": "Bot 完成了工作，但再次请求后仍没有写出回答。请查看上面的步骤，或发送消息询问结果。",
+      "guestLimit": "此 Bot 没有回复队友：今天作为访客的 {count} 次回复已用完，明天会恢复回复。",
+      "guestNotClaude": "此 Bot 没有回复队友：作为访客时，它只有在使用 Claude Code 运行时才会回复。",
+      "guestUpdate": "此 Bot 没有回复队友：需要先更新它所在电脑上的应用。",
+      "guestUnavailable": "此 Bot 没有回复队友：它的电脑已关机，或那台电脑上的 Claude Code 未登录。"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -599,7 +653,13 @@
       "checkUncertain": "執行途中中斷，結果不明。沒有再次執行。",
       "checkExpired": "未執行，因為伺服器在預定時間無法使用。",
       "checkAnswer": "回應的開頭：",
-      "checkAnswerHidden": "其他人可以閱讀此對話，因此這裡不顯示回應內容。"
+      "checkAnswerHidden": "其他人可以閱讀此對話，因此這裡不顯示回應內容。",
+      "noReplyAsk": "Bot 完成了工作，但沒有寫出回答。已請它現在回答。",
+      "noReplyNotice": "Bot 完成了工作，但再次請求後仍沒有寫出回答。請查看上面的步驟，或傳送訊息詢問結果。",
+      "guestLimit": "此 Bot 沒有回覆隊友：今天身為訪客的 {count} 次回覆已用完，明天會恢復回覆。",
+      "guestNotClaude": "此 Bot 沒有回覆隊友：身為訪客時，它只有在使用 Claude Code 執行時才會回覆。",
+      "guestUpdate": "此 Bot 沒有回覆隊友：需要先更新它所在電腦上的應用程式。",
+      "guestUnavailable": "此 Bot 沒有回覆隊友：它的電腦已關機，或那台電腦上的 Claude Code 未登入。"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -640,7 +700,13 @@
       "checkUncertain": "Foi interrompida a meio, por isso o resultado é desconhecido. Não voltou a ser executada.",
       "checkExpired": "Não foi executada, porque o servidor estava indisponível à hora marcada.",
       "checkAnswer": "Início da resposta:",
-      "checkAnswerHidden": "A resposta não é mostrada aqui porque outras pessoas podem ler esta conversa."
+      "checkAnswerHidden": "A resposta não é mostrada aqui porque outras pessoas podem ler esta conversa.",
+      "noReplyAsk": "O Bot fez o trabalho, mas não escreveu a resposta. Pedimos-lhe que responda agora.",
+      "noReplyNotice": "O Bot fez o trabalho, mas não escreveu a resposta, mesmo depois de um novo pedido. Veja os passos acima ou envie uma mensagem a pedir o resultado.",
+      "guestLimit": "Este Bot não respondeu a um colega: atingiu o limite de {count} respostas como convidado hoje. Volta a responder amanhã.",
+      "guestNotClaude": "Este Bot não respondeu a um colega: como convidado, só responde enquanto usa o Claude Code.",
+      "guestUpdate": "Este Bot não respondeu a um colega: a aplicação no computador dele precisa primeiro de ser atualizada.",
+      "guestUnavailable": "Este Bot não respondeu a um colega: o computador dele está desligado ou o Claude Code não tem sessão iniciada lá."
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -681,7 +747,13 @@
       "checkUncertain": "Se interrumpió a la mitad, así que el resultado es desconocido. No se volvió a hacer.",
       "checkExpired": "No se hizo, porque el servidor no estaba disponible a la hora fijada.",
       "checkAnswer": "Comienzo de la respuesta:",
-      "checkAnswerHidden": "La respuesta no se muestra acá porque otras personas pueden leer esta conversación."
+      "checkAnswerHidden": "La respuesta no se muestra acá porque otras personas pueden leer esta conversación.",
+      "noReplyAsk": "El Bot hizo el trabajo, pero no escribió la respuesta. Le pedimos que responda ahora.",
+      "noReplyNotice": "El Bot hizo el trabajo, pero no escribió la respuesta, ni siquiera cuando se la pedimos de nuevo. Mirá los pasos de arriba o mandá un mensaje pidiendo el resultado.",
+      "guestLimit": "Este Bot no le respondió a un compañero: llegó al límite de {count} respuestas como invitado de hoy. Vuelve a responder mañana.",
+      "guestNotClaude": "Este Bot no le respondió a un compañero: como invitado solo responde mientras usa Claude Code.",
+      "guestUpdate": "Este Bot no le respondió a un compañero: primero tenés que actualizar la aplicación en su computadora.",
+      "guestUnavailable": "Este Bot no le respondió a un compañero: su computadora está apagada o Claude Code no tiene la sesión iniciada ahí."
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -722,7 +794,13 @@
       "checkUncertain": "È stato interrotto a metà, quindi il risultato è sconosciuto. Non è stato eseguito di nuovo.",
       "checkExpired": "Non è stato eseguito perché il server non era disponibile all’ora stabilita.",
       "checkAnswer": "Inizio della risposta:",
-      "checkAnswerHidden": "La risposta non è mostrata qui perché altre persone possono leggere questa conversazione."
+      "checkAnswerHidden": "La risposta non è mostrata qui perché altre persone possono leggere questa conversazione.",
+      "noReplyAsk": "Il Bot ha fatto il lavoro, ma non ha scritto la risposta. Gli abbiamo chiesto di rispondere ora.",
+      "noReplyNotice": "Il Bot ha fatto il lavoro, ma non ha scritto la risposta, nemmeno dopo una nuova richiesta. Guarda i passaggi qui sopra o invia un messaggio per chiedere il risultato.",
+      "guestLimit": "Questo Bot non ha risposto a un collega: ha raggiunto il limite di {count} risposte come ospite per oggi. Risponderà di nuovo domani.",
+      "guestNotClaude": "Questo Bot non ha risposto a un collega: come ospite risponde solo mentre usa Claude Code.",
+      "guestUpdate": "Questo Bot non ha risposto a un collega: prima va aggiornata l’app sul suo computer.",
+      "guestUnavailable": "Questo Bot non ha risposto a un collega: il suo computer è spento oppure lì Claude Code non ha effettuato l’accesso."
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -763,7 +841,13 @@
       "checkUncertain": "Sie wurde mittendrin unterbrochen, daher ist das Ergebnis unbekannt. Sie lief nicht noch einmal.",
       "checkExpired": "Sie lief nicht, weil der Server zur geplanten Zeit nicht erreichbar war.",
       "checkAnswer": "Anfang der Antwort:",
-      "checkAnswerHidden": "Die Antwort wird hier nicht gezeigt, weil andere diese Unterhaltung lesen können."
+      "checkAnswerHidden": "Die Antwort wird hier nicht gezeigt, weil andere diese Unterhaltung lesen können.",
+      "noReplyAsk": "Der Bot hat die Arbeit erledigt, aber keine Antwort geschrieben. Er wurde gebeten, jetzt zu antworten.",
+      "noReplyNotice": "Der Bot hat die Arbeit erledigt, aber auch nach erneuter Bitte keine Antwort geschrieben. Sieh dir die Schritte oben an oder frag in einer Nachricht nach dem Ergebnis.",
+      "guestLimit": "Dieser Bot hat einem Teammitglied nicht geantwortet: Er hat das heutige Limit von {count} Antworten als Gast erreicht. Morgen antwortet er wieder.",
+      "guestNotClaude": "Dieser Bot hat einem Teammitglied nicht geantwortet: Als Gast antwortet er nur, solange er Claude Code nutzt.",
+      "guestUpdate": "Dieser Bot hat einem Teammitglied nicht geantwortet: Die App auf seinem Computer muss zuerst aktualisiert werden.",
+      "guestUnavailable": "Dieser Bot hat einem Teammitglied nicht geantwortet: Sein Computer ist aus oder Claude Code ist dort abgemeldet."
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -804,7 +888,13 @@
       "checkUncertain": "Zostało przerwane w trakcie, więc wynik jest nieznany. Nie wykonano go ponownie.",
       "checkExpired": "Nie wykonano go, bo serwer był niedostępny o ustalonej porze.",
       "checkAnswer": "Początek odpowiedzi:",
-      "checkAnswerHidden": "Odpowiedź nie jest tu pokazana, bo inne osoby mogą czytać tę rozmowę."
+      "checkAnswerHidden": "Odpowiedź nie jest tu pokazana, bo inne osoby mogą czytać tę rozmowę.",
+      "noReplyAsk": "Bot wykonał pracę, ale nie napisał odpowiedzi. Poprosiliśmy go, aby odpowiedział teraz.",
+      "noReplyNotice": "Bot wykonał pracę, ale nie napisał odpowiedzi, nawet po ponownej prośbie. Sprawdź kroki powyżej lub wyślij wiadomość z prośbą o wynik.",
+      "guestLimit": "Ten Bot nie odpowiedział osobie z zespołu: osiągnął dzisiejszy limit odpowiedzi jako gość ({count}). Jutro znów będzie odpowiadać.",
+      "guestNotClaude": "Ten Bot nie odpowiedział osobie z zespołu: jako gość odpowiada tylko wtedy, gdy korzysta z Claude Code.",
+      "guestUpdate": "Ten Bot nie odpowiedział osobie z zespołu: najpierw trzeba zaktualizować aplikację na jego komputerze.",
+      "guestUnavailable": "Ten Bot nie odpowiedział osobie z zespołu: jego komputer jest wyłączony albo Claude Code jest tam wylogowany."
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -845,7 +935,13 @@
       "checkUncertain": "Проверка прервалась на середине, поэтому результат неизвестен. Повторно она не запускалась.",
       "checkExpired": "Проверка не выполнена: сервер был недоступен в назначенное время.",
       "checkAnswer": "Начало ответа:",
-      "checkAnswerHidden": "Ответ здесь не показан, потому что эту беседу могут читать другие люди."
+      "checkAnswerHidden": "Ответ здесь не показан, потому что эту беседу могут читать другие люди.",
+      "noReplyAsk": "Bot выполнил работу, но не написал ответ. Мы попросили его ответить сейчас.",
+      "noReplyNotice": "Bot выполнил работу, но не написал ответ даже после повторной просьбы. Посмотрите шаги выше или отправьте сообщение с просьбой показать результат.",
+      "guestLimit": "Этот Bot не ответил участнику команды: он достиг сегодняшнего лимита ответов в роли гостя ({count}). Завтра он снова будет отвечать.",
+      "guestNotClaude": "Этот Bot не ответил участнику команды: в роли гостя он отвечает, только пока работает на Claude Code.",
+      "guestUpdate": "Этот Bot не ответил участнику команды: сначала нужно обновить приложение на его компьютере.",
+      "guestUnavailable": "Этот Bot не ответил участнику команды: его компьютер выключен или там не выполнен вход в Claude Code."
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -886,7 +982,13 @@
       "checkUncertain": "Перевірка перервалася посередині, тому результат невідомий. Повторно її не запускали.",
       "checkExpired": "Перевірку не виконано: сервер був недоступний у призначений час.",
       "checkAnswer": "Початок відповіді:",
-      "checkAnswerHidden": "Відповідь тут не показано, бо цю розмову можуть читати інші люди."
+      "checkAnswerHidden": "Відповідь тут не показано, бо цю розмову можуть читати інші люди.",
+      "noReplyAsk": "Bot виконав роботу, але не написав відповідь. Ми попросили його відповісти зараз.",
+      "noReplyNotice": "Bot виконав роботу, але не написав відповідь навіть після повторного прохання. Перегляньте кроки вище або надішліть повідомлення з проханням показати результат.",
+      "guestLimit": "Цей Bot не відповів учаснику команди: він досяг сьогоднішнього ліміту відповідей у ролі гостя ({count}). Завтра він знову відповідатиме.",
+      "guestNotClaude": "Цей Bot не відповів учаснику команди: у ролі гостя він відповідає, лише поки працює на Claude Code.",
+      "guestUpdate": "Цей Bot не відповів учаснику команди: спершу потрібно оновити застосунок на його комп’ютері.",
+      "guestUnavailable": "Цей Bot не відповів учаснику команди: його комп’ютер вимкнено або там не виконано вхід у Claude Code."
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -927,7 +1029,13 @@
       "checkUncertain": "यह बीच में रुक गई, इसलिए नतीजा पता नहीं है। इसे दोबारा नहीं चलाया गया।",
       "checkExpired": "यह नहीं चली, क्योंकि तय समय पर सर्वर उपलब्ध नहीं था।",
       "checkAnswer": "जवाब की शुरुआत:",
-      "checkAnswerHidden": "जवाब यहाँ नहीं दिखाया गया, क्योंकि दूसरे लोग यह बातचीत पढ़ सकते हैं।"
+      "checkAnswerHidden": "जवाब यहाँ नहीं दिखाया गया, क्योंकि दूसरे लोग यह बातचीत पढ़ सकते हैं।",
+      "noReplyAsk": "Bot ने काम कर दिया, लेकिन जवाब नहीं लिखा। उससे अभी जवाब देने को कहा गया है।",
+      "noReplyNotice": "Bot ने काम कर दिया, लेकिन दोबारा कहने पर भी जवाब नहीं लिखा। ऊपर के चरण देखें या नतीजा पूछने के लिए संदेश भेजें।",
+      "guestLimit": "इस Bot ने टीम के एक साथी को जवाब नहीं दिया: मेहमान के रूप में आज की {count} जवाबों की सीमा पूरी हो गई। यह कल फिर जवाब देगा।",
+      "guestNotClaude": "इस Bot ने टीम के एक साथी को जवाब नहीं दिया: मेहमान के रूप में यह केवल Claude Code पर चलते समय जवाब देता है।",
+      "guestUpdate": "इस Bot ने टीम के एक साथी को जवाब नहीं दिया: पहले इसके कंप्यूटर पर ऐप को अपडेट करना होगा।",
+      "guestUnavailable": "इस Bot ने टीम के एक साथी को जवाब नहीं दिया: इसका कंप्यूटर बंद है या वहाँ Claude Code में साइन इन नहीं है।"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -968,7 +1076,13 @@
       "checkUncertain": "এটি মাঝপথে থেমে গেছে, তাই ফলাফল অজানা। এটি আবার চালানো হয়নি।",
       "checkExpired": "এটি চলেনি, কারণ নির্ধারিত সময়ে সার্ভার পাওয়া যায়নি।",
       "checkAnswer": "উত্তরের শুরু:",
-      "checkAnswerHidden": "উত্তরটি এখানে দেখানো হয়নি, কারণ অন্যরাও এই কথোপকথন পড়তে পারেন।"
+      "checkAnswerHidden": "উত্তরটি এখানে দেখানো হয়নি, কারণ অন্যরাও এই কথোপকথন পড়তে পারেন।",
+      "noReplyAsk": "Bot কাজটি করেছে, কিন্তু উত্তর লেখেনি। তাকে এখন উত্তর দিতে বলা হয়েছে।",
+      "noReplyNotice": "Bot কাজটি করেছে, কিন্তু আবার বলার পরেও উত্তর লেখেনি। উপরের ধাপগুলো দেখুন অথবা ফলাফল জানতে একটি বার্তা পাঠান।",
+      "guestLimit": "এই Bot দলের একজন সদস্যকে উত্তর দেয়নি: অতিথি হিসেবে আজকের {count}টি উত্তরের সীমা শেষ। আগামীকাল আবার উত্তর দেবে।",
+      "guestNotClaude": "এই Bot দলের একজন সদস্যকে উত্তর দেয়নি: অতিথি হিসেবে এটি শুধু Claude Code-এ চলার সময় উত্তর দেয়।",
+      "guestUpdate": "এই Bot দলের একজন সদস্যকে উত্তর দেয়নি: আগে এর কম্পিউটারের অ্যাপটি আপডেট করতে হবে।",
+      "guestUnavailable": "এই Bot দলের একজন সদস্যকে উত্তর দেয়নি: এর কম্পিউটার বন্ধ, অথবা সেখানে Claude Code-এ সাইন ইন করা নেই।"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -1009,7 +1123,13 @@
       "checkUncertain": "یہ درمیان میں رک گئی، اس لیے نتیجہ معلوم نہیں۔ اسے دوبارہ نہیں چلایا گیا۔",
       "checkExpired": "یہ نہیں چلی، کیونکہ مقررہ وقت پر سرور دستیاب نہیں تھا۔",
       "checkAnswer": "جواب کا آغاز:",
-      "checkAnswerHidden": "جواب یہاں نہیں دکھایا گیا، کیونکہ دوسرے لوگ یہ گفتگو پڑھ سکتے ہیں۔"
+      "checkAnswerHidden": "جواب یہاں نہیں دکھایا گیا، کیونکہ دوسرے لوگ یہ گفتگو پڑھ سکتے ہیں۔",
+      "noReplyAsk": "Bot نے کام کر دیا، لیکن جواب نہیں لکھا۔ اس سے ابھی جواب دینے کو کہا گیا ہے۔",
+      "noReplyNotice": "Bot نے کام کر دیا، لیکن دوبارہ کہنے پر بھی جواب نہیں لکھا۔ اوپر دیے گئے مراحل دیکھیں یا نتیجہ پوچھنے کے لیے پیغام بھیجیں۔",
+      "guestLimit": "اس Bot نے ٹیم کے ایک ساتھی کو جواب نہیں دیا: مہمان کے طور پر آج کی {count} جوابات کی حد پوری ہو گئی۔ یہ کل پھر جواب دے گا۔",
+      "guestNotClaude": "اس Bot نے ٹیم کے ایک ساتھی کو جواب نہیں دیا: مہمان کے طور پر یہ صرف Claude Code پر چلتے ہوئے جواب دیتا ہے۔",
+      "guestUpdate": "اس Bot نے ٹیم کے ایک ساتھی کو جواب نہیں دیا: پہلے اس کے کمپیوٹر پر ایپ کو اپ ڈیٹ کرنا ہوگا۔",
+      "guestUnavailable": "اس Bot نے ٹیم کے ایک ساتھی کو جواب نہیں دیا: اس کا کمپیوٹر بند ہے یا وہاں Claude Code میں سائن ان نہیں ہے۔"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -1050,7 +1170,13 @@
       "checkUncertain": "Oñemombyta mbytépe, upévare ndojekuaái mba’épa osẽ. Ndojejapói jey.",
       "checkExpired": "Ndojejapói, pe servidor ndoikóigui pe aravo ojeporavova’ekuépe.",
       "checkAnswer": "Mbohovái ñepyrũ:",
-      "checkAnswerHidden": "Pe mbohovái ndojehechaukái ko’ápe ambue tapicha omoñe’ẽkuaágui ko ñemongeta."
+      "checkAnswerHidden": "Pe mbohovái ndojehechaukái ko’ápe ambue tapicha omoñe’ẽkuaágui ko ñemongeta.",
+      "noReplyAsk": "Bot ojapo hembiapo, ha katu ndohaíri mbohovái. Ojejerure chupe ombohovái hag̃ua ko’ág̃a.",
+      "noReplyNotice": "Bot ojapo hembiapo, ha katu ndohaíri mbohovái, ojejerure jey rire jepe. Ehecha umi mba’e ojejapóva yvate gotyo térã emondo peteĩ ñe’ẽmondo ejerure hag̃ua pe osẽva’ekue.",
+      "guestLimit": "Ko Bot nombohováiri peteĩ iñirũme: ohupytýma ko árape g̃uarã {count} ñembohovái mbohupa ramo. Ko’ẽrõ ombohováita jey.",
+      "guestNotClaude": "Ko Bot nombohováiri peteĩ iñirũme: mbohupa ramo ombohovái oiporu aja añoite Claude Code.",
+      "guestUpdate": "Ko Bot nombohováiri peteĩ iñirũme: raẽ oñembopyahu va’erã pe app ikomputadórape.",
+      "guestUnavailable": "Ko Bot nombohováiri peteĩ iñirũme: ikomputadóra oñembogue térã Claude Code noñemoñepyrũi upépe."
     }
   }
 }
