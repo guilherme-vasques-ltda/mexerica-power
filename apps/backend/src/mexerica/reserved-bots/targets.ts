@@ -1,9 +1,9 @@
 // A second line behind the checks each surface makes on the conversation it has resolved (MEP-1574):
 // what an agent's call names as a target by the field it puts it in. It looks only at fields whose
 // name says they hold a conversation, never at free text, and it is no proof by itself.
-import { AppError } from '@/lib/errors'
-
 import { observerMayReach } from './boundary'
+
+import type { HonoRequest } from 'hono'
 
 // An id has digits in it; a word of a route ("credential-options") does not.
 const SHAPE = /^(?=.*\d)[\w.:-]{16,200}$/u
@@ -61,22 +61,18 @@ export async function mayReachAll(observer: string | null, candidates: string[])
   return reached.every(Boolean)
 }
 
-/** Refuses, as if it did not exist, a call by an agent that names a session inside a boundary it is not in. */
-export async function refuseReservedTargets(
-  observer: string,
-  request: {
-    method: string
-    path: string
-    query: Record<string, string[]>
-    json: boolean
-    body: () => Promise<unknown>
-  },
-): Promise<void> {
+/** Whether a request names one of these conversations in a field, a path segment or a query for one. */
+export async function namesAny(
+  hidden: ReadonlySet<string>,
+  request: Pick<HonoRequest, 'method' | 'path' | 'queries' | 'header' | 'json' | 'raw'>,
+): Promise<boolean> {
   const writes = /^(POST|PUT|PATCH|DELETE)$/u.test(request.method)
-  const args = writes && request.json ? await request.body().catch(() => null) : null
+  const json = (request.header('Content-Type') ?? '').includes('json')
+  // A copy: a proxy behind this reads the request's own stream, which a read here would leave empty.
+  const body = () => (request.raw.bodyUsed ? request.json() : request.raw.clone().json())
+  const args: unknown = writes && json ? await body().catch(() => null) : null
 
-  if (
-    !(await mayReachAll(observer, idCandidates({ path: request.path, query: request.query, args })))
+  return idCandidates({ path: request.path, query: request.queries(), args }).some((id) =>
+    hidden.has(id),
   )
-    throw new AppError(404, 'not_found', 'Conversation not found')
 }

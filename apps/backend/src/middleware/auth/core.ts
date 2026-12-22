@@ -14,7 +14,7 @@ import {
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
 import { legalConsentSupported, readLegalConsent } from '@/mexerica/legal-consent/store'
-import { refuseReservedTargets } from '@/mexerica/reserved-bots/targets'
+import { asAgent } from '@/mexerica/reserved-bots/scope'
 
 import type { NuphosTeamRole } from '@/lib/identity'
 import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth/types'
@@ -36,20 +36,6 @@ async function enforceLegalConsent(c: Context, userId: string): Promise<void> {
       'Review and accept the current Terms of Service and Privacy Policy before continuing',
     )
   }
-}
-
-async function refuseReservedFor(
-  c: Context,
-  limited: { kind: string; botSessionId?: string },
-): Promise<void> {
-  if (limited.kind === 'personal') return
-  await refuseReservedTargets(limited.botSessionId ?? '', {
-    method: c.req.method,
-    path: c.req.path,
-    query: c.req.queries(),
-    json: (c.req.header('Content-Type') ?? '').includes('json'),
-    body: () => c.req.json(),
-  })
 }
 
 export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, next) => {
@@ -75,7 +61,6 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
   const denied = limited && cliTokenDenied(limited, c.req.method, c.req.path)
 
   if (denied) throw new AppError(403, 'cli_token_forbidden', denied)
-  if (limited) await refuseReservedFor(c, limited)
   const mcpRegistration = isMcpRegistrationStepUpRoute(c.req.method, c.req.path)
   const sessionId = 'sessionId' in result ? result.sessionId : undefined
 
@@ -129,8 +114,24 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
   if ('sessionId' in result && result.sessionId) c.set('sessionId', result.sessionId)
   if (cliToken) c.set('cliToken', cliToken)
   if ('agentRun' in result && result.agentRun) c.set('agentRun', true)
-  if (cliToken?.teamId) return runInTokenTeamScope(cliToken.teamId, next)
-  await next()
+  const scoped = () => {
+    if (!limited || limited.kind === 'personal') return next()
+    const runSessionId = 'runSessionId' in result ? result.runSessionId : undefined
+
+    // Mexerica (MEP-1574): an agent works on its own side of the line around a reserved Bot.
+    return asAgent(
+      c,
+      {
+        observer: cliToken ? (cliToken.botSessionId ?? '') : (runSessionId ?? ''),
+        userId: user.id,
+        ...(cliToken?.teamId ? { teamId: cliToken.teamId } : {}),
+      },
+      next,
+    )
+  }
+
+  if (cliToken?.teamId) return runInTokenTeamScope(cliToken.teamId, scoped)
+  await scoped()
 }
 
 export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVariables }> {

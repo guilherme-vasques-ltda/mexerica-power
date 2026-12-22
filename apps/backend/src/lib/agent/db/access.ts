@@ -1,5 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { inTokenTeamScope, tokenTeamScope } from '@/lib/identity/token-team-scope'
+import {
+  inTokenTeamScope,
+  isHiddenSession,
+  tokenTeamScope,
+  withoutHiddenSessions,
+} from '@/lib/identity/token-team-scope'
 
 /**
  * Who in the team sees a conversation without being invited: nobody, or
@@ -29,6 +34,8 @@ export type ReadGrants = {
   botTopicOf?: string
 }
 type AccessFields = ReadGrants & {
+  /** Left out of a read, it is refused to an agent where there is anything to hide (isHiddenSession). */
+  sessionId?: string
   userId: string
   teamId?: string
   avatar?: string
@@ -42,6 +49,7 @@ const BOT = { kind: { $ne: 'channel' as const }, avatar: { $exists: true } }
 
 /** Every field conversationAccess reads: a projection that drops one reads it wrong. */
 export const ACCESS_PROJECTION = {
+  sessionId: 1,
   userId: 1,
   teamId: 1,
   generalAccess: 1,
@@ -80,6 +88,8 @@ export function conversationAccess(
 ): ConversationAccess | null {
   // An agent token reaches only its own team's conversations, its user's included.
   if (!inTokenTeamScope(conversation.teamId)) return null
+  // Mexerica (MEP-1574): nor what sits inside a reserved Bot's boundary it is not in.
+  if (isHiddenSession(conversation.sessionId)) return null
   // A Slack channel's record is its Bots' alone, not a Nuphos chat (#4936).
   if (conversation.external) return null
   if (conversation.botTopicOf && tokenTeamScope()) return null
@@ -105,9 +115,13 @@ export function canReply(access: ConversationAccess | null) {
   return access === 'owner' || access === 'reply'
 }
 
-/** The Mongo form of readsConversation, for list and read queries. */
-export function readableByFilter(viewerId: string) {
+/**
+ * The Mongo form of readsConversation, for list and read queries. `shown` are conversations hidden
+ * from the caller that the listing itself shows as a name only (reserved Bots).
+ */
+export function readableByFilter(viewerId: string, shown?: ReadonlySet<string>) {
   return {
+    ...withoutHiddenSessions('sessionId', shown),
     $or: [
       { userId: viewerId, ...(tokenTeamScope() ? { botTopicOf: { $exists: false } } : {}) },
       {
@@ -162,7 +176,13 @@ export function readableConversationScope(
 ): Record<string, unknown> {
   // An agent token reads its own team's conversations, whatever the caller asked for.
   teamId = tokenTeamScope() ?? teamId
-  if (!teamId) return { ...base, userId: viewerUserId, botTopicOf: { $exists: false } }
+  if (!teamId)
+    return {
+      ...base,
+      userId: viewerUserId,
+      botTopicOf: { $exists: false },
+      ...withoutHiddenSessions(),
+    }
 
   // A Slack channel's record is its Bots' alone, not a Nuphos chat (#4936).
   return { ...base, teamId, external: { $exists: false }, ...readableByFilter(viewerUserId) }

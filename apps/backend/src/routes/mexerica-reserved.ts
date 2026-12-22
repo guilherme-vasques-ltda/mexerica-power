@@ -144,19 +144,21 @@ export function createReservedBotRoutes(deps: ReservedRouteDeps = defaultReserve
         'Confirm the release: it opens this Bot to the others again.',
       )
     }
+    // A confirmation changes nothing, so it writes nothing: it could undo a release made meanwhile.
+    if (input.reserved) return c.json({ reserved: true })
     await agentConversations().updateOne(
-      { sessionId, userId, teamId },
-      input.reserved ? { $set: { reservedFromBots: true } } : { $unset: { reservedFromBots: '' } },
+      { sessionId, userId, teamId, reservedFromBots: true },
+      { $unset: { reservedFromBots: '' } },
     )
-    if (!input.reserved) await clearReservedMarks(sessionId)
+    await clearReservedMarks(sessionId)
     logEvent('info', 'agent.reserved_bot.changed', {
       user_id: userId,
       team_id: teamId,
       session_id: sessionId,
-      reserved: input.reserved,
+      reserved: false,
     })
 
-    return c.json({ reserved: input.reserved })
+    return c.json({ reserved: false })
   })
 
   routes.get('/archived', requireAuth, async (c) => {

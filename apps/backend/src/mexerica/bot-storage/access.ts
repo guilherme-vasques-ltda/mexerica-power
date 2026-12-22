@@ -8,8 +8,8 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isTeamIdShape } from '@/lib/team-id'
-import { isAgentCaller, opensAsBot } from '@/mexerica/berga/guard'
-import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
+import { opensAsBot } from '@/mexerica/berga/guard'
+import { callerMayReach } from '@/mexerica/reserved-bots/caller'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { botSpace, ensureSpace } from './files'
@@ -50,7 +50,7 @@ async function readable(c: Ctx) {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
   const sessionId = c.req.param('sessionId') ?? ''
   // Mexerica (MEP-1574): an agent's token opens nothing inside another Bot's reserved boundary.
-  const hidden = isAgentCaller(c) && !(await observerMayReach('', sessionId))
+  const hidden = !(await callerMayReach(c, sessionId))
   const conversation = hidden ? null : await getReadableConversation(sessionId, userId, teamId)
 
   return { userId, conversation }

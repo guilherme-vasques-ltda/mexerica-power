@@ -268,7 +268,7 @@ async function sendToBot(
       .runAgentForTrigger({
         userId,
         conversationOwnerUserId: userId,
-        nuphosToken: signNuphosToken(userId, TOKEN_SECONDS),
+        nuphosToken: signNuphosToken(userId, TOKEN_SECONDS, sessionId),
         teamId,
         sessionId,
         messages,

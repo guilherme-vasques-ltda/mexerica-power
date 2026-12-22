@@ -4,20 +4,33 @@ import { AppError } from '@/lib/errors'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { Filter, UpdateFilter } from 'mongodb'
 
-/** A reserved Bot is in no chat that holds another Bot, and no Bot joins a chat that holds a reserved one. */
+/** A reserved Bot is in no chat with another Bot, and no Bot joins one that holds, or held, a reserved one. */
 export const reservedGroup = () =>
   new AppError(
     409,
     'reserved_bot_group',
-    'A reserved Bot does not share a chat with other Bots. Remove one of them first.',
+    'A reserved Bot does not share a chat with other Bots, and a chat it was in stays reserved until its owner releases it.',
   )
+
+/** A mark written while its Bot was being released binds nobody: it is dropped before it can refuse an entry. */
+async function forgetReleased(botId: string | undefined): Promise<void> {
+  if (!botId) return
+  const released = await agentConversations().countDocuments(
+    { sessionId: botId, reservedFromBots: { $exists: false } },
+    { limit: 1 },
+  )
+
+  if (released) await clearReservedMarks(botId)
+}
 
 /** Before a Bot enters a chat. */
 export async function guardReservedJoin(channelId: string, botId: string): Promise<void> {
   const chat = await agentConversations().findOne(
     { sessionId: channelId },
-    { projection: { agentSessionIds: 1 } },
+    { projection: { agentSessionIds: 1, reservedMemberId: 1 } },
   )
+
+  await forgetReleased(chat?.reservedMemberId)
   const others = (chat?.agentSessionIds ?? []).filter((id) => id !== botId)
 
   if (others.length === 0) return
@@ -64,15 +77,7 @@ export async function reservedJoinTerms(botId: string): Promise<{
   }
 }
 
-/** A Bot that leaves a chat takes its mark with it. */
-export async function clearReservedMember(channelId: string, botId: string): Promise<void> {
-  await agentConversations().updateOne(
-    { sessionId: channelId, reservedMemberId: botId },
-    { $unset: { reservedMemberId: '' } },
-  )
-}
-
-/** The Bot is let out of the marks it left on chats, once its owner releases it. */
+/** Its owner released the Bot: the chats and sub-agents that stayed in its boundary are let go too. */
 export async function clearReservedMarks(botId: string): Promise<void> {
   await agentConversations().updateMany(
     { reservedMemberId: botId },

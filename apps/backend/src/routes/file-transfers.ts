@@ -20,6 +20,8 @@ import {
 } from '@/lib/file-transfer/service'
 import { getTeamMembership } from '@/lib/identity'
 import { copiedItemIdsOf } from '@/mexerica/bot-storage/copied'
+import { reservedRootOf } from '@/mexerica/reserved-bots/boundary'
+import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamMember } from '@/middleware/auth'
@@ -73,7 +75,16 @@ function scopeOf(c: {
 // Create a transfer group + presigned PUT URLs (producer side).
 fileTransfersRoutes.post('/', zv('json', createSchema), async (c) => {
   const { direction, files, label } = c.req.valid('json')
-  const result = await createTransfer(scopeOf(c), direction, files, label)
+  const scope = scopeOf(c)
+  const maker = reservedObserver(c)
+  // Mexerica (MEP-1574): what an agent sends from inside a reserved Bot's boundary stays in it, even here.
+  const kept = !scope.sessionId && maker && (await reservedRootOf(maker)) !== null
+  const result = await createTransfer(
+    kept ? { ...scope, sessionId: maker } : scope,
+    direction,
+    files,
+    label,
+  )
 
   return c.json(result, 201)
 })

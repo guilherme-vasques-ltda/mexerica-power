@@ -1,5 +1,4 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { noNewerMark, unreadMarkField, unreadMarkState } from '@/mexerica/mark-unread/mark'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import { readableConversationScope } from './access'
 import { agentConversations, withTeamScope } from './shared'
@@ -205,6 +204,7 @@ export async function countUnreadConversations(userId: string, teamId?: string):
     archivedAt: { $exists: false },
     botTopicOf: { $exists: false },
     watcherIds: userId,
+    ...withoutHiddenSessions(),
     $expr: { $gt: [{ $ifNull: ['$activitySeq', 0] }, { $ifNull: ['$readSeq', 0] }] },
   }
   const bots = await agentConversations().distinct('sessionId', {

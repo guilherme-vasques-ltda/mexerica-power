@@ -63,6 +63,10 @@ export async function setupAgentIndexes(): Promise<void> {
       { teamId: 1, reservedFromBots: 1 },
       { background: true, partialFilterExpression: { reservedFromBots: true } },
     )
+    await c.createIndex(
+      { teamId: 1, reservedMemberId: 1 },
+      { background: true, partialFilterExpression: { reservedMemberId: { $exists: true } } },
+    )
     await c.createIndex({ teamId: 1, userId: 1, parentSessionId: 1, lastActiveAt: -1, _id: -1 })
     await c.createIndex(
       { teamId: 1, userId: 1, botTopicOf: 1, createdAt: 1, _id: 1 },

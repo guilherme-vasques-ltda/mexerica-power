@@ -352,7 +352,7 @@ describe('each surface checks the conversation it resolved (MEP-1574)', () => {
       expect(await members(chat)).toEqual([reserved])
     })
 
-    test('the mark follows the reserved Bot out of the chat and out of the mode', async () => {
+    test('the mark outlives the reserved Bot in the chat, and ends with the mode', async () => {
       const [chat, reserved, other] = [await channel(), await bot(true), await bot(false)]
 
       await addChannelAgent(chat, reserved, owner)
@@ -363,22 +363,22 @@ describe('each surface checks the conversation it resolved (MEP-1574)', () => {
         code: 'reserved_bot_group',
       })
       await removeChannelAgent(chat, reserved)
+      expect((await agentConversations().findOne({ sessionId: chat }))?.reservedMemberId).toBe(
+        reserved,
+      )
+      await expect(addChannelAgent(chat, other, owner)).rejects.toMatchObject({
+        code: 'reserved_bot_group',
+      })
+      await agentConversations().updateOne(
+        { sessionId: reserved },
+        { $unset: { reservedFromBots: '' } },
+      )
+      await clearReservedMarks(reserved)
       expect(
         (await agentConversations().findOne({ sessionId: chat }))?.reservedMemberId,
       ).toBeUndefined()
       await addChannelAgent(chat, other, owner)
       expect(await members(chat)).toEqual([other])
-
-      const marked = await channel()
-
-      await agentConversations().updateOne(
-        { sessionId: marked },
-        { $set: { reservedMemberId: reserved } },
-      )
-      await clearReservedMarks(reserved)
-      expect(
-        (await agentConversations().findOne({ sessionId: marked }))?.reservedMemberId,
-      ).toBeUndefined()
     })
 
     test('a Bot a teammate brings in as a guest goes through the same terms', async () => {

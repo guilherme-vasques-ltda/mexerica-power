@@ -31,6 +31,9 @@ export const RESERVED_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
   'todos',
   'update_session_checkpoint',
   'request_user_decision',
+  // The chats its owner put it in: it is the only Bot there, so what it says stays in its boundary.
+  'channel_read',
+  'channel_post',
   // What it shows its owner.
   'render_chart',
   'render_artifact',

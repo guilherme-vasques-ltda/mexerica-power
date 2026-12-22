@@ -2,7 +2,6 @@
 import { AppError } from '@/lib/errors'
 import { guardBotJoin } from '@/mexerica/plugins/private-bots'
 import {
-  clearReservedMember,
   guardReservedJoin,
   reservedGroup,
   reservedJoinTerms,
@@ -103,8 +102,6 @@ export async function removeChannelAgent(
     { returnDocument: 'after' },
   )
 
-  await clearReservedMember(channelId, agentSessionId)
-
   return left
 }
 
@@ -162,7 +159,6 @@ async function leaveChat(chat: AgentConversation, agentSessionId: string) {
       ...(chat.leadAgentSessionId === agentSessionId ? { $unset: { leadAgentSessionId: '' } } : {}),
     },
   )
-  await clearReservedMember(chat.sessionId, agentSessionId)
 }
 
 /** Who speaks in a chat for this agent: itself as a Bot, else the Bot above it, the same owner's. */

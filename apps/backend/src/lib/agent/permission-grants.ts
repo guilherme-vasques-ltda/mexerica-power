@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import { changeTargetPrincipalArn, getProposalChanges } from './permission-grants-types'
 
@@ -64,7 +65,11 @@ export async function getPermissionGrantProposal(
 ): Promise<PermissionGrantProposal | null> {
   if (!ObjectId.isValid(id)) return null
 
-  return permissionGrantProposals().findOne({ _id: new ObjectId(id), teamId })
+  return permissionGrantProposals().findOne({
+    _id: new ObjectId(id),
+    teamId,
+    ...withoutHiddenSessions(),
+  })
 }
 
 export async function listPermissionGrantProposalsForSession(
@@ -87,7 +92,10 @@ export async function listPermissionGrantProposalsForTeam(
 ): Promise<PermissionGrantProposal[]> {
   const filter = viewer.isAdmin ? { teamId } : { teamId, createdByUserId: viewer.userId }
 
-  return permissionGrantProposals().find(filter).sort({ createdAt: -1 }).toArray()
+  return permissionGrantProposals()
+    .find({ ...filter, ...withoutHiddenSessions() })
+    .sort({ createdAt: -1 })
+    .toArray()
 }
 
 /**

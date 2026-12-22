@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { db } from '@/lib/db'
-import { tokenTeamFilter } from '@/lib/identity/token-team-scope'
+import { tokenTeamFilter, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
 import type { ApprovalCard } from '@/mexerica/decision-cards/store'
@@ -112,7 +112,10 @@ export type AgentConversation = ConversationTaskState & {
   public?: boolean
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
   reservedFromBots?: true
-  /** Mexerica (MEP-1574): on a chat, the reserved Bot in it, set by the same write that lets it in. */
+  /**
+   * Mexerica (MEP-1574): the reserved Bot whose boundary this conversation stays in after the link to it
+   * is gone. Set by the write that lets the Bot into a chat, and by the one that moves a sub-agent out.
+   */
   reservedMemberId?: string
   botTemplate?: {
     templateId: string
@@ -350,6 +353,9 @@ export function withTeamScope(
 ): Record<string, unknown> {
   const tokenTeam = tokenTeamFilter(teamId)
 
+  const hidden = withoutHiddenSessions().$nor
+
+  if (hidden) base = { ...base, $nor: [...((base.$nor as unknown[] | undefined) ?? []), ...hidden] }
   if (tokenTeam !== undefined) return { ...base, teamId: tokenTeam }
   if (!teamId) return base
 

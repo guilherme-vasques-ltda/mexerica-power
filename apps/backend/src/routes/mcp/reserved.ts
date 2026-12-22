@@ -8,20 +8,20 @@ import type { McpCallContext } from './types'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
 /**
- * Who is reading over MCP: null for a person; for an agent, the Bot its token is bound to, or ''
- * when the token does not say, which reaches nothing inside a reserved boundary.
+ * Who is reading over MCP: null for a person; for an agent, the conversation its credential was made
+ * for, or '' when it does not say, which reaches nothing inside a reserved boundary.
  */
 export function mcpObserver(ctx: McpCallContext): string | null {
-  const bot = ctx.cliToken?.principal.botSessionId
+  const observer = ctx.observer ?? ctx.cliToken?.principal.botSessionId
 
-  if (bot) return bot
+  if (observer) return observer
 
   return actsForPerson(ctx) ? '' : null
 }
 
 /**
- * Whether the caller may reach every session a tool has resolved. A person passes; an agent token is
- * the Bot it is bound to, and a run or an unbound token reaches nothing inside a boundary.
+ * Whether the caller may reach every session a tool has resolved. A person passes; an agent reaches its
+ * own side of a boundary, and one whose credential names no conversation nothing inside any.
  */
 export async function mcpMayReach(
   ctx: McpCallContext,

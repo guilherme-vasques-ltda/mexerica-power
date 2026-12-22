@@ -93,19 +93,23 @@ export async function getConversations(
   const scope: ConversationsScope = options.scope ?? 'mine'
   const archivedForMe = `memberArchivedAt.${viewerUserId}`
   const sortField = CONVERSATION_SORT_FIELDS[options.sort ?? 'activity']
+  const reserved =
+    options.reservedFrom === undefined
+      ? undefined
+      : await reservedViewFor(options.teamId, options.reservedFrom)
+  const shown =
+    options.hideReservedBots || options.search?.trim() ? undefined : new Set(reserved?.roots)
   const query: Record<string, unknown> = {
     teamId: options.teamId,
     // Kept apart from the search $or below, which would otherwise replace it.
-    $and: [readableByFilter(viewerUserId)],
+    $and: [readableByFilter(viewerUserId, shown)],
     kind: options.channels ? 'channel' : { $ne: 'channel' },
     // A Slack channel's record is the Bots' alone: no listing shows it to anyone.
     external: { $exists: false },
   }
 
-  if (options.reservedFrom !== undefined) {
-    const view = await reservedViewFor(options.teamId, options.reservedFrom)
-    const hidden =
-      options.hideReservedBots || options.search?.trim() ? [...view.hide, ...view.roots] : view.hide
+  if (reserved) {
+    const hidden = shown ? reserved.hide : [...reserved.hide, ...reserved.roots]
 
     if (hidden.length) (query.$and as unknown[]).push({ sessionId: { $nin: hidden } })
   }
