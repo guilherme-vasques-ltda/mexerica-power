@@ -71,6 +71,15 @@ test('switched off, the routes are gone and no app is offered it', async () => {
 
   expect(rewindFields(conversation, true, false)).toEqual({ canRewind: true })
   expect(rewindFields(conversation, false, false)).toEqual({})
+  const at = new Date(0)
+  const cut = (id: string) => ({ id, messageId: 'm', at, hidden: 2 })
+  const cutTwice = { sessionId: 's1', teamId, mexericaRewinds: [cut('r1'), cut('r2')] } as never
+
+  expect(rewindFields(cutTwice, true, false)).toEqual({
+    canRewind: true,
+    rewinds: ['r1', 'r2'].map((id) => ({ ...cut(id), at: at.toISOString() })),
+  })
+  expect(rewindFields(cutTwice, false, false)).toEqual({})
   process.env.MEXERICA_CONVERSATION_REWIND = 'false'
   expect((await post('rewind', { messageId: 'm' })).status).toBe(404)
   expect(rewindFields(conversation, true, false)).toEqual({})

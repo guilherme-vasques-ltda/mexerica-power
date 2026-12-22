@@ -170,8 +170,8 @@ export type Tab = {
   canArchive?: boolean
   /** Mexerica (MEP-1551): the viewer may rewind it, as the server announces. */
   canRewind?: true
-  /** The rewind the messages shown are from; it changes only together with them. */
-  rewind?: import('../../../../shared/mexerica/rewind').ConversationRewind
+  /** What was set aside from the messages shown; it changes only together with them. */
+  rewinds?: import('../../../../shared/mexerica/rewind').ConversationRewind[]
   berga?: boolean
   isBot?: boolean
   /** A fork the server has not stored yet: its sessionId is client-minted until the first turn. */

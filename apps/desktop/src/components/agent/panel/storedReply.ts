@@ -12,13 +12,15 @@ import type { AgentConversationDetail } from '../../../api/agent-types.ts'
 import type { ConversationRewind } from '../../../../shared/mexerica/rewind.ts'
 import type { Message } from './model.ts'
 
+const cutIds = (rewinds: ConversationRewind[] = []) => rewinds.map(({ id }) => id).join()
+
 export async function readStoredReply<
   T extends {
     streaming: boolean
     historyBaseIndex?: number
     messages: Message[]
     error: string | null
-    rewind?: ConversationRewind
+    rewinds?: ConversationRewind[]
   },
 >(options: {
   current: T
@@ -31,12 +33,12 @@ export async function readStoredReply<
   messageCount: number
   contentChanged: boolean
   manual: boolean
-  /** The rewind in effect on the server. When the tab shows another one, the conversation was cut
-   *  or restored since: what is loaded may no longer be in it. */
-  rewind?: ConversationRewind
+  /** What the server has set aside. When the tab knows of other cuts, the conversation was cut or
+   *  restored since: what is loaded may no longer be in it. */
+  rewinds?: ConversationRewind[]
 }) {
-  const { current, readTab, load, messageCount, contentChanged, manual, rewind } = options
-  const rewound = rewind?.id !== current.rewind?.id
+  const { current, readTab, load, messageCount, contentChanged, manual, rewinds } = options
+  const rewound = cutIds(rewinds) !== cutIds(current.rewinds)
   const tail =
     manual || rewound
       ? CONVERSATION_TAIL_LIMIT
@@ -75,7 +77,7 @@ export async function readStoredReply<
         ? [...latest.messages.slice(0, retainedPrefixCount), ...serverTail]
         : serverTail,
       historyBaseIndex: keepPrefix ? currentBase : serverBase,
-      rewind,
+      rewinds,
     },
   }
 }

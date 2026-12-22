@@ -5,13 +5,13 @@ import { db } from '@/lib/db'
 
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 
-/** The rewind in effect, kept on the conversation. */
+/** Messages set aside after a reply, as the conversation lists them. */
 export type RewindMark = {
   id: string
-  /** The last reply still in the conversation. */
+  /** The reply they came after. While it is itself set aside, they wait for it to return. */
   messageId: string
   at: Date
-  /** How many messages it took out. */
+  /** How many messages were taken out. */
   hidden: number
 }
 
@@ -29,8 +29,6 @@ export type ConversationRewind = {
   anchorIndex: number
   mark: RewindMark
   aside: AsideState
-  /** The rewind this one was made on top of; undoing this one brings it back in effect. */
-  previous?: RewindMark
   undoneAt?: Date
 }
 

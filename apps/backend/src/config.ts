@@ -28,6 +28,7 @@ import {
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
+import { mexericaRewindEnabled } from './config/mexerica-rewind'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
@@ -131,6 +132,7 @@ export const config = {
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
+  mexericaRewind: mexericaRewindEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),

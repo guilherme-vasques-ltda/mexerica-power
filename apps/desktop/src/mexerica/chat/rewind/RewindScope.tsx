@@ -16,14 +16,14 @@ export function RewindScope({
   teamId?: string
   children: ReactNode
 }) {
-  const { sessionId, rewind } = tab
+  const { sessionId, rewinds } = tab
   const allowed = tab.canRewind === true && !tab.readOnly
   const busy = tab.streaming || runtimeIsExecuting(tab.runtimeState)
   const lastMessageId = tab.messages.at(-1)?.id
   const target = useMemo(
     () =>
-      allowed && teamId && sessionId ? { teamId, sessionId, rewind, busy, lastMessageId } : null,
-    [allowed, teamId, sessionId, rewind, busy, lastMessageId],
+      allowed && teamId && sessionId ? { teamId, sessionId, rewinds, busy, lastMessageId } : null,
+    [allowed, teamId, sessionId, rewinds, busy, lastMessageId],
   )
 
   return <RewindContext.Provider value={target}>{children}</RewindContext.Provider>

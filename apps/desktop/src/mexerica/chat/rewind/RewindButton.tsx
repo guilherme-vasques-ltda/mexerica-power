@@ -32,7 +32,7 @@ export function RewindButton({ messageId }: { messageId: string }) {
         open={asking}
         title={t('Rewind to this reply?')}
         description={t(
-          'The messages after this reply leave the conversation, and the Bot no longer sees them. Files, memories and Tasks stay as they are. You can undo this.',
+          'The messages after this reply leave the conversation, and the Bot no longer receives them. Files, memories and Tasks stay as they are. You can undo this.',
         )}
         icon={<History className="h-4 w-4" />}
         confirmLabel={t('Rewind')}

@@ -227,7 +227,7 @@ export function useConversationCatchUp(acc: Acc) {
           messageCount: probe?.messageCount ?? 0,
           contentChanged: Boolean(revision && revisions.current.get(sessionId) !== revision),
           manual,
-          rewind: probe ? probe.rewind : current.rewind,
+          rewinds: probe ? probe.rewinds : current.rewinds,
         })
 
         if (!result || !currentScope()) return

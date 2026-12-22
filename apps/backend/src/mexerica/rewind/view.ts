@@ -5,12 +5,14 @@ import { isRewindable } from './rules'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { RewindMark } from './store'
 
-/** The rewind in effect as clients read it; undefined when there is none. */
-export function serializeRewind(mark: RewindMark | undefined) {
-  if (!mark) return undefined
-  const { id, messageId, at, hidden } = mark
-
-  return { id, messageId, at: at.toISOString(), hidden }
+/** What was set aside and can return, oldest first, as clients read it. */
+export function serializeRewinds(marks: RewindMark[] = []) {
+  return marks.map(({ id, messageId, at, hidden }) => ({
+    id,
+    messageId,
+    at: at.toISOString(),
+    hidden,
+  }))
 }
 
 /**
@@ -19,7 +21,7 @@ export function serializeRewind(mark: RewindMark | undefined) {
  */
 export function rewindFields(conversation: AgentConversation, isOwner: boolean, linked: boolean) {
   if (!isOwner || !mexericaRewindEnabled() || !isRewindable(conversation, linked)) return {}
-  const rewind = serializeRewind(conversation.mexericaRewind)
+  const rewinds = serializeRewinds(conversation.mexericaRewinds)
 
-  return { canRewind: true as const, ...(rewind ? { rewind } : {}) }
+  return { canRewind: true as const, ...(rewinds.length > 0 ? { rewinds } : {}) }
 }

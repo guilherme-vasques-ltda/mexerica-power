@@ -6,7 +6,8 @@ import type { ConversationRewind } from '../../../../shared/mexerica/rewind'
 export type RewindTarget = {
   teamId: string
   sessionId: string
-  rewind?: ConversationRewind
+  /** Everything set aside that can return, oldest first. */
+  rewinds?: ConversationRewind[]
   /** A reply is on its way: the server refuses to rewind until it ends. */
   busy: boolean
   /** The last message shown; what comes after the cut is set aside when the rewind is undone. */

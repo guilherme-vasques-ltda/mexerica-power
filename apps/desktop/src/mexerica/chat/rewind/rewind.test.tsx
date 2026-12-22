@@ -36,7 +36,13 @@ Reflect.set(dom, 'api', {
   mexericaUndoRewind: answer('undo'),
 })
 mock.module('../../../components/ui/toast', () => ({
-  toast: { error: (title: string, text: string) => toasts.push(`${title}: ${text}`) },
+  toast: {
+    apiError: (
+      title: string,
+      error: { code?: string },
+      { safeDescription }: { safeDescription: (code?: string) => string },
+    ) => toasts.push(`${title}: ${safeDescription(error.code)}`),
+  },
 }))
 mock.module('../../../components/agent/panel/timelineEvents', () => ({
   announceTimelineChange: (sessionId: string) => reread.push(sessionId),
@@ -132,7 +138,7 @@ test('the mark shows only under its reply, and undoes at once when nothing came 
   const messages = makeTab().messages.slice(0, 2)
 
   await render(
-    makeTab({ rewind, messages }),
+    makeTab({ rewinds: [rewind], messages }),
     <>
       <RewindNotice messageId="u1" />
       <RewindNotice messageId="a1" />
@@ -144,21 +150,39 @@ test('the mark shows only under its reply, and undoes at once when nothing came 
   assert.deepEqual(calls, [['undo', 's1', 'r1', 't1']])
 })
 
+test('every part set aside under a reply is listed, and each one can return', async () => {
+  const rewinds = [
+    rewind,
+    { ...rewind, id: 'r2', hidden: 2 },
+    { ...rewind, id: 'r3', messageId: 'gone', hidden: 9 },
+  ]
+
+  await render(
+    makeTab({ rewinds, messages: makeTab().messages.slice(0, 2) }),
+    <RewindNotice messageId="a1" />,
+  )
+  assert.equal(buttons().length, 2)
+  assert.match(host?.textContent ?? '', /this reply: 4 .*this reply: 2 /)
+  await act(async () => {
+    buttons()[1]?.click()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  assert.deepEqual(calls, [['undo', 's1', 'r2', 't1']])
+})
+
 test('undoing over newer messages asks first', async () => {
-  await render(makeTab({ rewind }), <RewindNotice messageId="a1" />)
+  await render(makeTab({ rewinds: [rewind] }), <RewindNotice messageId="a1" />)
   await click('Undo')
   assert.deepEqual(calls, [])
   assert.match(dom.document.body.textContent ?? '', /set aside in their place/)
 })
 
 test('a refusal is explained and the conversation is read again', async () => {
-  failure = Object.assign(new Error('offline'), {})
+  failure = Object.assign(new Error('busy'), { code: 'decision_pending' })
   await render(makeTab(), <RewindButton messageId="a1" />)
   await click('Rewind to here')
   await click('Rewind')
-  assert.equal(toasts.length, 1)
-  assert.match(toasts[0] ?? '', /^Could not rewind the conversation: /)
+  assert.deepEqual(toasts, ['Could not rewind the conversation: Answer the open request first.'])
   assert.deepEqual(reread, ['s1'])
-  assert.equal(rewindErrorText('decision_pending'), 'Answer the open request first.')
   assert.notEqual(rewindErrorText('conversation_busy'), rewindErrorText(undefined))
 })

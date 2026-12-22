@@ -1,4 +1,3 @@
-import { parseAtlasError } from '../../../api/errors'
 import { announceTimelineChange } from '../../../components/agent/panel/timelineEvents'
 import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
@@ -28,7 +27,7 @@ async function run(sessionId: string, title: string, change: () => Promise<unkno
   try {
     await change()
   } catch (error) {
-    toast.error(title, rewindErrorText(parseAtlasError(error).code))
+    toast.apiError(title, error, { safeDescription: rewindErrorText })
   }
   // The open conversation reads itself again, the messages with it.
   announceTimelineChange(sessionId)

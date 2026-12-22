@@ -8,7 +8,7 @@ import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 
 import { assertRewindable } from './rules'
 import { rewindConversation, undoRewind } from './service'
-import { serializeRewind } from './view'
+import { serializeRewinds } from './view'
 
 import type { Context } from 'hono'
 
@@ -65,16 +65,14 @@ export function createRewindRoutes<E extends RewindEnv>(caller: Caller<E>) {
     const { messageId, teamId } = await body(c, rewindBody)
     const conversation = await ownConversation(c, caller, teamId)
 
-    return c.json({
-      rewind: serializeRewind(await rewindConversation(conversation, messageId)) ?? null,
-    })
+    return c.json({ rewinds: serializeRewinds(await rewindConversation(conversation, messageId)) })
   })
 
   routes.post('/conversations/:sessionId/rewind/undo', async (c) => {
     const { rewindId, teamId } = await body(c, undoBody)
     const conversation = await ownConversation(c, caller, teamId)
 
-    return c.json({ rewind: serializeRewind(await undoRewind(conversation, rewindId)) ?? null })
+    return c.json({ rewinds: serializeRewinds(await undoRewind(conversation, rewindId)) })
   })
 
   return routes

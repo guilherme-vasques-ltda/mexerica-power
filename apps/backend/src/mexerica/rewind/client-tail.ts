@@ -11,10 +11,10 @@ import type { UIMessage } from 'ai'
  */
 export async function withoutRewoundMessages(
   messages: UIMessage[],
-  conversation: Pick<AgentConversation, 'sessionId' | 'mexericaRewind'> | null,
+  conversation: Pick<AgentConversation, 'sessionId' | 'mexericaRewinds'> | null,
   attaching: boolean,
 ): Promise<UIMessage[]> {
-  if (!conversation?.mexericaRewind || messages.length === 0) return messages
+  if (!conversation?.mexericaRewinds?.length || messages.length === 0) return messages
   const rows = await rewoundMessages()
     .find(
       {

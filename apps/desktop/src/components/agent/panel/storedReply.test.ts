@@ -26,7 +26,7 @@ function read(rewound: boolean) {
     messageCount: 4,
     contentChanged: false,
     manual: false,
-    ...(rewound && { rewind: { id: 'r1', messageId: 'b', at: '', hidden: 1 } }),
+    ...(rewound && { rewinds: [{ id: 'r1', messageId: 'b', at: '', hidden: 1 }] }),
   })
 
   return { asked, result }
@@ -48,5 +48,5 @@ test('a rewound conversation is read again even when its length is the same', as
     ['b', 'x'],
   )
   assert.equal(stored.transcript.historyBaseIndex, 1)
-  assert.equal(stored.transcript.rewind?.id, 'r1')
+  assert.equal(stored.transcript.rewinds?.[0]?.id, 'r1')
 })

@@ -90,7 +90,8 @@ const upTo = (count: number) => Array.from({ length: count }, (_, index) => text
 const idAt = async (sessionId: string, index: number) =>
   (await stored(sessionId)).find((message) => message.index === index)?.messageId ?? ''
 const rewindTo = async (sessionId: string, index: number) =>
-  rewindConversation(await read(sessionId), await idAt(sessionId, index))
+  (await rewindConversation(await read(sessionId), await idAt(sessionId, index))).at(-1)
+const undo = async (sessionId: string, id = '') => undoRewind(await read(sessionId), id)
 const asUi = (id: string, role: 'user' | 'assistant' = 'user') =>
   ({ id, role, parts: [{ type: 'text', text: 'x' }] }) as UIMessage
 
@@ -213,7 +214,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a conversation (MEP-15
       const first = await rewindTo(sessionId, 1)
 
       expect(await found()).toBe(0)
-      await undoRewind(await read(sessionId), first?.id ?? '')
+      await undo(sessionId, first?.id)
       expect(await found()).toBe(6)
       await rewindTo(sessionId, 5)
       expect(await found()).toBe(4)
@@ -229,7 +230,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a conversation (MEP-15
       const before = await stored(sessionId)
       const mark = await rewindTo(sessionId, 3)
 
-      await undoRewind(await read(sessionId), mark?.id ?? '')
+      await undo(sessionId, mark?.id)
       expect(await stored(sessionId)).toEqual(before)
       const after = await read(sessionId)
 
@@ -238,7 +239,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a conversation (MEP-15
         compactionSummary: 'late',
         compactionMessageCount: 7,
       })
-      expect(after.mexericaRewind).toBeUndefined()
+      expect(after.mexericaRewinds).toEqual([])
       expect(await rewoundMessages().countDocuments({ sessionId })).toBe(0)
     })
 
@@ -249,11 +250,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a conversation (MEP-15
 
       await add(sessionId, 2, 4)
       const newer = await stored(sessionId)
-      const swapped = await undoRewind(await read(sessionId), mark?.id ?? '')
+      const [swapped] = await undo(sessionId, mark?.id)
 
       expect(await stored(sessionId)).toEqual(original)
       expect(swapped?.hidden).toBe(2)
-      await undoRewind(await read(sessionId), swapped?.id ?? '')
+      await undo(sessionId, swapped?.id)
       expect(await stored(sessionId)).toEqual(newer)
     })
 
@@ -263,9 +264,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a conversation (MEP-15
       const first = await rewindTo(sessionId, 5)
       const second = await rewindTo(sessionId, 1)
 
-      expect(await undoRewind(await read(sessionId), second?.id ?? '')).toEqual(first)
+      expect(await undo(sessionId, second?.id)).toEqual(first ? [first] : [])
       expect(await texts(sessionId)).toEqual(upTo(6))
-      expect(await undoRewind(await read(sessionId), first?.id ?? '')).toBeUndefined()
+      expect(await undo(sessionId, first?.id)).toEqual([])
+      expect(await stored(sessionId)).toEqual(original)
+    })
+
+    test('returns to any of several tries, each with its own summary', async () => {
+      const sessionId = await conversation({ compactionSummary: 'late', compactionMessageCount: 7 })
+      const original = await stored(sessionId)
+      const first = await rewindTo(sessionId, 1)
+
+      await add(sessionId, 2, 4)
+      const second = await rewindTo(sessionId, 1)
+
+      await add(sessionId, 2, 6)
+      const third = await stored(sessionId)
+      const cuts = await undo(sessionId, first?.id)
+
+      expect(await stored(sessionId)).toEqual(original)
+      expect(await read(sessionId)).toMatchObject({ compactionSummary: 'late', messageCount: 8 })
+      expect(cuts.map(({ id, hidden }) => [id === second?.id, hidden])).toEqual([
+        [true, 2],
+        [false, 4],
+      ])
+      await undo(sessionId, cuts[1]?.id)
+      expect(await stored(sessionId)).toEqual(third)
+      expect(await read(sessionId)).not.toHaveProperty('compactionSummary')
+    })
+
+    test('a cut under a reply that is itself set aside waits for it', async () => {
+      const sessionId = await conversation()
+      const original = await stored(sessionId)
+      const inner = await rewindTo(sessionId, 5)
+      const outer = await rewindTo(sessionId, 1)
+
+      // Another message now sits where the inner cut's reply was.
+      await add(sessionId, 2, 8)
+      const newer = await stored(sessionId)
+
+      await expect(undo(sessionId, inner?.id)).rejects.toMatchObject({ code: 'rewind_changed' })
+      expect(await stored(sessionId)).toEqual(newer)
+      await undo(sessionId, outer?.id)
+      await undo(sessionId, inner?.id)
       expect(await stored(sessionId)).toEqual(original)
     })
 
@@ -274,8 +315,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a conversation (MEP-15
       const mark = await rewindTo(sessionId, 3)
 
       expect(await rewindTo(sessionId, 3)).toEqual(mark)
-      await undoRewind(await read(sessionId), mark?.id ?? '')
-      expect(await undoRewind(await read(sessionId), mark?.id ?? '')).toBeUndefined()
+      await undo(sessionId, mark?.id)
+      expect(await undo(sessionId, mark?.id)).toEqual([])
       expect(await texts(sessionId)).toEqual(upTo(8))
     })
   })
