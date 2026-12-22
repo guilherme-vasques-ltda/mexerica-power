@@ -4,6 +4,7 @@ import { nuphosDesktopClaudeEnv } from './claude-session-env.mjs'
 import { nuphosOfferTeamSkills, nuphosSkillsTreeIntact } from './skills-plugin.mjs'
 import { nuphosReloadSkillPlugins } from './skills-reload.mjs'
 import { nuphosLocalSyncSkills } from './skills-sync.mjs'
+import { withTerminalKeyTurn } from './terminal-key-turn.mjs'
 
 const CODEX_HANDOFF = /nuphosBridgeMcpServers\(request\.mcpServers( \?\? \[\])?\)/gu
 
@@ -43,7 +44,7 @@ export function patchDesktopShim(source) {
   )
 
   // Appended: a declaration hoists, and the shim's #! line has to stay first.
-  return `${patched}\n${nuphosLocalSyncSkills.toString()}\n`
+  return withTerminalKeyTurn(`${patched}\n${nuphosLocalSyncSkills.toString()}\n`)
 }
 
 export function patchDesktopAdapter(source, provider) {
@@ -110,5 +111,7 @@ export function patchDesktopAdapter(source, provider) {
       ? `${nuphosAuthorizeComputerUse.toString()}\n${nuphosBoxDesktopMcpServers.toString()}\n`
       : ''
 
-  return `${shebang}${computerUse}${claudeEnv}${nuphosLocalSyncSkills.toString()}\n${patched.slice(shebang.length)}`
+  return withTerminalKeyTurn(
+    `${shebang}${computerUse}${claudeEnv}${nuphosLocalSyncSkills.toString()}\n${patched.slice(shebang.length)}`,
+  )
 }

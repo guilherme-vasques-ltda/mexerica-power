@@ -58,6 +58,8 @@ export function followOwnRequests(
   socket: SocketLike,
   grants: TerminalKeyGrants,
   account: () => string | null | undefined,
+  /** Whether this agent runs on the terminal's key; any other only has the mark taken off. */
+  active: () => boolean,
 ): SocketLike {
   const listeners = new Set<(event: SocketEvent) => void>()
 
@@ -75,7 +77,7 @@ export function followOwnRequests(
       const meta = frame.params?._meta
       const mark = meta?.[OWN_REQUEST_META]
       const user = account()
-      const own = Boolean(user) && isOwnRequest(mark) && mark.owner === user
+      const own = active() && Boolean(user) && isOwnRequest(mark) && mark.owner === user
 
       if (prompt) grants.settle(sessionId, own)
       else if (!own && frame.params?.quiet !== true && grants.has(sessionFolder(sessionId))) {

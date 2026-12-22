@@ -80,7 +80,11 @@ const CLAUDE_MODELS = [
   'ANTHROPIC_DEFAULT_SONNET_MODEL',
   'ANTHROPIC_DEFAULT_HAIKU_MODEL',
 ]
-const CLAUDE_CLOUDS = ['CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY']
+const CLAUDE_CLOUDS = [
+  'CLAUDE_CODE_USE_BEDROCK',
+  'CLAUDE_CODE_USE_VERTEX',
+  'CLAUDE_CODE_USE_FOUNDRY',
+]
 
 function claudeLogin(env: Env): TerminalLogin | undefined {
   const dir = env.CLAUDE_CONFIG_DIR ?? path.join(homeOf(env), '.claude')
@@ -95,7 +99,10 @@ function claudeLogin(env: Env): TerminalLogin | undefined {
   if (!key || !base) return
   const custom = text(set.ANTHROPIC_CUSTOM_HEADERS)
     .split('\n')
-    .map((line) => [line.slice(0, line.indexOf(':')).trim(), line.slice(line.indexOf(':') + 1).trim()])
+    .map((line) => [
+      line.slice(0, line.indexOf(':')).trim(),
+      line.slice(line.indexOf(':') + 1).trim(),
+    ])
 
   return {
     upstreams: {
@@ -132,8 +139,7 @@ function codexLogin(env: Env): TerminalLogin | undefined {
   if (id && id !== 'openai') {
     // Another provider was chosen there: its own key, never OpenAI's sent somewhere else.
     const base = safeBase(text(provider.base_url))
-    const key =
-      safeKey(env[text(provider.env_key)]) || safeKey(provider.experimental_bearer_token)
+    const key = safeKey(env[text(provider.env_key)]) || safeKey(provider.experimental_bearer_token)
 
     if (!base || !key || (provider.wire_api && provider.wire_api !== 'responses')) return
     const fromEnv = Object.entries(record(provider.env_http_headers)).map(([name, variable]) => [
@@ -146,9 +152,15 @@ function codexLogin(env: Env): TerminalLogin | undefined {
         codex: {
           base,
           key,
-          headers: { ...headersOf(provider.http_headers), ...headersOf(Object.fromEntries(fromEnv)) },
+          headers: {
+            ...headersOf(provider.http_headers),
+            ...headersOf(Object.fromEntries(fromEnv)),
+          },
           query: Object.fromEntries(
-            Object.entries(record(provider.query_params)).map(([name, value]) => [name, String(value)]),
+            Object.entries(record(provider.query_params)).map(([name, value]) => [
+              name,
+              String(value),
+            ]),
           ),
         },
       },
@@ -158,7 +170,9 @@ function codexLogin(env: Env): TerminalLogin | undefined {
   const key = safeKey(env.OPENAI_API_KEY)
   const base = safeBase(text(config.openai_base_url) || text(env.OPENAI_BASE_URL) || OPENAI)
 
-  return key && base ? { upstreams: { codex: { base, key } }, ...(model ? { model } : {}) } : undefined
+  return key && base
+    ? { upstreams: { codex: { base, key } }, ...(model ? { model } : {}) }
+    : undefined
 }
 
 /** Pi's own forms of a value: literal or "$NAME". A "!command" is never run here. */

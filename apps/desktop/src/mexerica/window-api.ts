@@ -3,6 +3,7 @@
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { TerminalKeyWindowApi } from '../../shared/mexerica/terminal-key'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
@@ -158,6 +159,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
   CheckpointsWindowApi &
+  TerminalKeyWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &

@@ -3,7 +3,6 @@
 // the relay adds it only while that session answers the person's own request.
 import { randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
-import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
@@ -13,13 +12,13 @@ import type { TerminalKeyGrants } from './grants.ts'
 import type { TerminalLogin, Upstream } from './find.ts'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 
-/** The session's credentials folder, which OpenAB names to each agent it starts. */
+/** The name of the session's credentials folder, which OpenAB gives each agent it starts. */
 export const TURN_HEADER = 'x-mexerica-turn'
 /** Named as the apps already explain a Bot without an AI, in every language. */
 export const NO_AI =
   'No model chosen: connect an AI or choose a model for this Bot before the first message.'
 
-type Holder = { credentials: string; login: TerminalLogin; requests: Set<AbortController> }
+type Holder = { login: TerminalLogin; requests: Set<AbortController> }
 
 const DROPPED = new Set([
   TURN_HEADER,
@@ -36,7 +35,13 @@ const DROPPED = new Set([
   'proxy-connection',
   'accept-encoding',
 ])
-const KEPT_BACK = ['connection', 'transfer-encoding', 'content-encoding', 'content-length', 'set-cookie']
+const KEPT_BACK = [
+  'connection',
+  'transfer-encoding',
+  'content-encoding',
+  'content-length',
+  'set-cookie',
+]
 
 function refuse(res: ServerResponse, status: number, type: string, message: string) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
@@ -55,13 +60,18 @@ export function targetOf(upstream: Upstream, rest: string): URL | undefined {
   if (/%2e|%2f|%5c|\\/iu.test(below) || !url) return
   if (url.origin !== base.origin || !url.pathname.startsWith(`${root}/`)) return
   url.search = search
-  for (const [name, value] of Object.entries(upstream.query ?? {})) url.searchParams.set(name, value)
+  for (const [name, value] of Object.entries(upstream.query ?? {}))
+    url.searchParams.set(name, value)
 
   return url
 }
 
 /** The agent's headers with the relay key changed for the terminal's, wherever its API puts it. */
-export function headersFor(upstream: Upstream, given: IncomingMessage['headers'], relayKey: string) {
+export function headersFor(
+  upstream: Upstream,
+  given: IncomingMessage['headers'],
+  relayKey: string,
+) {
   const headers = new Headers()
 
   for (const [name, value] of Object.entries(given)) {
@@ -71,7 +81,10 @@ export function headersFor(upstream: Upstream, given: IncomingMessage['headers']
     if (!said.includes(relayKey)) headers.set(name, said)
     // A terminal that says how it signs in, as Claude Code's does, says it in `headers`.
     else if (!upstream.headers?.authorization && !upstream.headers?.['x-api-key'])
-      headers.set(name, said.replaceAll(relayKey, () => upstream.key))
+      headers.set(
+        name,
+        said.replaceAll(relayKey, () => upstream.key),
+      )
   }
   for (const [name, value] of Object.entries(upstream.headers ?? {})) headers.set(name, value)
 
@@ -86,12 +99,6 @@ export function createTerminalKeyRelay(
   let server: Server | undefined
   let port: Promise<number> | undefined
 
-  const allowed = (holder: Holder, folder: unknown) =>
-    typeof folder === 'string' &&
-    path.isAbsolute(folder) &&
-    path.dirname(path.resolve(folder)) === holder.credentials &&
-    grants.has(path.basename(folder))
-
   async function relay(req: IncomingMessage, res: ServerResponse) {
     const said = Object.values(req.headers).flat().join('\n')
     const given = /mxt_[\w-]{43}/u.exec(said)?.[0] ?? ''
@@ -100,10 +107,15 @@ export function createTerminalKeyRelay(
 
     if (!LOOPBACK.has(req.socket.remoteAddress ?? '') || !key || !holder)
       return refuse(res, 403, 'permission_error', 'Unknown caller')
-    if (!allowed(holder, req.headers[TURN_HEADER]))
-      return refuse(res, 403, 'permission_error', NO_AI)
+    const turn = req.headers[TURN_HEADER]
+
+    // Not 401 or 403: those would tell the server this computer's sign-in was refused.
+    if (typeof turn !== 'string' || !grants.has(turn))
+      return refuse(res, 400, 'invalid_request_error', NO_AI)
     const [, id = '', rest = ''] = /^\/([^/?]+)(\/.*)$/su.exec(req.url ?? '') ?? []
-    const upstream = Object.hasOwn(holder.login.upstreams, id) ? holder.login.upstreams[id] : undefined
+    const upstream = Object.hasOwn(holder.login.upstreams, id)
+      ? holder.login.upstreams[id]
+      : undefined
     const target = upstream && targetOf(upstream, rest)
 
     if (!upstream || !target) return refuse(res, 404, 'not_found_error', 'Not found')
@@ -177,18 +189,15 @@ export function createTerminalKeyRelay(
 
   return {
     /** Lets one agent runtime use the terminal's login until it is released. */
-    async hold(login: TerminalLogin, openabHome: string) {
+    async hold(login: TerminalLogin) {
       const url = `http://127.0.0.1:${String(await listen())}`
       const key = `mxt_${randomBytes(32).toString('base64url')}`
 
-      holders.set(key, {
-        credentials: path.resolve(openabHome, '.openab', 'credentials'),
-        login,
-        requests: new Set(),
-      })
+      holders.set(key, { login, requests: new Set() })
 
       return { url, key, release: () => revoke(key) }
     },
+    revoke,
     close() {
       for (const key of holders.keys()) revoke(key)
       server?.close()

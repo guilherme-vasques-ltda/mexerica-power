@@ -16,6 +16,7 @@ import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { checkpointsPreloadApi } from './checkpoints-preload'
+import { terminalKeyPreloadApi } from './terminal-key-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { connectedAppsPreloadApi } from './connected-apps-preload'
@@ -371,6 +372,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
     ...checkpointsPreloadApi,
+    ...terminalKeyPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
