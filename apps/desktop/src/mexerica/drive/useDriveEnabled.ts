@@ -47,18 +47,18 @@ export function useDriveEnabled(enabled = true) {
 }
 
 /** Whether to say where documents are kept and to offer a computer; an old server never says. */
-export function useDriveOwnPlace() {
+export function useDriveOwnPlace(enabled = true) {
   const user = useCurrentUser()
   const check = useQuery(
     {
       queryKey: ['user', user?.id, 'mexerica-drive-own-place'],
       queryFn: driveOwnPlace,
-      enabled: Boolean(user?.id),
+      enabled: enabled && Boolean(user?.id),
       staleTime: 300_000,
       retry: false,
     },
     queryClient,
   )
 
-  return check.data === true
+  return enabled && check.data === true
 }
