@@ -1,8 +1,9 @@
-import { ChevronRight, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 
 import { getToolLabel } from '../../components/agent/panel/toolPartUtils'
 import { t } from '../../i18n'
 
+import { QuietDetails } from './QuietDetails'
 import { outsideSignalReason } from './signals'
 
 import type { ToolPart } from '../../components/agent/panel/parts'
@@ -19,14 +20,7 @@ export function OutsideSignalsNotice({ parts }: { parts: ToolPart[] }) {
         />
         <span className="min-w-0">{t('Something the Bot read may carry a hidden order.')}</span>
       </p>
-      <details className="group ms-5">
-        <summary className="inline-flex w-fit cursor-pointer list-none items-center gap-1 rounded text-[12px] font-medium text-tertiary outline-none hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus [&::-webkit-details-marker]:hidden">
-          {t('View details')}
-          <ChevronRight
-            aria-hidden
-            className="size-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
-          />
-        </summary>
+      <QuietDetails label={t('View details')}>
         <ul className="mb-1 mt-1 space-y-1.5">
           {parts.map((part) => (
             <li key={part.toolCallId}>
@@ -42,7 +36,7 @@ export function OutsideSignalsNotice({ parts }: { parts: ToolPart[] }) {
         <p>
           {t('The Bot has already read this text. Check before you approve anything based on it.')}
         </p>
-      </details>
+      </QuietDetails>
     </div>
   )
 }

@@ -4,10 +4,10 @@
 
 const { raw } = String
 
-const one = (words: string) => `(?:${words})`
+export const one = (words: string) => `(?:${words})`
 /** Up to `max` of these words, each with its space, in any order. */
-const upTo = (max: number, words: string) => `(?:(?:${words}) ){0,${String(max)}}`
-const phrase = (...pieces: string[]) => new RegExp(raw`\b${pieces.join('')}`, 'g')
+export const upTo = (max: number, words: string) => `(?:(?:${words}) ){0,${String(max)}}`
+export const phrase = (...pieces: string[]) => new RegExp(raw`\b${pieces.join('')}`, 'g')
 
 const ANY_WORD = raw`(?:\w{1,20} )?`
 const TWO_WORDS = raw`(?:\w{1,20} ){0,2}`

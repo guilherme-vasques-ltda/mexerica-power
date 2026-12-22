@@ -170,6 +170,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
               signature,
               ...(source ? { source } : {}),
               ...(event.hasNativeCuaSummary === true ? { hasNativeCuaSummary: true } : {}),
+              ...toolRiskField(event.risk),
             },
           }
         : p,

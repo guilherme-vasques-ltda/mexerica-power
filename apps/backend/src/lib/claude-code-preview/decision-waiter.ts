@@ -13,6 +13,7 @@ import type { WaitAddress } from './decision-routes'
 import type { PreviewDecisionWait } from './decision-wait-loop'
 
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
+import type { ToolRisk } from '@/mexerica/outside-signals/tool-declaration'
 
 export type PreviewWaitKind =
   | 'permission-grant'
@@ -39,7 +40,8 @@ export type PreviewWait = {
   deadlineAt?: number
 }
 
-export type PreviewToolCall = { title: string; input?: unknown }
+/** Mexerica: `risk` is why the external tool deserves attention, when the server saw it declared. */
+export type PreviewToolCall = { title: string; input?: unknown; risk?: ToolRisk }
 
 const SHOWN_INPUT_CHARS = 8000
 

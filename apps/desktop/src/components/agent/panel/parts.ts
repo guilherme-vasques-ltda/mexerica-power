@@ -152,6 +152,8 @@ export type ToolPart = {
     signature?: string
     approved?: boolean
     hasNativeCuaSummary?: boolean
+    /** Mexerica: why the external tool deserves attention. */
+    risk?: ToolRisk
     reason?: string
     /** OpenAB permission relays are one-shot provider decisions, not Nuphos rules. */
     source?: 'openab'

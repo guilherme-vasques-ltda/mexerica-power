@@ -49,7 +49,11 @@ export function ToolApprovalCard({
           <ShieldCheck aria-hidden className="mt-1.5 size-5 shrink-0 text-warning" />
           <span className="min-w-0 break-words">{request.question}</span>
         </h1>
-        <ToolApprovalDetails description={request.body} input={request.input} />
+        <ToolApprovalDetails
+          description={request.body}
+          input={request.input}
+          risk={request.risk}
+        />
         <ApprovalReplyStatus timedOut={request.approvalTimedOut} {...reply} />
         {!reply.result?.ok && (
           <div className="mt-4 flex flex-wrap items-center gap-2">

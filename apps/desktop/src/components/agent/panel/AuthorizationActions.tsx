@@ -11,24 +11,28 @@ import {
   approveButtonText,
 } from '../../../mexerica/chat/approval-copy'
 import { externalMcpCopy } from '../../../mexerica/mcp-external-copy'
+import { ToolRiskNotice } from '../../../mexerica/outside-signals/ToolRiskNotice'
 import { Button } from '../../ui/button'
 
 import { AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'
 
 import type { NativeCuaApprovalSummary } from '../../../api/agent-chat-types'
+import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk'
 
 export function AuthorizationApprovalActions({
   toolCallId,
   reason,
   nativeApprovalId,
   action: label,
+  risk,
 }: {
   toolCallId: string
   reason?: string
   nativeApprovalId?: string
   /** What the call does, as its line shows it: the card and its button name it (MEP-983). */
   action?: string
+  risk?: ToolRisk
 }) {
   const action = approvalAction(label)
   const ctx = useContext(AuthorizationActionContext)
@@ -87,6 +91,7 @@ export function AuthorizationApprovalActions({
                 : approvalSentence(action)}
         </span>
       </div>
+      <ToolRiskNotice risk={risk} />
       {nativeApprovalId && (
         <div className="mt-2 space-y-1 break-words text-[12px] text-main">
           {summary ? (

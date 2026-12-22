@@ -27,6 +27,7 @@ import {
   catalogForwardAllowed,
   isOrdinaryCatalogForward,
 } from '@/mexerica/mcp-discovery/forward-scope'
+import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { runQueryMcp } from '@/mexerica/mcp-query-dispatch'
 import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
 import { readCappedBody } from '@/mexerica/strict-json'
@@ -216,7 +217,13 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     })
     const callId = checkedMcpCallId(nextBody)
 
-    if (callId === undefined && method !== 'GET') return forward(headers, nextBody)
+    if (callId === undefined && method !== 'GET')
+      return readPassingTools(await forward(headers, nextBody), {
+        sessionId: c.get('agent').sessionId,
+        server: server.name,
+        body: nextBody,
+        protectedValues: () => server.headers.map(({ name }) => headers.get(name) ?? ''),
+      })
     const locale = resolveLanguage({
       atlasLocale: c.req.header('X-Atlas-Locale'),
       acceptLanguage: c.req.header('Accept-Language'),
