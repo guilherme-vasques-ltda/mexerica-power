@@ -19,6 +19,7 @@ import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
+import { BOT_DELETION_TEAM_DATA } from './bot-deletion-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
 import { BOT_PACKS_TEAM_DATA } from './bot-packs-data'
 import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
@@ -62,6 +63,7 @@ import {
   teamPrefix,
 } from './sign-in-erasure'
 import { SKYBERGA_TEAM_DATA } from './skyberga-data'
+import { TURN_PAUSE_TEAM_DATA } from './turn-pause-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
@@ -102,6 +104,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CALENDAR_TEAM_DATA,
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
+  ...BOT_DELETION_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...GITHUB_ACCOUNT_RULES_TEAM_DATA,
   ...CONVERSATION_FILE_MOVES_TEAM_DATA,
@@ -111,6 +114,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
+  ...TURN_PAUSE_TEAM_DATA,
   {
     collection: AUTO_COMPACTION_COLLECTION,
     holds: 'The team’s automatic conversation compaction preference',

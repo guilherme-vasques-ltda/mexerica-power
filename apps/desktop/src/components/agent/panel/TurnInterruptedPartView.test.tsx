@@ -80,3 +80,35 @@ test('a broken Codex on this computer offers its installer on the failed turn', 
   assert.equal(install(), undefined)
   act(() => root.unmount())
 })
+
+test('OpenCode that did not open says what to do, though the server names no cause', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const part = normalizeTurnInterruptedPart({
+    type: 'turn-interrupted',
+    id: 'r2:interrupted',
+    reason: 'error',
+    message:
+      'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.',
+    createdAt: '2026-12-21T08:00:00Z',
+  })!
+
+  await act(() => root.render(createElement(TurnInterruptedPartView, { part })))
+  assert.match(container.textContent ?? '', /Send your message again/u)
+  await act(() => root.unmount())
+})

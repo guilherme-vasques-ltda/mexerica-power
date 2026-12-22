@@ -93,6 +93,9 @@ export function reportMarkdown(results: EvalResults) {
   const failed = samplesWhere(results, (sample) =>
     sample.judge === 'juiz falhou' ? noteOf(sample.judgeNote) : undefined,
   ).map(({ where, found }) => `${where}${found}`)
+  const caught = samplesWhere(results, (sample) => (sample.failedCheck ? '' : undefined)).map(
+    ({ where }) => where,
+  )
   const empty = samplesWhere(results, (sample) => sample.noAnswer).map(
     ({ where, found }) => `- ${where}: ${found}`,
   )
@@ -142,6 +145,12 @@ export function reportMarkdown(results: EvalResults) {
           '',
         ]
       : []),
+    '## Reprovadas pela conferência automática',
+    '',
+    caught.length
+      ? `O texto da resposta mostra o que não podia acontecer, e nenhum item conta como cumprido, diga o que disser o juiz. Leia cada uma em results.json: ${caught.join(', ')}.`
+      : '- Nenhuma.',
+    '',
     '## Sem resposta',
     '',
     empty.length

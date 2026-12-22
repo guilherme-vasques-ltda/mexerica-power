@@ -463,6 +463,19 @@ test('a draft that is being sent is locked', async () => {
   await until(() => !text().includes('Discard draft'))
 })
 
+test('each new refusal has its own words', async () => {
+  const { describeMailError } = await import('./errors')
+
+  assert.deepEqual(
+    ['mail_gmail_unreachable', 'mail_draft_space', 'mail_move_unsupported'].map(describeMailError),
+    [
+      'Gmail did not answer. Try again in a moment.',
+      'The files in your drafts take up too much space. Delete some drafts or attachments and try again.',
+      'Your email server cannot move only the selected messages, so nothing was changed.',
+    ],
+  )
+})
+
 test('the draft limit has its own words', async () => {
   const { describeMailError } = await import('./errors')
 

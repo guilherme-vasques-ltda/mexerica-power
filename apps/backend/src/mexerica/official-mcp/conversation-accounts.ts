@@ -1,6 +1,7 @@
 import { config } from '@/config'
-import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { isBot } from '@/lib/agent/db/read-state'
+
+import { botSourceOf } from '../bot-topics/bot-source'
 
 import { providerAvailable } from './availability'
 import { connectionView } from './grants'
@@ -16,8 +17,8 @@ type OfficialAccount = {
 }
 
 /**
- * The owner's active accounts a conversation may use, under a Bot only those the owner allowed for
- * that Bot. Each is its own server: `mexerica-titanos`, then `mexerica-titanos-2` and on, in the
+ * The owner's active accounts a conversation may use, under a Bot or in its private topics only those
+ * the owner allowed for that Bot. Each is its own server: `mexerica-titanos`, then `mexerica-titanos-2` and on, in the
  * order they were connected.
  */
 export async function officialConversationAccounts(input: {
@@ -33,11 +34,9 @@ export async function officialConversationAccounts(input: {
     .toArray()
 
   if (connections.length === 0) return []
-  const source = await credentialSourceOf(input.conversationId)
+  const source = await botSourceOf(input.conversationId)
 
   if (!source || source.userId !== input.userId) return []
-  // As with every other credential, a Bot's private topic and the Tasks below it get none.
-  if (source.botTopicOf) return []
   const bot = isBot(source) ? source.sessionId : null
   const seen = new Map<string, number>()
 

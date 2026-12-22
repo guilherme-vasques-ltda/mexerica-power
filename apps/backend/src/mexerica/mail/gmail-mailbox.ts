@@ -185,7 +185,8 @@ export function createGmailMailbox({ request, ask, verify }: GmailConnection) {
         text: words.slice(0, LIMITS.bodyChars),
         html: shown?.html ?? null,
         blockedImages: shown?.blockedImages ?? 0,
-        truncated: !!plain?.over || !!rich?.over || words.length > LIMITS.bodyChars,
+        truncated:
+          !!plain?.over || !!rich?.over || !!shown?.truncated || words.length > LIMITS.bodyChars,
         attachments: parts.filter(isFile).map(fileOf),
       }
     },

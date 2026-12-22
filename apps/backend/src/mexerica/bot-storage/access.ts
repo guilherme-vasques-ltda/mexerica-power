@@ -41,9 +41,12 @@ const notFound = (what: string): never => {
   throw new AppError(404, 'not_found', `${what} not found`)
 }
 
+/** The team the caller is looking at, once their membership is checked. */
+export const teamOf = (c: Ctx) => resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+
 async function readable(c: Ctx) {
   const userId = c.get('userId')
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const teamId = await teamOf(c)
   const conversation = await getReadableConversation(c.req.param('sessionId') ?? '', userId, teamId)
 
   return { userId, conversation }

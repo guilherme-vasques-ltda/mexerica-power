@@ -14,7 +14,7 @@ export function ShowOnScreenCard() {
       onOff={() => showOnScreen.cancel()}
       title={t('Show on screen')}
       description={t(
-        'Press the shortcut in any app, frame part of the screen and ask out loud. Nothing is sent before you check the preview.',
+        'Press the shortcut in any app, frame part of the screen and ask out loud. Your voice is transcribed when you finish speaking. The picture and the question are only sent when you press Send.',
       )}
       footer={t(
         'Up to 5 minutes per question. The picture is discarded if you cancel, change teams or something fails.',

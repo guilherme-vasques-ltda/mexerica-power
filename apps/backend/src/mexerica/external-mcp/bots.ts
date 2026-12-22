@@ -3,6 +3,7 @@ import { attentionInputRequests } from '@/lib/agent/db/pending-decision'
 import { hasActiveAgentRunForSession } from '@/lib/agent/run-admission'
 import { getMyTeams } from '@/lib/identity/teams'
 import { NOT_BERGA } from '@/mexerica/berga/marker'
+import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import type { ExternalConnection } from './collections'
 
@@ -37,7 +38,7 @@ export type BotChoice = { id: string; name: string }
 export type TeamChoice = { id: string; name: string; bots: BotChoice[] }
 
 /** The teams where the person has Bots to share, with those Bots. */
-export async function shareableTeams(userId: string): Promise<TeamChoice[]> {
+async function shareableTeams(userId: string): Promise<TeamChoice[]> {
   const teams = await Promise.all(
     (await getMyTeams(userId)).map(async (team) => ({
       id: team.id,
@@ -50,6 +51,13 @@ export async function shareableTeams(userId: string): Promise<TeamChoice[]> {
   )
 
   return teams.filter((team) => team.bots.length > 0)
+}
+
+/** What the person may share now: nothing once they asked to delete the account. */
+export async function choicesOf(userId: string) {
+  const closing = await accountDeletionRequested(userId)
+
+  return { closing, teams: closing ? [] : await shareableTeams(userId) }
 }
 
 export const sharedBotNames = async (connection: ExternalConnection) =>
