@@ -10,6 +10,7 @@ import {
   parseAutopilotRules,
   parseAutopilotRulesSuggest,
   parseAutopilotSend,
+  parseAutopilotActivity,
   parseAutopilotSettings,
   parseBrief,
   parseRouteView,
@@ -1010,4 +1011,50 @@ test('a tower row from an older server has no requester, project or pull request
   assert.equal(item.requester, undefined)
   assert.equal(item.project, undefined)
   assert.equal(item.prs, undefined)
+})
+
+test('the late mark and the unread pause are read from a new server and absent from an old one', () => {
+  const old = {
+    scheduleEnabled: true,
+    paused: true,
+    intervalMinutes: 30,
+    dailyScanLimit: 8,
+    revision: 2,
+  }
+  const guards = {
+    unreadPauseLimit: 0,
+    unreadPauseDays: 7,
+    pausedReason: 'unread_notices',
+    pausedAt: '2026-12-20T12:00:00Z',
+    pausedUnread: 5,
+    lastScanDueAt: '2026-12-19T02:00:00Z',
+  }
+  const read = parseAutopilotSettings({ ...old, ...guards })
+
+  for (const [key, value] of Object.entries(guards)) {
+    assert.equal(read[key as keyof typeof read], value)
+    assert.ok(!(key in parseAutopilotSettings(old)))
+  }
+  const odd = parseAutopilotSettings({
+    ...old,
+    unreadPauseLimit: 4,
+    unreadPauseDays: 2,
+    pausedReason: 'other',
+  })
+
+  assert.ok(!('unreadPauseLimit' in odd || 'unreadPauseDays' in odd || 'pausedReason' in odd))
+  assert.deepEqual(parseAutopilotActivity({ entries: [] }), { entries: [], events: [] })
+})
+
+test('the unread limits travel only with a value the server accepts', () => {
+  const save = (settings: Record<string, unknown>) =>
+    bergaRequest(team, { kind: 'autopilotSetSettings', settings: { revision: 1, ...settings } })
+
+  assert.deepEqual(save({ unreadPauseLimit: 0, unreadPauseDays: 1 }).body, {
+    revision: 1,
+    unreadPauseLimit: 0,
+    unreadPauseDays: 1,
+  })
+  assert.throws(() => save({ unreadPauseLimit: 4 }))
+  assert.throws(() => save({ unreadPauseDays: 0 }))
 })

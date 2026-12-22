@@ -1332,6 +1332,109 @@ const autoSettings: AutopilotSettings = {
   focusNow: false,
 }
 
+test('checks paused over unread notices say why, resume from the panel and show in the activity', async () => {
+  const saved: BergaOperation[] = []
+  let settings: Record<string, unknown> = {
+    ...autoSettings,
+    paused: true,
+    pausedReason: 'unread_notices',
+    pausedAt: '2026-12-20T12:00:00Z',
+    pausedUnread: 5,
+    unreadPauseLimit: 5,
+    unreadPauseDays: 3,
+  }
+
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotSchedule: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotSettings') return { ok: true, value: settings }
+    if (op.kind === 'autopilotAudit')
+      return {
+        ok: true,
+        value: {
+          entries: [],
+          events: [
+            { id: 'e1', event: 'paused_unread', unread: 5, createdAt: '2026-12-20T12:00:00Z' },
+            {
+              id: 'e2',
+              event: 'late_round',
+              dueAt: '2026-12-19T02:00:00Z',
+              createdAt: '2026-12-19T12:00:00Z',
+            },
+            { id: 'e3', event: 'from_the_future', createdAt: '2026-12-19T12:00:00Z' },
+          ],
+        },
+      }
+    if (op.kind === 'autopilotSetSettings') {
+      saved.push(op)
+      const { pausedReason: _reason, pausedAt: _at, pausedUnread: _unread, ...rest } = settings
+
+      settings = {
+        ...rest,
+        ...op.settings,
+        revision: Number(rest.revision) + 1,
+        lastScanDueAt: '2026-12-19T02:00:00Z',
+      }
+
+      return { ok: true, value: settings }
+    }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /the latest notices were not opened\. Unread: 5\./)
+  await view.click('Activity')
+  await settle()
+  assert.match(view.text(), /A check ran late\. It was due /)
+  await view.click('Activity')
+  await view.click('Resume')
+  await settle()
+  assert.deepEqual(saved, [
+    { kind: 'autopilotSetSettings', settings: { revision: 2, locale, paused: false } },
+  ])
+  assert.doesNotMatch(view.text(), /were not opened/)
+  assert.match(view.text(), /A check ran late\. It was due /)
+  assert.equal(view.button('Resume'), undefined)
+
+  await view.click('Schedule')
+  await view.click('Unread notices before pausing')
+  const never = [...dom.document.querySelectorAll('[role="option"]')].find(
+    (item) => item.textContent === 'Never pause over unread notices',
+  )
+
+  assert.ok(never)
+  await act(() => never.click())
+  await settle()
+  assert.deepEqual(saved.at(-1), {
+    kind: 'autopilotSetSettings',
+    settings: { revision: 3, locale, unreadPauseLimit: 0 },
+  })
+  assert.doesNotMatch(view.text(), /Unread for 3 days/)
+  await act(() => view.root.unmount())
+})
+
+test('a server without the unread pause offers no control for it', async () => {
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotSchedule: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotSettings')
+      return { ok: true, value: { ...autoSettings, paused: true } }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /Automatic checks are paused\./)
+  assert.equal(view.button('Resume'), undefined)
+  assert.equal(view.button('Activity'), undefined)
+  await view.click('Schedule')
+  assert.doesNotMatch(view.text(), /Pause when notices go unread/)
+  await act(() => view.root.unmount())
+})
+
 test('bounded autonomous replies require explicit consent, offer instant pause, and show activity receipts', async () => {
   const proposalId = 'ab'.repeat(32)
   const savedPatches: Extract<BergaOperation, { kind: 'autopilotSetSettings' }>[] = []

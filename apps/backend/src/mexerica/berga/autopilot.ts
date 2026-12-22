@@ -117,7 +117,7 @@ export async function listAutopilotProposals(
     .filter((item): item is AutopilotProposalView => item !== null)
 }
 
-function isRuntimeConfigError(error: unknown): error is AppError {
+export function isRuntimeConfigError(error: unknown): error is AppError {
   return (
     error instanceof AppError && error.status === 409 && error.code.startsWith('berga_runtime_')
   )
