@@ -46,7 +46,7 @@ On the computer, you are told when a Bot finishes, fails or is waiting for you, 
 
 ### Do not disturb, with an end
 In **Settings › Appearance › Notices and focus**, the first line, **Do not disturb**, pauses the computer's alerts for **1 hour**, **2 hours**, **until 8 in the morning** or **until you turn it off**. While paused it shows when alerts come back and a **Resume alerts now** button; they come back on their own at that time.
-- **What still alerts you:** a Bot that needs your answer, approval or plan review, and alerts about your account or computer security (such as a phone taking control of the screen). Everything else stays quiet: finished and failed tasks, mentions, bookings, a computer shared with you and skill pack updates. Berga does not interrupt either.
+- **What still alerts you:** a Bot that needs your answer, approval or plan review, and alerts about your account or computer security (such as a phone taking control of the screen). Everything else stays quiet: finished and failed jobs, mentions, bookings, a computer shared with you and skill pack updates. Berga does not interrupt either.
 - **Nothing is lost:** alerts held back stay in the Inbox and in the conversation, still count as unread, and are not sent again when the pause ends.
 - **It follows your account:** the choice is the same in every team and on every computer you are signed in to. Without a connection, the computer uses the last choice it read and still ends it on time.
 - It does not change Berga's Focus or Quiet hours, which keep their own settings. For now the pause does not silence the phone apps. Older self-hosted servers without this feature do not show the line.

@@ -86,7 +86,7 @@ export function AppearanceWithParts({
             sub
             title={t('Notices and focus')}
             description={
-              berga
+              berga && !silence.data?.supported
                 ? t('When Berga tells you something, and when it waits.')
                 : t('Choose when Mexerica alerts you.')
             }

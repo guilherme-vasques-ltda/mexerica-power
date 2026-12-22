@@ -2,7 +2,6 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useReducer } from 'react'
 
 import { activeSilence } from '../../../../../packages/notice-rule/src/notice-rule.ts'
-import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -20,7 +19,7 @@ export function useNoticeSilence() {
   return useQuery(
     {
       queryKey: noticeSilenceKey,
-      queryFn: (): Promise<NoticeSilence> => api.mexericaNoticeSilence({ type: 'read' }),
+      queryFn: (): Promise<NoticeSilence> => window.api.mexericaNoticeSilence({ type: 'read' }),
       retry: false,
     },
     queryClient,
@@ -31,7 +30,7 @@ export function useSetNoticeSilence() {
   return useMutation(
     {
       mutationFn: (choice: SilenceChoice | 'off') =>
-        api.mexericaNoticeSilence({
+        window.api.mexericaNoticeSilence({
           type: 'set',
           choice,
           timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,

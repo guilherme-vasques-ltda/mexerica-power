@@ -25,9 +25,7 @@ before(async () => {
   mock.module('electron', {
     namedExports: {
       app: { getPath: () => userData },
-      Notification: class {
-        static readonly isSupported = () => true
-      },
+      Notification: Object.assign(function FakeNotification() {}, { isSupported: () => true }),
     },
   })
   mock.module('../agent/http.ts', {

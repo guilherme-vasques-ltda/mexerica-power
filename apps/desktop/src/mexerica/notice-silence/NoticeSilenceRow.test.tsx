@@ -25,7 +25,7 @@ let server: NoticeSilence = { supported: true, silencedUntil: null }
 let fail = false
 const sent: NoticeSilenceRequest[] = []
 
-mock.module('../../api', () => ({
+Object.assign(dom, {
   api: {
     mexericaNoticeSilence: async (request: NoticeSilenceRequest) => {
       sent.push(request)
@@ -39,6 +39,8 @@ mock.module('../../api', () => ({
       return server
     },
   },
+})
+mock.module('../../api', () => ({
   parseAtlasError: (error: unknown) => ({ code: undefined, message: String(error) }),
   decideErrorToast: () => ({ action: 'hide' }),
 }))
