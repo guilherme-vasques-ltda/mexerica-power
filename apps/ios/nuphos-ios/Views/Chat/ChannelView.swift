@@ -1046,6 +1046,7 @@ private struct TypingRow: View {
 /// clock, so a row drawn again picks the wave up where it is.
 struct TypingDots: View {
     var size: CGFloat = 7
+    var color = Theme.muted
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -1056,7 +1057,7 @@ struct TypingDots: View {
                     // 0 to 1 and back, each dot a sixth of the 1.2 s cycle after the last.
                     let level = reduceMotion ? 0.5 : max(0, sin(2 * .pi * (time / 1.2 - Double(index) / 6)))
                     Circle()
-                        .fill(Theme.muted)
+                        .fill(color)
                         .frame(width: size, height: size)
                         .opacity(0.35 + 0.65 * level)
                         .scaleEffect(0.85 + 0.15 * level)

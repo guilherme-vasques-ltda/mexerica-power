@@ -46,6 +46,8 @@ final class MexericaHome {
     var searchOpen = false
     var railOpen = false
     var tasksView: TasksView = .list
+    /// What the projects sheet opens on; nil while it is closed.
+    var projectsRoute: MexericaProjectsRoute?
     /// Whether each list shows only what is unread (MEP-1743).
     var unreadBots = false
     var unreadTasks = false

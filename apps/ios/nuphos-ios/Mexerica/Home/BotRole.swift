@@ -60,30 +60,43 @@ struct BotsHeader: View {
     let canSection: Bool
 
     var body: some View {
+        MexericaGroupHeader(title: "Your Bots", menu: "Group Bots", identifier: "bots.grouping", selection: $grouping,
+                            options: canSection ? [(.status, "By status"), (.section, "By section")] : [])
+    }
+}
+
+/// A list's name with the menu that says how it is grouped; no options, no menu.
+struct MexericaGroupHeader<Value: Hashable>: View {
+    let title: LocalizedStringKey
+    let menu: LocalizedStringKey
+    let identifier: String
+    @Binding var selection: Value
+    let options: [(Value, LocalizedStringKey)]
+
+    var body: some View {
         HStack(spacing: 8) {
-            Text("Your Bots")
+            Text(title)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.heading)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
-            if canSection {
+            if let chosen = options.first(where: { $0.0 == selection })?.1 {
                 Menu {
-                    Picker("Group Bots", selection: $grouping) {
-                        Text("By status").tag(BotGrouping.status)
-                        Text("By section").tag(BotGrouping.section)
+                    Picker(menu, selection: $selection) {
+                        ForEach(options.indices, id: \.self) { i in Text(options[i].1).tag(options[i].0) }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(grouping == .status ? "By status" : "By section").font(.subheadline)
+                        Text(chosen).font(.subheadline)
                         MexericaIcon("chev-d", size: 14)
                     }
                     .foregroundStyle(Theme.body)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
-                .accessibilityLabel("Group Bots")
-                .accessibilityValue(grouping == .status ? Text("By status") : Text("By section"))
-                .accessibilityIdentifier("bots.grouping")
+                .accessibilityLabel(Text(menu))
+                .accessibilityValue(Text(chosen))
+                .accessibilityIdentifier(identifier)
             }
         }
         .padding(.horizontal, 16)

@@ -74,6 +74,33 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Loja"].firstMatch.waitForExistence(timeout: 5), "The sections did not come back")
     }
 
+    func testTasksGroupByProjectAndAProjectIsPinned() {
+        XCTAssertTrue(item("tasks").waitForExistence(timeout: 25))
+        item("tasks").tap()
+        let grouping = app.buttons["work.grouping"]
+        XCTAssertTrue(grouping.waitForExistence(timeout: 10), "Tasks cannot be grouped")
+        XCTAssertTrue(app.staticTexts["Trabalhando agora"].exists)
+        shot("trabalhos-status-\(style)")
+        grouping.tap()
+        app.buttons["Por projeto"].tap()
+        let store = app.buttons["work.project:loja"], blog = app.buttons["work.project:blog"]
+        XCTAssertTrue(store.waitForExistence(timeout: 5), "The projects are not listed")
+        XCTAssertLessThan(blog.frame.minY, store.frame.minY)
+        app.buttons["work.options.loja"].tap()
+        app.buttons["Fixar"].tap()
+        XCTAssertTrue(NSPredicate { _, _ in store.frame.minY < blog.frame.minY }.evaluate(with: nil) || {
+            RunLoop.current.run(until: Date().addingTimeInterval(1)); return store.frame.minY < blog.frame.minY
+        }(), "A pinned project does not come first")
+        shot("trabalhos-projeto-\(style)")
+        app.buttons["work.arrange"].tap()
+        XCTAssertTrue(app.buttons["projects.pin.loja"].waitForExistence(timeout: 5), "The projects cannot be arranged")
+        shot("projetos-ordem-\(style)")
+        app.buttons["projects.pin.loja"].tap()
+        app.buttons["Fechar"].firstMatch.tap()
+        grouping.tap()
+        app.buttons["Por status"].tap()
+    }
+
     /// The fixture with a function on each Bot's face, two pins, one Bot at work and one with news.
     private func team(from fixture: URL) throws -> Data {
         var all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
@@ -88,7 +115,16 @@ final class MexericaBarraCapturasUITests: XCTestCase {
             response["body"] = body
             all[key] = response
         }
+        // Two projects: one with work running, waiting and done, some of it started by a Bot.
+        let jobs: [String: (project: String?, parent: String?)] = ["t1": ("loja", "financeiro"), "t2": ("loja", nil), "t3": ("loja", nil), "t4": ("blog", nil), "t5": (nil, nil)]
         try edit("GET /agent/conversations") { row in
+            if let id = row["sessionId"] as? String, let job = jobs[id] {
+                row["mexericaProjectId"] = job.project
+                row["parentSessionId"] = job.parent
+                if id == "t2" {
+                    row["runtimeState"] = ["schemaVersion": 2, "epoch": "test", "revision": 1, "state": "active", "phase": "working"]
+                }
+            }
             guard let id = row["sessionId"] as? String, let role = roles[id] else { return }
             row["avatar"] = role
             if id == "estoque" {
@@ -104,6 +140,12 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         let pinned: [String: Any] = ["status": 200, "body": ["revision": 1, "entries": [
             ["label": "Bling Pedidos", "href": "\(path)/agent/chat-bling"], ["label": "Estoque", "href": "\(path)/agent/chat-estoque"]]]]
         all[favorites] = pinned
+        let projects: [[String: Any]] = [("blog", "Blog de receitas"), ("loja", "Loja virtual")].map { id, name in
+            ["id": id, "name": name, "folder": "Mexerica/\(id)", "repos": [["fullName": "pomar/\(id)", "branch": "main"]],
+             "instructions": "", "visibility": "team", "memberIds": [String](), "createdBy": "ana", "canEdit": true, "revision": 1]
+        }
+        all["GET \(path)/mexerica-projects/capabilities"] = ["status": 200, "body": ["projects": 1, "botProjects": 1]]
+        all["GET \(path)/mexerica-projects"] = ["status": 200, "body": ["projects": projects]]
         all["PUT" + favorites.dropFirst(3)] = pinned
         return try JSONSerialization.data(withJSONObject: all)
     }

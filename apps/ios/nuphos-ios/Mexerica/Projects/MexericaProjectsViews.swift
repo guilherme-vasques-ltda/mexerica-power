@@ -34,16 +34,31 @@ enum MexericaProjectsExit {
     case newTask(AgentPage.OpenChat)
 }
 
+/// Where the projects sheet opens: the list, the list being arranged, or one project's page.
+enum MexericaProjectsRoute: Hashable, Identifiable {
+    case list, arrange, project(String)
+    var id: Self { self }
+}
+
 /// The team's projects, a project's page and its editor, in one sheet over Tasks.
 struct MexericaProjectsSheet: View {
     let exit: (MexericaProjectsExit) -> Void
     @Environment(MexericaHome.self) private var home
     @Environment(AgentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var path: [String] = []
+    @State private var path: [String]
+    @State private var arranging: EditMode
     @State private var creating = false
 
+    init(route: MexericaProjectsRoute = .list, exit: @escaping (MexericaProjectsExit) -> Void) {
+        self.exit = exit
+        if case .project(let id) = route { _path = State(initialValue: [id]) } else { _path = State(initialValue: []) }
+        _arranging = State(initialValue: route == .arrange ? .active : .inactive)
+    }
+
     private var projects: MexericaProjectsStore { home.projects }
+    private var order: MexericaProjectOrder { .shared }
+    private var arranged: [MexericaProject] { order.arrange(projects.projects, team: projects.teamId, id: \.id) }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -59,17 +74,36 @@ struct MexericaProjectsSheet: View {
                     .padding(.vertical, 32)
                     .listRowBackground(Color.clear)
                 } else {
-                    ForEach(projects.projects) { project in
-                        NavigationLink(value: project.id) { MexericaProjectRow(project: project) }
+                    ForEach(arranged) { project in
+                        NavigationLink(value: project.id) {
+                            HStack(spacing: 8) {
+                                MexericaProjectRow(project: project)
+                                pin(project)
+                            }
+                        }
+                    }
+                    .onMove { from, to in
+                        var ids = arranged.map(\.id)
+                        ids.move(fromOffsets: from, toOffset: to)
+                        order.place(ids, team: projects.teamId)
                     }
                 }
             }
+            .environment(\.editMode, $arranging)
             .navigationTitle("Projects")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable { await projects.reload() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { LucideIcon("x") }.accessibilityLabel("Close")
+                }
+                if projects.projects.count > 1 {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(arranging.isEditing ? "Done" : "Sort") {
+                            withAnimation { arranging = arranging.isEditing ? .inactive : .active }
+                        }
+                        .accessibilityIdentifier("projects.sort")
+                    }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button { creating = true } label: { LucideIcon("plus") }
@@ -87,6 +121,23 @@ struct MexericaProjectsSheet: View {
             }
         }
         .task { await projects.reload() }
+    }
+
+    /// A pin that is set always shows; one to set shows while arranging.
+    @ViewBuilder
+    private func pin(_ project: MexericaProject) -> some View {
+        let pinned = order.isPinned(project.id, team: projects.teamId)
+        if pinned || arranging.isEditing {
+            Button { withAnimation(.snappy) { order.togglePin(project.id, team: projects.teamId) } } label: {
+                LucideIcon("pin", size: 17)
+                    .foregroundStyle(pinned ? Theme.heading : Theme.muted.opacity(0.6))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(pinned ? "Unpin" : "Pin")
+            .accessibilityIdentifier("projects.pin.\(project.id)")
+        }
     }
 
     private func leave(_ exit: MexericaProjectsExit) {

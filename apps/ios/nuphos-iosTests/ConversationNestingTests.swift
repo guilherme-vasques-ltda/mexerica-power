@@ -13,6 +13,9 @@ enum ConversationNestingTests {
         aSnoozedQuestionWaitsOnNobodyUntilItsTime()
         aTaskWhoseOnlyQuestionIsSnoozedRanksByItsActivity()
         tasksGroupUnderTheirProjects()
+        teamProjectsComeFirstInTheGivenOrder()
+        aProjectListsItsLatestAndWhatIsActive()
+        theOrderOfProjectsIsThePersons()
         aBotOwnsWhatItDispatchedAtAnyDepth()
         chatsAndTasksFallBackToTheirOwnNames()
         print("Conversation nesting passed")
@@ -151,6 +154,40 @@ enum ConversationNestingTests {
         // No folder anywhere: Tasks stays as it was.
         #expect(ConversationNesting.withProjects([row("a"), row("b")]).map(\.id) == ["a", "b"])
         #expect(ConversationNesting.projectName("C:\\work\\site") == "site")
+    }
+
+    /// The team's projects in the order given, empty ones too; the rest by folder, then No project.
+    private static func teamProjectsComeFirstInTheGivenOrder() {
+        func task(_ id: String, project: String? = nil, path: String? = nil, parent: String? = nil) -> AgentConversation {
+            var task = row(id, parent: parent)
+            task.mexericaProjectId = project
+            task.workspace = path.map { .init(path: $0) }
+            return task
+        }
+        let projects = [(id: "blog", name: "Blog"), (id: "store", name: "Store"), (id: "empty", name: "Empty")]
+        let rows = [task("price", project: "store"), task("step", parent: "price"), task("post", project: "blog"), task("gone", project: "deleted")]
+        let nested = ConversationNesting.nest(ConversationNesting.withProjects(rows, projects: projects))
+        #expect(nested.map(\.id) == ["project:blog", "post", "project:store", "price", "step", "project:empty", "project:none", "gone"])
+        #expect(nested.map(\.depth) == [0, 1, 0, 1, 2, 0, 0, 1])
+        let folders = ConversationNesting.nest(ConversationNesting.withProjects([task("post", project: "blog"), task("site", path: "/work/site")], projects: [projects[0]]))
+        #expect(folders.map(\.id) == ["project:blog", "post", "project:/work/site", "site"])
+    }
+
+    private static func aProjectListsItsLatestAndWhatIsActive() {
+        let rows = ["a", "b", "c", "running"].map { id in
+            var task = row(id)
+            task.mexericaProjectId = "store"
+            return task
+        } + [row("loose")]
+        let kept = ConversationNesting.recent(rows, limit: 2, group: \.mexericaProjectId) { $0.sessionId == "running" }
+        #expect(kept.map(\.id) == ["a", "b", "running", "loose"])
+    }
+
+    /// Pinned first, then the placed ones, then the rest as the server lists them.
+    private static func theOrderOfProjectsIsThePersons() {
+        let saved = MexericaProjectOrder.Saved(order: ["c", "a"], pinned: ["d"])
+        #expect(MexericaProjectOrder.arrange(["a", "b", "c", "d"], saved: saved, id: { $0 }) == ["d", "c", "a", "b"])
+        #expect(MexericaProjectOrder.arrange(["a", "b"], saved: .init(), id: { $0 }) == ["a", "b"])
     }
 
     /// The nearest Bot up a row's parents owns it; Bots and plain Tasks are owned by none.

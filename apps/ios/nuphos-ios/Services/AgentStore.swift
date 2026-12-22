@@ -210,7 +210,7 @@ final class AgentStore {
     }
 
     /// The Bot each loaded thread works for, as Desktop decides it (#2341).
-    private var botOwners: [String: String] { ConversationNesting.botOwners(conversations + bots) }
+    var botOwners: [String: String] { ConversationNesting.botOwners(conversations + bots) }
 
     /// What Tasks lists, by latest activity: no Bot, and nothing a Bot dispatched
     /// at any depth, which opens from the Bot's page instead (#2341).
@@ -391,14 +391,8 @@ final class AgentStore {
         (UserDefaults.standard.dictionary(forKey: AgentStore.foldedThreadsKey) as? [String: [String]] ?? [:])
             .mapValues(Set.init)
 
-    /// The Tasks rows: agent-opened threads under the conversation that opened them.
-    var nestedConversations: [NestedConversation] {
-        let team = selectedTeam?.id ?? ""
-        return ConversationNesting.nest(
-            ConversationNesting.withProjects(listedConversations), folded: foldedThreads[team] ?? [],
-            attention: { $0.isWaiting || self.unread.contains(team: $0.teamId ?? team, session: $0.sessionId) }
-        )
-    }
+    /// The rows the person folded in this team.
+    var foldedRows: Set<String> { foldedThreads[selectedTeam?.id ?? ""] ?? [] }
 
     /// The Bots rows: each chat or Bot, flat. What a Bot dispatched opens from its page (#3592).
     /// A pinned row sits in the pin shelf instead, as on Desktop; a search hides the shelf, so it lists them all.

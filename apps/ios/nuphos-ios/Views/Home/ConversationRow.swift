@@ -21,20 +21,9 @@ struct ConversationRow<Accessory: View>: View {
     private func indicator(for row: AgentConversation) -> ConversationIndicator { store.indicator(for: row, team: team) }
 
     var body: some View {
+        let owner = store.workOwner(of: conversation)
         ListRow(title: conversation.displayTitle, time: conversation.lastActiveAt, depth: depth) {
-            switch shownIndicator {
-            case .waiting:
-                ListRowMetrics.dot().accessibilityLabel("Needs your input")
-            case .turn:
-                ProgressView()
-                    .controlSize(.mini)
-                    .tint(Theme.muted)
-                    .accessibilityLabel("Running")
-            case .background:
-                ListRowMetrics.dot().accessibilityLabel("Background task running")
-            case .unread:
-                ListRowMetrics.dot().accessibilityLabel("Unread reply")
-            case .none:
+            if shownIndicator == .none {
                 if conversation.isNativeRuntime, observation?.unavailable != false {
                     LucideIcon("circle-alert")
                         .font(.footnote)
@@ -48,22 +37,48 @@ struct ConversationRow<Accessory: View>: View {
                 }
             }
         } avatar: {
-            // A Task row, Bot or not, leads with its runtime, never a face (#1691).
-            RuntimeMark(runtime: conversation.agentRuntime, size: 22)
-                .frame(width: ListRowMetrics.avatar, height: ListRowMetrics.avatar)
-                .background(Theme.sunken, in: Circle())
-                .opacity(conversation.owner?.deactivated == true ? 0.5 : 1)
+            // A task a Bot started leads with that Bot; any other, with its runtime.
+            if let owner {
+                AgentAvatar(agentId: owner.sessionId, runtime: owner.agentRuntime, size: ListRowMetrics.avatar)
+                    .background(Circle().fill(Theme.raised))
+            } else {
+                RuntimeMark(runtime: conversation.agentRuntime, size: 22)
+                    .frame(width: ListRowMetrics.avatar, height: ListRowMetrics.avatar)
+                    .background(Theme.sunken, in: Circle())
+                    .opacity(conversation.owner?.deactivated == true ? 0.5 : 1)
+            }
         } detail: {
-            Text(meta)
+            Text(meta(owner))
                 .foregroundStyle(Theme.preview)
                 .lineLimit(1)
         } accessory: {
-            accessory
+            HStack(spacing: 8) {
+                accessory
+                state
+            }
         }
     }
 
-    private var meta: String {
+    /// The state, at the end of the row as on Bots; the gutter keeps only what is wrong with the computer.
+    @ViewBuilder
+    private var state: some View {
+        switch shownIndicator {
+        case .waiting:
+            LucideIcon("circle-help", size: 17).foregroundStyle(Theme.attention).accessibilityLabel("Needs your input")
+        case .turn:
+            TypingDots(size: 5, color: Theme.actionPrimary).accessibilityLabel("Running")
+        case .background:
+            TypingDots(size: 5, color: Theme.actionPrimary).accessibilityLabel("Background task running")
+        case .unread:
+            MexericaIcon("check", size: 18).foregroundStyle(Theme.success).accessibilityLabel("Unread reply")
+        case .none:
+            EmptyView()
+        }
+    }
+
+    private func meta(_ owner: AgentConversation?) -> String {
         var parts: [String] = []
+        if let owner { parts.append(store.title(of: owner)) }
         if indicator == .waiting {
             parts.append(String(localized: "Needs your input"))
         } else if [.turn, .background].contains(indicator) || observation?.paused == true {
@@ -72,7 +87,7 @@ struct ConversationRow<Accessory: View>: View {
         if let origin = conversation.activitySource?.origin, origin != "nuphos", origin != "unknown" {
             parts.append(origin.capitalized)
         }
-        parts.append(RuntimeInstance.Provider.detail(conversation.agentRuntime, instance: conversation.runtimeLabel))
+        if owner == nil { parts.append(RuntimeInstance.Provider.detail(conversation.agentRuntime, instance: conversation.runtimeLabel)) }
         return parts.joined(separator: " · ")
     }
 }

@@ -234,7 +234,9 @@ final class BergaRowUITests: XCTestCase {
         XCTAssertEqual((answer?["body"] as? [String: Any])?["accept"] as? Bool, true, "The approval did not reach the server")
 
         // A new specialist asks first, as on Desktop.
-        app.buttons["berga.approve.p-bot"].tap()
+        let create = app.buttons["berga.approve.p-bot"]
+        XCTAssertTrue(create.wait(for: \.isEnabled, toEqual: true, timeout: 5), "The other proposal stays locked after an answer")
+        create.tap()
         XCTAssertTrue(app.alerts["Create Jurídico?"].waitForExistence(timeout: 5), "Creating a Bot did not ask first")
         app.alerts.buttons["Cancel"].tap()
     }
