@@ -5,6 +5,7 @@ import type {
   BergaStepStatus,
 } from './dispatch-store'
 import type { BergaOutcomeKind } from './step-outcome'
+import type { BergaUntilView } from './until/view'
 
 export type BergaStepOutcomeView = {
   kind: BergaOutcomeKind
@@ -32,6 +33,8 @@ export type BergaRequestView = {
     reason?: string
     reasonCode?: BergaReasonCode
     outcome?: BergaStepOutcomeView
+    /** The condition a repeating step waits for, its limits and its attempts; absent for any other step. */
+    until?: BergaUntilView
     held?: true
     route?: Omit<BergaRoute, 'receiptId'>
   }[]
