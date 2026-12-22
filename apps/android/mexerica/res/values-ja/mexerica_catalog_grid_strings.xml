@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">支払いと会計。</string>
     <string name="mexerica_catalog_grid_ai">AI とツール</string>
     <string name="mexerica_catalog_grid_line_ai">AI モデルとツール。</string>
+    <string name="mexerica_catalog_grid_line_other">Bot が使えるサービスのひとつです。</string>
 </resources>

@@ -8,6 +8,7 @@ import { call } from '../atlas/client'
 import { atlasErrorInfo } from '../atlas/error'
 
 import { fetchIconLink } from './icon-link'
+import { siteIcon } from './site-icon'
 
 async function readMcpIcons(teamId: string) {
   try {
@@ -29,4 +30,5 @@ export const mcpIconChannels = {
   'mexerica:saveMcpIcon': (_e: unknown, teamId: string, serverId: string, image: string | null) =>
     saveMcpIcon(teamId, serverId, image),
   'mexerica:fetchIconLink': (_e: unknown, url: string) => fetchIconLink(url),
+  'mexerica:mcpSiteIcon': (_e: unknown, address: string) => siteIcon(address),
 }

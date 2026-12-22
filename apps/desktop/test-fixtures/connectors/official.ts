@@ -141,11 +141,9 @@ export const officialMocks = (params: URLSearchParams) => {
         params.get('official') === 'accounts'
           ? officialAccounts(params.get('media') === '1')
           : params.get('official') === 'off'
-            ? ['titanos', 'helium10', 'junglescout'].map((id) => ({
+            ? (['titanos', 'helium10', 'junglescout', ...native] as const).map((id) => ({
                 id,
-                name: { titanos: 'Titanos', helium10: 'Helium 10', junglescout: 'Jungle Scout' }[
-                  id
-                ],
+                name: officialMcpName(id),
                 available: false,
                 broadOnly: id !== 'titanos',
               }))

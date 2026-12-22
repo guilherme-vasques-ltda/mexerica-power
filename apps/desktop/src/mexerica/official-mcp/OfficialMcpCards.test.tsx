@@ -86,6 +86,7 @@ mock.module('../../components/channels/channelParts', () => ({
   ChatIcon: (props: { title: string }) => createElement('i', { 'data-face': props.title }),
 }))
 
+const { OFFICIAL_MCP_IDS, officialMcpName } = await import('../../../shared/mexerica/official-mcp')
 const { OfficialMcpDialogs } = await import('./OfficialMcpCards')
 const { OfficialMcpDetail } = await import('./OfficialMcpDetail')
 const { officialMcpCards, useOfficialMcpCards } = await import('./use-official-mcp-cards')
@@ -194,6 +195,32 @@ test('an older server lists nothing, so no card shows', async () => {
   await view.unmount()
 })
 
+test('every official connector shows its own logo, never an initial', async () => {
+  for (const id of OFFICIAL_MCP_IDS) {
+    const view = await render([provider({ id, name: officialMcpName(id) })])
+
+    assert.ok(view.dom.document.querySelector('img[src]'), `${id} has no logo`)
+    assert.equal(view.dom.document.querySelector('[data-logo="initial"]'), null, id)
+    await view.unmount()
+  }
+})
+
+test('the cards say what the person needs to sign in', async () => {
+  const needs = {
+    conty: 'Needs a brand account with a subscription.',
+    himetrica: 'Needs the Starter plan or higher.',
+    dinzo: 'Needs the Premium or Ultra plan.',
+  } as const
+  const view = await render(
+    (['conty', 'himetrica', 'dinzo'] as const).map((id) =>
+      provider({ id, name: officialMcpName(id) }),
+    ),
+  )
+
+  for (const text of Object.values(needs)) assert.ok(view.text().includes(text), text)
+  await view.unmount()
+})
+
 test('each provider shows as a card, with its state', async () => {
   const view = await render([
     provider({ id: 'titanos', name: 'Titanos' }),
@@ -210,12 +237,16 @@ test('each provider shows as a card, with its state', async () => {
     assert.ok(view.text().includes(name), name)
   assert.ok(view.text().includes('Connected · no Bot allowed'))
   assert.ok(view.text().includes('Connected · Bots allowed: 2'))
-  assert.ok(view.text().includes('An administrator needs to turn it on'))
+  assert.ok(
+    view
+      .text()
+      .includes('Not turned on yet · Your projects and image and video generations on Higgsfield.'),
+  )
   assert.ok(!view.text().includes('Not available on this server yet'))
   await view.unmount()
 })
 
-test('a provider the server has not turned on opens a page that says who turns it on', async () => {
+test('a provider the server has not turned on says what is missing and copies the request', async () => {
   const view = await render([provider({ id: 'titanos', name: 'Titanos', available: false })])
 
   await view.click(view.card('Add Titanos'))
@@ -226,10 +257,21 @@ test('a provider the server has not turned on opens a page that says who turns i
     view
       .text()
       .includes(
-        'An administrator needs to turn on Titanos on this server. Then you sign in here with your own Titanos account.',
+        'Whoever runs this server still has to turn on Titanos. Copy the request and send it to them. Then you sign in here with your own account.',
       ),
   )
   assert.equal(view.buttons('Connect').length, 0)
+  const copied: string[] = []
+
+  Object.defineProperty(globalThis.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async (text: string) => void copied.push(text) },
+  })
+  await view.click(view.buttons('Copy request')[0])
+  assert.deepEqual(copied, [
+    'Please turn on Titanos on our Mexerica server, so I can sign in with my account.',
+  ])
+  assert.equal(view.buttons('Copied').length, 1)
   await view.unmount()
 })
 

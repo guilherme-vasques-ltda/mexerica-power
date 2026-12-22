@@ -37,7 +37,7 @@ struct MexericaMcpView: View {
                     List {
                         MexericaOfficialMcpNoticeRow(model: model)
                         Section("Official MCP") {
-                            ForEach(providers) { provider in
+                            ForEach(MexericaOfficialMcp.workingFirst(providers)) { provider in
                                 MexericaOfficialMcpRow(model: model, provider: provider)
                             }
                         }

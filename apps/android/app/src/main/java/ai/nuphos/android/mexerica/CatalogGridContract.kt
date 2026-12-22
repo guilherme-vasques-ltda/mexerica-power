@@ -138,7 +138,7 @@ object CatalogGridContract {
 
     /** The line under a service's name: our words for it, else its category's, else nothing; never the catalog's English. */
     @StringRes
-    fun textOf(slug: String, category: String): Int? = describe(slug) ?: categoryLine(category)
+    fun textOf(slug: String, category: String): Int = describe(slug) ?: categoryLine(category)
 
     @StringRes
     private fun describe(slug: String): Int? = when (slug) {
@@ -167,7 +167,7 @@ object CatalogGridContract {
     }
 
     @StringRes
-    private fun categoryLine(category: String): Int? = when (category) {
+    private fun categoryLine(category: String): Int = when (category) {
         "Messaging", "Email" -> R.string.mexerica_catalog_grid_line_messaging
         "Project management" -> R.string.mexerica_catalog_grid_line_tasks
         "Document" -> R.string.mexerica_catalog_grid_line_document
@@ -184,7 +184,7 @@ object CatalogGridContract {
         "Infrastructure" -> R.string.mexerica_catalog_grid_line_cloud
         "Observability" -> R.string.mexerica_catalog_grid_line_observability
         "Databases" -> R.string.mexerica_catalog_grid_line_data
-        else -> null
+        else -> R.string.mexerica_catalog_grid_line_other
     }
 
     @StringRes
@@ -217,9 +217,10 @@ object CatalogGridContract {
         else -> null
     }
 
-    /** Native connectors and catalog cards of one category as one block, by the name each shows first. */
+    /** Native connectors and catalog cards of one category as one block, by the name each shows first, the ones the server still has to turn on last. */
     fun <T> merge(native: List<T>, nativeName: (T) -> String, cards: List<CatalogCard>): List<Any> =
         (native.map { it as Any to nativeName(it) } + cards.map { it to it.name }).sortedBy { it.second.lowercase() }.map { it.first }
+            .sortedBy { item -> (item as? CatalogCard)?.official?.let(ai.nuphos.android.mexerica.officialmcp.OfficialMcpContract::waiting) ?: false }
 
     /** A steady hue per service name, so services without a logo still tell apart at a glance. */
     fun initialHue(name: String): Int = name.fold(0) { hash, char -> (hash * 31 + char.code) % 360 }

@@ -27,9 +27,13 @@
     <string name="mexerica_official_mcp_error_expired">El inicio de sesión caducó o se inició en otro lugar. Inténtalo de nuevo.</string>
     <string name="mexerica_official_mcp_error_cancelled">Se canceló el inicio de sesión.</string>
     <string name="mexerica_official_mcp_error_failed">No se pudo conectar. Inténtalo de nuevo.</string>
-    <string name="mexerica_official_mcp_text_conty">Campañas con creadores y sus resultados en Conty. Solo lectura.</string>
-    <string name="mexerica_official_mcp_text_himetrica">Tráfico y resultados de tu sitio web en Himetrica. Solo lectura.</string>
-    <string name="mexerica_official_mcp_text_dinzo">Gastos personales y saldos en Dinzo. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_conty">Campañas con creadores. Requiere una cuenta de marca con suscripción. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_himetrica">Tráfico de tu sitio. Requiere el plan Starter o superior. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_dinzo">Gastos y saldos. Requiere el plan Premium o Ultra. Solo lectura.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Los Bots pierden el acceso de inmediato. Para retirarlo también en Dinzo, desconecta Mexerica en los ajustes de Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Análisis y rankings de herramientas de IA. Solo lectura.</string>
+    <string name="mexerica_official_mcp_off">Aún no está activado</string>
+    <string name="mexerica_official_mcp_ask">Quien administra este servidor todavía tiene que activar %1$s. Copia la solicitud y envíasela. Después, inicias sesión aquí con tu propia cuenta.</string>
+    <string name="mexerica_official_mcp_request">Por favor, activa %1$s en nuestro servidor de Mexerica para que pueda iniciar sesión con mi cuenta.</string>
+    <string name="mexerica_official_mcp_copy_request">Copiar solicitud</string>
 </resources>

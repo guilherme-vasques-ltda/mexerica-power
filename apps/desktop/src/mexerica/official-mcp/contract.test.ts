@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { officialMcpAt } from '../../../shared/mexerica/official-mcp-hosts.ts'
 import {
   OFFICIAL_MCP_IDS,
   isAuthorizeUrl,
@@ -54,6 +55,20 @@ const connection = {
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z',
 }
+
+test('a server added by address is an official connector only on its exact https host', () => {
+  assert.equal(officialMcpAt('https://rankagents.app/mcp'), 'rankagents')
+  assert.equal(officialMcpAt(' https://mcp.appconty.com/mcp?x=1 '), 'conty')
+  for (const address of [
+    'http://rankagents.app/mcp',
+    'https://rankagents.app.evil.example/mcp',
+    'https://evil.example/rankagents.app',
+    'https://rankagents.app@evil.example/mcp',
+    'https://rankagents.app:8443/mcp',
+    'npx rankagents.app',
+  ])
+    assert.equal(officialMcpAt(address), null, address)
+})
 
 test('the cards, ids and categories match the server contract', () => {
   assert.deepEqual(

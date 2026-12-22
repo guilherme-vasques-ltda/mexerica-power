@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">Zahlungen und Buchhaltung.</string>
     <string name="mexerica_catalog_grid_ai">KI &amp; Bots</string>
     <string name="mexerica_catalog_grid_line_ai">KI-Modelle und Tools.</string>
+    <string name="mexerica_catalog_grid_line_other">Ein weiterer Dienst, den deine Bots nutzen können.</string>
 </resources>

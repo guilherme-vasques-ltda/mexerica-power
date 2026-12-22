@@ -1,7 +1,8 @@
 package ai.nuphos.android.mexerica.officialmcp
 
 import ai.nuphos.android.R
-import ai.nuphos.android.mexerica.ServiceLogo
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -125,7 +126,7 @@ fun rememberOfficialMcp(teamId: String, token: String, account: String, loader: 
             },
             dismissButton = { TextButton({ disconnecting = null }) { Text(stringResource(R.string.mexerica_chat_connect_cancel)) } })
     }
-    return OfficialMcpGrid(providers, open = { detail = it.id }, notices = { OfficialMcpNoticeLine(model.notice, waiting = OfficialMcpReturns.arrived == null && OfficialMcpReturns.waiting()?.teamId == teamId) })
+    return OfficialMcpGrid(providers.sortedBy(OfficialMcpContract::waiting), open = { detail = it.id }, notices = { OfficialMcpNoticeLine(model.notice, waiting = OfficialMcpReturns.arrived == null && OfficialMcpReturns.waiting()?.teamId == teamId) })
 }
 
 @Composable
@@ -147,13 +148,8 @@ private fun OfficialMcpNoticeLine(notice: OfficialMcpNotice?, waiting: Boolean) 
 /** The provider's own logo, bundled with the app (see ORIGEM.md next to the files). */
 @Composable
 fun OfficialMcpLogo(provider: OfficialMcpProvider, loader: ImageLoader?, size: Dp = 20.dp) {
-    val logo = provider.known.logo
-    if (logo == null) {
-        ServiceLogo(provider.known.name, null, null, loader, size)
-    } else {
-        AsyncImage(model = "file:///android_asset/official-mcp-logos/$logo", imageLoader = loader ?: return,
-            contentDescription = null, modifier = Modifier.size(size))
-    }
+    AsyncImage(model = "file:///android_asset/official-mcp-logos/${provider.known.logo}", imageLoader = loader ?: return,
+        contentDescription = null, modifier = Modifier.size(size))
 }
 
 /** The "Mexerica Native" tag the Desktop puts on a built-in connector. */
@@ -166,7 +162,7 @@ fun OfficialMcpNativeTag() {
 
 @Composable
 private fun statusLine(provider: OfficialMcpProvider): String = when (OfficialMcpContract.action(provider)) {
-    OfficialMcpAction.Unavailable -> stringResource(R.string.mexerica_official_mcp_unavailable)
+    OfficialMcpAction.Unavailable -> "${stringResource(R.string.mexerica_official_mcp_off)} · ${stringResource(provider.known.text)}"
     OfficialMcpAction.Manage -> stringResource(R.string.mexerica_official_mcp_connected_line)
     OfficialMcpAction.Reconnect -> stringResource(R.string.mexerica_official_mcp_reconnect_line)
     OfficialMcpAction.Computer -> stringResource(R.string.mexerica_official_mcp_on_computer)
@@ -205,6 +201,20 @@ fun OfficialMcpCardRow(provider: OfficialMcpProvider, loader: ImageLoader?, shap
     }
 }
 
+/** Copies the request to send to whoever runs the server. */
+@Composable
+private fun CopyTurnOnRequest(name: String) {
+    val context = LocalContext.current
+    val request = stringResource(R.string.mexerica_official_mcp_request, name)
+    var copied by remember(name) { mutableStateOf(false) }
+    OutlinedButton({
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(name, request))
+        copied = true
+    }, modifier = Modifier.testTag("mexerica-official-mcp-copy-request")) {
+        Text(stringResource(if (copied) R.string.chat_share_copied else R.string.mexerica_official_mcp_copy_request))
+    }
+}
+
 /** A provider's sheet: its line, the broad permission's explicit acceptance, and Connect, Sign in again or Disconnect. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -228,7 +238,11 @@ private fun OfficialMcpSheet(provider: OfficialMcpProvider, loader: ImageLoader?
             }
             item { Text(stringResource(provider.known.text), style = MaterialTheme.typography.bodyMedium) }
             item {
-                Text(if (action == OfficialMcpAction.Connect) stringResource(R.string.mexerica_official_mcp_own_sign_in) else statusLine(provider),
+                Text(when (action) {
+                    OfficialMcpAction.Connect -> stringResource(R.string.mexerica_official_mcp_own_sign_in)
+                    OfficialMcpAction.Unavailable -> stringResource(R.string.mexerica_official_mcp_ask, provider.known.name)
+                    else -> statusLine(provider)
+                },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("mexerica-official-mcp-status"))
             }
@@ -247,6 +261,7 @@ private fun OfficialMcpSheet(provider: OfficialMcpProvider, loader: ImageLoader?
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (action == OfficialMcpAction.Unavailable) CopyTurnOnRequest(provider.known.name)
                     if (signIn) Button({ onConnect(accepted) }, enabled = !busy && OfficialMcpContract.canStart(provider, accepted),
                         modifier = Modifier.testTag("mexerica-official-mcp-connect")) {
                         Text(stringResource(if (action == OfficialMcpAction.Reconnect) R.string.mexerica_official_mcp_reconnect else R.string.mexerica_catalog_connect))

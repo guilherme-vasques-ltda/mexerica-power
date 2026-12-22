@@ -21,16 +21,27 @@ test('the common services get our own words, translated in every language', () =
   }
 })
 
-test('a service we have no words for gets no line in other languages, never its English text', () => {
+test('a service we have no words for says what its category is for, in every language', () => {
   const states: CatalogAuthState[] = ['composio_managed', 'personal_key']
+  const categories = [
+    ...['messaging', 'project-management', 'document', 'design', 'source-control'],
+    ...['infrastructure', 'observability', 'databases', 'meetings', 'sales', 'research'],
+    ...['social', 'media', 'maps', 'finance', 'ai', undefined],
+  ]
+  const lines = new Set<string>()
 
-  for (const authState of states) {
-    assert.equal(catalogServiceText({ slug: 'someservice', authState }), '')
-    const text = catalogServiceText({ slug: 'pipedrive2', authState })
+  for (const authState of states)
+    for (const category of categories) {
+      const text = catalogServiceText({ slug: 'someservice', authState, category }, 'pt-BR')
 
-    assert.equal(text, '')
-  }
-  assert.equal(catalogServiceText({ slug: 'miro', authState: 'composio_managed' }), '')
+      assert.ok(text && translated(text), `${String(category)}: "${text}" is missing a translation`)
+      lines.add(text)
+    }
+  assert.equal(lines.size, categories.length)
+  assert.equal(
+    catalogServiceText({ slug: 'miro', authState: 'composio_managed' }),
+    'Designs and images.',
+  )
   const pending = catalogServiceText({ slug: 'someservice', authState: 'needs_setup' })
 
   assert.ok(translated(pending), `"${pending}" is missing a translation`)
@@ -45,9 +56,11 @@ test('the catalog description shows only in English; other languages keep their 
   }
 
   assert.equal(catalogServiceText(chirp, 'en'), 'Chirp is a social network.')
-  assert.equal(catalogServiceText(chirp, 'pt-BR'), '')
-  assert.equal(catalogServiceText(chirp, 'ja'), '')
-  assert.equal(catalogServiceText({ ...chirp, description: ' ' }, 'en'), '')
+  const social = 'Social networks and posts.'
+
+  assert.equal(catalogServiceText({ ...chirp, category: 'social' }, 'pt-BR'), social)
+  assert.equal(catalogServiceText({ ...chirp, category: 'social' }, 'ja'), social)
+  assert.equal(catalogServiceText({ ...chirp, category: 'social', description: ' ' }, 'en'), social)
   assert.equal(
     catalogServiceText({ ...chirp, slug: 'hubspot', description: 'HubSpot is a CRM.' }, 'en'),
     'Contacts, deals and marketing.',
