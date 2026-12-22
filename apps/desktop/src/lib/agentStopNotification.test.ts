@@ -136,7 +136,7 @@ test('a failure never falls back to the assistant text', () => {
       outcome: { kind: 'failed', cause: '   ' },
       messages: [assistant(text('a half-written answer'))],
     }).body,
-    'The task stopped with an error.',
+    'The job stopped with an error.',
   )
 })
 
@@ -155,7 +155,7 @@ test('a run whose conversation was closed names the conversation and points back
     }),
     {
       title: 'Cluster check',
-      body: 'The task stopped while it was closed — open it to see what happened.',
+      body: 'The job stopped while it was closed — open it to see what happened.',
     },
   )
 })

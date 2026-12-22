@@ -4,7 +4,7 @@
     <string name="mexerica_projects_title">项目</string>
     <string name="mexerica_projects_leave">移出项目</string>
     <string name="mexerica_projects_failed">无法保存，请重试。</string>
-    <string name="mexerica_projects_empty">还没有项目。项目会把团队的 GitHub 仓库（各自一个分支）和适用于每个任务的说明放在一起。</string>
+    <string name="mexerica_projects_empty">还没有项目。项目会把团队的 GitHub 仓库（各自一个分支）和适用于每个工作的说明放在一起。</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d 个仓库</item>
         <item quantity="other">%1$d 个仓库</item>
@@ -18,9 +18,9 @@
     <string name="mexerica_projects_repos">GitHub 仓库</string>
     <string name="mexerica_projects_no_repos">还没有仓库。</string>
     <string name="mexerica_projects_instructions">项目说明</string>
-    <string name="mexerica_projects_inside">其中的任务和 Bot</string>
+    <string name="mexerica_projects_inside">其中的工作和 Bot</string>
     <string name="mexerica_projects_inside_empty">此项目中还没有打开任何内容。</string>
-    <string name="mexerica_projects_new_task">在此项目中新建任务</string>
+    <string name="mexerica_projects_new_task">在此项目中新建工作</string>
     <string name="mexerica_projects_name">项目名称</string>
     <string name="mexerica_projects_branch">分支</string>
     <string name="mexerica_projects_remove_repo">移除 %1$s</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">创建项目</string>
     <string name="mexerica_projects_save">保存</string>
     <string name="mexerica_projects_delete_title">删除 %1$s？</string>
-    <string name="mexerica_projects_delete_body">其任务和 Bot 会保留，但不再属于项目。电脑上已有的克隆不会被删除。</string>
+    <string name="mexerica_projects_delete_body">其工作和 Bot 会保留，但不再属于项目。电脑上已有的克隆不会被删除。</string>
     <string name="mexerica_projects_bot_menu">项目</string>
     <string name="mexerica_projects_bot_title">%1$s 的项目</string>
     <string name="mexerica_projects_none">无项目</string>

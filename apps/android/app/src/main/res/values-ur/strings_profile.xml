@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">مکمل</string>
     <string name="profile_deletion_status_unknown">نامعلوم حالت (%1$s)</string>
     <string name="profile_deletion_requested_at">درخواست کا وقت: %1$s</string>
-    <string name="profile_deletion_complete_by">مکمل کریں: %1$s تک</string>
+    <string name="profile_deletion_complete_by">اکاؤنٹ بند ہونے کی تاریخ: %1$s</string>
     <string name="profile_deletion_send_code_to">%1$s پر تصدیقی کوڈ بھیجیں۔</string>
     <string name="profile_deletion_send_code_failed">کوڈ نہیں بھیجا جا سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="profile_deletion_no_receipt">سرور نے رسید نہیں دی۔ دوبارہ کوشش سے پہلے حالت دیکھیں۔</string>

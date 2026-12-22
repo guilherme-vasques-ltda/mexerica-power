@@ -4,11 +4,13 @@ import { randomUUID } from 'node:crypto'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { recorded } from '../act-alone/store'
 import { createPersonalNotesService } from '../personal-notes/store'
 import { createPersonalPeopleService, mongoPersonalPeople } from '../personal-people/store'
 import { createPersonalTasksService, mongoPersonalTasks } from '../personal-tasks/store'
 
 import type { Owner } from './gate'
+import type { Actor, NewAction } from '../act-alone/store'
 import type { z } from 'zod'
 
 /** A note's earlier text rides along for undo only up to this size; a longer one opens instead. */
@@ -55,7 +57,26 @@ export const matches = (words: string | undefined, ...fields: (string | undefine
  * person lets Berga and the Bots save on their own. Without that, nothing is written: the chat
  * gets a suggestion the person confirms in their app.
  */
-export type From = { sessionId?: string; autosave?: boolean }
+export type From = {
+  sessionId?: string
+  autosave?: boolean
+  /** Who acts, so what is saved without asking stays in the history with its undo (MEP-1707). */
+  actor?: Actor
+  /** Something already saved may be replaced without asking: its undo is on record first. */
+  replace?: boolean
+}
+
+/** Saves with its undo on record; `acted` is how the app finds it. */
+export async function saved<R extends number | null>(
+  from: From,
+  action: Omit<NewAction, 'alone'> & { strict?: boolean },
+  write: () => Promise<R>,
+): Promise<{ rev: R; acted: { acted?: { id: string; teamId: string } } }> {
+  if (!from.actor) return { rev: await write(), acted: {} }
+  const { rev, actionId } = await recorded(from.actor, { ...action, alone: true }, write)
+
+  return { rev, acted: actionId ? { acted: { id: actionId, teamId: from.actor.teamId } } : {} }
+}
 
 /** A field whose saved value would be replaced, shown to the person before they confirm. */
 export type Change = { field: string; from: string; to: string }

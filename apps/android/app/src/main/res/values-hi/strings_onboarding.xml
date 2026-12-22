@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">खाता बदलें</string>
     <string name="onboarding_continue">जारी रखें</string>
     <string name="onboarding_next">अगला</string>
-    <string name="onboarding_app_title">Bots, कार्य और आपका इनबॉक्स</string>
-    <string name="onboarding_app_detail">Bots टीम के साथी हैं जो आपके काम को याद रखते हैं, अकेले या किसी चैनल में अपनी टीम के साथ। कार्य एकबारगी कार्यों को Claude Code, Codex, या ग्रोक बिल्ड में ले जाते हैं। आपकी ज़रूरत की कोई भी चीज़ आपके इनबॉक्स में आ जाती है।</string>
+    <string name="onboarding_app_title">Bots, काम और आपका इनबॉक्स</string>
+    <string name="onboarding_app_detail">Bots टीम के साथी हैं जो आपके काम को याद रखते हैं, अकेले या किसी चैनल में अपनी टीम के साथ। काम एकबारगी ज़रूरतों को Claude Code, Codex, या Grok Build तक ले जाते हैं। आपकी ज़रूरत की कोई भी चीज़ आपके इनबॉक्स में आ जाती है।</string>
     <string name="onboarding_app_tab_bots">Bots</string>
-    <string name="onboarding_app_tab_tasks">कार्य</string>
+    <string name="onboarding_app_tab_tasks">काम</string>
     <string name="onboarding_app_tab_inbox">इनबॉक्स</string>
     <string name="onboarding_app_badge_team">टीम</string>
     <string name="onboarding_app_badge_reply">उत्तर</string>

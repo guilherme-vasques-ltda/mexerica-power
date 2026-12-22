@@ -1022,7 +1022,7 @@ final class AgentStore {
                 return
             }
             rowActionFailure = RowActionFailure(
-                title: "Couldn't refresh tasks",
+                title: "Couldn't refresh jobs",
                 message: afterChange ? "Your change was saved, but the list could not refresh." : error.localizedDescription,
                 retry: { [weak self] in await self?.reload() }
             )

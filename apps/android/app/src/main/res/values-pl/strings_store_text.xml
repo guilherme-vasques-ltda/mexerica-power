@@ -27,7 +27,7 @@
     <string name="storetext_models_load_failed">Nie udało się wczytać ustawień modelu.</string>
     <string name="storetext_models_change_failed">Nie udało się zmienić ustawień modelu.</string>
     <string name="storetext_models_apply_failed">Nie udało się zastosować ustawień modelu.</string>
-    <string name="storetext_runtime_selected">Silnik AI wybrany dla nowych zadań.</string>
+    <string name="storetext_runtime_selected">Silnik AI wybrany dla nowych zleceń.</string>
     <string name="storetext_runtime_signin_maybe_started">Logowanie mogło się rozpocząć. Sprawdź status.</string>
     <string name="storetext_runtime_signin_other_saved">Zapisano inne logowanie.</string>
     <string name="storetext_runtime_signin_invalid_answer">Wpisz prawidłową odpowiedź dla tego kroku.</string>

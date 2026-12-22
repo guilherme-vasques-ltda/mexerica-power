@@ -47,6 +47,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
   mexerica_loops: 'sessionId',
+  mexerica_alone_actions: 'sessionId',
   mexerica_mcp_elicitations: 'sessionId',
   permission_grant_proposals: 'sessionId',
   slack_agent_threads: 'sessionId',
@@ -76,6 +77,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_transcription_jobs: 'botId',
   mexerica_public_bots_turns: 'botId',
   mexerica_public_bots_usage: 'botId',
+  mexerica_alone_actions: 'botId',
   mexerica_berga_autonomy: 'botId',
   mexerica_berga_route_policies: 'botId',
 }
