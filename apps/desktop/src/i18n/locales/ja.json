@@ -6521,6 +6521,7 @@
   "Only the owner of this conversation can connect this.": "これを接続できるのはこの会話のオーナーだけです。",
   "Only the owner of this conversation can provide this secret.": "このシークレットを提供できるのは会話のオーナーのみです。",
   "Only the person who created this workflow can do this.": "この操作は、このワークフローを作成した人だけが行えます。",
+  "Only the person who created this workflow can start it.": "このワークフローを開始できるのは、作成した人だけです。",
   "Only the sound of the video becomes text.": "動画の音声だけがテキストになります。",
   "Only this computer forgets it. The login stays as it is.": "このコンピュータだけが忘れます。ログインはそのままです。",
   "Only this connection is removed. The original key stays where it was saved before.": "削除されるのはこの接続だけです。元のキーは以前の保存場所に残ります。",

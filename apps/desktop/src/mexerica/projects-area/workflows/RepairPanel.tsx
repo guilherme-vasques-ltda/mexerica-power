@@ -29,7 +29,8 @@ function RepairFacts({ step }: { step: WorkflowRepairStep }) {
     [t('Before'), preview && beforeText(preview)],
     [t('After you approve'), waiting && t('On, with the failure count back to zero')],
     [t('Approved'), dated(step.approvedAt)],
-    [step.phase === 'broken' ? t('Failed again') : t('Proof'), dated(step.proofAt)],
+    [t('Proof'), step.phase === 'confirmed' && dated(step.proofAt)],
+    [t('Failed again'), step.phase === 'broken' && dated(step.proofAt)],
     [t('Undone'), dated(step.undoneAt)],
   ].flatMap(([label, value]) => (label && value ? [{ label, value }] : []))
 

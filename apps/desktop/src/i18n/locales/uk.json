@@ -6521,6 +6521,7 @@
   "Only the owner of this conversation can connect this.": "Лише власник цієї розмови може підключити це.",
   "Only the owner of this conversation can provide this secret.": "Лише власник цієї розмови може надати цей секрет.",
   "Only the person who created this workflow can do this.": "Це може зробити лише той, хто створив цей робочий процес.",
+  "Only the person who created this workflow can start it.": "Запустити цей робочий процес може лише той, хто його створив.",
   "Only the sound of the video becomes text.": "Текстом стає лише звук відео.",
   "Only this computer forgets it. The login stays as it is.": "Тільки цей комп'ютер забуває про це. Логін залишається без змін.",
   "Only this connection is removed. The original key stays where it was saved before.": "Вилучається лише цей зв’язок. Оригінальний ключ залишається там, де він був збережений раніше.",

@@ -6521,6 +6521,7 @@
   "Only the owner of this conversation can connect this.": "เฉพาะเจ้าของบทสนทนานี้เท่านั้นที่เชื่อมต่อสิ่งนี้ได้",
   "Only the owner of this conversation can provide this secret.": "เฉพาะเจ้าของบทสนทนานี้เท่านั้นที่ระบุข้อมูลลับนี้ได้",
   "Only the person who created this workflow can do this.": "เฉพาะผู้ที่สร้างเวิร์กโฟลว์นี้เท่านั้นที่ทำสิ่งนี้ได้",
+  "Only the person who created this workflow can start it.": "เฉพาะผู้ที่สร้างเวิร์กโฟลว์นี้เท่านั้นที่เริ่มได้",
   "Only the sound of the video becomes text.": "เฉพาะเสียงของวิดีโอเท่านั้นที่กลายเป็นข้อความ",
   "Only this computer forgets it. The login stays as it is.": "มีเพียงคอมพิวเตอร์เครื่องนี้ที่ลืม การเข้าสู่ระบบยังคงเหมือนเดิม",
   "Only this connection is removed. The original key stays where it was saved before.": "จะลบเฉพาะการเชื่อมต่อนี้ คีย์เดิมยังอยู่ในที่ที่บันทึกไว้ก่อนหน้า",

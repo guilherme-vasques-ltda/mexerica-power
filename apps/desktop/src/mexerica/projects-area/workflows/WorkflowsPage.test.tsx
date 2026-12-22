@@ -755,7 +755,7 @@ test('someone else sees that a repair waits for its owner, without details or an
     assert.equal(shows('Aguardando sua aprovação'), false)
     assert.equal(button(view.container, 'Ligar'), undefined)
     assert.equal(button(view.container, 'Iniciar execução')?.hasAttribute('disabled'), true)
-    assert.ok(shows('Só quem criou este fluxo de trabalho pode fazer isso.'))
+    assert.ok(shows('Só quem criou este fluxo de trabalho pode iniciá-lo.'))
   } finally {
     await view.close()
   }

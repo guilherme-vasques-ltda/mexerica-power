@@ -6521,6 +6521,7 @@
   "Only the owner of this conversation can connect this.": "只有此對話的擁有者可以連接此項目。",
   "Only the owner of this conversation can provide this secret.": "只有此對話的擁有者可以提供此機密。",
   "Only the person who created this workflow can do this.": "只有建立此工作流程的人可以執行此操作。",
+  "Only the person who created this workflow can start it.": "只有建立此工作流程的人可以啟動它。",
   "Only the sound of the video becomes text.": "只有影片的聲音會轉成文字。",
   "Only this computer forgets it. The login stays as it is.": "只有這台電腦會忘記它。登入維持不變。",
   "Only this connection is removed. The original key stays where it was saved before.": "只會移除此連線。原本的金鑰仍保留在之前儲存的位置。",

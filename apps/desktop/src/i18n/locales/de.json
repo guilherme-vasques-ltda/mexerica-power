@@ -6521,6 +6521,7 @@
   "Only the owner of this conversation can connect this.": "Nur der Eigentümer dieser Konversation kann dies verbinden.",
   "Only the owner of this conversation can provide this secret.": "Nur der Eigentümer dieser Konversation kann dieses Geheimnis preisgeben.",
   "Only the person who created this workflow can do this.": "Das kann nur die Person tun, die diesen Arbeitsablauf erstellt hat.",
+  "Only the person who created this workflow can start it.": "Nur die Person, die diesen Arbeitsablauf erstellt hat, kann ihn starten.",
   "Only the sound of the video becomes text.": "Nur der Ton des Videos wird zum Text.",
   "Only this computer forgets it. The login stays as it is.": "Nur dieser Computer vergisst es. Der Login bleibt unverändert.",
   "Only this connection is removed. The original key stays where it was saved before.": "Nur diese Verbindung wird entfernt. Der Originalschlüssel bleibt dort, wo er zuvor gespeichert wurde.",

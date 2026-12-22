@@ -92,7 +92,7 @@ export function WorkflowCard({
             </p>
             {someoneElses && (
               <p className="text-[12px] text-tertiary">
-                {t('Only the person who created this workflow can do this.')}
+                {t('Only the person who created this workflow can start it.')}
               </p>
             )}
           </div>
