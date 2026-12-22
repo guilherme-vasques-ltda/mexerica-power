@@ -64,9 +64,10 @@ export async function holdSuspicious(
   const { userId } = target
   const triggerId = trigger._id.toHexString()
   // The body counts too: a sender that repeats one id for different events loses none of them.
-  const deliveryKey = meta?.deliveryId
+  const deliveryId = meta?.deliveryId ?? meta?.fireId
+  const deliveryKey = deliveryId
     ? createHash('sha256')
-        .update(JSON.stringify([meta.deliveryId, payload]))
+        .update(JSON.stringify([deliveryId, payload]))
         .digest('hex')
     : undefined
 

@@ -29,6 +29,8 @@ export type WebhookDeliveryMeta = {
   source: WebhookSource
   event?: string
   deliveryId?: string
+  /** The same for every try of one delivery, so a retry never runs it twice. */
+  fireId?: string
 }
 
 export type VerifiedWebhookRequest = {
