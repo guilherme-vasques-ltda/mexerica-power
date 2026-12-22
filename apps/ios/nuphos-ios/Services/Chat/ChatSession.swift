@@ -199,6 +199,8 @@ final class ChatSession {
     /// This person's messages waiting in the session queue, in the order they run.
     private(set) var serverQueued: [AgentChatAPI.QueuedMessage] = []
     let mexericaQueue: MexericaQueue
+    /// This conversation's turn that stopped by itself (Mexerica).
+    let turnPause: TurnPauses
     /// Bumped when this chat takes a message off the queue, and again when the
     /// take-back answers: a queue read that started before either answers from
     /// before the change and is dropped.
@@ -385,6 +387,7 @@ final class ChatSession {
         self.teamId = teamId
         self.sessionId = sessionId
         mexericaQueue = MexericaQueue(token: token, teamId: teamId, sessionId: sessionId)
+        turnPause = TurnPauses(client: .session(token: token, teamId: teamId, sessionId: sessionId), inChat: false)
         reactions = MessageReactions(token: token, teamId: teamId, sessionId: sessionId)
         self.title = title
         self.agentRuntime = agentRuntime
@@ -1184,6 +1187,7 @@ final class ChatSession {
             scheduleTranscriptSync(after: .milliseconds(250))
         }
 
+        Task { await turnPause.read() }
         Task {
             if message == nil || wasStopped { await reloadFromServer() }
             await refreshResourcesAndDownloads()
@@ -1303,9 +1307,11 @@ final class ChatSession {
     /// Idle poll: the Claude Code runtime can start turns on its own
     /// (scheduled wake-ups); attach to them, or pick up what it persisted.
     func pollWhileIdle() async {
+        if !isNew { Task { await turnPause.read() } }
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled, loaded, loadError == nil, !messages.isEmpty, !submitting else { continue }
+            Task { await turnPause.read(olderThan: TurnPauses.sessionLifetime) }
             let observedAt = ProcessInfo.processInfo.systemUptime
             let previousSignature = signature()
             let attached = attachedStreamId
@@ -1399,6 +1405,7 @@ final class ChatSession {
                     "secretCard": .bool(true),
                     "chartTypes": .array(["area", "bar", "line", "pie", "donut"].map(JSONValue.string)),
                     "uiCatalog": .array(MexericaUICatalog.announced.map(JSONValue.string)),
+                    "turnPause": .bool(true),
                 ],
                 mexericaProjectId: firstPost ? options.mexericaProjectId : nil
             )
@@ -1609,6 +1616,9 @@ final class ChatSession {
             }
             phaseLabel = nil
             return
+        case "atlas-turn-guard":
+            turnPause.hear(frame)
+            return
         case "atlas-transcript-tail":
             // The server's authoritative copy of this turn, starting at
             // conversation index `messagesFirstIndex`. Earlier history stays.
@@ -1641,6 +1651,8 @@ final class ChatSession {
             streamReducer?.message.parts = messages[i].parts
             return
         case "atlas-turn-start":
+            // A new turn answers an open pause.
+            if !turnPause.items.isEmpty { Task { await turnPause.read() } }
             guard let raw = frame["messages"]?.arrayValue else { return }
             let input = raw.compactMap { value -> ChatMessage? in
                 guard let data = try? JSONEncoder().encode(value) else { return nil }

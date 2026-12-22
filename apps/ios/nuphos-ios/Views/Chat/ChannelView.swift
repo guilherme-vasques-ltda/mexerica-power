@@ -340,6 +340,7 @@ struct ChannelView: View {
                 guard inTurn.map(\.id) != typing.map(\.id) else { return }
                 // Not the view's own task: SwiftUI can cancel those while the
                 // view stays on screen (#1440), which would leave the dots stale.
+                Task { await channel.turnPauses.read() }
                 Task {
                     await channel.refresh(force: true)
                     typing = inTurn
@@ -486,6 +487,7 @@ struct ChannelView: View {
 
     private var composer: some View {
         VStack(spacing: 6) {
+            TurnPauseSlot(pauses: channel.turnPauses, namesBot: channel.botId == nil)
             if pausedBox == nil, channel.wakingPostId == nil, !channel.wakeFailed,
                channel.botId == nil || !owns(channel.botId) || store.agentDevicesLoaded || store.agentDevicesError,
                let away = BotPresence.offlineStrip(channel.agents, botId: channel.botId) {
