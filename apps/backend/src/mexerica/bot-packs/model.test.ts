@@ -22,9 +22,12 @@ const b = item('beta')
 const c = item('abcdef')
 const items = [a, b, c]
 
+const offer = (input: Partial<Parameters<typeof resolvePacks>[0]>) =>
+  resolvePacks({ items, states: {}, loaded: [], order: 1, at: 'offer', ...input })
+
 describe('resolvePacks matrix', () => {
   test('no states: everything is visible, nothing listed (default keeps today)', () => {
-    const r = resolvePacks({ items, states: {}, loaded: [], turn: 't1' })
+    const r = offer({})
 
     expect(r.visible).toEqual(items)
     expect(r.hidden).toEqual([])
@@ -32,62 +35,56 @@ describe('resolvePacks matrix', () => {
   })
 
   test('always / catalog / off', () => {
-    const r = resolvePacks({
-      items,
-      states: { [b.id]: 'catalog', [c.id]: 'off' },
-      loaded: [],
-      turn: 't1',
-    })
+    const r = offer({ states: { [b.id]: 'catalog', [c.id]: 'off' } })
 
     expect(r.visible.map((i) => i.name)).toEqual(['alpha'])
     expect(r.hidden.map((i) => i.name)).toEqual(['beta', 'abcdef'])
     expect(r.catalog.map((i) => i.name)).toEqual(['beta'])
   })
 
-  test('a loaded catalog pack shows from the next turn, not the one that loaded it', () => {
+  test('a load counts only for a turn that began after it, never for an older one still running', () => {
     const states = { [b.id]: 'catalog' as const }
-    const loaded = [{ id: b.id, since: 't1' }]
+    const loaded = [{ id: b.id, rev: 1, since: 2 }]
 
-    expect(resolvePacks({ items, states, loaded, turn: 't1' }).visible).not.toContain(b)
-    expect(resolvePacks({ items, states, loaded, turn: 't2' }).visible).toContain(b)
-    expect(resolvePacks({ items, states, loaded, turn: 't2' }).catalog).toEqual([])
+    for (const at of ['offer', 'call'] as const) {
+      expect(offer({ states, loaded, order: 0, at }).visible).not.toContain(b)
+      expect(offer({ states, loaded, order: 1, at }).visible).not.toContain(b)
+      expect(offer({ states, loaded, order: 2, at }).visible).not.toContain(b)
+      expect(offer({ states, loaded, order: 3, at }).visible).toContain(b)
+    }
+    expect(offer({ states, loaded, order: 3 }).catalog).toEqual([])
   })
 
-  test('a drop takes effect only after the turn that asked', () => {
+  test('a drop refuses calls at once and leaves the offer from the next turn', () => {
     const states = { [b.id]: 'catalog' as const }
-    const loaded = [{ id: b.id, since: 't1', dropTurn: 't2' }]
+    const loaded = [{ id: b.id, rev: 2, since: 1, dropped: 2 }]
 
-    expect(resolvePacks({ items, states, loaded, turn: 't2' }).visible).toContain(b)
-    const next = resolvePacks({ items, states, loaded, turn: 't3' })
-
-    expect(next.visible).not.toContain(b)
-    expect(next.keep).toEqual([])
-    expect(next.changed).toBe(true)
+    expect(offer({ states, loaded, order: 2 }).visible).toContain(b)
+    expect(offer({ states, loaded, order: 2, at: 'call' }).visible).not.toContain(b)
+    expect(offer({ states, loaded, order: 3 }).visible).not.toContain(b)
+    expect(offer({ states, loaded, order: 3 }).catalog).toContain(b)
   })
 
   test('off wins over a loaded entry', () => {
-    const r = resolvePacks({
-      items,
+    const r = offer({
       states: { [b.id]: 'off' },
-      loaded: [{ id: b.id, since: 't1' }],
-      turn: 't2',
+      loaded: [{ id: b.id, rev: 1, since: 1 }],
+      order: 2,
     })
 
     expect(r.visible).not.toContain(b)
     expect(r.catalog).not.toContain(b)
-    expect(r.keep).toEqual([])
   })
 
-  test('a revoked pack (no longer an item) is pruned from the loaded set', () => {
-    const r = resolvePacks({
+  test('a loaded pack the Bot no longer has adds nothing', () => {
+    const r = offer({
       items: [a],
       states: { [b.id]: 'catalog' },
-      loaded: [{ id: b.id, since: 't1' }],
-      turn: 't2',
+      loaded: [{ id: b.id, rev: 1, since: 1 }],
+      order: 2,
     })
 
-    expect(r.keep).toEqual([])
-    expect(r.changed).toBe(true)
+    expect(r.visible).toEqual([a])
   })
 })
 

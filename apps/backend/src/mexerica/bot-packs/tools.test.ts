@@ -19,6 +19,7 @@ async function call(
   name: string,
   turn: string,
 ) {
+  await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn, begin: true }, deps)
   const module = await botPacksToolModule(ctx(turn), deps)
   const result = await module.handlers(ctx(turn))[tool]!({ name })
 
@@ -58,12 +59,12 @@ describe('use_pack and drop_pack', () => {
     expect(out.isError).toBeFalsy()
     expect(
       (
-        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1' }, deps)
+        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1', begin: true }, deps)
       )?.hiddenMcpIds.has(SERVER_B),
     ).toBe(true)
     expect(
       (
-        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't2' }, deps)
+        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't2', begin: true }, deps)
       )?.hiddenMcpIds.has(SERVER_B),
     ).toBe(false)
   })
@@ -88,7 +89,7 @@ describe('use_pack and drop_pack', () => {
       expect(out.isError).toBe(true)
       expect(out.content[0]!.text).toContain('pack_not_found')
     }
-    expect(deps.loadedMap.size).toBe(0)
+    expect(deps.packsOf(BOT)).toEqual([])
   })
 
   test('use_pack on an always pack stores nothing and widens nothing', async () => {
@@ -96,7 +97,7 @@ describe('use_pack and drop_pack', () => {
     const out = await call(deps, 'use_pack', 'crm', 't1')
 
     expect(out.content[0]!.text).toContain('already available')
-    expect(deps.loadedMap.size).toBe(0)
+    expect(deps.packsOf(BOT)).toEqual([])
   })
 
   test('only authorized items can ever be loaded: the loaded set is a subset of the Bot items', async () => {
@@ -109,7 +110,7 @@ describe('use_pack and drop_pack', () => {
 
     await call(deps, 'use_pack', `mcp:${SERVER_B}`, 't1')
     await call(deps, 'use_pack', 'crm', 't1')
-    expect(deps.loadedMap.get(`${BOT}:${BOT}`)?.map((e) => e.id)).toEqual([mcpA])
+    expect(deps.packsOf(BOT).map((e) => e.id)).toEqual([mcpA])
   })
 
   test('drop_pack applies at the end of the turn', async () => {
@@ -117,8 +118,14 @@ describe('use_pack and drop_pack', () => {
 
     await call(deps, 'use_pack', 'billing', 't1')
     await call(deps, 'drop_pack', 'billing', 't2')
-    const sameTurn = await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't2' }, deps)
-    const after = await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't3' }, deps)
+    const sameTurn = await botPacksForTurn(
+      { sessionId: BOT, teamId: 'team', turn: 't2', begin: true },
+      deps,
+    )
+    const after = await botPacksForTurn(
+      { sessionId: BOT, teamId: 'team', turn: 't3', begin: true },
+      deps,
+    )
 
     expect(sameTurn?.hiddenMcpIds.has(SERVER_B)).toBe(false)
     expect(after?.hiddenMcpIds.has(SERVER_B)).toBe(true)
@@ -136,7 +143,10 @@ describe('use_pack and drop_pack', () => {
     await call(deps, 'use_pack', 'billing', 't1')
     expect(
       (
-        await botPacksForTurn({ sessionId: 'task-2', teamId: 'team', turn: 't2' }, deps)
+        await botPacksForTurn(
+          { sessionId: 'task-2', teamId: 'team', turn: 't2', begin: true },
+          deps,
+        )
       )?.hiddenMcpIds.has(SERVER_B) ?? true,
     ).toBe(true)
   })
@@ -153,7 +163,10 @@ describe('use_pack grants nothing', () => {
 
   test('hiding only narrows the selected servers; it never adds one', async () => {
     const deps = fakePackDeps({ states: { [BOT]: { [mcpA]: 'catalog', [mcpB]: 'off' } } })
-    const turn = await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1' }, deps)
+    const turn = await botPacksForTurn(
+      { sessionId: BOT, teamId: 'team', turn: 't1', begin: true },
+      deps,
+    )
     const selected = [SERVER_A, SERVER_B]
     const kept = selected.filter((id) => !turn?.hiddenMcpIds.has(id))
 
@@ -164,7 +177,7 @@ describe('use_pack grants nothing', () => {
   test('use_pack refuses a pack that was not offered when the turn began', async () => {
     const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'off', [skill]: 'catalog' } } })
 
-    await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1' }, deps)
+    await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't1', begin: true }, deps)
     deps.stateMap.set(BOT, { [mcpB]: 'catalog', [skill]: 'catalog' })
     const out = await call(deps, 'use_pack', 'billing', 't1')
 
@@ -184,11 +197,11 @@ describe('use_pack grants nothing', () => {
       call(deps, 'drop_pack', 'billing', 't2'),
       call(deps, 'use_pack', 'deploy-checklist', 't2'),
     ])
-    const rows = deps.loadedMap.get(`${BOT}:${BOT}`) ?? []
+    const rows = deps.packsOf(BOT)
 
-    expect(rows.find((r) => r.id === mcpA)?.dropTurn).toBe('t2')
-    expect(rows.find((r) => r.id === mcpB)?.dropTurn).toBe('t2')
-    expect(rows.find((r) => r.id === skill)?.dropTurn).toBeUndefined()
+    expect(rows.find((r) => r.id === mcpA)?.dropped).toBe(2)
+    expect(rows.find((r) => r.id === mcpB)?.dropped).toBe(2)
+    expect(rows.find((r) => r.id === skill)?.dropped).toBeUndefined()
   })
 
   test('a load that races a new choice of states does not survive it', async () => {
@@ -202,9 +215,47 @@ describe('use_pack grants nothing', () => {
     await saveBotStates(context.bot, { [mcpB]: 'catalog' }, deps)
     expect(
       (
-        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't9' }, deps)
+        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't9', begin: true }, deps)
       )?.hiddenMcpIds.has(SERVER_B),
     ).toBe(true)
+  })
+
+  test('an older turn still running does not undo what a newer one dropped', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+
+    await call(deps, 'use_pack', 'billing', 't1')
+    await call(deps, 'drop_pack', 'billing', 't2')
+    const late = await call(deps, 'use_pack', 'billing', 't1')
+
+    expect(late.isError).toBe(true)
+    expect(late.content[0]!.text).toContain('pack_changed')
+    expect((await call(deps, 'use_pack', 'billing', 't2')).isError).toBeFalsy()
+  })
+
+  test('a drop that lands while a load is on its way wins', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+    const write = deps.store.load.bind(deps.store)
+
+    deps.store.load = async (...args) => {
+      await call(deps, 'drop_pack', 'billing', 't1')
+
+      return write(...args)
+    }
+    const out = await call(deps, 'use_pack', 'billing', 't1')
+
+    expect(out.isError).toBe(true)
+    expect(deps.packsOf(BOT)[0]?.dropped).toBe(1)
+  })
+
+  test('a turn the server never began loads nothing', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+    const module = await botPacksToolModule(ctx('stranger'), deps)
+    const out = (await module.handlers(ctx('stranger')).use_pack!({ name: 'billing' })) as {
+      isError?: boolean
+    }
+
+    expect(out.isError).toBe(true)
+    expect(deps.packsOf(BOT)).toEqual([])
   })
 
   test('use_pack accepts only what the catalog block printed, not what the limits cut', async () => {

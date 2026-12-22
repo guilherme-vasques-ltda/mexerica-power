@@ -1612,7 +1612,7 @@
   "Choose how commands in this task are authorized": "Elige cómo se autorizan los comandos en esta tarea",
   "Choose how team skills are added and changed": "Elige cómo se añaden y cambian las skills del equipo",
   "Choose how the app looks on this device.": "Elige cómo se ve la app en este dispositivo.",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Elige cómo ve este Bot cada servidor conectado que ya puede usar. Siempre: lista cada vez. Bajo demanda: aparece en una línea corta y solo se carga cuando hace falta. Apagado: oculta para el Bot. Esto nunca da al Bot un acceso nuevo.",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Elige cómo ve este Bot cada servidor conectado que ya puede usar. Siempre: lista cada vez. Bajo demanda: aparece en una línea corta y solo se carga cuando hace falta. Desactivado: oculta para el Bot. Esto nunca da al Bot un acceso nuevo.",
   "Choose how to connect": "Elige cómo conectar",
   "Choose image": "Elegir imagen",
   "Choose local text to copy": "Elegir el texto local que se va a copiar",

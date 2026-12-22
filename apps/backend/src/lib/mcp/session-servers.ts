@@ -328,6 +328,7 @@ export async function selectedConversationMcpServers(args: {
       sessionId: args.conversationId,
       teamId: args.teamId,
       turn: args.turnKey,
+      begin: true,
     })
 
     if (packs) selectedIds = selectedIds.filter((id) => !packs.hiddenMcpIds.has(id.toLowerCase()))

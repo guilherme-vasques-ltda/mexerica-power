@@ -275,7 +275,12 @@ export async function previewSessionAccess(
   const packs =
     options?.includeCustomMcp === false
       ? null
-      : await botPacksForTurn({ sessionId: conversationId, teamId, turn: options?.turnKey })
+      : await botPacksForTurn({
+          sessionId: conversationId,
+          teamId,
+          turn: options?.turnKey,
+          begin: true,
+        })
 
   return {
     mcpServers: [

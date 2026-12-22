@@ -8,9 +8,13 @@ import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { errorHandler } from '@/lib/errors'
 import { OutboundBlockedError } from '@/lib/net/safe-outbound'
 import { withoutHiddenMcp } from '@/mexerica/bot-packs/call-guard'
+import { botPacksForTurn } from '@/mexerica/bot-packs/context'
 import { fakePackDeps } from '@/mexerica/bot-packs/test-support'
 import { useDb } from '@/lib/test/doubles/db'
-import { withOrdinaryCatalogForward } from '@/mexerica/mcp-discovery/forward-scope'
+import {
+  withCatalogForward,
+  withOrdinaryCatalogForward,
+} from '@/mexerica/mcp-discovery/forward-scope'
 import { readOrdinaryReply } from '@/mexerica/mcp-discovery/ordinary-reply'
 
 import { createTeamMcpProxyHandler } from './proxy'
@@ -69,6 +73,9 @@ function makeApp(options: {
     NonNullable<Parameters<typeof createTeamMcpProxyHandler>[0]>['ordinaryTransport']
   >
   packs?: GuardDeps
+  elicitation?: NonNullable<
+    NonNullable<Parameters<typeof createTeamMcpProxyHandler>[0]>['elicitation']
+  >
 }) {
   const app = new Hono()
 
@@ -83,6 +90,7 @@ function makeApp(options: {
     fetch: options.fetch,
     discovery: options.discovery,
     packs: options.packs,
+    elicitation: options.elicitation,
     ordinaryTransport: options.ordinaryTransport,
     getAccess: async () =>
       (await withoutHiddenMcp(
@@ -537,6 +545,15 @@ describe('createTeamMcpProxyHandler', () => {
   })
 
   describe('Bot packs at the moment of the call', () => {
+    type Packs = ReturnType<typeof fakePackDeps>
+
+    const bot = { botId: 'conv-1', teamId: 'team-1', ownerId: 'owner' }
+    const begin = (packs: Packs, turn: string) =>
+      botPacksForTurn({ sessionId: 'conv-1', teamId: 'team-1', turn, begin: true }, packs)
+    const loadIn = async (packs: Packs, id: string, turn: string) => {
+      await begin(packs, turn)
+      await packs.store.load(bot, 'conv-1', 0, { id: `mcp:${id}`, rev: 0 }, new Date(0))
+    }
     const call = async (state: 'off' | 'catalog' | undefined, loaded = false) => {
       const server = serverDoc()
       const id = server._id.toHexString()
@@ -544,13 +561,15 @@ describe('createTeamMcpProxyHandler', () => {
 
       rows.push(server)
       const packs = fakePackDeps({
+        servers: [{ id, name: 'crm' }],
         sources: {
           'conv-1': { sessionId: 'conv-1', userId: 'owner', teamId: 'team-1', mcpServerIds: [id] },
         },
         states: { 'conv-1': state ? { [`mcp:${id}`]: state } : {} },
       })
 
-      if (loaded) packs.loadedMap.set('conv-1:conv-1', [{ id: `mcp:${id}`, since: 'turn-1' }])
+      if (loaded) await loadIn(packs, id, 'turn-1')
+      await begin(packs, 'turn-2')
       const app = makeApp({
         selectedIds: [id],
         packs,
@@ -586,13 +605,14 @@ describe('createTeamMcpProxyHandler', () => {
 
       rows.push(server)
       const packs = fakePackDeps({
+        servers: [{ id, name: 'crm' }],
         sources: {
           'conv-1': { sessionId: 'conv-1', userId: 'owner', teamId: 'team-1', mcpServerIds: [id] },
         },
         states: { 'conv-1': { [`mcp:${id}`]: 'catalog' } },
       })
 
-      packs.loadedMap.set('conv-1:conv-1', [{ id: `mcp:${id}`, since: 'turn-2' }])
+      await loadIn(packs, id, 'turn-2')
       const app = makeApp({
         selectedIds: [id],
         packs,
@@ -614,13 +634,15 @@ describe('createTeamMcpProxyHandler', () => {
 
       rows.push(server)
       const packs = fakePackDeps({
+        servers: [{ id, name: 'crm' }],
         sources: {
           'conv-1': { sessionId: 'conv-1', userId: 'owner', teamId: 'team-1', mcpServerIds: [id] },
         },
         states: { 'conv-1': { [`mcp:${id}`]: 'catalog' } },
       })
 
-      packs.loadedMap.set('conv-1:conv-1', [{ id: `mcp:${id}`, since: 'turn-1' }])
+      await loadIn(packs, id, 'turn-1')
+      await begin(packs, 'turn-2')
       const stored = packs.stateMap
 
       packs.store.bot = () => {
@@ -645,6 +667,104 @@ describe('createTeamMcpProxyHandler', () => {
 
       expect(response.status).toBe(403)
       expect(upstream).toBe(0)
+    })
+
+    const loadedPack = async () => {
+      const server = serverDoc()
+      const id = server._id.toHexString()
+
+      rows.push(server)
+      const packs = fakePackDeps({
+        servers: [{ id, name: 'crm' }],
+        sources: {
+          'conv-1': { sessionId: 'conv-1', userId: 'owner', teamId: 'team-1', mcpServerIds: [id] },
+        },
+        states: { 'conv-1': { [`mcp:${id}`]: 'catalog' } },
+      })
+
+      await loadIn(packs, id, 'turn-1')
+      await begin(packs, 'turn-2')
+      const drop = () => packs.store.drop(bot, 'conv-1', 0, `mcp:${id}`, new Date(0))
+
+      return { id, packs, drop }
+    }
+
+    test.each(['policy', 'ordinary'] as const)(
+      'the pack is the last thing checked: a drop during the %s approval check stops the send',
+      async (kind) => {
+        const raw = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
+        const run = async (dropping: boolean) => {
+          const { id, packs, drop } = await loadedPack()
+          let upstream = 0
+          const reply = () => {
+            upstream += 1
+
+            return Promise.resolve(new Response('{}', { status: 200 }))
+          }
+          const app = makeApp({
+            selectedIds: [id],
+            packs,
+            fetch: reply,
+            ordinaryTransport: { resolve: () => Promise.resolve({} as never), request: reply },
+          })
+          const check = async () => {
+            if (dropping) await drop()
+
+            return true
+          }
+          const send = () => app.request(`/mcp-servers/${id}`, { method: 'POST', body: raw })
+          const { status } = await (kind === 'policy'
+            ? withCatalogForward({ serverId: id, check }, send)
+            : withOrdinaryCatalogForward(id, raw, check, send))
+
+          return { refused: status === 403, upstream }
+        }
+
+        expect(await run(false)).toEqual({ refused: false, upstream: 1 })
+        expect(await run(true)).toEqual({ refused: true, upstream: 0 })
+      },
+    )
+
+    test('a drop during a call also stops the answers posted back to the server', async () => {
+      const run = async (dropping: boolean) => {
+        const { id, packs, drop } = await loadedPack()
+        let upstream = 0
+        const app = makeApp({
+          selectedIds: [id],
+          packs,
+          elicitation: { isInteractiveHumanTurn: () => Promise.resolve(false) },
+          fetch: async () => {
+            upstream += 1
+            if (upstream > 1) return new Response(null, { status: 202 })
+            if (dropping) await drop()
+            const frames = [
+              { jsonrpc: '2.0', id: 'ask', method: 'elicitation/create', params: { message: 'x' } },
+              { jsonrpc: '2.0', id: 1, result: {} },
+            ]
+
+            return new Response(
+              frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(''),
+              { headers: { 'content-type': 'text/event-stream' } },
+            )
+          },
+        })
+        const response = await app.request(`/mcp-servers/${id}`, {
+          method: 'POST',
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: { name: 'search', arguments: {} },
+          }),
+        })
+
+        await response.text()
+
+        return upstream
+      }
+
+      expect(await run(false)).toBe(2)
+      expect(await run(true)).toBe(1)
     })
 
     test('a server with no pack choice is served as before', async () => {

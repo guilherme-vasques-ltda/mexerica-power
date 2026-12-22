@@ -176,13 +176,15 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     const body =
       method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
 
+    const send = catalogFetch(fetchUpstream, deps.ordinaryTransport, () =>
+      assertPackAllowed(c.get('agent'), teamId, serverObjectId.toHexString(), deps.packs),
+    )
     const forward = async (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) => {
-      await assertPackAllowed(c.get('agent'), teamId, serverObjectId.toHexString(), deps.packs)
       if (!(await catalogForwardAllowed(serverObjectId.toHexString(), upstreamBody)))
         throw new AppError(403, 'connection_policy_denied', 'MCP approval is no longer current.')
 
       return forwardMcp(
-        catalogFetch(fetchUpstream, deps.ordinaryTransport),
+        send,
         server.url,
         method,
         upstreamHeaders,
@@ -240,7 +242,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
         requestHeaders: headers,
         locale,
         signal: c.req.raw.signal,
-        fetchUpstream: catalogFetch(fetchUpstream, deps.ordinaryTransport),
+        fetchUpstream: send,
         deps: deps.elicitation,
       })
     } catch (error) {

@@ -41,7 +41,7 @@ Reusable instruction packages that teach Bots how your team works. Skills guide 
   - **Incomplete:** binary/non-UTF-8 files (including PDF/GIF), missing/empty `SKILL.md`, or size/timeout limits.
 - **Readiness check (non-blocking warnings):** when a skill passes the security scan, the skill upload and GitHub preview/install APIs and Bot skill create/update tools also return advisory warnings (not yet shown as a card in the Desktop UI) if `SKILL.md` is missing YAML frontmatter (`name` and `description`), its `name` does not match the skill folder, its `description` exceeds **100 characters**, or its body references a `scripts/<file>` helper missing from the skill package. Warnings never block saving, installing, or delivering legacy skills.
 
-## Connected servers per Bot (when enabled on the server)
+## Connected servers per Bot
 The owner of a Bot can decide, for each connected tool server that the Bot may already use, how the Bot sees it. Team skills are not part of this yet: they keep behaving as before. Open the Bot's settings and look for **Connected servers** (it only appears when the server offers it, and only for the Bot's owner):
 - **Always** (the default, as before): ready every time.
 - **On request**: the Bot sees one short line about it and loads it only when needed, by asking for it by name. It shows from the Bot's next message in that chat, stays for that chat only, and the Bot can drop it again (it stops working right away and leaves the Bot's instructions from its next message). A pack loaded in a message only works from the next message.

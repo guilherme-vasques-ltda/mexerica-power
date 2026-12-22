@@ -10,8 +10,17 @@ export type PackItem = { id: string; kind: 'mcp'; name: string; description: str
 /** Only `catalog` and `off` are stored: a pack with no entry is `always`, as before this feature. */
 export type PackStates = Record<string, 'catalog' | 'off'>
 
-/** A pack loaded in one session: `since` is the turn that loaded it, `dropTurn` the turn that asked to drop it. */
-export type LoadedPack = { id: string; since: string; dropTurn?: string }
+/**
+ * One pack in one session. `since` and `dropped` are turn orders the server gave: the latest turn
+ * already begun when the pack was loaded or dropped. `rev` grows with every load and drop, so a
+ * write decided on an older reading is refused.
+ */
+export type LoadedPack = { id: string; rev: number; since: number; dropped?: number }
+
+/** What one session holds: its packs and the order the server gave each turn, 0 for a turn it does not know. */
+export type SessionPacks = { packs: LoadedPack[]; order: (turn: string | undefined) => number }
+
+export const NO_SESSION_PACKS: SessionPacks = { packs: [], order: () => 0 }
 
 export const MAX_STATES = 500
 export const CATALOG_MAX_ITEMS = 40
@@ -43,45 +52,37 @@ export function parsePackStates(value: unknown): PackStates | null {
 
 export const stateOf = (states: PackStates, id: string): PackState => states[id] ?? 'always'
 
-/** A load counts only from a turn after the one that made it; with no turn on either side it never counts. */
-const settled = (turn: string, entry: LoadedPack) =>
-  turn !== '' && entry.since !== '' && entry.since !== turn
-const dropped = (turn: string, entry: LoadedPack) =>
-  entry.dropTurn !== undefined && (!turn || entry.dropTurn !== turn)
-
 /**
- * What one turn sees. A load or a drop asked for during a turn takes effect from the next one, so
- * the prompt and the tool list stay the same for the whole turn.
+ * A load counts only for a turn that began after it, so an older turn still running never gets it.
+ * A drop refuses calls at once; the offer of a turn already begun keeps showing the pack.
  */
+const live = (entry: LoadedPack, order: number, at: 'offer' | 'call') =>
+  entry.since < order && (entry.dropped === undefined || (at === 'offer' && entry.dropped >= order))
+
+/** What one turn sees (`offer`) or may reach now (`call`). `order` is the turn's; with 0 no load counts. */
 export function resolvePacks(input: {
   items: readonly PackItem[]
   states: PackStates
   loaded: readonly LoadedPack[]
-  turn: string
+  order: number
+  at: 'offer' | 'call'
 }) {
-  const { items, states, loaded, turn } = input
-  const known = new Set(items.map((item) => item.id))
-  const live = new Set(
-    loaded
-      .filter((entry) => known.has(entry.id) && !dropped(turn, entry) && settled(turn, entry))
-      .map((entry) => entry.id),
+  const { items, states, order, at } = input
+  const loaded = new Set(
+    input.loaded.filter((entry) => live(entry, order, at)).map((entry) => entry.id),
   )
   const visible = items.filter((item) => {
     const state = stateOf(states, item.id)
 
-    return state === 'always' || (state === 'catalog' && live.has(item.id))
+    return state === 'always' || (state === 'catalog' && loaded.has(item.id))
   })
   const shown = new Set(visible.map((item) => item.id))
   const hidden = items.filter((item) => !shown.has(item.id))
   const catalog = items.filter(
-    (item) => stateOf(states, item.id) === 'catalog' && !live.has(item.id),
-  )
-  const keep = loaded.filter(
-    (entry) =>
-      known.has(entry.id) && stateOf(states, entry.id) === 'catalog' && !dropped(turn, entry),
+    (item) => stateOf(states, item.id) === 'catalog' && !loaded.has(item.id),
   )
 
-  return { visible, hidden, catalog, keep, changed: keep.length !== loaded.length }
+  return { visible, hidden, catalog }
 }
 
 const sorted = (items: readonly PackItem[]) =>

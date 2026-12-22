@@ -7,7 +7,17 @@ const BOT = 'bot-1'
 const mcpA = `mcp:${SERVER_A}`
 const mcpB = `mcp:${SERVER_B}`
 const skill = `mcp:${SERVER_C}`
-const input = (turn = 't2', sessionId = BOT) => ({ sessionId, teamId: 'team', turn })
+const input = (turn = 't2', sessionId = BOT) => ({
+  sessionId,
+  teamId: 'team',
+  turn,
+  begin: true,
+})
+const load = async (deps: ReturnType<typeof fakePackDeps>, id: string, sessionId = BOT) => {
+  const bot = { botId: BOT, teamId: 'team', ownerId: 'owner' }
+
+  expect(await deps.store.load(bot, sessionId, 0, { id, rev: 0 }, new Date(0))).toBe(true)
+}
 
 describe('botPacksForTurn', () => {
   test('default: no stored states changes nothing', async () => {
@@ -43,13 +53,39 @@ describe('botPacksForTurn', () => {
     const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
     const before = await botPacksForTurn(input('t1'), deps)
 
-    deps.loadedMap.set(`${BOT}:${BOT}`, [{ id: mcpB, since: 't1' }])
+    await load(deps, mcpB)
     const same = await botPacksForTurn(input('t1'), deps)
     const next = await botPacksForTurn(input('t2'), deps)
 
     expect(same).toEqual(before)
     expect(next?.hiddenMcpIds.has(SERVER_B)).toBe(false)
     expect(next?.catalogBlock).toBe('')
+  })
+
+  test('only the assembly gives a turn its order: any other reader gets no load', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+
+    await botPacksForTurn(input('t1'), deps)
+    await load(deps, mcpB)
+    const stranger = await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 'late' }, deps)
+
+    expect(stranger?.hiddenMcpIds.has(SERVER_B)).toBe(true)
+    expect(
+      (await deps.store.session({ botId: BOT, teamId: 'team', ownerId: 'owner' }, BOT, 0)).order(
+        'late',
+      ),
+    ).toBe(0)
+  })
+
+  test('a read that comes before the assembly does not take its place', async () => {
+    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
+
+    await botPacksForTurn(input('t1'), deps)
+    await load(deps, mcpB)
+    const early = await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't2' }, deps)
+
+    expect(early?.hiddenMcpIds.has(SERVER_B)).toBe(true)
+    expect((await botPacksForTurn(input('t2'), deps))?.hiddenMcpIds.has(SERVER_B)).toBe(false)
   })
 
   test('another session does not inherit a load', async () => {
@@ -63,7 +99,9 @@ describe('botPacksForTurn', () => {
       states: { [BOT]: { [mcpB]: 'catalog' } },
     })
 
-    deps.loadedMap.set(`${BOT}:s1`, [{ id: mcpB, since: 't1' }])
+    await botPacksForTurn(input('t1', 's1'), deps)
+    await botPacksForTurn(input('t1', 's2'), deps)
+    await load(deps, mcpB, 's1')
     expect((await botPacksForTurn(input('t2', 's1'), deps))?.hiddenMcpIds.has(SERVER_B)).toBe(false)
     expect((await botPacksForTurn(input('t2', 's2'), deps))?.hiddenMcpIds.has(SERVER_B)).toBe(true)
   })
@@ -82,11 +120,12 @@ describe('botPacksForTurn', () => {
       states: { [BOT]: { [mcpB]: 'catalog', [mcpA]: 'off' } },
     })
 
-    deps.loadedMap.set(`${BOT}:${BOT}`, [{ id: mcpB, since: 't1' }])
+    await botPacksForTurn(input('t1'), deps)
+    await load(deps, mcpB)
     const turn = await botPacksForTurn(input(), deps)
 
     expect(turn?.hiddenMcpIds.has(SERVER_B)).toBe(false)
-    expect(deps.loadedMap.get(`${BOT}:${BOT}`)).toEqual([])
+    expect(deps.packsOf(BOT)).toEqual([])
   })
 
   test('a Task under the Bot uses the Bot state, not its own', async () => {

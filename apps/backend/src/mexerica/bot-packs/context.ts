@@ -21,7 +21,7 @@ export type PackSource = {
 export type PackDeps = {
   enabled: () => boolean
   /** The Bot a conversation belongs to: itself, or the Bot above a Task. */
-  source: (sessionId: string) => Promise<PackSource | null>
+  source: (sessionId: string) => Promise<PackSource | null | undefined>
   servers: (teamId: string, ids: readonly string[]) => Promise<{ id: string; name: string }[]>
   store: PackStore
   now: () => Date
@@ -79,6 +79,8 @@ export async function readPackContext(
   return { bot, items, states, generation }
 }
 
+type TurnInput = { sessionId: string; teamId: string; turn?: string; begin?: boolean }
+
 export type BotPacksTurn = {
   hiddenMcpIds: ReadonlySet<string>
   catalogBlock: string
@@ -90,54 +92,57 @@ export type BotPacksTurn = {
  * The turn's view of a Bot's packs, or null when nothing differs from today: the feature is off, the
  * conversation is not under a Bot, or every pack is `always`. The first read of a turn is kept for
  * all its later reads, so the prompt, the servers and `use_pack` see one view. Pack loads and drops of the running
- * turn show from the next one, and stale loads (revoked, off, dropped) are pruned here.
+ * turn show from the next one. `begin` marks the assembly of the turn, the only place that gives it
+ * its order; any other reader of a turn the server never began gets no load.
  */
 export function botPacksForTurn(
-  input: { sessionId: string; teamId: string; turn?: string },
+  input: TurnInput,
   deps: PackDeps = livePackDeps,
 ): Promise<BotPacksTurn | null> {
   if (!input.turn) return computeTurn(input, deps)
-  const frozen = FROZEN.get(deps) ?? new Map<string, Promise<BotPacksTurn | null>>()
+  const frozen = FROZEN.get(deps) ?? new Map<string, FrozenView>()
   const key = `${input.sessionId}\0${input.teamId}\0${input.turn}`
   const known = frozen.get(key)
 
-  if (known) return known
-  const pending = computeTurn(input, deps)
+  // A read that came before the assembly saw a turn with no order: the assembly replaces it.
+  if (known && (known.begun || !input.begin)) return known.view
+  const entry = { begun: input.begin === true, view: computeTurn(input, deps) }
 
   FROZEN.set(deps, frozen)
-  frozen.set(key, pending)
-  pending.catch(() => frozen.delete(key))
+  frozen.set(key, entry)
+  entry.view.catch(() => {
+    if (frozen.get(key) === entry) frozen.delete(key)
+  })
   if (frozen.size > FROZEN_MAX) frozen.delete(frozen.keys().next().value!)
 
-  return pending
+  return entry.view
 }
 
-const FROZEN = new WeakMap<PackDeps, Map<string, Promise<BotPacksTurn | null>>>()
+type FrozenView = { begun: boolean; view: Promise<BotPacksTurn | null> }
+
+const FROZEN = new WeakMap<PackDeps, Map<string, FrozenView>>()
 const FROZEN_MAX = 256
 
-async function computeTurn(
-  input: { sessionId: string; teamId: string; turn?: string },
-  deps: PackDeps,
-): Promise<BotPacksTurn | null> {
+async function computeTurn(input: TurnInput, deps: PackDeps): Promise<BotPacksTurn | null> {
   const context = await readPackContext(input.sessionId, input.teamId, deps)
 
   if (!context || Object.keys(context.states).length === 0) return null
   const { bot, items, states, generation } = context
-  const turn = input.turn ?? ''
-
-  const loaded = await deps.store.loaded(bot, input.sessionId, generation)
-  const resolved = resolvePacks({ items, states, loaded, turn })
-
-  if (resolved.changed) {
-    const kept = new Set(resolved.keep)
-
-    await deps.store.forget(
-      bot,
-      input.sessionId,
-      generation,
-      loaded.filter((entry) => !kept.has(entry)),
-    )
-  }
+  const session =
+    input.begin && input.turn
+      ? await deps.store.beginTurn(bot, input.sessionId, generation, {
+          turn: input.turn,
+          known: items.map((item) => item.id),
+          now: deps.now(),
+        })
+      : await deps.store.session(bot, input.sessionId, generation)
+  const resolved = resolvePacks({
+    items,
+    states,
+    loaded: session.packs,
+    order: session.order(input.turn),
+    at: 'offer',
+  })
 
   return {
     hiddenMcpIds: new Set(resolved.hidden.map((item) => item.id.slice('mcp:'.length))),

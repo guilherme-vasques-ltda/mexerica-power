@@ -1,5 +1,6 @@
 import { config } from '@/config'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
+import { dashboardPanelIdFromSessionId } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
 
 import { packId, resolvePacks } from './model'
@@ -10,14 +11,18 @@ import type { PackStore } from './store'
 
 export type GuardDeps = {
   enabled: () => boolean
-  source: (sessionId: string) => Promise<PackSource | null>
-  store: Pick<PackStore, 'bot' | 'loaded'>
+  /** Null where no pack can exist: a dashboard panel, or a conversation with no team. Undefined for one that is gone. */
+  source: (sessionId: string) => Promise<PackSource | null | undefined>
+  store: Pick<PackStore, 'bot' | 'session'>
 }
 
 export const liveSource: GuardDeps['source'] = async (sessionId) => {
+  if (dashboardPanelIdFromSessionId(sessionId)) return null
   const source = await credentialSourceOf(sessionId)
 
-  return source?.teamId
+  if (!source) return undefined
+
+  return source.teamId
     ? {
         sessionId: source.sessionId,
         userId: source.userId,
@@ -34,37 +39,44 @@ export const liveGuardDeps: GuardDeps = {
 }
 
 /**
- * The connected servers a Bot may not use right now: `off`, or `catalog` and not loaded in this
- * session. `turn` is the one the server verified for this call. A load counts only from a turn after
- * its own, so with no turn known it counts for nothing; a drop counts at once. States and generation
- * are read together.
+ * Whether the Bot's packs let it reach each connected server right now: not `off`, and loaded in this
+ * session when `catalog`. `turn` is the one the server verified for this call: a load counts only for
+ * a turn that began after it, so with no turn known it counts for nothing, and a drop counts at once.
+ * States and generation are read together. A conversation that is gone or moved team reaches nothing.
  */
-export async function hiddenMcpAtCall(
+export async function mcpGateAtCall(
   sessionId: string,
   teamId: string,
   turn: string | undefined,
   deps: GuardDeps = liveGuardDeps,
-): Promise<Set<string>> {
-  if (!deps.enabled()) return new Set()
+): Promise<(serverId: string) => boolean> {
+  const open = () => true
+
+  if (!deps.enabled()) return open
   const source = await deps.source(sessionId)
 
-  if (source?.teamId !== teamId) return new Set()
+  if (source === null) return open
+  if (source?.teamId !== teamId) return () => false
   const bot = { botId: source.sessionId, teamId, ownerId: source.userId }
   const { states, generation } = await deps.store.bot(bot)
 
-  if (Object.keys(states).length === 0) return new Set()
-  const items = source.mcpServerIds.map((id) => ({
-    id: packId('mcp', id.toLowerCase()),
-    kind: 'mcp' as const,
-    name: id,
-    description: '',
-  }))
-  const loaded = (await deps.store.loaded(bot, sessionId, generation)).filter(
-    (entry) => entry.dropTurn === undefined,
-  )
-  const { hidden } = resolvePacks({ items, states, loaded, turn: turn ?? '' })
+  if (Object.keys(states).length === 0) return open
+  const session = await deps.store.session(bot, sessionId, generation)
 
-  return new Set(hidden.map((item) => item.id.slice('mcp:'.length)))
+  return (serverId) => {
+    const id = packId('mcp', serverId.toLowerCase())
+    const item = { id, kind: 'mcp' as const, name: id, description: '' }
+
+    return (
+      resolvePacks({
+        items: [item],
+        states,
+        loaded: session.packs,
+        order: session.order(turn),
+        at: 'call',
+      }).visible.length === 1
+    )
+  }
 }
 
 /** A credential selection without the servers the Bot's packs keep out of use. */
@@ -76,25 +88,22 @@ export async function withoutHiddenMcp<T extends { mcpServerIds?: string[] }>(
   deps: GuardDeps = liveGuardDeps,
 ): Promise<T> {
   if (!deps.enabled() || !access.mcpServerIds?.length) return access
-  const hidden = await hiddenMcpAtCall(sessionId, teamId, turn, deps)
+  const allowed = await mcpGateAtCall(sessionId, teamId, turn, deps)
 
-  if (hidden.size === 0) return access
+  if (access.mcpServerIds.every(allowed)) return access
 
-  return {
-    ...access,
-    mcpServerIds: access.mcpServerIds.filter((id) => !hidden.has(id.toLowerCase())),
-  }
+  return { ...access, mcpServerIds: access.mcpServerIds.filter(allowed) }
 }
 
-/** Refuses a send to a server the Bot's packs no longer allow, checked as late as the send itself. */
+/** Refuses a send to a server the Bot's packs do not allow; run it as the last wait before the send. */
 export async function assertPackAllowed(
   agent: { sessionId: string; turnKey?: string },
   teamId: string,
   serverId: string,
   deps?: GuardDeps,
 ) {
-  const hidden = await hiddenMcpAtCall(agent.sessionId, teamId, agent.turnKey, deps)
+  const allowed = await mcpGateAtCall(agent.sessionId, teamId, agent.turnKey, deps)
 
-  if (hidden.has(serverId))
+  if (!allowed(serverId))
     throw new AppError(403, 'forbidden', 'MCP server is not available for this conversation.')
 }

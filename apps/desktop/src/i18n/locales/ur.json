@@ -1612,7 +1612,7 @@
   "Choose how commands in this task are authorized": "منتخب کریں کہ اس کام میں کمانڈز کو کس طرح اختیار دیا جاتا ہے",
   "Choose how team skills are added and changed": "منتخب کریں کہ ٹیم skills کیسے شامل ہوں اور بدلیں",
   "Choose how the app looks on this device.": "منتخب کریں کہ ایپ اس ڈیوائس پر کیسی دکھتی ہے۔",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "منتخب کریں کہ یہ Bot ہر جڑے ہوئے سرور کو کیسے دیکھے جسے وہ پہلے ہی استعمال کر سکتا ہے۔ ہمیشہ: ہر بار تیار۔ درخواست پر: ایک مختصر سطر میں درج اور صرف ضرورت پر لوڈ۔ بند: Bot سے چھپا ہوا۔ اس سے Bot کو کبھی نئی رسائی نہیں ملتی۔",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "منتخب کریں کہ یہ Bot ہر جڑے ہوئے سرور کو کیسے دیکھے جسے وہ پہلے ہی استعمال کر سکتا ہے۔ ہمیشہ: ہر بار تیار۔ درخواست پر: ایک مختصر سطر میں درج اور صرف ضرورت پر لوڈ۔ آف: Bot سے چھپا ہوا۔ اس سے Bot کو کبھی نئی رسائی نہیں ملتی۔",
   "Choose how to connect": "جوڑنے کا طریقہ منتخب کریں",
   "Choose image": "تصویر کا انتخاب کریں",
   "Choose local text to copy": "کاپی کرنے کے لیے مقامی متن کا انتخاب کریں",

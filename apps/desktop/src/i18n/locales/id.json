@@ -1612,7 +1612,7 @@
   "Choose how commands in this task are authorized": "Pilih cara perintah di tugas ini diotorisasi",
   "Choose how team skills are added and changed": "Pilih cara skill tim ditambahkan dan diubah",
   "Choose how the app looks on this device.": "Pilih tampilan aplikasi di perangkat ini.",
-  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Pilih bagaimana Bot ini melihat setiap server terhubung yang sudah boleh dipakainya. Selalu: siap setiap saat. Sesuai permintaan: dicantumkan dalam satu baris singkat dan dimuat hanya saat perlu. Mati: disembunyikan dari Bot. Ini tidak pernah memberi Bot akses baru.",
+  "Choose how this Bot sees each connected server it can already use. Always: ready every time. On request: listed in one short line and loaded only when needed. Off: hidden from the Bot. This never gives the Bot new access.": "Pilih bagaimana Bot ini melihat setiap server terhubung yang sudah boleh dipakainya. Selalu: siap setiap saat. Sesuai permintaan: dicantumkan dalam satu baris singkat dan dimuat hanya saat perlu. Nonaktif: disembunyikan dari Bot. Ini tidak pernah memberi Bot akses baru.",
   "Choose how to connect": "Pilih cara menghubungkan",
   "Choose image": "Pilih gambar",
   "Choose local text to copy": "Pilih teks lokal yang ingin disalin",

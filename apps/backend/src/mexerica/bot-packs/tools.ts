@@ -8,7 +8,7 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { botPacksForTurn, livePackDeps, readPackContext } from './context'
-import { matchPack, stateOf, MAX_LOADED } from './model'
+import { matchPack, stateOf } from './model'
 
 import type { PackDeps } from './context'
 import type { PackItem } from './model'
@@ -19,6 +19,8 @@ import type {
 
 const input = z.object({ name: z.string().trim().min(1).max(200) }).strict()
 const NEXT_TURN = 'It shows from your next message; nothing changes for the rest of this turn.'
+const CHANGED =
+  'pack_changed: the packs of this chat changed or are full, so nothing was loaded. Try again from your next message.'
 const DROPPED = 'It stops working now and leaves your instructions from your next message.'
 
 const USE = {
@@ -30,7 +32,7 @@ const USE = {
 const DROP = {
   name: 'drop_pack',
   description:
-    'Unload a pack you loaded with use_pack. It leaves when this turn ends, and you can load it again later.',
+    'Unload a pack you loaded with use_pack. Its tools stop working at once, and you can load it again later.',
   inputSchema: toolInputJsonSchema(input),
 }
 
@@ -58,33 +60,39 @@ async function handle(
   if (!match) return toolError('pack_not_found: this pack is not in the catalog')
   const turn = turnOf(ctx)
 
-  const entry = (await deps.store.loaded(bot, ctx.sessionId, generation)).find(
-    (candidate) => candidate.id === match.id,
-  )
+  const session = await deps.store.session(bot, ctx.sessionId, generation)
+  const entry = session.packs.find((candidate) => candidate.id === match.id)
+  const loaded = entry !== undefined && entry.dropped === undefined
 
   if (action === 'drop') {
-    if (!entry) return toolError('pack_not_loaded: this pack is not loaded')
-    await deps.store.drop(bot, ctx.sessionId, generation, match.id, turn, deps.now())
+    // Recorded even when nothing is loaded yet, so a load still on its way does not land after it.
+    await deps.store.drop(bot, ctx.sessionId, generation, match.id, deps.now())
+    if (!loaded) return toolError('pack_not_loaded: this pack is not loaded')
 
     return toolResult({ ok: true, pack: match.name, note: DROPPED })
   }
   if (stateOf(states, match.id) === 'always')
     return toolResult({ ok: true, pack: match.name, note: 'It is already available.' })
-  if (entry && entry.dropTurn === undefined)
-    return toolResult({ ok: true, pack: match.name, note: 'It is already loaded.' })
-  if (action === 'use' && turn) {
-    const frozen = await botPacksForTurn(
-      { sessionId: ctx.sessionId, teamId: ctx.teamId, turn },
-      deps,
-    )
+  if (loaded) return toolResult({ ok: true, pack: match.name, note: 'It is already loaded.' })
+  const order = session.order(turn)
 
-    if (!frozen?.listed.has(match.id))
-      return toolError('pack_not_found: this pack is not in the catalog')
-  }
-  const count = (await deps.store.loaded(bot, ctx.sessionId, generation)).length
+  if (order === 0) return toolError(CHANGED)
+  const frozen = await botPacksForTurn({ sessionId: ctx.sessionId, teamId: ctx.teamId, turn }, deps)
 
-  if (!entry && count >= MAX_LOADED) return toolError('pack_limit: drop a pack first')
-  await deps.store.load(bot, ctx.sessionId, generation, { id: match.id, since: turn }, deps.now())
+  // A pack dropped in this very turn is still in its offer, so the frozen catalog does not list it.
+  if (!frozen?.listed.has(match.id) && entry?.dropped !== order)
+    return toolError('pack_not_found: this pack is not in the catalog')
+  // An older turn still running does not undo what a newer one dropped.
+  if (entry?.dropped !== undefined && entry.dropped > order) return toolError(CHANGED)
+  const written = await deps.store.load(
+    bot,
+    ctx.sessionId,
+    generation,
+    { id: match.id, rev: entry?.rev ?? 0 },
+    deps.now(),
+  )
+
+  if (!written) return toolError(CHANGED)
 
   return toolResult({ ok: true, pack: match.name, note: NEXT_TURN })
 }
