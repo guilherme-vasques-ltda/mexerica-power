@@ -64,6 +64,7 @@ import { mexericaOfficialMcpConfig } from './config/mexerica-official-mcp'
 import { mexericaGoogleCalendarConfig } from './config/mexerica-google-calendar'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
+import { mexericaSearchConfig } from './config/mexerica-search'
 import { mexericaXBotConfig } from './config/mexerica-x-bot'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
@@ -169,6 +170,7 @@ export const config = {
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
+  mexericaSearch: mexericaSearchConfig(),
   mexericaXBot: mexericaXBotConfig(),
   mexericaSupportTickets: mexericaSupportTicketsConfig(),
   mexericaGmailReview: mexericaGmailReviewConfig(),

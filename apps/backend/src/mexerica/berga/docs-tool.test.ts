@@ -52,7 +52,7 @@ test('live server flags reach the model under product labels, never internal nam
     config.mexericaWorkflows && config.mexericaWorkflowRepairs,
   )
   expect(flags['Messages kept while offline']).toBe(config.mexericaOfflineSend)
-  expect(Object.keys(flags)).toHaveLength(29)
+  expect(Object.keys(flags)).toHaveLength(30)
 })
 
 test('resolveSiteUrl handles full docs.mexerica.app URLs, locale index routing, and strictly rejects invalid paths', () => {

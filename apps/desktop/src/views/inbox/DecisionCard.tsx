@@ -24,8 +24,10 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { maySuggestAnswer } from '../../mexerica/berga/answer-suggestion'
 import { SuggestedAnswer } from '../../mexerica/berga/SuggestedAnswer'
+import { QuestionExplain } from '../../mexerica/question-explain/QuestionExplain'
 
 import { AnswerFailure } from './AnswerFailure'
+import { explainQuestion } from './dismissQuestion'
 import { KeyHint } from './KeyHint'
 import { QuestionSource } from './QuestionRail'
 import { SnoozeMenu } from './SnoozeMenu'
@@ -143,6 +145,12 @@ export function DecisionCard({
                 {page.body}
               </MessageResponse>
             )}
+            <QuestionExplain
+              key={request.id}
+              explain={request.explain}
+              onAsk={() => explainQuestion(teamId, sessionId, request.id)}
+              teamId={teamId}
+            />
             {page.files && (
               <div className="mt-3 flex flex-col">
                 <PushedFiles teamId={teamId} groupIds={page.files} />

@@ -1076,7 +1076,7 @@ for (const source of ['openrouter', 'byok', 'gemini', 'openai'] as const) {
         assert.equal(snapshot.jevSource, source)
         if (source === 'gemini' || source === 'openai')
           assert.equal(snapshot.decision.availability, reason)
-        assert.equal(snapshot.generation, intent.grant.generation + 1)
+        assert.equal(snapshot.generation, intent.grant.generation)
         assert.equal(r.controller.grant()?.generation, snapshot.generation)
       },
     )

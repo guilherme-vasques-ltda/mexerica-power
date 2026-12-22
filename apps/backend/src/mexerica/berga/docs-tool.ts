@@ -66,6 +66,7 @@ export function liveServerFlags(): Record<string, boolean> {
     'Skill packs': config.mexericaSkillPacks.enabled,
     'Discover skills': config.mexericaSkillsDiscover.enabled,
     'Bot reactions and emoji': config.mexericaReactions.enabled,
+    'Search inside PDFs': config.mexericaSearch.inFiles,
   }
 }
 

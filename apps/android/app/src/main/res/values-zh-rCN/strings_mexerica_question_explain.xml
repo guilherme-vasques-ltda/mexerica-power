@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">我没看懂</string>
+    <string name="mexerica_question_explain_title">换句话说</string>
+    <string name="mexerica_question_explain_pending">正在换一种方式解释。问题仍未关闭。</string>
+    <string name="mexerica_question_explain_failed">无法请求解释。请重试。</string>
+    <string name="mexerica_question_explain_asked">请求换一种说法解释问题</string>
+</resources>

@@ -114,6 +114,9 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         var mexericaConnect: JSONValue? = nil
         /// The settings change a `preference` question asks to authorize (MEP-141).
         var mexericaSettings: JSONValue? = nil
+        /// Mexerica: whether the Bot can be asked to say it in other words, and what it said (MEP-1740).
+        /// Absent from a server without it.
+        var explain: QuestionExplanation? = nil
     }
 
     /// The Box display a `computer` question hands over, and the title its card shows.
