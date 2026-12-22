@@ -18,14 +18,14 @@ Running several conversation reads as one batch is not available to people or Bo
 
 When there is no internet, or it drops before the server has your message, press **Send** as usual. The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new conversation and for the ones after it.
 
-- **Nothing is lost:** you can leave the conversation or close the app. When the app is open and has internet again, it sends what was waiting by itself, in order, one message at a time in each conversation. A message is delivered once, even if the app had to try several times.
+- **Nothing is lost:** you can leave the conversation or close the app. When the app is open and has internet again, it sends what was waiting by itself, in order, one message at a time in each conversation. On Android the system can also send it with the app closed. A message is delivered once, even if the app had to try several times.
 - **Large files go on from where they stopped:** only the parts the server does not have yet are sent again. The percentage shown is how much is really there. A server may ask for a file again from the start if more than 24 hours passed.
 - **What each status means:** **Waiting for connection** has not been sent; **Delivery unconfirmed** was sent but the answer did not come back, and the app checks again by itself; **Message not sent** was refused, or waited more than 24 hours, and only goes if you ask.
 - **Your choices:** **Try now** sends at once; **Cancel** deletes the message and the copies of its files from this device. If a message with **Delivery unconfirmed** had already arrived, Cancel does not take it back from the conversation.
 - **Whose messages:** they belong to the account, team and conversation where they were written. Another account never sends them, and signing out deletes them from the device.
 - **Limits:** up to 20 messages waiting in each conversation. Answers to a Bot's approval or question cards, live voice and videos sent for the Bot to watch still need internet when you send them.
 
-This is on for everyone. It needs an up-to-date server, and a self-hosted server's administrator can turn it off. With an older server, Desktop keeps only text messages, in conversations that already exist.
+This works in the Desktop, iPhone and Android apps, and is on for everyone. On a phone, open the app once with internet first: a conversation it has never loaded cannot take a message offline. The browser extension and the command line still need internet to send. It needs an up-to-date server, and a self-hosted server's administrator can turn it off. With an older server, Desktop keeps only text messages, in conversations that already exist.
 
 ## Check for a reply after a connection problem (Desktop)
 
