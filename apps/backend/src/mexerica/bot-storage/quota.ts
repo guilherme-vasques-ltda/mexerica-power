@@ -8,7 +8,7 @@ import { LocalDiskProvider } from './providers/local'
 import { storageFiles, storageQuotas, storageSpaces, storageUsage } from './store'
 
 import type { BotStorageProvider } from './provider'
-import type { StorageFile, StorageLocation, StorageSpace } from './types'
+import type { RemovedHook, StorageFile, StorageLocation, StorageSpace } from './types'
 import type { ClientSession, Filter } from 'mongodb'
 
 /** Files in a person's own bucket or on their computer are theirs; only the operator's count. */
@@ -189,10 +189,9 @@ export async function discardUpload(file: StorageFile, filter: Filter<StorageFil
 }
 
 /**
- * Deletes a trashed file's record and, in one go, takes its bytes off its payer's count, or gives
- * back the room it held when its upload never finished.
+ * Deletes a trashed file's record and, in one go, gives its payer back the bytes or room it held.
  */
-export async function removeTrashed(fileId: string, at: Date) {
+export async function removeTrashed(fileId: string, at: Date, onRemoved?: RemovedHook) {
   await withTransaction(async (session) => {
     const removed = await storageFiles().findOneAndDelete(
       {
@@ -204,6 +203,7 @@ export async function removeTrashed(fileId: string, at: Date) {
     )
 
     if (!removed) return
+    await onRemoved?.(removed, session)
     const ready = removed.state === 'ready'
 
     if (ready ? !counts(removed.location) : !removed.reserved) return
