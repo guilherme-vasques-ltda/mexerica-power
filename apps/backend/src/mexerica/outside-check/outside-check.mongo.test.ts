@@ -7,6 +7,7 @@ import { encryptLinearSecret } from '@/lib/byos/secrets'
 import { closeDb, connectDb } from '@/lib/db'
 import { mongoVoiceKeyStore, voiceKeyCollection } from '@/mexerica/voice/key-store'
 
+import { eraseRows } from '../bot-deletion/rows'
 import { holdSuspicious } from '../held-messages/hold'
 import { heldMessages } from '../held-messages/store'
 import { OUTSIDE_CHECK_DATA } from '../team-data/outside-check-data'
@@ -187,6 +188,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the check of outside text with M
     }
     expect(await outsideCheckChoices().findOne({ _id: owner })).toBeNull()
     expect(await suspectTurns().findOne({ _id: sessionId })).toBeNull()
+  })
+
+  test('the mark of a turn goes with the Bot, and no other', async () => {
+    const [gone, kept] = [await conversation(), await conversation()]
+
+    await markSuspectTurn(gone)
+    await markSuspectTurn(kept)
+    await eraseRows({ _id: gone, teamId, userId: owner, sessionIds: [gone] })
+    expect(await suspectTurns().findOne({ _id: gone })).toBeNull()
+    expect(await suspectTurns().findOne({ _id: kept })).not.toBeNull()
   })
 
   test('a choice made while the account is being deleted is not kept', async () => {

@@ -47,6 +47,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_linear_item_links: 'sessionId',
   mexerica_loops: 'sessionId',
   mexerica_mcp_elicitations: 'sessionId',
+  mexerica_outside_suspect_turns: '_id',
   permission_grant_proposals: 'sessionId',
   slack_agent_threads: 'sessionId',
   slack_reply_feedback: 'sessionId',
