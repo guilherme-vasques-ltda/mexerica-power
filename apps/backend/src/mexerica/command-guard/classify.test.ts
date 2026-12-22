@@ -242,6 +242,9 @@ const temporaryStopped = [
   'T=$(mktemp -d); T=/etc; rm -rf "$T"',
   'rm -rf "$T"; T=$(mktemp -d)',
   'T=$(mktemp -d; echo /); rm -rf "$T"',
+  'if true; then . ./env; fi; rm -rf "$TMPDIR"',
+  'T=$(mktemp -d | sed s/x/y/); rm -rf "$T"',
+  'T=$(mktemp -d); T+=/..; rm -rf "$T"',
   'for T in /etc; do rm -rf "$T"; done; T=$(mktemp -d)',
   'rm -rf "$PWD"',
   'rm -rf "$(pwd)"/*',
@@ -275,6 +278,8 @@ const ordinary = [
   'T=$(mktemp -d) && cp a "$T" && rm -rf "$T"',
   'T="$(mktemp -d)"; trap \'rm -rf "$T"\' EXIT; ls "$T"',
   'export T=$(mktemp -d "${TMPDIR:-/tmp}/app.XXXX"); rm -rf "$T/build"',
+  'T=$(mktemp -d 2>/dev/null) || exit 1; rm -rf "$T"',
+  'find . -name x; rm -rf "$TMPDIR/cache"',
   'rm -rf "$(pwd)/build"',
   'rm -rf "$PWD/build"',
   'rm -rf $PWD/node_modules',
@@ -449,6 +454,13 @@ describe('classifyToolCall', () => {
     expect(write('rm -rf "$TMPDIR/cache"')).toBe(true)
     expect(write('T=$(mktemp -d); rm -rf "$T"')).toBe(true)
     expect(write('rm -rf /tmp/cache')).toBe(false)
+  })
+
+  test('a long line is read quickly', () => {
+    const started = performance.now()
+
+    classifyCommand(`T=$(mktemp${' -d'.repeat(20_000)} ; ${'export '.repeat(5000)}`)
+    expect(performance.now() - started).toBeLessThan(2000)
   })
 
   test('emptying the temporary folder is a bulk change, not a destructive one', () => {

@@ -20,6 +20,7 @@ const SSH_VALUES = new Set('bcDEeFIiJLlmOoPpQRSWw'.split('').map((letter) => `-$
 const INPUT_FILE = /^(?:-|\/dev\/stdin|\/dev\/fd\/\d+|\/proc\/[^/]+\/fd\/\d+)$/u
 
 const substituted = (word: string) => word.includes(SUBSTITUTION)
+
 export const fed = (command: ShellCommand) => command.piped || command.stdin !== undefined
 
 function shellScript(command: ShellCommand, rest: string[]): Scripts {

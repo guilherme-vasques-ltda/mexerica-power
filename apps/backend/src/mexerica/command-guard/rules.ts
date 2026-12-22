@@ -186,7 +186,7 @@ const git: Rule = (words, at) => {
   if (args.some((word) => /^--force-[wi]/u.test(word)))
     return 'overwrites the history of a remote repository'
   const deletes = args.some(
-    (word) => /^--del/u.test(word) || /^:./u.test(word) || shortOption(word, 'd'),
+    (word) => word.startsWith('--del') || /^:./u.test(word) || shortOption(word, 'd'),
   )
 
   return deletes ? 'deletes the main branch of a remote repository' : null

@@ -8,29 +8,32 @@ import type { KnownFolders } from './shell-expansions'
 const TEMPORARY_NAMES = ['TMPDIR', 'TMP', 'TEMP', 'RUNNER_TEMP']
 /** `$NAME`, `${NAME}` and `${NAME:-/tmp}` only read the variable. */
 const READS = /\$(?:\{\w+(?::?-\/tmp\/?)?\}|\w+)/gu
-const SETS_UNSEEN = /(?:^|[\s;&|(])(?:source|eval)\s|(?:^|[;&|(\n])\s*\.\s/u
-const REDEFINES_PWD = /\bpwd\s*\(\s*\)|\b(?:function|alias)\s+pwd\b/u
-const MADE =
-  /(?:^|;|&&|\n)\s*(?:(?:export|local|readonly)\s+)?([A-Za-z_]\w*)=\$\(\s*mktemp(?:\s+[\w./=:${}-]+)*\s*\)(?=\s*(?:;|&&|\|\||\n|$))/gu
+const SETS_UNSEEN = /\b(?:source|eval) |(?:^|[;&|({\n]|\b(?:then|do|else)) ?\. /u
+const REDEFINES_PWD = /\bpwd ?\( ?\)|\b(?:function|alias) pwd\b/u
+const MADE = /^(?:(?:export|local|readonly) )?([A-Za-z_]\w*)=\$\( ?mktemp\b[^()`|&]*\)$/u
+
+/** The line without quotes, each run of blanks as one, so a name reads the same however written. */
+const plain = (line: string) => line.replace(/["'\\]/gu, '').replace(/[ \t\r]+/gu, ' ')
 
 export function knownFolders(line: string): KnownFolders {
-  const text = line.replace(/["'\\]/gu, '')
+  const text = plain(line)
   const known = new Map<string, string>()
 
   if (SETS_UNSEEN.test(text)) return known
-  const mentions = (name: string, where: string) =>
-    new RegExp(`\\b${name}\\b`, 'u').test(where.replace(READS, ' '))
+  const names = (name: string, where: string) => new RegExp(`\\b${name}\\b`, 'u').test(where)
+  const sets = (name: string, where: string) => names(name, where.replace(READS, ' '))
 
-  for (const name of TEMPORARY_NAMES) if (!mentions(name, text)) known.set(name, TEMPORARY)
-  if (!mentions('PWD', text)) known.set('PWD', WORKING)
+  for (const name of TEMPORARY_NAMES) if (!sets(name, text)) known.set(name, TEMPORARY)
+  if (!sets('PWD', text)) known.set('PWD', WORKING)
   if (!REDEFINES_PWD.test(text)) known.set('$(pwd)', WORKING)
-  for (const made of text.matchAll(MADE)) {
-    const name = made[1] ?? ''
-    const before = text.slice(0, made.index)
-    const after = text.slice(made.index + made[0].length)
+  const steps = text.split(/;|&&|\|\||\n/u)
 
-    if (!new RegExp(`\\b${name}\\b`, 'u').test(before) && !mentions(name, after))
-      known.set(name, TEMPORARY)
+  for (const [at, step] of steps.entries()) {
+    const name = MADE.exec(step.trim())?.[1]
+
+    if (name === undefined) continue
+    if (names(name, steps.slice(0, at).join('\n'))) continue
+    if (!sets(name, steps.slice(at + 1).join('\n'))) known.set(name, TEMPORARY)
   }
 
   return known
