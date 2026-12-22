@@ -1,3 +1,4 @@
+import { LOOPBACK_IDS } from '../../shared/mexerica/official-mcp-loopback.ts'
 import {
   isAuthorizeUrl,
   isOfficialMcpId,
@@ -11,6 +12,7 @@ import { call } from '../atlas/client.ts'
 import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
 
 import { appCallbackUrl } from './app-callback.ts'
+import { officialMcpLoopback } from './official-mcp-loopback.ts'
 
 import type {
   OfficialMcpId,
@@ -18,6 +20,8 @@ import type {
   OfficialMcpReturn,
 } from '../../shared/mexerica/official-mcp.ts'
 import type { SignedIn } from '../account-request.ts'
+
+type Loopback = Awaited<ReturnType<typeof officialMcpLoopback>>
 
 const HOST = 'official-mcp-callback'
 const PENDING_MS = 10 * 60 * 1000
@@ -29,7 +33,14 @@ const PENDING_MS = 10 * 60 * 1000
  */
 const pending = new Map<
   OfficialMcpId,
-  { account: SignedIn; teamId: string; initiator: string; expiresAt: number; busy?: boolean }
+  {
+    account: SignedIn
+    teamId: string
+    initiator: string
+    expiresAt: number
+    busy?: boolean
+    loopback?: Loopback
+  }
 >()
 
 function path(teamId: string, provider?: OfficialMcpId) {
@@ -42,8 +53,13 @@ function prune() {
   const now = Date.now()
 
   for (const [provider, entry] of pending) {
-    if (entry.expiresAt <= now || entry.account.signal.aborted) pending.delete(provider)
+    if (entry.expiresAt <= now || entry.account.signal.aborted) forget(provider)
   }
+}
+
+function forget(provider: OfficialMcpId) {
+  pending.get(provider)?.loopback?.close()
+  pending.delete(provider)
 }
 
 function known(provider: string): OfficialMcpId {
@@ -100,24 +116,48 @@ export async function startOfficialMcp(
     throw buildAtlasError('This connector is not available', 'official_mcp_unavailable')
   const account = await signedIn()
   const initiator = newInitiator()
-  const started = await call<{ authorizeUrl?: unknown }>(
-    'POST',
-    `${path(teamId, id)}/start`,
-    {
+  const loopback = LOOPBACK_IDS.has(id)
+    ? await officialMcpLoopback(
+        `${account.api.replace(/\/$/u, '')}/official-mcp/callback/${id}`,
+        PENDING_MS,
+      )
+    : undefined
+
+  try {
+    const { authorizeUrl } = await call<{ authorizeUrl?: unknown }>(
+      'POST',
+      `${path(teamId, id)}/start`,
+      {
+        initiator,
+        ...(acceptBroad === true ? { acceptBroad: true } : {}),
+        ...signInTarget(target),
+        ...(loopback ? { loopbackPort: loopback.port } : {}),
+      },
+      { retry: false, account, noRedirect: true },
+    )
+    const state = isAuthorizeUrl(id, authorizeUrl)
+      ? new URL(authorizeUrl).searchParams.get('state')
+      : null
+
+    if (!isAuthorizeUrl(id, authorizeUrl) || (loopback && !state)) {
+      throw new Error('The server returned a sign-in link the app does not open.')
+    }
+    if (state) loopback?.expect(state)
+    prune()
+    forget(id)
+    pending.set(id, {
+      account,
+      teamId,
       initiator,
-      ...(acceptBroad === true ? { acceptBroad: true } : {}),
-      ...signInTarget(target),
-    },
-    { retry: false, account, noRedirect: true },
-  )
+      expiresAt: Date.now() + PENDING_MS,
+      ...(loopback ? { loopback } : {}),
+    })
 
-  if (!isAuthorizeUrl(id, started.authorizeUrl)) {
-    throw new Error('The server returned a sign-in link the app does not open.')
+    return authorizeUrl
+  } catch (err) {
+    loopback?.close()
+    throw err
   }
-  prune()
-  pending.set(id, { account, teamId, initiator, expiresAt: Date.now() + PENDING_MS })
-
-  return started.authorizeUrl
 }
 
 function parse(rawUrl: string): URL | null {
@@ -150,7 +190,7 @@ export async function completeOfficialMcpUrl(rawUrl: string): Promise<OfficialMc
   const { teamId } = entry
 
   if (error || !state || !code) {
-    pending.delete(provider)
+    forget(provider)
 
     return { teamId, provider, error: error ?? 'official_mcp_not_found' }
   }
@@ -171,7 +211,7 @@ export async function completeOfficialMcpUrl(rawUrl: string): Promise<OfficialMc
   } catch (err) {
     return { teamId, provider, error: atlasErrorInfo(err).code ?? 'complete_failed' }
   } finally {
-    pending.delete(provider)
+    forget(provider)
   }
 }
 
@@ -186,7 +226,7 @@ export async function disconnectOfficialMcp(
     noRedirect: true,
   })
 
-  pending.delete(id)
+  forget(id)
 
   return { revoked: result.revoked === true }
 }
@@ -252,31 +292,4 @@ export async function setOfficialMcpAccountBot(
       options,
     ),
   )
-}
-
-export const officialMcpChannels = {
-  'mexerica:officialMcpList': (_e: unknown, teamId: string) => listOfficialMcp(teamId),
-  'mexerica:officialMcpDisconnect': (_e: unknown, teamId: string, provider: string) =>
-    disconnectOfficialMcp(teamId, provider),
-  'mexerica:officialMcpDisconnectAccount': (
-    _e: unknown,
-    teamId: string,
-    provider: string,
-    connection: string,
-  ) => disconnectOfficialMcpAccount(teamId, provider, connection),
-  'mexerica:officialMcpRename': (
-    _e: unknown,
-    teamId: string,
-    provider: string,
-    connection: string,
-    name: string | null,
-  ) => renameOfficialMcpAccount(teamId, provider, connection, name),
-  'mexerica:officialMcpSetBot': (
-    _e: unknown,
-    teamId: string,
-    provider: string,
-    connection: string,
-    botId: string,
-    allowed: boolean,
-  ) => setOfficialMcpAccountBot(teamId, provider, connection, botId, allowed),
 }

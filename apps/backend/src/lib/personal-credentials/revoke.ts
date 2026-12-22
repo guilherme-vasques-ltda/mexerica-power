@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { deleteAllComposioConnections } from '@/mexerica/composio-connection-flow'
 import { forgetMigratedConnection } from '@/mexerica/composio-google-migrated'
-import { eraseAccountImages } from '@/mexerica/images/store'
+import { endAccountImages } from '@/mexerica/images/bot-gone'
 import { eraseAccountResearch } from '@/mexerica/research/store'
 import { deleteAllVoiceKeys } from '@/mexerica/voice/key-store'
 import { legacyGmailAccount, removeGmailAccountMetadata } from '@/mexerica/gmail-accounts'
@@ -123,10 +123,10 @@ export async function deletePersonalCredential(
 }
 
 export async function deleteAllPersonalCredentials(userId: string): Promise<void> {
-  // First: these need no provider, so one that fails below cannot leave these keys behind.
+  // First: no provider can make these fail, so one that fails below cannot leave these keys behind.
   await deleteAllVoiceKeys(userId)
   await eraseAccountResearch(userId)
-  await eraseAccountImages(userId)
+  await endAccountImages(userId)
   const docs = await personalCredentials()
     .find({ userId }, { projection: { provider: 1, teamId: 1 } })
     .toArray()

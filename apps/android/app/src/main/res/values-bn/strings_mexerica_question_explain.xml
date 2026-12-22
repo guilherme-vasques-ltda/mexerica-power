@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">আমি বুঝতে পারিনি</string>
+    <string name="mexerica_question_explain_title">অন্যভাবে বললে</string>
+    <string name="mexerica_question_explain_pending">অন্যভাবে বোঝানো হচ্ছে। প্রশ্নটি খোলা থাকছে।</string>
+    <string name="mexerica_question_explain_failed">ব্যাখ্যা চাওয়া যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_question_explain_asked">প্রশ্নটি অন্যভাবে বোঝাতে বলেছেন</string>
+</resources>

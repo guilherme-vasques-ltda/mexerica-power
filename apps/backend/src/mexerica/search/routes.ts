@@ -2,12 +2,14 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { isTeamIdShape } from '@/lib/team-id'
 import { requireAuth } from '@/middleware/auth'
 
 import { personOnly } from '../bot-storage/http'
 
+import { storedFileLink } from './file-text'
 import { searchMemoryList } from './memories'
 import { MAX_CURSOR_LENGTH, MAX_QUERY_CHARS } from './query-sanitize'
 import { searchTeamMessages } from './service'
@@ -28,11 +30,21 @@ const querySchema = z.object({
   ownerId: z.string().trim().optional(),
   match: z.enum(['all', 'message', 'attachment']).default('all'),
   archived: z.enum(['exclude', 'include', 'only']).default('exclude'),
+  inFiles: z.enum(['0', '1']).optional(),
   limit: z.string().optional(),
   cursor: z.string().max(MAX_CURSOR_LENGTH).optional(),
 })
 
+const fileQuery = z.object({
+  teamId: z.string().refine(isTeamIdShape),
+  sessionId: z.string().min(1).max(200),
+  fileId: z.string().regex(/^[a-f\d]{24}$/u),
+})
+
 export type MessageSearchRouteDeps = {
+  /** Whether this server searches inside files. */
+  offersFiles?: () => boolean
+  storedFile?: typeof storedFileLink
   search?: (query: MessageSearchQuery) => Promise<MessageSearchResponse>
   searchMemories?: (
     viewer: { userId: string; teamId: string },
@@ -73,6 +85,7 @@ export function createMessageSearchRoutes(deps: MessageSearchRouteDeps) {
       ownerId: optionalQuery('ownerId'),
       match: optionalQuery('match'),
       archived: optionalQuery('archived'),
+      inFiles: optionalQuery('inFiles'),
       limit: c.req.query('limit'),
       cursor: optionalQuery('cursor'),
     })
@@ -99,6 +112,7 @@ export function createMessageSearchRoutes(deps: MessageSearchRouteDeps) {
 
     const limit = parseLimit(parsed.data.limit)
     const runSearch = deps.search ?? searchTeamMessages
+    const offersFiles = (deps.offersFiles ?? (() => config.mexericaSearch.inFiles))()
     const result = await runSearch({
       teamId,
       viewerUserId: c.get('userId'),
@@ -106,13 +120,36 @@ export function createMessageSearchRoutes(deps: MessageSearchRouteDeps) {
       ownerId,
       match,
       archived,
+      ...(offersFiles && parsed.data.inFiles === '1' ? { inFiles: true } : {}),
       limit,
       cursor,
     })
 
     c.header('Cache-Control', 'no-store')
 
-    return c.json(result)
+    // An app offers the option only when the server announces it here.
+    return c.json(offersFiles ? { files: { unread: [] }, ...result } : result)
+  })
+
+  app.get('/file', async (c) => {
+    personOnly(c)
+    const asked = fileQuery.safeParse(c.req.query())
+
+    if (!asked.success) throw new AppError(400, 'invalid_request', 'Invalid file parameters')
+    const { teamId: requested, sessionId, fileId } = asked.data
+    const teamId = await deps.verifyTeamId(c, requested)
+
+    if (!teamId) throw new AppError(403, 'forbidden', 'You are not a member of this team')
+    c.header('Cache-Control', 'no-store')
+
+    return c.json(
+      await (deps.storedFile ?? storedFileLink)({
+        teamId,
+        sessionId,
+        fileId,
+        viewerUserId: c.get('userId'),
+      }),
+    )
   })
 
   app.get('/memories', async (c) => {

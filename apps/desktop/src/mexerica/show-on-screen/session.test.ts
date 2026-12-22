@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createDictationCapture } from '../voice/globalDictationCapture.ts'
+import { MicrophoneMissingError } from '../voice/microphone.ts'
 
 import { createShowOnScreen } from './session.ts'
 
@@ -251,6 +252,14 @@ test('a refused microphone or a failed transcription discards the picture and sa
       },
       'mic_unavailable',
     ],
+    [
+      {
+        getUserMedia: async () => {
+          throw new MicrophoneMissingError()
+        },
+      },
+      'mic_missing',
+    ],
     [{ claimMic: async () => null }, 'mic_busy'],
     [
       {
@@ -270,7 +279,7 @@ test('a refused microphone or a failed transcription discards the picture and sa
     await s.session.trigger()
     await s.session.trigger()
     await flush()
-    if (notice === 'mic_unavailable' || notice === 'mic_busy') assert.equal(s.asked.length, 0)
+    if (notice.startsWith('mic_')) assert.equal(s.asked.length, 0)
     else assert.deepEqual(s.last(), { kind: 'notice', notice })
     assert.ok(s.views.some((view) => view?.kind === 'notice' && view.notice === notice))
     assert.deepEqual([...bytes], [0, 0, 0, 0])

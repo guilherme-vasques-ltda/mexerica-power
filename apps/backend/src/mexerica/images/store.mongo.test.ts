@@ -2,10 +2,12 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { Collection, ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
+import { encryptLinearSecret } from '@/lib/byos/secrets'
+import * as outbound from '@/lib/net/safe-outbound'
 import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
 import { LocalDiskProvider } from '@/mexerica/bot-storage/providers/local'
 import {
@@ -17,7 +19,7 @@ import {
 
 import { IMAGES_TEAM_DATA } from '../team-data/images-data'
 
-import { stopBotImages } from './bot-gone'
+import { endAccountImages, endTeamImages, stopBotImages } from './bot-gone'
 import { botImageFiles } from './files'
 import { confirmImage, proposeImage } from './orders'
 import { pursueImage } from './pursue'
@@ -34,12 +36,18 @@ import {
 } from './store'
 import { answer, imageWorld, JPEG, noAnswer, PROMPT, REQUEST_ID } from './test-doubles'
 
+import type { ImageOrder } from './types'
 import type { BotStorageContext } from '@/mexerica/bot-storage/files'
 
 const kept = () => Promise.resolve(false)
 const id = () => new ObjectId().toHexString()
 const botOf = (userId: string) => ({ teamId: id(), sessionId: `bot-${id()}`, userId })
 const stores = () => ({ orders: mongoImageOrderStore(kept), usage: mongoImageUsageStore() })
+const byText = (a: string, b: string) => a.localeCompare(b)
+const savedKey = process.env.LINEAR_TOKEN_ENCRYPTION_KEY
+const eachEraser = async (kind: 'eraseAccount' | 'eraseTeam', of: string) => {
+  for (const erase of new Set(IMAGES_TEAM_DATA.map((entry) => entry[kind]))) await erase?.(of)
+}
 const turn = () => ({ sessionId: 'chat', turnKey: id() })
 const input = { prompt: PROMPT, size: 'landscape' as const }
 
@@ -47,10 +55,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('images with MongoDB', () => {
   let root = ''
 
   beforeAll(async () => {
+    process.env.LINEAR_TOKEN_ENCRYPTION_KEY = 'c'.repeat(64)
     root = await mkdtemp(join(tmpdir(), 'images-'))
     await connectDb()
   })
   afterAll(async () => {
+    if (savedKey === undefined) delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY
+    else process.env.LINEAR_TOKEN_ENCRYPTION_KEY = savedKey
     await Promise.all(makers.map(eraseAccountImages))
     for (const rows of [storageFiles(), storageSpaces()])
       await rows.deleteMany({ teamId: { $in: teams } } as never)
@@ -243,6 +254,144 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('images with MongoDB', () => {
     world.state.key = null
     await stopBotImages(bot.sessionId, world.deps)
     expect(world.count('cancel')).toBe(1)
+  })
+
+  type Maker = ReturnType<typeof botOf>
+  const put = async (bot: Maker, state: ImageOrder['state']) => {
+    const order = await proposeImage(imageWorld(bot, stores()).deps, bot, turn(), input)
+
+    if (typeof order === 'string') throw new Error(order)
+    const requestId = crypto.randomUUID()
+
+    await imageOrderCollection().updateOne(
+      { _id: order._id },
+      { $set: { state, ...(state === 'running' ? { requestId } : {}) } },
+    )
+
+    return { id: order._id, requestId }
+  }
+  const stateOf = async (order: { id: string }) =>
+    (await imageOrderCollection().findOne({ _id: order.id }))?.state
+  const stopped = (urls: string[]) =>
+    urls.map((url) => /requests\/([^/]+)\/cancel$/u.exec(url)?.[1] ?? url).sort(byText)
+
+  // The neighbour is as close as can be: another Bot, or another team, of the same person.
+  test.each([
+    [
+      'Bot',
+      stopBotImages,
+      (bot: Maker) => bot.sessionId,
+      (bot: Maker) => ({ ...bot, sessionId: 'x' + id() }),
+    ],
+    [
+      'team',
+      endTeamImages,
+      (bot: Maker) => bot.teamId.toUpperCase(),
+      (bot: Maker) => ({ ...maker(), userId: bot.userId }),
+    ],
+    [
+      'account',
+      endAccountImages,
+      (bot: Maker) => bot.userId,
+      (bot: Maker) => ({ ...maker(), teamId: bot.teamId }),
+    ],
+  ] as const)(
+    'a deleted %s has all it sent stopped, its neighbour nothing, and a fal.ai that is down holds nobody',
+    async (_kind, end, idOf, neighbour) => {
+      const bot = maker()
+      const { deps, state, calls } = imageWorld(bot, stores())
+      const sent = [await put(bot, 'running'), await put(bot, 'running')]
+      const other = await put(neighbour(bot), 'running')
+
+      // Any person's order would find a key here: only the choice of orders protects the others.
+      deps.keys.get = () => Promise.resolve(state.key)
+      state.answers.cancel = () => Promise.reject(new Error('down'))
+      await end(idOf(bot), deps)
+      expect(stopped(calls.map(({ url }) => url))).toEqual(
+        sent.map(({ requestId }) => requestId).sort(byText),
+      )
+      expect(await stateOf(other)).toBe('running')
+    },
+  )
+
+  test('stopping closes what is not known to be sent, and sees a send accepted at that moment', async () => {
+    const bot = maker()
+    const { deps, calls } = imageWorld(bot, stores())
+    // A new card replaces the one still waiting, so that one comes last.
+    const racing = await put(bot, 'sending')
+    const open = [await put(bot, 'sending'), await put(bot, 'uncertain'), await put(bot, 'waiting')]
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its own this below
+    const real = Collection.prototype.updateMany
+    const spy = spyOn(Collection.prototype, 'updateMany').mockImplementationOnce(async function (
+      this: Collection,
+      ...args: Parameters<typeof real>
+    ) {
+      await stores().orders.accepted(racing.id, racing.requestId, new Date())
+
+      return real.apply(this, args)
+    })
+
+    try {
+      await stopBotImages(bot.sessionId, deps)
+    } finally {
+      spy.mockRestore()
+    }
+    expect(stopped(calls.map(({ url }) => url))).toEqual([racing.requestId])
+    expect(await Promise.all(open.map(stateOf))).toEqual(['canceled', 'canceled', 'canceled'])
+  })
+
+  test('a send under way when the account goes is stopped with the key it was sent with', async () => {
+    const bot = maker()
+    const world = imageWorld(bot, stores())
+
+    world.state.answers.submit = async () => {
+      await endAccountImages(bot.userId, world.deps)
+      world.state.key = null
+
+      return answer(200, { request_id: REQUEST_ID })
+    }
+    const order = await proposeImage(world.deps, bot, turn(), input)
+
+    if (typeof order === 'string') throw new Error(order)
+    await confirmImage(world.deps, order, order.digest)
+    expect(world.count('cancel')).toBe(1)
+    expect(await stateOf({ id: order._id })).toBeUndefined()
+  })
+
+  test.each([
+    [
+      'account deletion that is asked for',
+      (bot: Maker) => deleteAllPersonalCredentials(bot.userId),
+    ],
+    ['final account deletion', (bot: Maker) => eachEraser('eraseAccount', bot.userId)],
+    ['team deletion', (bot: Maker) => eachEraser('eraseTeam', bot.teamId)],
+  ] as const)('the %s asks fal.ai while the key is still there', async (_name, end) => {
+    const bot = maker()
+    const order = await put(bot, 'running')
+    const at = new Date()
+
+    await mongoImageKeyStore().put({
+      userId: bot.userId,
+      provider: 'fal',
+      secret: encryptLinearSecret('fixture-key'),
+      revision: 'r',
+      last4: '-key',
+      status: 'ok',
+      checkedAt: at,
+      updatedAt: at,
+    })
+    const asked = spyOn(outbound, 'pinnedFetch').mockImplementation(() =>
+      Promise.resolve(new Response('{}', { status: 202 })),
+    )
+
+    try {
+      await end(bot)
+      expect(stopped(asked.mock.calls.map(([url]) => url))).toEqual([order.requestId])
+      expect(JSON.stringify(asked.mock.calls[0])).toContain('Key fixture-key')
+    } finally {
+      asked.mockRestore()
+    }
+    expect(await stateOf(order)).toBeUndefined()
   })
 
   test("a deleted team takes its orders and nobody else's", async () => {
