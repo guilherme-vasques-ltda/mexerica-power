@@ -252,11 +252,11 @@ export const mongoStore = {
       throw error
     }
   },
-  async plans(scope: Scope, botId?: string) {
+  async plans(scope: Scope, botId?: string, limit = 40) {
     const rows = await pluginPlans()
       .find({ ...owner(scope), ...(botId ? { botId } : {}), expiresAt: { $gt: new Date() } })
       .sort({ createdAt: -1 })
-      .limit(40)
+      .limit(limit)
       .toArray()
 
     return rows.map((row) => read<RecordPlan>(row, 'plan'))
