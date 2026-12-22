@@ -11,6 +11,7 @@ import {
   createDraft,
   draftView,
   dropDraft,
+  dropUntouched,
   editable,
   fileBytes,
   listDrafts,
@@ -142,7 +143,7 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
           return { draft: await view(scope, row), leftOut }
         } catch (error) {
           // Without its files it is not the message the person asked to pass on.
-          await dropDraft(row)
+          await dropUntouched(row)
           throw error
         }
       }),
