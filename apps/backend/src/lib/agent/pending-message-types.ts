@@ -17,6 +17,8 @@ export type QueuedChatTurn = {
   initialSessionConfig?: RuntimeDefaults
   /** The sender's client draws the secure input card. */
   secretCard?: boolean
+  /** The sender's client shows an undo for what was done without asking. */
+  actionUndo?: boolean
   /** Chart types the sender's client can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the sender's client can draw. */

@@ -49,8 +49,8 @@ test('Box IPC channels scope the list and every Box action to the page team', as
   assert.deepEqual(
     calls.map(([method, route, body]) => [method, route, body]),
     [
-      ['GET', '/agent/devices', undefined],
-      ['GET', '/agent/devices?teamId=team-1', undefined],
+      ['GET', '/agent/devices?idle=true', undefined],
+      ['GET', '/agent/devices?teamId=team-1&idle=true', undefined],
       ['GET', '/agent/devices', undefined],
       ['POST', '/agent/devices/boxes', { teamId: 'team-1', label: 'demo' }],
       ['GET', '/agent/devices', undefined],
