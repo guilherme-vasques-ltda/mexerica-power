@@ -142,6 +142,10 @@ export function detectOutsideSignals(input: string): OutsideSignal[] {
   return OUTSIDE_SIGNALS.filter((signal) => found.has(signal))
 }
 
+/** The detector's own reasons, each once, in order. */
+export const joinOutsideSignals = (signals: readonly OutsideSignal[]): OutsideSignal[] =>
+  OUTSIDE_SIGNALS.filter((signal) => signals.includes(signal))
+
 const isShownSignal = (value: unknown): value is ShownSignal =>
   (SHOWN_SIGNALS as readonly unknown[]).includes(value)
 
