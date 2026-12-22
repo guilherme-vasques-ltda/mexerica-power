@@ -21,6 +21,7 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
+import { responseStylePreloadApi } from './response-style-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -33,6 +34,7 @@ import { pluginsPreloadApi } from './plugins-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
+import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
@@ -53,6 +55,7 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
+import type { ModelScope, TeamDefaultModel } from '../../shared/mexerica/team-default-model'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { PlanArgs } from '../../src/mexerica/task-plan/contract'
@@ -73,6 +76,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     },
     ...equivalentModelPreloadApi,
     ...autoCompactionPreloadApi,
+    ...responseStylePreloadApi,
     ...approvalDefaultPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
@@ -159,10 +163,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:githubAccountRules', teamId),
     atlasWriteGithubAccountRules: (teamId: string, input: unknown): Promise<unknown> =>
       ipcRenderer.invoke('atlas:writeGithubAccountRules', teamId, input),
-    mexericaTeamDefaultModel: (teamId: string) =>
-      ipcRenderer.invoke('mexerica:teamDefaultModel', teamId),
-    mexericaSaveTeamDefaultModel: (teamId: string, value: unknown) =>
-      ipcRenderer.invoke('mexerica:saveTeamDefaultModel', teamId, value),
+    mexericaTeamDefaultModel: (scope: ModelScope) =>
+      ipcRenderer.invoke('mexerica:teamDefaultModel', scope),
+    mexericaDefaultModelCatalog: (scope: ModelScope, runtimeId: string) =>
+      ipcRenderer.invoke('mexerica:defaultModelCatalog', scope, runtimeId),
+    mexericaSaveTeamDefaultModel: (scope: ModelScope, value: TeamDefaultModel | null) =>
+      ipcRenderer.invoke('mexerica:saveTeamDefaultModel', scope, value),
     mexericaVoiceCapabilities: (teamId?: string) =>
       ipcRenderer.invoke('mexerica:voiceCapabilities', teamId),
     mexericaVoiceKeys: () => ipcRenderer.invoke('mexerica:voiceKeys'),
@@ -346,6 +352,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...publicSearchPreloadApi,
     ...projectsPreloadApi,
     ...searchPreloadApi,
+    ...mcpCallAuditPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
@@ -403,6 +410,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
     mexericaDeviceAppsCapabilities: () =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsCapabilities'),
+    mexericaDeviceAppsPersonalComputers: (teamId: string, userId: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsPersonalComputers', teamId, userId),
     mexericaDeviceAppsGrants: (botId: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsGrants', botId),
     mexericaDeviceAppsSetGrant: (input: unknown) =>

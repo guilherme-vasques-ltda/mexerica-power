@@ -109,12 +109,12 @@
       "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Mexerica block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L154-L194",
-          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMmY0OWVlOWE4YTQ0Zjg2NmNiNGYzNTk0MzIzZDQzOWJkNjlmNWI4NTdiNmMzZDEzYWUxMmRiM2FkNWYyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L42-L110",
+          "version": "repo-lines-v1:sha256:90ac14cce9d1e3279f36dc893e6a7af90924450b7ca682e7304843627057503e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmOTNkZTUxMmY4YmZjYTQ0NjUxYThlYjRlYmM4NWY4YjE0NmQ4ODgwMmU4ODYzZDc2ZTUxMmQ2YmY0NDg2NDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyNzFhNTUzM2YxNDViZDYyYTliODc3ZjgwNzhlNzI5MDQ0MWYxN2Q3Nzk0YWM1MDExZTA0N2UxNzE3ZmIxNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlZTExYWQzOGNiYjMwNjczNjIxYThmMDQxZTlmZDcyYjlhNGNjNjZiZmI0M2VhMTc5MmZjNTEwNzk0ZWJmY2UifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L35-L48",
-          "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L32-L45",
+          "version": "repo-lines-v1:sha256:eb05e17e7ae1dd6104cbe8fe14bc635618308c23c858f95b589e4d91da5cb1d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZjc2Y2I3MGFjYzRlYTZjZWVkOTA3NzJjYmJmNzM1NzJlNDRhNTEzYzc3MjNjN2UyYTAyODI5OWQzZDY4ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhZmU0NGU3MWExYWI3ZWQ2NDFlMmE3ZThhYjZlNzNjYzA2NGUwNjMwZTI4ZTI4ZGNjN2Y0ZDNlMDg0ZTIwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhZGM1ZTYxZmE4NzkwMWNiYzM5Yjg4OTkzM2I1NmRmMDI5Y2IzZDJlY2UxZGRmMDAxZjcyYjY2YzcyMTRiYjYifQ"
         }
       ]
     },
@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/schema.ts",
-          "version": "repo-file-v1:sha256:a792b01f58968117cfc07114b4e894870f8c847f73fa4e24952984d622ef749d"
+          "version": "repo-file-v1:sha256:1bb0b2d20db22b7492e9289020c63098c1bef4e371cf7b19bdb2e1bbb760c631"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/prompt.ts",
@@ -250,7 +250,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
-          "version": "repo-file-v1:sha256:3fc82f67ea60cc2096379e4d1f82b5b7381b163db657708cdd4d5f07a9f61a10"
+          "version": "repo-file-v1:sha256:0ad5497eff75adeca5a408b76d88d463ede6e5daf45cfb700d8db08ddb56fe7c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
@@ -314,7 +314,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
-          "version": "repo-file-v1:sha256:3fc82f67ea60cc2096379e4d1f82b5b7381b163db657708cdd4d5f07a9f61a10"
+          "version": "repo-file-v1:sha256:0ad5497eff75adeca5a408b76d88d463ede6e5daf45cfb700d8db08ddb56fe7c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.test.ts",
@@ -567,12 +567,12 @@
       "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Mexerica block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L154-L194",
-          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMmY0OWVlOWE4YTQ0Zjg2NmNiNGYzNTk0MzIzZDQzOWJkNjlmNWI4NTdiNmMzZDEzYWUxMmRiM2FkNWYyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L42-L110",
+          "version": "repo-lines-v1:sha256:90ac14cce9d1e3279f36dc893e6a7af90924450b7ca682e7304843627057503e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmOTNkZTUxMmY4YmZjYTQ0NjUxYThlYjRlYmM4NWY4YjE0NmQ4ODgwMmU4ODYzZDc2ZTUxMmQ2YmY0NDg2NDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyNzFhNTUzM2YxNDViZDYyYTliODc3ZjgwNzhlNzI5MDQ0MWYxN2Q3Nzk0YWM1MDExZTA0N2UxNzE3ZmIxNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlZTExYWQzOGNiYjMwNjczNjIxYThmMDQxZTlmZDcyYjlhNGNjNjZiZmI0M2VhMTc5MmZjNTEwNzk0ZWJmY2UifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L35-L48",
-          "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L32-L45",
+          "version": "repo-lines-v1:sha256:eb05e17e7ae1dd6104cbe8fe14bc635618308c23c858f95b589e4d91da5cb1d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZjc2Y2I3MGFjYzRlYTZjZWVkOTA3NzJjYmJmNzM1NzJlNDRhNTEzYzc3MjNjN2UyYTAyODI5OWQzZDY4ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhZmU0NGU3MWExYWI3ZWQ2NDFlMmE3ZThhYjZlNzNjYzA2NGUwNjMwZTI4ZTI4ZGNjN2Y0ZDNlMDg0ZTIwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhZGM1ZTYxZmE4NzkwMWNiYzM5Yjg4OTkzM2I1NmRmMDI5Y2IzZDJlY2UxZGRmMDAxZjcyYjY2YzcyMTRiYjYifQ"
         }
       ]
     },

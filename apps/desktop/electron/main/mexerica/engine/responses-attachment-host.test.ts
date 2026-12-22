@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { ResponsesAttachmentHost, responsesAttachmentMeta } from './responses-attachment-host.ts'
 import { setup } from './test-host.ts'
+import { legacyPlanReply } from './test-transport.ts'
 
 import type { AttachmentSource } from './responses-attachments.ts'
 import type { TestContext } from 'node:test'
@@ -87,6 +88,10 @@ test('the real ACP prompt sends scoped media through the E worker bridge only on
 
       return Response.json({ object: 'response.input_tokens', input_tokens: 4 })
     }
+    const input = JSON.parse(String(init.body)) as { params?: unknown }
+    const legacy = legacyPlanReply(input.params)
+
+    if (legacy) return legacy
     calls++
     const media = JSON.parse(String(init.body))
 

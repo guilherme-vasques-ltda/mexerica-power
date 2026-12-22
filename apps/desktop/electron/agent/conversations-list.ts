@@ -22,6 +22,7 @@ export type ListConversationsOptions = {
   lifecycle?: ConversationsLifecycleFilter
   taskCompletion?: boolean
   sort?: ConversationsSort
+  archivedStorage?: boolean
   /** The Inbox: only conversations waiting on the owner's decision, trigger runs included. */
   pendingDecision?: boolean
   includeOnboarding?: boolean
@@ -48,6 +49,7 @@ export async function listConversations(
   if (options?.lifecycle) params.set('lifecycle', options.lifecycle)
   if (options?.lifecycle && options.taskCompletion === true) params.set('taskCompletion', 'true')
   if (options?.sort) params.set('sort', options.sort)
+  if (options?.sort === 'archived' && options.archivedStorage) params.set('archivedStorage', 'true')
   if (options?.pendingDecision) params.set('pendingDecision', 'true')
   if (options?.includeOnboarding) params.set('includeOnboarding', 'true')
   if (options?.kind) params.set('kind', options.kind)

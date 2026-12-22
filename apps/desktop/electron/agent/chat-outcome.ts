@@ -1,15 +1,11 @@
-import { mayRestartFreshAfterStreamError } from '../agent-stream-retry.ts'
-
 import {
-  CHAT_STREAM_FRESH_RETRY_BASE_MS,
   CHAT_STREAM_FRESH_RETRY_MAX_ATTEMPTS,
-  CHAT_STREAM_FRESH_RETRY_MAX_MS,
   CHAT_STREAM_IDLE_MAX_ATTEMPTS,
   CHAT_STREAM_IDLE_TIMEOUT_MS,
   CHAT_STREAM_NO_CONTENT_TIMEOUT_MS,
   traceStream,
 } from './chat-shared.ts'
-import { abortableSleep, formatAgentLocalError } from './stream-errors.ts'
+import { formatAgentLocalError } from './stream-errors.ts'
 
 import type { ChatStreamCtx } from './chat-shared.ts'
 
@@ -24,6 +20,7 @@ export async function resolveStreamOutcome(
     contentStalled: boolean
     needsFreshRetry: boolean
     retryForbidden?: boolean
+    streamUnavailable?: boolean
     freshRetryReason: string | null
     interruptionFrame?: Record<string, unknown>
   },
@@ -44,23 +41,7 @@ export async function resolveStreamOutcome(
       { timeout_ms: CHAT_STREAM_NO_CONTENT_TIMEOUT_MS, resume_from: state.resumeFrom },
       'warn',
     )
-    emit({
-      type: 'error',
-      error: formatAgentLocalError(
-        `Agent stream carried only heartbeats for ${String(CHAT_STREAM_NO_CONTENT_TIMEOUT_MS)}ms; the run behind it is no longer producing output.`,
-        {
-          phase: 'content_stalled',
-          streamId,
-          sessionId,
-          teamId,
-          resumeFrom: state.resumeFrom,
-          reconnectAttempts: state.reconnectAttempts,
-          freshRetryAttempts: state.freshRetryAttempts,
-          explicitResume,
-          shouldResume,
-        },
-      ),
-    })
+    emit({ type: 'chat-unconfirmed' })
 
     return 'stop'
   }
@@ -78,23 +59,7 @@ export async function resolveStreamOutcome(
       'warn',
     )
     if (state.idleTimeouts > CHAT_STREAM_IDLE_MAX_ATTEMPTS) {
-      emit({
-        type: 'error',
-        error: formatAgentLocalError(
-          `Agent stream received no SSE frame or heartbeat for ${String(CHAT_STREAM_IDLE_TIMEOUT_MS)}ms after ${String(state.idleTimeouts)} idle reconnect attempts.`,
-          {
-            phase: 'idle_timeout_exhausted',
-            streamId,
-            sessionId,
-            teamId,
-            resumeFrom: state.resumeFrom,
-            reconnectAttempts: state.reconnectAttempts,
-            freshRetryAttempts: state.freshRetryAttempts,
-            explicitResume,
-            shouldResume,
-          },
-        ),
-      })
+      emit({ type: 'chat-unconfirmed' })
 
       return 'stop'
     }
@@ -110,6 +75,11 @@ export async function resolveStreamOutcome(
     // error here instead of re-attaching silently forever.
     state.freshRetryAttempts += 1
     if (read.retryForbidden || state.freshRetryAttempts > CHAT_STREAM_FRESH_RETRY_MAX_ATTEMPTS) {
+      if (read.streamUnavailable || (!read.retryForbidden && !read.interruptionFrame)) {
+        emit({ type: 'chat-unconfirmed' })
+
+        return 'stop'
+      }
       if (read.interruptionFrame) emit({ type: 'sse', data: read.interruptionFrame })
       emit({
         type: 'error',
@@ -133,54 +103,7 @@ export async function resolveStreamOutcome(
 
       return 'stop'
     }
-    if (
-      !mayRestartFreshAfterStreamError({
-        explicitResume,
-        turnRan: state.turnRan,
-      })
-    ) {
-      // Replaying from message zero would run the turn again, but that only
-      // rules out a fresh start — not continuing. An error frame ends one
-      // transport attempt; the AgentRun behind it keeps producing frames until
-      // finishAgentRun(), which is why reporting a failed turn here shows a red
-      // error above an answer that is still streaming in. Re-attach at
-      // resumeFrom instead of replaying, and let startChat's reconnect ladder
-      // handle the backoff.
-      throw new Error(freshRetryReason ?? 'Agent stream emitted an error frame')
-    }
-    // Mid-stream failure. Drop the partial assistant turn in the
-    // renderer, back off briefly to avoid hammering, then restart the
-    // request from scratch. Same streamId is reused — the dead run's
-    // ownership lease will TTL out, and the renderer keys tabs by it.
-    const delay = Math.min(
-      CHAT_STREAM_FRESH_RETRY_MAX_MS,
-      CHAT_STREAM_FRESH_RETRY_BASE_MS * 2 ** (state.freshRetryAttempts - 1),
-    )
-
-    console.warn('[agent] chat stream broke mid-response; restarting fresh', {
-      streamId,
-      sessionId,
-      attempt: state.freshRetryAttempts,
-      reason: freshRetryReason,
-      delay,
-    })
-    emit({ type: 'reset-partial' })
-    state.forceFreshStart = true
-    state.resumeFrom = 0
-    state.reconnectAttempts = 0
-    state.usedFreshStartFallback = false
-    state.terminalEventDetected = false
-    try {
-      await abortableSleep(delay, ctx.signal)
-    } catch {
-      // User aborted during the backoff sleep.
-      state.aborted = true
-      emit({ type: 'aborted' })
-
-      return 'stop'
-    }
-
-    return 'retry'
+    throw new Error(freshRetryReason ?? 'Agent stream emitted an error frame')
   }
   if (state.terminalEventDetected) {
     state.completedSuccessfully = true
@@ -217,9 +140,7 @@ export async function resolveStreamOutcome(
       reconnectAttempts: state.reconnectAttempts,
       freshRetryAttempts: state.freshRetryAttempts,
       explicitResume,
-      shouldResume:
-        !state.forceFreshStart &&
-        (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0),
+      shouldResume,
     }),
   )
 }

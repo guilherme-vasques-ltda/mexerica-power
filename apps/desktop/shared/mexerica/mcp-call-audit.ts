@@ -1,0 +1,54 @@
+export type McpCallRow = {
+  id: string
+  serverKind: 'native'
+  serverId: string
+  toolName: string
+  sessionId: string
+  startedAt: string
+  status: 'ok' | 'tool-error' | 'failed'
+  errorClass?: string
+}
+
+export type McpCallsPage = { calls: McpCallRow[]; nextCursor: string | null }
+export type McpCallsParams = {
+  serverId?: string
+  failuresOnly?: boolean
+  since?: string
+  afterId?: string
+  limit?: number
+}
+export type McpCallsIpcResponse<T> =
+  { ok: true; value: T } | { ok: false; status: number; message: string }
+
+export type McpCallAuditWindowApi = {
+  mexericaMcpCalls(
+    teamId: string,
+    params: McpCallsParams,
+  ): Promise<McpCallsIpcResponse<McpCallsPage>>
+  mexericaMcpCallsAvailable(): Promise<boolean>
+}
+
+/** The server announces the audit as `mcpCallAudit: 1` when it is on; anything else hides the tab. */
+export const serverOffersMcpCallAudit = (value: unknown) => value === 1
+
+const SEGMENT = /^[\w.:-]{1,128}$/u
+
+export function mcpCallsPath(teamId: string, params: McpCallsParams): string {
+  if (typeof teamId !== 'string' || !SEGMENT.test(teamId)) throw new Error('Invalid team id')
+  const query = new URLSearchParams({ teamId })
+
+  if (params.serverId) {
+    if (!SEGMENT.test(params.serverId)) throw new Error('Invalid server id')
+    query.set('serverId', params.serverId)
+  }
+  if (params.failuresOnly) query.set('failuresOnly', 'true')
+  if (params.since) query.set('since', params.since)
+  if (params.afterId) {
+    if (!SEGMENT.test(params.afterId)) throw new Error('Invalid cursor')
+    query.set('afterId', params.afterId)
+  }
+  if (params.limit !== undefined)
+    query.set('limit', String(Math.max(1, Math.min(100, Math.trunc(params.limit)))))
+
+  return `/mexerica-mcp-calls/calls?${query.toString()}`
+}

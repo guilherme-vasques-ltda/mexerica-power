@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the delegation tools and the platform composition share one export */
 import { z } from 'zod'
 
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
+import { withPlatformTools } from './platform/module'
 import { proposeInTurn } from './auto-dispatch'
 import { permit, instructions, missing, projectName, sharedBot, threadId } from './contract'
 import { finishLocal } from './dispatch'
@@ -12,7 +14,6 @@ import { activeAudience, services } from './runtime'
 import { overviewTargets, projectOverview, projectThread } from './overview'
 import { markBots } from './private-bots'
 import { allowed } from './service'
-import { turnRecords } from './turn-record'
 import {
   isPluginPermissionError,
   isPluginReauthorizationError,
@@ -102,6 +103,7 @@ export async function botRequest(
   raw: unknown,
   turnKey?: string,
   facts: Partial<PreviewToolContext> = {},
+  nativeTurn?: RecordPlan['nativeTurn'],
 ) {
   if (name === 'plugin_project_overview' || name === 'plugin_project_thread') {
     if (!turnKey) throw missing()
@@ -130,7 +132,6 @@ export async function botRequest(
     }
   }
   const targets = await allowed(deps, who, who.botId)
-
   const readers = overviewTargets(deps, await allowed(deps, who), who.botId)
 
   if (!targets.length && !readers.length && name !== 'plugin_local_finish') throw missing()
@@ -144,21 +145,18 @@ export async function botRequest(
         project: c.name,
         provider: c.target.provider,
         ...(c.grants[who.botId] ? { access: c.grants[who.botId] } : {}),
-        ...(turnRecords.runtimes.includes(facts.agentRuntime ?? '') && c.auto?.[who.botId]
-          ? { sendsWithoutCard: true }
-          : {}),
         ...(readers.some((r) => r.id === c.id) ? { projectOverview: true } : {}),
       })),
     }
   }
   if (name === 'plugin_propose') {
     if (who.wake) throw missing()
+    const input = schemas.plugin_propose.parse(raw)
 
-    return proposeInTurn(deps, who, schemas.plugin_propose.parse(raw), turnKey, facts)
+    return proposeInTurn(deps, who, input, turnKey, facts, undefined, nativeTurn)
   }
   if (name === 'plugin_local_finish') {
     const input = schemas.plugin_local_finish.parse(raw)
-
     const prefix = `plugins-${input.planId}-local-`
 
     if (
@@ -210,10 +208,11 @@ const refusals = {
 
 const empty: PreviewToolModule = { definitions: [], handlers: () => ({}) }
 
-export async function pluginTools(
+export async function delegationPluginTools(
   ctx: PreviewToolContext,
   deps = services,
   resolve = activeAudience,
+  nativeTurn?: RecordPlan['nativeTurn'],
 ): Promise<PreviewToolModule> {
   if (ctx.blockCodingPlugins || !ctx.turnKey || !deps.available(ctx).length) return empty
   const audience = await resolve(ctx).catch(() => null)
@@ -262,7 +261,15 @@ export async function pluginTools(
 
             if (live.botId !== audience.botId || live.sessionId !== audience.sessionId)
               throw missing()
-            const data = await botRequest(deps, live, name, raw, current.turnKey, current)
+            const data = await botRequest(
+              deps,
+              live,
+              name,
+              raw,
+              current.turnKey,
+              current,
+              nativeTurn,
+            )
             const check = await resolve(current)
 
             if (check.botId !== live.botId || check.sessionId !== live.sessionId) throw missing()
@@ -290,3 +297,11 @@ export async function pluginTools(
     },
   }
 }
+
+/** Today's delegation tools; with the platform flag on, the platform's plugin tools join them. */
+export const pluginTools = (
+  ctx: PreviewToolContext,
+  deps = services,
+  resolve = activeAudience,
+  nativeTurn?: RecordPlan['nativeTurn'],
+) => withPlatformTools(ctx, () => delegationPluginTools(ctx, deps, resolve, nativeTurn), resolve)

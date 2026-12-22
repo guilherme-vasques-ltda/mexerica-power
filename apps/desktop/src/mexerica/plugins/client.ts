@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { CatalogResult } from '../../../shared/mexerica/plugin-catalog.ts'
 import type {
   ExternalOverview,
   ExternalThread,
@@ -12,6 +13,11 @@ export function readPluginSnapshot(teamId: string, sessionId?: string): Promise<
   const list: PluginOp = { kind: 'list', ...(sessionId ? { sessionId } : {}) }
 
   return window.api.mexericaPlugins(teamId, list)
+}
+
+/** The platform catalog when the server has one; otherwise `{ available: false }` and the old view stays. */
+export function readPluginCatalog(teamId: string): Promise<CatalogResult> {
+  return window.api.mexericaPluginCatalog(teamId)
 }
 
 const STATUSES = new Set(['working', 'waiting', 'idle', 'failed'])

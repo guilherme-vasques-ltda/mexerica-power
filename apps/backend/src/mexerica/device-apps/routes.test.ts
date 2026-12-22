@@ -13,7 +13,13 @@ import type { AuthVariables } from '@/middleware/auth'
 const ANA = 'user-ana'
 const MAC = { deviceId: 'mac-1', label: 'Mac', platform: 'macos' as const }
 
-type Caller = { cliToken?: boolean; agentRun?: boolean; session?: boolean; userId?: string }
+type Caller = {
+  cliToken?: boolean
+  agentRun?: boolean
+  session?: boolean
+  preview?: boolean
+  userId?: string
+}
 
 function app(over: Partial<DeviceAppsRouteDeps> = {}, caller: Caller = {}) {
   const store = memoryGrantStore()
@@ -26,6 +32,7 @@ function app(over: Partial<DeviceAppsRouteDeps> = {}, caller: Caller = {}) {
     if (caller.session !== false && !caller.cliToken && !caller.agentRun) c.set('sessionId', 'web')
     if (caller.cliToken) c.set('cliToken', { id: 't', kind: 'agent' } as never)
     if (caller.agentRun) c.set('agentRun', true)
+    if (caller.preview) c.set('previewConversationOwnerUserId', ANA)
     await next()
   })
   root.route(
@@ -55,6 +62,25 @@ const put = (body: unknown) => ({
   body: JSON.stringify(body),
 })
 const grant = { botId: 'bot-1', deviceId: 'mac-1', app: 'calendar', access: 'readWrite' }
+
+test('personal computers require a signed-in person and the feature flag before membership is read', async () => {
+  const path = '/mexerica-device-apps/personal-computers?teamId=abcdef0123456789abcdef01'
+  const member = () => {
+    throw new Error('Unexpected membership lookup')
+  }
+
+  for (const caller of [
+    { agentRun: true },
+    { cliToken: true },
+    { session: false },
+    { preview: true },
+  ]) {
+    expect((await app({ member }, caller).root.request(path)).status).toBe(403)
+  }
+  expect(
+    (await app({ member, settings: () => ({ enabled: false }) }).root.request(path)).status,
+  ).toBe(404)
+})
 
 describe('the person grants a bot an app on their own device', () => {
   test('grant, list and take away', async () => {

@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:43e8691748bf78442996ccc5c5becf74a6924cd3e7351dfb4de8d9263970a194"
+          "version": "repo-file-v1:sha256:11390fc2d272a70953bd9a21db134088f3ad71a9d6822ca9786af0a2e59bc242"
         }
       ]
     },
@@ -114,11 +114,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx",
-          "version": "repo-file-v1:sha256:a0de389c7d612f779b75e2211c269cb81ea0ccdb1c6eb74fe8d8c663cc650ad1"
+          "version": "repo-file-v1:sha256:413c0f8c8a16e4f597e98274529036ea606f545189bc2fb7f0cb9c73e48bdc0c"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts",
-          "version": "repo-file-v1:sha256:171497639b308cfe98eb89bbca2a6038048469e4593e58dfe8a7fb5d50683836"
+          "version": "repo-file-v1:sha256:46fdbbdefe949f41f3fe85c62bb1845fb24f7dc0e2fc27089fd74e9b2473cf79"
         }
       ]
     },
@@ -136,7 +136,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/file-channels.test.ts",
-          "version": "repo-file-v1:sha256:f3c55ca9c43fb8d29957dbed84bd5e6f174184750016d97585acfc11e74095d8"
+          "version": "repo-file-v1:sha256:f30dc9d89954965964cf75a586ee28be9ea741a81cf82bece3bb44d6ee695e2f"
         }
       ]
     },
@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:bea885461291d30b1a9a175b2043a359b6d44d9f4d330d9ba7e6539bfda1edd2"
+          "version": "repo-file-v1:sha256:b60b49468bb6b2dbc31a95fff24cefcddf33f87d6d7ffb739528c2d8066a2281"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
@@ -460,7 +460,7 @@
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:43e8691748bf78442996ccc5c5becf74a6924cd3e7351dfb4de8d9263970a194"
+          "version": "repo-file-v1:sha256:11390fc2d272a70953bd9a21db134088f3ad71a9d6822ca9786af0a2e59bc242"
         }
       ]
     },
@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:64ba0b09cd0c9376cfbb37e5ff57c5985bff0947063004d2b7623ee5d1f718aa"
+          "version": "repo-file-v1:sha256:f65e39a2579f8f03e015ecbca377960569329c5e9c324d01b27b40343854f044"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:7b56f10b423000a7ab17f4429cba0a3a4dcbe609c6753f7cb004d7124b332162"
+          "version": "repo-file-v1:sha256:b604471bbe68b2bebc64433ffd2543e9f1e4cf44416ea27a9b62bdcd0e2eb9cf"
         }
       ]
     },

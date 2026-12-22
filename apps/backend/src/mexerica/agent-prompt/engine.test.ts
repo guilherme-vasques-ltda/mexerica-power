@@ -96,7 +96,11 @@ describe('an Engine conversation with the core prompt on', () => {
 
     expect(block).toContain('<nuphos_task_reporting>')
     expect(await engine('task', true)).toBe(`${MARKER}${core}\n\n${block}`)
-    expect(await engine('chat', true)).toBe(`${MARKER}${core}`)
+    const chat = await engine('chat', true)
+
+    expect(chat).toBe(`${MARKER}${core}\n\n${await blockOf('chat')}`)
+    expect(chat).toContain('<nuphos_response_style>')
+    expect(block).toContain('<nuphos_response_style>')
   })
 
   test('the Engine core names none of the tools and places it lacks', () => {

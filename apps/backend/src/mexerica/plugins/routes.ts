@@ -4,12 +4,15 @@ import { Hono } from 'hono'
 import { AppError } from '@/lib/errors'
 import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
+import { supportsPlanOffer } from '../engine/plan-offers'
 import { forgetConnectionPlacements } from '../projects/area'
 
 import { announced, setAutoRule } from './auto-dispatch'
 import { captainChat, isChatOp } from './captain-chat'
 import { invalid, knownServices, laterProviders, operation } from './contract'
 import { advance, startWorker } from './dispatch'
+import { platformJobsDeps, startPlatformWork } from './platform/jobs'
+import { createPlatformRoutes } from './platform/routes'
 import { services } from './runtime'
 import { grantOverview, projectOverview, projectThread } from './overview'
 import { linkProject } from './project-link'
@@ -19,6 +22,7 @@ import type { Provider } from './adapter'
 import type { Operation, Scope } from './contract'
 import type { Services } from './service'
 import type { AuthVariables } from '@/middleware/auth'
+import type { MiddlewareHandler } from 'hono'
 
 export function requirePerson(auth: Pick<AuthVariables, 'sessionId' | 'agentRun' | 'cliToken'>) {
   if (!auth.sessionId || auth.cliToken || auth.agentRun)
@@ -31,23 +35,38 @@ export async function perform(
   scope: Scope,
   input: unknown,
   known: readonly Provider[] = laterProviders,
+  supported = supportsPlanOffer,
 ) {
   const parsed = operation.safeParse(input)
 
   if (!parsed.success) throw invalid()
   const op: Operation = parsed.data
+  const view = async (sessionId?: string) => {
+    const current = await snapshot(deps, scope, sessionId, known)
+    const bots = [...new Set(current.destinations.flatMap((d) => Object.keys(d.grants)))]
+    const flags = await Promise.all(
+      bots.map(async (id) => [id, await supported(scope, id)] as const),
+    )
 
-  if (op.kind === 'list') return announced(await snapshot(deps, scope, op.sessionId, known))
+    return announced(
+      current,
+      flags.filter(([, enabled]) => enabled).map(([id]) => id),
+    )
+  }
+
+  if (op.kind === 'list') return view(op.sessionId)
   if (op.kind === 'projectOverview' || op.kind === 'projectThread' || isChatOp(op)) throw invalid()
   if (op.kind === 'refresh') await advance(deps, scope, op.id)
   else if (op.kind === 'overview') await grantOverview(deps, scope, op.id, op.bots)
   else if (op.kind === 'linkProject') await linkProject(deps, scope, op.id, op.projectId)
-  else if (op.kind === 'autoDispatch') await setAutoRule(deps, scope, op)
-  else await change(deps, scope, op)
+  else if (op.kind === 'autoDispatch') {
+    if (op.rule && !(await supported(scope, op.botId))) throw invalid()
+    await setAutoRule(deps, scope, op)
+  } else await change(deps, scope, op)
   // A connection gone takes its conversations out of the person's project groups (MEP-620).
   if (op.kind === 'disconnect') await forgetConnectionPlacements(scope, op.id)
 
-  return announced(await snapshot(deps, scope, undefined, known))
+  return view()
 }
 
 /** The person's own reads of a whole project; everything else answers with the snapshot. */
@@ -72,6 +91,13 @@ export async function respond(
 export function createPluginRoutes(deps: Services = services) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
+  app.route(
+    '/v1',
+    createPlatformRoutes<AuthVariables>({
+      guards: [requireAuth, requireTeamMember() as MiddlewareHandler],
+      person: requirePerson,
+    }),
+  )
   app.post('/:teamId', requireAuth, requireTeamMember(), async (c) => {
     c.header('Cache-Control', 'no-store')
     requirePerson(c.var)
@@ -86,4 +112,12 @@ export function createPluginRoutes(deps: Services = services) {
   return app
 }
 
-export const startPluginWorker = () => startWorker(services)
+export const startPluginWorker = () => {
+  const stopDelegation = startWorker(services)
+  const stopPlatform = startPlatformWork(platformJobsDeps())
+
+  return () => {
+    stopDelegation()
+    stopPlatform()
+  }
+}

@@ -37,6 +37,17 @@ test('a newer server: known units show, an unknown one stays hidden', () => {
   assert.equal(autoUnit(view, { ...capy, target: { provider: 'cursor', project: 'x' } }), undefined)
 })
 
+test('a saved rule stays visible and can be turned off after negotiation expires', () => {
+  const view = { spendUnits: { capy: 'credits' } }
+  const auto = { bento: rule }
+
+  assert.equal(autoUnit(view, capy), undefined)
+  assert.equal(autoUnit(view, { ...capy, auto }), 'credits')
+  assert.deepEqual(ruleChanges(capy.id, auto, {}, capy.grants), [
+    { kind: 'autoDispatch', id: capy.id, botId: 'bento', rule: null },
+  ])
+})
+
 test('a rule is ready only within its bounds and with a cap', () => {
   assert.equal(ruleReady('credits', rule), true)
   assert.equal(ruleReady('credits', { maxSteps: 2, maxPerDay: 5 }), false)

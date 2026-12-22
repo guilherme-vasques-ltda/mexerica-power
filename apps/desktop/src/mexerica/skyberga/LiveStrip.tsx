@@ -200,7 +200,7 @@ function OnAir({ live }: { live: HudLive }) {
   )
 }
 
-/** The provider was asked and has not answered. Nothing is on the air, and nothing says it is. */
+/** Audio or the connection is still being prepared. Nothing is on the air. */
 function Connecting({ live }: { live: HudLive }) {
   return (
     <div
@@ -214,7 +214,7 @@ function Connecting({ live }: { live: HudLive }) {
           size={14}
           className="shrink-0 animate-spin motion-reduce:animate-none"
         />
-        {sky('Connecting to {provider}…', { provider: live.view.provider ?? '' })}
+        {sky('Preparing Live…')}
       </p>
       <p className="mt-1 text-[11.5px] leading-4 text-secondary">{live.view.origin}</p>
       <p className="mt-1 text-[11.5px] leading-4 text-secondary">

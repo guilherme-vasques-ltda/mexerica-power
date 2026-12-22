@@ -31,6 +31,7 @@ import { createTurnMcpRoutes } from './turn-mcp'
 import { startWakeWorker } from './wake-worker'
 import { botTurnRuntime, noteTurnRefusal } from './turn-runtime'
 import { turnsOn, turnsOnFor } from './turn-gate'
+import { whatsappSuspended } from './suspension'
 import { runWakeTurn } from './wake-turn'
 import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
@@ -83,6 +84,7 @@ function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | 
     numbers,
     inbox: whatsappInbox(settings),
     botAlive,
+    suspended: whatsappSuspended,
     keepGroups: settings.keepGroups ?? true,
     log: (event, fields) => {
       const detail = fields ? JSON.stringify(fields) : ''
@@ -144,6 +146,7 @@ function whatsappHostService(settings: MexericaWhatsappSettings): HostWhatsappSe
     numbers: mongoNumberStore(),
     notices: hostNotices,
     botAlive,
+    suspended: whatsappSuspended,
     log: (event, fields) => {
       const detail = fields ? JSON.stringify(fields) : ''
 
@@ -210,6 +213,7 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
 
   stopWakes ??= startWakeWorker({
     numbers,
+    suspended: whatsappSuspended,
     liveInboxId: notices
       ? (botId) => notices.liveId(botId)
       : async (botId) => (await liveInbox(sealKeys(), botId, false))?.id ?? null,
@@ -352,6 +356,7 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
 
     return {
       ready: () => whatsappReady(settings),
+      suspended: whatsappSuspended,
       numbers: mongoNumberStore(),
       inbox: () => hostNoticesInbox(settings) as never,
       target: (botId, contactId, inReplyTo) =>
@@ -381,6 +386,7 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
 
   return {
     ready: () => whatsappReady(settings),
+    suspended: whatsappSuspended,
     numbers: mongoNumberStore(),
     inbox: () => whatsappInbox(settings),
     target: (botId, contactId, inReplyTo, view) =>

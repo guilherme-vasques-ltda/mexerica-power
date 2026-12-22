@@ -7,6 +7,7 @@ import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
 export const PRIVATE_FAILURES = [
   'private_no_vault_device',
   'private_no_host',
+  'private_bot_unavailable',
   'private_host_changed',
   'private_needs_confirmation',
   'private_unavailable',

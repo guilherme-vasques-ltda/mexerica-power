@@ -2,7 +2,7 @@
 // Contract 1.5 extends 1.4 additively with screen annotations (`ink`) and Live `draw`.
 // All 1.1–1.4 types and validators remain closed and unchanged.
 import { canCapture, hasExecutionGrant, isSkybergaGrant, type ExecutionMode } from './actions.ts'
-import { isLiveCredentialSource, isLiveProvider, isLiveSnapshot } from './live.ts'
+import { isLiveProvider, isLiveSnapshot } from './live.ts'
 import { LIVE_TOOLS, type LiveTool } from './live-tools.ts'
 import { bool, id, literal, record, scope, type Infer } from './schema.ts'
 import { INK_ERRORS, isInkErrorCode, type InkErrorCode } from './ink.ts'
@@ -34,7 +34,7 @@ export type LiveToolV15 = Infer<typeof isLiveToolV15>
 export const isLiveToolRequestV15 = record({
   ...scope,
   provider: isLiveProvider,
-  credentialSource: isLiveCredentialSource,
+  credentialSource: literal('cloud', 'byok'),
   requestId: id,
   tool: isLiveToolV15,
   inputRef: id,

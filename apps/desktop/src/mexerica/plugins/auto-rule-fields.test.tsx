@@ -52,7 +52,13 @@ async function render(
         disabled: false,
         onChange: (next: Record<string, Grant>) => access.push(next),
         ...(auto
-          ? { auto: { ...auto, onChange: (next: Record<string, AutoRule>) => changes.push(next) } }
+          ? {
+              auto: {
+                ...auto,
+                bots: bots.map((bot) => bot.sessionId),
+                onChange: (next: Record<string, AutoRule>) => changes.push(next),
+              },
+            }
           : {}),
       }),
     ),

@@ -119,7 +119,13 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
       'Only Gmail, Google Drive, Google Calendar, Outlook, OneDrive and Microsoft Teams tools on the supported list, other than permanent deletion, can run here',
     )
   }
-  const claims = await ownerClaims(c.req.header('Authorization') ?? '', provider, connectionId)
+  const readOnly = classifyComposioToolProvenance(tool) === 'read_only'
+  const claims = await ownerClaims(
+    c.req.header('Authorization') ?? '',
+    provider,
+    connectionId,
+    readOnly ? ['read'] : ['read', 'send'],
+  )
   const credential = await teamCredentialFor(
     claims.own,
     provider,
@@ -135,14 +141,9 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await assertOlderRecordCurrent(credential)
 
   const cUserId = composioUserId(claims.tid, claims.own)
-  const enforced =
-    classifyComposioToolProvenance(tool) === 'read_only'
-      ? { arguments: args, requireSchema: false, stampedFields: [] as readonly string[] }
-      : enforceComposioToolProvenanceWithFields(
-          tool,
-          args,
-          await resolveProvenanceForClaims(claims),
-        )
+  const enforced = readOnly
+    ? { arguments: args, requireSchema: false, stampedFields: [] as readonly string[] }
+    : enforceComposioToolProvenanceWithFields(tool, args, await resolveProvenanceForClaims(claims))
 
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
   const raw = await executeComposioTool({

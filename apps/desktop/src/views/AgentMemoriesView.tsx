@@ -18,6 +18,7 @@ import { useMemoryActions } from './memories/useMemoryActions'
 import { useMemoryScorecard } from './memories/useMemoryScorecard'
 
 import type { AgentMemoryScope } from '../api'
+import type { MemoryTab } from '../mexerica/memory-center/MemoryCenter'
 
 type Props = {
   teamId: string
@@ -29,7 +30,7 @@ type Props = {
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
 }
 
-export function AgentMemoriesView(props: Props) {
+export function AgentMemoriesView({ tab, ...props }: Props & { tab: MemoryTab }) {
   const me = useCurrentUser()
 
   if (!me?.id || !props.teamId) return null
@@ -38,6 +39,7 @@ export function AgentMemoriesView(props: Props) {
   return (
     <MemoryCenter
       key={JSON.stringify([me.id, props.teamId])}
+      tab={tab}
       owner={owner}
       filter={props.filter}
       onCount={props.onCount}

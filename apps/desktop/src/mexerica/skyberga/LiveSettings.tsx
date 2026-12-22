@@ -1,5 +1,3 @@
-import { Radio } from '@base-ui/react/radio'
-import { RadioGroup } from '@base-ui/react/radio-group'
 import clsx from 'clsx'
 import { AudioLines } from 'lucide-react'
 import { useState } from 'react'
@@ -7,17 +5,16 @@ import { useState } from 'react'
 import {
   isLiveCredentialSource,
   isLiveProvider,
-  LIVE_BYOK_ONLY,
-  LIVE_CREDENTIAL_SOURCES,
-  LIVE_PROVIDERS,
-  LIVE_VOICE_ONLY,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
+import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import { locale } from '../../i18n/index.ts'
+import { requestSettingsSection } from '../settings-link/openSettings'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
 import { LIVE_AVAILABILITY } from './copy.live.ts'
 import { sky } from './copy.ts'
+import { liveOptions } from './live-options.ts'
 import {
   fitChoice,
   LIVE_KEY_SOURCE,
@@ -27,79 +24,15 @@ import {
   liveStatus,
   NO_LIVE_CHOICE,
 } from './live-settings.ts'
-import { LIVE_CREDENTIAL_COPY, LIVE_PROVIDER_COPY } from './live-view.ts'
 import { LearnMore } from './LearnMore'
+import { Choice } from './LiveChoice'
 import { LiveCostCap } from './LiveCostCap'
 import { LiveConsent, LiveKey } from './LiveSettingsParts'
+import { LiveVoiceConnection } from './LiveVoiceConnection'
 
 import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
-import type { SkyKey } from './copy.ts'
 import type { LiveChoice, LiveKeySource } from './live-settings.ts'
 
-const OPTION =
-  'flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 outline-none transition-colors ' +
-  'focus-visible:ring-2 focus-visible:ring-line-focus data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60'
-
-/** One explicit choice among a closed list. Nothing is chosen until the person chooses. */
-function Choice<T extends string>({
-  label,
-  name,
-  options,
-  value,
-  disabled,
-  onChoose,
-}: {
-  label: SkyKey
-  name: string
-  options: readonly { value: T; title: SkyKey; text: SkyKey }[]
-  value: T | null
-  disabled: boolean
-  onChoose: (value: string) => void
-}) {
-  return (
-    <div className="space-y-1.5">
-      <p className="text-[12px] font-semibold text-secondary">{sky(label)}</p>
-      <RadioGroup
-        // Base UI wants a string: the empty one is "nothing chosen", and matches no option.
-        value={value ?? ''}
-        disabled={disabled}
-        aria-label={sky(label)}
-        onValueChange={(next: string) => onChoose(next)}
-        className="grid gap-2 sm:grid-cols-2"
-      >
-        {options.map((option) => (
-          <Radio.Root
-            key={option.value}
-            value={option.value}
-            {...{ [`data-live-${name}`]: option.value }}
-            className={clsx(
-              OPTION,
-              option.value === value
-                ? 'border-action-primary bg-state-selected'
-                : 'border-line-control',
-            )}
-          >
-            <span className="min-w-0">
-              <span className="block text-[13px] font-semibold text-main">{sky(option.title)}</span>
-              <span className="mt-0.5 block text-[12px] text-tertiary">{sky(option.text)}</span>
-            </span>
-          </Radio.Root>
-        ))}
-      </RadioGroup>
-    </div>
-  )
-}
-
-const PROVIDERS = LIVE_PROVIDERS.map((value) => ({
-  value,
-  title: LIVE_PROVIDER_COPY[value].name,
-  text: LIVE_PROVIDER_COPY[value].text,
-}))
-const CREDENTIALS = LIVE_CREDENTIAL_SOURCES.map((value) => ({
-  value,
-  title: LIVE_CREDENTIAL_COPY[value].name,
-  text: LIVE_CREDENTIAL_COPY[value].text,
-}))
 const TONES = {
   success: 'text-status-success',
   warning: 'text-status-warning',
@@ -114,11 +47,13 @@ const TONES = {
  */
 export function LiveSettings({
   settings,
+  voiceRevision,
   disabled,
   onSave,
   onAskKey,
 }: {
   settings: SkybergaSettingsState
+  voiceRevision: number
   disabled: boolean
   onSave: (patch: SkybergaSettingsPatch) => void
   /** Opens main's key window for that source. Resolves when it closes: true if a key was saved. */
@@ -126,21 +61,39 @@ export function LiveSettings({
 }) {
   // What was chosen before there is a whole config. Once main holds one, the page shows that.
   const [draft, setDraft] = useState<LiveChoice>(NO_LIVE_CHOICE)
+  const [editingFrom, setEditingFrom] = useState<string | null>(null)
   const saved = settings.liveConfig ?? null
-  const choice = saved ? liveChoiceOf(saved) : draft
-  const status = liveStatus(settings, choice, sky)
+  const savedKey = saved ? JSON.stringify(saved) : null
+  const editing = savedKey !== null && savedKey === editingFrom
+  const choice = saved && !editing ? liveChoiceOf(saved) : draft
+  const committed = editing ? null : saved
+  const status = liveStatus({ ...settings, liveConfig: committed }, choice, sky)
   const availability = LIVE_AVAILABILITY[locale]
   const { provider, credentialSource, voiceEnabled, videoEnabled } = choice
-  const ownKeyOnly = provider !== null && LIVE_BYOK_ONLY.includes(provider)
-  const voiceOnly = provider !== null && LIVE_VOICE_ONLY.includes(provider)
+  const connection = settings.openaiLiveVoiceConnection
+  const {
+    offerVoiceConnection,
+    canUseVoiceConnection,
+    openaiCredentials,
+    ownKeyOnly,
+    voiceOnly,
+    providers,
+    credentials,
+  } = liveOptions(connection, choice)
 
   function choose(change: Partial<LiveChoice>) {
-    const next = fitChoice({ ...choice, ...change })
+    const next = fitChoice({ ...choice, ...change }, offerVoiceConnection)
     const config = liveConfigOf(next)
 
     setDraft(next)
+    setEditingFrom(config ? null : savedKey)
     // A whole config is saved at once, always without permission: that is asked for after.
-    if (config) onSave({ liveConfig: config, liveConsent: false })
+    if (config)
+      onSave(
+        config.credentialSource === 'voice_connection'
+          ? { liveConfig: config }
+          : { liveConfig: config, liveConsent: false },
+      )
   }
 
   return (
@@ -163,7 +116,7 @@ export function LiveSettings({
             <AudioLines aria-hidden size={15} className="mt-0.5 shrink-0" />
             {disabled ? (
               availability.off
-            ) : saved ? (
+            ) : committed ? (
               status.line
             ) : (
               <span>
@@ -173,13 +126,21 @@ export function LiveSettings({
             )}
           </p>
           <Choice
-            label="Live provider"
+            label={sky('Live provider')}
             name="provider"
-            options={PROVIDERS}
+            options={providers}
             value={provider}
             disabled={disabled}
             onChoose={(next) => {
-              if (isLiveProvider(next)) choose({ provider: next })
+              if (!isLiveProvider(next) || next === provider) return
+              const chooseSource =
+                (offerVoiceConnection && next === 'openai_live') ||
+                credentialSource === 'voice_connection'
+
+              choose({
+                provider: next,
+                ...(chooseSource && { credentialSource: null }),
+              })
             }}
           />
           {ownKeyOnly ? (
@@ -188,15 +149,30 @@ export function LiveSettings({
             </p>
           ) : (
             <Choice
-              label="Live credential"
+              label={sky(openaiCredentials ? 'Choose how to connect' : 'Live credential')}
               name="credential"
-              options={CREDENTIALS}
+              options={credentials}
               value={credentialSource}
               disabled={disabled}
               onChoose={(next) => {
-                if (isLiveCredentialSource(next)) choose({ credentialSource: next })
+                if (!isLiveCredentialSource(next) || credentialSource === next) return
+                if (next === 'voice_connection' && (!openaiCredentials || !canUseVoiceConnection))
+                  return
+                choose({ credentialSource: next })
               }}
             />
+          )}
+          {openaiCredentials && (
+            <LiveVoiceConnection
+              connection={connection}
+              onOpenVoice={() => requestSettingsSection('account.voice')}
+              disabled={disabled}
+            />
+          )}
+          {editing && (
+            <Button size="xs" variant="ghost" onClick={() => setEditingFrom(null)}>
+              {sky('Cancel')}
+            </Button>
           )}
           {credentialSource === 'byok' && (
             <LiveKey
@@ -227,8 +203,9 @@ export function LiveSettings({
               // The last medium left on stays on: a config with nothing live is not a config.
               disabled={
                 disabled ||
+                voiceOnly ||
                 provider === 'gemini_duplex' ||
-                (saved !== null && voiceEnabled && !videoEnabled)
+                (committed !== null && voiceEnabled && !videoEnabled)
               }
               label={sky('Voice|live')}
               onChange={(next) => choose({ voiceEnabled: next })}
@@ -237,27 +214,35 @@ export function LiveSettings({
         />
         <SettingsRow
           label={sky('Screen|live')}
-          description={sky('Your screen goes at up to 1 frame per second, only when it changes.')}
+          description={sky(
+            openaiCredentials
+              ? 'This model does not share your screen.'
+              : 'Your screen goes at up to 1 frame per second, only when it changes.',
+          )}
           muted={disabled}
           control={
             <Switch
               checked={videoEnabled}
-              disabled={disabled || voiceOnly || (saved !== null && videoEnabled && !voiceEnabled)}
+              disabled={
+                disabled || voiceOnly || (committed !== null && videoEnabled && !voiceEnabled)
+              }
               label={sky('Screen|live')}
               onChange={(next) => choose({ videoEnabled: next })}
             />
           }
         >
-          {saved !== null && voiceEnabled !== videoEnabled && (
+          {!voiceOnly && committed !== null && voiceEnabled !== videoEnabled && (
             <p data-live-one-medium className="text-[12px] text-tertiary">
               {sky('At least one of the two stays on.')}
             </p>
           )}
         </SettingsRow>
         <LiveConsent
-          config={saved}
-          consent={settings.liveConsent === true}
+          config={committed}
+          consent={committed !== null && settings.liveConsent === true}
           disabled={disabled}
+          connection={connection}
+          voiceRevision={voiceRevision}
           onChange={(liveConsent) =>
             onSave(
               liveConsent && saved

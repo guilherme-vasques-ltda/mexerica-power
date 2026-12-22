@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">Ndaipóri gueteri Mexerica Plugins ojehechauka haĝua.</string>
+    <string name="mexerica_platform_active">Activo</string>
+    <string name="mexerica_platform_off">Mbyta</string>
+    <string name="mexerica_platform_unavailable">Ndojeguerekói</string>
+    <string name="mexerica_platform_reason_active">Oĝuahẽma ojeporu haĝua.</string>
+    <string name="mexerica_platform_reason_off">Ndojejapóiva ne togue, ne rembiapo térã ko Bot-pe, térã ndojejokóiva gueteri.</string>
+    <string name="mexerica_platform_reason_unavailable">Ko plugin ndaikatúi ojehecha ko’ágã. Eha’ã jey ag̃ave.</string>
+    <string name="mexerica_platform_origin_builtin">Ou pe app ndive</string>
+    <string name="mexerica_platform_origin_official">Oficial</string>
+    <string name="mexerica_platform_origin_third_party">Mba’e mokõivéva</string>
+    <string name="mexerica_platform_gmail">Umi Bot ohaipyhu ha omondo mba’e’ayvu Gmail rembiapo ndéve reheja haguáicha.</string>
+    <string name="mexerica_platform_refusal_suspended">Ko plugin oñembyta mbyteve. Ne marandu ojejapóva opyta.</string>
+    <string name="mexerica_platform_refusal_team">Ne togue ndojapóiva ko plugin.</string>
+    <string name="mexerica_platform_refusal_holder">Ko rembiapo jára ndohejái ko plugin.</string>
+    <string name="mexerica_platform_refusal_bot">Ko Bot ndojeporu kuaái ko plugin.</string>
+    <string name="mexerica_platform_refusal_channel">Ko joaju ndojeporu kuaái ko plugin.</string>
+    <string name="mexerica_platform_refusal_server">Ko plugin oñemboty ko servidor-pe.</string>
+    <string name="mexerica_platform_refusal_service">Ko plugin oñemboty hembiapo marandu rupi.</string>
+    <string name="mexerica_platform_refusal_cannot">Ko plugin ndaikatúi ojapo upéva.</string>
+    <string name="mexerica_platform_refusal_default">Ko mba’e ndojeheja.</string>
+</resources>

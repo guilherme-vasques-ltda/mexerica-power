@@ -10,7 +10,7 @@ import { FileOutput as FileOutputIcon, MessageSquare } from 'lucide-react'
 // Rows link back to their conversation; narrative rendering is shared with
 // the in-chat journal panel (JournalEventBody / lib/journalEvent).
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { JournalSidePanel } from '../components/agent/JournalPanel'
@@ -25,6 +25,7 @@ import { t } from '../i18n'
 
 import { AuditConversationsTable } from './audit/AuditConversationsTable'
 import { AuditEventsStream } from './audit/AuditEventsStream'
+import { McpCallsTab } from './audit/McpCallsTab'
 import { AuditExportButton, AuditFilterControls } from './audit/AuditToolbarControls'
 import { useAuditLogData } from './audit/useAuditLogData'
 
@@ -59,12 +60,16 @@ export function AuditLogView({
   onOpenConversation,
 }: Props) {
   const [scope, setScope] = useState<Scope>('team')
-  const [tab, setTab] = useState<Tab>('conversations')
+  const [pickedTab, setTab] = useState<Tab>('conversations')
   // Search text: the toolbar's `filter` drives it in the workspace shell; the
   // Settings overlay has no toolbar, so it falls back to its own search box.
   const [internalFilter, setInternalFilter] = useState('')
   const [mutationsOnly, setMutationsOnly] = useState(false)
   const [range, setRange] = useState<Range>('7d')
+  const [mcpServerId, setMcpServerId] = useState('')
+  const [mcpFailuresOnly, setMcpFailuresOnly] = useState(false)
+  const [mcpOffered, setMcpOffered] = useState(false)
+  const [mcpServers, setMcpServers] = useState<{ id: string; label: string }[]>([])
   const [sessionSelection, setSessionSelection] = useState<{
     teamId: string
     ids: Set<string>
@@ -78,6 +83,20 @@ export function AuditLogView({
   // Journal detail panel (the audit "open" action) — read-only, no side
   // effects; a row click must never fork or navigate into the chat.
   const [selected, setSelected] = useState<SelectedJournal | null>(null)
+  const tab = pickedTab === 'mcp' && !mcpOffered ? 'conversations' : pickedTab
+
+  useEffect(() => {
+    let live = true
+
+    void window.api
+      .mexericaMcpCallsAvailable()
+      .then((offered) => live && setMcpOffered(offered))
+      .catch(() => live && setMcpOffered(false))
+
+    return () => {
+      live = false
+    }
+  }, [])
   const { isActive } = useWorkspaceTab()
   // Filters (tab / scope / mutations / range) ride the toolbar's left slot and
   // the compliance Export sits in the right slot. Gate on
@@ -106,8 +125,8 @@ export function AuditLogView({
     range,
     refreshKey,
     needle,
-    onCount,
-    onLoading,
+    onCount: tab === 'mcp' ? undefined : onCount,
+    onLoading: tab === 'mcp' ? undefined : onLoading,
   })
 
   const filterControls = (
@@ -121,6 +140,17 @@ export function AuditLogView({
       range={range}
       setRange={setRange}
       setSelectedSessionIds={setSelectedSessionIds}
+      mcp={
+        mcpOffered
+          ? {
+              servers: mcpServers,
+              serverId: mcpServerId,
+              setServerId: setMcpServerId,
+              failuresOnly: mcpFailuresOnly,
+              setFailuresOnly: setMcpFailuresOnly,
+            }
+          : undefined
+      }
     />
   )
 
@@ -174,7 +204,17 @@ export function AuditLogView({
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {tab === 'conversations' ? (
+          {tab === 'mcp' ? (
+            <McpCallsTab
+              teamId={teamId}
+              range={range}
+              serverId={mcpServerId}
+              failuresOnly={mcpFailuresOnly}
+              needle={needle}
+              onServers={setMcpServers}
+              onCount={onCount}
+            />
+          ) : tab === 'conversations' ? (
             <AuditConversationsTable
               conversations={conversations}
               conversationRows={conversationRows}

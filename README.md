@@ -45,6 +45,26 @@ personagens é liberada sob Apache-2.0 e as marcas, logos e banners da Mexerica
 seguem a licença de marca em
 [`brand/LICENCA-DA-ARTE.md`](brand/LICENCA-DA-ARTE.md).
 
+## Uma feira organizada com Bots
+
+Na equipe fictícia Pomar, a Nina prepara o guia da feira, o Lume monta o mapa
+das bancas e o Caju revisa a programação. Estas telas do Desktop usam dados de exemplo.
+
+**O que precisa de mim?** No quadro de Projetos, a primeira coluna reúne uma
+pergunta sobre a capa e um convite que aguarda aprovação. As outras mostram
+o trabalho em andamento e o que já ficou pronto.
+
+[![Quadro da Feira do Pomar com duas tarefas esperando você, três em andamento e três prontas](mexerica/galeria/quadro.png)](mexerica/galeria/quadro.png)
+
+**Qual foto vai na capa?** No chat, a Nina explica a diferença entre as fotos.
+Você pode escolher uma delas, sugerir outra opção ou adiar a decisão.
+
+[![Nina pergunta se o guia deve mostrar a praça com o coreto ou as bancas da feira](mexerica/galeria/pergunta.png)](mexerica/galeria/pergunta.png)
+
+O quadro depende de Projetos estar habilitado no servidor. Para usar um
+serviço externo, o Bot precisa de uma conexão configurada e das permissões
+para a ação.
+
 ## O que está disponível
 
 - **Mexerica Desktop** para macOS (Apple Silicon), Windows e Linux, no

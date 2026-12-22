@@ -13,6 +13,7 @@ import { botAudience } from './audience'
 import { missing, providers } from './contract'
 import { paradev, t3 } from './mcp'
 import { capy, cloudroom, cursor, devin } from './rest'
+import { delegationOverlay } from './platform/delegation-overlay'
 import { allowed } from './service'
 import { mongoStore } from './store'
 
@@ -65,6 +66,7 @@ export const services: Services = {
   identify,
   notify,
   audience: botAudience,
+  overlay: delegationOverlay,
   available({ teamId }) {
     const { teams, disabled } = config.codingPlugins
 
