@@ -9,14 +9,14 @@ afterEach(() => {
   else process.env.MEXERICA_DEVICE_APPS = saved
 })
 
-test('device apps are off unless the operator turns them on', () => {
+test('device apps are on unless the operator turns them off', () => {
   delete process.env.MEXERICA_DEVICE_APPS
 
-  expect(mexericaDeviceAppsConfig()).toEqual({ enabled: false })
+  expect(mexericaDeviceAppsConfig()).toEqual({ enabled: true })
 })
 
-test('the operator turns them on', () => {
-  process.env.MEXERICA_DEVICE_APPS = 'true'
+test('the operator turns them off', () => {
+  process.env.MEXERICA_DEVICE_APPS = 'false'
 
-  expect(mexericaDeviceAppsConfig()).toEqual({ enabled: true })
+  expect(mexericaDeviceAppsConfig()).toEqual({ enabled: false })
 })

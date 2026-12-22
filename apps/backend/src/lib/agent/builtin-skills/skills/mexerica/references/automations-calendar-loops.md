@@ -38,7 +38,7 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 ### Check before waking (reads)
 
-A scheduled automation can look at your own data first and wake the Bot only if something changed. When nothing changed, the Bot is not woken, no turn starts and no tokens are spent. It is part of **Edit**, under **Check before waking**, and appears only when the server has it turned on (it is off by default, and a server that does not have it simply hides the option).
+A scheduled automation can look at your own data first and wake the Bot only if something changed. When nothing changed, the Bot is not woken, no turn starts and no tokens are spent. It is part of **Edit**, under **Check before waking**, and is on by default on Desktop (a server administrator can turn it off, and a server that does not have it simply hides the option).
 
 - **What it can look at (up to 4 steps):** new messages in one of your own conversations, notes you added or changed (optionally in one category), and a task of yours that changed status (optionally to one status). It reads only what you own, and only reads: it never changes anything and it runs no code, written by you or by a Bot.
 - **How steps combine:** wake the Bot when any step matches (default) or only when every step matches. The first check only notes where things stand and never wakes the Bot.

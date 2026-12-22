@@ -894,6 +894,8 @@
   "GET /teams/:teamId/mexerica-home/loops": "member",
   "GET /teams/:teamId/mexerica-home/held-messages": "member",
   "GET /teams/:teamId/mexerica-home/scheduled-checks": "member",
+  "GET /teams/:teamId/mexerica-home/trigger-gate-reads/:triggerId": "member",
+  "POST /teams/:teamId/mexerica-home/trigger-gate-reads/:triggerId/test": "member",
   "GET /teams/:teamId/mexerica-home/sections": "member",
   "GET /teams/:teamId/mexerica-home/status-summary": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId": "member",

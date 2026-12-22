@@ -138,7 +138,7 @@ On by default on a server that keeps Bots' files; the server administrator can t
 
 ### Device Apps (`Settings → Computers → Device apps` on Desktop)
 
-When the server administrator turns it on, grants private Bots controlled per-Bot access to native OS apps:
+On by default (a server administrator can turn it off), with every app closed until you allow it for a Bot. Grants private Bots controlled per-Bot access to native OS apps:
 
 On Desktop, choose a Bot to see its app access. **This computer** is where you change local permissions on a supported Mac. If the server supports it, choose **Load** under **Devices** to see your account's other computers, iPhones and Android phones, in read-only form, with the apps each one can connect. **No compatible apps** means that device cannot connect any: today that is every Windows and Linux computer and every Android phone. **Could not verify compatible apps** means the server cannot confirm it, as with another Mac: open Mexerica there to check. Shared computers from other accounts and rented Boxes are not listed. Choose **Refresh** to check again; if you leave this screen or switch teams or accounts, choose **Load** again. Older servers list only computers, or show only the controls for this computer. If a computer is offline or its apps cannot be verified, Desktop says so; a saved permission does not prove an app is available. To change permissions, open Mexerica on that device. Use the iPhone app to configure a registered iPhone. The same read-only list is on iPhone (**Device apps → Devices → Load**) and on Android (**Account → Device apps**).
 

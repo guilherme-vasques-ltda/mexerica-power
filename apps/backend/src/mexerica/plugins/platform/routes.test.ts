@@ -50,6 +50,11 @@ afterEach(() => {
 })
 
 describe('catalog flag', () => {
+  test('unset, the catalog is on and the platform stays off', async () => {
+    expect((await get(`/v1/${TEAM}/catalog`)).status).toBe(200)
+    expect(mexericaPluginPlatformConfig()).toMatchObject({ enabled: false, catalog: true })
+  })
+
   test('shows the catalog without turning the platform on', async () => {
     process.env[CATALOG_FLAG] = 'true'
     expect((await get(`/v1/${TEAM}/capabilities`)).status).toBe(200)
@@ -78,12 +83,16 @@ const get = (path: string, token: string | null = 'member') =>
     headers: token ? { authorization: `Bearer ${token}` } : {},
   })
 
-describe('platform catalog routes (flag off)', () => {
+describe('platform catalog routes (flags off)', () => {
+  beforeEach(() => {
+    process.env[CATALOG_FLAG] = 'false'
+  })
+
   test.each(['capabilities', 'catalog'])('%s answers 404 for a member', async (leaf) => {
     expect((await get(`/v1/${TEAM}/${leaf}`)).status).toBe(404)
   })
 
-  test.each(['false', '0', 'no', ''])('flag value %p stays off', async (value) => {
+  test.each(['false', '0', 'no', ''])('platform flag value %p stays off', async (value) => {
     process.env[FLAG] = value
     expect((await get(`/v1/${TEAM}/capabilities`)).status).toBe(404)
   })

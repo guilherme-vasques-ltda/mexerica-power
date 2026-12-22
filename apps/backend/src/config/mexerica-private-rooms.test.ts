@@ -16,14 +16,16 @@ afterEach(() => {
   }
 })
 
-test('private rooms are off, with the built-in limits, unless the operator sets them', () => {
+test('private rooms are on, with the built-in limits, unless the operator turns them off', () => {
   for (const key of keys) delete process.env[key]
 
   expect(mexericaPrivateRoomsConfig()).toEqual({
-    enabled: false,
+    enabled: true,
     maxPacketKb: 256,
     maxPackets: 100000,
   })
+  process.env.MEXERICA_PRIVATE_ROOMS = 'false'
+  expect(mexericaPrivateRoomsConfig().enabled).toBe(false)
 })
 
 test('the operator turns them on and sets the limits', () => {
@@ -56,7 +58,7 @@ test('the limits keep the built-in defaults while on and must stay in bounds', (
 })
 
 test('while it is off, a bad value elsewhere never stops the server from starting', () => {
-  for (const key of keys) delete process.env[key]
+  process.env.MEXERICA_PRIVATE_ROOMS = 'false'
   process.env.MEXERICA_PRIVATE_ROOMS_MAX_PACKET_KB = 'muito'
   process.env.MEXERICA_PRIVATE_ROOMS_MAX_PACKETS = '-1'
 

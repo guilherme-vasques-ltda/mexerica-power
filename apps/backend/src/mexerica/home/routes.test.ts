@@ -71,6 +71,7 @@ function harness(triggers: CalendarTrigger[] = []) {
   app.route(
     '/',
     createMexericaHomeRoutes({
+      gateReads: false,
       store,
       triggers: async () => triggers,
       now: () => NOW,
@@ -125,7 +126,10 @@ describe('capabilities', () => {
   test('announces loops only while they are on, and serves them only then', async () => {
     const on = new Hono<{ Variables: TeamAuthVariables }>()
 
-    on.route('/', createMexericaHomeRoutes({ loops: true, scheduledChecks: false }))
+    on.route(
+      '/',
+      createMexericaHomeRoutes({ loops: true, gateReads: false, scheduledChecks: false }),
+    )
     expect(homeCapabilities(true)).toEqual({
       botSections: 1,
       automationCalendar: 1,
@@ -146,7 +150,10 @@ describe('capabilities', () => {
   test('announces scheduledChecks only while they are on, and serves them only then', async () => {
     const on = new Hono<{ Variables: TeamAuthVariables }>()
 
-    on.route('/', createMexericaHomeRoutes({ loops: false, scheduledChecks: true }))
+    on.route(
+      '/',
+      createMexericaHomeRoutes({ loops: false, gateReads: false, scheduledChecks: true }),
+    )
     expect(await (await on.request('/capabilities')).json()).toEqual({
       botSections: 1,
       automationCalendar: 1,
