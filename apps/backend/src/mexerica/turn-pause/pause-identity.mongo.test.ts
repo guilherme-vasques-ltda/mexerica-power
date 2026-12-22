@@ -33,6 +33,7 @@ type Prompt = {
   message?: string
   signal: AbortSignal
   onAgentUpdate: (update: Record<string, unknown>) => void
+  onTextDelta: (delta: string) => void
 }
 
 let onPrompt: (args: Prompt) => Promise<void> = async () => {}
@@ -238,6 +239,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose access a turn has after th
         })
         await new Promise((resolve) => setTimeout(resolve, 20))
       }
+      // A turn that works and writes nothing is asked once more for its answer, in a turn of its own.
+      if (!args.signal.aborted) args.onTextDelta('Done.')
       turns.push(turn)
     }
     await store.turnPauses().deleteMany({ teamId })

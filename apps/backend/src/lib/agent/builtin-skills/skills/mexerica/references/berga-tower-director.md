@@ -19,12 +19,24 @@ Open from Berga's chat header. Shows **Overview** and **Work** with status filte
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
 ## History
-**History** (Desktop only for now), at the top of the Control tower and in Berga's details, lists what was done in your name in this team, newest first: replies to stalled jobs, work handed to your Bots, and requests to outside services. Each line says what was done, by whom, how it was approved, where it went and how it ended. Filter by **period** (today, 7, 30 or 90 days), **Bot** and **type**.
-- **Private and read-only:** only you see your history. It cannot undo or repeat an action.
+**History** (Desktop only for now), at the top of the Control tower and in Berga's details, lists what was done in your name in this team, newest first: replies to stalled jobs, work handed to your Bots, requests to outside services, and changes you can undo. Each line says what was done, by whom, how it was approved, where it went and how it ended. Filter by **period** (today, 7, 30 or 90 days), **Bot** and **type**.
+- **Private:** only you see your history. **Undo** appears only on changes you can undo (see below); nothing can be repeated from here.
 - **Honest results:** an action with no confirmation shows **Not confirmed**, never Completed. When the record no longer says who approved it, no approval is shown.
-- **How long it goes back:** replies are kept for **90 days** and outside services for **7 days**. If one part cannot load, the window says which.
+- **How long it goes back:** replies are kept for **90 days** and outside services for **7 days** and changes you can undo for **30 days**. If one part cannot load, the window says which.
 - **Not included yet:** actions taken directly in Mexerica Plugins connectors (e-mail, calendar and others).
 - The button appears only when the server supports it.
+
+## Acting without asking when it can be undone (Desktop)
+On by default. When you ask for one of these in your private chat, Berga does it right away, with no approval card. So does a Bot whose conversation is set to **Approve automatically**:
+- replace something saved in **Notes** (title, category or text) or **People** (name, category, contact or notes);
+- change the Bot's own face, when the current one is from the catalog (a photo of yours still asks);
+- rename a conversation (Berga). Renaming a Bot's chat renames the Bot, so it still asks.
+
+The chat shows one line with what changed (before → after) and **Undo**. The same line is in **History** for **30 days**, and it is still there after you reopen the app. If the item changed after that, Undo says so and touches nothing: your later work always stays.
+- **Turn it off, or ask first about one kind:** **Settings → Privacy and security → Automatic approvals → Act without asking when it can be undone**. One switch turns it all off; **Always ask first** picks Notes, People, Bot faces or Conversation names. After an undo, the chat also offers **Always ask first** for that kind.
+- **What still asks:** deleting, publishing, sending outside, spending, credentials, limits, and changes to a Bot's name or instructions. A conversation set to **Ask first** keeps asking.
+- **It also asks when the request may not be yours:** a turn you did not start yourself, a message from someone else, or a turn that read something from outside (a page, a file, an attachment, another service).
+- **Phones, the CLI and older Desktop versions** have no undo for this yet, so requests sent from them keep asking. An older server does not show the option.
 
 ## Automatic Approvals (the exact 5-approval rule)
 - **Where on Desktop:** **Settings → Privacy and security → Automatic approvals** (when Berga is available), separate from **Action approval**, which sets how new conversations start.
