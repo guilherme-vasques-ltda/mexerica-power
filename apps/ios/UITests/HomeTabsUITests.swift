@@ -229,7 +229,7 @@ final class HomeTabsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 10))
         let window = app.windows.firstMatch.frame
         let team = app.buttons["Switch team"].firstMatch.frame
-        for name in ["New Task", "Computers & AI", "Account"] {
+        for name in ["New Job", "Computers & AI", "Account"] {
             let button = app.buttons[name].firstMatch
             XCTAssertTrue(button.isHittable, "\(name) must be tappable")
             XCTAssertTrue(window.contains(button.frame), "\(name) at \(button.frame) must be inside \(window)")

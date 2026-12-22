@@ -64,7 +64,7 @@ final class DockPanelUITests: XCTestCase {
         if let dir = ProcessInfo.processInfo.environment["NUPHOS_SHOTS"] {
             try? screenshot.pngRepresentation.write(to: URL(filePath: dir).appending(path: "task-options.png"))
         }
-        for item in ["Copy link", "Copy task ID"] {
+        for item in ["Copy link", "Copy job ID"] {
             let button = app.descendants(matching: .any).matching(identifier: item).firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 5), item)
             button.tap()

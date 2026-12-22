@@ -74,7 +74,7 @@ final class NewGroupChatUITests: XCTestCase {
 
         app.tabBars.buttons["Inbox"].tap()
         try openCreate()
-        for item in ["New Bot", "New Group Chat", "New Task"] {
+        for item in ["New Bot", "New Group Chat", "New Job"] {
             XCTAssertTrue(app.buttons[item].exists, "Inbox offers no \(item)")
         }
         shot("plus-inbox")

@@ -255,7 +255,7 @@ final class BotsAndTasksListUITests: XCTestCase {
         responses["GET /agent/conversations?pendingDecision=true"] = Self.page(pending)
         try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
 
-        for (question, list) in [("Ship 2.4 today?", "Bots"), ("Retry the flaky iOS job?", "Bots"), ("Scale the staging pool?", "Tasks")] {
+        for (question, list) in [("Ship 2.4 today?", "Bots"), ("Retry the flaky iOS job?", "Bots"), ("Scale the staging pool?", "Jobs")] {
             launch(page: "inbox")
             // The home tabs show over a list and leave the screen when a chat is open on top of it.
             let menu = app.buttons.matching(NSPredicate(format: "label == 'Jobs' AND identifier != 'BackButton'")).firstMatch
