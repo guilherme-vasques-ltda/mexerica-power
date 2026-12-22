@@ -730,8 +730,7 @@ class ChatSession(
         if (text.isEmpty() && submission.attachments.isEmpty()) return false
         if (chat.full) { error = Words(R.string.mexerica_offline_not_sent); return false }
         val attachments = submission.attachments
-        try { if (attachments.isNotEmpty()) transfers.retain(attachments) }
-        catch (e: Exception) { error = e.message; return false }
+        if (attachments.isNotEmpty()) runCatching { transfers.retain(attachments) }.onFailure { error = it.message; return false }
         val first = messages.none { it.id != id } && chat.sends.isEmpty()
         val message = ChatMessage(id = id, role = ChatMessage.Role.User,
             parts = if (text.isEmpty()) emptyList() else listOf(ChatPart.Text(text = text, state = ChatPart.StreamState.Done)))
