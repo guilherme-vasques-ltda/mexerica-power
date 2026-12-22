@@ -14,6 +14,7 @@ import { isFullWidthTeamPage, teamOverviewNavItemFor } from '../../lib/teamOverv
 import { WEB_BASE_URL } from '../../lib/webBaseUrl.ts'
 import { BOT_FOLDERS } from '../files/contract.ts'
 
+import { DRIVE_BROWSER } from './contract.ts'
 import { browse, canListFiles, importText, scopeOptions, start } from './library.ts'
 import { openDriveDocument, openDrivePage } from './open.ts'
 
@@ -90,6 +91,19 @@ test('opening a saved document targets the focused main pane and history restore
     assert.equal(selectMainPageTab(store.getState())?.filter, 'doc-1')
   } finally {
     stop()
+  }
+})
+
+test('the browser keeps its read-only intent and team in the existing Drive route', () => {
+  const scope = { kind: 'team', teamId: 'team-1' } as const
+
+  for (const filter of [DRIVE_BROWSER, `${DRIVE_BROWSER}doc`]) {
+    const { href } = pageLocationForNavigation(emptyNavigation(scope, 'team.drive', { filter }))
+    const parsed = navigationFromAppPath(new URL(href, WEB_BASE_URL).href)
+
+    assert.deepEqual(parsed?.scope, scope)
+    assert.equal(parsed?.active, 'team.drive')
+    assert.equal(parsed?.filter, filter)
   }
 })
 
