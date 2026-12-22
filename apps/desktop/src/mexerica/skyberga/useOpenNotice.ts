@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../hooks/useStableCallback'
 
-import type { Availability } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
+import type { Availability } from './desktop-bridge.ts'
 
 export type OpenRefusal = Exclude<Availability, 'ready'>
 

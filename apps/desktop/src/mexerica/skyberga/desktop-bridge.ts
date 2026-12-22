@@ -34,6 +34,7 @@ export function desktopBridge(source: unknown = globalThis.window) {
 }
 export const SKYBERGA_SECTION = 'device.skyberga'
 export type DesktopBridge = NonNullable<ReturnType<typeof desktopBridge>>
+export type Availability = Awaited<ReturnType<DesktopBridge['host']['availability']>>
 
 let destination: 'jev' | 'protectedApps' | 'live' | 'quick' | undefined
 
