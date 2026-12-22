@@ -121,7 +121,7 @@ async function unlink(ids: Ids) {
   await documents().updateMany(sharedWithBot(ids), {
     $pull: { grants: { kind: 'bot', id: { $in: ids.sessionIds } } },
     $inc: { sequence: 1 },
-  })
+  } as never)
   await rows('mexerica_official_mcp_connections').updateMany({ botIds: botId }, {
     $pull: { botIds: botId },
   } as never)
