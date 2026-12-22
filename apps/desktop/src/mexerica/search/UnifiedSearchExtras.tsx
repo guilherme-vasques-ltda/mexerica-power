@@ -71,9 +71,10 @@ export function UnifiedSearchExtras({
   )
 }
 
-function emptyStatusText(recent: boolean, mode: 'sessions' | 'people'): string {
+function emptyStatusText(recent: boolean, mode: 'sessions' | 'people', all: boolean): string {
   if (recent) return t('Bots and tasks you open will appear here. Type to search your team.')
   if (mode === 'people') return t('No people found. Try another name or email.')
+  if (!all) return t('No results')
 
   return t('No Bots or tasks found. Try another search or clear the person filter.')
 }
@@ -88,6 +89,8 @@ export function SearchResultsFooter({
   count,
   hasMore,
   loadingMore,
+  incomplete = false,
+  oneSource = false,
   onRetry,
   onLoadMore,
 }: {
@@ -100,6 +103,9 @@ export function SearchResultsFooter({
   count: number
   hasMore: boolean
   loadingMore: boolean
+  /** Something was not searched, so an empty list is not "nothing found". */
+  incomplete?: boolean
+  oneSource?: boolean
   onRetry: () => void
   onLoadMore: () => void
 }) {
@@ -108,8 +114,8 @@ export function SearchResultsFooter({
       {(busy || (messagesLoading && resultCount === 0)) && <ResultSkeleton />}
       <div role="status" className="px-4 text-sm text-secondary">
         {busy && <span className="sr-only">{t('Searching…')}</span>}
-        {!busy && !messagesLoading && !error && resultCount === 0 && (
-          <p className="py-5">{emptyStatusText(recent, mode)}</p>
+        {!busy && !messagesLoading && !error && !incomplete && resultCount === 0 && (
+          <p className="py-5">{emptyStatusText(recent, mode, !oneSource)}</p>
         )}
         {!busy && error && (
           <p className="py-4">
@@ -120,7 +126,7 @@ export function SearchResultsFooter({
           </p>
         )}
       </div>
-      {!busy && hasMore && (
+      {!busy && hasMore && !oneSource && (
         <button
           className="mb-3 w-full py-2 text-xs text-secondary hover:text-main disabled:opacity-50"
           disabled={loadingMore}

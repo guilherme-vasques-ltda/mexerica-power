@@ -175,6 +175,7 @@ export class EngineHost {
     this.changing.add(account)
     this.sessions.get(account)?.cancelActive()
     this.sessions.delete(account)
+    this.options.returnPoints?.dropProfile(folder)
     try {
       await operation(account)
       check()
@@ -279,6 +280,7 @@ export class EngineHost {
         originalPdf: this.originalPdf,
         nativeProviders: this.options.nativeProviders,
         responsesAttachments: this.options.responsesAttachments,
+        returnPoints: this.options.returnPoints,
         currentBinding: () => readBinding(this.options.keys, ready.account),
         monitorAccount: () => this.options.monitorAccount?.(),
       })

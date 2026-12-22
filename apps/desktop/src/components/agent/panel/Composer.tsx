@@ -122,7 +122,7 @@ export function Composer({
   credentialSelector?: CredentialSelectorControl
   runtimeControl?: RuntimeControl
   modelSession?: ModelSession
-  videoDestination?: 'turn' | 'blocked' | { channelId: string }
+  videoDestination?: 'turn' | 'topic' | 'blocked' | { channelId: string }
   /** Mexerica: why the conversation's model cannot be changed here; shown in place of the picker's choices. */
   modelLocked?: string
   /** Model settings for a conversation that does not exist yet. */
@@ -190,16 +190,17 @@ export function Composer({
     placeholder,
   })
   const { filePaths, isEmpty } = state
+  const hasFiles = filePaths.length > 0 || state.pasteItems.length > 0
   const { machine, memoryHold, pressureHandoff } = useMachineNotices({
     runtimeControl,
     newChat,
     readOnly,
-    hasUnsyncedLocalFiles: filePaths.length > 0,
+    hasUnsyncedLocalFiles: hasFiles,
     submit: () => actions.submit(),
     chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
   })
   const picker = modelSession ? modelControl : newConversationModelControl
-  const retirement = useModelRetirementNotice(readOnly ? undefined : picker)
+  const retirement = useModelRetirementNotice(readOnly ? undefined : picker, Boolean(modelLocked))
   const sendBlocked =
     Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
     modelControl.saving ||
@@ -240,6 +241,7 @@ export function Composer({
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
     draftKey: activeDraftKey,
+    conversationLabel,
     sendBlocked,
     canSendNow,
     hasNextPending,
@@ -257,8 +259,9 @@ export function Composer({
     dropRegisterRef,
     recall,
   })
-  const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
-  const sendDisabled = sendBlocked || !hasPayload || readOnly
+  const { pastes } = actions
+  const hasPayload = !isEmpty || hasFiles || citations.length > 0
+  const sendDisabled = sendBlocked || !hasPayload || readOnly || pastes.failed
   const canCompleteSuggestion =
     state.canCompleteSuggestion &&
     (hero || (!sendBlocked && citations.length === 0 && !actions.hasSecretDraft))
@@ -275,8 +278,13 @@ export function Composer({
           <OfflineComposeActions
             {...{ outbox, actions, filePaths, control: runtimeControl }}
             isEmpty={isEmpty && citations.length === 0}
+            hasPendingPaste={pastes.items.length > 0}
             waitBlocked={
-              modelControl.saving || Boolean(runtimeSendBlock ?? retirement.reason) || streaming
+              modelControl.saving ||
+              Boolean(runtimeSendBlock ?? retirement.reason) ||
+              streaming ||
+              pastes.failed ||
+              pastes.waiting
             }
           />
         )}
@@ -297,14 +305,18 @@ export function Composer({
           {sources.dialog}
           {!readOnly && <CitationChipsList draftKey={activeDraftKey} citations={citations} />}
           {actions.secretChips}
-          {filePaths.length > 0 && (
+          {hasFiles && (
             <AttachmentChips
               filePaths={filePaths}
               folderPaths={state.folderPaths}
               imageThumbs={state.imageThumbs}
               deferredPreviewPaths={state.deferredPreviewPaths}
               onPreview={(path) => state.allowAttachmentPreviews([path])}
-              onRemove={state.removeAttachment}
+              onRemove={(path) => {
+                pastes.cancelSend()
+                state.removeAttachment(path)
+              }}
+              pastes={pastes}
               onReplaceImage={state.replaceImageAttachment}
             />
           )}
@@ -313,7 +325,7 @@ export function Composer({
               offer={canCompleteSuggestion ? state.nextPrompt : null}
               capability={nextPrompt}
               session={modelSession}
-              idle={!streaming && !state.hasEditorContent && filePaths.length === 0}
+              idle={!streaming && !state.hasEditorContent && !hasFiles}
               editorRef={state.ref}
               onAct={actions.actOnNextPrompt}
             />
@@ -401,9 +413,12 @@ export function Composer({
                 canSendNow={canSendNow}
                 {...{ executing, hero, readOnly, slackThread }}
                 hasQueueablePayload={hasPayload}
+                preparing={pastes.waiting}
                 sendDisabled={sendDisabled}
                 sendBlockedReason={
-                  agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason ?? retirement.reason
+                  pastes.failed
+                    ? t('Could not attach files')
+                    : (agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason ?? retirement.reason)
                 }
                 onConnectAgent={runtimeControl?.onConnectAgent}
                 onSubmit={() => actions.submit()}
@@ -425,8 +440,8 @@ export function Composer({
                   <QuickSendKeycaps
                     canSendNow={canSendNow}
                     hasNextPending={hasNextPending}
-                    sendDisabled={sendDisabled}
-                    hasPayload={!(isEmpty && filePaths.length === 0)}
+                    sendDisabled={sendDisabled || pastes.waiting}
+                    hasPayload={!isEmpty || hasFiles}
                     onSendNow={actions.submitNow}
                     onSendAndNext={actions.submitAndNext}
                   />

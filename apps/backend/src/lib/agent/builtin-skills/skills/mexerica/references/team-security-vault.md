@@ -66,6 +66,10 @@ How the check reads a command:
 - **The check reads the command, not the computer's files.** It cannot follow shortcuts to other folders, see what an already saved script does, or replace the computer's own access restrictions. Keep Full Access off when a Bot runs scripts you have not read on a computer that holds work you cannot lose.
 - **Refusals stay private.** When a command is refused, the message and the logs say why in general words and do not repeat the command.
 
+## Installed Desktop app and debugging options
+
+The installed Mexerica Desktop does not open when it is started with debugging or inspection options (for example a remote debugging port), and it ignores development settings from the system environment. Open it normally. Running Mexerica from source in development is not affected.
+
 ## Vault (`Settings → Privacy and security → Vault` on Desktop)
 End-to-end encrypted store for API keys, tokens, and passwords — the server stores only ciphertext and cannot open items.
 The team Vault is a different thing: it shares items with people, and it does not feed the Credentials for Integrations card.
@@ -73,6 +77,7 @@ The team Vault is a different thing: it shares items with people, and it does no
 - **Device enrollment & Vault Password:** the first device enrolls directly; additional devices are approved by comparing fingerprints (`XXXX-XXXX-XXXX-XXXX-XXXX`) from an existing device or entering your **Vault Password** (Argon2id, min 12 chars, optional 24-char Base32 recovery key).
 - **Confirm it's you (Desktop on a Mac):** before **Show** reveals a value, before **Copy** puts one on the clipboard, before **Save a copy…** writes a document's file to disk, before an item or typed entry is saved or shared for one more computer, and before **Confirm** on a compared device hands it the items it missed, the Mac asks with Touch ID, an Apple Watch or the Mac's password, with a line naming the item or device ("show the value of stripe"). One confirmation lasts **5 minutes** in that window and account, is kept only in memory, and ends when the screen locks, the Mac sleeps or the app quits; if that happens before the value is handed over, nothing is shown, and before a save or share goes out, nothing is sent (a save already sent is not called back). Cancelling or failing shows nothing and raises no error; try again when ready. Unticking a computer, saving an item or entry for this computer only, deleting an item or entry, turning an old secret into an API key entry and removing a device never ask. Windows and Linux work as before (Windows Hello is not supported yet). Bots reading items through their own access are not affected.
 - **Safety invariant:** an item can never be saved for Bots/Boxes only — at least one confirmed personal device must remain a reader.
+- **Deleting a Box:** its entry leaves your Vault devices (a request still **Waiting for approval** is discarded) along with the copies of items sealed for it; your other devices and copies are not touched. A Box deleted on an older server may still be listed; remove it from the list yourself.
 
 ## Incognito (Private E2E Conversation)
 Parallel side chat between you and one Bot (**New incognito conversation**, also `mexerica private` in CLI).

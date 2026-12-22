@@ -19,6 +19,7 @@ internal object ToolLabels {
         "create_bot" -> R.string.mx_tool_create_bot
         "transcribe_media" -> R.string.mx_tool_transcribe_media
         "translate_text" -> R.string.mx_tool_translate_text
+        "method_propose" -> R.string.mx_tool_method_propose
         "render_ui" -> R.string.mx_tool_render_ui
         "linear_accounts" -> R.string.mexerica_tool_linear_accounts
         "linear_search_issues" -> R.string.mexerica_tool_linear_search_issues

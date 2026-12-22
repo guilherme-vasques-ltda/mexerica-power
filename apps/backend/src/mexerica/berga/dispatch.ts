@@ -13,12 +13,14 @@ import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
 import { assertMember } from './dispatch-reads'
-import { advance } from './dispatch-run'
+import { advance, ADVANCING } from './dispatch-run'
 import { ingestReport } from './dispatch-step'
 import { stopRequest } from './dispatch-stop'
 import { bergaRequests, LIMITS, requestView, reserveRequest } from './dispatch-store'
 import { isBerga } from './marker'
 import { BERGA_STEP_KEY_PREFIX } from './step-key'
+import { openRepeats } from './until/request'
+import { untilShape } from './until/types'
 
 import type {
   BergaRequestDoc,
@@ -51,6 +53,7 @@ const stepsShape = z
         model: option,
         effort: option,
         dependsOn: z.array(z.number().int().min(0)).max(LIMITS.steps).optional(),
+        until: untilShape.optional(),
       })
       .strict(),
   )
@@ -160,6 +163,7 @@ export async function dispatchBerga(
   for (const botId of new Set(parsed.map((step) => step.botId)))
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
+  const repeats = await openRepeats(parsed, bots)
   const { delegationThreadId } = await import('@/lib/agent/thread-delegation')
   const nonce = randomBytes(12).toString('hex')
   const now = new Date()
@@ -168,6 +172,7 @@ export async function dispatchBerga(
 
     return {
       ...step,
+      ...(repeats[index] ? { repeat: repeats[index] } : {}),
       index,
       key,
       sessionId: delegationThreadId({ ...actor, sessionId: step.botId }, key),
@@ -264,7 +269,7 @@ export async function deliverBergaReport(
 /** Global and idempotent: finishes what an interruption left, from what is stored. */
 export async function recoverBergaDispatch(): Promise<void> {
   const running = await bergaRequests()
-    .find({ status: 'running', pausedAt: { $exists: false } }, { projection: { _id: 1 } })
+    .find(ADVANCING, { projection: { _id: 1 } })
     .sort({ updatedAt: 1 })
     .limit(100)
     .toArray()

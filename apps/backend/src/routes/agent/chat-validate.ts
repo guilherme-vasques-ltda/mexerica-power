@@ -17,6 +17,7 @@ import { AppError } from '@/lib/errors'
 import { fromSignedInApp } from '@/mexerica/berga/guard'
 import { appReceiptReplay } from '@/mexerica/chat-receipts/chat-gate'
 import { hasComposerText } from '@/mexerica/decision-cards/chat-reply'
+import { withoutRewoundMessages } from '@/mexerica/rewind/client-tail'
 
 export type IncomingChatBody =
   AgentChatBody | (Omit<AgentChatBody, 'resumeReason'> & { resumeReason: 'runtime-reply' })
@@ -173,7 +174,11 @@ export async function acceptClientTail(
   cliToken?: CliTokenPrincipal,
   teamId?: string,
 ): Promise<UIMessage[]> {
-  const messages = body.messages
+  const messages = await withoutRewoundMessages(
+    body.messages,
+    conversationForResume,
+    body.resume === true,
+  )
 
   if ((body.baseIndex ?? 0) > 0 && !body.resume && !conversationForResume) {
     throw new AppError(409, 'transcript_out_of_sync', 'Conversation not found for baseIndex')

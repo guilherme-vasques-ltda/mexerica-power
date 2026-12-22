@@ -5,14 +5,19 @@ import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-de
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
+import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
+import type { ConnectedAppsWindowApi } from '../../shared/mexerica/connected-apps'
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
+import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
+import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
+  MemorySearchIpcResponse,
   MessageSearchIpcResponse,
   MessageSearchParams,
 } from '../../shared/mexerica/message-search'
@@ -21,8 +26,13 @@ import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-com
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
+import type { ShowOnScreenWindowApi } from '../../shared/mexerica/show-on-screen'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
 import type { Area, CloudRead, Pace, Tone } from '../../shared/mexerica/voice/bot-voice-areas'
+import type {
+  VoiceKeyProvider,
+  VoiceModelProvider,
+} from '../../shared/mexerica/voice/model-catalog'
 import type { ReserveArea, ReserveChange } from '../../shared/mexerica/voice/voice-reserve'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
@@ -68,6 +78,10 @@ import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { McpExtrasWindowApi } from './mcp-extras/window-bridge'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
+import type {
+  MethodProposalCommand,
+  MethodProposalResult,
+} from '../../shared/mexerica/method-proposal'
 import type { MethodCommand, MethodResult } from './methods/contract'
 import type { CatalogResult } from '../../shared/mexerica/plugin-catalog'
 import type { MailWindowApi } from '../../shared/mexerica/mail-contract'
@@ -94,18 +108,16 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
+import type { TurnPauseWindowApi } from './turn-pause/window-api'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
-import type {
-  VoiceKeyProvider,
-  VoiceModelProvider,
-} from '../../shared/mexerica/voice/model-catalog'
-import type { ReadingModelSelection } from './voice/model-selection'
 import type { VoiceCostWindowApi } from './voice/cost-window-api'
+import type { ReadingModelSelection } from './voice/model-selection'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
@@ -127,7 +139,9 @@ export type MexericaWindowApi = SealedWindowApi &
   CatalogWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
+  TurnPauseWindowApi &
   AudioToolsWindowApi &
+  ResearchWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
@@ -140,6 +154,7 @@ export type MexericaWindowApi = SealedWindowApi &
       limit: MemoryLimit,
     ): Promise<MemoryLimit>
   } & GmailReviewWindowApi &
+  ShowOnScreenWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
   CheckpointsWindowApi &
@@ -150,9 +165,13 @@ export type MexericaWindowApi = SealedWindowApi &
   PublicSearchWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
+  ModelCatalogWindowApi &
   AutoCompactionWindowApi &
   ResponseStyleWindowApi &
+  InstructionReviewWindowApi &
   McpCallAuditWindowApi &
+  ConnectedAppsWindowApi &
+  RewindWindowApi &
   ApprovalDefaultWindowApi &
   AgentCredentialsWindowApi &
   McpExtrasWindowApi &
@@ -166,6 +185,10 @@ type MexericaBridge = AiBridge & {
   onMexericaBrowserAudibility?(callback: (guestId: number, audible: boolean) => void): () => void
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
+  methodProposals<C extends MethodProposalCommand>(
+    teamId: string,
+    cmd: C,
+  ): Promise<MethodProposalResult<C>>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>
   personalRecall(
     teamId: string,
@@ -440,6 +463,13 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
+  /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
+  mexericaBotPacksRequest(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ ok: true; body: unknown } | { ok: false; status: number }>
   mexericaSearchMessages(
     teamId: string,
     params: MessageSearchParams,

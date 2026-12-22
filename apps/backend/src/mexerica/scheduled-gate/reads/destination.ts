@@ -5,7 +5,7 @@
 import { generalAccessOf } from '@/lib/agent/db/access'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
-import { externalLinks, privateAppTask } from '@/mexerica/internal-audience'
+import { externalLinks, internal, privateAppTask } from '@/mexerica/internal-audience'
 
 type Destination = NonNullable<Awaited<ReturnType<typeof getConversationBySessionId>>>
 
@@ -45,6 +45,29 @@ export async function liveDestinationPrivate(
   return Boolean(
     conversation && links && privateAppTask(conversation, { userId, teamId, sessionId }, links),
   )
+}
+
+/**
+ * Whether nobody but the owner can read what is written there, a Bot's own chat included: wider than
+ * the rule for reads, which only accepts an app Task.
+ */
+export async function liveOwnerReadsAlone(
+  userId: string,
+  teamId: string,
+  sessionId: string,
+): Promise<boolean> {
+  const conversation = await getConversationBySessionId(sessionId)
+
+  if (!conversation || !isPrivateDestination(conversation, userId, teamId)) return false
+  if (
+    conversation.parentSessionId ||
+    conversation.delegation ||
+    conversation.originChannelIds?.length
+  )
+    return false
+  const links = await externalLinks([sessionId]).catch(() => null)
+
+  return Boolean(links && internal(conversation, teamId, links))
 }
 
 export async function assertReadsDestinationPrivate(

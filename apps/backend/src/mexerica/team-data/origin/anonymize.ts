@@ -8,6 +8,7 @@ import { normalizeInviteeEmail } from '@/lib/team-invitations'
 import { teamInvitations } from '@/models'
 
 import { ANONYMIZED_AT, REMOVED_PERSON_NAME } from '../../removed-person'
+import { REWOUND_MESSAGES_COLLECTION } from '../../rewind/store'
 
 import { deletionRequests } from './account-teams'
 import { jobs, whileHeld } from './store'
@@ -37,7 +38,9 @@ export const IDENTIFYING_FIELDS = [
 type Destroying = (body: (session: ClientSession) => Promise<void>) => Promise<void>
 
 const accounts = () => db().collection('users')
-const messages = () => db().collection('agent_messages')
+/** The messages of every conversation, and the ones a rewind set aside, which can return. */
+const messages = () =>
+  ['agent_messages', REWOUND_MESSAGES_COLLECTION].map((name) => db().collection(name))
 const conversations = () => db().collection('agent_conversations')
 
 /** Bumped when the scrub learns a new copy, so an account scrubbed before runs it again. */
@@ -95,17 +98,24 @@ async function update(
   filter: Filter<Document>,
   change: UpdateFilter<Document>,
   arrayFilters?: Document[],
-  collection = messages(),
+  collections = messages(),
 ) {
-  return (await collection.updateMany(filter, change, arrayFilters ? { arrayFilters } : {}))
-    .modifiedCount
+  let count = 0
+
+  for (const collection of collections)
+    count += (await collection.updateMany(filter, change, arrayFilters ? { arrayFilters } : {}))
+      .modifiedCount
+
+  return count
 }
 
 /** The replies that quote one of the person's messages, in the same chat. */
 async function replies(id: ReturnType<typeof sameId>) {
-  const sent = messages().find(
-    { 'metadata.sender.type': 'user', 'metadata.sender.id': id },
-    { projection: { sessionId: 1, messageId: 1 } },
+  const sent = messages().map((collection) =>
+    collection.find(
+      { 'metadata.sender.type': 'user', 'metadata.sender.id': id },
+      { projection: { sessionId: 1, messageId: 1 } },
+    ),
   )
   let count = 0
   let batch: { sessionId: unknown; messageId: unknown }[] = []
@@ -128,10 +138,11 @@ async function replies(id: ReturnType<typeof sameId>) {
     batch = []
   }
 
-  for await (const row of sent) {
-    batch.push({ sessionId: row.sessionId, messageId: row.messageId })
-    if (batch.length >= REPLY_BATCH) await flush()
-  }
+  for (const rows of sent)
+    for await (const row of rows) {
+      batch.push({ sessionId: row.sessionId, messageId: row.messageId })
+      if (batch.length >= REPLY_BATCH) await flush()
+    }
   await flush()
 
   return count
@@ -186,13 +197,13 @@ export async function scrubNameCopies(target: Target) {
       { 'signInRequest.requesterId': id },
       { $set: { 'signInRequest.requesterName': REMOVED_PERSON_NAME } },
       undefined,
-      conversations(),
+      [conversations()],
     ),
     signInAsked: await update(
       { 'signInRequest.askedUserIds.0': id },
       { $set: { 'signInRequest.askedName': REMOVED_PERSON_NAME } },
       undefined,
-      conversations(),
+      [conversations()],
     ),
   }
 }

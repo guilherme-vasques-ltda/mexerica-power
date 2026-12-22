@@ -66,6 +66,18 @@ The body field differs by tool: `GMAIL_REPLY_TO_THREAD` takes `message_body`, wh
 declare, or a send or reply with no body text, is refused with a 400 that lists the accepted
 names, so read the error and resend instead of assuming the mail went out.
 
+## Before answering a message
+
+Reply only where the message clearly asks to be answered. When its reply address differs from its
+sender, or it names more than one, tell the member both and let them choose before replying.
+
+In automations and other turns that are not the member's own direct message, the server checks the
+thread before a reply or thread draft and refuses it with `reply_to_mismatch`,
+`ambiguous_reply_headers` or `reply_source_unverified`. A reply to the mailing list the message
+went through is accepted. After a refusal, do not retry and do not send the answer as a new
+message: tell the member and ask them to reply from their mail app or to choose the address in a
+direct chat with you.
+
 Each prints `{"successful":…,"data":…,"error":…}`. Only `GMAIL_*`,
 `GOOGLEDRIVE_*` and Google Calendar event tools run. Permanent mail deletion is refused (trash
 instead), and so are Calendar tools that share, create, change or delete whole calendars. The same rules apply: prefer a draft (`GMAIL_CREATE_EMAIL_DRAFT`) over

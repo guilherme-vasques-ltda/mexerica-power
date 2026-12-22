@@ -3,6 +3,7 @@
 import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
 
 import { parseCategory } from './category-contract.ts'
+import { driveFolderChange, driveFolderOf } from './drive-folder-contract.ts'
 import { isBranchName, repoEntries, repoEntry } from './repo-entry.ts'
 
 import type { RoutedElsewhere } from './area-contract.ts'
@@ -15,6 +16,7 @@ export type ServerProject = {
   id: string
   name: string
   category?: ProjectCategory
+  driveFolder?: string
   /** Under the home folder of the computer a task runs on, e.g. `Mexerica/loja`. */
   folder: string
   repos: ProjectRepo[]
@@ -30,7 +32,7 @@ export type ServerProject = {
 export type ProjectDraft = Pick<
   ServerProject,
   'name' | 'repos' | 'instructions' | 'visibility' | 'memberIds'
-> & { category?: ProjectCategory | null }
+> & { category?: ProjectCategory | null; driveFolder?: string | null }
 
 export type ProjectOperation =
   | { kind: 'capabilities' }
@@ -126,6 +128,7 @@ function checkedDraft(value: unknown, updating = false): ProjectDraft {
   return {
     name: draft.name.trim(),
     ...(categoryChange !== undefined ? { category: categoryChange } : {}),
+    ...driveFolderChange(draft.driveFolder, updating),
     repos,
     instructions: draft.instructions,
     visibility,
@@ -249,6 +252,7 @@ export function parseProject(value: unknown): ServerProject | null {
     id: p.id,
     name: p.name,
     ...(category ? { category } : {}),
+    ...driveFolderOf(p.driveFolder),
     folder: p.folder,
     repos: repoEntries(p.repos),
     instructions: typeof p.instructions === 'string' ? p.instructions : '',

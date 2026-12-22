@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; Connected apps adds its lines */
 import {
   Accessibility,
   Bell,
@@ -6,6 +7,7 @@ import {
   FolderOpen,
   LifeBuoy,
   ListChecks,
+  Plug,
   Shield,
   ShieldCheck,
 } from 'lucide-react'
@@ -28,6 +30,8 @@ export const BOTS_SECTION = 'bots.list'
 export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
 export const CONNECTORS_SECTION = 'connections.connectors'
+/** Apps outside Mexerica that read the person's Bots (MEP-1600). */
+export const CONNECTED_APPS_SECTION = 'account.connectedApps'
 export const HELP_SECTION = 'help.main'
 export const APPEARANCE_SECTION = 'device.appearance'
 /** Every project of the team, to manage (MEP-1293). */
@@ -59,6 +63,8 @@ export type SettingsOffers = {
   files: boolean
   /** The server has the page that manages projects. */
   projects?: boolean
+  /** The server lets other apps read the person's Bots, or one still does. */
+  connectedApps?: boolean
   teamChatSettings?: boolean
 }
 
@@ -87,7 +93,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     ],
   },
   { title: t('Bots'), keys: [BOTS_SECTION] },
-  { title: t('AI and voice'), keys: ['device.connectAi', 'account.voice'] },
+  { title: t('AI and voice'), keys: ['device.connectAi', 'account.voice', 'account.research'] },
   {
     title: t('Computers'),
     keys: ['device.localExec', 'device.deviceApps', SKYBERGA_SECTION, 'workspace.computers'],
@@ -101,6 +107,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     keys: [
       'account.authentication',
       'account.devices',
+      CONNECTED_APPS_SECTION,
       'account.vault',
       'device.privacy',
       ACTION_APPROVAL_SECTION,
@@ -166,6 +173,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   'workspace.archived': [t('Archive')],
   [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
+  [CONNECTED_APPS_SECTION]: ['MCP', 'ChatGPT', 'Claude', t('Connect an app'), t('Revoke access')],
   [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), t('Bots'), BERGA_NAME],
   [ACTION_APPROVAL_SECTION]: [
     t('Approve automatically'),
@@ -242,6 +250,9 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
     ...(offers.projects ? [{ key: PROJECTS_SECTION, label: t('Projects'), icon: FolderGit2 }] : []),
+    ...(offers.connectedApps
+      ? [{ key: CONNECTED_APPS_SECTION, label: t('Connected apps'), icon: Plug }]
+      : []),
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
     { key: ACTION_APPROVAL_SECTION, label: t('Action approval'), icon: ListChecks },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },

@@ -10,6 +10,7 @@ import type { LocalEngine } from '../engine/contract'
 
 let engine: LocalEngine | null = null
 
+mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
 mock.module('../engine/useEngineOffer', () => ({ useEngineOffer: () => ({ data: engine }) }))
 
 const dom = new Window()
@@ -25,6 +26,9 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../lib/query/client')
+const { queryKeys } = await import('../../lib/query/keys')
+const { indexCatalog } = await import('../model-catalog/match')
 const { useModelRetirementNotice } = await import('./useModelRetirementNotice')
 const { retirementDate } = await import('./retirement')
 const { locale } = await import('../../i18n')
@@ -171,4 +175,91 @@ test('a gateway with the same model, an unknown connection or another model show
     assert.equal(view.host.querySelector('[data-reason]')?.getAttribute('data-reason'), '')
     await view.unmount()
   }
+})
+
+const publicModel = (id: string, successors?: string[]) => ({
+  id,
+  provider: 'anthropic',
+  name: id,
+  isNew: false,
+  retired: Boolean(successors),
+  successors: successors ?? [],
+})
+
+function listsWithout(retired: string, successors: string[]) {
+  engine = null
+  localStorage.clear()
+  queryClient.setQueryData(
+    queryKeys.modelCatalog('team-1'),
+    indexCatalog([
+      publicModel(retired, successors),
+      publicModel('anthropic/claude-opus-5-5'),
+      publicModel('anthropic/claude-opus-5-6'),
+    ]),
+  )
+}
+
+const button = (host: HTMLElement, name: string) =>
+  [...host.querySelectorAll('button')].find(
+    (node) => node.textContent === name || node.getAttribute('aria-label') === name,
+  )
+
+test('a model gone from the public lists suggests one the connection has, and waits for a click', async () => {
+  listsWithout('anthropic/claude-opus-4-5', [
+    'anthropic/claude-opus-5-6',
+    'anthropic/claude-opus-5-5',
+  ])
+  const { value, calls } = control(snapshot)
+  const picks: unknown[] = []
+  const view = await render({
+    ...value,
+    teamId: 'team-1',
+    select: (pick) => picks.push(pick),
+  } as ModelControl)
+
+  assert.ok(view.host.textContent?.includes('Claude Opus 4.5 is no longer in the public model'))
+  assert.equal(view.host.querySelector('[role="alert"]'), null)
+  assert.equal(view.host.querySelector('[data-reason]')?.getAttribute('data-reason'), '')
+  assert.deepEqual(picks, [])
+  await act(async () => button(view.host, 'Choose another model')?.click())
+  assert.deepEqual(calls.open, [true])
+  assert.deepEqual(picks, [])
+  await act(async () => button(view.host, 'Use Claude Opus 5.5')?.click())
+  assert.deepEqual(picks, [{ configId: 'model', value: 'claude-opus-5-5' }])
+  await view.unmount()
+})
+
+test('with no successor in the connection, it only offers the picker', async () => {
+  listsWithout('anthropic/claude-opus-4-5', ['anthropic/claude-opus-5-6'])
+  const view = await render({ ...control(snapshot).value, teamId: 'team-1' })
+
+  assert.ok(button(view.host, 'Choose another model'))
+  assert.ok(!view.host.textContent?.includes('Use '))
+  await view.unmount()
+})
+
+test('keeping the model puts the notice away for good', async () => {
+  listsWithout('anthropic/claude-opus-4-5', [])
+  const value = { ...control(snapshot).value, teamId: 'team-1' }
+  const view = await render(value)
+
+  await act(async () => button(view.host, 'Keep this model')?.click())
+  assert.equal(view.host.textContent, '')
+  await view.unmount()
+  const again = await render(value)
+
+  assert.equal(again.host.textContent, '')
+  await again.unmount()
+})
+
+test('the Anthropic date speaks first on the direct card', async () => {
+  listsWithout('anthropic/claude-opus-4-5', ['anthropic/claude-opus-5-5'])
+  engine = { build: 't', profiles: [profile()] }
+  const view = await at('2026-12-20T12:00:00Z', () =>
+    render({ ...control(snapshot).value, teamId: 'team-1' }),
+  )
+
+  assert.ok(view.host.textContent?.includes('stops working on the Anthropic API on'))
+  assert.ok(!view.host.textContent?.includes('public model lists'))
+  await view.unmount()
 })

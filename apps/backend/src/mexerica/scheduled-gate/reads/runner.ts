@@ -78,7 +78,7 @@ const COUNTED: ReadonlySet<ReadsReason> = new Set([
 export type ReadsRunInput = {
   gate: ReadsGate
   ownerUserId: string
-  source: 'trigger' | 'loop' | 'workflow'
+  source: 'trigger' | 'loop' | 'workflow' | 'check'
   sourceId: string
   enabled: boolean
   deps: ReadsDeps

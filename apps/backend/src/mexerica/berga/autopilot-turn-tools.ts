@@ -82,6 +82,7 @@ export const TASK_ONLY_TOOLS: ReadonlySet<string> = new Set([
 export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['plugin_destinations', 'plugin_status', 'plugin_result', 'plugin_project_overview'],
   ...['loop_schedule', 'loop_list', 'loop_report', 'loop_resolve'],
+  ...['one_time_check_propose'],
   ...['workflow_stage_report', 'workflow_start'],
   ...['plugin_project_thread', 'plugin_propose', 'plugin_local_finish', 'channel_read'],
   ...['channel_post', 'team_directory', 'memory_get', 'skill_list', 'list_tasks'],
@@ -115,7 +116,7 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['skill_delete', 'update_self', 'create_bot', 'render_artifact', 'local_exec'],
   ...['meeting_join', 'meeting_chat', 'meeting_leave', 'bot_files_save', 'bot_files_list'],
   ...['notebook_save', 'notebook_search', 'bot_documents_create', 'bot_documents_patch'],
-  ...['web_search', 'web_fetch', 'social_search'],
+  ...['web_search', 'web_fetch', 'social_search', 'research_search', 'research_read_page'],
 ])
 
 const MEXERICA_SERVER = 'nuphos-tools'

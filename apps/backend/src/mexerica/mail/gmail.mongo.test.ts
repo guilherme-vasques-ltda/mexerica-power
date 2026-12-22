@@ -177,6 +177,19 @@ test('a connection removed or refused stops the account and asks to connect agai
   expect(gmail.state.asked).toEqual([])
 })
 
+test('without network, or with Gmail failing, it says Gmail did not answer', async () => {
+  for (const fail of [{ down: 'ECONNREFUSED' }, { down: 'ConnectionClosed' }, { status: 503 }]) {
+    gmail.state.fail = { on: '/labels', ...fail }
+    expect(await codeOf(service.folders(scope, accountId))).toBe('mail_gmail_unreachable')
+  }
+  const draft = await write()
+
+  gmail.state.fail = { on: '/profile', down: 'ECONNRESET' }
+  expect(await codeOf(send(draft))).toBe('mail_gmail_unreachable')
+  expect(await only()).toMatchObject({ state: 'draft', revision: draft.revision })
+  expect(gmail.state.sent).toEqual([])
+})
+
 test('folders are the ones Gmail shows', async () => {
   const folders = await service.folders(scope, accountId)
 

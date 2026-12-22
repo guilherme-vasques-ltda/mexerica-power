@@ -38,7 +38,11 @@ export function createTestMailbox(folders: Record<string, Folder>) {
     if (query.includes('INTERNALDATE')) items.push('INTERNALDATE "01-Dec-2026 10:00:00 +0000"')
     if (query.includes('ENVELOPE')) items.push(`ENVELOPE ${message.envelope}`)
     if (query.includes('BODYSTRUCTURE')) items.push(`BODYSTRUCTURE ${message.structure}`)
-    if (query.includes('RFC822.SIZE')) items.push('RFC822.SIZE 1000')
+    if (query.includes('RFC822.SIZE')) {
+      const size = Object.values(message.parts).reduce((sum, { body }) => sum + body.length, 1000)
+
+      items.push(`RFC822.SIZE ${size}`)
+    }
     for (const [, section = '', start, size] of query.matchAll(
       /BODY\.PEEK\[([^\]]*)\](?:<(\d+)\.(\d+)>)?/gu,
     )) {
@@ -56,6 +60,19 @@ export function createTestMailbox(folders: Record<string, Folder>) {
     }
 
     return `* ${here().indexOf(message) + 1} FETCH (${items.join(' ')})\r\n`
+  }
+
+  /** Removes what is marked as deleted, everywhere in the folder unless only some may go. */
+  function expunge(only: (message: FakeMessage) => boolean = () => true) {
+    const { messages } = folders[open]!
+
+    messages.splice(
+      0,
+      messages.length,
+      ...messages.filter((message) => !message.flags.has('\\Deleted') || !only(message)),
+    )
+
+    return ''
   }
 
   function uid(command: string, args: string): string {
@@ -82,6 +99,11 @@ export function createTestMailbox(folders: Record<string, Folder>) {
         for (const { flags } of chosen)
           if (rest[0]!.startsWith('+')) flags.add(flag)
           else flags.delete(flag)
+    if (command === 'EXPUNGE') return expunge((message) => chosen.includes(message))
+    if (command === 'COPY')
+      folders[named(rest.join(' '))]!.messages.push(
+        ...chosen.map((message) => ({ ...message, flags: new Set(message.flags) })),
+      )
     if (command === 'MOVE')
       for (const message of chosen) {
         here().splice(here().indexOf(message), 1)
@@ -119,8 +141,9 @@ export function createTestMailbox(folders: Record<string, Folder>) {
         if (!folders[named(args)]) return undefined
         open = named(args)
 
-        return `* FLAGS (\\Seen \\Flagged)\r\n* ${here().length} EXISTS\r\n* OK [UIDVALIDITY ${folders[open]!.validity}] ok\r\n* OK [UIDNEXT 9999] ok\r\n`
+        return `* FLAGS (\\Seen \\Flagged \\Deleted)\r\n* ${here().length} EXISTS\r\n* OK [UIDVALIDITY ${folders[open]!.validity}] ok\r\n* OK [UIDNEXT 9999] ok\r\n`
       }
+      if (command === 'EXPUNGE') return expunge()
       if (command === 'UID') {
         const [name = '', ...rest] = args.split(' ')
 

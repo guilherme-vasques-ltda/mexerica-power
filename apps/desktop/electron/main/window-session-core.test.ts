@@ -13,6 +13,7 @@ import {
   parseWindowSession,
   readWindowSession,
   restorableSurface,
+  sameDestination,
   writeWindowSession,
 } from './window-session-core.ts'
 
@@ -260,4 +261,43 @@ test('split layout weights are normalized when valid and stripped when invalid',
     assert.ok(parsed && !('id' in parsed.layout))
     assert.equal('weights' in parsed.layout, false, JSON.stringify(weights))
   }
+})
+
+test('the open Task is saved with its conversation, and only a real id comes back', () => {
+  const one = (task: unknown) => ({
+    layout: { id: 'primary' },
+    activeId: 'primary',
+    panes: { primary: { ...pane('session-1'), taskSessionId: task } },
+  })
+
+  assert.deepEqual(restoredSurface(one('task-1')), one('task-1'))
+  assert.deepEqual(restoredSurface(one('../../etc'))?.panes.primary, pane('session-1'))
+})
+
+test('a new conversation or Task is a new destination; a dock or a pane size is not', () => {
+  const { surface } = saved()
+
+  assert.ok(surface)
+  const change = (part: object) => ({
+    ...surface,
+    panes: { ...surface.panes, primary: { ...surface.panes.primary, ...part } },
+  })
+
+  assert.ok(sameDestination(surface, change({ dockOpen: true })))
+  assert.ok(sameDestination(surface, { ...surface, layout: { id: 'primary' } }))
+  assert.ok(!sameDestination(surface, change({ taskSessionId: 'task-1' })))
+  assert.ok(!sameDestination(surface, change({ sessionId: 'session-9' })))
+  assert.ok(!sameDestination(null, surface))
+})
+
+test('a save is confirmed only once it is on disk, and a failed one keeps the last whole', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'window-session-'))
+  const file = path.join(dir, 'window-session.json')
+  const session = { version: 1 as const, windows: [saved()] }
+
+  assert.equal(writeWindowSession(file, session), true)
+  fs.mkdirSync(`${file}.tmp`)
+  assert.equal(writeWindowSession(file, { version: 1, windows: [] }), false)
+  assert.deepEqual(readWindowSession(file), session)
+  fs.rmSync(dir, { recursive: true, force: true })
 })

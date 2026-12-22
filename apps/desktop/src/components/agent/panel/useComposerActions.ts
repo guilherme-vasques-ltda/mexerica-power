@@ -11,19 +11,20 @@ import { canInsertNextPrompt, useNextPromptActions } from '../../../mexerica/nex
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
 import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversation'
 import { handleQuickSendKeyDown } from '../../../mexerica/quick-send/shortcuts'
+import { askInConversation } from '../../../mexerica/show-on-screen/askInConversation'
 import { registerWindowCaptureTarget } from '../../../mexerica/window-capture/composerTarget'
 import { insertWindowCapture } from '../../../mexerica/window-capture/insertCapture'
 import { toast } from '../../ui/toast'
 
+import { dropAttachmentPaths } from './composerClipboard'
 import { handleComposerKeyDown } from './composerKeyDown'
 import {
   handleComposerPasteText,
   insertImageRefs,
   insertMentionIntoEditor,
   insertTextIntoEditor,
-  dropAttachmentPaths,
-  saveClipboardAttachments,
 } from './composerSerialize'
+import { useComposerPaste } from './useComposerPaste'
 import { useComposerRecall } from './useComposerRecall'
 import { useComposerSeed } from './useComposerSeed'
 import { useComposerSubmit } from './useComposerSubmit.ts'
@@ -42,6 +43,7 @@ export function useComposerActions(
   state: ComposerState,
   {
     draftKey,
+    conversationLabel,
     readOnly,
     sendBlocked = false,
     composeOutgoing,
@@ -59,6 +61,7 @@ export function useComposerActions(
     recall,
   }: {
     draftKey?: string
+    conversationLabel?: string
     readOnly: boolean
     sendBlocked?: boolean
     composeOutgoing?: (text: string) => string
@@ -76,13 +79,15 @@ export function useComposerActions(
     recall?: ComposerRecall
   },
 ) {
-  const recalls = useComposerRecall(state, readOnly, recall)
+  const pastes = useComposerPaste(state, draftKey, readOnly, attachPaths, sendWaiting)
+  const recalls = useComposerRecall(state, readOnly, recall, pastes.hasPending)
   const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty, draftKey)
   const submitOffline = useOfflineSubmit(
     state,
     secretGuard.hold,
     clearDraft,
     readOnly ? undefined : onSendWhenOnline,
+    pastes.hasPending,
     composeOutgoing,
   )
 
@@ -103,11 +108,12 @@ export function useComposerActions(
     state.syncEmpty()
   }
 
-  const addFiles = useStableCallback((paths: string[]) => {
+  const addFiles = useStableCallback((paths: string[], marker?: HTMLElement) => {
     const el = state.ref.current
+    const attached = state.readFilePaths()
 
     state.setFilePaths((prev) => Array.from(new Set([...prev, ...paths])))
-    if (el && insertImageRefs(el, state.filePaths, paths)) state.syncEmpty()
+    if (el && insertImageRefs(el, attached, paths, marker)) state.syncEmpty()
   })
 
   function insertText(
@@ -142,8 +148,14 @@ export function useComposerActions(
     onClearExtra,
     onSend,
     hold: secretGuard.hold,
+    waitForPaste: pastes.defer,
     clearDraft,
   })
+
+  function sendWaiting(mode?: ComposerSendMode) {
+    return rawSubmit(mode)
+  }
+
   const submit = (mode?: ComposerSendMode) => {
     Promise.resolve(rawSubmit(mode ?? keyboardSendMode(readComposerSendKeyMode()))).catch(() => {})
   }
@@ -223,14 +235,14 @@ export function useComposerActions(
           composing: state.composingRef.current,
           readOnly,
           sendBlocked,
-          hasPayload: !(state.isEmpty && state.filePaths.length === 0),
+          hasPayload: !(state.isEmpty && state.filePaths.length === 0) || pastes.hasPending(),
           canSendNow,
           allowSendNowShortcut: !queueOnly,
           hasNextPending,
           onSendNow: () => submit('steer'),
           onSendAndNext: () => runSendAndNext(() => rawSubmit(queueOnly ? 'queue' : undefined)),
         }),
-      onSendFirstQueued,
+      onSendFirstQueued: pastes.hasPending() ? undefined : onSendFirstQueued,
     })
   }
 
@@ -251,9 +263,9 @@ export function useComposerActions(
   function actOnNextPrompt(offer: NonNullable<typeof state.nextPrompt>, insert: boolean) {
     return applyNextPrompt(offer, insert ? insertText : undefined)
   }
-  function attachPaths(paths: string[]) {
+  function attachPaths(paths: string[], marker?: HTMLElement) {
     if (paths.length === 0) return
-    addFiles(paths)
+    addFiles(paths, marker)
     void api
       .attachmentDirectoryPaths(paths)
       .then((dirs) => {
@@ -293,10 +305,28 @@ export function useComposerActions(
     }
   })
 
+  const destination = useStableCallback(() =>
+    readOnly || !draftKey
+      ? null
+      : { key: draftKey, label: conversationLabel ?? t('New conversation') },
+  )
+  const ask = useStableCallback((key: string, path: string, text: string) =>
+    askInConversation(key, path, text, {
+      destination,
+      send: sendBlocked ? null : onSend,
+      addToDraft: () => {
+        attachPaths([path])
+        insertText(text, { appendToEnd: true })
+      },
+    }),
+  )
+
   useEffect(
     () =>
       registerWindowCaptureTarget({
         insert: insertCapture,
+        destination,
+        ask,
         active: () => {
           const el = state.ref.current
 
@@ -308,7 +338,7 @@ export function useComposerActions(
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insertCapture],
+    [insertCapture, destination, ask],
   )
 
   function onPaste(e: React.ClipboardEvent<HTMLDivElement>) {
@@ -322,9 +352,7 @@ export function useComposerActions(
       Array.from(e.clipboardData.items).some((item) => item.kind === 'file')
     ) {
       e.preventDefault()
-      void saveClipboardAttachments(e.clipboardData)
-        .then(attachPaths)
-        .catch((err: unknown) => toast.apiError(t('Could not attach files'), err))
+      pastes.paste(e.clipboardData)
 
       return
     }
@@ -333,6 +361,7 @@ export function useComposerActions(
 
     if (!raw) return
     e.preventDefault()
+    pastes.cancelSend()
     const remaining = secretGuard.onPaste(raw)
 
     if (!remaining) return
@@ -341,6 +370,8 @@ export function useComposerActions(
   }
 
   return {
+    pastes,
+    onEdit: pastes.edited,
     submit,
     submitNow: () => submit('steer'),
     submitAndNext: () =>

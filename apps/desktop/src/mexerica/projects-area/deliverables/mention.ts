@@ -3,6 +3,7 @@
 // tool with the access of the person who cites it, and the chip shows the title only to someone
 // who can read it.
 import { ATLAS_WEB_BASE_URL } from '../../../lib/webBaseUrl.ts'
+import { mentionMatches } from '../../mention/query.ts'
 
 import { isDeliverableId } from './contract.ts'
 
@@ -44,9 +45,5 @@ export function matchDeliverables(
   query: string,
   limit = 5,
 ): MentionDeliverable[] {
-  const needle = query.toLowerCase()
-
-  return items
-    .filter((item) => [item.title, item.folder].some((v) => v.toLowerCase().includes(needle)))
-    .slice(0, limit)
+  return items.filter((item) => mentionMatches(query, [item.title], [item.folder])).slice(0, limit)
 }

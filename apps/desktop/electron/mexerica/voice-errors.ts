@@ -60,5 +60,11 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_dictation_provider_unavailable: 'This provider is not offered for dictation on this server',
   voice_muse_terms_required: 'Accept the notice about Meta first',
   voice_muse_terms_changed: 'This notice changed; read it again',
+  research_key_invalid: 'The service did not accept this key',
+  research_key_malformed: 'This does not look like an API key',
+  research_key_missing: 'Save a working key for this service first',
+  research_key_checks_limited: 'Too many key checks; try again later',
+  research_unreachable: 'Could not check the key with the service',
+  research_bots_limit: 'Too many Bots may use this service',
   voice_cost_cap_reached: 'The monthly voice cap you set was reached',
 }

@@ -1,14 +1,16 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { isBot, isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { logEvent } from '@/lib/observability'
 
+import { assertConnectorAllowed } from '../bot-packs/call-guard'
+import { botSourceOf } from '../bot-topics/bot-source'
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
+import { catalogFetch } from '../mcp-discovery/forward-scope'
 
 import { providerAvailable } from './availability'
 import { eraseWhere } from './connections'
@@ -20,6 +22,7 @@ import { officialMcpConnections, ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
 
+import type { GuardDeps } from '../bot-packs/call-guard'
 import type { TokenDeps } from './tokens'
 import type { AgentRef } from '@/lib/agents/identity'
 import type { McpProxyFetch } from '@/lib/mcp/proxy'
@@ -76,12 +79,14 @@ const refused = (id: unknown) =>
 export type OfficialProxyDeps = TokenDeps & {
   upstream?: McpProxyFetch
   membership?: typeof getTeamMembership
-  source?: typeof credentialSourceOf
+  source?: typeof botSourceOf
+  packs?: GuardDeps
 }
 
 /**
  * Who may use the account in this conversation: only its owner acting in their own
- * conversation, still in the team; under a Bot, only a Bot the owner allowed on that account.
+ * conversation, still in the team; under a Bot or in its private topics, only a Bot the owner
+ * allowed on that account.
  * Without an account id (a session set up before several accounts), the oldest account.
  */
 async function usableConnection(
@@ -120,14 +125,15 @@ async function usableConnection(
 
     return null
   }
-  const source = await (deps.source ?? credentialSourceOf)(agent.sessionId)
+  const source = await (deps.source ?? botSourceOf)(agent.sessionId)
 
   if (!source || source.userId !== owner) return null
   const bot = isBot(source) ? source.sessionId : null
 
   if (bot && !connection.botIds.includes(bot)) return null
 
-  return { connection, bot, liveBot: isLiveBotOf(source, owner, teamId) }
+  // A topic reads what its Bot reads, less the Studio, which stays in the Bot's own conversation.
+  return { connection, bot, liveBot: !source.topic && isLiveBotOf(source, owner, teamId) }
 }
 
 /**
@@ -216,10 +222,19 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         operation: check.studio.name,
       })
     }
+    // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
+    const send = catalogFetch(upstream, undefined, () =>
+      assertConnectorAllowed(
+        c.get('agent'),
+        teamId,
+        usable.connection._id.toHexString(),
+        deps.packs,
+      ),
+    )
     let response: Response
 
     try {
-      response = await upstream(provider.resource, {
+      response = await send(provider.resource, {
         method,
         headers,
         body,
@@ -229,6 +244,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       if (error instanceof OutboundBlockedError) {
         throw new AppError(error.status, 'outbound_blocked', error.message)
       }
+      if (error instanceof AppError) throw error
       throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.')
     }
     if (response.status >= 300 && response.status < 400) {

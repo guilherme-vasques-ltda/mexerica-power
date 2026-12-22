@@ -256,7 +256,8 @@ test('the guest turn may only reply and react in its chat; everything else is de
     (row) => (row as { parts: { text: string }[] }).parts[0]?.text === 'Hi Tom!',
   )
 
-  expect(reply?.metadata).toMatchObject({ sender: { type: 'agent', id: 'bot' } })
+  // Marked for people to see; the turn's tools above stay the same two.
+  expect(reply?.metadata).toMatchObject({ sender: { type: 'agent', id: 'bot' }, guest: true })
   expect(rows.find((row) => row.messageId === 'post-1')?.reactions).toHaveLength(1)
   expect(JSON.stringify(rows)).not.toContain('Quoting the past')
 })

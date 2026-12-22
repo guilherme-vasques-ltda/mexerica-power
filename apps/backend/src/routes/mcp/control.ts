@@ -72,7 +72,14 @@ export async function nuphosStop(
   if (isError(conversation)) return conversation
   if (!(await canReplyIn(conversation, ctx.userId)))
     return toolError('You can only view this session, so you cannot stop it.')
-  const status = await stopConversationTurn(conversation)
+  const status = await stopConversationTurn(conversation, {
+    yieldToPause: true,
+    actorUserId: ctx.userId,
+    human: false,
+  })
+
+  if (status === 'pause_settled')
+    return toolError('This pause was already handled by someone else; look at the session again.')
 
   return toolResult({ session_id: conversation.sessionId, status })
 }

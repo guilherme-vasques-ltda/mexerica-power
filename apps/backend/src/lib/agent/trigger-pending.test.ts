@@ -45,6 +45,27 @@ describe('liveTriggerMessages', () => {
     expect(kept.map((message) => message.id)).toEqual([live, 'other'])
   })
 
+  test('a dropped message its owner had released waits for them again, and no other does', async () => {
+    const reopened: string[] = []
+    const reopen = async (messageId: string) => reopened.push(messageId)
+    const released = { ...event(stale), id: 'released', heldMessage: true as const }
+
+    await liveTriggerMessages('task', [event(stale), released], {
+      archived: async () => false,
+      live: async () => false,
+      reopen,
+    })
+    expect(reopened).toEqual(['released'])
+    const kept = await liveTriggerMessages('task', [{ ...released, ...event(live) }], {
+      archived: async () => false,
+      live: async () => true,
+      reopen,
+    })
+
+    expect(kept).toHaveLength(1)
+    expect(reopened).toHaveLength(1)
+  })
+
   test('never runs a Trigger while its Task is archived', async () => {
     const kept = await liveTriggerMessages('task', [event(live), other], {
       archived: async () => true,

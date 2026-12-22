@@ -468,12 +468,16 @@ export async function saveConversationItemLink(input: {
   const existing = await linearItemLinks().findOne(filter)
 
   if (existing) {
-    if (input.attachmentId && existing.attachmentId !== input.attachmentId) {
-      existing.attachmentId = input.attachmentId
+    const attachmentId = input.attachmentId ?? existing.attachmentId
+
+    // Linking again with another account is the person's choice of who reads this item.
+    if (existing.attachmentId !== attachmentId || existing.account !== input.account.id) {
+      existing.attachmentId = attachmentId
+      existing.account = input.account.id
       existing.updatedAt = now
       await linearItemLinks().updateOne(
         { _id: existing._id },
-        { $set: { attachmentId: input.attachmentId, updatedAt: now } },
+        { $set: { attachmentId, account: input.account.id, updatedAt: now } },
       )
     }
 

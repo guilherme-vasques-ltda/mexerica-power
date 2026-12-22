@@ -4,6 +4,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { projects } from '@/mexerica/projects/store'
 import { canDecideOnRun } from '@/mexerica/workflows/management'
+import { currentStep } from '@/mexerica/workflows/repair/machine'
 import { workflowRuns, workflows } from '@/mexerica/workflows/store'
 
 import { autopilotSettings, normalizeAutopilotScope } from './autopilot-settings'
@@ -21,10 +22,20 @@ const DETAIL = 300
 export type BergaAttentionItem = {
   /** Stable for the case and its round: a Task that fails again, or a routine paused again, is a new item. */
   key: string
-  kind: 'task_failed' | 'step_blocked' | 'routine_paused' | 'workflow_waiting' | 'autopilot_paused'
+  kind:
+    | 'task_failed'
+    | 'step_blocked'
+    | 'routine_paused'
+    | 'autopilot_paused'
+    | 'autopilot_review'
+    | 'workflow_waiting'
+    | 'workflow_repair'
   title: string
   /** Unread notices behind an automatic-check pause. */
   unread?: number
+  /** Automatic checks run and notices opened in the period behind the monthly question. */
+  scans?: number
+  opened?: number
   detail?: string
   reasonCode?: BergaReasonCode
   /** The conversation that holds the case: the failed Task, or where the routine posts. */
@@ -123,17 +134,30 @@ async function pausedRoutines(scope: BergaScope): Promise<BergaAttentionItem[]> 
   })
 }
 
-/** The person's automatic checks, paused because their notices went unread. */
-async function pausedAutopilot(scope: BergaScope): Promise<BergaAttentionItem[]> {
+/** The person's automatic checks: paused over unread notices, or asking to be kept or paused. */
+async function autopilotAttention(scope: BergaScope): Promise<BergaAttentionItem[]> {
   if (!config.mexericaBergaAutopilot.schedulerEnabled) return []
   const doc = await autopilotSettings().findOne({
     ...normalizeAutopilotScope(scope),
     scheduleEnabled: true,
-    paused: true,
-    pausedReason: 'unread_notices',
   })
 
-  if (!doc?.pausedAt) return []
+  if (doc?.reviewAsk && !doc.paused) {
+    const { at: askedAt, scans, opened } = doc.reviewAsk
+    const at = askedAt.toISOString()
+
+    return [
+      {
+        key: `autopilot-review:${at}`,
+        kind: 'autopilot_review',
+        title: 'Automatic checks',
+        scans,
+        opened,
+        at,
+      },
+    ]
+  }
+  if (!doc?.paused || doc.pausedReason !== 'unread_notices' || !doc.pausedAt) return []
   const at = doc.pausedAt.toISOString()
 
   return [
@@ -169,7 +193,12 @@ async function waitingWorkflowRuns(
 
   if (allowed.length === 0) return []
   const relevant = await workflowRuns()
-    .find({ teamId: scope.teamId, status: 'waiting_approval', projectId: { $in: allowed } })
+    .find({
+      teamId: scope.teamId,
+      status: 'waiting_approval',
+      projectId: { $in: allowed },
+      $or: [{ repair: { $exists: false } }, { 'repair.ownerUserId': scope.userId }],
+    })
     .sort({ stageStartedAt: -1, _id: -1 })
     .limit(KEPT)
     .toArray()
@@ -188,12 +217,16 @@ async function waitingWorkflowRuns(
 
     if (!definition) return []
     const stage = run.definitionSnapshot.stages[run.stageIndex]
-    const prompt = stage?.kind === 'human_approval' ? stage.prompt : undefined
+    const step = run.repair && currentStep(run)
+    const prompt = stage?.kind === 'human_approval' ? stage.prompt : step?.preview?.name
+    const round = step ? `:${step.phase}:${String(step.preview?.version ?? 0)}` : ''
 
     return [
       {
-        key: `workflow:${run._id.toHexString()}:${String(run.stageIndex)}:${String(run.attempt)}`,
-        kind: 'workflow_waiting' as const,
+        key: `workflow:${run._id.toHexString()}:${String(run.stageIndex)}:${String(run.attempt)}${round}`,
+        // A repair is approved on its card, for the version shown there. An app that only knows how
+        // to approve from the list drops a kind it does not know.
+        kind: run.repair ? ('workflow_repair' as const) : ('workflow_waiting' as const),
         title: definition.name,
         ...(prompt ? { detail: clip(prompt, DETAIL) } : {}),
         sessionId: definition.sessionId,
@@ -219,7 +252,7 @@ export async function listBergaAttention(
     failedSteps(scope, since),
     failedReports(scope, since),
     pausedRoutines(scope),
-    pausedAutopilot(scope),
+    autopilotAttention(scope),
     waitingWorkflowRuns(scope, role),
   ])
   const inRequests = new Set(steps.map((item) => item.sessionId))
@@ -236,10 +269,9 @@ export async function listBergaAttention(
   )
 
   const priority = (item: BergaAttentionItem) => {
-    if (item.kind === 'step_blocked' || item.kind === 'workflow_waiting') return 0
     if (item.kind === 'task_failed') return 1
 
-    return 2
+    return item.kind === 'routine_paused' || item.kind === 'autopilot_paused' ? 2 : 0
   }
 
   return [

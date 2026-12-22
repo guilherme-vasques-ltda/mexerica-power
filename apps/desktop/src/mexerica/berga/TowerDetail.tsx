@@ -18,6 +18,7 @@ import { PauseStatus, RequestActions } from './RequestActions'
 import { StatusIcon } from './StatusIcon'
 import { requestDisplayStatus } from './tower-model'
 import { DetailHeader } from './TowerDetailHeader'
+import { UntilDetails } from './UntilDetails'
 
 import type { BergaRequest } from './contract'
 import type { TowerRow } from './tower-model'
@@ -235,6 +236,7 @@ export function RequestDetail({
                   )}
                   {step.outcome && <OutcomeDetails outcome={step.outcome} />}
                   {stepReason(step) && <p className="mt-0.5 text-secondary">{stepReason(step)}</p>}
+                  {step.until && <UntilDetails until={step.until} />}
                   {step.held && (
                     <p className="mt-1 flex items-start gap-1.5 text-[12px] text-secondary">
                       <CircleAlert

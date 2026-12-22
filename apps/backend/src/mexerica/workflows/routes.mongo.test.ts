@@ -212,6 +212,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
       'triage-fix-approve-pr',
       'incident-triage',
       'review-and-publish',
+      'stopped-automation',
     ])
     for (const template of templates.templates)
       for (const step of template.stages) {
@@ -290,6 +291,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
 
     expect(res.status).toBe(409)
     expect(await res.json()).toMatchObject({ error: { code: 'too_many_runs' } })
+  })
+
+  test('contract: a run says when its cancelled stage may still finish, until its deadline', async () => {
+    const h = await harness()
+    const created = await h.call('POST', `/${projectA}/workflows`, {
+      name: 'Draining',
+      sessionId: sessionA,
+      stages: [stage],
+    })
+    const workflowId = ((await created.json()) as { id: string }).id
+    const run = await startRun(
+      { teamId: teamA, projectId: projectA, workflowId, startedBy: ANA },
+      NOW,
+    )
+    const id = run._id.toHexString()
+    const cancelledStageOf = async () => {
+      const list = (await (await h.call('GET', `/${projectA}/workflows`)).json()) as {
+        runs: { id: string; cancelledStage: string | null }[]
+      }
+
+      return list.runs.find((row) => row.id === id)?.cancelledStage
+    }
+
+    await workflowRuns().updateOne(
+      { _id: run._id },
+      { $set: { status: 'running', pendingEffectKey: run.idempotencyKey } },
+    )
+    expect(await cancelledStageOf()).toBeNull()
+    h.as(CAIO, 'VIEWER')
+    expect((await h.call('POST', `/${projectA}/workflows/runs/${id}/cancel`)).status).toBe(403)
+    h.as(ANA)
+    const cancelled = await h.call('POST', `/${projectA}/workflows/runs/${id}/cancel`)
+
+    expect(await cancelled.json()).toMatchObject({
+      status: 'cancelled',
+      cancelledStage: 'may_finish',
+    })
+    expect(await cancelledStageOf()).toBe('may_finish')
+    await workflowRuns().updateOne({ _id: run._id }, { $set: { 'cancelledStage.until': NOW } })
+    expect(await cancelledStageOf()).toBe('no_answer')
   })
 
   test('removing a workflow is refused while it has an open run, then works', async () => {

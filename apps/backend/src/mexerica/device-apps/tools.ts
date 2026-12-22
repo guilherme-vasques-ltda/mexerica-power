@@ -8,6 +8,9 @@ import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
+import { askedText } from '../calendar/asked-text'
+import { dateWarnings } from '../calendar/date-checks'
+
 import { approveDeviceAppCall, DEVICE_APP_TOOL } from './approval'
 import { removedItem } from './cards'
 import { deviceAppDefinitions } from './definition'
@@ -42,6 +45,8 @@ export type DeviceAppToolDeps = {
   grants: DeviceAppGrantStore
   /** The person's own turn whose runtime token calls, while it is still live; null otherwise. */
   liveTurn: (ctx: PreviewToolContext) => Promise<LiveTurn | null>
+  /** The person's own message this turn answers, to check a proposed date against it. */
+  asked: (turn: LiveTurn) => Promise<string>
   /** Whether the person still belongs to the conversation's team. */
   member: (ctx: PreviewToolContext) => Promise<boolean>
   approve: (
@@ -62,6 +67,7 @@ const defaults = (): DeviceAppToolDeps => ({
   hosts: (userId) => deviceAppHosts(userId),
   grants: mongoDeviceAppGrantStore(),
   liveTurn: (ctx) => authorizedTurn(ctx),
+  asked: askedText,
   member: async (ctx) => Boolean(await getTeamMembership(ctx.userId, ctx.teamId)),
   approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
   transport: platformTransport({ macos: macTransport(), ios: iphoneTransport() }),
@@ -139,14 +145,31 @@ async function cardRefusal(
     host: DeviceAppHost
     key: Parameters<DeviceAppGrantStore['access']>[0]
     args: Record<string, unknown>
+    turn: LiveTurn
   },
 ): Promise<string | null> {
-  const { offer, operation, kind, host, key, args } = call
+  const { offer, operation, kind, host, key, args, turn } = call
   const item = removedItem(operation, args)
 
   if (item === null)
     return 'To delete, pass expected.title as you read it, at most 120 characters, so the person sees what goes. Nothing was changed.'
-  const card = { app: offer.app, operation, device: host.label, ...(item ? { item } : {}) }
+  const warnings =
+    kind === 'change'
+      ? dateWarnings({
+          start: args.start ?? args.due,
+          end: args.end,
+          allDay: args.allDay,
+          now: new Date(),
+          asked: await deps.asked(turn).catch(() => ''),
+        })
+      : []
+  const card = {
+    app: offer.app,
+    operation,
+    device: host.label,
+    ...(item ? { item } : {}),
+    ...(warnings.length > 0 ? { dateWarnings: warnings } : {}),
+  }
 
   if (!(await deps.approve(ctx, { deviceId: host.deviceId }, card)))
     return 'The person did not approve this. Nothing was changed.'
@@ -208,7 +231,7 @@ export async function runDeviceApp(
   )
 
   if (decision.decision === 'card') {
-    const refused = await cardRefusal(ctx, deps, { ...asked, host, key, args })
+    const refused = await cardRefusal(ctx, deps, { ...asked, host, key, args, turn })
 
     if (refused) return toolError(refused)
   }

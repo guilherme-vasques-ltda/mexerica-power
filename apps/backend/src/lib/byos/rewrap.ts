@@ -17,6 +17,7 @@ import {
   mailDrafts,
 } from '@/mexerica/mail/drafts'
 import { pluginConnections, pluginPlans } from '@/mexerica/plugins/store'
+import { researchKeyCollection } from '@/mexerica/research/store'
 import { transcriptionKeyCollection, voiceKeyCollection } from '@/mexerica/voice/key-store'
 import { personalCredentials, teamByosBindings } from '@/models'
 
@@ -239,6 +240,11 @@ export async function rewrapByokSecrets(options: {
     mexerica_transcription_keys: await rewrapCollection(
       transcriptionKeyCollection() as unknown as Collection,
       transcriptionKeySealer,
+      options.dryRun,
+    ),
+    mexerica_research_keys: await rewrapCollection(
+      researchKeyCollection() as unknown as Collection,
+      sealerForFields('linear', ['secret']),
       options.dryRun,
     ),
     telegram_bots: await rewrapCollection(

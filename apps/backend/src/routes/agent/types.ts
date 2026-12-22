@@ -66,6 +66,8 @@ export type AgentChatBody = {
     chartTypes?: string[]
     /** Chat UI blocks this client draws, as catalog ids (e.g. `['callout@1']`); MEP-1091. */
     uiCatalog?: string[]
+    /** The client draws the card of a paused turn and sends Continue, Reassign and Cancel (MEP-1574). */
+    turnPause?: boolean
   }
 }
 
@@ -86,6 +88,7 @@ export type InternalChatCtx = {
   secretCardEnabled?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
+  turnPauseClient?: boolean
   /** The app that sent the turn (requestClient), for the record of settings it picks. */
   client?: string
   // Kubeconfig context the desktop's current workspace tab is bound to (sent
@@ -141,6 +144,8 @@ export type AgentRun = {
   // when the run aborts/errors before onFinish fires, which is exactly the
   // signal pumpAgentResponseToRun uses to suppress the turn-complete frame.
   lastFinishReason?: string
+  /** Mexerica (MEP-1627): the provider itself ended the turn, not a limit, a refusal or a Stop. */
+  ranToEnd?: true
   /** The turn ended because a command needs the user's authorization. The pump
    *  emits a clean turn-complete (NOT turn-paused) so the desktop does NOT
    *  auto-resume — it must wait for the user's approve/deny. */

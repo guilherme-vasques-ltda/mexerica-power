@@ -14,6 +14,7 @@ import { sha256Hex } from '@/lib/journal/hashing'
 import { revokeAllMcpOAuthGrants } from '@/lib/oauth/store'
 import { clientIp } from '@/lib/request-origin'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
+import { endConnectionsOf } from '@/mexerica/external-mcp/store'
 
 import type { Context } from 'hono'
 
@@ -174,4 +175,6 @@ export async function signOutEverywhere(userId: string): Promise<void> {
     revokeAllCliTokens(userId),
     revokeAllMcpOAuthGrants(userId),
   ])
+  // After the sessions: a permission given meanwhile finds its session gone and takes itself back.
+  await endConnectionsOf(userId)
 }

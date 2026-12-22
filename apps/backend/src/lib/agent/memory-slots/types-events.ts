@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // SPI file-set member (see types.ts): runtime-owned observation hooks.
 // Import discipline enforced by boundaries.test.ts rule (b).
 
@@ -68,6 +69,9 @@ export type MemorySavedEvent = {
   updatedAt?: string
 }
 
+/** Which search path returned the memory. Never a score: ranking is by position, not by weight. */
+export type MemoryMatch = 'text' | 'meaning' | 'both'
+
 export type MemoryFetchedEvent = {
   id: string
   scope: MemoryScope
@@ -77,6 +81,8 @@ export type MemoryFetchedEvent = {
    * candidate content for fetched-only memories — captured HERE, never
    * re-read from the provider's store. */
   label?: string
+  /** Search hits only. Absent when opened by id or when the provider does not know. */
+  matchedBy?: MemoryMatch
 }
 
 export type MemorySearchedEvent = {

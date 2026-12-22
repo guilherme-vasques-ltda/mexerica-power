@@ -153,6 +153,7 @@ const WORKSPACE_LEVEL_ACTIONS = [
   'goToSurface',
   'forgetSession',
   'setSessionReadOnly',
+  'openTask',
   'switchTeam',
   'retainTeams',
   'removeTeam',
@@ -237,6 +238,8 @@ function applyAction(
       return action.readOnly === state.sessionReadOnly
         ? state
         : { ...state, sessionReadOnly: action.readOnly }
+    case 'openTask':
+      return { ...state, taskSessionId: action.sessionId }
     case 'switchTeam': {
       const tab = deps.createTab(action.teamId)
       const reset = writeBucket(state, action.sessionKey, (bucket) => ({

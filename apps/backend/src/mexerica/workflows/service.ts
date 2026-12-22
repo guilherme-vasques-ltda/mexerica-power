@@ -3,23 +3,31 @@
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db'
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { cancelRun, recordLateResult } from './cancel'
 import {
   applyDecision,
   applyStageOutcome,
   pauseRun as pauseTransition,
   resumeRun as resumeTransition,
 } from './machine'
-import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION, validateWorkflowInput } from './policy'
+import { validateWorkflowInput } from './definition-input'
+import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION } from './policy'
+import { decideRepair } from './repair/flow'
+import { repairHolds } from './repair/machine'
+import { repairForRun, repairsAutomation } from './repair/start'
 import { insertOpenRun, workflowRuns, workflows } from './store'
-import { transitionUpdate } from './transition-write'
+import { saveTransition, transitionUpdate } from './transition-write'
+import { withdrawStageReminder } from './withdraw'
 
-import type { RunState } from './machine'
 import type { Decision, StageOutcome, WorkflowDefinition } from './policy'
+import type { RepairDecision } from './repair/types'
 import type { WorkflowRun, WorkflowSnapshot, WorkflowTrigger } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 
+export { cancelRun } from './cancel'
 export { canDecideOnRun } from './management'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -38,6 +46,8 @@ export async function createWorkflow(
   const parsed = validateWorkflowInput(candidate)
 
   if (!parsed.ok) throw new AppError(400, parsed.error, `Invalid workflow: ${parsed.error}`)
+  if (repairsAutomation(parsed.value) && !config.mexericaWorkflowRepairs)
+    throw new AppError(409, 'repair_off', 'Repairs are switched off on this server')
   if (!sessionId || sessionId.length > MAX_SESSION)
     throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
   const conversation = await agentConversations().findOne(
@@ -78,6 +88,8 @@ export type StartRunInput = {
   startedBy: string
   trigger?: WorkflowTrigger
   input?: string
+  /** The stopped automation a repair workflow is started for. */
+  automationId?: string
 }
 
 export async function startRun(input: StartRunInput, now = new Date()): Promise<WorkflowRun> {
@@ -94,6 +106,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
   const first = definition.stages[0]
 
   if (!first) throw new AppError(500, 'workflow_invalid', 'The workflow has no stages')
+  const repair = await repairForRun(definition, input.startedBy, input.automationId, now)
   const _id = new ObjectId()
   const runId = _id.toHexString()
   const snapshot: WorkflowSnapshot = {
@@ -120,6 +133,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     idempotencyKey: `${runId}:${first.key}:0`,
     completedEffects: [],
     ...(input.input === undefined ? {} : { input: input.input.slice(0, MAX_INPUT) }),
+    ...repair,
     tokens: 0,
     startedBy: input.startedBy,
     trigger: input.trigger ?? { kind: 'manual' },
@@ -143,38 +157,23 @@ async function loadRun(teamId: string, runId: string): Promise<WorkflowRun> {
   return run
 }
 
-export async function applyTransition(
-  run: WorkflowRun,
-  state: RunState,
-  now: Date,
-  extra: { tokens?: number; lastOutput?: string; lastVerdict?: LoopVerdictRecord } = {},
-): Promise<WorkflowRun | null> {
-  return workflowRuns().findOneAndUpdate(
-    { _id: run._id, teamId: run.teamId, version: run.version, status: run.status },
-    transitionUpdate(state, now, extra),
-    { returnDocument: 'after' },
-  )
-}
-
-async function saveTransition(run: WorkflowRun, state: RunState, now: Date): Promise<WorkflowRun> {
-  const updated = await applyTransition(run, state, now)
-
-  if (!updated) throw new AppError(409, 'conflict', 'The run changed; try again')
-
-  return updated
-}
-
 export async function decide(
   teamId: string,
   runId: string,
   userId: string,
-  decision: Decision,
+  decision: Decision | RepairDecision,
   canDecide: boolean,
   now = new Date(),
+  repair: { version?: number; agentCaller?: true } = {},
 ): Promise<WorkflowRun> {
   const run = await loadRun(teamId, runId)
 
   if (!canDecide) throw new AppError(403, 'forbidden', 'You cannot decide this workflow run')
+  if (decision === 'cancel') return cancelRun(teamId, runId, now, userId)
+  if (run.definitionSnapshot.stages[run.stageIndex]?.kind === 'repair_action')
+    return decideRepair(run, { ...repair, userId, decision }, now)
+  if (decision === 'undo' || decision === 'keep')
+    throw new AppError(409, 'illegal_transition', 'Illegal transition')
   const result = applyDecision(run, run.definitionSnapshot, decision, now, userId)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
@@ -189,11 +188,17 @@ export async function pauseRun(
   by?: string,
 ): Promise<WorkflowRun> {
   const run = await loadRun(teamId, runId)
+
+  if (repairHolds(run, 'pause'))
+    throw new AppError(409, 'repair_busy', 'The repair is in progress and cannot be paused')
   const result = pauseTransition(run, now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
+  const paused = await saveTransition(run, result.state, now)
 
-  return saveTransition(run, result.state, now)
+  if (run.pendingEffectKey) await withdrawStageReminder(run, run.pendingEffectKey)
+
+  return paused
 }
 
 export async function resumeRun(
@@ -204,20 +209,6 @@ export async function resumeRun(
 ): Promise<WorkflowRun> {
   const run = await loadRun(teamId, runId)
   const result = resumeTransition(run, run.definitionSnapshot, now, by)
-
-  if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
-
-  return saveTransition(run, result.state, now)
-}
-
-export async function cancelRun(
-  teamId: string,
-  runId: string,
-  now = new Date(),
-  by?: string,
-): Promise<WorkflowRun> {
-  const run = await loadRun(teamId, runId)
-  const result = applyDecision(run, run.definitionSnapshot, 'cancel', now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
 
@@ -240,7 +231,11 @@ export async function reportAgentResult(
   const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId })
 
   if (!run) return null
+  if (run.status === 'cancelled' && run.cancelledStage?.effectKey === effectKey)
+    return recordLateResult(run, effectKey, { outcome, output, tokens, lastVerdict }, now)
   if (run.status !== 'running' || run.pendingEffectKey !== effectKey) return run
+  // Only the repair itself moves a repair stage: a report can neither skip its approval nor its proof.
+  if (run.definitionSnapshot.stages[run.stageIndex]?.kind === 'repair_action') return run
   const nextTokens = run.tokens + (tokens ?? 0)
   const result = applyStageOutcome(
     { ...run, tokens: nextTokens },
@@ -265,6 +260,11 @@ export async function reportAgentResult(
   )
 
   if (updated) return updated
+  const current = await workflowRuns().findOne({ _id: run._id, teamId })
 
-  return workflowRuns().findOne({ _id: run._id, teamId })
+  // The cancel won the race for this version: the result is late now, not lost.
+  if (current?.status === 'cancelled' && current.cancelledStage?.effectKey === effectKey)
+    return recordLateResult(current, effectKey, { outcome, output, tokens, lastVerdict }, now)
+
+  return current
 }

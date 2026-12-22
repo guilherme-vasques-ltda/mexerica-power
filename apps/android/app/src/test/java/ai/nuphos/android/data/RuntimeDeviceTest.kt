@@ -18,6 +18,12 @@ class RuntimeDeviceTest {
         assertEquals(RuntimeDevice.Box(null), device("""{"deviceId":"box","online":false,"box":{}}""").box)
         assertNull(device("""{"deviceId":"mac","online":false}""").box)
     }
+    @Test fun aPauseIsKnownOnlyWhenTheServerSaysIt() {
+        fun paused(field: String) = decodeRuntimeDevices(Http.json.parseToJsonElement("""{"devices":[{"deviceId":"mac","online":true$field}]}""").jsonObject).single().computerPaused
+        assertNull(paused(""))
+        assertEquals(false, paused(""","computerPaused":false"""))
+        assertEquals(true, paused(""","computerPaused":true"""))
+    }
     @Test fun duplicateDeviceIdentityIsRejected() {
         val item = """{"deviceId":"same","online":false}"""
         assertThrows(Exception::class.java) { decodeRuntimeDevices(Http.json.parseToJsonElement("""{"devices":[$item,$item]}""").jsonObject) }

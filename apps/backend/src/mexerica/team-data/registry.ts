@@ -19,7 +19,9 @@ import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
+import { BOT_DELETION_TEAM_DATA } from './bot-deletion-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
+import { BOT_PACKS_TEAM_DATA } from './bot-packs-data'
 import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
@@ -27,10 +29,12 @@ import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
+import { MODEL_CATALOG_DATA } from './model-catalog-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { CONVERSATION_FILE_MOVES_TEAM_DATA } from './conversation-file-moves-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
+import { EXTERNAL_MCP_TEAM_DATA } from './external-mcp-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
@@ -45,6 +49,8 @@ import { PLUGIN_PLATFORM_DATA } from './plugin-platform-data'
 import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
+import { RESEARCH_TEAM_DATA } from './research-data'
+import { REWIND_TEAM_DATA } from './rewind-data'
 import { SEARCH_TEAM_DATA } from './search-data'
 import {
   eraseDepartureMarks,
@@ -56,6 +62,7 @@ import {
   teamPrefix,
 } from './sign-in-erasure'
 import { SKYBERGA_TEAM_DATA } from './skyberga-data'
+import { TURN_PAUSE_TEAM_DATA } from './turn-pause-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
@@ -90,19 +97,23 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...MAIL_TEAM_DATA,
   ...APPROVAL_DATA,
   ...BOT_DISPATCH_TEAM_DATA,
+  ...BOT_PACKS_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
   ...OPENAI_ASYNC_TEAM_DATA,
   ...CALENDAR_TEAM_DATA,
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
+  ...BOT_DELETION_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...GITHUB_ACCOUNT_RULES_TEAM_DATA,
   ...CONVERSATION_FILE_MOVES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
+  ...EXTERNAL_MCP_TEAM_DATA,
   ...MCP_CALL_AUDIT_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
+  ...TURN_PAUSE_TEAM_DATA,
   {
     collection: AUTO_COMPACTION_COLLECTION,
     holds: 'The team’s automatic conversation compaction preference',
@@ -309,7 +320,9 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) => collection('mexerica_composio_setup_requests').deleteMany({ userId }),
   },
   ...COMPOSIO_SERVER_DATA,
+  ...MODEL_CATALOG_DATA,
   ...VOICE_TEAM_DATA,
+  ...RESEARCH_TEAM_DATA,
   ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...WORKFLOWS_TEAM_DATA,
@@ -321,6 +334,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...ADMIN_DATA,
   ...VAULT_ENTRIES_TEAM_DATA,
   ...SEARCH_TEAM_DATA,
+  ...REWIND_TEAM_DATA,
   ...MCP_EXTRAS_DATA,
   {
     collection: 'mexerica_data_erasures',

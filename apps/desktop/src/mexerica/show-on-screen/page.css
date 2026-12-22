@@ -1,0 +1,8 @@
+/* The window takes its height from the card, so the page itself never fills or scrolls. */
+html,
+body,
+#root {
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}

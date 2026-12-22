@@ -10,6 +10,7 @@ import {
 import { agentCredentialsPreloadApi } from './agent-credentials/preload'
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
+import { autoCompactionPreloadApi } from './auto-compaction-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
@@ -17,12 +18,14 @@ import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { checkpointsPreloadApi } from './checkpoints-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
+import { connectedAppsPreloadApi } from './connected-apps-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
-import { autoCompactionPreloadApi } from './auto-compaction-preload'
+import { modelCatalogPreloadApi } from './model-catalog-preload'
 import { responseStylePreloadApi } from './response-style-preload'
+import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -37,6 +40,8 @@ import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
+import { researchPreloadApi } from './research-preload'
+import { rewindPreloadApi } from './rewind-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
@@ -46,6 +51,7 @@ import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { storagePreloadApi } from './storage-preload'
 import { supportPreloadApi } from './support-preload'
 import { transcriptionPreloadApi } from './transcription-preload'
+import { turnPausePreloadApi } from './turn-pause-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
@@ -77,8 +83,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       return () => ipcRenderer.off(BROWSER_AUDIBILITY_CHANNEL, listener)
     },
     ...equivalentModelPreloadApi,
+    ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
     ...responseStylePreloadApi,
+    ...instructionReviewPreloadApi,
     ...approvalDefaultPreloadApi,
     ...agentCredentialsPreloadApi,
     ...memoryPreloadApi,
@@ -357,6 +365,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...projectsPreloadApi,
     ...searchPreloadApi,
     ...mcpCallAuditPreloadApi,
+    ...connectedAppsPreloadApi,
+    ...rewindPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
@@ -367,7 +377,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sessionRecentsPreloadApi,
     ...botTopicsPreloadApi,
     ...computerWaitPreloadApi,
+    ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
+    ...researchPreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,
     ...computerUsePreloadApi,

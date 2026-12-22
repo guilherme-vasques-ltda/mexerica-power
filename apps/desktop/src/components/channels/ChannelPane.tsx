@@ -25,6 +25,9 @@ import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
+import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
+import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import {
@@ -202,15 +205,21 @@ export function ChannelPane({
   const topicQuestions = useTopicDecisionRows(teamId, bot && botOwned ? bot : undefined)
   const fallbackBot = useBotChatFallback(teamId, channelId, bot, detail && agents, messages)
   const events = detail?.timelineEvents ?? EMPTY_EVENTS
+  const held = useHeldMessages(teamId)
+  const heldRows = useMemo(
+    () => heldMessageRows(teamId, held, [channelId, bot]),
+    [teamId, held, channelId, bot],
+  )
   const extraRows = useMemo(
     () =>
       questions.rows.length === 0 &&
       approvals.length === 0 &&
       cards.length === 0 &&
-      topicQuestions.length === 0
+      topicQuestions.length === 0 &&
+      heldRows.length === 0
         ? EMPTY_ROWS
-        : [...questions.rows, ...approvals, ...cards, ...topicQuestions],
-    [questions.rows, approvals, cards, topicQuestions],
+        : [...questions.rows, ...approvals, ...cards, ...topicQuestions, ...heldRows],
+    [questions.rows, approvals, cards, topicQuestions, heldRows],
   )
 
   function focusComposer() {
@@ -267,7 +276,9 @@ export function ChannelPane({
     } else if (destination.refused || (externalDirect && !destination.link)) {
       toast.error(t('This external Bot is unavailable in this conversation.'))
     } else if (!destination.link) {
-      void postDraft(text, filePaths, mentions, options)
+      const posted = postDraft(text, filePaths, mentions, options)
+
+      options?.confirm?.(posted)
       accepted = true
     } else if (filePaths.length || replying || options?.mode === 'queue' || !text.trim()) {
       toast.error(t('External Bots accept directed text only.'))
@@ -328,9 +339,9 @@ export function ChannelPane({
     if (paths.some(videoPath)) {
       refuseVideo()
 
-      return
+      return false
     }
-    if (!text.trim() && paths.length === 0) return
+    if (!text.trim() && paths.length === 0) return false
     const reply = replying ?? undefined
     const key = [reply?.id, text, ...paths].join('\n')
     const id = unsent.current?.key === key ? unsent.current.id : crypto.randomUUID()
@@ -360,13 +371,15 @@ export function ChannelPane({
     } catch (error) {
       setSending((posts) => posts.filter((post) => post.id !== id))
       toast.apiError(t('Could not send the message'), error)
-      setRestore({ text, filePaths: paths, nonce: Date.now() })
+      if (!options?.confirm) setRestore({ text, filePaths: paths, nonce: Date.now() })
       setReplying((current) => current ?? reply ?? null)
 
-      return
+      return false
     }
     unsent.current = null
     refresh()
+
+    return true
   }
 
   // Mexerica: a message the Bot could not answer says why, with Try again (mexerica/turn-failure).
@@ -397,6 +410,13 @@ export function ChannelPane({
     },
     messages,
   )
+  // Mexerica (MEP-1561): "Keep this way of working?" above the box of the person's own Bot chat.
+  const methodProposal = useMethodProposalDock({
+    teamId,
+    sessionId: channelId,
+    enabled: Boolean(visible && bot && botOwned && detail && !detail.readOnly),
+    active: preparingFirstReply,
+  })
   const timelineRows = useMemo(
     () =>
       failure.length === 0 && pluginPlans.rows.length === 0 && botPlan.rows.length === 0
@@ -545,12 +565,14 @@ export function ChannelPane({
                       )}
                     </>
                   }
+                  queued={methodProposal}
                   onSend={send}
                   onStop={() => {}}
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
                   pendingSeed={prompt.seed}
                   onSeedConsumed={prompt.consumed}
                   draftKey={composerDraftKey(teamId, channelId)}
+                  conversationLabel={title}
                   dropRegisterRef={dropRef}
                   mentionScope={{
                     teamId,

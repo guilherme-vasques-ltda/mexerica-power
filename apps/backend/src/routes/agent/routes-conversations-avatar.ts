@@ -35,6 +35,10 @@ import { isAgentCaller } from '@/mexerica/berga/guard'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { changeBotEngine } from '@/mexerica/engine/routes'
+import {
+  readInstructionsToReview,
+  reviewBotInstructions,
+} from '@/mexerica/instruction-audit/review'
 import { avatarBodyLimit } from '@/routes/auth'
 
 import { agent } from './router'
@@ -127,6 +131,16 @@ agent.patch('/conversations/:sessionId/instructions', async (c) => {
     throw new AppError(404, 'not_found', 'Bot not found')
 
   return c.json({ instructions })
+})
+
+agent.post('/conversations/:sessionId/instructions/review', async (c) => {
+  const userId = c.get('userId')
+  const sessionId = c.req.param('sessionId')
+  const body = readInstructionsToReview(await c.req.json().catch(() => null))
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
+  const { instructions } = body
+
+  return c.json(await reviewBotInstructions({ sessionId, userId, teamId, instructions }))
 })
 
 const visibilityBody = z.object({ public: z.boolean(), teamId: z.string().optional() }).strict()

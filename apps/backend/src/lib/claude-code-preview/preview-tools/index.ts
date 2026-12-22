@@ -4,6 +4,7 @@
 // conversation from the same factories the classic agent uses.
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { getConversationMemoryProvider, recordAgentEvent } from '@/lib/agent/db'
 import { previewMemoryActivityFrame } from '@/lib/agent/memory-slots/preview-activity'
 import { recordPreviewMemoryActivity } from '@/lib/agent/memory-slots/preview-activity-store'
@@ -42,6 +43,7 @@ import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
+import { botPacksToolModule } from '@/mexerica/bot-packs/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
@@ -232,6 +234,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => driveToolModule(ctx),
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
+  (ctx) => botPacksToolModule(ctx),
   () => Promise.resolve(sessionCheckpointToolModule()),
   (ctx) => voiceAudioToolModule(ctx),
   (ctx) => personalAreasToolModule(ctx),
@@ -239,7 +242,11 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(followUpToolModule()),
   () => Promise.resolve(supportReportToolModule()),
-  (ctx) => import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
+  // Mexerica: with research on the person's own key, the automatic search chain is not offered.
+  (ctx) =>
+    config.mexericaResearch.enabled
+      ? import('@/mexerica/research/wiring').then((m) => m.researchToolModule(ctx))
+      : import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
 ]
 
 /**

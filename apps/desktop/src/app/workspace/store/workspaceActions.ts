@@ -36,6 +36,7 @@ export type WorkspaceAction =
   | { type: 'goToSurface'; index: number }
   | { type: 'forgetSession'; sessionId: string }
   | { type: 'setSessionReadOnly'; readOnly: boolean }
+  | { type: 'openTask'; sessionId: string | null }
   | { type: 'switchTeam'; sessionKey: string; teamId: string }
   | { type: 'setDockOpen'; sessionKey: string; open: boolean }
   | { type: 'setTabs'; sessionKey: string; tabs: WorkspaceTabState[] }

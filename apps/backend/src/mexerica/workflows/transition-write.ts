@@ -1,13 +1,25 @@
 // Workflows (MEP-1389): the conditional update shared by every run transition.
+import { AppError } from '@/lib/errors'
+
+import { workflowRuns } from './store'
+
 import type { RunState } from './machine'
+import type { RepairState } from './repair/types'
 import type { WorkflowRun } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { UpdateFilter } from 'mongodb'
 
+type TransitionExtra = {
+  tokens?: number
+  lastOutput?: string
+  lastVerdict?: LoopVerdictRecord
+  repair?: RepairState
+}
+
 export function transitionUpdate(
   state: RunState,
   now: Date,
-  extra: { tokens?: number; lastOutput?: string; lastVerdict?: LoopVerdictRecord } = {},
+  extra: TransitionExtra = {},
 ): UpdateFilter<WorkflowRun> {
   const set: Record<string, unknown> = {
     status: state.status,
@@ -24,9 +36,12 @@ export function transitionUpdate(
     ...(state.expireAt === null ? {} : { expireAt: state.expireAt }),
     ...(state.pendingEffectKey === null ? {} : { pendingEffectKey: state.pendingEffectKey }),
     ...(state.notBefore === null ? {} : { notBefore: state.notBefore }),
+    ...(state.round === undefined ? {} : { round: state.round }),
+    ...(state.cancelledStage ? { cancelledStage: state.cancelledStage } : {}),
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
     ...(extra.lastVerdict === undefined ? {} : { lastVerdict: extra.lastVerdict }),
+    ...(extra.repair === undefined ? {} : { repair: extra.repair }),
   }
   const unset: Record<string, ''> = {}
 
@@ -39,4 +54,29 @@ export function transitionUpdate(
   if (state.endedAt !== null) unset.openSlot = ''
 
   return { $set: set, $unset: unset, $inc: { version: 1 } }
+}
+
+export async function applyTransition(
+  run: WorkflowRun,
+  state: RunState,
+  now: Date,
+  extra: TransitionExtra = {},
+): Promise<WorkflowRun | null> {
+  return workflowRuns().findOneAndUpdate(
+    { _id: run._id, teamId: run.teamId, version: run.version, status: run.status },
+    transitionUpdate(state, now, extra),
+    { returnDocument: 'after' },
+  )
+}
+
+export async function saveTransition(
+  run: WorkflowRun,
+  state: RunState,
+  now: Date,
+): Promise<WorkflowRun> {
+  const updated = await applyTransition(run, state, now)
+
+  if (!updated) throw new AppError(409, 'conflict', 'The run changed; try again')
+
+  return updated
 }

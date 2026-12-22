@@ -1,5 +1,7 @@
 // The model chips the composer offers when typing @, and the structured preference
 // they send with the turn. Never the conversation's own model.
+import { mentionMatches } from './query.ts'
+
 import type { AgentMessageModelHint } from '../../api/mention-types'
 
 export type MentionModel = {
@@ -52,13 +54,7 @@ export function matchModels(
   query: string,
   limit = 5,
 ): MentionModel[] {
-  const needle = query.toLowerCase()
-
   return models
-    .filter((model) =>
-      [model.label, model.value, model.provider].some((value) =>
-        value.toLowerCase().includes(needle),
-      ),
-    )
+    .filter((model) => mentionMatches(query, [model.label], [model.value, model.provider]))
     .slice(0, limit)
 }

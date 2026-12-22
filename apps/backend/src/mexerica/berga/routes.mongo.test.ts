@@ -430,6 +430,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     })
   })
 
+  test('the monthly question takes only keep or pause, and only while it is open', async () => {
+    const path = '/berga/autopilot/review'
+    const askedAt = '2026-12-22T12:00:00.000Z'
+
+    for (const bad of [
+      {},
+      { askedAt, decision: 'delete' },
+      { askedAt: 'soon', decision: 'keep' },
+      { askedAt, decision: 'keep', userId: 'someone-else' },
+    ])
+      expect((await app.request(path, post(bad))).status).toBe(400)
+    const closed = await app.request(path, post({ askedAt, decision: 'keep' }))
+
+    expect(closed.status).toBe(409)
+    expect(await closed.json()).toMatchObject({
+      error: { code: 'berga_autopilot_review_closed' },
+    })
+  })
+
   test('the native personal conversation opens without a bot and is not a task', async () => {
     const open = async () => {
       const response = await app.request('/berga/chat', post({ locale: 'pt-BR' }))
@@ -532,6 +551,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       'berga_propose_loop_action',
       'berga_stop',
       'berga_tower',
+      'mexerica_docs',
     ]
 
     expect(context.bergaRole).toBe('leader')

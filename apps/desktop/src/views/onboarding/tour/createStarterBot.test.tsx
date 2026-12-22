@@ -132,4 +132,7 @@ test('a face name becomes the suggested Bot name', () => {
   // A Mexeriquinha's role id suggests its proper name.
   assert.equal(defaultBotName('codaba'), 'Codaba')
   assert.equal(defaultBotName('cifrao-azedo'), 'Cifrão Azedo')
+  // The role's label never becomes the name.
+  assert.equal(defaultBotName('saladinha'), 'Saladinha')
+  assert.equal(defaultBotName('abracai'), 'Abraçaí')
 })
