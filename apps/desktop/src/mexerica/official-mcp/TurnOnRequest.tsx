@@ -7,9 +7,12 @@ import { t } from '../../i18n'
 /** A connector the server has not turned on: what is missing, and the request to send, ready to copy. */
 export function TurnOnRequest({ name }: { name: string }) {
   const [copied, setCopied] = useState(false)
-  const request = t('Please turn on {name} on our Mexerica server, so I can sign in with my account.', {
-    name,
-  })
+  const request = t(
+    'Please turn on {name} on our Mexerica server, so I can sign in with my account.',
+    {
+      name,
+    },
+  )
 
   return (
     <div className="plugin-notice" role="status">

@@ -270,14 +270,7 @@ export function IntegrationCatalog({
                       <CatalogConnector
                         key={item.card?.key ?? item.key}
                         item={item}
-                        logo={
-                          item.card?.rows[0] && (
-                            <McpCardLogo
-                              address={item.card.rows[0].principal}
-                              picked={item.card.icon}
-                            />
-                          )
-                        }
+                        logo={item.card?.rows[0] && <McpCardLogo card={item.card} />}
                         installed={installed}
                         connectedSummary={connectedSummary}
                         sharingSummary={connectionOwnership(installed, sharing, own ? 1 : 0)}

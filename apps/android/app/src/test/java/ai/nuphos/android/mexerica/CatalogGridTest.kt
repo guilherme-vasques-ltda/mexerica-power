@@ -153,7 +153,7 @@ class CatalogGridTest {
         assertEquals(R.string.mexerica_catalog_grid_text_gmail, CatalogGridContract.textOf("gmail", "Messaging"))
         assertEquals(R.string.mexerica_catalog_grid_line_sales, CatalogGridContract.textOf("mailchimp", CatalogGridContract.SALES))
         assertEquals(R.string.mexerica_catalog_grid_line_research, CatalogGridContract.textOf("exa", CatalogGridContract.RESEARCH))
-        assertNull(CatalogGridContract.textOf("some_new_service", CatalogGridContract.MORE))
+        assertEquals(R.string.mexerica_catalog_grid_line_other, CatalogGridContract.textOf("some_new_service", CatalogGridContract.MORE))
     }
 
     @Test fun everyLineIsTranslatedIntoEveryLanguage() {

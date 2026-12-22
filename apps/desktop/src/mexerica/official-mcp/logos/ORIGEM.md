@@ -14,9 +14,9 @@ Os arquivos são locais: o cartão não busca imagem na rede. Os PNG foram reduz
 | Helium 10     | Ícone do site, reduzido      | https://www.helium10.com (`/app/themes/helium10/assets/favicon/apple-icon-180x180.png`)                                   | Marca da Helium 10. Usada só para identificar o serviço conectado    |
 | Jungle Scout  | Ícone do site, sem alteração | https://www.junglescout.com (`/wp-content/uploads/2025/04/favicon-16.svg`)                                                | Marca da Jungle Scout. Usada só para identificar o serviço conectado |
 | Rank Agents   | Ícone do site, reduzido      | https://rankagents.app (`/brand/radar-scout-512.png`)                                                                     | Marca do Rank Agents. Usada só para identificar o serviço conectado  |
-| Conty | Ícone do site, reduzido | https://www.appconty.com (`/images/icon-192.png`) | Marca da Conty. Usada só para identificar o serviço conectado |
-| Himetrica | Ícone do site, reduzido | https://www.himetrica.com (`/apple-touch-icon.png`) | Marca da Himetrica. Usada só para identificar o serviço conectado |
-| Dinzo | Ícone do site, reduzido | https://dinzo.com.br (`/favicon.ico`, imagem de 256 × 256) | Marca do Dinzo. Usada só para identificar o serviço conectado |
-| Keepa | Ícone do site, reduzido | https://keepa.com (`/cdn/android-chrome-192x192.png`) | Marca da Keepa. Usada só para identificar o serviço conectado |
+| Conty         | Ícone do site, reduzido      | https://www.appconty.com (`/images/icon-192.png`)                                                                         | Marca da Conty. Usada só para identificar o serviço conectado        |
+| Himetrica     | Ícone do site, reduzido      | https://www.himetrica.com (`/apple-touch-icon.png`)                                                                       | Marca da Himetrica. Usada só para identificar o serviço conectado    |
+| Dinzo         | Ícone do site, reduzido      | https://dinzo.com.br (`/favicon.ico`, imagem de 256 × 256)                                                                | Marca do Dinzo. Usada só para identificar o serviço conectado        |
+| Keepa         | Ícone do site, reduzido      | https://keepa.com (`/cdn/android-chrome-192x192.png`)                                                                     | Marca da Keepa. Usada só para identificar o serviço conectado        |
 
 Os logos de terceiros são marcas de cada empresa. Ficam no app só para identificar o serviço que a pessoa conecta, sem sugerir parceria.

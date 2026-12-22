@@ -322331,378 +322331,6 @@
         }
       }
     },
-    "Creator campaigns and results in Conty. Read only." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conty-তে নির্মাতাদের ক্যাম্পেইন ও ফলাফল। শুধু পড়ার জন্য।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kampagnen mit Creatorn und ihre Ergebnisse in Conty. Nur Lesen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Campañas con creadores y sus resultados en Conty. Solo lectura."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Campañas con creadores y sus resultados en Conty. Solo lectura."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Campagnes avec des créateurs et résultats dans Conty. Lecture seule."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apohára campaña ha hembiapo rapykuere Conty-pe. Moñe’ẽrãnte."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conty में क्रिएटर कैंपेन और उनके नतीजे। सिर्फ़ पढ़ने की अनुमति।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kampanye kreator dan hasilnya di Conty. Hanya baca."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Campagne con i creator e risultati in Conty. Sola lettura."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contyのクリエイターキャンペーンと成果。読み取り専用。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conty의 크리에이터 캠페인과 결과. 읽기 전용."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kampanie z twórcami i ich wyniki w Conty. Tylko odczyt."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Campanhas com criadores e resultados na Conty. Só leitura."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Campanhas com criadores e resultados na Conty. Só de leitura."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кампании с авторами и их результаты в Conty. Только чтение."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แคมเปญครีเอเตอร์และผลลัพธ์ใน Conty อ่านได้อย่างเดียว"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кампанії з креаторами та їхні результати в Conty. Лише читання."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conty میں تخلیق کاروں کی مہمات اور ان کے نتائج۔ صرف دیکھنے کے لیے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conty 中的创作者推广活动及成效。仅供读取。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conty 中的創作者推廣活動及成效。唯讀。"
-          }
-        }
-      }
-    },
-    "Personal spending and balances in Dinzo. Read only." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinzo-তে ব্যক্তিগত খরচ ও অ্যাকাউন্টের স্থিতি। শুধু পড়ার জন্য।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Persönliche Ausgaben und Kontostände in Dinzo. Nur Lesen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gastos personales y saldos en Dinzo. Solo lectura."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gastos personales y saldos en Dinzo. Solo lectura."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dépenses personnelles et soldes dans Dinzo. Lecture seule."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nde jehepymeʼẽ ha mboy pirapirépa opyta Dinzo-pe. Moñe’ẽrãnte."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinzo में निजी खर्च और खाते की शेष राशि। सिर्फ़ पढ़ने की अनुमति।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pengeluaran pribadi dan saldo di Dinzo. Hanya baca."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spese personali e saldi in Dinzo. Sola lettura."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinzoの個人支出と残高。読み取り専用。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinzo의 개인 지출과 잔액. 읽기 전용."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wydatki osobiste i salda w Dinzo. Tylko odczyt."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gastos pessoais e saldos no Dinzo. Só leitura."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Despesas pessoais e saldos no Dinzo. Só de leitura."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Личные расходы и остатки на счетах в Dinzo. Только чтение."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "รายจ่ายส่วนตัวและยอดคงเหลือใน Dinzo อ่านได้อย่างเดียว"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Особисті витрати й залишки на рахунках у Dinzo. Лише читання."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinzo میں ذاتی اخراجات اور بیلنس۔ صرف دیکھنے کے لیے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinzo 中的个人支出和余额。仅供读取。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinzo 中的個人支出和餘額。唯讀。"
-          }
-        }
-      }
-    },
-    "Website traffic and results in Himetrica. Read only." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Himetrica-তে ওয়েবসাইটের ভিজিট ও ফলাফল। শুধু পড়ার জন্য।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Besuche und Ergebnisse deiner Website in Himetrica. Nur Lesen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tráfico y resultados de tu sitio web en Himetrica. Solo lectura."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tráfico y resultados de tu sitio web en Himetrica. Solo lectura."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trafic et résultats de votre site dans Himetrica. Lecture seule."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mboy tapichápa oike nde sítiope ha mbaʼéichapa oho Himetrica-pe. Moñe’ẽrãnte."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Himetrica में वेबसाइट का ट्रैफ़िक और नतीजे। सिर्फ़ पढ़ने की अनुमति।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trafik dan hasil situs web di Himetrica. Hanya baca."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traffico e risultati del tuo sito web in Himetrica. Sola lettura."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Himetricaのサイト訪問状況と成果。読み取り専用。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Himetrica의 웹사이트 트래픽과 성과. 읽기 전용."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruch i wyniki witryny w Himetrica. Tylko odczyt."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tráfego e resultados do seu site na Himetrica. Só leitura."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tráfego e resultados do seu site na Himetrica. Só de leitura."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Трафик сайта и его показатели в Himetrica. Только чтение."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ยอดเข้าชมเว็บไซต์และผลลัพธ์ใน Himetrica อ่านได้อย่างเดียว"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Відвідуваність і показники сайту в Himetrica. Лише читання."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Himetrica میں ویب سائٹ پر آمد و رفت اور نتائج۔ صرف دیکھنے کے لیے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Himetrica 中的网站流量和成效。仅供读取。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Himetrica 中的網站流量和成效。唯讀。"
-          }
-        }
-      }
-    },
     "Amazon categories, brands, sales and keywords in Jungle Scout. Read only." : {
       "localizations" : {
         "bn" : {
@@ -358188,6 +357816,998 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Umi ñemongeta oguerekóva ipyahúva ojehechaukáta ápe."
+          }
+        }
+      }
+    },
+    "Whoever runs this server still has to turn on %@. Copy the request and send it to them. Then you sign in here with your own account." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "যিনি এই সার্ভার চালান, তাঁকে এখনও %@ চালু করতে হবে। অনুরোধটি কপি করে তাঁকে পাঠান। তারপর আপনি এখানে নিজের অ্যাকাউন্ট দিয়ে সাইন ইন করবেন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer diesen Server betreibt, muss %@ noch einschalten. Kopiere die Anfrage und schick sie dieser Person. Danach meldest du dich hier mit deinem eigenen Konto an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quien administra este servidor todavía tiene que activar %@. Copia la solicitud y envíasela. Después, inicias sesión aquí con tu propia cuenta."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quien administra este servidor todavía tiene que activar %@. Copiá la solicitud y enviásela. Después, iniciás sesión acá con tu propia cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La personne qui gère ce serveur doit encore activer %@. Copiez la demande et envoyez-la-lui. Ensuite, vous vous connectez ici avec votre propre compte."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe oñangarekóva ko servidor rehe omyandy vaʼerã gueteri %@. Ekopia pe mba’ejerure ha emondo chupe. Upéi reike ko’ápe nde cuenta tee reheve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सर्वर को चलाने वाले व्यक्ति को अभी %@ चालू करना है। अनुरोध कॉपी करके उन्हें भेजें। फिर आप यहाँ अपने खाते से साइन इन करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengelola server ini masih perlu mengaktifkan %@. Salin permintaannya dan kirimkan kepadanya. Setelah itu, Anda masuk di sini dengan akun Anda sendiri."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi gestisce questo server deve ancora attivare %@. Copia la richiesta e inviagliela. Poi accedi qui con il tuo account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーの管理担当者が %@ を有効にする必要があります。依頼文をコピーして送ってください。その後、ここでご自身のアカウントでサインインします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버를 운영하는 분이 아직 %@을(를) 켜야 합니다. 요청 문구를 복사해 보내 주세요. 그런 다음 여기에서 본인 계정으로 로그인합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osoba prowadząca ten serwer musi jeszcze włączyć %@. Skopiuj prośbę i wyślij ją tej osobie. Potem zalogujesz się tutaj na własne konto."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quem cuida deste servidor ainda precisa ligar o %@. Copie o pedido e envie para essa pessoa. Depois, você entra aqui com a sua própria conta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quem gere este servidor ainda precisa de ligar o %@. Copie o pedido e envie-o a essa pessoa. Depois, entra aqui com a sua própria conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тому, кто управляет этим сервером, ещё нужно включить %@. Скопируйте запрос и отправьте этому человеку. Затем вы войдёте здесь под своей учётной записью."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้ดูแลเซิร์ฟเวอร์นี้ยังต้องเปิดใช้งาน %@ คัดลอกคำขอแล้วส่งให้ผู้ดูแล จากนั้นลงชื่อเข้าใช้ที่นี่ด้วยบัญชีของคุณเอง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Той, хто керує цим сервером, ще має ввімкнути %@. Скопіюйте запит і надішліть цій людині. Потім ви ввійдете тут зі своїм обліковим записом."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس سرور کو چلانے والے شخص کو ابھی %@ آن کرنا ہے۔ درخواست کاپی کریں اور انہیں بھیجیں۔ پھر آپ یہاں اپنے اکاؤنٹ سے سائن ان کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理此服务器的人还需要开启 %@。复制请求并发给对方。之后，你可以在这里用自己的账号登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理此伺服器的人還需要開啟 %@。複製請求並傳給對方。之後，你可以在這裡用自己的帳號登入。"
+          }
+        }
+      }
+    },
+    "Please turn on %@ on our Mexerica server, so I can sign in with my account." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অনুগ্রহ করে আমাদের Mexerica সার্ভারে %@ চালু করুন, যাতে আমি আমার অ্যাকাউন্ট দিয়ে সাইন ইন করতে পারি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte schalte %@ auf unserem Mexerica-Server ein, damit ich mich mit meinem Konto anmelden kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por favor, activa %@ en nuestro servidor de Mexerica para que pueda iniciar sesión con mi cuenta."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por favor, activá %@ en nuestro servidor de Mexerica para que pueda iniciar sesión con mi cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci d’activer %@ sur notre serveur Mexerica, pour que je puisse me connecter avec mon compte."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikatúpa remyandy %@ ñande servidor Mexerica-pe, aike hag̃ua che cuenta reheve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कृपया हमारे Mexerica सर्वर पर %@ चालू करें, ताकि मैं अपने खाते से साइन इन कर सकूँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tolong aktifkan %@ di server Mexerica kita, supaya saya bisa masuk dengan akun saya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per favore, attiva %@ sul nostro server Mexerica, così posso accedere con il mio account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分のアカウントでサインインできるように、Mexerica サーバーで %@ を有効にしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제 계정으로 로그인할 수 있도록 Mexerica 서버에서 %@을(를) 켜 주세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proszę o włączenie %@ na naszym serwerze Mexerica, żebym mógł zalogować się na swoje konto."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por favor, ligue o %@ no nosso servidor do Mexerica, para eu entrar com a minha conta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por favor, ligue o %@ no nosso servidor do Mexerica, para eu entrar com a minha conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пожалуйста, включите %@ на нашем сервере Mexerica, чтобы можно было войти с моей учётной записью."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ช่วยเปิดใช้งาน %@ บนเซิร์ฟเวอร์ Mexerica ของเรา เพื่อให้ลงชื่อเข้าใช้ด้วยบัญชีของตัวเองได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Будь ласка, увімкніть %@ на нашому сервері Mexerica, щоб можна було ввійти з моїм обліковим записом."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "براہ کرم ہمارے Mexerica سرور پر %@ آن کریں، تاکہ میں اپنے اکاؤنٹ سے سائن ان کر سکوں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在我们的 Mexerica 服务器上开启 %@，这样我就能用自己的账号登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在我們的 Mexerica 伺服器上開啟 %@，這樣我就能用自己的帳號登入。"
+          }
+        }
+      }
+    },
+    "Copy request" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অনুরোধ কপি করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfrage kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar solicitud"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar solicitud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la demande"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekopia mba’ejerure"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुरोध कॉपी करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salin permintaan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia richiesta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依頼文をコピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청 복사"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiuj prośbę"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar pedido"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar pedido"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копировать запрос"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คัดลอกคำขอ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копіювати запит"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "درخواست کاپی کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制请求"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製請求"
+          }
+        }
+      }
+    },
+    "One more service your Bots can use." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার Bot ব্যবহার করতে পারে এমন আরও একটি পরিষেবা।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein weiterer Dienst, den deine Bots nutzen können."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un servicio más que tus Bots pueden usar."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un servicio más que tus Bots pueden usar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un service de plus que vos Bots peuvent utiliser."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambue servicio nde Bot-kuéra ikatúva oipuru."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक और सेवा जिसका उपयोग आपके Bot कर सकते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satu layanan lagi yang bisa digunakan Bot Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altro servizio che i tuoi Bot possono usare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot が使えるサービスのひとつです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot이 사용할 수 있는 또 하나의 서비스입니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolejna usługa, z której mogą korzystać Twoje Boty."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais um serviço que os seus Bots podem usar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais um serviço que os seus Bots podem usar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё один сервис, которым могут пользоваться ваши Боты."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อีกหนึ่งบริการที่ Bot ของคุณใช้ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ще один сервіс, яким можуть користуватися ваші Боти."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایک اور سروس جسے آپ کے Bot استعمال کر سکتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Bot 可以使用的又一项服务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Bot 可以使用的又一項服務。"
+          }
+        }
+      }
+    },
+    "Not turned on yet" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখনো চালু হয়নি"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht eingeschaltet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no está activado"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no está activado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore activé"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noñemboguapýi gueteri"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी तक चालू नहीं हुआ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum diaktifkan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ancora acceso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ有効になっていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 켜지지 않았습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeszcze nie włączone"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não está ligado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não está ligado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Еще не включен"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เปิดใช้งาน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ще не ввімкнено"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابھی تک آن نہیں ہوا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未开启"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未開啟"
+          }
+        }
+      }
+    },
+    "Creator campaigns. Needs a brand account with a subscription. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ক্রিয়েটর ক্যাম্পেইন। সাবস্ক্রিপশনসহ ব্র্যান্ড অ্যাকাউন্ট দরকার। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creator-Kampagnen. Erfordert ein Markenkonto mit Abo. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campañas con creadores. Requiere una cuenta de marca con suscripción. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campañas con creadores. Requiere una cuenta de marca con suscripción. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campagnes avec des créateurs. Nécessite un compte de marque avec abonnement. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campaña creador-kuéra ndive. Oikotevẽ cuenta marca rehegua orekóva suscripción. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्रिएटर अभियान। सदस्यता वाला ब्रांड खाता चाहिए। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampanye kreator. Perlu akun merek dengan langganan. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campagne con creator. Richiede un account brand con abbonamento. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリエイターキャンペーン。契約中のブランドアカウントが必要です。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크리에이터 캠페인. 구독 중인 브랜드 계정이 필요합니다. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampanie z twórcami. Wymaga konta marki z subskrypcją. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campanhas com criadores. Precisa de conta de marca com assinatura. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campanhas com criadores. Precisa de uma conta de marca com subscrição. Só de leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кампании с авторами. Нужен аккаунт бренда с подпиской. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แคมเปญกับครีเอเตอร์ ต้องมีบัญชีแบรนด์ที่สมัครสมาชิก อ่านได้อย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кампанії з авторами. Потрібен обліковий запис бренду з підпискою. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کریئیٹر مہمات۔ سبسکرپشن والا برانڈ اکاؤنٹ درکار ہے۔ صرف دیکھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创作者营销活动。需要已订阅的品牌账号。仅供读取。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "創作者行銷活動。需要已訂閱的品牌帳號。唯讀。"
+          }
+        }
+      }
+    },
+    "Website traffic. Needs the Starter plan or higher. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ওয়েবসাইটের ট্রাফিক। Starter বা তার উপরের প্ল্যান দরকার। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website-Besuche. Erfordert den Tarif Starter oder höher. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráfico de tu sitio. Requiere el plan Starter o superior. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráfico de tu sitio. Requiere el plan Starter o superior. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trafic de votre site. Nécessite l’offre Starter ou supérieure. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nde sitio jeike. Oikotevẽ plan Starter térã yvateveha. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वेबसाइट ट्रैफ़िक। Starter या उससे ऊपर का प्लान चाहिए। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trafik situs web. Perlu paket Starter atau lebih tinggi. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traffico del sito. Richiede il piano Starter o superiore. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイトの訪問状況。Starter 以上のプランが必要です。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹사이트 방문 현황. Starter 이상 요금제가 필요합니다. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruch w witrynie. Wymaga planu Starter lub wyższego. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráfego do seu site. Precisa do plano Starter ou acima. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráfego do seu site. Precisa do plano Starter ou superior. Só de leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Трафик сайта. Нужен тариф Starter или выше. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเข้าชมเว็บไซต์ ต้องใช้แพ็กเกจ Starter ขึ้นไป อ่านได้อย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Трафік сайту. Потрібен тариф Starter або вищий. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ویب سائٹ ٹریفک۔ Starter یا اس سے اوپر کا پلان درکار ہے۔ صرف دیکھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网站流量。需要 Starter 或更高套餐。仅供读取。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網站流量。需要 Starter 或更高方案。唯讀。"
+          }
+        }
+      }
+    },
+    "Spending and balances. Needs the Premium or Ultra plan. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খরচ ও ব্যালেন্স। Premium বা Ultra প্ল্যান দরকার। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgaben und Kontostände. Erfordert den Tarif Premium oder Ultra. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos y saldos. Requiere el plan Premium o Ultra. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos y saldos. Requiere el plan Premium o Ultra. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépenses et soldes. Nécessite l’offre Premium ou Ultra. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gasto ha saldo. Oikotevẽ plan Premium térã Ultra. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खर्च और बैलेंस। Premium या Ultra प्लान चाहिए। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengeluaran dan saldo. Perlu paket Premium atau Ultra. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spese e saldi. Richiede il piano Premium o Ultra. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支出と残高。Premium または Ultra プランが必要です。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지출과 잔액. Premium 또는 Ultra 요금제가 필요합니다. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wydatki i salda. Wymaga planu Premium lub Ultra. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos e saldos. Precisa do plano Premium ou Ultra. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos e saldos. Precisa do plano Premium ou Ultra. Só de leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расходы и остатки. Нужен тариф Premium или Ultra. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายจ่ายและยอดเงิน ต้องใช้แพ็กเกจ Premium หรือ Ultra อ่านได้อย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Витрати й залишки. Потрібен тариф Premium або Ultra. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اخراجات اور بیلنس۔ Premium یا Ultra پلان درکار ہے۔ صرف دیکھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支出和余额。需要 Premium 或 Ultra 套餐。仅供读取。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支出和餘額。需要 Premium 或 Ultra 方案。唯讀。"
           }
         }
       }

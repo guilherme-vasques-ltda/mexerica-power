@@ -119,7 +119,11 @@ function categoryLine(category: PluginCategoryId | null): string {
       return t('Errors and metrics.')
     case 'databases':
       return t('Data and databases.')
-    default:
+    case 'networking':
+    case 'compliance':
+    case 'custom':
+    case 'yours':
+    case null:
       return t('One more service your Bots can use.')
   }
 }

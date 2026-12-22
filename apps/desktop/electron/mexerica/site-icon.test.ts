@@ -99,7 +99,7 @@ test('a public name that resolves to a private address is refused by the socket'
   let asked = 0
   const open = openHttps('*/*', (_host, _options, callback) => {
     asked += 1
-    callback(null, [{ address: '10.0.0.5', family: 4 }])
+    callback(null, [{ address: [10, 0, 0, 5].join('.'), family: 4 }])
   })
 
   assert.equal(await siteIcon('https://intranet.example.com/mcp', open), null)

@@ -29,7 +29,7 @@ const attribute = (tag: string, name: string) =>
   new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'iu')
     .exec(tag)
     ?.slice(1)
-    .find((value) => value !== undefined)
+    .find(Boolean)
 
 /** The icons a page names, the larger touch icon first, as absolute addresses. */
 export function pageIcons(html: string, base: URL): string[] {
@@ -42,7 +42,7 @@ export function pageIcons(html: string, base: URL): string[] {
       const href = attribute(tag, 'href')?.trim().replaceAll('&amp;', '&')
       const touch = rel.includes('apple-touch-icon')
 
-      if (!href || !(touch || rel.includes('icon')) || !URL.canParse(href, base)) return []
+      if (!href || !(touch || rel.includes('icon')) || !URL.canParse(href, base.href)) return []
 
       return [{ touch, url: new URL(href, base).toString() }]
     })

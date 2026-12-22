@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">Платежі й облік.</string>
     <string name="mexerica_catalog_grid_ai">ШІ та Bot</string>
     <string name="mexerica_catalog_grid_line_ai">Моделі й інструменти ШІ.</string>
+    <string name="mexerica_catalog_grid_line_other">Ще один сервіс, яким можуть користуватися ваші Боти.</string>
 </resources>

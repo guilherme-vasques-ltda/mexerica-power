@@ -26,9 +26,13 @@
     <string name="mexerica_official_mcp_error_expired">O login expirou ou foi iniciado em outro lugar. Tente de novo.</string>
     <string name="mexerica_official_mcp_error_cancelled">O login foi cancelado.</string>
     <string name="mexerica_official_mcp_error_failed">Não deu para conectar. Tente de novo.</string>
-    <string name="mexerica_official_mcp_text_conty">Campanhas com criadores e resultados na Conty. Só leitura.</string>
-    <string name="mexerica_official_mcp_text_himetrica">Tráfego e resultados do seu site na Himetrica. Só leitura.</string>
-    <string name="mexerica_official_mcp_text_dinzo">Gastos pessoais e saldos no Dinzo. Só leitura.</string>
+    <string name="mexerica_official_mcp_text_conty">Campanhas com criadores. Precisa de conta de marca com assinatura. Só leitura.</string>
+    <string name="mexerica_official_mcp_text_himetrica">Tráfego do seu site. Precisa do plano Starter ou acima. Só leitura.</string>
+    <string name="mexerica_official_mcp_text_dinzo">Gastos e saldos. Precisa do plano Premium ou Ultra. Só leitura.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Os Bots perdem acesso na hora. Para remover o acesso lá também, desconecte o Mexerica nas configurações do Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Análises e rankings de ferramentas de IA. Só leitura.</string>
+    <string name="mexerica_official_mcp_off">Ainda não está ligado</string>
+    <string name="mexerica_official_mcp_ask">Quem cuida deste servidor ainda precisa ligar o %1$s. Copie o pedido e envie para essa pessoa. Depois, você entra aqui com a sua própria conta.</string>
+    <string name="mexerica_official_mcp_request">Por favor, ligue o %1$s no nosso servidor do Mexerica, para eu entrar com a minha conta.</string>
+    <string name="mexerica_official_mcp_copy_request">Copiar pedido</string>
 </resources>

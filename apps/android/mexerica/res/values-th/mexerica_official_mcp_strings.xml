@@ -26,9 +26,13 @@
     <string name="mexerica_official_mcp_error_expired">การลงชื่อเข้าใช้หมดอายุหรือเริ่มจากที่อื่น โปรดลองอีกครั้ง</string>
     <string name="mexerica_official_mcp_error_cancelled">ยกเลิกการลงชื่อเข้าใช้แล้ว</string>
     <string name="mexerica_official_mcp_error_failed">เชื่อมต่อไม่ได้ โปรดลองอีกครั้ง</string>
-    <string name="mexerica_official_mcp_text_conty">แคมเปญครีเอเตอร์และผลลัพธ์ใน Conty อ่านได้อย่างเดียว</string>
-    <string name="mexerica_official_mcp_text_himetrica">ยอดเข้าชมเว็บไซต์และผลลัพธ์ใน Himetrica อ่านได้อย่างเดียว</string>
-    <string name="mexerica_official_mcp_text_dinzo">รายจ่ายส่วนตัวและยอดคงเหลือใน Dinzo อ่านได้อย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_conty">แคมเปญกับครีเอเตอร์ ต้องมีบัญชีแบรนด์ที่สมัครสมาชิก อ่านได้อย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_himetrica">การเข้าชมเว็บไซต์ ต้องใช้แพ็กเกจ Starter ขึ้นไป อ่านได้อย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_dinzo">รายจ่ายและยอดเงิน ต้องใช้แพ็กเกจ Premium หรือ Ultra อ่านได้อย่างเดียว</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot จะเข้าใช้ไม่ได้ทันที หากต้องการถอนสิทธิ์ใน Dinzo ด้วย ให้ยกเลิกการเชื่อมต่อ Mexerica ในการตั้งค่าของ Dinzo</string>
     <string name="mexerica_official_mcp_text_rankagents">รีวิวและอันดับของเครื่องมือ AI อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_off">ยังไม่ได้เปิดใช้งาน</string>
+    <string name="mexerica_official_mcp_ask">ผู้ดูแลเซิร์ฟเวอร์นี้ยังต้องเปิดใช้งาน %1$s คัดลอกคำขอแล้วส่งให้ผู้ดูแล จากนั้นลงชื่อเข้าใช้ที่นี่ด้วยบัญชีของคุณเอง</string>
+    <string name="mexerica_official_mcp_request">ช่วยเปิดใช้งาน %1$s บนเซิร์ฟเวอร์ Mexerica ของเรา เพื่อให้ลงชื่อเข้าใช้ด้วยบัญชีของตัวเองได้</string>
+    <string name="mexerica_official_mcp_copy_request">คัดลอกคำขอ</string>
 </resources>

@@ -86,6 +86,7 @@ mock.module('../../components/channels/channelParts', () => ({
   ChatIcon: (props: { title: string }) => createElement('i', { 'data-face': props.title }),
 }))
 
+const { OFFICIAL_MCP_IDS, officialMcpName } = await import('../../../shared/mexerica/official-mcp')
 const { OfficialMcpDialogs } = await import('./OfficialMcpCards')
 const { OfficialMcpDetail } = await import('./OfficialMcpDetail')
 const { officialMcpCards, useOfficialMcpCards } = await import('./use-official-mcp-cards')
@@ -202,6 +203,22 @@ test('every official connector shows its own logo, never an initial', async () =
     assert.equal(view.dom.document.querySelector('[data-logo="initial"]'), null, id)
     await view.unmount()
   }
+})
+
+test('the cards say what the person needs to sign in', async () => {
+  const needs = {
+    conty: 'Needs a brand account with a subscription.',
+    himetrica: 'Needs the Starter plan or higher.',
+    dinzo: 'Needs the Premium or Ultra plan.',
+  } as const
+  const view = await render(
+    (['conty', 'himetrica', 'dinzo'] as const).map((id) =>
+      provider({ id, name: officialMcpName(id) }),
+    ),
+  )
+
+  for (const text of Object.values(needs)) assert.ok(view.text().includes(text), text)
+  await view.unmount()
 })
 
 test('each provider shows as a card, with its state', async () => {

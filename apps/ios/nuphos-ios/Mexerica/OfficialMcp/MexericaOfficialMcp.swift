@@ -11,7 +11,7 @@ enum MexericaOfficialMcp {
         let id: String
         let name: String
         let category: String
-        let logo: String?
+        let logo: String
         let authorizeHost: String
     }
 
@@ -22,9 +22,9 @@ enum MexericaOfficialMcp {
         Known(id: "higgsfield", name: "Higgsfield", category: "media", logo: "logo-official-higgsfield", authorizeHost: "higgsfield.ai"),
         Known(id: "helium10", name: "Helium 10", category: "sales", logo: "logo-official-helium10", authorizeHost: "members.helium10.com"),
         Known(id: "junglescout", name: "Jungle Scout", category: "sales", logo: "logo-official-junglescout", authorizeHost: "ai.junglescout.com"),
-        Known(id: "conty", name: "Conty", category: "social", logo: nil, authorizeHost: "mcp.appconty.com"),
-        Known(id: "himetrica", name: "Himetrica", category: "research", logo: nil, authorizeHost: "app.himetrica.com"),
-        Known(id: "dinzo", name: "Dinzo", category: "finance", logo: nil, authorizeHost: "api.dinzo.com.br"),
+        Known(id: "conty", name: "Conty", category: "social", logo: "logo-official-conty", authorizeHost: "mcp.appconty.com"),
+        Known(id: "himetrica", name: "Himetrica", category: "research", logo: "logo-official-himetrica", authorizeHost: "app.himetrica.com"),
+        Known(id: "dinzo", name: "Dinzo", category: "finance", logo: "logo-official-dinzo", authorizeHost: "api.dinzo.com.br"),
         Known(id: "rankagents", name: "Rank Agents", category: "research", logo: "logo-official-rankagents", authorizeHost: "rankagents.app"),
     ]
 
@@ -74,6 +74,14 @@ enum MexericaOfficialMcp {
         case "closing": .closing
         default: provider.available ? .connect : .unavailable
         }
+    }
+
+    /// The server still has to turn it on, and the person has no account to manage.
+    static func waiting(_ provider: Provider) -> Bool { action(provider) == .unavailable }
+
+    /// The providers in their order, the ones the server still has to turn on after the rest.
+    static func workingFirst(_ providers: [Provider]) -> [Provider] {
+        providers.filter { !waiting($0) } + providers.filter(waiting)
     }
 
     /// A sign-in may start: the server offers it, and a broad-only provider's acceptance was given.
@@ -129,9 +137,9 @@ enum MexericaOfficialMcp {
         case "higgsfield": String(localized: "Your Higgsfield projects and image and video generations. Read only.")
         case "helium10": String(localized: "Amazon keywords, products, competitors and profits in Helium 10. Read only.")
         case "junglescout": String(localized: "Amazon categories, brands, sales and keywords in Jungle Scout. Read only.")
-        case "conty": String(localized: "Creator campaigns and results in Conty. Read only.")
-        case "himetrica": String(localized: "Website traffic and results in Himetrica. Read only.")
-        case "dinzo": String(localized: "Personal spending and balances in Dinzo. Read only.")
+        case "conty": String(localized: "Creator campaigns. Needs a brand account with a subscription. Read only.")
+        case "himetrica": String(localized: "Website traffic. Needs the Starter plan or higher. Read only.")
+        case "dinzo": String(localized: "Spending and balances. Needs the Premium or Ultra plan. Read only.")
         case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
         default: ""
         }
@@ -140,12 +148,21 @@ enum MexericaOfficialMcp {
     /// The line under a card's name.
     static func status(_ provider: Provider) -> String {
         switch action(provider) {
-        case .unavailable: String(localized: "Not available on this server yet")
+        case .unavailable: "\(String(localized: "Not turned on yet")) · \(text(provider.id))"
         case .manage: String(localized: "Connected · only you")
         case .reconnect: String(localized: "Sign in again to keep using it")
         case .closing: String(localized: "Disconnecting…")
         case .connect: text(provider.id)
         }
+    }
+
+    /// What a provider the server has not turned on still needs, and the request to send to whoever runs the server.
+    static func turnOnHelp(_ name: String) -> String {
+        String(localized: "Whoever runs this server still has to turn on \(name). Copy the request and send it to them. Then you sign in here with your own account.")
+    }
+
+    static func turnOnRequest(_ name: String) -> String {
+        String(localized: "Please turn on \(name) on our Mexerica server, so I can sign in with my account.")
     }
 
     /// The line a failure shows, by the server's code; never the server's own words.

@@ -7,9 +7,9 @@
     <string name="mexerica_official_mcp_text_higgsfield">Your Higgsfield projects and image and video generations. Read only.</string>
     <string name="mexerica_official_mcp_text_helium10">Amazon keywords, products, competitors and profits in Helium 10. Read only.</string>
     <string name="mexerica_official_mcp_text_junglescout">Amazon categories, brands, sales and keywords in Jungle Scout. Read only.</string>
-    <string name="mexerica_official_mcp_text_conty">Creator campaigns and results in Conty. Read only.</string>
-    <string name="mexerica_official_mcp_text_himetrica">Website traffic and results in Himetrica. Read only.</string>
-    <string name="mexerica_official_mcp_text_dinzo">Personal spending and balances in Dinzo. Read only.</string>
+    <string name="mexerica_official_mcp_text_conty">Creator campaigns. Needs a brand account with a subscription. Read only.</string>
+    <string name="mexerica_official_mcp_text_himetrica">Website traffic. Needs the Starter plan or higher. Read only.</string>
+    <string name="mexerica_official_mcp_text_dinzo">Spending and balances. Needs the Premium or Ultra plan. Read only.</string>
     <string name="mexerica_official_mcp_text_rankagents">Reviews and rankings of AI tools. Read only.</string>
     <string name="mexerica_official_mcp_unavailable">Not available on this server yet</string>
     <string name="mexerica_official_mcp_reconnect">Sign in again</string>
@@ -32,4 +32,8 @@
     <string name="mexerica_official_mcp_error_expired">The sign-in expired or was started elsewhere. Try again.</string>
     <string name="mexerica_official_mcp_error_cancelled">The sign-in was cancelled.</string>
     <string name="mexerica_official_mcp_error_failed">Could not connect. Try again.</string>
+    <string name="mexerica_official_mcp_off">Not turned on yet</string>
+    <string name="mexerica_official_mcp_ask">Whoever runs this server still has to turn on %1$s. Copy the request and send it to them. Then you sign in here with your own account.</string>
+    <string name="mexerica_official_mcp_request">Please turn on %1$s on our Mexerica server, so I can sign in with my account.</string>
+    <string name="mexerica_official_mcp_copy_request">Copy request</string>
 </resources>

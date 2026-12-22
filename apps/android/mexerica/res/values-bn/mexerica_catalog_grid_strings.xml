@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">পেমেন্ট ও হিসাব।</string>
     <string name="mexerica_catalog_grid_ai">AI ও Bots</string>
     <string name="mexerica_catalog_grid_line_ai">AI মডেল ও টুল।</string>
+    <string name="mexerica_catalog_grid_line_other">আপনার Bot ব্যবহার করতে পারে এমন আরও একটি পরিষেবা।</string>
 </resources>

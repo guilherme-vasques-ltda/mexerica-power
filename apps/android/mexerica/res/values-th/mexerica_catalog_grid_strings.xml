@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">การชำระเงินและบัญชี</string>
     <string name="mexerica_catalog_grid_ai">AI และเครื่องมือ</string>
     <string name="mexerica_catalog_grid_line_ai">โมเดล AI และเครื่องมือ</string>
+    <string name="mexerica_catalog_grid_line_other">อีกหนึ่งบริการที่ Bot ของคุณใช้ได้</string>
 </resources>

@@ -26,9 +26,13 @@
     <string name="mexerica_official_mcp_error_expired">Jeike opáma. Eha’ã jey.</string>
     <string name="mexerica_official_mcp_error_cancelled">Oñemboyke pe jeike.</string>
     <string name="mexerica_official_mcp_error_failed">Ndaikatúi ojoaju. Eha’ã jey.</string>
-    <string name="mexerica_official_mcp_text_conty">Apohára campaña ha hembiapo rapykuere Conty-pe. Moñe’ẽrãnte.</string>
-    <string name="mexerica_official_mcp_text_himetrica">Mboy tapichápa oike nde sítiope ha mbaʼéichapa oho Himetrica-pe. Moñe’ẽrãnte.</string>
-    <string name="mexerica_official_mcp_text_dinzo">Nde jehepymeʼẽ ha mboy pirapirépa opyta Dinzo-pe. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_text_conty">Campaña creador-kuéra ndive. Oikotevẽ cuenta marca rehegua orekóva suscripción. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_text_himetrica">Nde sitio jeike. Oikotevẽ plan Starter térã yvateveha. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_text_dinzo">Gasto ha saldo. Oikotevẽ plan Premium térã Ultra. Moñe’ẽrãnte.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Umi Bot ndaikatumoʼãvéima oike upepete. Emopotĩ hag̃ua jeike Dinzo-pe avei, eipeʼa Mexerica joaju Dinzo ñembohekópe.</string>
     <string name="mexerica_official_mcp_text_rankagents">IA rembiporu jehechajey ha ñemohenda. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_off">Noñemboguapýi gueteri</string>
+    <string name="mexerica_official_mcp_ask">Pe oñangarekóva ko servidor rehe omyandy vaʼerã gueteri %1$s. Ekopia pe mba’ejerure ha emondo chupe. Upéi reike ko’ápe nde cuenta tee reheve.</string>
+    <string name="mexerica_official_mcp_request">Ikatúpa remyandy %1$s ñande servidor Mexerica-pe, aike hag̃ua che cuenta reheve.</string>
+    <string name="mexerica_official_mcp_copy_request">Ekopia mba’ejerure</string>
 </resources>
