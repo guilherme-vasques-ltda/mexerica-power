@@ -7,6 +7,16 @@ const stops = (verdict: { catastrophic: boolean }) => expect(verdict.catastrophi
 const passes = (verdict: { catastrophic: boolean }) => expect(verdict.catastrophic).toBe(false)
 
 describe('a native shell tool', () => {
+  test('a temporary folder by variable needs a shell that no earlier call changed', () => {
+    const command = 'rm -rf "$TMPDIR/cache"'
+
+    passes(classifyToolCall('local_exec', { command }))
+    passes(classifyToolCall(null, { command }, { name: 'Bash' }))
+    stops(classifyToolCall(null, { command }, { name: 'terminal', kind: 'execute' }))
+    stops(classifyToolCall(null, { command }, { kind: 'execute' }))
+    stops(classifyToolCall(null, { command, env: { TMPDIR: '/srv' } }, { name: 'Bash' }))
+  })
+
   test('reads the command under the name each runtime gives it', () => {
     stops(classifyToolCall(null, { CommandLine: 'rm -rf /', Cwd: '/' }, { name: 'run_command' }))
     passes(classifyToolCall(null, { CommandLine: 'ls -la' }, { name: 'run_command' }))

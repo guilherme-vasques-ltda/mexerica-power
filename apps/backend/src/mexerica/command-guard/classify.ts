@@ -212,6 +212,8 @@ const NATIVE_SHELLS = new Set([
   'run_shell_command',
   'run_command',
 ])
+/** The ones that start a new shell for each call; another may keep what an earlier call set. */
+const NEW_SHELLS = new Set(['bash', 'shell', 'exec_command', 'run_shell_command', 'run_command'])
 const COMMAND_FIELDS = ['command', 'CommandLine', 'cmd']
 const CWD_FIELDS = ['cwd', 'Cwd', 'dir_path', 'workdir', 'directory', 'working_directory']
 
@@ -236,11 +238,12 @@ function nativeShell(fields: Record<string, unknown>, native?: NativeCall): Comm
       : SAFE
   const command = COMMAND_FIELDS.map((field) => fields[field]).find((value) => value !== undefined)
   const cwd = workingFolder(fields)
+  const ownShell = name !== undefined && NEW_SHELLS.has(name) && fields.env === undefined
 
-  if (typeof command === 'string') return classifyCommand(command, cwd)
+  if (typeof command === 'string') return classifyCommand(command, cwd, { ownShell })
   if (Array.isArray(command))
     return command.every((word) => typeof word === 'string')
-      ? classifyCommand(joined(command), cwd)
+      ? classifyCommand(joined(command), cwd, { ownShell })
       : verdict(UNREADABLE)
   if (command !== undefined) return verdict(UNREADABLE)
   const shell = native?.kind === 'execute' || (name !== undefined && NATIVE_SHELLS.has(name))
