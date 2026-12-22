@@ -359,6 +359,37 @@ test('the browser opens authorized documents and drills down only through read-o
   )
 })
 
+test('a shortcut opens its team folder, keeps the path walked, and follows a new one', async () => {
+  const view = (folder?: string) => (
+    <DriveView
+      teamId="team"
+      userId="owner"
+      page="team.drive"
+      browseOnly
+      documentId=""
+      folder={folder}
+      onNavigate={() => {}}
+      onOpenConversation={() => {}}
+    />
+  )
+  const current = () => container.querySelector('[aria-current="location"]')?.textContent
+
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(view('Projects')))
+  assert.equal(current(), 'Projects')
+  assert.deepEqual(
+    calls.filter((op) => op.kind === 'browserFiles').map((op) => [op.target, op.folder]),
+    [[{ scope: 'team' }, 'Projects']],
+  )
+  await click('2026')
+  await act(async () => root.render(view()))
+  assert.equal(current(), '2026')
+  await act(async () => root.render(view('Empty folder')))
+  assert.equal(current(), 'Empty folder')
+  assert.match(container.textContent, /Nothing in this folder/)
+  assert.ok(!calls.some((op) => ['list', 'files', 'create', 'upload', 'change'].includes(op.kind)))
+})
+
 test('empty folders and failures differ, and revocation removes rows and the rail entry', async () => {
   root = createRoot(container as unknown as HTMLElement)
   await act(async () => root.render(<Browser />))

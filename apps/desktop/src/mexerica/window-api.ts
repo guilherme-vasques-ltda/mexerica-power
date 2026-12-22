@@ -77,6 +77,7 @@ import type {
 } from '../../shared/mexerica/method-proposal'
 import type { MethodCommand, MethodResult } from './methods/contract'
 import type { CatalogResult } from '../../shared/mexerica/plugin-catalog'
+import type { MailWindowApi } from '../../shared/mexerica/mail-contract'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectResponse } from './projects/contract'
@@ -125,6 +126,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi &
   PluginComponentsWindowApi &
+  MailWindowApi &
   SessionRecentsWindowApi &
   BotTopicsWindowApi &
   StorageWindowApi &

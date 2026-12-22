@@ -151,3 +151,28 @@ test('a cleanup that fails keeps the instance blocked until a later stop clears 
   expect(await lifecycle.reconcile(teamId)).toEqual([{ key, state: 'installed' }])
   expect(await lifecycle.activate(op(key, 'on'))).toMatchObject({ state: 'active' })
 })
+
+test('another process serves an instance switched on elsewhere, and stops with it', async () => {
+  const activate = (host: ActivationHost) => {
+    host.handler('run', () => 'ran')
+  }
+  const anywhere = { adopt: true }
+  const { key, lifecycle } = await active(activate)
+  const other = createLifecycle({
+    store: pluginStore,
+    resources: new ResourceTable(),
+    manifest: () => fixtureManifest(),
+    module: () => ({ activate }),
+    activity: pluginActivity,
+  })
+
+  await expect(other.invoke(key, 'run')).rejects.toThrow(Denied)
+  expect(await other.invoke(key, 'run', undefined, anywhere)).toBe('ran')
+  await lifecycle.deactivate(op(key))
+  await expect(other.invoke(key, 'run', undefined, anywhere)).rejects.toThrow(Denied)
+  await lifecycle.activate(op(key), consent)
+  expect(await other.invoke(key, 'run', undefined, anywhere)).toBe('ran')
+  await other.deactivate(op(key))
+  await other.activate(op(key), consent)
+  expect(await lifecycle.invoke(key, 'run', undefined, anywhere)).toBe('ran')
+})

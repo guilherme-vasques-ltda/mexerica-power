@@ -10,7 +10,7 @@ export const projects = () => db().collection<ProjectDoc>('mexerica_projects')
 
 export type ProjectChanges = Partial<
   Pick<ProjectDoc, 'name' | 'repos' | 'instructions' | 'visibility' | 'memberIds'>
-> & { category?: NonNullable<ProjectDoc['category']> | null }
+> & { category?: NonNullable<ProjectDoc['category']> | null; driveFolder?: string | null }
 
 export type ProjectStore = {
   list(teamId: string): Promise<ProjectDoc[]>
@@ -59,12 +59,24 @@ export const mongoProjectStore: ProjectStore = {
       throw error
     }
   },
-  update: (teamId, id, expectedRevision, { category, ...changes }, now) =>
+  update: (teamId, id, expectedRevision, { category, driveFolder, ...changes }, now) =>
     projects().findOneAndUpdate(
       { _id: id, teamId, revision: expectedRevision },
       {
-        $set: { ...changes, ...(category != null ? { category } : {}), updatedAt: now },
-        ...(category === null ? { $unset: { category: '' } } : {}),
+        $set: {
+          ...changes,
+          ...(category != null ? { category } : {}),
+          ...(driveFolder != null ? { driveFolder } : {}),
+          updatedAt: now,
+        },
+        ...(category === null || driveFolder === null
+          ? {
+              $unset: {
+                ...(category === null ? { category: '' as const } : {}),
+                ...(driveFolder === null ? { driveFolder: '' as const } : {}),
+              },
+            }
+          : {}),
         $inc: { revision: 1 },
       },
       { returnDocument: 'after' },
