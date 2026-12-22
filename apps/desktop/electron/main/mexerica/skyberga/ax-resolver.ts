@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 311] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
+/* eslint max-lines: ["error", 316] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -14,6 +14,7 @@ import {
   choiceDoubt,
   isExportableRole,
   redactAxLabel,
+  standsIn,
 } from './decision-client.ts'
 import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-client.ts'
 
@@ -205,6 +206,7 @@ export function createAxResolver(
       if (signal.aborted) return { error: 'target_changed' }
       const start = performance.now()
       const wanted = norm(query.label)
+      const whole = standsIn(wanted)
       const ranked = members(snapshot)
         .filter(({ node }) => node.role === query.role)
         .map((member) => {
@@ -220,7 +222,9 @@ export function createAxResolver(
                 : title === wanted
                   ? 7
                   : label.includes(wanted) || title.includes(wanted)
-                    ? 4
+                    ? whole(label) || whole(title)
+                      ? 4
+                      : 3
                     : description.includes(wanted)
                       ? 2
                       : 0
@@ -237,6 +241,7 @@ export function createAxResolver(
         best.score > (ranked[1]?.score ?? -1)
       )
         return { target: keep(best.ax), risk: query.floor }
+      if (best.score === 3) return { error: 'target_not_found' }
       if (ranked.length < 2) return { error: 'target_changed' }
       const sendable = ranked.filter(({ node }) => isExportableRole(node.role)).slice(0, 15)
 
