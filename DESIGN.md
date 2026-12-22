@@ -530,6 +530,15 @@ Quando a pessoa deixa um app de fora ler o nome e o estado de alguns dos seus Bo
 
 A revisão espera meio segundo sem digitação e mantém a anterior enquanto a nova carrega; nesse meio-tempo os botões ficam desligados, para a troca não cair no lugar errado. Idioma não reconhecido, texto longo demais e falha ao carregar têm frase própria e nunca viram "nenhum problema". Não há nota, porcentagem nem bloqueio do **Salvar**.
 
+### 5.30 Servidores conectados do Bot
+
+`mexerica/bot-packs/*` (Desktop): o cartão "Connected servers" nas configurações do Bot (`BotSettingsSections`, depois de "Bot tools"), só para o dono e só quando o servidor anuncia `botPacks` versão 1. Servidor antigo, 404, Bot de outra pessoa ou função desligada escondem o cartão, sem aviso.
+
+- Texto de ajuda curto no topo explica os três estados e que isso nunca dá acesso novo ao Bot. Quando não há nada a escolher, mostra "Nothing to choose yet", sem busca.
+- Campo de busca (`InputGroupInput`, 32 px) filtra por nome e descrição; sem resultado mostra "No pack matches your search".
+- Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected server", `text-secondary`; o cartão cobre só servidores conectados da equipe, skills ficam fora) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
+- Sem ícone novo, cor nova nem token novo; claro e escuro vêm dos tokens do cartão.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.

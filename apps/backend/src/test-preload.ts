@@ -54,6 +54,9 @@ process.env.MEXERICA_CLI_INSTALL_URL ??= 'https://unit-test.mexerica.app/install
 process.env.MEXERICA_REACTIONS ??= 'true'
 // The same for files on an agent's question; the off state is tested in mexerica/decision-files.
 process.env.MEXERICA_DECISION_FILES ??= 'true'
+// Packs read the database in every turn and tool call, which the suites without one cannot do. The
+// pack suites inject their own switch, and mexerica-bot-packs.test covers the default.
+process.env.MEXERICA_BOT_PACKS ??= 'false'
 
 // Tests can use real operations without starting index-app. Resolve individual
 // implementations lazily so preloading does not import routes or freeze config.

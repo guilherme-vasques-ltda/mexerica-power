@@ -44,6 +44,7 @@ import { createNextPromptRoutes } from '@/mexerica/next-prompt/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
+import { createBotPackRoutes } from '@/mexerica/bot-packs/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 
 import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
@@ -95,6 +96,7 @@ agent.route(
 )
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())
+agent.route('/', createBotPackRoutes())
 agent.route('/', createGmailReviewRoutes())
 agent.route('/', createSupportTicketRoutes())
 agent.route('/', createMcpExtrasRoutes(liveMcpExtrasDeps(resolveMcpExtrasScope)))

@@ -454,6 +454,12 @@ type MexericaBridge = AiBridge & {
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
   mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
+  /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
+  mexericaBotPacksRequest(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ ok: true; body: unknown } | { ok: false; status: number }>
   mexericaSearchMessages(
     teamId: string,
     params: MessageSearchParams,

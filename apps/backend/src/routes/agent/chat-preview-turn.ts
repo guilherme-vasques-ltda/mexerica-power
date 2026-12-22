@@ -27,6 +27,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import {
   authorizeComputerWaitPrompt,
   COMPUTER_WAIT_EXPIRED_RPC,
@@ -199,9 +200,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       orderedParts.appendTool(update.toolCallId)
     }
   }
-  const systemPrompt = appendMcpServerNotices(
-    brandSystemPrompt(prepared.systemPrompt),
-    access.notices,
+  const systemPrompt = appendPackCatalog(
+    appendMcpServerNotices(brandSystemPrompt(prepared.systemPrompt), access.notices),
+    access.packCatalog,
   )
   const captureCompletionSnapshot = !isolated && !args.resume && actorUserId === userId
   const engineTopicRelay =

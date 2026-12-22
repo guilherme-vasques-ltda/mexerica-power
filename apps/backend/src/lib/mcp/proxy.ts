@@ -3,6 +3,7 @@ import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
+import { assertPackAllowed } from '@/mexerica/bot-packs/call-guard'
 import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
 import { resolveLanguage } from '@/mexerica/error-copy'
 import { checkedMcpCallId, checkedMcpFailure } from '@/mexerica/mcp-call-diagnostic'
@@ -36,6 +37,7 @@ import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 import { mcpServerUrlReason, teamMcpServers } from './team-servers'
 
 import type { AgentRef } from '@/lib/agents/identity'
+import type { GuardDeps } from '@/mexerica/bot-packs/call-guard'
 import type { CatalogBridge } from '@/mexerica/mcp-discovery/bridge'
 import type { ProxyElicitationDeps } from '@/mexerica/mcp-extras/proxy-elicitation'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -69,6 +71,7 @@ export type TeamMcpProxyDeps = {
   fetch?: McpProxyFetch
   ordinaryTransport?: NonNullable<Parameters<typeof catalogFetch>[1]>
   getAccess?: typeof getAgentCredentialAccess
+  packs?: GuardDeps
   elicitation?: ProxyElicitationDeps
   discovery?: (request: {
     path: string
@@ -174,12 +177,15 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     const body =
       method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
 
+    const send = catalogFetch(fetchUpstream, deps.ordinaryTransport, () =>
+      assertPackAllowed(c.get('agent'), teamId, serverObjectId.toHexString(), deps.packs),
+    )
     const forward = async (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) => {
       if (!(await catalogForwardAllowed(serverObjectId.toHexString(), upstreamBody)))
         throw new AppError(403, 'connection_policy_denied', 'MCP approval is no longer current.')
 
       return forwardMcp(
-        catalogFetch(fetchUpstream, deps.ordinaryTransport),
+        send,
         server.url,
         method,
         upstreamHeaders,
@@ -245,7 +251,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
         requestHeaders: headers,
         locale,
         signal: c.req.raw.signal,
-        fetchUpstream: catalogFetch(fetchUpstream, deps.ordinaryTransport),
+        fetchUpstream: send,
         deps: deps.elicitation,
       })
     } catch (error) {

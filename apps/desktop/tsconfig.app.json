@@ -26,6 +26,7 @@
     "src",
     "shared/**/*.ts",
     "electron/mexerica/skyberga/voice-media/**/*.ts",
+    "test-fixtures/bot-packs/*.tsx",
     "test-fixtures/appearance/*.tsx",
     "test-fixtures/box-wake/*.tsx",
     "test-fixtures/conversation-lifecycle/*.tsx",
