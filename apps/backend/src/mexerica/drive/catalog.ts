@@ -74,6 +74,24 @@ export async function listFor(ctx: BotStorageContext, actor: Actor, wiki: boolea
   return entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
+export async function browseDocuments(actor: Actor) {
+  const rows = await documents()
+    .find(
+      {
+        teamId: actor.teamId,
+        archived: false,
+        scope: { $in: ['personal', 'team'] },
+        ...listingFilter(actor, false),
+      },
+      { projection: { history: 0 } },
+    )
+    .toArray()
+
+  return rows
+    .flatMap((row) => (row.head ? [summary(row, row.head, readonly, false)] : []))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
 function listingFilter(actor: Actor, wiki: boolean) {
   if (wiki) return { archived: false, published: { $exists: true } }
   if (actor.botId)
