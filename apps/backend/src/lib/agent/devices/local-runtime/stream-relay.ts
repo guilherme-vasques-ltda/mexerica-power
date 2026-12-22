@@ -36,7 +36,8 @@ const onTheBus = (message: StreamMessage) =>
  * sides: the runtime sees its connection close and resends what still waits for
  * an answer, instead of waiting on a reply that will never come.
  *
- * The computer is in use while data moves on a stream other than a status read (`control`).
+ * The computer is in use while data moves on a stream other than a status read (`control`), and
+ * while a terminal is open: a command in it can run long without printing.
  */
 export function streamRelay(
   bus: TunnelBus,
@@ -68,6 +69,10 @@ export function streamRelay(
       else void publish(s, { t: 'close', code: 1006, reason: 'A message on this stream was lost' })
     },
     /** When the computer was last used, or the tunnel opened. */
-    usedAt: () => usedAt,
+    usedAt: () => {
+      if ([...streams.values()].some(({ purpose }) => purpose === 'terminal')) usedAt = Date.now()
+
+      return usedAt
+    },
   }
 }

@@ -1421,6 +1421,7 @@
   "PUT /agent/conversations/:sessionId/watch": "user",
   "PUT /agent/devices": "user",
   "PUT /agent/devices/:deviceId/box/access": "user",
+  "PUT /agent/devices/:deviceId/box/idle": "user",
   "PUT /agent/devices/:deviceId/share": "user",
   "PUT /agent/mexerica-device-apps/grants": "user",
   "PUT /agent/mexerica-reactions/preference": "user",

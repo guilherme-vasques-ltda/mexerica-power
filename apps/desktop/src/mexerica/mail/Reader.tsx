@@ -2,10 +2,12 @@
 import {
   Archive,
   ArrowLeft,
+  Forward,
   Mail,
   MailOpen,
   Paperclip,
   Reply,
+  ReplyAll,
   Star,
   StarOff,
   Trash2,
@@ -26,6 +28,7 @@ import { personName } from './model'
 import { AccountDot, ListSkeleton } from './parts'
 import { useMailMessage } from './queries'
 
+import type { Answers } from './answers'
 import type { MailScope } from './client'
 import type {
   MailAccount,
@@ -89,21 +92,35 @@ function Attachments({ scope, message }: { scope: MailScope; message: Message })
 function Toolbar({
   message,
   busy,
-  onReply,
+  answers,
   onAct,
 }: {
   message: Message
   busy: boolean
-  onReply: () => void
+  answers: Answers
   onAct: (action: MessageAction) => void
 }) {
   return (
     // The first row under the workspace panel's button stops short of it, here and in the other panes.
     <div className="flex flex-wrap items-center gap-1 @5xl/mail:pr-[calc(var(--dock-toggle-pad)-1rem)]">
-      <Button size="sm" variant="secondary" className="me-auto" onClick={onReply}>
-        <Reply className="h-3.5 w-3.5" aria-hidden />
-        {t('Reply')}
-      </Button>
+      <div className="me-auto flex flex-wrap items-center gap-1">
+        <Button size="sm" variant="secondary" onClick={() => answers.reply(message)}>
+          <Reply className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />
+          {t('Reply')}
+        </Button>
+        {answers.hasOthers(message) && (
+          <Button size="sm" variant="ghost" onClick={() => answers.replyAll(message)}>
+            <ReplyAll className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />
+            {t('Reply all')}
+          </Button>
+        )}
+        {answers.forward && (
+          <Button size="sm" variant="ghost" onClick={() => answers.forward?.(message)}>
+            <Forward className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />
+            {t('Forward|email')}
+          </Button>
+        )}
+      </div>
       <IconButton
         label={t('Archive')}
         icon={<Archive aria-hidden />}
@@ -138,7 +155,7 @@ export function Reader({
   accounts,
   busy,
   onBack,
-  onReply,
+  answers,
   onAct,
   onShowImages,
 }: {
@@ -147,7 +164,7 @@ export function Reader({
   accounts: MailAccount[]
   busy: boolean
   onBack: () => void
-  onReply: (message: Message) => void
+  answers: Answers
   onAct: (action: MessageAction) => void
   onShowImages: () => void
 }) {
@@ -186,7 +203,7 @@ export function Reader({
   return (
     <article className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
       {back}
-      <Toolbar message={message} busy={busy} onReply={() => onReply(message)} onAct={onAct} />
+      <Toolbar message={message} busy={busy} answers={answers} onAct={onAct} />
       <header className="shrink-0 space-y-1">
         <h2 dir="auto" className="text-[18px] font-semibold break-words text-primary">
           {subjectText(message.subject)}
