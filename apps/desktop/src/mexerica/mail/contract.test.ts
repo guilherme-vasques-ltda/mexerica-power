@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import {
   ACCOUNT_COLORS,
   FOLDER_ROLES,
+  MAIL_FEATURES,
   MAIL_LIMITS,
   MESSAGE_ACTIONS,
 } from '../../../shared/mexerica/mail-contract.ts'
@@ -72,6 +73,7 @@ test('limits, colors, folder roles and actions are the server\u2019s', () => {
     )
 
   assert.deepEqual({ ...MAIL_LIMITS }, limits)
+  assert.deepEqual([...MAIL_FEATURES], list('MAIL_FEATURES'))
   assert.deepEqual([...ACCOUNT_COLORS], list('ACCOUNT_COLORS'))
   assert.deepEqual([...FOLDER_ROLES], list('FOLDER_ROLES'))
   assert.deepEqual([...MESSAGE_ACTIONS], list('MESSAGE_ACTIONS'))
@@ -87,6 +89,7 @@ test('every answer of the server is read with the same fields', () => {
     'MessagePage',
     'MailAttachment',
     'Message',
+    'CreatedDraft',
   ]) {
     const start = new RegExp(`export type ${name} = (?:MessageSummary & )?\\{`, 'u')
 
@@ -138,6 +141,7 @@ test('each operation is exactly one route of the contract', () => {
         { kind: 'act', accountId: 'a', messageIds: ['m'], action: 'archive' },
         { kind: 'drafts' },
         { kind: 'createDraft', body: draft },
+        { kind: 'forward', body: { ...draft, forward: 'm' } },
         { kind: 'updateDraft', draftId: 'd', revision: 2, body: draft },
         { kind: 'deleteDraft', draftId: 'd' },
         { kind: 'send', draftId: 'd', revision: 2, digest: 'a'.repeat(64) },
@@ -161,6 +165,7 @@ test('each operation is exactly one route of the contract', () => {
       'GET /accounts/a/messages/m?images=1',
       'POST /accounts/a/actions',
       'GET /drafts',
+      'POST /drafts',
       'POST /drafts',
       'PUT /drafts/d',
       'DELETE /drafts/d',
@@ -222,6 +227,11 @@ test('request bodies carry the fields the server\u2019s strict schemas name and 
   assert.deepEqual(
     body({ kind: 'updateDraft', draftId: 'd', revision: 1, body: draft }),
     [...draftKeys, 'revision'].sort(),
+  )
+  assert.match(server, /createDraftBody = z\s*\.object\(\{\s*\.\.\.draftFields,[^}]*\bforward: /u)
+  assert.deepEqual(
+    body({ kind: 'forward', body: { ...draft, forward: 'm' } }),
+    [...draftKeys, 'forward'].sort(),
   )
   assert.deepEqual(body({ kind: 'send', draftId: 'd', revision: 1, digest: 'b'.repeat(64) }), [
     'digest',

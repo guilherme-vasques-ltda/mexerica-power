@@ -2,6 +2,7 @@
 import { isDeepStrictEqual } from 'node:util'
 
 import { BUTTON_LABELS } from './button-labels.ts'
+import { careOf } from './careful-labels.ts'
 
 const secretField =
   /\b(?:password|passwd|passphrase|pin|senha|secret|segredo|api[ _-]?key|token|authorization|chave)\b/giu
@@ -111,6 +112,62 @@ function coveredWords(text: string): string | null {
   const words = covered.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
 
   return ` ${words.join(' ') || covered} `
+}
+
+// Scripts that join words, or glue particles to a name, give no safe word edge to test.
+const letter =
+  '(?![\\p{scx=Han}\\p{scx=Hira}\\p{scx=Kana}\\p{scx=Hang}\\p{scx=Thai}\\p{scx=Laoo}\\p{scx=Khmr}\\p{scx=Mymr}])[\\p{L}\\p{M}\\p{N}]'
+const wordBefore = new RegExp(`${letter}[^\\s\\p{L}\\p{M}\\p{N}]?$`, 'u')
+const wordAfter = new RegExp(`^[^\\s\\p{L}\\p{M}\\p{N}]?${letter}`, 'u')
+const joined = (left: string, right: string) =>
+  wordBefore.test(left.slice(-4)) && wordAfter.test(right.slice(0, 4))
+
+const hasWord = /[\p{L}\p{M}\p{N}]/u
+const letterEnds = new RegExp(`${letter}$`, 'u')
+const letterStarts = new RegExp(`^${letter}`, 'u')
+const restOfWord = new RegExp(`^(?:${letter}|')+`, 'u')
+// Slavic verbs that only gain a prefix: "instaluj" and "zainstaluj" are the same button.
+const sameVerb = /(?:^|\s)(?:za|за)$/u
+
+/**
+ * Whether a button found by a part of its name is the one asked for. A part is enough ("file" finds
+ * "open file"), except where a wrong click costs: a button that sends to someone else, "ana" in
+ * "send to anabela"; or deletes or does the opposite,
+ * "save" in "don't save"; or that only holds the same letters, "ver" in "remover".
+ */
+export function standsIn(request: string): (text: string) => boolean {
+  const known = !exportAxLabel(request).includes('[redacted]')
+  const asked = careOf(plain(request))
+  const exact = !known && /[\p{N}@]/u.test(request)
+
+  return (text) => {
+    const care = careOf(plain(text))
+    const undoes = (care.undoes && !asked.undoes) || (care.deletes && !asked.deletes)
+    const first = undoes || (known && care.sends && !asked.sends)
+    const whole = !known && (care.sends || care.deletes || exact)
+
+    for (let at = text.indexOf(request); at >= 0; at = text.indexOf(request, at + 1)) {
+      const before = text.slice(0, at)
+      const after = text.slice(at + request.length)
+
+      if (
+        letterEnds.test(before.slice(-2)) &&
+        letterStarts.test(request) &&
+        !sameVerb.test(before.slice(-3))
+      )
+        continue
+      // Some languages put the verb last, "konto löschen". A longer text is a message, not a button.
+      const { deletes, undoes: reverts } = careOf(plain(after))
+      const verbLast = (deletes || reverts) && after.trim().split(/\s+/u).length <= 2
+
+      if (first && (known || hasWord.test(before) || verbLast)) continue
+      if (care.denies && !careOf(plain(request + (restOfWord.exec(after)?.[0] ?? ''))).denies)
+        continue
+      if (!whole || (!joined(before, request) && !joined(request, after))) return true
+    }
+
+    return false
+  }
 }
 
 const nameOf = ({ label, title, description }: AxText) => label || title || description || ''

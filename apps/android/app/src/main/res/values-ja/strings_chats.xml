@@ -122,9 +122,9 @@
     <string name="chats_wake_starting">コンピューターを起動しています…</string>
     <string name="chats_wake_paused">一時停止中</string>
     <string name="chats_wake_failed">コンピューターをスリープ解除できませんでした。</string>
-    <string name="chat_integration_pick_hint">接続済みのアカウントを選ぶと、このタスクで使えるようになります。</string>
-    <string name="chat_integration_owner_hint">このタスクの認証情報は、タスクの所有者が選べます。</string>
+    <string name="chat_integration_pick_hint">接続済みのアカウントを選ぶと、このジョブで使えるようになります。</string>
+    <string name="chat_integration_owner_hint">このジョブの認証情報は、ジョブの所有者が選べます。</string>
     <string name="chat_integration_connect_hint_admin">アカウントがまだ接続されていませんか？コネクタで追加してから、ここに戻って選んでください。</string>
     <string name="chat_integration_connect_hint_member">アカウントがまだ接続されていませんか？チームの管理者にコネクタで追加してもらい、ここに戻って選んでください。</string>
-    <string name="chats_working_open">タスクを開く</string>
+    <string name="chats_working_open">ジョブを開く</string>
 </resources>

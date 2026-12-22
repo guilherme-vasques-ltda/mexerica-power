@@ -17,6 +17,7 @@ import {
 
 import { IMAGES_TEAM_DATA } from '../team-data/images-data'
 
+import { stopBotImages } from './bot-gone'
 import { botImageFiles } from './files'
 import { confirmImage, proposeImage } from './orders'
 import { pursueImage } from './pursue'
@@ -31,7 +32,7 @@ import {
   mongoImageOrderStore,
   mongoImageUsageStore,
 } from './store'
-import { imageWorld, JPEG, PROMPT } from './test-doubles'
+import { answer, imageWorld, JPEG, noAnswer, PROMPT, REQUEST_ID } from './test-doubles'
 
 import type { BotStorageContext } from '@/mexerica/bot-storage/files'
 
@@ -179,6 +180,70 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('images with MongoDB', () => {
       expect(await left()).toEqual([0, 0, 0, 0])
     },
   )
+
+  test('a deleted Bot asks fal.ai to stop what it sent, and only that', async () => {
+    const [gone, stays] = [maker(), maker()]
+    const worlds = [gone, stays].map((bot) => imageWorld(bot, stores()))
+
+    for (const [index, bot] of [gone, stays].entries()) {
+      const { deps } = worlds[index]!
+
+      for (const sent of [true, false]) {
+        const order = await proposeImage(deps, bot, turn(), input)
+
+        if (typeof order === 'string') throw new Error(order)
+        if (sent) await confirmImage(deps, order, order.digest)
+      }
+    }
+    const [world, other] = worlds
+
+    await stopBotImages(gone.sessionId, world!.deps)
+    expect(world!.count('cancel')).toBe(1)
+    expect(world!.calls.at(-1)!.url).toContain(REQUEST_ID)
+    expect(other!.count('cancel')).toBe(0)
+    const states = (botId: string) =>
+      imageOrderCollection()
+        .find({ botId })
+        .toArray()
+        .then((rows) => rows.map(({ state }) => state).sort((a, b) => a.localeCompare(b)))
+
+    expect(await states(gone.sessionId)).toEqual(['canceled', 'running'])
+    expect(await states(stays.sessionId)).toEqual(['running', 'waiting'])
+  })
+
+  test('a send under way when the Bot goes is stopped once fal.ai answers', async () => {
+    const bot = maker()
+    const world = imageWorld(bot, stores())
+
+    world.state.answers.submit = async () => {
+      await stopBotImages(bot.sessionId, world.deps)
+      expect(world.count('cancel')).toBe(0)
+      await imageOrderCollection().deleteMany({ botId: bot.sessionId })
+
+      return answer(200, { request_id: REQUEST_ID })
+    }
+    const order = await proposeImage(world.deps, bot, turn(), input)
+
+    if (typeof order === 'string') throw new Error(order)
+    await confirmImage(world.deps, order, order.digest)
+    expect(world.count('cancel')).toBe(1)
+    expect(await imageOrderCollection().countDocuments({ botId: bot.sessionId })).toBe(0)
+  })
+
+  test('without a key or an answer from fal.ai, the Bot goes all the same', async () => {
+    const bot = maker()
+    const world = imageWorld(bot, stores())
+    const order = await proposeImage(world.deps, bot, turn(), input)
+
+    if (typeof order === 'string') throw new Error(order)
+    await confirmImage(world.deps, order, order.digest)
+    world.state.answers.cancel = () => noAnswer(true)
+    await stopBotImages(bot.sessionId, world.deps)
+    expect(world.count('cancel')).toBe(1)
+    world.state.key = null
+    await stopBotImages(bot.sessionId, world.deps)
+    expect(world.count('cancel')).toBe(1)
+  })
 
   test("a deleted team takes its orders and nobody else's", async () => {
     const [gone, stays] = [maker(), maker()]
