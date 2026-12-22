@@ -9,6 +9,7 @@ import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { withConnectAiSettings } from '../connect-ai/settings-nav.ts'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav.ts'
 import { BOT_REACTIONS_SECTION, withReactionSettings } from '../reactions/settings-nav.ts'
+import { withResearchSettings } from '../research/settings-nav.ts'
 import { withVoiceSettings } from '../voice/settings-nav.ts'
 
 import {
@@ -37,7 +38,7 @@ function everything(): SettingsNavGroup[] {
   return withManagementSettings(
     withDeviceAppsSettings(
       withConnectAiSettings(
-        withReactionSettings(withVoiceSettings(base, null, true), {
+        withReactionSettings(withResearchSettings(withVoiceSettings(base, null, true), true), {
           botReactionsSetting: true,
         } as ReactionCapabilities),
       ),
@@ -89,6 +90,7 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   assert.equal(groupOf(APPEARANCE_SECTION), 'You')
   assert.equal(groupOf('device.connectAi'), 'AI and voice')
   assert.equal(groupOf('account.voice'), 'AI and voice')
+  assert.equal(groupOf('account.research'), 'AI and voice')
   assert.equal(groupOf('device.localExec'), 'Computers')
   assert.equal(groupOf('workspace.computers'), 'Computers')
   assert.equal(groupOf(CONNECTORS_SECTION), undefined, 'Connectors open from the sidebar only')

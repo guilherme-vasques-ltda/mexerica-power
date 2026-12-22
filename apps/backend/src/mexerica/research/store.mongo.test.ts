@@ -1,0 +1,130 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { closeDb, connectDb } from '@/lib/db'
+
+import { RESEARCH_TEAM_DATA } from '../team-data/research-data'
+
+import {
+  eraseAccountResearch,
+  mongoResearchChoiceStore,
+  mongoResearchKeyStore,
+  mongoResearchUsageStore,
+  NO_RESEARCH,
+  researchChoiceCollection,
+  researchKeyCollection,
+  researchTurnCollection,
+  researchUsageCollection,
+} from './store'
+
+const id = () => new ObjectId().toHexString()
+const [maker, other, leaving] = [id(), id(), id()]
+const bot = (userId = maker) => ({ teamId: id(), sessionId: `bot-${crypto.randomUUID()}`, userId })
+const turn = () => ({ sessionId: 'chat', turnKey: crypto.randomUUID() })
+const day = '2026-12-21'
+const choices = mongoResearchChoiceStore(() => Promise.resolve(false))
+const usage = mongoResearchUsageStore()
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('research with MongoDB', () => {
+  beforeAll(async () => {
+    await connectDb()
+  })
+
+  afterAll(async () => {
+    await Promise.all([maker, other, leaving].map(eraseAccountResearch))
+    await closeDb()
+  })
+
+  test('nothing is in use until picked, and each change is seen, a change back too', async () => {
+    expect(await choices.read(maker)).toEqual(NO_RESEARCH)
+    await choices.setActive(maker, 'exa')
+    const first = await choices.read(maker)
+
+    expect(first.active).toBe('exa')
+    await choices.setActive(maker, 'exa')
+    expect((await choices.read(maker)).revision).toBe(first.revision)
+    await choices.setActive(maker, 'firecrawl')
+    await choices.setActive(maker, 'exa')
+    const back = await choices.read(maker)
+
+    expect(back.active).toBe('exa')
+    expect(back.revision).not.toBe(first.revision)
+    await choices.clearActive(maker, 'firecrawl')
+    expect((await choices.read(maker)).active).toBe('exa')
+    await choices.clearActive(maker, 'exa')
+    expect((await choices.read(maker)).active).toBeNull()
+    expect(await choices.read(other)).toEqual(NO_RESEARCH)
+  })
+
+  test('Bots are let into each service apart, without picking one', async () => {
+    await choices.allowBot(other, 'exa', 'a', true)
+    await choices.allowBot(other, 'exa', 'a', true)
+    await choices.allowBot(other, 'exa', 'b', true)
+    await choices.allowBot(other, 'firecrawl', 'b', true)
+    await choices.allowBot(other, 'exa', 'b', false)
+
+    expect(await choices.read(other)).toEqual({
+      active: null,
+      revision: '',
+      bots: { exa: ['a'], firecrawl: ['b'] },
+    })
+  })
+
+  test('a turn keeps its first choice and its limit, with calls at once', async () => {
+    const [mine, now] = [bot(), turn()]
+    const taken = await Promise.all(
+      Array.from({ length: 6 }, () => usage.admit(mine, now, 'r1', 4)),
+    )
+
+    expect(taken.filter((result) => result === 'ok')).toHaveLength(4)
+    expect(taken.filter((result) => result === 'limit')).toHaveLength(2)
+    expect(await usage.admit(mine, now, 'r2', 4)).toBe('changed')
+    expect(await usage.admit(mine, turn(), 'r2', 4)).toBe('ok')
+  })
+
+  test('a day stops at its limit, and a call given back can be taken again', async () => {
+    const mine = bot()
+    const taken = await Promise.all(Array.from({ length: 5 }, () => usage.reserve(mine, day, 3)))
+
+    expect(taken.filter(Boolean)).toHaveLength(3)
+    await usage.release(mine, day)
+    expect(await usage.reserve(mine, day, 3)).toBe(true)
+    expect(await usage.reserve(mine, day, 3)).toBe(false)
+    expect(await usage.reserve(bot(), day, 3)).toBe(true)
+  })
+
+  test('a deleted account keeps nothing, not even a choice saved during the request', async () => {
+    const mine = bot(leaving)
+    const at = new Date()
+
+    await mongoResearchKeyStore().put({
+      userId: leaving,
+      provider: 'exa',
+      secret: { v: 1, alg: 'A256GCM', keyId: 't', iv: '', authTag: '', ciphertext: 'x' },
+      revision: 'r',
+      last4: '6789',
+      status: 'ok',
+      checkedAt: at,
+      updatedAt: at,
+    })
+    await choices.setActive(leaving, 'exa')
+    await usage.admit(mine, turn(), 'r', 3)
+    await usage.reserve(mine, day, 3)
+    for (const { eraseAccount } of RESEARCH_TEAM_DATA) await eraseAccount?.(leaving)
+    const left = async () =>
+      Promise.all([
+        researchKeyCollection().countDocuments({ userId: new ObjectId(leaving) }),
+        researchChoiceCollection().countDocuments({ _id: leaving }),
+        researchTurnCollection().countDocuments({ payerUserId: leaving }),
+        researchUsageCollection().countDocuments({ payerUserId: leaving }),
+      ])
+
+    expect(await left()).toEqual([0, 0, 0, 0])
+    const late = mongoResearchChoiceStore(() => Promise.resolve(true)).setActive(leaving, 'exa')
+
+    expect(await late.catch((error: { code?: string }) => error.code)).toBe(
+      'account_deletion_pending',
+    )
+    expect(await left()).toEqual([0, 0, 0, 0])
+  })
+})

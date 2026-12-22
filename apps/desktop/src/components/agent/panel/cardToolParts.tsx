@@ -4,6 +4,8 @@ import { DeviceAppToolPart } from '../../../mexerica/device-apps/DeviceAppCard'
 import { isDeviceAppCardPart } from '../../../mexerica/device-apps/model'
 import { EntityList } from '../../../mexerica/entity-refs/EntityList'
 import { todoToolRefs } from '../../../mexerica/entity-refs/todo-tool'
+import { ResearchSourcesCard } from '../../../mexerica/research/ResearchSourcesCard'
+import { readResearchSources } from '../../../mexerica/research/sources'
 import { isSupportReportCardPart } from '../../../../shared/mexerica/support'
 import { SupportReportToolPart } from '../../../mexerica/support/SupportReportCard'
 import { ArtifactToolPart } from '../artifacts/ArtifactCard'
@@ -70,6 +72,9 @@ export function renderCardToolPart(
     return <DeviceAppToolPart key={key} part={part} {...card} />
   }
   if (isSupportReportCardPart(part)) return <SupportReportToolPart key={key} part={part} />
+  const found = readResearchSources(part)
+
+  if (found) return <ResearchSourcesCard key={key} found={found} />
   if (isDecisionCardPart(part)) {
     return <DecisionToolPart key={key} part={part} now={now} teamId={teamId} canReply={canReply} />
   }

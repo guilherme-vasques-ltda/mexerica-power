@@ -1,0 +1,69 @@
+// Research with the server's own stores, keys and network.
+import { config } from '@/config'
+import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
+import { ownedBot } from '@/mexerica/bot-storage/access'
+import { botOfConversation } from '@/mexerica/bot-storage/bots'
+import { meterWebSearch } from '@/mexerica/metering/sources'
+import { accountDeletionRequested } from '@/mexerica/voice/key-store'
+import { safeWebFetch } from '@/mexerica/websearch/policy'
+
+import { researchToolModuleWith } from './module'
+import {
+  eraseAccountResearch,
+  mongoResearchChoiceStore,
+  mongoResearchKeyStore,
+  mongoResearchUsageStore,
+} from './store'
+
+import type { ResearchModuleDeps } from './module'
+import type { ResearchRouteDeps } from './routes'
+import type { ResearchHttp } from './run'
+import type {
+  PreviewToolContext,
+  PreviewToolModule,
+} from '@/lib/claude-code-preview/preview-tool-context'
+
+/** The request carries the person's key, so it goes to the service's own host and nowhere else. */
+const http: ResearchHttp = ({ url, ...init }) =>
+  safeWebFetch(url, {
+    ...init,
+    timeoutMs: config.mexericaWebsearch.timeoutMs,
+    maxResponseBytes: config.mexericaWebsearch.maxResponseBytes,
+    maxRedirects: 0,
+    policy: { blockedDomains: [], allowedDomains: [] },
+    overflowBehavior: 'abort',
+  })
+
+const sealer = { seal: encryptLinearSecret, open: decryptLinearSecret }
+
+const moduleDeps = (): ResearchModuleDeps => ({
+  settings: () => config.mexericaResearch,
+  bot: botOfConversation,
+  choices: mongoResearchChoiceStore(),
+  keys: mongoResearchKeyStore(),
+  sealer,
+  usage: mongoResearchUsageStore(),
+  http,
+  policy: () => ({
+    blockedDomains: config.mexericaWebsearch.blockedDomains,
+    allowedDomains: config.mexericaWebsearch.allowedDomains,
+  }),
+  meter: meterWebSearch,
+  now: () => new Date(),
+})
+
+export const researchRouteDeps = (): ResearchRouteDeps => ({
+  settings: () => config.mexericaResearch,
+  choices: mongoResearchChoiceStore(),
+  keys: mongoResearchKeyStore(),
+  sealer,
+  http,
+  ownedBot,
+  deletionPending: accountDeletionRequested,
+  removeAll: eraseAccountResearch,
+  now: () => new Date(),
+})
+
+export function researchToolModule(ctx: PreviewToolContext): Promise<PreviewToolModule> {
+  return researchToolModuleWith(ctx, moduleDeps())
+}

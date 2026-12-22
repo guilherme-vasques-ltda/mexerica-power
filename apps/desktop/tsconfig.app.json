@@ -59,6 +59,7 @@
     "test-fixtures/incognito/*.tsx",
     "test-fixtures/stream-pacing/*.tsx",
     "test-fixtures/voice/*.tsx",
+    "test-fixtures/research/*.tsx",
     "test-fixtures/context-usage/*.tsx",
     "test-fixtures/minimap/*.tsx",
     "test-fixtures/connect-ai/*.tsx",

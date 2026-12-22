@@ -4,6 +4,7 @@
 // conversation from the same factories the classic agent uses.
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { getConversationMemoryProvider, recordAgentEvent } from '@/lib/agent/db'
 import { previewMemoryActivityFrame } from '@/lib/agent/memory-slots/preview-activity'
 import { recordPreviewMemoryActivity } from '@/lib/agent/memory-slots/preview-activity-store'
@@ -239,7 +240,11 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(followUpToolModule()),
   () => Promise.resolve(supportReportToolModule()),
-  (ctx) => import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
+  // Mexerica: with research on the person's own key, the automatic search chain is not offered.
+  (ctx) =>
+    config.mexericaResearch.enabled
+      ? import('@/mexerica/research/wiring').then((m) => m.researchToolModule(ctx))
+      : import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
 ]
 
 /**

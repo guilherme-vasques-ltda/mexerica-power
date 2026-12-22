@@ -4,6 +4,7 @@ import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSectio
 import { ChatSettingsShortcut } from '../../mexerica/chat-ui/ChatSettingsShortcut'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { MoveFilesPreference } from '../../mexerica/conversation-move/MoveFilesPreference'
+import { ResearchSettingsSection } from '../../mexerica/research/ResearchSettingsSection'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
@@ -65,6 +66,9 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
       onOpenBots={onOpenBotsFromVoice}
       botCardRef={voiceCardRef}
     />
+  ),
+  'account.research': ({ user, team }) => (
+    <ResearchSettingsSection userId={user.id} teamId={team?.id} />
   ),
   'device.appearance': ({ team, user, onUserUpdated, onSelect }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated}>
