@@ -1,5 +1,7 @@
+import { videoPath } from '../../../shared/mexerica/video-attachments.ts'
+
 import { record } from './contract.ts'
-import { parseCoverage } from './coverage.ts'
+import { parseCoverage, parseVideoCoverage } from './coverage.ts'
 
 import type { Coverage, SendMeta } from './contract.ts'
 
@@ -7,9 +9,20 @@ import type { Coverage, SendMeta } from './contract.ts'
  * Memory-only handoff between the confirmation and the send it approved. Nothing here is saved:
  * the receipt goes once, to the turn with the same conversation and files, then it is gone.
  */
-type Armed = { conversationId: string; paths: string; meta: SendMeta; names: Names }
+type ChannelVideo = { instanceId: string; model: string; botId: string }
+type Armed = {
+  conversationId: string
+  paths: string
+  meta: SendMeta
+  names: Names
+  channel?: ChannelVideo
+}
 type Names = Readonly<Record<string, string>>
-export type ShownCoverage = { coverage: Coverage[]; names: Names }
+export type ShownCoverage = {
+  coverage: Coverage[]
+  names: Names
+  video?: ReturnType<typeof parseVideoCoverage>
+}
 
 export const COVERAGE_FRAME = 'data-responses-attachment-coverage'
 
@@ -26,8 +39,9 @@ export function armResponsesAttachments(
   paths: readonly string[],
   meta: SendMeta,
   names: Names,
+  channel?: ChannelVideo,
 ) {
-  armed = { conversationId, paths: pathsKey(paths), meta, names }
+  armed = { conversationId, paths: pathsKey(paths), meta, names, channel }
 }
 
 export function disarmResponsesAttachments() {
@@ -41,7 +55,12 @@ export function takeResponsesAttachments(
 ): { responsesAttachments?: SendMeta } {
   const taken = armed
 
-  if (!taken || taken.conversationId !== conversationId || taken.paths !== pathsKey(paths))
+  if (
+    !taken ||
+    taken.channel ||
+    taken.conversationId !== conversationId ||
+    taken.paths !== pathsKey(paths)
+  )
     return {}
   armed = null
   sentNames.set(taken.conversationId, taken.names)
@@ -50,12 +69,31 @@ export function takeResponsesAttachments(
   return { responsesAttachments: taken.meta }
 }
 
+export function takeChannelVideo(conversationId: string, paths: readonly string[]) {
+  const taken = armed
+
+  if (!taken?.channel || taken.conversationId !== conversationId || taken.paths !== pathsKey(paths))
+    return null
+  armed = null
+
+  return { ...taken.channel, receipt: taken.meta }
+}
+
 /** A turn with a receipt sends only its text: no upload, attachment scope or draft replay. */
 export function receiptTurn(conversationId: string | undefined, filePaths: string[]) {
   const fields = takeResponsesAttachments(conversationId, filePaths)
   const receipt = Boolean(fields.responsesAttachments)
 
-  return { fields, receipt, sentPaths: receipt ? [] : filePaths }
+  if (!receipt && filePaths.some(videoPath))
+    return { fields, receipt, sentPaths: [], blocked: true, videoMessageId: undefined }
+
+  return {
+    fields,
+    receipt,
+    sentPaths: receipt ? [] : filePaths,
+    ...(receipt &&
+      filePaths.some(videoPath) && { videoMessageId: fields.responsesAttachments?.turnId }),
+  }
 }
 
 /** Keeps the coverage frame out of the transcript and shows it for the conversation only. */
@@ -65,9 +103,14 @@ export function noteResponsesCoverage(conversationId: string | undefined, frame:
   if (body?.type !== COVERAGE_FRAME) return false
   const data = record(body.data)
   const coverage = data?.version === 1 ? parseCoverage(data.coverage) : []
+  const video = data?.version === 1 ? parseVideoCoverage(data.coverage) : []
 
-  if (conversationId && coverage.length > 0) {
-    shown.set(conversationId, { coverage, names: sentNames.get(conversationId) ?? {} })
+  if (conversationId && (coverage.length || video.length)) {
+    shown.set(conversationId, {
+      coverage,
+      names: sentNames.get(conversationId) ?? {},
+      ...(video.length && { video }),
+    })
     emit()
   }
 

@@ -66,6 +66,7 @@ import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { mcpCallAuditChannels } from './mcp-call-audit'
 import { searchChannels } from './search'
+import { selectedVideoHistoryChannels } from './video-attachments/history'
 import { voiceChannels } from './voice-realtime'
 import { taskCompletionChannels } from './task-completion'
 
@@ -140,6 +141,7 @@ export const mexericaAppChannels = {
   ...attachmentUploadChannels,
   ...checkpointChannels,
   ...responsesAttachmentChannels,
+  ...selectedVideoHistoryChannels,
   ...metaPdfChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
