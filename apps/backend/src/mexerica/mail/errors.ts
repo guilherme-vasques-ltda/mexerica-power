@@ -14,6 +14,11 @@ export const mailErrors = {
   gmailReconnect: () =>
     new AppError(409, 'mail_gmail_reconnect', 'Connect this Gmail account again to continue.'),
   gmailOff: () => new AppError(403, 'mail_gmail_off', 'Gmail is switched off here.'),
+  outlookUnreachable: () =>
+    new AppError(502, 'mail_outlook_unreachable', 'Outlook did not answer. Try again in a moment.'),
+  outlookReconnect: () =>
+    new AppError(409, 'mail_outlook_reconnect', 'Connect this Outlook account again to continue.'),
+  outlookOff: () => new AppError(403, 'mail_outlook_off', 'Outlook is switched off here.'),
   exists: () =>
     new AppError(409, 'mail_account_exists', 'This address is already connected in another way.'),
   host: () => new AppError(400, 'mail_host_not_allowed', 'This mail server cannot be used.'),
@@ -46,6 +51,8 @@ export const mailErrors = {
       'mail_send_refused',
       'The mail server refused this message. It was not sent.',
     ),
+  fileElsewhere: () =>
+    new AppError(409, 'mail_file_elsewhere', 'This attachment can only be opened in Outlook.'),
   tooLarge: () => new AppError(413, 'mail_too_large', 'This file or message is too large.'),
   busy: () =>
     new AppError(429, 'mail_busy', 'Too many attempts. Wait a few minutes and try again.'),

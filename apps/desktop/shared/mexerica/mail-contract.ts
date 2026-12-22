@@ -16,6 +16,7 @@ export const MAIL_LIMITS = {
   /** All the files in the drafts of one person in one team. */
   draftFilesBytes: 200 * 1024 * 1024,
   downloadBytes: 25 * 1024 * 1024,
+  cursorChars: 2048,
 } as const
 
 export const ACCOUNT_COLORS = [
@@ -54,7 +55,7 @@ export type ConnectBody = {
   imap: MailEndpoint
   smtp: MailEndpoint
 }
-/** One of the addresses `gmailChoices` listed. */
+/** One of the addresses `gmailChoices` or `outlookChoices` listed. */
 export type ConnectGmailBody = { address: string; displayName: string }
 export type UpdateAccountBody = { displayName?: string; color?: AccountColor; password?: string }
 
@@ -129,9 +130,18 @@ export type SendResult =
 
 /** Everything the page may ask the server for; request.ts turns each into one allowed route. */
 export type MailOp =
-  | { kind: 'state' | 'activate' | 'deactivate' | 'accounts' | 'gmailChoices' | 'drafts' }
+  | {
+      kind:
+        | 'state'
+        | 'activate'
+        | 'deactivate'
+        | 'accounts'
+        | 'gmailChoices'
+        | 'outlookChoices'
+        | 'drafts'
+    }
   | { kind: 'connect'; body: ConnectBody }
-  | { kind: 'connectGmail'; body: ConnectGmailBody }
+  | { kind: 'connectGmail' | 'connectOutlook'; body: ConnectGmailBody }
   | { kind: 'updateAccount'; accountId: string; body: UpdateAccountBody }
   | { kind: 'removeAccount'; accountId: string }
   | { kind: 'folders'; accountId: string }

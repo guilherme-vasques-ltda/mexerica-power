@@ -1,6 +1,6 @@
 // A small Gmail for the tests: it answers the one request E-mail makes, over fictional messages.
-import type { GmailPost } from './gmail-connection'
 import type { GmailMessage, GmailPart } from './gmail-message'
+import type { PluginPost } from './plugin-connection'
 
 type Asked = {
   connected_account_id: string
@@ -141,7 +141,7 @@ export function createTestGmail(address: string) {
     return undefined
   }
 
-  const post: GmailPost = async (path, body, _timeoutMs, signal) => {
+  const post: PluginPost = async (path, body, _timeoutMs, signal) => {
     if (path !== '/tools/execute/proxy') throw new Error(`unexpected ${path}`)
     const asked = JSON.parse(body) as Asked
     const { fail } = state

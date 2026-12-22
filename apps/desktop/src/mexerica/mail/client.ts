@@ -20,6 +20,11 @@ import type {
   UpdateAccountBody,
 } from '../../../shared/mexerica/mail-contract.ts'
 
+/** Read and sent through a connection the person made in Connectors. */
+export const PLUGIN_PROVIDERS = ['gmail', 'outlook'] as const
+export type PluginProvider = (typeof PLUGIN_PROVIDERS)[number]
+export const pluginProvider = (id: string) => PLUGIN_PROVIDERS.find((each) => each === id)
+
 export type MailScope = { userId: string; teamId: string }
 
 export function mailClient({ userId, teamId }: MailScope) {
@@ -34,9 +39,15 @@ export function mailClient({ userId, teamId }: MailScope) {
     accounts: async () => (await run<{ accounts: MailAccount[] }>({ kind: 'accounts' })).accounts,
     connect: async (body: ConnectBody) =>
       (await run<{ account: MailAccount }>({ kind: 'connect', body })).account,
-    gmailChoices: async () => (await run<GmailChoices>({ kind: 'gmailChoices' })).addresses,
-    connectGmail: async (body: ConnectGmailBody) =>
-      (await run<{ account: MailAccount }>({ kind: 'connectGmail', body })).account,
+    choices: async (provider: PluginProvider) =>
+      (await run<GmailChoices>({ kind: `${provider}Choices` })).addresses,
+    connectPlugin: async (provider: PluginProvider, body: ConnectGmailBody) =>
+      (
+        await run<{ account: MailAccount }>({
+          kind: provider === 'gmail' ? 'connectGmail' : 'connectOutlook',
+          body,
+        })
+      ).account,
     updateAccount: async (accountId: string, body: UpdateAccountBody) =>
       (await run<{ account: MailAccount }>({ kind: 'updateAccount', accountId, body })).account,
     removeAccount: (accountId: string) => run<void>({ kind: 'removeAccount', accountId }),

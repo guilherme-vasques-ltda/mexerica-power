@@ -45,7 +45,10 @@ export type ImapRow = CommonRow & {
 }
 /** Only the address: the connection, and what it may do, stay with the person's connected accounts. */
 export type GmailRow = CommonRow & { provider: 'gmail' }
-export type AccountRow = ImapRow | GmailRow
+export type OutlookRow = CommonRow & { provider: 'outlook' }
+/** Read and sent through a connection of Mexerica Plugins. */
+export type PluginRow = GmailRow | OutlookRow
+export type AccountRow = ImapRow | PluginRow
 
 export const mailAccounts = () => db().collection<AccountRow>(ACCOUNTS)
 const sealer = sealers[ACCOUNT_SEALED.sealer]
@@ -152,11 +155,12 @@ export async function newAccount(scope: MailScope, body: ConnectBody): Promise<I
   }
 }
 
-/** Not stored yet: Gmail has to answer for this address first. */
-export const newGmailAccount = async (
+/** Not stored yet: the provider has to answer for this address first. */
+export const newPluginAccount = async (
   scope: MailScope,
   body: ConnectGmailBody,
-): Promise<GmailRow> => ({ ...(await commonRow(scope, body)), provider: 'gmail' })
+  provider: PluginRow['provider'],
+): Promise<PluginRow> => ({ ...(await commonRow(scope, body)), provider })
 
 /** Connecting an address again replaces its servers and credential and keeps its id, name and color. */
 export async function saveAccount(row: AccountRow): Promise<AccountRow> {

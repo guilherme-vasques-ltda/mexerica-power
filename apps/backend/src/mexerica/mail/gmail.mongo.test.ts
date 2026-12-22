@@ -37,7 +37,8 @@ const codeOf = (work: Promise<unknown>) =>
     () => 'ok',
     (error: { code?: string }) => error.code,
   )
-const connect = (who: MailScope) => service.connectGmail(who, { address: ME, displayName: 'Ana' })
+const connect = (who: MailScope) =>
+  service.connectPlugin(who, { address: ME, displayName: 'Ana' }, 'gmail')
 const link = (who: MailScope, change: object = {}) =>
   personalCredentials().insertOne({
     _id: new ObjectId(),
@@ -128,7 +129,7 @@ test('nobody else is offered, connects or opens the account', async () => {
 
   await activateMail(elsewhere)
   for (const other of [teammate, elsewhere]) {
-    expect(await service.gmailChoices(other)).toEqual({ addresses: [] })
+    expect(await service.choices(other, 'gmail')).toEqual({ addresses: [] })
     expect(await codeOf(connect(other))).toBe('mail_gmail_reconnect')
     expect(await codeOf(service.folders(other, accountId))).toBe('mail_not_found')
   }
@@ -140,9 +141,9 @@ test('an address is offered until it is in E-mail', async () => {
 
   await link(other)
   await link(other, { login: 'old@gmail.com', reconnectRequiredAt: new Date() })
-  expect(await service.gmailChoices(other)).toEqual({ addresses: [ME] })
+  expect(await service.choices(other, 'gmail')).toEqual({ addresses: [ME] })
   await connect(other)
-  expect(await service.gmailChoices(other)).toEqual({ addresses: [] })
+  expect(await service.choices(other, 'gmail')).toEqual({ addresses: [] })
 })
 
 test('an account that answers for another address is refused', async () => {

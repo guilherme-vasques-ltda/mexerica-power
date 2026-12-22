@@ -15,6 +15,11 @@ const TEXT: Record<string, () => string> = {
   mail_gmail_reconnect: () =>
     t('Gmail no longer accepts this connection. Connect it again in Connectors.'),
   mail_gmail_off: () => t('Gmail is turned off for you in this team.'),
+  mail_outlook_unreachable: () => t('Outlook did not answer. Try again in a moment.'),
+  mail_outlook_reconnect: () =>
+    t('Outlook no longer accepts this connection. Connect it again in Connectors.'),
+  mail_outlook_off: () => t('Outlook is turned off here.'),
+  mail_file_elsewhere: () => t('This attachment can only be opened in Outlook.'),
   mail_account_exists: () =>
     t('This address is already connected another way. Remove that account first.'),
   mail_account_limit: () => t('You already connected the maximum number of accounts.'),

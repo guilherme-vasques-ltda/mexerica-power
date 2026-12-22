@@ -1,4 +1,5 @@
 // What a person does with their mail accounts. Every call runs inside the plugin, so switching it off stops it.
+import { config } from '@/config'
 import { consumeLocal, consumeQuota } from '@/lib/download-handoff-rate-limit'
 import { AppError } from '@/lib/errors'
 
@@ -7,7 +8,7 @@ import {
   getAccount,
   listAccounts,
   newAccount,
-  newGmailAccount,
+  newPluginAccount,
   removeAccount,
   saveAccount,
   updateAccount,
@@ -16,15 +17,19 @@ import {
 import { byProvider } from './by-provider'
 import { createDraftService } from './draft-service'
 import { mailErrors } from './errors'
-import { createGmailConnection, gmailAddresses } from './gmail-connection'
+import { createGmailConnection } from './gmail-connection'
 import { createGmailMailbox } from './gmail-mailbox'
 import { createImapPool } from './imap-pool'
 import { createMailbox } from './messages'
 import { dialPublic } from './network'
+import { createOutlookConnection } from './outlook-connection'
+import { createOutlookMailbox } from './outlook-mailbox'
+import { createOutlookSender } from './outlook-sender'
 import { runMail } from './plugin'
+import { pluginAddresses } from './plugin-connection'
 import { createSmtp } from './smtp'
 
-import type { AccountRow, ImapRow } from './accounts'
+import type { AccountRow, ImapRow, PluginRow } from './accounts'
 import type {
   ActionBody,
   ConnectBody,
@@ -34,9 +39,10 @@ import type {
   MessagesQuery,
   UpdateAccountBody,
 } from './contract'
-import type { GmailPost } from './gmail-connection'
 import type { MailDial } from './network'
+import type { UploadPart } from './outlook-sender'
 import type { MailRun, MailScope } from './plugin'
+import type { PluginPost } from './plugin-connection'
 import type { Sender } from './smtp'
 
 const SIGN_INS = { limit: 20, windowSeconds: 15 * 60 }
@@ -50,25 +56,44 @@ async function allowSignIn({ userId }: MailScope) {
     throw mailErrors.busy()
 }
 
-export function createMailService(dial: MailDial = dialPublic, post?: GmailPost) {
+export function createMailService(
+  dial: MailDial = dialPublic,
+  post?: PluginPost,
+  upload?: UploadPart,
+) {
   const pool = createImapPool(dial)
   const smtp = createSmtp(dial)
-  const connection = createGmailConnection(post)
-  const gmail = createGmailMailbox(connection)
-  const mailbox = byProvider(createMailbox(pool), gmail.mailbox)
+  const connection = { gmail: createGmailConnection(post), outlook: createOutlookConnection(post) }
+  const gmail = createGmailMailbox(connection.gmail)
+  const mailbox = byProvider(createMailbox(pool), {
+    gmail: gmail.mailbox,
+    outlook: createOutlookMailbox(connection.outlook),
+  })
   const direct: Sender<ImapRow> = {
     ready: async () => {},
     send: (row, raw, to, signal) => smtp.send(row, raw, to, signal),
   }
-  const sender = byProvider(direct, gmail.sender)
+  const sender = byProvider(direct, {
+    gmail: gmail.sender,
+    outlook: createOutlookSender(connection.outlook, upload),
+  })
 
-  /** A Gmail account works only while its connection does. */
+  /** An account of Mexerica Plugins works only while its connection does. */
   const views = async (scope: MailScope, rows: AccountRow[]): Promise<MailAccount[]> => {
-    const live = rows.some((row) => row.provider === 'gmail') ? await gmailAddresses(scope) : []
+    const used = new Set(rows.flatMap(({ provider }) => (provider === 'imap' ? [] : [provider])))
+    const live = new Set(
+      (
+        await Promise.all(
+          [...used].map(async (provider) =>
+            (await pluginAddresses(scope, provider)).map((address) => `${provider}:${address}`),
+          ),
+        )
+      ).flat(),
+    )
 
     return rows.map((row) => ({
       ...accountView(row),
-      ...(row.provider === 'gmail' && !live.includes(row.address)
+      ...(row.provider !== 'imap' && !live.has(`${row.provider}:${row.address}`)
         ? { status: 'reconnect' as const }
         : {}),
     }))
@@ -108,20 +133,28 @@ export function createMailService(dial: MailDial = dialPublic, post?: GmailPost)
         return accountView(await saveAccount(row))
       }),
 
-    gmailChoices: (scope: MailScope): Promise<GmailChoices> =>
+    choices: (scope: MailScope, provider: PluginRow['provider']): Promise<GmailChoices> =>
       runMail(scope, async () => {
-        const [found, rows] = await Promise.all([gmailAddresses(scope), listAccounts(scope)])
+        if (provider === 'outlook' && !config.mexericaMail.outlook) throw mailErrors.outlookOff()
+        const [found, rows] = await Promise.all([
+          pluginAddresses(scope, provider),
+          listAccounts(scope),
+        ])
 
         return {
           addresses: found.filter((address) => rows.every((row) => row.address !== address)),
         }
       }),
 
-    connectGmail: (scope: MailScope, body: ConnectGmailBody): Promise<MailAccount> =>
+    connectPlugin: (
+      scope: MailScope,
+      body: ConnectGmailBody,
+      provider: PluginRow['provider'],
+    ): Promise<MailAccount> =>
       runMail(scope, async (run) => {
-        const row = await newGmailAccount(scope, body)
+        const row = await newPluginAccount(scope, body, provider)
 
-        await connection.verify(row, run)
+        await connection[provider].verify(row, run)
         await run.guard()
 
         return accountView(await saveAccount(row))

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Gmail needs no password here: it uses a connection the person already made in Connectors.
+// Gmail and Outlook need no password here: they use a connection the person already made in Connectors.
 import { useEffect } from 'react'
 
 import { openInApp } from '../../app/workspace/openInApp'
@@ -9,9 +9,22 @@ import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 
 import { describeMailError, mailErrorCode } from './errors'
-import { useGmailChoices } from './queries'
+import { usePluginChoices } from './queries'
 
-import type { MailScope } from './client'
+import type { MailScope, PluginProvider } from './client'
+
+const TEXT: Record<PluginProvider, { none: () => string; how: () => string }> = {
+  gmail: {
+    none: () => t('Connect a Gmail account in Connectors first.'),
+    how: () =>
+      t('Mexerica uses the Gmail connection you made in Connectors. No password is needed.'),
+  },
+  outlook: {
+    none: () => t('Connect an Outlook account in Connectors first.'),
+    how: () =>
+      t('Mexerica uses the Outlook connection you made in Connectors. No password is needed.'),
+  },
+}
 
 export function OpenConnectors({ teamId }: { teamId: string }) {
   return (
@@ -30,16 +43,18 @@ export function OpenConnectors({ teamId }: { teamId: string }) {
   )
 }
 
-export function GmailFields({
+export function PluginFields({
   scope,
+  provider,
   value,
   onChange,
 }: {
   scope: MailScope
+  provider: PluginProvider
   value: string
   onChange: (address: string) => void
 }) {
-  const choices = useGmailChoices(scope)
+  const choices = usePluginChoices(scope, provider)
   const addresses = choices.data
   const first = addresses?.[0] ?? ''
 
@@ -65,7 +80,7 @@ export function GmailFields({
   if (!addresses.length)
     return (
       <div className="flex flex-col items-start gap-2">
-        <p className="text-secondary">{t('Connect a Gmail account in Connectors first.')}</p>
+        <p className="text-secondary">{TEXT[provider].none()}</p>
         <OpenConnectors teamId={scope.teamId} />
       </div>
     )
@@ -81,9 +96,7 @@ export function GmailFields({
         options={addresses.map((address) => ({ value: address, label: address }))}
         onValueChange={onChange}
       />
-      <p className="text-[12px] text-tertiary">
-        {t('Mexerica uses the Gmail connection you made in Connectors. No password is needed.')}
-      </p>
+      <p className="text-[12px] text-tertiary">{TEXT[provider].how()}</p>
     </div>
   )
 }

@@ -76,8 +76,9 @@ type Server = {
   accounts: MailAccount[]
   messages: Record<string, MessageSummary[]>
   drafts: Draft[]
-  /** What the server offers; `gmail` lists the addresses not in E-mail yet. */
+  /** What the server offers; each lists the addresses not in E-mail yet. */
   gmail?: string[]
+  outlook?: string[]
   features?: string[]
   /** Accounts that refuse every search. */
   noSearch?: string[]
@@ -88,7 +89,7 @@ let ops: MailOp[]
 const state = () => ({
   mail: {
     version: 1,
-    providers: server.gmail ? ['imap', 'gmail'] : ['imap'],
+    providers: ['imap', ...(server.gmail ? ['gmail'] : []), ...(server.outlook ? ['outlook'] : [])],
     features: server.features,
   },
   active: server.active,
@@ -120,6 +121,16 @@ function answer(op: MailOp): unknown {
 
       server.accounts = [added]
       server.messages.new = []
+
+      return { account: added }
+    }
+    case 'outlookChoices':
+      return { addresses: server.outlook }
+    case 'connectOutlook': {
+      const added = { ...account('o', op.body.address), provider: 'outlook' }
+
+      server.accounts = [added]
+      server.messages.o = []
 
       return { account: added }
     }
@@ -466,6 +477,34 @@ test('Gmail connects with the connection already made, and asks for no password'
     ops.find((op) => op.kind === 'connectGmail'),
     { kind: 'connectGmail', body: { address: 'ana@gmail.com', displayName: '' } },
   )
+})
+
+test('Outlook connects with the connection already made, and asks for no password', async () => {
+  server.outlook = ['ana@outlook.com']
+  await render()
+
+  await until(() => text().includes('Mexerica uses the Outlook connection'))
+  assert.equal(all('input[type="password"]').length, 0)
+  await click(await button('Connect account'))
+  await until(() => text().includes('No messages here.'))
+  assert.deepEqual(
+    ops.find((op) => op.kind === 'connectOutlook'),
+    { kind: 'connectOutlook', body: { address: 'ana@outlook.com', displayName: '' } },
+  )
+})
+
+test('an Outlook account to connect again leads to Connectors, never to a password', async () => {
+  server.outlook = []
+  server.accounts = [
+    { ...account('o', 'ana@outlook.com'), provider: 'outlook', status: 'reconnect' as const },
+  ]
+  server.messages.o = []
+  await render()
+
+  await click(await button('Accounts'))
+  await until(() => text().includes('Outlook no longer accepts this connection.'))
+  await button('Open connectors')
+  assert.equal(all('input[type="password"]').length, 0)
 })
 
 test('without a Gmail connection the form leads to Connectors and cannot be sent', async () => {

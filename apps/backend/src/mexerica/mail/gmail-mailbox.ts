@@ -21,6 +21,7 @@ import {
   numberOf,
   partsOf,
 } from './message-view'
+import { failedState, sentState } from './plugin-connection'
 import { SEND_TIMEOUT_MS } from './smtp'
 
 import type { GmailRow } from './accounts'
@@ -276,24 +277,18 @@ export function createGmailMailbox({ request, ask, verify }: GmailConnection) {
         },
         'send',
         SEND_TIMEOUT_MS,
-      ).catch((error: unknown) => error as Error)
+      ).catch(failedState)
 
-      // Refused here, before anything left; any other failure may have come after Gmail took it.
-      if (answer instanceof Error)
-        return { state: 'code' in answer && isMailError(answer) ? 'refused' : 'uncertain' }
-      const { status, refusal, data } = answer
+      if (typeof answer === 'string') return { state: answer }
+      const state = sentState(answer)
 
-      if (status !== null && status >= 200 && status < 300)
-        return typeof (data as { id?: unknown } | null | undefined)?.id === 'string'
-          ? { state: 'sent', rejected: [] }
-          : { state: 'uncertain' }
+      if (state !== 'taken') return { state }
 
-      return { state: refusal >= 400 && refusal < 500 && refusal !== 408 ? 'refused' : 'uncertain' }
+      return typeof (answer.data as { id?: unknown } | null | undefined)?.id === 'string'
+        ? { state: 'sent', rejected: [] }
+        : { state: 'uncertain' }
     },
   }
 
   return { mailbox, sender }
 }
-
-const isMailError = (error: Error & { code?: unknown }) =>
-  typeof error.code === 'string' && error.code.startsWith('mail_')

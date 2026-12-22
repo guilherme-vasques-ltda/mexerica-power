@@ -25,6 +25,7 @@ import {
 import { mailErrors } from './errors'
 import { gmailOffered } from './gmail-connection'
 import { safeType } from './message-view'
+import { outlookOffered } from './outlook-connection'
 import { activateMail, deactivateMail, mailActive, mailEnabled } from './plugin'
 import { createMailService } from './service'
 
@@ -44,7 +45,13 @@ const scopeOf = (c: Context<Env>): MailScope => ({
 export const stateView = (active: boolean): MailState => ({
   mail: {
     version: MAIL_VERSION,
-    providers: mailSealingReady() ? ['imap', ...(gmailOffered() ? (['gmail'] as const) : [])] : [],
+    providers: mailSealingReady()
+      ? [
+          'imap',
+          ...(gmailOffered() ? (['gmail'] as const) : []),
+          ...(outlookOffered() ? (['outlook'] as const) : []),
+        ]
+      : [],
     features: [...MAIL_FEATURES],
   },
   active,
@@ -83,10 +90,14 @@ export function createMailRoutes<V extends { userId: string }>(
   app.post('/v1/:teamId/accounts', zv('json', connectBody), async (c) =>
     c.json({ account: await service.connect(scopeOf(c), c.req.valid('json')) }),
   )
-  app.get('/v1/:teamId/accounts/gmail', async (c) => c.json(await service.gmailChoices(scopeOf(c))))
-  app.post('/v1/:teamId/accounts/gmail', zv('json', connectGmailBody), async (c) =>
-    c.json({ account: await service.connectGmail(scopeOf(c), c.req.valid('json')) }),
-  )
+  for (const provider of ['gmail', 'outlook'] as const) {
+    app.get(`/v1/:teamId/accounts/${provider}`, async (c) =>
+      c.json(await service.choices(scopeOf(c), provider)),
+    )
+    app.post(`/v1/:teamId/accounts/${provider}`, zv('json', connectGmailBody), async (c) =>
+      c.json({ account: await service.connectPlugin(scopeOf(c), c.req.valid('json'), provider) }),
+    )
+  }
   app.patch('/v1/:teamId/accounts/:id', zv('json', updateAccountBody), async (c) =>
     c.json({
       account: await service.update(scopeOf(c), c.req.param('id'), c.req.valid('json')),

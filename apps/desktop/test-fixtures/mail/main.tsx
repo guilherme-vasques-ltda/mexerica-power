@@ -138,10 +138,17 @@ function full(op: Extract<MailOp, { kind: 'message' }>): Message {
 
 let active = scene !== 'off'
 let linked: MailAccount[] =
-  scene === 'connect' || scene === 'gmail' || scene === 'gmail-none'
+  scene === 'connect' || /^(?:gmail|outlook)(?:-none)?$/u.test(scene ?? '')
     ? []
-    : scene === 'gmail-again'
-      ? [{ ...accounts[0], provider: 'gmail', address: 'ana@example.com', status: 'reconnect' }]
+    : scene === 'gmail-again' || scene === 'outlook-again'
+      ? [
+          {
+            ...accounts[0],
+            provider: scene.split('-')[0],
+            address: 'ana@example.com',
+            status: 'reconnect',
+          },
+        ]
       : accounts
 /** A draft the server keeps back: it may have gone out, or it is going out now. */
 const kept: Draft = {
@@ -160,11 +167,11 @@ const kept: Draft = {
   updatedAt: at(0, 9),
 }
 let draft: Draft | null = scene === 'sending' || scene === 'uncertain' ? kept : null
-const gmail = scene?.startsWith('gmail')
+const plugin = /^(?:gmail|outlook)/u.exec(scene ?? '')?.[0]
 const state = () => ({
   mail: {
     version: 1,
-    providers: gmail ? ['imap', 'gmail'] : ['imap'],
+    providers: plugin ? ['imap', plugin] : ['imap'],
     features: ['forward', 'search'],
   },
   active,
@@ -181,8 +188,10 @@ function answer(op: MailOp): unknown {
     case 'accounts':
       return { accounts: linked }
     case 'gmailChoices':
-      return { addresses: scene === 'gmail' ? ['ana@example.com', 'loja@example.com'] : [] }
+    case 'outlookChoices':
+      return { addresses: scene === plugin ? ['ana@example.com', 'loja@example.com'] : [] }
     case 'connectGmail':
+    case 'connectOutlook':
     case 'connect':
       linked = accounts
 

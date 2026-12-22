@@ -17,6 +17,7 @@ export const LIMITS = {
   /** All the files in the drafts of one person in one team. */
   draftFilesBytes: 200 * 1024 * 1024,
   downloadBytes: 25 * 1024 * 1024,
+  cursorChars: 2048,
 } as const
 
 export const ACCOUNT_COLORS = [
@@ -72,7 +73,7 @@ export const connectBody = z
     smtp: smtpEndpoint,
   })
   .strict()
-/** One of the addresses `GET /accounts/gmail` listed. Its connection stays where the person made it. */
+/** One of the addresses `GET /accounts/gmail` or `/accounts/outlook` listed. Its connection stays where the person made it. */
 export const connectGmailBody = z.object({ address, displayName: line(80).default('') }).strict()
 export const updateAccountBody = z
   .object({
@@ -87,7 +88,7 @@ export const messagesQuery = z
     folder: z.string().min(1).max(512).default('INBOX'),
     q: z.string().max(300).optional(),
     /** The `nextCursor` of the page before. */
-    cursor: z.string().max(512).optional(),
+    cursor: z.string().max(LIMITS.cursorChars).optional(),
   })
   .strict()
 export const actionBody = z
@@ -155,7 +156,7 @@ export type MailState = {
   mail: { version: number; providers: MailProvider[]; features: MailFeature[] }
   active: boolean
 }
-export type MailProvider = 'imap' | 'gmail'
+export type MailProvider = 'imap' | 'gmail' | 'outlook'
 
 export type MailAccount = {
   id: string
@@ -165,7 +166,7 @@ export type MailAccount = {
   color: AccountColor
   status: 'connected' | 'reconnect'
 }
-/** GET /accounts/gmail: connected to Mexerica Plugins by this person and not in E-mail yet. */
+/** GET /accounts/gmail and /accounts/outlook: connected to Mexerica Plugins by this person and not in E-mail yet. */
 export type GmailChoices = { addresses: string[] }
 export type MailFolder = { path: string; name: string; role: FolderRole; unread: number }
 export type MailPerson = { name: string; address: string }

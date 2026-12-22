@@ -10,11 +10,11 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { PageCrumbs } from '../shell/PageCrumbs'
 
-import { mailClient } from './client'
+import { mailClient, pluginProvider } from './client'
 import { Field, inputClass } from './ConnectAccountForm'
 import { ACCOUNT_COLORS, MAIL_LIMITS } from '../../../shared/mexerica/mail-contract'
-import { mailError } from './errors'
-import { OpenConnectors } from './GmailFields'
+import { describeMailError, mailError } from './errors'
+import { OpenConnectors } from './PluginFields'
 import { AccountDot } from './parts'
 import { mailKeys } from './queries'
 
@@ -41,7 +41,7 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
   const [changing, setChanging] = useState(account.status === 'reconnect')
   const [removing, setRemoving] = useState(false)
   const [busy, setBusy] = useState(false)
-  const gmail = account.provider === 'gmail'
+  const plugin = pluginProvider(account.provider)
   const refresh = () => queryClient.invalidateQueries({ queryKey: mailKeys.all(scope) })
   const update = async (body: UpdateAccountBody) => {
     setBusy(true)
@@ -87,8 +87,8 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
       </div>
       {account.status === 'reconnect' && (
         <p className="text-[12.5px] text-status-warning" role="status">
-          {gmail
-            ? t('Gmail no longer accepts this connection. Connect it again in Connectors.')
+          {plugin
+            ? describeMailError(`mail_${plugin}_reconnect`)
             : t('The provider no longer accepts the password. Enter a new app password.')}
         </p>
       )}
@@ -111,7 +111,7 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           {t('Save name')}
         </Button>
       </div>
-      {changing && !gmail && (
+      {changing && !plugin && (
         <form
           className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
@@ -137,8 +137,8 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
         </form>
       )}
       <div className="flex gap-2">
-        {gmail && account.status === 'reconnect' && <OpenConnectors teamId={scope.teamId} />}
-        {!changing && !gmail && (
+        {plugin && account.status === 'reconnect' && <OpenConnectors teamId={scope.teamId} />}
+        {!changing && !plugin && (
           <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>
             {t('Change password')}
           </Button>
