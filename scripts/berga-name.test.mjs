@@ -16,12 +16,20 @@ const SOURCES = [
 ]
 const root = fileURLToPath(new URL('../', import.meta.url))
 
+const COMMENT = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!\S)\/\/.*/g
+
 /** The file without its comments, which nobody sees. */
-const visible = (source) =>
-  source
-    .replaceAll(/<!--[\s\S]*?-->/g, '')
-    .replaceAll(/\/\*[\s\S]*?\*\//g, '')
-    .replaceAll(/(?<!\S)\/\/.*/g, '')
+function visible(source) {
+  let text = source
+  let previous
+
+  do {
+    previous = text
+    text = text.replaceAll(COMMENT, '')
+  } while (text !== previous)
+
+  return text
+}
 
 const files = (pattern) =>
   globSync(pattern, { cwd: root }).filter(
