@@ -66,6 +66,8 @@ export const agentChannelChannels = {
     agent.listChannelAgents(channelId, teamId),
   'agent:getBotChatPlan': (_e: unknown, channelId: string, teamId: string) =>
     agent.getBotChatPlan(channelId, teamId),
+  'agent:getWorkPlan': (_e: unknown, sessionId: string, teamId: string) =>
+    agent.getWorkPlan(sessionId, teamId),
   'agent:addChannelAgent': (_e: unknown, channelId: string, teamId: string, agentId: string) =>
     agent.addChannelAgent(channelId, teamId, agentId),
   'agent:removeChannelAgent': (_e: unknown, channelId: string, teamId: string, agentId: string) =>

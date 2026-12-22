@@ -3,6 +3,7 @@ import { AudioLines, Languages, Phone, SlidersHorizontal } from 'lucide-react'
 import { useId, useState, useSyncExternalStore } from 'react'
 
 import { t } from '../../../i18n'
+import { ShowOnScreenCard } from '../../show-on-screen/ShowOnScreenCard'
 import { GlobalDictationCard } from '../GlobalDictationCard'
 import { stopVoiceSample } from '../preview-turn'
 import { TranscriptionSettings } from '../TranscriptionSettings'
@@ -112,6 +113,7 @@ export function VoiceBlocksScreen({
       ) : (
         <GlobalDictationCard />
       )}
+      <ShowOnScreenCard />
       {voice.botVoice && !scoped && <BotVoicesRow onOpen={onOpenBots} buttonRef={botCardRef} />}
     </>
   )

@@ -78,7 +78,9 @@ export async function pickLinearAccount(
 
     return chosen
   }
-  if (accounts.length === 1) return accounts[0]!
+  const ownAway = accounts.some((account) => account.ownAway)
+
+  if (accounts.length === 1 && !ownAway) return accounts[0]!
   const choices = accounts
     .map((account) => {
       const org = account.organization?.name ? ` (${account.organization.name})` : ''
@@ -90,7 +92,11 @@ export async function pickLinearAccount(
   throw new AppError(
     403,
     'linear_not_allowed',
-    `Choose one Linear account with accountId: ${choices}`,
+    `Choose one Linear account with accountId: ${choices}${
+      ownAway
+        ? ". The person's own Linear account needs to be reconnected; use the team's only if they agree"
+        : ''
+    }`,
   )
 }
 

@@ -234,10 +234,12 @@ test('paused methods can withdraw an unavailable Skill without exposing its cont
 
 test('only a way of working kept from a chat can be removed, and only after a second click', async () => {
   await render()
+  assert.doesNotMatch(body.textContent, /Suggested by a Bot/)
   assert.ok(![...body.querySelectorAll('button')].some((item) => item.textContent === 'Remove'))
   response = { ...response, items: [{ ...method, title: 'Release notes', origin: 'chat' }] }
   await click('Refresh')
   assert.match(body.textContent, /Release notes · Revision 7/)
+  assert.match(body.textContent, /Suggested by a Bot/)
   await click('Remove')
   assert.match(body.textContent, /Remove this method\?/)
   assert.ok(calls.every(({ cmd }) => cmd.kind === 'list'))

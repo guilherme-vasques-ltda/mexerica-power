@@ -6,6 +6,10 @@ export type BashTerminalEvidence = {
   started?: true
   outputDigest?: string | null
   exitCode?: number
+  /** The runtime reported exit code 0 for this call's own command. */
+  succeeded?: true
+  /** The call returned with its command still running. */
+  background?: true
 }
 
 const MAX_OUTPUT_LENGTH = 64 * 1024
@@ -45,6 +49,16 @@ function failedExitCode(exit: unknown, terminalId: string): number | undefined {
     return code
 }
 
+const BACKGROUND_OUTPUT = /running in background/i
+
+function exitedWell(exit: unknown, toolCallId: string): boolean {
+  return (
+    field(exit, 'terminal_id') === toolCallId &&
+    field(exit, 'signal') === null &&
+    field(exit, 'exit_code') === 0
+  )
+}
+
 /** The pinned Claude adapter reports a complete replacement and a separate exit. */
 export function bashTerminalEvidence(
   meta: unknown,
@@ -67,6 +81,10 @@ export function bashTerminalEvidence(
 
     if (code !== undefined) evidence.exitCode = code
   }
+  if (exitedWell(exit, toolCallId)) evidence.succeeded = true
+  const text = field(output ?? delta, 'data')
+
+  if (typeof text === 'string' && BACKGROUND_OUTPUT.test(text)) evidence.background = true
   if (output !== undefined || delta !== undefined)
     evidence.outputDigest = outputDigest(output, delta, toolCallId)
 

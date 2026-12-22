@@ -6,6 +6,7 @@ import { createWorkspaceTab } from '../../workspaceTabFactory.ts'
 
 import {
   applyPaneSurface,
+  applyPaneTask,
   createWindowSurfaceReporter,
   paneSurfaceOf,
   restoredPaneBucketKeys,
@@ -194,4 +195,56 @@ test('the reporter sends each distinct window surface once', () => {
   report({ ...surface, panes: { primary: chat('t') } })
 
   assert.equal(reported.length, 2)
+})
+
+test('the Task open over a conversation reopens with it, once', () => {
+  const before = setup()
+  const store = setup()
+
+  before.actions.selectSession('session-1', { teamId: TEAM_A })
+  before.actions.retainTeams([TEAM_A], TEAM_A)
+  before.actions.openTask('task-1')
+  const saved = paneSurfaceOf(before.getState())
+
+  assert.deepEqual(saved, { ...chat('session-1'), taskSessionId: 'task-1' })
+  applyPaneSurface(store, saved)
+  assert.equal(store.getState().taskSessionId, null, 'the conversation alone opens no Task')
+  applyPaneTask(store, saved)
+  store.actions.retainTeams([TEAM_A], TEAM_A)
+
+  assert.deepEqual(paneSurfaceOf(store.getState()), saved)
+})
+
+test('a saved Task never opens over a place the person moved to, or over another Task', () => {
+  const saved = { ...chat('session-1'), taskSessionId: 'task-1' }
+  const elsewhere = setup()
+  const busy = setup()
+
+  elsewhere.actions.selectSession('session-2', { teamId: TEAM_A })
+  applyPaneTask(elsewhere, saved)
+  assert.equal(elsewhere.getState().taskSessionId, null)
+  applyPaneSurface(busy, saved)
+  busy.actions.openTask('task-2')
+  applyPaneTask(busy, saved)
+  assert.equal(busy.getState().taskSessionId, 'task-2')
+})
+
+test('leaving the conversation, its team or going to the main page closes its Task', () => {
+  const moves: ((store: ReturnType<typeof setup>) => void)[] = [
+    (store) => store.actions.selectSession('session-2', { teamId: TEAM_A }),
+    (store) => store.actions.openMainPage(TEAM_A),
+    (store) => store.actions.switchTeam(TEAM_B),
+    (store) => store.actions.openTask(null),
+  ]
+
+  for (const move of moves) {
+    const store = setup()
+
+    applyPaneSurface(store, chat('session-1'))
+    store.actions.openTask('task-1')
+    store.actions.toggleDock()
+    assert.equal(store.getState().taskSessionId, 'task-1')
+    move(store)
+    assert.equal(store.getState().taskSessionId, null)
+  }
 })

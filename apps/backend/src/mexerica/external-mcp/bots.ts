@@ -4,7 +4,7 @@ import { hasActiveAgentRunForSession } from '@/lib/agent/run-admission'
 import { getMyTeams } from '@/lib/identity/teams'
 import { NOT_BERGA } from '@/mexerica/berga/marker'
 
-import type { ExternalConnection } from './store'
+import type { ExternalConnection } from './collections'
 
 const NAME_LIMIT = 200
 

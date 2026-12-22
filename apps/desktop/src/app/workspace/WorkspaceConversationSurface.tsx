@@ -1,5 +1,4 @@
 import { clsx } from 'clsx'
-import { useState } from 'react'
 
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 
@@ -22,14 +21,8 @@ export function WorkspaceConversationSurface({
   ws: WorkspaceController
   user: UserInfo
 }) {
-  const [taskSessionId, setTaskSessionId] = useState<string | null>(null)
-  const surfaceKey = `${ws.scope?.teamId ?? ''}:${ws.selectedSessionId ?? ''}:${ws.mainPageOpen}`
-  const [seededSurfaceKey, setSeededSurfaceKey] = useState(surfaceKey)
-
-  if (seededSurfaceKey !== surfaceKey) {
-    setSeededSurfaceKey(surfaceKey)
-    setTaskSessionId(null)
-  }
+  const { taskSessionId } = ws
+  const { openTask } = ws.workspaceActions
   const taskOpen = Boolean(taskSessionId) && !ws.mainPageOpen
 
   return (
@@ -47,7 +40,7 @@ export function WorkspaceConversationSurface({
               ws={ws}
               user={user}
               workspaceExpanded={ws.workspaceDockExpanded || ws.mainPageOpen}
-              onOpenTask={setTaskSessionId}
+              onOpenTask={openTask}
             />
           </PanelErrorBoundary>
         </div>
@@ -63,15 +56,15 @@ export function WorkspaceConversationSurface({
           <PanelErrorBoundary
             panel="bot-task"
             resetKey={`${ws.scope.teamId}:${taskSessionId}`}
-            onClose={() => setTaskSessionId(null)}
+            onClose={() => openTask(null)}
           >
             <BotTaskMode
               ws={ws}
               user={user}
               teamId={ws.scope.teamId}
               sessionId={taskSessionId}
-              onSessionChange={setTaskSessionId}
-              onBack={() => setTaskSessionId(null)}
+              onSessionChange={openTask}
+              onBack={() => openTask(null)}
             />
           </PanelErrorBoundary>
         )}

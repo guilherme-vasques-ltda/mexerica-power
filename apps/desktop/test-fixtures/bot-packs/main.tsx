@@ -1,4 +1,4 @@
-// Settings > a Bot's "Connected servers" with made-up data, for screenshots:
+// Settings > a Bot's "Connections and skills" with made-up data, for screenshots:
 // vite --config vite.bot-packs-preview.config.mjs, then ?theme=dark, ?lang=en, ?empty=1, ?old=1 (an older server).
 import '@fontsource-variable/nunito'
 
@@ -46,12 +46,25 @@ const packs = params.get('empty')
         state: 'always',
       },
     ]
+const otherPacks = params.get('empty')
+  ? []
+  : [
+      {
+        id: 'plugin:f',
+        kind: 'plugin',
+        name: 'Notion Marketing',
+        description: '',
+        state: 'catalog',
+      },
+      { id: 'connector:g', kind: 'connector', name: 'Titanos', description: '', state: 'always' },
+      { id: 'skill:h', kind: 'skill', name: 'notas-de-versao', description: '', state: 'off' },
+    ]
 const request = (_method: string, path: string) =>
   path.endsWith('/capabilities')
     ? params.get('old')
       ? { ok: false, status: 404 }
       : { ok: true, body: { botPacks: { version: 1 } } }
-    : { ok: true, body: { packs } }
+    : { ok: true, body: { packs, otherPacks } }
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
