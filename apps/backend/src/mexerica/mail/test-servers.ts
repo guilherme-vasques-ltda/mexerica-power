@@ -8,6 +8,7 @@ import tls from 'node:tls'
 import { SMTPServer } from 'smtp-server'
 
 import type { MailDial } from './network'
+import type { TestMailbox } from './test-mailbox'
 import type { AddressInfo, Server, Socket } from 'node:net'
 
 export const HOST = 'mail.example.com'
@@ -44,7 +45,11 @@ const listen = (server: Server | SMTPServer) =>
   })
 
 /** Enough IMAP to sign in and stay connected. `silent` accepts the connection and never answers. */
-async function startImap(pair: { key: string; cert: string }, password: () => string) {
+async function startImap(
+  pair: { key: string; cert: string },
+  password: () => string,
+  mailbox?: TestMailbox,
+) {
   const sockets = new Set<Socket>()
   const seen: string[] = []
   const state = { silent: false }
@@ -64,7 +69,20 @@ async function startImap(pair: { key: string; cert: string }, password: () => st
 
         pending = pending.slice(end + 2)
         seen.push(command)
-        if (command === 'CAPABILITY') socket.write('* CAPABILITY IMAP4rev1\r\n')
+        if (command === 'CAPABILITY')
+          socket.write(`* CAPABILITY ${mailbox?.capabilities ?? 'IMAP4rev1'}\r\n`)
+        if (mailbox && command !== 'LOGIN') {
+          const answer = mailbox.answer(command, rest.join(' '))
+
+          if (answer !== undefined) {
+            socket.write(Buffer.from(`${answer}${tag} OK done\r\n`, 'latin1'))
+            continue
+          }
+          if (command === 'SELECT' || command === 'EXAMINE') {
+            socket.write(`${tag} NO [NONEXISTENT] no\r\n`)
+            continue
+          }
+        }
         if (command === 'LIST' || command === 'LSUB')
           socket.write(`* ${command} (\\HasNoChildren) "/" INBOX\r\n`)
         if (command === 'LOGIN' && !rest.join(' ').includes(password())) {
@@ -90,11 +108,11 @@ async function startImap(pair: { key: string; cert: string }, password: () => st
   }
 }
 
-export async function startMailServers() {
+export async function startMailServers(mailbox?: TestMailbox) {
   const pair = certificate()
   const account = { password: PASSWORD }
   const signIns: string[] = []
-  const imap = await startImap(pair, () => account.password)
+  const imap = await startImap(pair, () => account.password, mailbox)
   const smtp = new SMTPServer({
     ...pair,
     secure: true,
