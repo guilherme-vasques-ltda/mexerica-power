@@ -104,7 +104,7 @@ async function fetchCandidates(args: {
           maxTimeMS: MONGO_SEARCH_MAX_TIME_MS,
         },
       )
-      .sort({ score: { $meta: 'textScore' }, messageCreatedAt: -1 })
+      .sort({ score: { $meta: 'textScore' }, messageCreatedAt: -1, _id: 1 })
       .skip(batch * TEXT_QUERY_BATCH_LIMIT)
       .limit(TEXT_QUERY_BATCH_LIMIT)
       .toArray() as Promise<ScoredSearchDoc[]>

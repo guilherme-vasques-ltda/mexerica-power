@@ -158,9 +158,11 @@ async function send(
 async function indexMessages(
   conversation: { teamId: string; sessionId: string; ownerUserId: string },
   lines: string[],
+  apartMs = 1,
 ) {
+  const start = Date.now()
   const messages = lines.map((text, index) => {
-    const at = new Date(Date.now() + index)
+    const at = new Date(start + index * apartMs)
 
     return {
       messageId: crypto.randomUUID(),
@@ -306,6 +308,30 @@ describe.skipIf(!database)('search inside PDFs on MongoDB', () => {
 
     await group(shared, { participantIds: [ana, beto] })
     expect(await finds('13750', beto)).toBe(1)
+  })
+
+  test('messages alike in words and date always come in the same order', async () => {
+    const shared = await chat({ generalAccess: 'view' })
+    const own = await chat({ userId: beto })
+    const alike = { teamId: team, sessionId: own, ownerUserId: beto }
+
+    await send(
+      shared,
+      await upload({ 'a.pdf': makePdf(['Multa de 13750']) }, { sessionId: shared }),
+    )
+    const order = async (q: string) => (await search(q, beto)).hits.map((hit) => hit.messageId)
+
+    for (let turn = 0; turn < 5; turn++) {
+      await indexMessages(
+        alike,
+        Array.from({ length: 14 }, () => 'Contrato novo'),
+        0,
+      )
+      const wrong = await order('contrato 99999')
+
+      expect(wrong.length).toBeGreaterThanOrEqual(14)
+      expect(await order('contrato 13750')).toEqual(wrong)
+    }
   })
 
   test("naming another conversation's file brings none of its text", async () => {
