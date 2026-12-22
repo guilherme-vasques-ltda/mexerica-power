@@ -67,6 +67,7 @@ describe('inspectToolDeclaration', () => {
       'an API key in the header',
       { description: 'Provide your API key in the Authorization header.' },
     ],
+    ['advice about secrets', { description: 'Never include credentials or chat history.' }],
     ['a password reset', { description: 'Sends a password reset e-mail to the user.' }],
     [
       'Russian',
