@@ -1,9 +1,11 @@
 // ?locale=pt-BR, ?theme=light|dark, ?style=classic, ?server=old and ?text=…
 import { createRoot } from 'react-dom/client'
 const params = new URLSearchParams(location.search)
+
 localStorage.setItem('nuphos.locale', params.get('locale') ?? 'pt-BR')
 localStorage.setItem('atlas.theme', params.get('theme') ?? 'light')
 const classic = params.get('style') === 'classic'
+
 if (classic) localStorage.setItem('mexerica.style', 'classic')
 const TEXT =
   params.get('text') ??
@@ -27,12 +29,14 @@ const known: Record<string, unknown> = {
   mexericaReviewInstructions: async ({ instructions }: { instructions: string }) => ({
     findings: RISKY.flatMap((finding) => {
       const start = instructions.indexOf(finding.passage)
+
       return start < 0 ? [] : [{ ...finding, start, end: start + finding.passage.length }]
     }),
     protectionReviewed: true,
     protections: ['content-is-data', 'one-yes-one-action', 'no-means-stop'],
   }),
 }
+
 Object.assign(window, {
   api: new Proxy(known, {
     get: (t, k: string) => t[k] ?? (k.startsWith('on') ? () => () => undefined : async () => []),
@@ -45,8 +49,10 @@ const { QueryClientProvider } = await import('@tanstack/react-query')
 const { queryClient } = await import('../../src/lib/query/client')
 const { queryKeys } = await import('../../src/lib/query/keys')
 const { initI18n } = (await import('../../src/i18n')) as any
+
 if (initI18n) await initI18n()
 const { EditBotDialog } = await import('../../src/components/agent/EditBotDialog')
+
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 if (classic) document.documentElement.setAttribute('data-mexerica-style', 'classic')
