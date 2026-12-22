@@ -11,6 +11,7 @@ import { BotStorageError } from '../bot-storage/errors'
 import { storageDeletions, storageFiles, storageSpaces } from '../bot-storage/store'
 import { deleteForever, trashFile } from '../bot-storage/trash'
 import { documents } from '../drive/storage'
+import { stopBotImages } from '../images/bot-gone'
 import { eraseBotWhatsapp } from '../team-data/whatsapp-data'
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 
@@ -34,6 +35,7 @@ const HOME_GIVE_UP_MS = 30 * 24 * 60 * 60_000
 export type RunDeps = {
   context: BotStorageContext
   reclaimHome?: (teamId: string, home: BotDeletionHome) => Promise<boolean>
+  stopImages?: (botId: string) => Promise<void>
 }
 
 // An older computer app only clears the folder of a conversation it can still look up; it is asked
@@ -161,6 +163,7 @@ async function eraseWhatsapp({ _id }: BotDeletion): Promise<BotDeletionWait | un
 
 async function eraseAll(deps: RunDeps, deletion: BotDeletion, held: () => Promise<boolean>) {
   await revokeAccess(deletion)
+  await (deps.stopImages ?? stopBotImages)(deletion._id)
   await eraseTriggers(deletion)
   const files = await eraseFiles(deps, deletion, held)
   const whatsapp = await eraseWhatsapp(deletion)
