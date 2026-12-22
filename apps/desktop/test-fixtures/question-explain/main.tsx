@@ -3,7 +3,7 @@
 // ?state=available|pending|explained|used|old. A tap goes to pending, then explained.
 import '@fontsource-variable/nunito'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import type { AgentConversation, AgentInputRequest } from '../../src/api/agent-types'
@@ -30,7 +30,7 @@ const STATES: Record<string, AgentInputRequest['explain']> = {
   explained: { status: 'available', text },
   used: { status: 'used', text },
 }
-let asked: () => void = () => undefined
+const askedAt = new Date(Date.now() - 120_000).toISOString()
 
 Object.assign(window, {
   api: new Proxy({} as Record<string, unknown>, {
@@ -39,7 +39,7 @@ Object.assign(window, {
         ? undefined
         : key === 'agentExplainDecision'
           ? () => {
-              asked()
+              window.dispatchEvent(new Event('preview:asked'))
 
               return Promise.resolve({ ok: true })
             }
@@ -67,17 +67,23 @@ const nothing = () => undefined
 export function Preview() {
   const [state, setState] = useState(params.get('state') ?? 'available')
 
-  asked = () => {
-    setTimeout(() => setState('pending'), 300)
-    setTimeout(() => setState('explained'), 2_500)
-  }
+  useEffect(() => {
+    const ask = () => {
+      setTimeout(() => setState('pending'), 300)
+      setTimeout(() => setState('explained'), 2_500)
+    }
+
+    window.addEventListener('preview:asked', ask)
+
+    return () => window.removeEventListener('preview:asked', ask)
+  }, [])
   const request: AgentInputRequest = {
     id: 'q1',
     category: 'approval',
     question: 'Posso publicar a nova tabela de preços?',
     body: 'A tabela v2 sobrescreve o catálogo em produção e invalida o cache.',
     options: ['Publicar agora', 'Esperar'],
-    askedAt: new Date(Date.now() - 120_000).toISOString(),
+    askedAt,
     status: 'open',
     explain: STATES[state],
   }

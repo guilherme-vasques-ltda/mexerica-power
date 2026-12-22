@@ -62,6 +62,7 @@ export function serializeConversationDoc(
       ...publicRequest
     }) => publicRequest,
   )
+
   // Mexerica (MEP-1740): its presence tells an app this server can explain the question.
   for (const request of open) {
     const stored = (conversation as ConversationInputRequests).inputRequests?.find(

@@ -27,9 +27,11 @@ export function explainNotice(
 ): string {
   const body = ownBody(request.body, request.questions)?.slice(0, BODY_EXCERPT)
   const previous = request.explain?.text
-  const questions = request.questions?.map(
-    ({ question, options }) => `- ${question}${options?.length ? ` (${options.join(' | ')})` : ''}`,
-  )
+  const questions = request.questions?.map(({ question, options }) => {
+    const choices = options?.length ? ` (${options.join(' | ')})` : ''
+
+    return `- ${question}${choices}`
+  })
 
   return [
     `A person asked you to explain your question (requestId ${request.id}) in plainer words. This is not an answer, an approval or a refusal: nothing was decided and the question is still open.`,
