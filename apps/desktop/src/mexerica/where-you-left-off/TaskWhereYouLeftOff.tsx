@@ -5,17 +5,14 @@ import { isOwnMessage } from '../../components/agent/panel/conversationFollow'
 import { isShownMessage } from '../../components/agent/panel/turnBoundaries'
 import { pendingToolApprovals } from '../../components/channels/toolApprovals'
 import { runtimeIsExecuting } from '../../lib/runtimeExecution'
-import { useWorkPlan } from '../bot-plan/useWorkPlan'
-import { filesOf, turnsVersion, useTurns } from '../chat/checkpoints/useCheckpoints'
 import { jumpToMessage } from '../chat-quote/jumpToMessage'
 
+import { TaskCard } from './TaskCard'
 import { useWhereYouLeftOff } from './useWhereYouLeftOff'
-import { WhereYouLeftOffCard } from './WhereYouLeftOffCard'
 
 import type { Message, Tab } from '../../components/agent/panel/model'
 import type { ReplyQuestion } from '../../components/agent/panel/replyTarget'
 import type { SeenMessage } from './rule'
-import type { WhereYouLeftOffFacts } from './WhereYouLeftOffCard'
 import type { ReactNode } from 'react'
 
 const NO_MESSAGES: Message[] = []
@@ -98,36 +95,6 @@ export function useTaskWhereYouLeftOff({
 
         if (box?.parentElement) locateChatTarget(box.parentElement, target)
       }}
-    />
-  )
-}
-
-/** Reads the files and the steps only while there is a card to put them in. */
-function TaskCard({
-  tab,
-  teamId,
-  since,
-  ...card
-}: Omit<WhereYouLeftOffFacts, 'replies' | 'files' | 'steps'> & {
-  tab: Tab
-  teamId: string
-  since: number
-}) {
-  const turns = useTurns(tab.readOnly ? undefined : tab.sessionId, turnsVersion(tab))
-  const plan = useWorkPlan(teamId, tab.sessionId, false)
-  const files = turns
-    .filter((turn) => !turn.undone && turn.endedAt > since)
-    .reduce((total, turn) => total + filesOf(turn), 0)
-  const planned = plan?.message?.id
-  const at = tab.messages.find(({ id }) => id === planned)?.createdAt ?? 0
-  const fresh = plan && planned && !plan.running && card.brief.fresh.includes(planned)
-
-  return (
-    <WhereYouLeftOffCard
-      {...card}
-      replies
-      files={files}
-      steps={fresh ? { items: plan.items, at } : undefined}
     />
   )
 }
