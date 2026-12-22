@@ -42,6 +42,11 @@ swiftc -parse-as-library nuphos-ios/Mexerica/ConnectAiCards.swift tests/support/
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/LiveCallModel.swift \
   nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallModelTests.swift -o "$test_dir/live-call-model-tests"
 "$test_dir/live-call-model-tests"
+# The optional AI check for hidden orders and its warning: the offer, the answers, each refusal and the reasons (MEP-1744).
+swiftc -parse-as-library nuphos-ios/Mexerica/OutsideCheck/OutsideCheck.swift nuphos-ios/Mexerica/OutsideSignals/OutsideSignal.swift \
+  nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Services/Chat/JSONValue.swift \
+  tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/OutsideCheckTests.swift -o "$test_dir/outside-check-tests"
+"$test_dir/outside-check-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift nuphos-ios/Mexerica/Voice/LiveCallInputFrames.swift \
   tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallInputFramesTests.swift -o "$test_dir/live-call-input-frames-tests"
 "$test_dir/live-call-input-frames-tests"

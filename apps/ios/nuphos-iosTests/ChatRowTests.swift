@@ -31,7 +31,32 @@ enum ChatRowTests {
         offersRetryOnlyForTheViewersLatestFailure()
         showsTheReasonOnlyOnTheFailedBubble()
         keepsAnIntegrationQuestionAsItsOwnRow()
+        warnsOnceAboutAHiddenOrder()
         print("Chat row grouping, reasoning text, run following and tool timing passed")
+    }
+
+    private static func warnsOnceAboutAHiddenOrder() {
+        var reducer = UIStreamReducer(message: ChatMessage(role: .assistant, parts: []))
+        for id in ["a", "b", "c"] {
+            _ = reducer.apply(.object(["type": .string("tool-input-available"), "toolCallId": .string(id), "toolName": .string("WebFetch"), "input": .object([:])]))
+            var done: [String: JSONValue] = ["type": .string("tool-output-available"), "toolCallId": .string(id), "output": .string("page")]
+            if id != "a" { done["outsideSignals"] = .array([.string("model_check"), .string("from_a_newer_server")]) }
+            _ = reducer.apply(.object(done))
+        }
+        _ = reducer.apply(.object(["type": .string("text-start"), "id": .string("t")]))
+        _ = reducer.apply(.object(["type": .string("text-delta"), "id": .string("t"), "delta": .string("Done.")]))
+        let rows = ChatRow.withOutsideSignals(ChatRow.assistantRows(reducer.message, live: false, lastApprovalCallId: nil), reducer.message)
+        let warnings = rows.compactMap { row -> [ChatPart.ToolPart]? in
+            if case .outsideSignals(_, let parts) = row { return parts }
+            return nil
+        }
+        #expect(warnings.map { $0.map(\.toolCallId) } == [["b", "c"]], "One line for the reply, naming only the calls that were flagged")
+        #expect(warnings.first?.first?.outsideSignals == [.modelCheck])
+        if case .outsideSignals = rows[1] {} else { Issue.record("The warning comes right after the activity that read the text") }
+        let stored = ChatPart(json: reducer.message.parts[1].json)
+        #expect(stored == reducer.message.parts[1], "The reasons survive being saved and read again")
+        let calm = ChatRow.assistantRows(ChatMessage(role: .assistant, parts: [reducer.message.parts[0]]), live: false, lastApprovalCallId: nil)
+        #expect(ChatRow.withOutsideSignals(calm, ChatMessage(role: .assistant, parts: [reducer.message.parts[0]])) == calm)
     }
 
     private static func rendersUploadedFilesWithoutTransportInstructions() {

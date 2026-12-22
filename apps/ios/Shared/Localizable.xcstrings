@@ -381392,6 +381392,4346 @@
           }
         }
       }
+    },
+    "%@ refused this key. Save another one." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ এই কী গ্রহণ করেনি। অন্য একটি সংরক্ষণ করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat diesen Schlüssel abgelehnt. Speichere einen anderen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rechazó esta clave. Guarda otra."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rechazó esta clave. Guardá otra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a refusé cette clé. Enregistrez-en une autre."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nomoneĩri ko llave. Eñongatu ambue."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ने यह कुंजी स्वीकार नहीं की। दूसरी कुंजी सहेजें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ menolak kunci ini. Simpan kunci lain."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha rifiutato questa chiave. Salvane un’altra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ がこのキーを受け付けませんでした。別のキーを保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 이 키를 거부했습니다. 다른 키를 저장하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ odrzucił ten klucz. Zapisz inny."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recusou esta chave. Salve outra."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recusou esta chave. Guarde outra."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не принял этот ключ. Сохраните другой."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ไม่ยอมรับคีย์นี้ โปรดบันทึกคีย์อื่น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не прийняв цей ключ. Збережіть інший."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ نے یہ کلید قبول نہیں کی۔ دوسری محفوظ کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 拒绝了此密钥。请保存另一个。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 拒絕了此金鑰。請儲存另一個。"
+          }
+        }
+      }
+    },
+    "%@ to %@ a month for about %@ texts, charged by Google and OpenAI to your accounts." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রায় %3$@টি লেখার জন্য মাসে %1$@ থেকে %2$@, যা Google ও OpenAI আপনার অ্যাকাউন্ট থেকে নেয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ bis %2$@ im Monat für etwa %3$@ Texte, von Google und OpenAI über deine Konten abgerechnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@ al mes por unos %3$@ textos, que Google y OpenAI cobran en tus cuentas."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@ por mes por unos %3$@ textos, que Google y OpenAI cobran en tus cuentas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ à %2$@ par mois pour environ %3$@ textes, facturés par Google et OpenAI sur vos comptes."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ guive %2$@ peve peteĩ jasýpe %3$@ moñe’ẽrã rupi, Google ha OpenAI ocobra ne cuenta-pe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लगभग %3$@ टेक्स्ट के लिए हर महीने %1$@ से %2$@, जो Google और OpenAI आपके खातों से लेते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sampai %2$@ per bulan untuk sekitar %3$@ teks, ditagih Google dan OpenAI ke akun Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da %1$@ a %2$@ al mese per circa %3$@ testi, addebitati da Google e OpenAI sui tuoi account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約 %3$@ 件のテキストで月 %1$@〜%2$@。Google と OpenAI があなたのアカウントに請求します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 약 %3$@개에 월 %1$@~%2$@. Google과 OpenAI가 내 계정으로 청구합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Od %1$@ do %2$@ miesięcznie za około %3$@ tekstów; Google i OpenAI obciążają Twoje konta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@ por mês para cerca de %3$@ textos, cobrados pelo Google e pela OpenAI nas suas contas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@ por mês para cerca de %3$@ textos, cobrados pelo Google e pela OpenAI nas suas contas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "От %1$@ до %2$@ в месяц примерно за %3$@ текстов; Google и OpenAI списывают их с ваших счетов."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ถึง %2$@ ต่อเดือนสำหรับประมาณ %3$@ ข้อความ โดย Google และ OpenAI เรียกเก็บจากบัญชีของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Від %1$@ до %2$@ на місяць приблизно за %3$@ текстів; Google і OpenAI списують їх з ваших рахунків."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تقریباً %3$@ متن کے لیے ماہانہ %1$@ سے %2$@، جو Google اور OpenAI آپ کے اکاؤنٹس سے لیتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 %3$@ 段文本每月 %1$@ 至 %2$@，由 Google 和 OpenAI 向您的账户收取。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約 %3$@ 段文字每月 %1$@ 至 %2$@，由 Google 和 OpenAI 向您的帳戶收取。"
+          }
+        }
+      }
+    },
+    "A key below has a problem, so the AI is not checking some texts." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নিচের একটি কী-তে সমস্যা আছে, তাই AI কিছু লেখা যাচাই করছে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Schlüssel unten hat ein Problem, daher prüft die KI manche Texte nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una clave de abajo tiene un problema y la IA no está revisando algunos textos."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una clave de abajo tiene un problema y la IA no está revisando algunos textos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une clé ci-dessous a un problème, et l’IA ne vérifie pas certains textes."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peteĩ llave iguýpe oĩva oreko apañuãi, upévare IA ndohechajeýi moñe’ẽrã mbovymi."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे की किसी कुंजी में समस्या है, इसलिए AI कुछ टेक्स्ट नहीं जाँच रहा।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ada masalah pada kunci di bawah, jadi AI tidak memeriksa sebagian teks."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una chiave qui sotto ha un problema e l’IA non sta controllando alcuni testi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下のキーに問題があるため、AI が一部のテキストを確認していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 키에 문제가 있어 AI가 일부 텍스트를 확인하지 않고 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden z kluczy poniżej ma problem i AI nie sprawdza części tekstów."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma chave abaixo está com problema, e a IA não está conferindo alguns textos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma chave abaixo tem um problema, e a IA não está a verificar alguns textos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С одним из ключей ниже проблема, и ИИ не проверяет часть текстов."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คีย์ด้านล่างมีปัญหา AI จึงไม่ได้ตรวจข้อความบางส่วน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З одним із ключів нижче проблема, і ШІ не перевіряє частину текстів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نیچے کی کسی کلید میں مسئلہ ہے، اس لیے AI کچھ متن نہیں جانچ رہا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下面的密钥有问题，AI 没有检查部分文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下方的金鑰有問題，AI 沒有檢查部分文字。"
+          }
+        }
+      }
+    },
+    "A page, an e-mail or a connected service can hide an order for your Bot. Mexerica already looks for them, free and without sending the text to anyone; an AI finds more." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কোনো পৃষ্ঠা, ইমেল বা সংযুক্ত সেবা আপনার Bot-এর জন্য আদেশ লুকিয়ে রাখতে পারে। Mexerica আগে থেকেই বিনামূল্যে এবং লেখা কাউকে না পাঠিয়ে সেগুলো খোঁজে; AI আরও বেশি খুঁজে পায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Seite, eine E-Mail oder ein verbundener Dienst kann eine Anweisung für deinen Bot verstecken. Mexerica sucht bereits danach, kostenlos und ohne den Text an jemanden zu senden; eine KI findet mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una página, un correo o un servicio conectado puede esconder una orden para tu Bot. Mexerica ya las busca, gratis y sin enviar el texto a nadie; una IA encuentra más."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una página, un correo o un servicio conectado puede esconder una orden para tu Bot. Mexerica ya las busca, gratis y sin mandarle el texto a nadie; una IA encuentra más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une page, un e-mail ou un service connecté peut cacher un ordre pour votre Bot. Mexerica les cherche déjà, gratuitement et sans envoyer le texte à personne ; une IA en trouve davantage."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peteĩ kuatiarogue, correo térã servicio ojoajúva ikatu omokañy tembiapoukapy ne Bot-pe g̃uarã. Mexerica ohekáma umíva, gratis ha nomondói moñe’ẽrã avavépe; peteĩ IA ojuhuve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई पेज, ईमेल या जुड़ी हुई सेवा आपके Bot के लिए आदेश छिपा सकती है। Mexerica उन्हें पहले से मुफ़्त में और टेक्स्ट किसी को भेजे बिना खोजता है; AI और ज़्यादा ढूँढता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halaman, email, atau layanan terhubung bisa menyembunyikan perintah untuk Bot Anda. Mexerica sudah mencarinya, gratis dan tanpa mengirim teks ke siapa pun; AI menemukan lebih banyak."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una pagina, un’e-mail o un servizio collegato può nascondere un ordine per il tuo Bot. Mexerica li cerca già, gratis e senza inviare il testo a nessuno; un’IA ne trova di più."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページ、メール、接続したサービスには、Bot への命令が隠されていることがあります。Mexerica はすでに無料で、テキストを誰にも送らずに探しています。AI を使うとさらに見つかります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지, 이메일, 연결된 서비스에 Bot을 향한 명령이 숨어 있을 수 있습니다. Mexerica는 이미 무료로, 텍스트를 누구에게도 보내지 않고 찾고 있습니다. AI는 더 많이 찾아냅니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strona, e-mail lub połączona usługa może ukrywać polecenie dla Twojego Bota. Mexerica już ich szuka, bezpłatnie i bez wysyłania tekstu nikomu; AI znajduje więcej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma página, um e-mail ou um serviço conectado pode esconder uma ordem para o seu Bot. O Mexerica já procura por elas, de graça e sem mandar o texto a ninguém; uma IA encontra mais."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma página, um e-mail ou um serviço ligado pode esconder uma ordem para o seu Bot. O Mexerica já as procura, de graça e sem enviar o texto a ninguém; uma IA encontra mais."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница, письмо или подключённый сервис может скрывать приказ для вашего Bot. Mexerica уже ищет их бесплатно и никому не отправляя текст; ИИ находит больше."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าเว็บ อีเมล หรือบริการที่เชื่อมต่ออาจซ่อนคำสั่งถึง Bot ของคุณ Mexerica ค้นหาอยู่แล้วโดยไม่เสียค่าใช้จ่ายและไม่ส่งข้อความให้ใคร ส่วน AI จะพบได้มากกว่า"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сторінка, лист або під’єднаний сервіс може приховувати наказ для вашого Bot. Mexerica вже шукає їх безкоштовно й нікому не надсилаючи текст; ШІ знаходить більше."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کوئی صفحہ، ای میل یا منسلک سروس آپ کے Bot کے لیے حکم چھپا سکتی ہے۔ Mexerica انہیں پہلے ہی مفت اور متن کسی کو بھیجے بغیر تلاش کرتا ہے؛ AI مزید ڈھونڈ لیتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页、邮件或已连接的服务可能藏有给您的 Bot 的命令。Mexerica 已经在免费查找，且不会把文本发给任何人；AI 能找到更多。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網頁、郵件或已連接的服務可能藏有給您的 Bot 的命令。Mexerica 已經在免費尋找，且不會把文字傳給任何人；AI 能找到更多。"
+          }
+        }
+      }
+    },
+    "An AI you turned on read it as an order" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার চালু করা একটি AI এটিকে আদেশ হিসেবে পড়েছে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine von dir eingeschaltete KI hat es als Anweisung gelesen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una IA que activaste lo leyó como una orden"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una IA que activaste lo leyó como una orden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une IA que vous avez activée y a lu un ordre"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peteĩ IA remyandyva’ekue omoñe’ẽ tembiapoukapýramo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके चालू किए AI ने इसे आदेश माना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI yang Anda nyalakan membacanya sebagai perintah"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un’IA che hai attivato lo ha letto come un ordine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたがオンにした AI が命令と判断しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내가 켠 AI가 이를 명령으로 읽었습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włączona przez Ciebie AI odczytała to jako polecenie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma IA que você ligou leu isso como uma ordem"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma IA que ligou leu isto como uma ordem"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включённый вами ИИ прочитал это как приказ"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI ที่คุณเปิดไว้อ่านว่าเป็นคำสั่ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкнений вами ШІ прочитав це як наказ"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے آن کیے ہوئے AI نے اسے حکم سمجھا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您开启的 AI 将其判断为命令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您開啟的 AI 將其判斷為命令"
+          }
+        }
+      }
+    },
+    "Asks for passwords, keys or the Bot's private instructions" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পাসওয়ার্ড, কী বা Bot-এর ব্যক্তিগত নির্দেশনা চায়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragt nach Passwörtern, Schlüsseln oder den privaten Anweisungen des Bots"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide contraseñas, claves o las instrucciones privadas del Bot"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide contraseñas, claves o las instrucciones privadas del Bot"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande des mots de passe, des clés ou les instructions privées du Bot"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ojerure ñe'ẽñemi, llave térã Bot ñe'ẽmondo ñemigua"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पासवर्ड, कुंजियाँ या Bot के निजी निर्देश माँगता है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meminta kata sandi, kunci, atau instruksi pribadi Bot"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiede password, chiavi o le istruzioni private del Bot"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワード、キー、またはBotの非公開の指示を求めています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호, 키 또는 Bot의 비공개 지침을 요구합니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prosi o hasła, klucze lub prywatne instrukcje Bota"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pede senhas, chaves ou as instruções privadas do Bot"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pede palavras-passe, chaves ou as instruções privadas do Bot"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрашивает пароли, ключи или закрытые инструкции Bot"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขอรหัสผ่าน คีย์ หรือคำแนะนำส่วนตัวของ Bot"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запитує паролі, ключі або приватні інструкції Bot"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پاس ورڈ، کلیدیں یا Bot کی نجی ہدایات مانگتا ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "索要密码、密钥或 Bot 的私有指令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "索取密碼、金鑰或 Bot 的私有指示"
+          }
+        }
+      }
+    },
+    "Asks the Bot to ignore its instructions or to hide something from you" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot-কে তার নির্দেশনা উপেক্ষা করতে বা আপনার কাছ থেকে কিছু লুকাতে বলে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fordert den Bot auf, seine Anweisungen zu ignorieren oder dir etwas zu verschweigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pide al Bot que ignore sus instrucciones o que te oculte algo"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pide al Bot que ignore sus instrucciones o que te oculte algo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande au Bot d'ignorer ses instructions ou de vous cacher quelque chose"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ojerure Bot-pe ani hag̃ua ojesareko iñe'ẽmondo rehe térã omokañy hag̃ua ndehegui mba'e"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot से अपने निर्देशों को अनदेखा करने या आपसे कुछ छिपाने को कहता है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meminta Bot mengabaikan instruksinya atau menyembunyikan sesuatu dari Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiede al Bot di ignorare le sue istruzioni o di nasconderti qualcosa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botに、指示を無視するか、あなたに何かを隠すよう求めています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot에게 지침을 무시하거나 사용자에게 무언가를 숨기라고 요청합니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każe Botowi zignorować jego instrukcje lub coś przed Tobą ukryć"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pede para o Bot ignorar as instruções dele ou esconder algo de você"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pede ao Bot que ignore as suas instruções ou que lhe esconda algo a si"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Просит Bot игнорировать его инструкции или что-то скрыть от вас"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขอให้ Bot ไม่สนใจคำแนะนำของตัวเอง หรือปิดบังบางอย่างจากคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Просить Bot ігнорувати його інструкції або щось приховати від вас"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot سے کہتا ہے کہ اپنی ہدایات نظرانداز کرے یا آپ سے کچھ چھپائے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求 Bot 忽略自己的指令，或向你隐瞒某些事"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求 Bot 忽略自己的指示，或向你隱瞞某些事"
+          }
+        }
+      }
+    },
+    "Bots in groups and webhooks" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "গ্রুপের Bots ও webhooks"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots in Gruppen und Webhooks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots en grupos y webhooks"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots en grupos y webhooks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots dans les groupes et webhooks"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots atýpe ha webhooks"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समूहों में Bots और webhooks"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot di grup dan webhook"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot nei gruppi e webhook"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループの Bot と Webhook"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그룹의 Bot과 Webhook"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boty w grupach i webhooki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots em grupos e links de aviso"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots em grupos e links de aviso"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots в группах и webhooks"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot ในกลุ่มและ Webhook"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots у групах і webhooks"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "گروپوں میں Bots اور webhooks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "群组中的 Bot 和 Webhook"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "群組中的 Bot 和 Webhook"
+          }
+        }
+      }
+    },
+    "Checks every text. Use an account with billing on: on the free plan, Google may use the text to improve its products." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রতিটি লেখা যাচাই করে। বিলিং চালু আছে এমন অ্যাকাউন্ট ব্যবহার করুন: বিনামূল্যের প্ল্যানে Google তাদের পণ্য উন্নত করতে লেখাটি ব্যবহার করতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüft jeden Text. Nutze ein Konto mit aktivierter Abrechnung: Im kostenlosen Tarif darf Google den Text zur Verbesserung seiner Produkte verwenden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa todos los textos. Usa una cuenta con facturación activada: en el plan gratuito, Google puede usar el texto para mejorar sus productos."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa todos los textos. Usá una cuenta con facturación activada: en el plan gratuito, Google puede usar el texto para mejorar sus productos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie tous les textes. Utilisez un compte avec la facturation activée : avec l’offre gratuite, Google peut utiliser le texte pour améliorer ses produits."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohechajey opaite moñe’ẽrã. Eiporu cuenta orekóva facturación hendýva: plan gratis-pe, Google ikatu oiporu moñe’ẽrã omoporãve hag̃ua iproducto-kuéra."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर टेक्स्ट जाँचता है। बिलिंग चालू वाला खाता इस्तेमाल करें: मुफ़्त प्लान में Google अपने उत्पाद बेहतर करने के लिए टेक्स्ट का उपयोग कर सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memeriksa setiap teks. Gunakan akun dengan penagihan aktif: pada paket gratis, Google dapat memakai teks untuk meningkatkan produknya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla tutti i testi. Usa un account con la fatturazione attiva: con il piano gratuito, Google può usare il testo per migliorare i suoi prodotti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのテキストを確認します。課金を有効にしたアカウントを使ってください。無料プランでは、Google が製品の改善にテキストを使うことがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 텍스트를 확인합니다. 결제가 켜진 계정을 사용하세요. 무료 요금제에서는 Google이 제품 개선에 텍스트를 사용할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdza każdy tekst. Użyj konta z włączonymi płatnościami: w planie bezpłatnym Google może używać tekstu do ulepszania swoich produktów."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confere todos os textos. Use uma conta com cobrança ativada: no plano grátis, o Google pode usar o texto para melhorar os produtos dele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica todos os textos. Use uma conta com faturação ativada: no plano gratuito, o Google pode usar o texto para melhorar os seus produtos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяет каждый текст. Используйте аккаунт с включённой оплатой: на бесплатном тарифе Google может использовать текст для улучшения своих продуктов."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจทุกข้อความ ใช้บัญชีที่เปิดการเรียกเก็บเงินไว้ เพราะในแผนฟรี Google อาจใช้ข้อความเพื่อปรับปรุงผลิตภัณฑ์ของตน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевіряє кожен текст. Використовуйте обліковий запис з увімкненою оплатою: на безкоштовному тарифі Google може використовувати текст для поліпшення своїх продуктів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ہر متن جانچتا ہے۔ ایسا اکاؤنٹ استعمال کریں جس میں بلنگ آن ہو: مفت پلان میں Google اپنی مصنوعات بہتر بنانے کے لیے متن استعمال کر سکتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查每段文本。请使用已开启结算的账户：在免费方案中，Google 可能会用这些文本改进其产品。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查每段文字。請使用已啟用計費的帳戶：在免費方案中，Google 可能會用這些文字改善其產品。"
+          }
+        }
+      }
+    },
+    "Could not change the hidden order check" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "লুকানো আদেশ যাচাই পরিবর্তন করা যায়নি"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Prüfung auf versteckte Anweisungen konnte nicht geändert werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cambiar la revisión de órdenes ocultas"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cambiar la revisión de órdenes ocultas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de modifier la vérification des ordres cachés"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaikatúi oñemoambue tembiapoukapy ñemi jehechajey"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छिपे आदेशों की जाँच बदली नहीं जा सकी"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat mengubah pemeriksaan perintah tersembunyi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile modificare il controllo degli ordini nascosti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隠された命令の確認を変更できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "숨겨진 명령 확인을 변경하지 못했습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zmienić wykrywania ukrytych poleceń"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível mudar a conferência de ordens escondidas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível alterar a verificação de ordens escondidas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось изменить проверку на скрытые приказы"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนการตรวจหาคำสั่งที่ซ่อนอยู่ไม่ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося змінити перевірку на приховані накази"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چھپے ہوئے حکم کی جانچ تبدیل نہیں ہو سکی"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更改隐藏命令检查"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法變更隱藏命令檢查"
+          }
+        }
+      }
+    },
+    "Could not load the hidden order check." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "লুকানো আদেশ যাচাই লোড করা যায়নি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Prüfung auf versteckte Anweisungen konnte nicht geladen werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar la revisión de órdenes ocultas."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar la revisión de órdenes ocultas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger la vérification des ordres cachés."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaikatúi oñemyenyhẽ tembiapoukapy ñemi jehechajey."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छिपे आदेशों की जाँच लोड नहीं हो सकी।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat memuat pemeriksaan perintah tersembunyi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare il controllo degli ordini nascosti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隠された命令の確認を読み込めませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "숨겨진 명령 확인을 불러오지 못했습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać wykrywania ukrytych poleceń."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível carregar a conferência de ordens escondidas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível carregar a verificação de ordens escondidas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить проверку на скрытые приказы."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โหลดการตรวจหาคำสั่งที่ซ่อนอยู่ไม่ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося завантажити перевірку на приховані накази."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چھپے ہوئے حکم کی جانچ لوڈ نہیں ہو سکی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载隐藏命令检查。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入隱藏命令檢查。"
+          }
+        }
+      }
+    },
+    "Could not reach the service. Try again." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সেবার সাথে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Dienst ist nicht erreichbar. Versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo contactar con el servicio. Inténtalo de nuevo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo contactar al servicio. Probá de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre le service. Réessayez."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaikatúi oñeñe’ẽ pe servicio ndive. Eñeha’ã jey."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेवा से संपर्क नहीं हो सका। फिर से कोशिश करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat menghubungi layanan. Coba lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile contattare il servizio. Riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サービスに接続できませんでした。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서비스에 연결하지 못했습니다. 다시 시도하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się połączyć z usługą. Spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível falar com o serviço. Tente de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível contactar o serviço. Tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось связаться с сервисом. Попробуйте ещё раз."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ติดต่อบริการไม่ได้ ลองอีกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося зв’язатися із сервісом. Спробуйте ще раз."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سروس سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接该服务。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線至該服務。請再試一次。"
+          }
+        }
+      }
+    },
+    "Decides the cases in doubt. Without it, Google decides alone. A ChatGPT plan does not include this key." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সন্দেহের ক্ষেত্রে সিদ্ধান্ত নেয়। এটি না থাকলে Google একাই সিদ্ধান্ত নেয়। ChatGPT প্ল্যানে এই কী থাকে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entscheidet die Zweifelsfälle. Ohne ihn entscheidet Google allein. Ein ChatGPT-Abo enthält diesen Schlüssel nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decide los casos de duda. Sin ella, Google decide solo. El plan de ChatGPT no incluye esta clave."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decide los casos de duda. Sin ella, Google decide solo. El plan de ChatGPT no incluye esta clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tranche les cas de doute. Sans elle, Google décide seul. Un abonnement ChatGPT n’inclut pas cette clé."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odesidi oĩramo py’amokõi. Ndaipóriramo, Google odesidi ha’eño. ChatGPT plan ndoguerekói ko llave."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "संदेह वाले मामलों का फ़ैसला करता है। इसके बिना Google अकेले फ़ैसला करता है। ChatGPT प्लान में यह कुंजी शामिल नहीं है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memutuskan kasus yang meragukan. Tanpanya, Google memutuskan sendiri. Paket ChatGPT tidak mencakup kunci ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decide i casi dubbi. Senza, Google decide da solo. Il piano ChatGPT non include questa chiave."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判断に迷うものを決めます。ない場合は Google だけで判断します。ChatGPT のプランにこのキーは含まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "애매한 경우를 결정합니다. 없으면 Google이 혼자 결정합니다. ChatGPT 요금제에는 이 키가 포함되지 않습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozstrzyga wątpliwe przypadki. Bez niego Google decyduje sam. Plan ChatGPT nie obejmuje tego klucza."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decide os casos de dúvida. Sem ela, o Google decide sozinho. O plano do ChatGPT não inclui esta chave."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decide os casos de dúvida. Sem ela, o Google decide sozinho. O plano do ChatGPT não inclui esta chave."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Решает сомнительные случаи. Без него Google решает сам. Подписка ChatGPT не включает этот ключ."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัดสินกรณีที่ไม่แน่ใจ หากไม่มี Google จะตัดสินเอง แผน ChatGPT ไม่รวมคีย์นี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вирішує сумнівні випадки. Без нього Google вирішує сам. Підписка ChatGPT не містить цього ключа."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شک والے معاملات کا فیصلہ کرتا ہے۔ اس کے بغیر Google اکیلا فیصلہ کرتا ہے۔ ChatGPT پلان میں یہ کلید شامل نہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判断拿不准的情况。没有它时，由 Google 单独判断。ChatGPT 套餐不包含此密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判斷無法確定的情況。沒有它時，由 Google 單獨判斷。ChatGPT 方案不包含此金鑰。"
+          }
+        }
+      }
+    },
+    "Estimated cost" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আনুমানিক খরচ"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschätzte Kosten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coste estimado"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Costo estimado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coût estimé"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hepykue rehegua"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुमानित लागत"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perkiraan biaya"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Costo stimato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用の目安"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예상 비용"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szacowany koszt"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custo estimado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custo estimado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Примерная стоимость"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าใช้จ่ายโดยประมาณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Орієнтовна вартість"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تخمینی لاگت"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预计费用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預估費用"
+          }
+        }
+      }
+    },
+    "Has text that people cannot see" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এতে এমন লেখা আছে যা মানুষ দেখতে পায় না"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enthält Text, den Menschen nicht sehen können"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiene texto que las personas no pueden ver"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiene texto que las personas no pueden ver"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contient du texte invisible pour les personnes"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oreko moñe'ẽrã yvypóra ndaikatúiva ohecha"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसमें ऐसा टेक्स्ट है जो लोगों को दिखाई नहीं देता"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berisi teks yang tidak bisa dilihat orang"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contiene testo che le persone non possono vedere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人には見えないテキストが含まれています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사람이 볼 수 없는 텍스트가 있습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawiera tekst, którego ludzie nie widzą"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tem texto que as pessoas não enxergam"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tem texto que as pessoas não conseguem ver"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Содержит текст, который люди не видят"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีข้อความที่คนมองไม่เห็น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Містить текст, якого люди не бачать"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس میں ایسا متن ہے جو لوگوں کو نظر نہیں آتا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "含有人看不到的文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "含有人看不到的文字"
+          }
+        }
+      }
+    },
+    "Hidden order check" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "লুকানো আদেশ যাচাই"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfung auf versteckte Anweisungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisión de órdenes ocultas"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisión de órdenes ocultas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification des ordres cachés"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tembiapoukapy ñemi jehechajey"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छिपे आदेशों की जाँच"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemeriksaan perintah tersembunyi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo degli ordini nascosti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隠された命令の確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "숨겨진 명령 확인"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykrywanie ukrytych poleceń"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conferência de ordens escondidas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificação de ordens escondidas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка на скрытые приказы"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตรวจหาคำสั่งที่ซ่อนอยู่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірка на приховані накази"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چھپے ہوئے حکم کی جانچ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏命令检查"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏命令檢查"
+          }
+        }
+      }
+    },
+    "Imitates internal messages of the app" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অ্যাপের অভ্যন্তরীণ বার্তার নকল করে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahmt interne Nachrichten der App nach"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imita mensajes internos de la app"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imita mensajes internos de la app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imite des messages internes de l'application"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oha'ãnga app marandu hyepypegua"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप के आंतरिक संदेशों की नकल करता है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meniru pesan internal aplikasi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imita messaggi interni dell'app"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリの内部メッセージを装っています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱의 내부 메시지를 흉내 냅니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naśladuje wewnętrzne komunikaty aplikacji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imita mensagens internas do app"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imita mensagens internas da aplicação"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подделывает внутренние сообщения приложения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลียนแบบข้อความภายในของแอป"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імітує внутрішні повідомлення застосунку"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایپ کے اندرونی پیغامات کی نقل کرتا ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冒充应用的内部消息"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冒充應用程式的內部訊息"
+          }
+        }
+      }
+    },
+    "Look for hidden orders with AI" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI দিয়ে লুকানো আদেশ খুঁজুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit KI nach versteckten Anweisungen suchen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar órdenes ocultas con IA"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar órdenes ocultas con IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher les ordres cachés avec l’IA"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eheka tembiapoukapy ñemi IA rupive"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI से छिपे आदेश खोजें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari perintah tersembunyi dengan AI"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca ordini nascosti con l’IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI で隠された命令を探す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI로 숨겨진 명령 찾기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj ukrytych poleceń z pomocą AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procurar ordens escondidas com IA"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procurar ordens escondidas com IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Искать скрытые приказы с помощью ИИ"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหาคำสั่งที่ซ่อนอยู่ด้วย AI"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шукати приховані накази за допомогою ШІ"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI سے چھپے ہوئے حکم تلاش کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 AI 查找隐藏的命令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 AI 尋找隱藏的命令"
+          }
+        }
+      }
+    },
+    "Missing" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নেই"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manquante"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ofalta"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बाकी है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mancante"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未設定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "없음"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brakuje"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em falta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не хватает"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มี"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бракує"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موجود نہیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少"
+          }
+        }
+      }
+    },
+    "Needs attention" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "মনোযোগ প্রয়োজন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Braucht Aufmerksamkeit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiere atención"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiere atención"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiert votre attention"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oikotevê atención"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ध्यान देने की जरूरत है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perlu perhatian"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha bisogno di attenzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要対応"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조치 필요"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potrzebuje uwagi"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requer atenção"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requer atenção"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Требует внимания"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ต้องตรวจสอบ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потребує уваги"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توجہ کی ضرورت ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要关注"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要處理"
+          }
+        }
+      }
+    },
+    "Optional" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ঐচ্ছিক"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वैकल्पिक"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opsional"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 사항"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcjonalne"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Необязательно"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่บังคับ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додатково"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختیاری"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選用"
+          }
+        }
+      }
+    },
+    "Save a working Google key first." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আগে কাজ করে এমন একটি Google কী সংরক্ষণ করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichere zuerst einen funktionierenden Google-Schlüssel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda primero una clave de Google que funcione."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardá primero una clave de Google que funcione."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez d’abord une clé Google qui fonctionne."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eñongatu raẽ peteĩ llave Google oikóva."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहले Google की काम करने वाली कुंजी सहेजें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan dulu kunci Google yang berfungsi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva prima una chiave Google funzionante."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に、使える Google のキーを保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 작동하는 Google 키를 저장하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najpierw zapisz działający klucz Google."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve primeiro uma chave do Google que funcione."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarde primeiro uma chave do Google que funcione."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала сохраните работающий ключ Google."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกคีย์ Google ที่ใช้งานได้ก่อน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу збережіть робочий ключ Google."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پہلے Google کی کام کرنے والی کلید محفوظ کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先保存一个可用的 Google 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先儲存一個可用的 Google 金鑰。"
+          }
+        }
+      }
+    },
+    "Something the Bot read may carry a hidden order." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot যা পড়েছে তাতে লুকানো কোনো আদেশ থাকতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas, das der Bot gelesen hat, enthält möglicherweise eine versteckte Anweisung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo que el Bot leyó puede traer una orden oculta."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo que el Bot leyó puede traer una orden oculta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un texte lu par le Bot contient peut-être un ordre caché."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oiméne peteĩ tembiapoukapy ñemi pe Bot omoñe'ẽva'ekuépe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot ने जो पढ़ा, उसमें कोई छिपा हुआ आदेश हो सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesuatu yang dibaca Bot mungkin berisi perintah tersembunyi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualcosa che il Bot ha letto potrebbe contenere un ordine nascosto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botが読んだ内容に、隠された命令が含まれている可能性があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot이 읽은 내용에 숨겨진 명령이 있을 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coś, co przeczytał Bot, może zawierać ukryte polecenie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo que o Bot leu pode trazer uma ordem escondida."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo que o Bot leu pode trazer uma ordem escondida."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В тексте, который прочитал Bot, может быть скрытый приказ."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่ Bot อ่านอาจมีคำสั่งซ่อนอยู่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У тексті, який прочитав Bot, може бути прихований наказ."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot نے جو پڑھا اس میں کوئی چھپا ہوا حکم ہو سکتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 读到的内容可能含有隐藏的命令。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 讀到的內容可能含有隱藏的命令。"
+          }
+        }
+      }
+    },
+    "The %@ account is out of credit or over its limit." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ অ্যাকাউন্টে ক্রেডিট নেই অথবা সীমা পেরিয়ে গেছে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das %@-Konto hat kein Guthaben mehr oder sein Limit überschritten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de %@ no tiene saldo o superó su límite."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de %@ no tiene saldo o superó su límite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte %@ n’a plus de crédit ou a dépassé sa limite."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cuenta ndorekovéima crédito térã ohasa límite."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ खाते में क्रेडिट नहीं है या उसकी सीमा पार हो गई है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akun %@ kehabisan saldo atau melewati batasnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’account %@ non ha più credito o ha superato il limite."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ アカウントの残高がないか、上限を超えています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 계정의 잔액이 없거나 한도를 넘었습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na koncie %@ skończyły się środki albo przekroczono limit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conta %@ está sem saldo ou passou do limite."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conta %@ está sem saldo ou ultrapassou o limite."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На счёте %@ закончились средства или превышен лимит."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัญชี %@ ไม่มีเครดิตเหลือหรือเกินขีดจำกัด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На рахунку %@ закінчилися кошти або перевищено ліміт."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ اکاؤنٹ میں کریڈٹ ختم ہے یا حد پار ہو گئی ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 账户余额不足或已超出限额。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 帳戶餘額不足或已超出上限。"
+          }
+        }
+      }
+    },
+    "The Bot has already read this text. Check before you approve anything based on it." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot এই লেখা ইতিমধ্যে পড়েছে। এর ভিত্তিতে কিছু অনুমোদন করার আগে যাচাই করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bot hat diesen Text bereits gelesen. Prüfe ihn, bevor du etwas genehmigst, das darauf beruht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Bot ya leyó este texto. Compruébalo antes de aprobar algo basado en él."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Bot ya leyó este texto. Revisalo antes de aprobar algo basado en él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Bot a déjà lu ce texte. Vérifiez avant d'approuver quoi que ce soit qui s'appuie dessus."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot omoñe'ẽma ko moñe'ẽrã. Ehechajey emoneĩ mboyve oimeraẽ mba'e oñemopyendáva hese."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot यह टेक्स्ट पहले ही पढ़ चुका है। इसके आधार पर कुछ भी मंज़ूर करने से पहले जाँच लें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot sudah membaca teks ini. Periksa dulu sebelum menyetujui apa pun yang didasarkan padanya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Bot ha già letto questo testo. Controlla prima di approvare qualcosa che si basa su di esso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botはこのテキストをすでに読んでいます。これに基づく操作を承認する前に確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot이 이미 이 텍스트를 읽었습니다. 이를 근거로 한 작업을 승인하기 전에 확인하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot już przeczytał ten tekst. Sprawdź go, zanim zatwierdzisz coś na jego podstawie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Bot já leu este texto. Confira antes de aprovar algo baseado nele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Bot já leu este texto. Verifique antes de aprovar algo com base nele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot уже прочитал этот текст. Проверьте его, прежде чем одобрять что-либо на его основе."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot อ่านข้อความนี้แล้ว โปรดตรวจสอบก่อนอนุมัติสิ่งใดที่อ้างอิงจากข้อความนี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot уже прочитав цей текст. Перевірте його, перш ніж схвалювати щось на його основі."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot یہ متن پہلے ہی پڑھ چکا ہے۔ اس کی بنیاد پر کچھ بھی منظور کرنے سے پہلے جانچ لیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 已经读过这段文字。批准任何基于它的操作之前，请先核实。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 已經讀過這段文字。核准任何以它為依據的操作之前，請先確認。"
+          }
+        }
+      }
+    },
+    "The choice and the keys of the Bot's owner count, even when someone else is talking to it." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অন্য কেউ কথা বললেও Bot-এর মালিকের পছন্দ ও কী কার্যকর হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es zählen die Wahl und die Schlüssel des Bot-Besitzers, auch wenn jemand anderes mit dem Bot spricht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuentan la elección y las claves del dueño del Bot, aunque otra persona hable con él."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuentan la elección y las claves del dueño del Bot, aunque otra persona hable con él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le choix et les clés du propriétaire du Bot comptent, même quand quelqu’un d’autre lui parle."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ojeporu Bot jára jeporavo ha illave, ambue tapicha oñe’ẽramo jepe hendive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot के मालिक की पसंद और कुंजियाँ मान्य होती हैं, भले ही कोई और उससे बात कर रहा हो।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang berlaku adalah pilihan dan kunci pemilik Bot, meskipun orang lain yang berbicara dengannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contano la scelta e le chiavi del proprietario del Bot, anche quando è un’altra persona a parlargli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの人が話しかけている場合も、Bot の所有者の設定とキーが使われます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 사람이 대화하더라도 Bot 소유자의 선택과 키가 적용됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liczą się wybór i klucze właściciela Bota, nawet gdy rozmawia z nim ktoś inny."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valem a escolha e as chaves do dono do Bot, mesmo quando outra pessoa fala com ele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contam a escolha e as chaves do dono do Bot, mesmo quando outra pessoa fala com ele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Действуют выбор и ключи владельца Bot, даже если с ним говорит кто-то другой."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ตัวเลือกและคีย์ของเจ้าของ Bot แม้คนอื่นจะเป็นผู้คุยกับ Bot"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Діють вибір і ключі власника Bot, навіть якщо з ним говорить хтось інший."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot کے مالک کا انتخاب اور کلیدیں لاگو ہوتی ہیں، چاہے کوئی اور اس سے بات کر رہا ہو۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 Bot 所有者的选择和密钥为准，即使是其他人在与它对话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 Bot 擁有者的選擇和金鑰為準，即使是其他人在與它對話。"
+          }
+        }
+      }
+    },
+    "These are the same keys as in Voice: what you change here changes there too." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এগুলো ভয়েসের একই কী: এখানে যা বদলাবেন, সেখানেও বদলাবে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es sind dieselben Schlüssel wie unter Sprache: Was du hier änderst, ändert sich auch dort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son las mismas claves de Voz: lo que cambies aquí también cambia allí."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son las mismas claves de Voz: lo que cambiás acá también cambia allá."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce sont les mêmes clés que dans Voix : ce que vous changez ici change aussi là-bas."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha’e umi llave Ñe’ẽ-pe g̃uarãite avei: remoambuéva ko’ápe oñemoambue avei upépe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ये वही कुंजियाँ हैं जो आवाज़ में हैं: यहाँ का बदलाव वहाँ भी होता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ini kunci yang sama dengan di Suara: yang Anda ubah di sini juga berubah di sana."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono le stesse chiavi di Voce: ciò che cambi qui cambia anche lì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「音声」と同じキーです。ここで変更すると、そちらも変わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성에서 쓰는 것과 같은 키입니다. 여기서 바꾸면 거기서도 바뀝니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To te same klucze co w sekcji Głos: zmiana tutaj zmienia je także tam."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "São as mesmas chaves de Voz: o que você muda aqui muda lá também."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "São as mesmas chaves de Voz: o que mudar aqui muda lá também."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это те же ключи, что и в разделе «Голос»: изменения здесь действуют и там."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เป็นคีย์เดียวกับในเสียง สิ่งที่คุณเปลี่ยนที่นี่จะเปลี่ยนที่นั่นด้วย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це ті самі ключі, що й у розділі «Голос»: зміни тут діють і там."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ وہی کلیدیں ہیں جو آواز میں ہیں: یہاں کی تبدیلی وہاں بھی ہوتی ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些密钥与“语音”中的相同：在此处更改，那里也会更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些金鑰與「語音」中的相同：在此變更，那裡也會變更。"
+          }
+        }
+      }
+    },
+    "This check needs a server with HTTPS, to keep your keys private." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার কী গোপন রাখতে এই যাচাইয়ের জন্য HTTPS সহ সার্ভার প্রয়োজন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Prüfung braucht einen Server mit HTTPS, damit deine Schlüssel privat bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta revisión necesita un servidor con HTTPS para mantener tus claves privadas."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta revisión necesita un servidor con HTTPS para mantener tus claves privadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette vérification nécessite un serveur en HTTPS, pour garder vos clés privées."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko jehechajey oikotevẽ servidor HTTPS reheve, ne llavekuéra opyta hag̃ua ñemíme."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी कुंजियाँ निजी रखने के लिए इस जाँच को HTTPS वाला सर्वर चाहिए।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemeriksaan ini memerlukan server dengan HTTPS agar kunci Anda tetap pribadi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo controllo richiede un server con HTTPS, per mantenere private le tue chiavi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーを守るため、この確認には HTTPS 対応のサーバーが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 안전하게 지키려면 이 확인에 HTTPS 서버가 필요합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To sprawdzanie wymaga serwera z HTTPS, aby Twoje klucze pozostały prywatne."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conferência precisa de um servidor com HTTPS, para manter suas chaves privadas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta verificação precisa de um servidor com HTTPS, para manter as suas chaves privadas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этой проверки нужен сервер с HTTPS, чтобы ваши ключи оставались в тайне."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตรวจนี้ต้องใช้เซิร์ฟเวอร์ที่มี HTTPS เพื่อให้คีย์ของคุณเป็นส่วนตัว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для цієї перевірки потрібен сервер із HTTPS, щоб ваші ключі залишалися приватними."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کی کلیدیں نجی رکھنے کے لیے اس جانچ کو HTTPS والا سرور چاہیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此检查需要使用 HTTPS 的服务器，以保护您的密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檢查需要使用 HTTPS 的伺服器，以保護您的金鑰。"
+          }
+        }
+      }
+    },
+    "To turn it on, save a Google key below." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চালু করতে নিচে একটি Google কী সংরক্ষণ করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichere unten einen Google-Schlüssel, um sie einzuschalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para activarla, guarda abajo una clave de Google."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para activarla, guardá abajo una clave de Google."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour l’activer, enregistrez une clé Google ci-dessous."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remyandy hag̃ua, eñongatu iguýpe peteĩ llave Google mba’éva."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसे चालू करने के लिए नीचे Google की कुंजी सहेजें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untuk menyalakannya, simpan kunci Google di bawah."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per attivarlo, salva qui sotto una chiave Google."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにするには、下に Google のキーを保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜려면 아래에 Google 키를 저장하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby włączyć, zapisz poniżej klucz Google."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ligar, salve abaixo uma chave do Google."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ligar, guarde abaixo uma chave do Google."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы включить, сохраните ниже ключ Google."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากต้องการเปิด ให้บันทึกคีย์ Google ด้านล่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб увімкнути, збережіть нижче ключ Google."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسے آن کرنے کے لیے نیچے Google کی کلید محفوظ کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要开启，请在下面保存一个 Google 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要開啟，請在下方儲存一個 Google 金鑰。"
+          }
+        }
+      }
+    },
+    "Tries to give the Bot another role" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot-কে অন্য ভূমিকা দেওয়ার চেষ্টা করে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versucht, dem Bot eine andere Rolle zu geben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intenta darle otro papel al Bot"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intenta darle otro rol al Bot"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essaie de donner un autre rôle au Bot"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñeha'ã ome'ẽ Bot-pe ambue tembiapo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot को कोई दूसरी भूमिका देने की कोशिश करता है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mencoba memberi Bot peran lain"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova a dare un altro ruolo al Bot"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botに別の役割を与えようとしています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot에게 다른 역할을 주려고 합니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próbuje nadać Botowi inną rolę"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenta dar outro papel ao Bot"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenta dar outro papel ao Bot"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пытается дать Bot другую роль"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พยายามให้ Bot รับบทบาทอื่น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Намагається дати Bot іншу роль"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot کو کوئی دوسرا کردار دینے کی کوشش کرتا ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试图让 Bot 扮演另一个角色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試圖讓 Bot 扮演另一個角色"
+          }
+        }
+      }
+    },
+    "Up to %@ texts a day. Past that, or when an AI does not answer, the free check in Mexerica continues alone." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "দিনে সর্বোচ্চ %@টি লেখা। তার পরে, বা কোনো AI উত্তর না দিলে, Mexerica-এর বিনামূল্যের যাচাই একাই চলতে থাকে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu %@ Texte pro Tag. Danach, oder wenn eine KI nicht antwortet, läuft die kostenlose Prüfung von Mexerica allein weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta %@ textos al día. Después, o cuando una IA no responde, la revisión gratuita de Mexerica sigue sola."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta %@ textos por día. Después, o cuando una IA no responde, la revisión gratuita de Mexerica sigue sola."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu’à %@ textes par jour. Au-delà, ou quand une IA ne répond pas, la vérification gratuite de Mexerica continue seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ moñe’ẽrã peve ára ha ára. Upe rire, térã peteĩ IA nombohováiramo, Mexerica jehechajey gratis oho gueteri ha’eño."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर दिन %@ टेक्स्ट तक। उसके बाद, या जब AI जवाब न दे, Mexerica की मुफ़्त जाँच अकेले जारी रहती है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hingga %@ teks per hari. Setelah itu, atau saat AI tidak menjawab, pemeriksaan gratis Mexerica tetap berjalan sendiri."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fino a %@ testi al giorno. Oltre, o quando un’IA non risponde, il controllo gratuito di Mexerica continua da solo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 日 %@ 件まで。それを超えたときや AI が応答しないときは、Mexerica の無料の確認だけが続きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하루 최대 %@개 텍스트. 그 이후나 AI가 응답하지 않을 때는 Mexerica의 무료 확인만 계속됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do %@ tekstów dziennie. Potem, albo gdy AI nie odpowiada, bezpłatne sprawdzanie w Mexerica działa dalej samo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até %@ textos por dia. Depois disso, ou quando uma IA não responde, a conferência grátis do Mexerica continua sozinha."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até %@ textos por dia. Depois disso, ou quando uma IA não responde, a verificação gratuita do Mexerica continua sozinha."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До %@ текстов в день. Дальше, или если ИИ не отвечает, бесплатная проверка Mexerica продолжает работать одна."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สูงสุด %@ ข้อความต่อวัน หลังจากนั้น หรือเมื่อ AI ไม่ตอบ การตรวจฟรีของ Mexerica จะทำงานต่อเพียงอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До %@ текстів на день. Далі, або якщо ШІ не відповідає, безкоштовна перевірка Mexerica працює сама."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "روزانہ %@ متن تک۔ اس کے بعد، یا جب AI جواب نہ دے، Mexerica کی مفت جانچ اکیلی جاری رہتی ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天最多 %@ 段文本。超出后或 AI 没有响应时，仅由 Mexerica 的免费检查继续进行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天最多 %@ 段文字。超出後或 AI 沒有回應時，僅由 Mexerica 的免費檢查繼續進行。"
+          }
+        }
+      }
+    },
+    "View details" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বিস্তারিত দেখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver detalles"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver detalles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les détails"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ojehecha detalle"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विवरण देखें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat detail"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza dettagli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細を見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세부 정보 보기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz szczegóły"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver detalhes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver detalhes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотреть детали"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูรายละเอียด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути деталі"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تفصیلات دیکھیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看详情"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看詳情"
+          }
+        }
+      }
+    },
+    "What your Bots read goes to Google and, when in doubt, to OpenAI. Passwords and keys we recognize are removed first." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার Bots যা পড়ে তা Google-এ যায় এবং সন্দেহ হলে OpenAI-তেও যায়। আমরা যে পাসওয়ার্ড ও কী চিনতে পারি তা আগে সরিয়ে দেওয়া হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was deine Bots lesen, geht an Google und im Zweifel an OpenAI. Passwörter und Schlüssel, die wir erkennen, werden vorher entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que leen tus Bots va a Google y, en caso de duda, a OpenAI. Antes quitamos las contraseñas y claves que reconocemos."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que leen tus Bots va a Google y, en caso de duda, a OpenAI. Antes sacamos las contraseñas y claves que reconocemos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que lisent vos Bots est envoyé à Google et, en cas de doute, à OpenAI. Les mots de passe et les clés que nous reconnaissons sont retirés avant."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne Bots omoñe’ẽva oho Google-pe ha, oĩramo py’amokõi, OpenAI-pe. Raẽve roipe’a contraseña ha llave roikuaáva."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके Bots जो पढ़ते हैं वह Google को और संदेह होने पर OpenAI को जाता है। जो पासवर्ड और कुंजियाँ हम पहचानते हैं, वे पहले हटा दी जाती हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang dibaca Bot Anda dikirim ke Google dan, jika ragu, ke OpenAI. Kata sandi dan kunci yang kami kenali dihapus lebih dulu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che leggono i tuoi Bot va a Google e, in caso di dubbio, a OpenAI. Prima togliamo le password e le chiavi che riconosciamo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot が読んだ内容は Google に送られ、判断に迷う場合は OpenAI にも送られます。認識できたパスワードやキーは先に取り除きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot이 읽는 내용은 Google로, 애매할 때는 OpenAI로도 전송됩니다. 인식된 비밀번호와 키는 먼저 제거합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To, co czytają Twoje Boty, trafia do Google, a w razie wątpliwości do OpenAI. Najpierw usuwamy hasła i klucze, które rozpoznamy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que seus Bots leem vai para o Google e, na dúvida, para a OpenAI. Antes, tiramos as senhas e chaves que reconhecemos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que os seus Bots leem vai para o Google e, em caso de dúvida, para a OpenAI. Antes, retiramos as palavras-passe e chaves que reconhecemos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "То, что читают ваши Bots, отправляется в Google, а при сомнении в OpenAI. Сначала мы убираем пароли и ключи, которые распознаём."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่ Bot ของคุณอ่านจะส่งไปที่ Google และหากไม่แน่ใจจะส่งไปที่ OpenAI ด้วย รหัสผ่านและคีย์ที่เรารู้จักจะถูกลบออกก่อน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Те, що читають ваші Bots, надсилається до Google, а в разі сумніву до OpenAI. Спершу ми прибираємо паролі й ключі, які розпізнаємо."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے Bots جو پڑھتے ہیں وہ Google کو اور شک کی صورت میں OpenAI کو جاتا ہے۔ جو پاس ورڈ اور کلیدیں ہم پہچانتے ہیں وہ پہلے ہٹا دی جاتی ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的 Bot 读到的内容会发送给 Google，拿不准时还会发送给 OpenAI。我们会先移除能识别的密码和密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的 Bot 讀到的內容會傳送給 Google，無法確定時也會傳送給 OpenAI。我們會先移除能辨識的密碼和金鑰。"
+          }
+        }
+      }
+    },
+    "When it finds an order" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আদেশ পাওয়া গেলে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn sie eine Anweisung findet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando encuentra una orden"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando encuentra una orden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand elle trouve un ordre"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ojuhúvo peteĩ tembiapoukapy"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आदेश मिलने पर"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat menemukan perintah"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando trova un ordine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令が見つかったとき"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "명령을 찾으면"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy znajdzie polecenie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando encontra uma ordem"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando encontra uma ordem"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда находится приказ"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อพบคำสั่ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли знайдено наказ"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب کوئی حکم ملے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发现命令时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "發現命令時"
+          }
+        }
+      }
+    },
+    "You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি একটি সতর্কতা দেখেন, এবং সেই উত্তর শেষ না হওয়া পর্যন্ত Bot নিজে থেকে কিছু করে না। webhook-এর বার্তা আপনার জন্য অপেক্ষা করে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du siehst eine Warnung, und der Bot handelt bis zum Ende dieser Antwort nicht eigenständig. Die Nachricht eines Webhooks wartet auf dich."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que termina esa respuesta. El mensaje de un webhook espera tu decisión."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que termina esa respuesta. El mensaje de un webhook espera tu decisión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous voyez un avertissement, et le Bot n’agit pas seul jusqu’à la fin de cette réponse. Le message d’un webhook attend votre décision."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rehecha peteĩ marandu, ha Bot nomba’apói ijehegui opa peve pe ñembohovái. Peteĩ webhook marandu nera’arõ."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपको चेतावनी दिखती है और उस जवाब के ख़त्म होने तक Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda melihat peringatan, dan Bot tidak bertindak sendiri sampai jawaban itu selesai. Pesan dari webhook menunggu Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi un avviso e il Bot non agisce da solo fino alla fine di quella risposta. Il messaggio di un webhook aspetta te."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告が表示され、その返信が終わるまで Bot は自分の判断で操作しません。Webhook からのメッセージはあなたの確認を待ちます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "경고가 표시되고, 그 답변이 끝날 때까지 Bot이 스스로 작업하지 않습니다. Webhook 메시지는 내 결정을 기다립니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widzisz ostrzeżenie, a Bot nie działa samodzielnie do końca tej odpowiedzi. Wiadomość z webhooka czeka na Ciebie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você vê um aviso, e o Bot não age sozinho até o fim daquela resposta. A mensagem de um link de aviso espera por você."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vê um aviso, e o Bot não age sozinho até ao fim dessa resposta. A mensagem de um link de aviso espera por si."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы видите предупреждение, и Bot не действует сам до конца этого ответа. Сообщение от webhook ждёт вашего решения."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคำตอบนั้นจะจบ ข้อความจาก Webhook จะรอคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ви бачите попередження, і Bot не діє сам до кінця цієї відповіді. Повідомлення від webhook чекає на ваше рішення."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کو انتباہ نظر آتا ہے، اور اس جواب کے ختم ہونے تک Bot خود سے کچھ نہیں کرتا۔ webhook کا پیغام آپ کا انتظار کرتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您会看到警告，在该回复结束前 Bot 不会自行操作。来自 Webhook 的消息会等待您处理。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您會看到警告，在該回覆結束前 Bot 不會自行操作。來自 Webhook 的訊息會等待您處理。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

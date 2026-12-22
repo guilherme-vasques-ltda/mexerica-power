@@ -171,6 +171,8 @@ struct UIStreamReducer {
                 part.output = event["output"]
                 part.completedAt = part.completedAt ?? nowMs
                 part.providerExecuted = event["providerExecuted"]?.boolValue ?? part.providerExecuted
+                let signals = OutsideSignal.read(event["outsideSignals"])
+                if !signals.isEmpty { part.outsideSignals = signals }
             }
             return .none
         case "tool-output-error":
@@ -180,6 +182,8 @@ struct UIStreamReducer {
                 part.errorText = event["errorText"]?.stringValue
                 part.completedAt = part.completedAt ?? nowMs
                 part.providerExecuted = event["providerExecuted"]?.boolValue ?? part.providerExecuted
+                let signals = OutsideSignal.read(event["outsideSignals"])
+                if !signals.isEmpty { part.outsideSignals = signals }
             }
             return .none
         case "tool-output-denied":
