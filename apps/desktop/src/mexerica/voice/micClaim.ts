@@ -2,6 +2,8 @@
 // meeting recording each claim the microphone in the main process before opening it. A meeting
 // takes it over from a dictation once that dictation has let go; anything else waits.
 
+import { openMicrophoneStream } from './microphone.ts'
+
 export type MicKind = 'chat' | 'global' | 'meeting'
 
 export class MicBusyError extends Error {
@@ -41,7 +43,7 @@ export async function openClaimedMicrophone(
   if (stale()) return (release(), null)
   hold(release)
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const stream = await openMicrophoneStream()
 
     if (!stale()) return stream
     for (const track of stream.getTracks()) track.stop()

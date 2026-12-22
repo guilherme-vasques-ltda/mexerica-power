@@ -5,6 +5,7 @@ import { useId, useState, useSyncExternalStore } from 'react'
 import { t } from '../../../i18n'
 import { ShowOnScreenCard } from '../../show-on-screen/ShowOnScreenCard'
 import { GlobalDictationCard } from '../GlobalDictationCard'
+import { MicrophoneSetting } from '../MicrophoneSetting'
 import { stopVoiceSample } from '../preview-turn'
 import { TranscriptionSettings } from '../TranscriptionSettings'
 import { useVoiceCost } from '../use-voice-cost'
@@ -176,7 +177,9 @@ export function VoiceBlocksScreen({
           setConnection={setConnection}
         />
       </header>
+      <MicrophoneSetting />
       <Tabs.Root
+        className="mt-6"
         value={tab}
         onValueChange={(next: unknown) => {
           if (next !== 'reading' && next !== 'live' && next !== 'transcription' && next !== 'audio')

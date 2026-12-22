@@ -15,8 +15,10 @@ import { externalReadRevision } from '@/mexerica/mcp-discovery/external-read'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
 import { onceOnly } from '@/mexerica/turn-guards/once-only'
 import { heldByVoice } from '@/mexerica/voice/relay/origin'
+import { stageEndAfterRead } from '@/mexerica/workflows/after-read'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
+import { refusedAfterRead } from './after-read-refusal'
 import { autoStore } from './auto-store'
 import { mongoStore } from './store'
 
@@ -74,27 +76,28 @@ export const AUTO_SAFE: ReadonlySet<string> = new Set([
   'plugin_propose',
   'plugin_local_finish',
 ])
-const REFUSAL =
-  'Not available in a turn that read data through Mexerica Plugins: only reading and replying to the owner in the private chat are allowed. Tell the owner, in their language, to ask again in a new message if they want this done.'
-const EXTERNAL_REFUSAL =
-  'This turn read external data. It can only read or reply privately to its owner. Ask the owner to start a new message for other actions.'
 
 /**
  * In a turn that read another service's data (a project or a result), the Bot only reads and
  * answers its owner in the private chat. So does every turn after it that its owner did not type:
  * one the runtime starts by itself (a scheduled wakeup, a Task coming back, a Trigger) still has
  * what was read, with or without a turn key of its own. The same rule as `pluginTurnRead` below.
+ * A workflow's stage may still say how it ended, and nothing else (workflows/after-read.ts).
  */
 export function guardProjectReads(
   modules: PreviewToolModule[],
   ctx: PreviewToolContext,
   store: Reads = mongoStore,
 ): PreviewToolModule[] {
-  const { turnKey } = ctx
-
   // No plugin can run without its key, so no turn read anything.
   if (!config.byos.linear.encryptionKey && !config.localStack) return modules
+  const { turnKey } = ctx
   const scope: Scope = { teamId: ctx.teamId, userId: ctx.userId }
+  const audience = {
+    ...scope,
+    actorId: ctx.conversationOwnerUserId ?? ctx.userId,
+    sessionId: ctx.sessionId,
+  }
   // Through Mexerica Plugins: in this turn, or in an earlier one with nothing typed by the owner since.
   const read = async () =>
     Boolean(config.byos.linear.encryptionKey) &&
@@ -114,14 +117,7 @@ export function guardProjectReads(
               config.localStack &&
               Boolean(turnKey) &&
               Boolean(
-                await externalReadRevision(
-                  {
-                    ...scope,
-                    actorId: ctx.conversationOwnerUserId ?? ctx.userId,
-                    sessionId: ctx.sessionId,
-                  },
-                  turnKey ?? '',
-                ).catch(() => 'unavailable'),
+                await externalReadRevision(audience, turnKey ?? '').catch(() => 'unavailable'),
               )
 
             if (external || (await read())) {
@@ -131,7 +127,12 @@ export function guardProjectReads(
                   ? await oneToOneChat(ctx.sessionId, ctx.userId).catch(() => undefined)
                   : undefined
 
-              if (!allowed?.(args, chat)) return toolError(external ? EXTERNAL_REFUSAL : REFUSAL)
+              const passed = allowed?.(args, chat)
+                ? args
+                : !external && (await stageEndAfterRead(ctx, name, args))
+
+              if (!passed) return refusedAfterRead(external)
+              args = passed
             }
             if (turnKey && !AUTO_SAFE.has(name)) {
               const marked = await autoStore.markUntrusted(scope, turnKey).then(

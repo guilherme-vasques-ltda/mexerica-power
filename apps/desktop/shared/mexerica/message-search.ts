@@ -25,7 +25,10 @@ export type MessageSearchHit = {
   attachment?: {
     fileName: string
     groupId?: string
+    fileId?: string
     mimeType?: string
+    /** Set when the words were found inside the file: the page the excerpt is on. */
+    page?: number
   }
   snippet: string
   matchRanges: HighlightRange[]
@@ -36,6 +39,8 @@ export type MessageSearchResponse = {
   nextCursor: string | null
   hasMore: boolean
   indexingPending: boolean
+  /** Only from a server that searches inside files: the names of the ones it could not read. */
+  files?: { unread: string[] }
 }
 
 export type MessageSearchIpcResponse =
@@ -46,6 +51,8 @@ export type MessageSearchParams = {
   ownerId?: string
   match?: MessageSearchMatchFilter
   archived?: MessageSearchArchivedFilter
+  /** Also search the text inside attached PDFs. */
+  inFiles?: boolean
   limit?: number
   cursor?: string
 }
@@ -97,6 +104,8 @@ export function messageSearchRequest(
     query.set('archived', unchecked.archived)
   }
 
+  if (unchecked.inFiles === true) query.set('inFiles', '1')
+
   const rawLimit = unchecked.limit ?? DEFAULT_LIMIT
 
   if (typeof rawLimit !== 'number' || !Number.isFinite(rawLimit)) {
@@ -118,6 +127,23 @@ export function messageSearchRequest(
   }
 
   return { method: 'GET', path: `/mexerica-search/messages?${query.toString()}` }
+}
+
+/** A file the search found, by the conversation it was sent in. */
+export type FoundFile = {
+  sessionId: string
+  /** A channel's files open through the channel. */
+  channel: boolean
+  groupId: string
+  fileId: string
+}
+
+/** Where the server answers with a link to the copy it kept of a file. */
+export function foundFilePath(teamId: string, { sessionId, fileId }: FoundFile): string {
+  if (![teamId, sessionId, fileId].every((id) => typeof id === 'string' && SEGMENT.test(id)))
+    throw new Error('Invalid file')
+
+  return `/mexerica-search/file?${new URLSearchParams({ teamId, sessionId, fileId }).toString()}`
 }
 
 export type MemorySearchResponse = {
