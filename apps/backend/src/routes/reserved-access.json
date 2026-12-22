@@ -135,6 +135,7 @@
     "POST /agent/conversations/:sessionId/agents",
     "DELETE /agent/conversations/:sessionId/agents/:agentSessionId",
     "GET /agent/conversations/:sessionId/attachments/:groupId",
+    "GET /agent/conversations/:sessionId/bot-plan",
     "GET /agent/conversations/:sessionId/channel-messages",
     "POST /agent/conversations/:sessionId/channel-messages",
     "PATCH /agent/conversations/:sessionId/credentials",
