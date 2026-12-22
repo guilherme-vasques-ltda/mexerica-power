@@ -542,6 +542,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     for (const { collection } of lifecycle)
       expect(await db().collection(collection).countDocuments({ userId })).toBe(0)
   })
+  test('memory writes preserve ordinary text and do not persist a synthetic concealed token', async () => {
+    const ordinary = 'Prefiro café e reuniões curtas'
+    const saved = await save(ordinary)
+    const refused = await save('ghp_\u200bAbCdEfGhIjKlMnOpQrStUvWx123456')
+
+    expect(saved.ok).toBe(true)
+    expect(refused.ok).toBe(false)
+    const stored = await agentMemories().find({ teamId }).toArray()
+
+    expect(stored).toHaveLength(1)
+    expect(stored[0]?.text).toBe(ordinary)
+  })
+  test('owner evidence preserves ordinary text and rejects controls and invisible characters', async () => {
+    await task(sessionId)
+    const ordinary = 'Prefiro café e reuniões curtas'
+    const accepted = await said(sessionId, ordinary)
+
+    for (const character of [
+      '\u0001',
+      '\u200b',
+      '\u200d',
+      '\u2060',
+      '\ufeff',
+      '\u202e',
+      '\u{E0041}',
+    ])
+      await said(sessionId, `Prefiro café${character} e reuniões curtas`)
+
+    const quotes = await collectQuotes(owner, await preferences(owner), [sessionId])
+
+    expect(quotes).toHaveLength(1)
+    expect(quotes[0]?.pointer.id.equals(accepted)).toBe(true)
+    expect(quotes[0]?.text).toBe(ordinary)
+  })
   test('only verified owner speech creates review evidence, durable dismissals and human methods', async () => {
     const text = 'Run tests before every deploy'
     const key = await fact(text)
