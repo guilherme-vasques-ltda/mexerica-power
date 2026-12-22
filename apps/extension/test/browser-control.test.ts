@@ -70,10 +70,31 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     return reply.result.value
   }
 
-  const call = (op: ExtensionOp, params: object = {}) =>
-    inExtension<ExtensionCallResult>(
-      `return call(${JSON.stringify(op)}, ${JSON.stringify(params)})`,
+  const call = async (op: ExtensionOp, params: object = {}): Promise<ExtensionCallResult> => {
+    const scope = await send<{ result: { objectId: string } }>(
+      'Runtime.evaluate',
+      { expression: 'globalThis' },
+      page,
     )
+    const reply = await send<{
+      result: { value: ExtensionCallResult }
+      exceptionDetails?: { text: string }
+    }>(
+      'Runtime.callFunctionOn',
+      {
+        functionDeclaration: 'function (op, params) { return call(op, params) }',
+        objectId: scope.result.objectId,
+        arguments: [{ value: op }, { value: params }],
+        awaitPromise: true,
+        returnByValue: true,
+      },
+      page,
+    )
+
+    if (reply.exceptionDetails) throw new Error(JSON.stringify(reply.exceptionDetails))
+
+    return reply.result.value
+  }
 
   const setAccess = async (browserAccess: boolean, driverMode = 'auto') => {
     await inExtension(`
