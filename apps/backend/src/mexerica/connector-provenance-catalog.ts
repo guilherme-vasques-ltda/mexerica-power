@@ -8,10 +8,12 @@ import {
   resolveProvenanceForClaims,
 } from './connector-provenance'
 import { validateComposioExecutionArguments } from './connector-provenance-tools'
+import { assertGmailReplySource, gmailReplyTarget } from './gmail-reply-source'
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
 import type { ConnectionEffect } from './connection-policy'
 import type { ResolvedProvenance } from './connector-provenance'
+import type { ReadThread } from './gmail-reply-source'
 
 const PROVENANCE_CATALOG_TOOLKITS = new Set([
   'gmail',
@@ -69,8 +71,9 @@ export async function enforceCatalogActionProvenance(params: {
   action: CatalogTool
   effects?: readonly ConnectionEffect[] | null
   arguments: Record<string, unknown>
+  readThread?: ReadThread
 }): Promise<Record<string, unknown>> {
-  const { bot, toolkit, action, effects, arguments: rawArgs } = params
+  const { bot, toolkit, action, effects, arguments: rawArgs, readThread } = params
   const declared = declaredProperties(action)
   const isKnownProvider = isProvenanceCatalogAction(toolkit, action.slug)
   const isReadOnly =
@@ -107,6 +110,15 @@ export async function enforceCatalogActionProvenance(params: {
     requireSchema: enforced.requireSchema,
     requiredDeclaredFields: enforced.stampedFields,
   })
+  const reply = gmailReplyTarget(action.slug, rawArgs)
+
+  if (reply) {
+    await assertGmailReplySource({
+      target: reply,
+      showAddresses: false,
+      readThread: readThread ?? (() => Promise.resolve(null)),
+    })
+  }
 
   return enforced.arguments
 }
