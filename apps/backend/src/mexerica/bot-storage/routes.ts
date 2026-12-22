@@ -82,8 +82,13 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
 
     return context(current)
   }
+  const requireShared = () => {
+    const current = settings()
+
+    if (!current.enabled || !current.shared) unavailable()
+  }
   const shared = () => {
-    if (!settings().shared) unavailable()
+    requireShared()
 
     return ready()
   }
@@ -100,7 +105,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
-  registerDrive(app, shared)
+  registerDrive(app, shared, requireShared)
   registerBackupRoutes(app, ready)
   registerConnectionRoutes(
     app,
