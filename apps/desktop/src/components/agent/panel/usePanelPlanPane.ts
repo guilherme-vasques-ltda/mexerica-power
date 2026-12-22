@@ -1,9 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { toast } from '../../ui/toast'
 import { agentSessionsQuery } from '../../sidebar/agentSessions'
 import { findLatestPlanReference } from '../planReference'
 import { usePlan } from '../planUpdates'
+import {
+  consumeNotificationLocate,
+  useNotificationLocate,
+} from '../../../mexerica/notification-target/locateStore'
 
 import { locateChatTarget } from './chatTarget'
 import { credentialSelectionSignature } from './credentialAccess'
@@ -104,20 +110,34 @@ export function usePanelPlanPane(acc: Acc) {
   // Audit-log deep link: once the requested conversation is active and its
   // transcript has rendered the anchored element, scroll+flash it. Retries
   // briefly because the transcript loads asynchronously after the open.
+  // A notification's own locate reaches whichever pane shows its conversation, not only the one
+  // that took the click.
+  const notificationLocate = useNotificationLocate(activeTab?.sessionId)
+  const locate = pendingLocate ?? notificationLocate
+
   useEffect(() => {
-    if (!pendingLocate) return
-    if (activeTab?.sessionId !== pendingLocate.sessionId) return
+    if (!locate) return
+    if (activeTab?.sessionId !== locate.sessionId) return
     let attempts = 0
     const timer = window.setInterval(() => {
       attempts += 1
-      if (locateInChat(pendingLocate.target) || attempts >= 20) {
+      const refused =
+        notificationLocate !== null &&
+        locate === notificationLocate &&
+        !notificationLocate.stillGo()
+      const found = !refused && locateInChat(locate.target)
+
+      if (refused || found || attempts >= 20) {
         window.clearInterval(timer)
-        onLocateConsumed?.()
+        if (!refused && !found && locate.missingNotice) toast.info(locate.missingNotice)
+        if (notificationLocate && locate === notificationLocate)
+          consumeNotificationLocate(notificationLocate.click)
+        else onLocateConsumed?.()
       }
     }, 250)
 
     return () => window.clearInterval(timer)
-  }, [pendingLocate, activeTab?.sessionId, locateInChat, onLocateConsumed])
+  }, [locate, notificationLocate, activeTab?.sessionId, locateInChat, onLocateConsumed])
   // Reset the journal pane when switching conversations.
   const [journalPaneTabId, setJournalPaneTabId] = useState(activeId)
 
