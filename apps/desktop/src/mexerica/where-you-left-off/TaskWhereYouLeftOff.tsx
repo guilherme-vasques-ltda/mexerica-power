@@ -108,7 +108,7 @@ function TaskCard({
   teamId,
   since,
   ...card
-}: Omit<WhereYouLeftOffFacts, 'replies' | 'files' | 'steps'> & {
+}: Omit<WhereYouLeftOffFacts, 'replies' | 'files' | 'steps' | 'pulls'> & {
   tab: Tab
   teamId: string
   since: number
@@ -127,6 +127,7 @@ function TaskCard({
       {...card}
       replies
       files={files}
+      pulls={{ teamId, sessionId: tab.sessionId, since }}
       steps={fresh ? { items: plan.items, at } : undefined}
     />
   )

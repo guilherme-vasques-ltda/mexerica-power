@@ -176,7 +176,7 @@ In Bots, Session groups and the folded Bot helper jobs list, compact counters sh
 When the person comes back to a Job, a Bot chat or a group after 30 minutes or more, and something changed, a small card sits above the message box:
 
 - **You asked**: the person's own last message, cut short, with secrets hidden.
-- **Since then**: how many replies or messages arrived, with **Go to the first one**. In a Job it also counts the files changed on this computer. If the Bot ticked steps of its own checklist, it says how many, who says so (**The Bot says** or **The app checked**) and how long ago.
+- **Since then**: how many replies or messages arrived, with **Go to the first one**. In a Job it also counts the files changed on this computer. If the Bot ticked steps of its own checklist, it says how many, who says so (**The Bot says** or **The app checked**) and how long ago. A GitHub pull request linked to the conversation gets its own line when it was linked, passed or failed its checks, or was merged since, with how long ago. That is what the server had already stored: the card does not wait for GitHub.
 - **Needs you**: the open questions and approvals, with **Show**, which goes to them. Answering still happens only in the original card.
 
 It uses only what the app already has: no AI writes it and nothing extra is spent. A part with nothing to say is left out, and with nothing new there is no card. It goes away when the person dismisses it, writes a message or a turn starts, and a dismissed card returns only with something new. The time of the last visit stays on this device, per account. Turn it off in **Settings → Appearance → Where you left off** (on by default). iPhone and Android do not have it.

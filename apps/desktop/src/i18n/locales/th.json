@@ -7656,6 +7656,7 @@
   "Published to GitHub": "เผยแพร่ไปยัง GitHub แล้ว",
   "Publishing…": "กำลังเผยแพร่…",
   "Pull request approved": "อนุมัติ pull request แล้ว",
+  "Pull request linked": "เชื่อมโยง pull request แล้ว",
   "Pull request merged": "merge pull request แล้ว",
   "Pull request successfully merged and closed": "merge และปิด pull request สำเร็จแล้ว",
   "Pull request {name}": "Pull request {name}",

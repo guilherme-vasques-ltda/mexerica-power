@@ -7,7 +7,10 @@ import { t } from '../../i18n'
 import { summaryLabel, voucherLabel } from '../bot-plan/labels'
 import { planProgress } from '../bot-plan/plan'
 
+import { FreshPulls } from './FreshPulls'
+
 import type { PlanItem } from '../bot-plan/plan'
+import type { PullsOf } from './FreshPulls'
 import type { Brief } from './rule'
 import type { ReactNode } from 'react'
 
@@ -20,6 +23,8 @@ export type WhereYouLeftOffFacts = {
   replies: boolean
   files?: number
   steps?: FreshSteps
+  /** The conversation whose pull requests are told. */
+  pulls?: PullsOf
   /** Everything waiting is a permission to give, not a question to answer. */
   approvals?: boolean
   onFirstFresh: () => void
@@ -79,6 +84,7 @@ export function WhereYouLeftOffCard({
   replies,
   files = 0,
   steps,
+  pulls,
   approvals = false,
   onFirstFresh,
   onAsk,
@@ -114,6 +120,7 @@ export function WhereYouLeftOffCard({
               {t('Go to the first one')}
             </Button>
             {done && <span className="w-full">{done}</span>}
+            {pulls && <FreshPulls {...pulls} />}
           </Row>
         )}
         {brief.asks > 0 && (
