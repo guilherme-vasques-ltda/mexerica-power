@@ -105,6 +105,9 @@ function credential(overrides: Partial<PersonalCredential>): PersonalCredential 
   }
 }
 
+const UNAVAILABLE = { status: 503, code: 'personal_credential_unavailable' }
+const RECONNECT = { status: 409, code: 'personal_credential_reconnect_required' }
+
 beforeEach(() => {
   rows = []
   visibleInstallations = []
@@ -168,7 +171,7 @@ describe('personalGithubToken', () => {
       new GithubApiError(401, 'invalid_client', 'invalid_client'),
     ]) {
       refreshResult = () => Promise.reject(error)
-      expect(await personalGithubToken('user-5', 7)).toBeNull()
+      await expect(personalGithubToken('user-5', 7)).rejects.toMatchObject(UNAVAILABLE)
     }
     expect(rows).toHaveLength(1)
     expect(rows[0]?.reconnectRequiredAt).toBeUndefined()
@@ -185,7 +188,7 @@ describe('personalGithubToken', () => {
         ),
       )
 
-    expect(await personalGithubToken('user-6b', 7)).toBeNull()
+    await expect(personalGithubToken('user-6b', 7)).rejects.toMatchObject(RECONNECT)
     expect(rows[0]?.reconnectRequiredAt).toBeInstanceOf(Date)
   })
 
@@ -198,14 +201,42 @@ describe('personalGithubToken', () => {
 
       return Promise.reject(new GithubApiError(400, 'bad_refresh_token'))
     }
-    expect(await personalGithubToken('user-6', 7)).toBeNull()
-    expect(await personalGithubToken('user-6', 7)).toBeNull()
+    await expect(personalGithubToken('user-6', 7)).rejects.toMatchObject(RECONNECT)
+    await expect(personalGithubToken('user-6', 7)).rejects.toMatchObject(RECONNECT)
     expect(calls).toBe(1)
     expect(rows).toHaveLength(1)
     expect(rows[0]?.reconnectRequiredAt).toBeInstanceOf(Date)
     expect((await ownPersonalCredentialOptions('user-6', TEAM))[0]?.status).toBe(
       'reconnect_required',
     )
+  })
+
+  test('an account with unknown access stops the call; one to reconnect does not hide a live one', async () => {
+    const live = credential({ userId: 'user-8' })
+    const other = credential({
+      userId: 'user-8',
+      providerUserId: '43',
+      accessTokenExpiresAt: new Date(Date.now() - 1000),
+    })
+
+    rows = [live, other]
+    visibleInstallations = [7]
+    refreshResult = () => Promise.reject(new Error('fetch failed'))
+    await expect(personalGithubToken('user-8', 7)).rejects.toMatchObject(UNAVAILABLE)
+
+    refreshResult = () => Promise.reject(new GithubApiError(400, 'bad_refresh_token'))
+    expect(await personalGithubToken('user-8', 7)).toMatchObject({ token: 'ghu_access' })
+  })
+
+  test('an account disconnected while it was refreshed counts as not connected', async () => {
+    rows = [credential({ userId: 'user-9', accessTokenExpiresAt: new Date(Date.now() - 1000) })]
+    refreshResult = () => {
+      rows = []
+
+      return Promise.reject(new Error('fetch failed'))
+    }
+
+    expect(await personalGithubToken('user-9', 7)).toBeNull()
   })
 
   test('a dead account does not make the live one ask for connectionId', async () => {
@@ -231,6 +262,35 @@ describe('personalLinearToken', () => {
 
     expect(await personalLinearToken('user-1', 'org-1')).toMatchObject({ token: 'lin_access' })
     expect(await personalLinearToken('user-1', 'org-2')).toBeNull()
+  })
+
+  test('an account of this workspace that cannot be used is an error, never null', async () => {
+    const linear = { ...config.byos.linear }
+    const row = credential({
+      provider: 'linear',
+      workspaceId: 'org-1',
+      accessTokenExpiresAt: new Date(Date.now() - 1000),
+    })
+
+    Object.assign(config.byos.linear, { clientId: 'client', clientSecret: 'secret' })
+    spyOn(globalThis, 'fetch').mockImplementationOnce((() =>
+      Promise.reject(new TypeError('fetch failed'))) as unknown as typeof fetch)
+    try {
+      rows = [row]
+      await expect(personalLinearToken('user-1', 'org-1')).rejects.toMatchObject(UNAVAILABLE)
+      expect(rows[0]?.reconnectRequiredAt).toBeUndefined()
+      expect(await personalLinearToken('user-1', 'org-2')).toBeNull()
+      for (const dead of [{ reconnectRequiredAt: new Date() }, { encryptedRefreshToken: null }]) {
+        rows = [{ ...row, ...dead }]
+        await expect(personalLinearToken('user-1', 'org-1')).rejects.toMatchObject(RECONNECT)
+      }
+      const second = credential({ provider: 'linear', workspaceId: 'org-1', login: 'second' })
+
+      rows = [{ ...row, reconnectRequiredAt: new Date() }, second]
+      expect(await personalLinearToken('user-1', 'org-1')).toMatchObject({ login: 'second' })
+    } finally {
+      Object.assign(config.byos.linear, linear)
+    }
   })
 })
 
