@@ -122,10 +122,8 @@ export function PeopleContent({
 
   function moveFocus(event: React.KeyboardEvent, id: string) {
     const index = shown.findIndex((row) => row.id === id)
-    const target = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: shown.length - 1 }[
-      event.key
-    ]
-    const next = target === undefined ? undefined : shown[target]
+    const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: shown.length - 1 }
+    const next = shown[to[event.key as keyof typeof to] ?? -1]
 
     if (!next) return
     event.preventDefault()

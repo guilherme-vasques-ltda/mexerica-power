@@ -60,7 +60,7 @@ export type SentContacts = {
   contacts: MailContact[]
   /** Accounts that could not be read to the end, by address, and why the last one was not. */
   failed: string[]
-  error?: unknown
+  error?: Error
   /** Some account had more messages in the period than are read. */
   capped: boolean
 }
@@ -80,7 +80,8 @@ export async function readSentContacts(
     try {
       const whole = await walk(client, account.id, 'sent', period, (messages) => {
         addRecipients(found, messages, own)
-        onRead((count += messages.length))
+        count += messages.length
+        onRead(count)
 
         return true
       })
@@ -89,7 +90,7 @@ export async function readSentContacts(
     } catch (error) {
       period.signal.throwIfAborted()
       result.failed.push(account.address)
-      result.error = error
+      result.error = error instanceof Error ? error : new Error(String(error))
     }
   }
   for (const account of accounts) {
