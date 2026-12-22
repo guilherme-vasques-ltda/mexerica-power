@@ -171,6 +171,8 @@ const requests: { method: string; path: string; key: string | null; body: Doc | 
 let accountStatus = 'ACTIVE'
 const toolAnswers = new Map<string, { body: unknown; status?: number }>()
 const toolSchemas = new Map<string, string[] | null>([
+  ['GMAIL_FETCH_EMAILS', ['query', 'max_results', 'page_token', 'label_ids']],
+  ['GMAIL_FETCH_MESSAGE_BY_THREAD_ID', ['thread_id', 'page_token', 'user_id']],
   [
     'GMAIL_SEND_EMAIL',
     ['recipient_email', 'subject', 'body', 'is_html', 'attachment', 'cc', 'bcc'],
@@ -793,6 +795,50 @@ describe('agents running tools through Composio', () => {
     expect(requests.some((r) => r.path.startsWith('/tools/execute/'))).toBe(false)
   })
 
+  test('a tool whose declared arguments cannot be fetched is not run', async () => {
+    toolSchemas.set('GMAIL_SCHEMA_DOWN', null)
+    const token = await turn('owner', true)
+    const res = await execute(token, { tool: 'GMAIL_SCHEMA_DOWN', arguments: { query: 'x' } })
+
+    expect(res.status).toBe(502)
+    expect(await res.json()).toEqual({ code: 'tool_schema_unavailable' })
+    // What the agent reads: nothing ran, so it may retry. Edge networks replace a 502, hence 503.
+    const told = await execute(
+      token,
+      { tool: 'GMAIL_SCHEMA_DOWN', arguments: { query: 'x' } },
+      realErrors,
+    )
+
+    expect(told.status).toBe(503)
+    expect(await told.json()).toMatchObject({
+      error: {
+        code: 'tool_schema_unavailable',
+        message:
+          'Could not fetch the arguments this tool takes; nothing was run, so it is safe to retry',
+      },
+    })
+    // The provider answered, but without the list: that is no proof either.
+    const unlisted = await execute(token, { tool: 'GMAIL_UNLISTED', arguments: { query: 'x' } })
+
+    expect(unlisted.status).toBe(502)
+    expect(requests.some((r) => r.path.startsWith('/tools/execute/'))).toBe(false)
+
+    // The failure is not remembered: the same call runs once the list can be read.
+    toolSchemas.set('GMAIL_SCHEMA_DOWN', ['query'])
+    const retried = await execute(token, { tool: 'GMAIL_SCHEMA_DOWN', arguments: { query: 'x' } })
+
+    expect(retried.status).toBe(200)
+    toolSchemas.delete('GMAIL_SCHEMA_DOWN')
+  })
+
+  test('a tool called without arguments runs even when they cannot be fetched', async () => {
+    toolSchemas.set('GMAIL_SCHEMA_DOWN_EMPTY', null)
+    const res = await execute(await turn('owner', true), { tool: 'GMAIL_SCHEMA_DOWN_EMPTY' })
+
+    expect(res.status).toBe(200)
+    toolSchemas.delete('GMAIL_SCHEMA_DOWN_EMPTY')
+  })
+
   test('a reply or send without body text is refused, with the right field named', async () => {
     const token = await turn('owner', true)
     const reply = await execute(token, {
@@ -1101,7 +1147,7 @@ describe('agents running Microsoft tools through Composio', () => {
     saved.push(connection('someone', 'outlook', 'ca_someone'))
     const res = await execute(await turn('owner', true), {
       tool: 'OUTLOOK_SEND_EMAIL',
-      arguments: { subject: 'hi' },
+      arguments: { subject: 'hi', body: 'hello' },
     })
 
     expect(res.status).toBe(200)
@@ -1113,11 +1159,30 @@ describe('agents running Microsoft tools through Composio', () => {
         body: {
           connected_account_id: 'ca_mail',
           user_id: `${TEAM}:owner`,
-          arguments: { subject: 'hi' },
+          arguments: { subject: 'hi', body: 'hello' },
           version: 'latest',
         },
       },
     ])
+  })
+
+  test('an Outlook send or reply without body text is refused', async () => {
+    for (const tool of ['OUTLOOK_REPLY_EMAIL', 'OUTLOOK_REPLY_ALL'])
+      toolSchemas.set(tool, ['message_id', 'comment'])
+    const token = await turn('owner', true)
+
+    for (const [tool, args] of [
+      ['OUTLOOK_SEND_EMAIL', { to_address: 'a@b.test', body: ' ' }],
+      ['OUTLOOK_REPLY_EMAIL', { message_id: 'm1', comment: ' ' }],
+      ['OUTLOOK_REPLY_ALL', { message_id: 'm1' }],
+    ] as const) {
+      const res = await execute(token, { tool, arguments: { ...args } })
+
+      expect(res.status).toBe(400)
+      expect(await res.json()).toEqual({ code: 'empty_mail_body' })
+    }
+    expect(requests.some((r) => r.path.startsWith('/tools/execute/'))).toBe(false)
+    for (const tool of ['OUTLOOK_REPLY_EMAIL', 'OUTLOOK_REPLY_ALL']) toolSchemas.delete(tool)
   })
 
   test('sanitizes an Outlook write echo and dispatches the original arguments exactly once', async () => {
