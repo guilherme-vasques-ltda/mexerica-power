@@ -82,6 +82,8 @@ export type WindowChannelsApi = {
     agentSessionId: string,
   ): Promise<{ agents: ChannelAgent[] }>
   agentRemoveChannelAgent(channelId: string, teamId: string, agentSessionId: string): Promise<void>
+  /** The conversations this window is showing: their alerts stay quiet while it is in front. */
+  agentSetVisibleSessions(sessionIds: string[]): Promise<void>
   agentNotifyMention(args: {
     messageId: string
     title: string
