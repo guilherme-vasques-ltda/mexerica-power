@@ -26,6 +26,8 @@ export type ResearchRunDeps = {
   settings: () => MexericaResearchSettings
   choices: Pick<ResearchChoiceStore, 'read'>
   keys: Pick<VoiceKeyStore, 'get' | 'mark'>
+  /** Whether the person asked to delete the account: nothing runs on their key from then on. */
+  deletionPending: (userId: string) => Promise<boolean>
   sealer: Pick<VoiceKeySealer, 'open'>
   usage: ResearchUsageStore
   http: ResearchHttp
@@ -168,7 +170,7 @@ function inputRefusal(call: ResearchCall, policy: DomainPolicy): ResearchRefusal
 
 /** The service in use for this Bot now, with its key; or why there is none. */
 export async function researchAccess(
-  deps: Pick<ResearchRunDeps, 'choices' | 'keys'>,
+  deps: Pick<ResearchRunDeps, 'choices' | 'keys' | 'deletionPending'>,
   bot: StorageBot,
 ) {
   const choice = await deps.choices.read(bot.userId)
@@ -178,6 +180,8 @@ export async function researchAccess(
   const key = await deps.keys.get(bot.userId, choice.active)
 
   if (key?.status !== 'ok') return 'research_key_missing'
+  // Asked last, so a request that lands while the key is read still stops the call.
+  if (await deps.deletionPending(bot.userId)) return 'research_off'
 
   return { service: choice.active, revision: choice.revision, key }
 }

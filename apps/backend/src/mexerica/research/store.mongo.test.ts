@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
+import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
 
 import { RESEARCH_TEAM_DATA } from '../team-data/research-data'
 
@@ -91,6 +92,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('research with MongoDB', () => {
     expect(await usage.reserve(mine, day, 3)).toBe(true)
     expect(await usage.reserve(mine, day, 3)).toBe(false)
     expect(await usage.reserve(bot(), day, 3)).toBe(true)
+  })
+
+  test('asking to delete the account removes the key and the choice at once', async () => {
+    const [asking, at] = [id(), new Date()]
+
+    for (const userId of [asking, maker])
+      await mongoResearchKeyStore().put({
+        userId,
+        provider: 'exa',
+        secret: { v: 1, alg: 'A256GCM', keyId: 't', iv: '', authTag: '', ciphertext: 'x' },
+        revision: 'r',
+        last4: '6789',
+        status: 'ok',
+        checkedAt: at,
+        updatedAt: at,
+      })
+    await choices.setActive(asking, 'exa')
+    await deleteAllPersonalCredentials(asking)
+
+    expect(await mongoResearchKeyStore().list(asking)).toEqual([])
+    expect(await choices.read(asking)).toEqual(NO_RESEARCH)
+    expect(await mongoResearchKeyStore().list(maker)).toHaveLength(1)
   })
 
   test('a deleted account keeps nothing, not even a choice saved during the request', async () => {

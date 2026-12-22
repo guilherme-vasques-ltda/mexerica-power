@@ -41,6 +41,7 @@ const moduleDeps = (): ResearchModuleDeps => ({
   bot: botOfConversation,
   choices: mongoResearchChoiceStore(),
   keys: mongoResearchKeyStore(),
+  deletionPending: accountDeletionRequested,
   sealer,
   usage: mongoResearchUsageStore(),
   http,

@@ -60,6 +60,7 @@ export function researchDeps() {
   const state = {
     choice: structuredClone(NO_RESEARCH) as ResearchChoice,
     revisions: 0,
+    leaving: false,
     answer: (request: ResearchRequest): SafeFetchResult =>
       answered(request.url.includes('exa') ? EXA_FOUND : FIRECRAWL_FOUND),
     settings: { enabled: true, callsPerTurn: 5, callsPerDay: 8 },
@@ -129,6 +130,7 @@ export function researchDeps() {
     ownerPost: () => Promise.resolve(false),
     choices,
     keys: keyStore,
+    deletionPending: () => Promise.resolve(state.leaving),
     sealer,
     usage: {
       admit: (_bot, turn, revision, limit) => {

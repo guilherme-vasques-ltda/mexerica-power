@@ -71,6 +71,13 @@ describe('which Bots get the tools', () => {
     expect(world.calls).toEqual([])
   })
 
+  test('nothing from the moment its maker asks to delete the account', async () => {
+    world.state.leaving = true
+    expect(await listed()).toEqual([])
+    expect((await search()).text).toStartWith('research_off')
+    expect(world.calls).toEqual([])
+  })
+
   test('nothing with the server switch off, outside a Bot, or for someone else', async () => {
     expect(await search(makerTurn({ sessionId: 'a-task' }))).toMatchObject({ text: 'no tool' })
     expect(await search(makerTurn({ userId: 'teammate' }))).toMatchObject({ text: 'no tool' })
@@ -127,6 +134,17 @@ describe('a search', () => {
       contents: { highlights: { maxCharacters: 400 } },
     })
     expect(world.metered).toMatchObject([{ provider: 'exa', keySource: 'own', ok: true }])
+  })
+
+  test('leaves out a date that is not a real day, and keeps the source', async () => {
+    for (const publishedDate of ['2026-13-01', '2026-02-30T00:00:00Z', 'yesterday', '']) {
+      world.state.answer = () =>
+        answered({ results: [{ title: 'A', url: 'https://example.com/a', publishedDate }] })
+      const { sources } = JSON.parse((await search()).text) as { sources: object[] }
+
+      expect(sources).toHaveLength(1)
+      expect(sources[0]).not.toHaveProperty('date')
+    }
   })
 
   test('on Firecrawl asks for results only', async () => {

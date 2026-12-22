@@ -53,6 +53,42 @@ test('the sources are read however the result arrives, with only web links', () 
     assert.deepEqual(readResearchSources(part(output)), found)
 })
 
+test('a date that is not a real day is left out, and the source stays', () => {
+  const url = 'https://example.com/a'
+
+  for (const date of [
+    '2026-13-01',
+    '2026-02-30',
+    '0000-00-00',
+    '2026-12-01T10:00',
+    'soon',
+    7,
+    null,
+  ])
+    assert.deepEqual(readResearchSources(part({ service: 'Exa', sources: [{ url, date }] })), {
+      service: 'Exa',
+      sources: [{ title: 'example.com', url, domain: 'example.com' }],
+    })
+})
+
+test("only Mexerica's own tools make a sources card, not another server's of the same name", () => {
+  for (const ours of [
+    'mcp__nuphos-tools__research_search',
+    'nuphos-tools: research_search',
+    'mcp.nuphos-tools.research_search',
+    'nuphos-tools_research_read_page',
+    'research_search',
+  ])
+    assert.deepEqual(readResearchSources(part(answer, ours)), found, ours)
+  for (const theirs of [
+    'mcp__other__research_search',
+    'other: research_search',
+    'mcp__nuphos-tools-x__research_search',
+    'mcp__other__nuphos-tools__research_search',
+  ])
+    assert.equal(readResearchSources(part(answer, theirs)), null, theirs)
+})
+
 test('a page read with a long text still shows its source', () => {
   const long = JSON.stringify({ ...answer, text: 'a'.repeat(50_000) })
 

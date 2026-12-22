@@ -2,7 +2,8 @@
 export type ResearchSource = { title: string; url: string; domain: string; date?: string }
 export type ResearchSources = { service: string; sources: ResearchSource[] }
 
-const TOOL = /(?:^|__|: )research_(?:search|read_page)$/u
+/** Mexerica's own tools, under each prefix a runtime gives them; another server's never match. */
+const TOOL = /^(?:(?:mcp(?:__|[._]))?nuphos-tools(?:__|[._]|: ))?research_(?:search|read_page)$/u
 /** A page read carries its text, so a result can be long; past this it is not one of ours. */
 const RESULT_MAX_CHARS = 400_000
 const SOURCES_MAX = 10
@@ -29,6 +30,14 @@ function payloadOf(output: unknown): Record<string, unknown> | null {
   return inner && typeof inner === 'object' ? (inner as Record<string, unknown>) : null
 }
 
+/** A real day, so formatting it for the screen never throws. */
+function dayOf(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return null
+  const at = new Date(`${value}T00:00:00Z`)
+
+  return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value) ? value : null
+}
+
 function sourceOf(value: unknown): ResearchSource[] {
   const item = value as Record<string, unknown> | null
 
@@ -37,7 +46,7 @@ function sourceOf(value: unknown): ResearchSource[] {
 
   if (protocol !== 'https:' && protocol !== 'http:') return []
   const title = typeof item.title === 'string' ? item.title.trim() : ''
-  const dated = typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(item.date)
+  const date = dayOf(item.date)
 
   return [
     {
@@ -45,7 +54,7 @@ function sourceOf(value: unknown): ResearchSource[] {
       url: href,
       // Read from the address itself, so a page cannot name another site.
       domain: hostname.replace(/^www\./u, ''),
-      ...(dated ? { date: item.date as string } : {}),
+      ...(date ? { date } : {}),
     },
   ]
 }

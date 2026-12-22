@@ -82,7 +82,14 @@ const firecrawl = (key: string, path: string, body: object) =>
   post(`https://api.firecrawl.dev/v2/${path}`, bearer(key), body)
 
 const since = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS).toISOString()
-const dated = (date?: string | null) => (date ? { date: date.slice(0, 10) } : {})
+
+/** The day of a page, left out when the service sent something that is not a real date. */
+function dated(date?: string | null) {
+  const day = date?.slice(0, 10) ?? ''
+  const at = new Date(`${day}T00:00:00Z`)
+
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day ? { date: day } : {}
+}
 
 export const RESEARCH_ADAPTERS: Record<ResearchService, Adapter> = {
   exa: {
