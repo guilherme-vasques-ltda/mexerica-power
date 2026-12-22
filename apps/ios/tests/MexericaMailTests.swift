@@ -163,6 +163,8 @@ struct MexericaMailTests {
         let closed = MailFrame.document("<link rel=\"preconnect\" href=\"https://t.example.com\"><p>Hi</p>", images: false)
         expect(closed.contains("default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"), "policy")
         expect(!closed.contains("https:"), "no address")
+        expect(MailFrame.fits(String(repeating: "a", count: MailFrame.maxBytes)), "drawn up to the limit")
+        expect(!MailFrame.fits(String(repeating: "a", count: MailFrame.maxBytes + 1)), "too heavy to draw")
         expect(MailFrame.document("", images: true).contains("img-src data: https:"), "images once asked")
         for images in [false, true] {
             let rules = try! JSONSerialization.jsonObject(with: Data(MailFrame.blockList(images: images).utf8)) as! [[String: [String: Any]]]

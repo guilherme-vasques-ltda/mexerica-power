@@ -48,6 +48,9 @@ function devinRemote(
     if (['waiting_for_user', 'waiting_for_approval'].includes(session.status_detail ?? ''))
       status = 'waiting'
   }
+  // Archived and asleep is a stop the person can undo with a new instruction. Archived but
+  // still running has not stopped yet, so the next read decides.
+  if (session.status === 'suspended' && session.is_archived) status = 'stopped'
 
   return {
     id: session.session_id,
@@ -128,24 +131,21 @@ export function createDevin(request: ApiRequest): Adapter {
       remoteInput(remote)
       input(prompt, requestId)
 
-      return mutation(
-        async () =>
-          devinRemote(
-            await request(
-              'devin',
-              token,
-              `/organizations/${target.organization}/sessions/${sessionId(remote.id)}/messages`,
-              'POST',
-              { message: prompt },
-            ),
-            target,
-            token,
-            false,
-            remote.id,
-          ),
-        remote,
-      )
+      const path = `/organizations/${target.organization}/sessions/${sessionId(remote.id)}`
+
+      return mutation(async () => {
+        const data = await request('devin', token, `${path}/messages`, 'POST', { message: prompt })
+        const sent = devinRemote(data, target, token, false, remote.id)
+
+        // The message already woke an archived session: only its place in the list is left to
+        // restore, so a refusal here never turns a delivered message into a failed one.
+        if (parse(devinSession, data).is_archived)
+          await request('devin', token, `${path}/unarchive`, 'POST').catch(() => {})
+
+        return sent
+      }, remote)
     },
+    // Archiving puts the session to sleep and keeps it resumable; DELETE would end it for good.
     async stop(target, token, remote) {
       validate(target, 'devin')
       remoteInput(remote)
@@ -156,8 +156,8 @@ export function createDevin(request: ApiRequest): Adapter {
             await request(
               'devin',
               token,
-              `/organizations/${target.organization}/sessions/${sessionId(remote.id)}`,
-              'DELETE',
+              `/organizations/${target.organization}/sessions/${sessionId(remote.id)}/archive`,
+              'POST',
             ),
             target,
             token,

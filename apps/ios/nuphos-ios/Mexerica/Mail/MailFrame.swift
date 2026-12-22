@@ -22,6 +22,11 @@ enum MailFrame {
             + "<style>\(style)</style></head><body>" + Visualize.stripResourceHints(html) + "</body></html>"
     }
 
+    /// Past this size, mostly images inside the message, only the text is shown.
+    static let maxBytes = 8_000_000
+
+    static func fits(_ html: String) -> Bool { html.utf8.count <= maxBytes }
+
     /// The same rule a second time, below the page: WebKit itself drops every request but the images asked for.
     static func blockList(images: Bool) -> String {
         let all = #"{"trigger":{"url-filter":".*"},"action":{"type":"block"}}"#

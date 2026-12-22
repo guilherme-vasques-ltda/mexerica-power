@@ -247,6 +247,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
     config.mexericaResearch.enabled
       ? import('@/mexerica/research/wiring').then((m) => m.researchToolModule(ctx))
       : import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
+  (ctx) => import('@/mexerica/images/wiring').then((m) => m.imageToolModule(ctx)),
 ]
 
 /**

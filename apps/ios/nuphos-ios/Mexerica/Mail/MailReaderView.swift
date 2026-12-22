@@ -96,7 +96,7 @@ struct MailReaderView: View {
     }
 
     @ViewBuilder private func page(_ message: MailMessage) -> some View {
-        if let html = message.html, !drawingFailed {
+        if let html = message.html, MailFrame.fits(html), !drawingFailed {
             // The message scrolls and zooms on its own, so a long header never takes more than half the page.
             GeometryReader { space in
                 VStack(spacing: 0) {
