@@ -1,0 +1,113 @@
+// One short answer from the AI a conversation already runs on, in a session of its own that has no
+// tools, no files, no history and no other server: the text it reads can never make it act.
+import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
+import { supportsRuntimeAuthority } from '@/lib/claude-code-preview/openab-acp-session'
+import {
+  denyAllPermissions,
+  TOOLLESS_TURN_ENV,
+  toollessTurnRuntime,
+} from '@/mexerica/berga/autopilot-toolless'
+
+import { ENGINE } from './engine/report'
+
+import type { OpenAbSessionRuntime } from '@/lib/claude-code-preview/openab-acp-session'
+import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
+import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
+
+export type ToollessClient = Pick<
+  OpenAbAcpClient,
+  'initialize' | 'createSession' | 'prompt' | 'cancel' | 'closeSession' | 'close'
+>
+export type ToollessQuestion = {
+  provider: OpenAbProvider | undefined
+  endpoint: TeamRuntimeEndpoint
+  system: string
+  text: string
+  model?: string
+  /** The conversation asked for; the AI built into Desktop needs it to open a session. */
+  scope?: { teamId: string; sessionId: string }
+  maxChars: number
+  timeoutMs: number
+  signal: AbortSignal
+}
+
+/** The AIs that can prove a session of theirs has no tools. */
+export const answersWithoutTools = (provider: OpenAbProvider | undefined) =>
+  provider === 'claude-code' || provider === ENGINE
+
+function provesToolless(provider: OpenAbProvider | undefined, init: Record<string, unknown>) {
+  if (provider !== ENGINE) return toollessTurnRuntime(init)
+  const caps = init.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
+
+  return caps?._meta?.['ai.mexerica/toollessTurn'] === 1
+}
+
+const dial = (endpoint: TeamRuntimeEndpoint): Promise<ToollessClient> =>
+  OpenAbAcpClient.connect({ ...endpoint, callTimeoutMs: 15_000, promptTimeoutMs: 30_000 })
+
+/** The answer, or nothing when the AI cannot prove it has no tools, is cut short or says nothing. */
+export async function toollessAnswer(
+  question: ToollessQuestion,
+  connect: (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient> = dial,
+): Promise<string | undefined> {
+  const { provider, endpoint, system, text, model, scope, maxChars, timeoutMs, signal } = question
+
+  if (signal.aborted || !answersWithoutTools(provider)) return
+  const client = await connect(endpoint)
+  let sessionId: string | undefined
+  let answer = ''
+  const cancel = () => {
+    if (sessionId) client.cancel(sessionId)
+    client.close()
+  }
+  const deadline = setTimeout(cancel, timeoutMs)
+
+  signal.addEventListener('abort', cancel, { once: true })
+  try {
+    const initialized = await client.initialize()
+
+    if (
+      signal.aborted ||
+      !provesToolless(provider, initialized) ||
+      !supportsRuntimeAuthority(initialized)
+    )
+      return
+    const runtime: OpenAbSessionRuntime = {
+      provider,
+      env: {
+        [TOOLLESS_TURN_ENV]: '1',
+        ...(provider === ENGINE && scope
+          ? { NUPHOS_TEAM_ID: scope.teamId, NUPHOS_SESSION_ID: scope.sessionId }
+          : {}),
+      },
+      ...(model ? { defaults: { model } } : {}),
+    }
+
+    sessionId = (await client.createSession('/workspace', [], system, runtime)).sessionId
+    if (signal.aborted) return
+    const result = await client.prompt(
+      sessionId,
+      text,
+      (delta) => {
+        answer += delta
+        if (answer.length > maxChars) cancel()
+      },
+      undefined,
+      denyAllPermissions,
+      undefined,
+      // Desktop reads the session's settings again on each request.
+      provider === ENGINE ? { mcpServers: [], systemPrompt: system, runtime } : undefined,
+    )
+
+    if (!signal.aborted && result.stopReason === 'end_turn' && answer.length <= maxChars)
+      return answer.trim() || undefined
+  } finally {
+    clearTimeout(deadline)
+    signal.removeEventListener('abort', cancel)
+    try {
+      if (sessionId) await client.closeSession(sessionId).catch(() => {})
+    } finally {
+      client.close()
+    }
+  }
+}

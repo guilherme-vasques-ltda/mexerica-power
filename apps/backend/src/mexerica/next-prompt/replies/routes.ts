@@ -1,0 +1,75 @@
+// `/mexerica-reply-suggestions` (MEP-1770): the person's own switch and the suggestions for the Bot
+// message their app shows. An older server answers 404 and the apps show neither.
+import { Hono } from 'hono'
+import { z } from 'zod'
+
+import { AppError } from '@/lib/errors'
+
+import { replyAi, suggestReplies } from './service'
+import { replySuggestionsOn, setReplySuggestions } from './store'
+
+import type { AuthVariables } from '@/middleware/auth'
+import type { MiddlewareHandler } from 'hono'
+
+type Env = { Variables: AuthVariables }
+
+const switchBody = z.object({ enabled: z.boolean() }).strict()
+const askBody = z
+  .object({ channelId: z.string().min(1).max(200), messageId: z.string().min(1).max(200) })
+  .strict()
+
+const live = {
+  read: replySuggestionsOn,
+  save: setReplySuggestions,
+  ai: replyAi,
+  suggest: suggestReplies,
+}
+
+const invalid = () => new AppError(400, 'invalid_request', 'Invalid reply suggestions request.')
+
+/** `signedIn` is the server's own sign-in check, handed in where the routes are mounted. */
+export function createReplySuggestionRoutes(
+  signedIn: MiddlewareHandler<Env>,
+  deps: typeof live = live,
+) {
+  const app = new Hono<Env>()
+
+  app.use('*', signedIn)
+  // Only the person: a Bot may hold any other token of theirs, and this spends their AI.
+  app.use('*', async (c, next) => {
+    c.header('Cache-Control', 'private, no-store')
+    if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
+      throw new AppError(404, 'not_found', 'Not found')
+    await next()
+  })
+  app.get('/', async (c) => {
+    const userId = c.get('userId')
+    const teamId = c.req.query('teamId')
+
+    return c.json({
+      version: 1,
+      enabled: await deps.read(userId),
+      ...(teamId ? { ai: await deps.ai(teamId, userId) } : {}),
+    })
+  })
+  app.put('/', async (c) => {
+    const parsed = switchBody.safeParse(await c.req.json().catch(() => null))
+
+    if (!parsed.success) throw invalid()
+    if (!(await deps.save(c.get('userId'), parsed.data.enabled)))
+      throw new AppError(404, 'not_found', 'Not found')
+
+    return c.json({ version: 1, enabled: parsed.data.enabled })
+  })
+  app.post('/', async (c) => {
+    const parsed = askBody.safeParse(await c.req.json().catch(() => null))
+
+    if (!parsed.success) throw invalid()
+    const { channelId, messageId } = parsed.data
+    const suggestions = await deps.suggest({ userId: c.get('userId'), channelId, messageId })
+
+    return c.json({ version: 1, messageId, suggestions })
+  })
+
+  return app
+}

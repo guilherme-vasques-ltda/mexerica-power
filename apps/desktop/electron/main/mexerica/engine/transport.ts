@@ -5,7 +5,7 @@ import { unavailable } from './bindings.ts'
 import { ChatModelIncompatible } from './chat-model.ts'
 import { control, idleNativeSession, prompt, snapshot, startSession } from './chat-session.ts'
 import { fields } from './chat-tools.ts'
-import { chatContext } from './chat-turn.ts'
+import { chatContext, toollessTurnMeta } from './chat-turn.ts'
 
 import type { Session } from './chat-session.ts'
 import type { Runtime } from './chat-turn.ts'
@@ -23,6 +23,7 @@ const initialize = {
       'dev.openab/permissionRelay': true,
       'dev.openab/sessionAuthority': 2,
       'dev.openab/credentialRefresh': true,
+      [toollessTurnMeta]: 1,
     },
   },
 }
@@ -217,15 +218,18 @@ class EngineSocket extends EventEmitter implements SocketLike {
 
   private attach({ runtime, sessions }: Client, id: string, meta: Fields, fresh: boolean) {
     if (!/^sess_engine_[0-9a-f-]{36}$/u.test(id)) throw unavailable()
-    const { scope, model } = chatContext(meta, runtime.model, runtime.readModels().available)
+    const { available } = runtime.readModels()
+    const { scope, model, toolless } = chatContext(meta, runtime.model, available)
     const existing = sessions.get(id)
     const session = existing ?? startSession(id, scope)
 
     if (session.scope !== scope || session.active) throw unavailable()
+    if (toolless ? existing || !fresh : session.toolless) throw unavailable()
     if (!existing) {
       if (fresh) runtime.discard(id)
       else runtime.restore(id, scope)
       session.model = model
+      session.toolless = toolless
     }
     sessions.set(id, session)
     session.owner = this.owner

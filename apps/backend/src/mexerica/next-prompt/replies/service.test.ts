@@ -1,0 +1,166 @@
+import { expect, mock, test } from 'bun:test'
+
+import { ENGINE } from '@/mexerica/engine/report'
+
+import { replyAi, suggestReplies } from './service'
+
+import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runtime-catalog'
+import type { ReplySuggestionDeps } from './service'
+
+const userId = 'person'
+let asks = 0
+const ask = () => ({ userId, channelId: 'chat', messageId: `m${String(++asks)}` })
+
+type Local = LocalRuntimeInstance['local']
+
+const computer = (provider: string, local: Partial<Local> = {}) =>
+  ({
+    id: 'runtime',
+    provider,
+    local: { ownerUserId: userId, online: true, ...local },
+  }) as unknown as LocalRuntimeInstance
+
+function setup(messageId: string, own = computer('claude-code')) {
+  const answer = mock<ReplySuggestionDeps['answer']>(() =>
+    Promise.resolve('["Qual fica pronto primeiro?","Obrigado"]'),
+  )
+  const deps = {
+    on: mock(() => Promise.resolve(true)),
+    bot: mock(() =>
+      Promise.resolve({
+        sessionId: 'bot',
+        teamId: 'team',
+        userId,
+        runtimeId: 'runtime',
+        initialSessionConfig: { model: 'chosen' },
+      }),
+    ),
+    newest: mock(() =>
+      Promise.resolve({
+        id: messageId,
+        from: 'bot',
+        lines: [{ from: 'bot', text: 'Tenho duas versões prontas.' }],
+      }),
+    ),
+    endpoint: mock(() => Promise.resolve({})),
+    runtimes: mock(() => Promise.resolve([own])),
+    reserve: mock(() => Promise.resolve(true)),
+    answer,
+  }
+
+  return { ...deps, all: deps as unknown as ReplySuggestionDeps }
+}
+
+test('the Bot’s own AI is asked once per message, however many windows ask', async () => {
+  const one = ask()
+  const deps = setup(one.messageId)
+  const [first, second] = await Promise.all([
+    suggestReplies(one, deps.all),
+    suggestReplies(one, deps.all),
+  ])
+
+  expect(first).toEqual(['Qual fica pronto primeiro?'])
+  expect(second).toEqual(first)
+  expect(deps.answer).toHaveBeenCalledTimes(1)
+  expect(deps.answer.mock.calls[0]?.[0]).toMatchObject({
+    provider: 'claude-code',
+    model: 'chosen',
+    scope: { teamId: 'team', sessionId: 'bot' },
+  })
+})
+
+test('off, spent for the day or another newest message: no AI is asked', async () => {
+  const one = ask()
+  const off = setup(one.messageId)
+  const spent = setup(one.messageId)
+  const moved = setup('newer')
+
+  off.on.mockResolvedValue(false)
+  spent.reserve.mockResolvedValue(false)
+  for (const deps of [off, spent, moved]) {
+    expect(await suggestReplies(one, deps.all)).toEqual([])
+    expect(deps.answer).not.toHaveBeenCalled()
+  }
+  // Nothing was asked, so the same message may still get its suggestions.
+  expect(await suggestReplies(one, setup(one.messageId).all)).toHaveLength(1)
+})
+
+test('only the person’s own connection writes: never Mexerica’s, a teammate’s or an unproven one', async () => {
+  for (const own of [
+    computer(ENGINE, { engine: { kind: 'managed' } as Local['engine'] }),
+    computer('claude-code', { ownerUserId: 'teammate' }),
+    computer('claude-code', { shared: { level: 'use' } as unknown as Local['shared'] }),
+    computer('codex'),
+  ]) {
+    const one = ask()
+    const deps = setup(one.messageId, own)
+
+    expect(await suggestReplies(one, deps.all)).toEqual([])
+    expect(deps.reserve).not.toHaveBeenCalled()
+    expect(deps.answer).not.toHaveBeenCalled()
+  }
+  const cloud = ask()
+  const deps = setup(cloud.messageId)
+
+  deps.runtimes.mockResolvedValue([])
+  expect(await suggestReplies(cloud, deps.all)).toEqual([])
+  expect(deps.answer).not.toHaveBeenCalled()
+  const key = ask()
+
+  expect(await suggestReplies(key, setup(key.messageId, computer(ENGINE)).all)).toHaveLength(1)
+})
+
+test('a Bot on an AI that cannot write them uses another the person connected, on its own model', async () => {
+  const one = ask()
+  const deps = setup(one.messageId, computer('codex'))
+  const offline = { ...computer(ENGINE, { online: false }), id: 'offline' }
+  const claude = { ...computer('claude-code'), id: 'claude' }
+
+  deps.runtimes.mockResolvedValue([computer('codex'), offline, claude])
+  expect(await suggestReplies(one, deps.all)).toHaveLength(1)
+  expect(deps.endpoint).toHaveBeenCalledWith('team', 'claude', userId, 'transport')
+  expect(deps.answer.mock.calls[0]?.[0]).toMatchObject({
+    provider: 'claude-code',
+    model: undefined,
+  })
+})
+
+test('a message with the Bot’s own buttons gets no suggestions', async () => {
+  const one = ask()
+  const deps = setup(one.messageId)
+
+  deps.newest.mockResolvedValue({
+    id: one.messageId,
+    from: 'bot',
+    lines: [{ from: 'bot', text: 'Pronto. :codex-followup[Rodar]{prompt="Rode"}' }],
+  })
+  expect(await suggestReplies(one, deps.all)).toEqual([])
+  expect(deps.answer).not.toHaveBeenCalled()
+})
+
+test('an answer that arrives late, or fails, shows nothing', async () => {
+  const late = ask()
+  const deps = setup(late.messageId)
+  const broken = ask()
+  const failing = setup(broken.messageId)
+
+  deps.answer.mockImplementation(() => {
+    deps.newest.mockResolvedValue({ id: 'newer', from: 'person', lines: [] })
+
+    return Promise.resolve('["Qual fica pronto primeiro?"]')
+  })
+  failing.answer.mockRejectedValue(new Error('offline'))
+  expect(await suggestReplies(late, deps.all)).toEqual([])
+  expect(await suggestReplies(broken, failing.all)).toEqual([])
+})
+
+test('the switch’s note tells a missing AI from one that cannot write suggestions', async () => {
+  const ai = (...list: LocalRuntimeInstance[]) =>
+    replyAi('team', userId, () => Promise.resolve(list))
+
+  expect(await ai()).toBe('missing')
+  expect(await ai(computer('claude-code', { signedIn: false }))).toBe('missing')
+  expect(await ai(computer('claude-code', { ownerUserId: 'teammate' }))).toBe('missing')
+  expect(await ai(computer('codex'))).toBe('unsupported')
+  expect(await ai(computer('codex'), computer('claude-code'))).toBe('ready')
+})
