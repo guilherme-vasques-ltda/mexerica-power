@@ -362,6 +362,49 @@ test('tower drops unreviewable suggestions and unknown reads, preserving exact h
   assert.equal(parseTower({ items: [] }).autonomy, undefined)
 })
 
+test('the per-Bot fields are optional both ways and never carry the private text', () => {
+  const id = 'c'.repeat(64)
+  const rule = {
+    id,
+    revision: 1,
+    status: 'paused',
+    kind: 'read',
+    tool: 'berga_directory',
+    origin: 'Agenda',
+    originSessionId: 'agenda',
+    uses: 0,
+    approvedAt: [],
+    changedAt: '2026-12-09T14:00:00Z',
+  }
+  const entry = {
+    id,
+    kind: 'handoff',
+    origin: 'Agenda',
+    originSessionId: 'agenda',
+    target: 'Inbox',
+    approvedAt: ['2026-12-09T14:00:00Z'],
+    changedAt: '2026-12-09T14:00:00Z',
+  }
+  const parse = (extra: object) =>
+    parseTower({ items: [], autonomy: { days: 30, maxUses: 10, rules: [rule], ...extra } }).autonomy
+
+  assert.deepEqual(parse({}), { days: 30, maxUses: 10, rules: [rule] })
+  assert.deepEqual(
+    parse({
+      learning: [
+        { ...entry, title: 'private', prompt: 'private', fingerprint: 'private' },
+        { ...entry, id: '../tower' },
+        { ...entry, originSessionId: '' },
+        { ...entry, target: undefined },
+        { ...entry, kind: 'read', tool: 'unknown' },
+      ],
+      originIds: ['agenda', 7],
+    }),
+    { days: 30, maxUses: 10, rules: [rule], learning: [entry], originIds: ['agenda'] },
+  )
+  assert.equal(parse({ rules: [{ ...rule, status: 'learning' }] })?.rules.length, 0)
+})
+
 test('the brief suggestion flag is read-only and never counts as an interruption', () => {
   const brief = parseBrief({ items: [], autonomySuggested: true })
 

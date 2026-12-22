@@ -73,6 +73,21 @@ export async function answerAutonomy(scope: Scope, id: string, answer: Answer) {
   return { ok: true }
 }
 
+function learningView(rule: Rule, now: Date) {
+  return {
+    id: rule._id,
+    kind: rule.kind,
+    origin: rule.origin,
+    originSessionId: rule.originSessionId,
+    target: rule.target,
+    tool: rule.tool,
+    approvedAt: rule.approvedAt
+      .filter((at) => at.getTime() > now.getTime() - WINDOW)
+      .map((at) => at.toISOString()),
+    changedAt: rule.updatedAt.toISOString(),
+  }
+}
+
 function view(rule: Rule, now: Date) {
   const status = remainingStatus(rule, now)
   const text = status === 'active' || status === 'suggested' ? rule.example : undefined
@@ -93,13 +108,17 @@ function view(rule: Rule, now: Date) {
     uses: rule.uses,
     lastUsedAt: rule.lastUsedAt?.toISOString(),
     lastRequestId: rule.lastRequestId,
+    // A use also moves `updatedAt`, so only a state that no use can reach reports it.
+    ...(status === 'paused' || status === 'revoked'
+      ? { changedAt: rule.updatedAt.toISOString() }
+      : {}),
   }
 }
 
 export async function listAutonomy(scope: Scope) {
   const now = new Date()
   const filter = { ...owner(scope), purgeAt: { $gt: now } }
-  const [live, history] = await Promise.all([
+  const [live, history, learning, originIds] = await Promise.all([
     rules()
       .find({ ...filter, status: { $in: ['active', 'suggested'] } })
       .sort({ updatedAt: -1 })
@@ -109,12 +128,22 @@ export async function listAutonomy(scope: Scope) {
       .sort({ updatedAt: -1 })
       .limit(10)
       .toArray(),
+    rules()
+      .find({ ...filter, status: 'learning' })
+      .sort({ updatedAt: -1 })
+      .limit(50)
+      .toArray(),
+    // Every Bot with a record, even one the limits above leave out.
+    rules().distinct('originSessionId', filter),
   ])
-  const visible = [...live, ...history]
-    .map((row) => view(row, now))
-    .filter((row) => row.status !== 'learning')
+  const isLearning = (row: Rule) => remainingStatus(row, now) === 'learning'
 
-  return { ...LIMITS, rules: visible }
+  return {
+    ...LIMITS,
+    rules: [...live, ...history].filter((row) => !isLearning(row)).map((row) => view(row, now)),
+    learning: [...live.filter(isLearning), ...learning].map((row) => learningView(row, now)),
+    originIds,
+  }
 }
 
 export async function hasSuggestion(scope: Scope) {

@@ -352,6 +352,74 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA progressive autonomy', () 
       expect((await first()).status).toBe('paused')
     }
   })
+  test('the view shows each record once, in its current state, and never writes', async () => {
+    const handoff = { ...scope, ...action, originSessionId }
+    const states = async () => {
+      const { rules: shown, learning } = await listAutonomy(scope)
+
+      return [...shown.map((rule) => rule.status), ...learning.map(() => 'learning')]
+    }
+
+    await sequence(3)
+    const [entry] = (await listAutonomy(scope)).learning
+
+    expect(entry).toMatchObject({ kind: 'read', origin: 'Inbox', originSessionId })
+    expect(entry?.approvedAt).toHaveLength(3)
+    expect(entry?.changedAt).toBeTruthy()
+    expect(await states()).toEqual(['learning'])
+    await sequence(2)
+    expect(await states()).toEqual(['suggested'])
+    await enable()
+    expect(await states()).toEqual(['active'])
+    await learnAutonomy(read, 'no', false)
+    expect(await states()).toEqual(['revoked'])
+    expect((await first()).changedAt).toBeTruthy()
+    await learnAutonomy(read, 'again-no', false)
+    expect((await listAutonomy(scope)).learning[0]?.approvedAt).toEqual([])
+
+    for (let i = 0; i < 5; i++) await learnAutonomy(handoff, randomUUID(), true)
+    await rules().updateOne(
+      { _id: criterionId(handoff) },
+      { $set: { 'approvedAt.0': new Date(Date.now() - WINDOW - 500) } },
+    )
+    const before = await rules().find(scope).sort({ _id: 1 }).toArray()
+    const lapsed = await listAutonomy(scope)
+
+    expect(await rules().find(scope).sort({ _id: 1 }).toArray()).toEqual(before)
+    expect(lapsed.rules).toEqual([])
+    expect(lapsed.originIds).toEqual([originSessionId])
+    expect(lapsed.learning).toHaveLength(2)
+    expect(lapsed.learning.find((item) => item.kind === 'handoff')?.approvedAt).toHaveLength(4)
+    for (const secret of [action.prompt, action.title, 'fingerprint', 'seen'])
+      expect(JSON.stringify(lapsed)).not.toContain(secret)
+  })
+  test('another person and another team see nothing of the record', async () => {
+    await sequence(3)
+    for (const other of [
+      { ...scope, userId: id() },
+      { ...scope, teamId: id() },
+    ])
+      expect(await listAutonomy(other)).toMatchObject({ rules: [], learning: [], originIds: [] })
+  })
+  test('a Bot past the listed limit still counts as having a record', async () => {
+    await sequence(1)
+    const sample = await rules().findOne(scope)
+
+    if (!sample) throw new Error('Missing record')
+    await rules().insertMany(
+      Array.from({ length: 50 }, (_, i) => ({
+        ...sample,
+        _id: String(i).padStart(64, '0'),
+        originSessionId: 'busy',
+        updatedAt: new Date(Date.now() + 1000),
+      })),
+    )
+    const { learning, originIds } = await listAutonomy(scope)
+
+    expect(learning).toHaveLength(50)
+    expect(learning.some((entry) => entry.originSessionId === originSessionId)).toBe(false)
+    expect(new Set(originIds)).toEqual(new Set([originSessionId, 'busy']))
+  })
   test('a removed account erases all observations, rules and use receipts', async () => {
     await sequence()
     await enable()

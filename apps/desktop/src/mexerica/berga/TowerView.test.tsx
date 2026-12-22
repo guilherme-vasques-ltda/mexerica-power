@@ -824,6 +824,60 @@ test('history and inactive rules disclose status but never offer authorization',
   await act(() => view.root.unmount())
 })
 
+test('the per-Bot view explains each state, and looking at it decides nothing', async () => {
+  const learning = [4, 3, 1, 0].map((count, index) => ({
+    id: String(index).repeat(64),
+    kind: 'handoff',
+    origin: 'Recepção',
+    originSessionId: 'origin-chat',
+    target: `Destino ${String(count)}`,
+    approvedAt: handoff.approvedAt.slice(0, count),
+    changedAt: '2026-12-09T14:00:00Z',
+  }))
+  const quiet = { ...tower.bots[0], botId: 'quiet', name: 'Arquivo', owned: true }
+  const teammate = { ...quiet, botId: 'other', name: 'Bot de outra pessoa', owned: false }
+  const rules = ['active', 'paused', 'expired', 'exhausted', 'revoked'].map((status, index) => ({
+    ...handoff,
+    id: String(index + 4).repeat(64),
+    status,
+  }))
+  const autonomy = { rules, days: 30, maxUses: 10, learning, originIds: ['origin-chat', 'inbox'] }
+
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, bots: [quiet, teammate], autonomy } }
+      : serve(op)
+  const view = await render()
+  const panel = dom.document.querySelector('section[aria-label="Automatic approvals"]')
+  const text = panel?.textContent ?? ''
+
+  for (const copy of [
+    /You allowed it/,
+    /settings, connections or access of one of the Bots changed/,
+    /The deadline passed/,
+    /It reached 10 uses/,
+    /You turned it off or declined/,
+    /4 of 5 approvals in a row/,
+    /the count started again/,
+    /More being learned · 1/,
+    /No history yet.*30 days.*Arquivo/,
+  ])
+    assert.match(text, copy)
+  assert.doesNotMatch(text, /Bot de outra pessoa|Example: a Bot asks/)
+  assert.equal(panel?.querySelectorAll('section[aria-label="Recepção"]').length, 1)
+  assert.deepEqual(decisions(), [])
+  await act(() => view.root.unmount())
+})
+
+test('an older server shows its rules by Bot and claims nothing about the others', async () => {
+  answer = (op) => (op.kind === 'tower' ? withRules([handoff]) : serve(op))
+  const view = await render()
+
+  assert.ok(dom.document.querySelector('section[aria-label="Recepção"]'))
+  assert.doesNotMatch(view.text(), /No history yet|Learning/)
+  await act(() => view.root.unmount())
+})
+
 test('stalled tasks diagnostic panel stays hidden without autopilot capability', async () => {
   const hidden = await render()
 
