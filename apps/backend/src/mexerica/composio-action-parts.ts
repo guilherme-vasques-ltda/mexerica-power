@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
+import { packGateAtCall } from './bot-packs/call-guard'
 import { pluginsBrandText } from './brand'
 import { currentMembership } from './composio-departure-marks'
 import { catalogOutcomeUnknown } from './composio-diagnostics'
@@ -28,6 +29,20 @@ export type CatalogBot = {
   claims?: ProvenanceClaims
   /** Asked again right before a call is sent: the token and membership still hold. */
   stillAllowed: () => Promise<boolean>
+  /** Which connections the Bot's packs let this turn reach, read at each use (MEP-1597). */
+  packGate?: () => Promise<(connectionId: string) => boolean>
+}
+
+/** Refuses a connection that is off, or on request and not loaded in this chat. */
+export async function assertPackOpen(bot: CatalogBot, connection: Pick<ComposioConnection, '_id'>) {
+  const allowed = await bot.packGate?.()
+
+  if (allowed && !allowed(connection._id.toHexString()))
+    throw new AppError(
+      403,
+      'connection_policy_denied',
+      'This connection is not available in this conversation right now',
+    )
 }
 
 export async function fetchCatalogTool(request: Request, slug: string): Promise<CatalogTool> {
@@ -135,6 +150,11 @@ export async function resolveCatalogBot(authorization: string): Promise<CatalogB
     ownerUserId: claims.own,
     botId: source?.sessionId ?? claims.sid,
     claims,
+    packGate: async () => {
+      const allowed = await packGateAtCall(claims.sid, claims.tid, claims.tky)
+
+      return (id) => allowed('plugin', id)
+    },
     stillAllowed: async () =>
       claims.exp * 1000 > Date.now() &&
       !(await isTokenRevoked(claims, true)) &&

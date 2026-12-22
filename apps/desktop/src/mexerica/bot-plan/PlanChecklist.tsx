@@ -1,21 +1,14 @@
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
-import { Circle, CircleCheck, CircleDashed, CircleMinus } from 'lucide-react'
 
 import { t } from '../../i18n'
 
 import { statusLabel, summaryLabel } from './labels'
 import { planProgress } from './plan'
+import { PLAN_ICONS } from './planIcons'
 
-import type { PlanItem, PlanStatus } from './plan'
+import type { PlanItem } from './plan'
 import type { ReactElement } from 'react'
-
-const ICONS = {
-  completed: { Icon: CircleCheck, className: 'text-status-success' },
-  in_progress: { Icon: CircleDashed, className: 'text-action-primary' },
-  pending: { Icon: Circle, className: 'text-tertiary' },
-  dropped: { Icon: CircleMinus, className: 'text-tertiary' },
-} satisfies Record<PlanStatus, unknown>
 
 /** The whole checklist, opened from the button passed as `trigger`; Esc closes it and returns the focus there. */
 export function PlanChecklist({
@@ -47,7 +40,7 @@ export function PlanChecklist({
             <p className="text-xs leading-5 text-secondary">{summaryLabel(planProgress(items))}</p>
             <ol className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
               {items.map(({ text, status }, index) => {
-                const { Icon, className } = ICONS[status]
+                const { Icon, className } = PLAN_ICONS[status]
 
                 return (
                   <li key={`${String(index)}:${text}`} className="flex items-start gap-2 text-xs">

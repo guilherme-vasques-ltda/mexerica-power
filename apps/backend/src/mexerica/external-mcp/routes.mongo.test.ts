@@ -702,6 +702,50 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
     }
   })
 
+  test('an account asked to be deleted connects no new app, whatever was already on its way', async () => {
+    const asks = database.collection<{ _id: string; status: string }>('account_deletion_requests')
+    const { access_token, refresh_token, clientId } = await connect()
+    const waiting = await approve()
+    const handle = handleOf(await authorize(await newClient(), pkce().challenge))
+
+    await asks.insertOne({ _id: ANA, status: 'requested' })
+    const page = await app.request(
+      `${BASE}/mexerica/oauth/consent?request=${handle}&team=${TEAM}`,
+      {
+        headers: cookie(),
+      },
+    )
+    const html = await page.text()
+
+    expect(html).toContain('Você pediu para excluir esta conta')
+    expect(html).toContain('value="deny"')
+    for (const kept of ['Pomar', 'Vendas', 'value="allow"']) expect(html).not.toContain(kept)
+    const allowed = await answer(handle)
+
+    expect(allowed.status).toBe(400)
+    expect(allowed.headers.get('Location')).toBeNull()
+    expect(await allowed.text()).toContain('Você pediu para excluir esta conta')
+    expect((await trade(waiting)).status).toBe(400)
+    expect((await list(access_token)).status).toBe(401)
+    expect(
+      (await trade({ grant_type: 'refresh_token', client_id: clientId, refresh_token })).status,
+    ).toBe(400)
+
+    // Someone else's request changes nothing here.
+    await asks.deleteMany({})
+    await asks.insertOne({ _id: bia.toHexString(), status: 'requested' })
+    expect((await answer(handle)).status).toBe(303)
+  })
+
+  test('ending every connection of a person finds the keys by index', async () => {
+    const plan = await database
+      .collection('mexerica_external_mcp_keys')
+      .find({ userId: ANA })
+      .explain('queryPlanner')
+
+    expect(JSON.stringify(plan)).toContain('external_mcp_person')
+  })
+
   test('a large body or a batch is refused, and renewing has a limit per connection', async () => {
     const { access_token, refresh_token, clientId } = await connect()
     const read = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'bots_list' } }

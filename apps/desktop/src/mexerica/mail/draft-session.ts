@@ -14,6 +14,7 @@ import type { DraftApi, DraftFields, DraftSnapshot, SendOutcome } from './draft-
 const NOT_SENT = new Set([
   'mail_sign_in_failed',
   'mail_unreachable',
+  'mail_gmail_unreachable',
   'mail_host_not_allowed',
   'mail_account_limit',
   'mail_inactive',

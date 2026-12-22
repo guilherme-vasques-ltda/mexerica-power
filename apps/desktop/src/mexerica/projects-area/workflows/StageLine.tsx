@@ -4,21 +4,35 @@ import { Check, Loader2, UserCheck, X } from 'lucide-react'
 import { t } from '../../../i18n'
 
 import { stageStateLabel } from './labels'
+import { isOpenRun } from './model'
 import { stageStates } from './stage-state'
 
 import type { WorkflowRun, WorkflowStage } from './model'
 import type { StageState } from './stage-state'
 
+const DONE: readonly StageState[] = ['done', 'repair_confirmed']
+const FAILED: readonly StageState[] = [
+  'failed',
+  'repair_broken',
+  'repair_failed',
+  'repair_undo_blocked',
+  'repair_undo_failed',
+]
+const WAITING: readonly StageState[] = ['waiting', 'repair_awaiting']
+const WORKING: readonly StageState[] = ['may_finish', 'repair_executing', 'repair_undoing']
+/** Going on, but nothing works on it right now: the run waits for the world. */
+const STANDING: readonly StageState[] = ['current', 'repair_uncertain', 'repair_watching']
+
 function StageIcon({ state, running }: { state: StageState; running: boolean }) {
-  if (state === 'done')
+  if (DONE.includes(state))
     return <Check className="size-4 text-status-success" strokeWidth={2} aria-hidden />
-  if (state === 'failed')
+  if (FAILED.includes(state))
     return <X className="size-4 text-status-danger" strokeWidth={2} aria-hidden />
-  if (state === 'waiting')
+  if (WAITING.includes(state))
     return <UserCheck className="size-4 text-status-attention" strokeWidth={1.8} aria-hidden />
   if (state === 'finished')
     return <Check className="size-4 text-tertiary" strokeWidth={2} aria-hidden />
-  if (state === 'may_finish' || (state === 'current' && running))
+  if (WORKING.includes(state) || (state === 'current' && running))
     return (
       <Loader2
         className="size-4 animate-spin text-secondary motion-reduce:animate-none"
@@ -26,7 +40,7 @@ function StageIcon({ state, running }: { state: StageState; running: boolean }) 
         aria-hidden
       />
     )
-  if (state === 'current')
+  if (STANDING.includes(state))
     return (
       <span className="flex size-4 items-center justify-center text-secondary" aria-hidden>
         <span className="size-2 rounded-full bg-current" />
@@ -41,8 +55,8 @@ function StageIcon({ state, running }: { state: StageState; running: boolean }) 
 }
 
 function stateTextClass(state: StageState): string {
-  if (state === 'failed') return 'text-status-danger'
-  if (state === 'waiting') return 'text-status-attention'
+  if (FAILED.includes(state)) return 'text-status-danger'
+  if (WAITING.includes(state)) return 'text-status-attention'
 
   return 'text-tertiary'
 }
@@ -53,7 +67,7 @@ export function StageLine({
   run,
 }: {
   stages: readonly WorkflowStage[]
-  run: Pick<WorkflowRun, 'status' | 'stageIndex' | 'cancelledStage'>
+  run: Pick<WorkflowRun, 'status' | 'stageIndex' | 'cancelledStage' | 'repair'>
 }) {
   const states = stageStates(stages, run)
 
@@ -61,8 +75,8 @@ export function StageLine({
     <ol aria-label={t('Steps')} className="space-y-0">
       {stages.map((stage, index) => {
         const state = states[index] ?? 'pending'
-        const current = state === 'current' || state === 'waiting'
-        const highlighted = current || state === 'failed' || state === 'may_finish'
+        const current = index === run.stageIndex && isOpenRun(run.status)
+        const highlighted = current || FAILED.includes(state) || state === 'may_finish'
 
         return (
           <li

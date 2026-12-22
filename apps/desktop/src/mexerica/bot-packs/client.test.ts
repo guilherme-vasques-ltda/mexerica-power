@@ -50,7 +50,7 @@ test('only a server announcing botPacks version 1 offers the section (new app, o
 test('an older app never sends states: the read has no side effect', async () => {
   const s = server(() => PACKS)
 
-  assert.equal((await readBotPacks(s.request, 'bot'))?.length, 2)
+  assert.equal((await readBotPacks(s.request, 'bot'))?.packs.length, 2)
   assert.deepEqual(
     s.calls.map((c) => c.method),
     ['GET'],
@@ -84,6 +84,28 @@ test('save sends catalog and off only, never always', async () => {
   await saveBotPacks(s.request, 'bot', packs)
   assert.deepEqual(s.calls[0]?.body, { states: { 'mcp:deploy': 'catalog' } })
   assert.equal(s.calls[0]?.path, '/agent/mexerica-bot-packs/bots/bot/packs')
+})
+
+test('a server that lists the other kinds gets them named in the choice; an older one does not', async () => {
+  const full = {
+    ...PACKS,
+    otherPacks: [
+      { id: 'skill:notes', kind: 'skill', name: 'notes', description: 'Writes', state: 'off' },
+    ],
+  }
+  const s = server(() => full)
+  const list = parseBotPacks(full)
+
+  assert.equal(list.packs.length, 3)
+  await saveBotPacks(s.request, 'bot', list)
+  assert.deepEqual(s.calls[0]?.body, {
+    states: { 'mcp:deploy': 'catalog', 'skill:notes': 'off' },
+    kinds: ['mcp', 'plugin', 'connector', 'skill'],
+  })
+  assert.equal(parseBotPacks(PACKS).allKinds, false)
+  assert.throws(() =>
+    parseBotPacks({ ...PACKS, otherPacks: [{ ...full.otherPacks[0], kind: 'x' }] }),
+  )
 })
 
 test('a malformed answer or bot id is refused', async () => {

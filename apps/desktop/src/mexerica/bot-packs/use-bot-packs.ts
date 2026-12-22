@@ -8,7 +8,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { readBotPacks, readBotPacksOffer, saveBotPacks } from './client'
 import { botPacksText } from './texts'
 
-import type { BotPack } from './client'
+import type { BotPackList } from './client'
 import type { WhatsappRequest } from '../whatsapp/client'
 
 const OFFER_MS = 5 * 60 * 1000
@@ -63,10 +63,10 @@ export function useBotPacksChange(teamId: string, bot: string) {
 
   return useMutation(
     {
-      mutationFn: (packs: BotPack[]) => saveBotPacks(request, bot, packs),
+      mutationFn: (packs: BotPackList) => saveBotPacks(request, bot, packs),
       onMutate: async (packs) => {
         await queryClient.cancelQueries({ queryKey })
-        const before = queryClient.getQueryData<BotPack[] | null>(queryKey)
+        const before = queryClient.getQueryData<BotPackList | null>(queryKey)
 
         queryClient.setQueryData(queryKey, packs)
 

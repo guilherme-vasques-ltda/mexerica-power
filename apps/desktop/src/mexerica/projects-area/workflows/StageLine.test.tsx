@@ -4,7 +4,7 @@ import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { WorkflowRun, WorkflowStage } from './model'
+import type { WorkflowRepairPhase, WorkflowRun, WorkflowStage } from './model'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -28,6 +28,7 @@ const stages: WorkflowStage[] = [
 const { createRoot } = await import('react-dom/client')
 const { StageLine } = await import('./StageLine')
 const { stageStates } = await import('./stage-state')
+const { stageStateLabel } = await import('./labels')
 
 const roots: { root: ReturnType<typeof createRoot>; container: HTMLElement }[] = []
 
@@ -91,6 +92,48 @@ test('stage states follow the run status and current stage', () => {
     stageStates(stages, { status: 'cancelled', stageIndex: 1, cancelledStage: 'may_finish' }),
     ['done', 'may_finish', 'skipped'],
   )
+})
+
+test('a repair stage says how far the change got, never calling "on" fixed', () => {
+  const line: WorkflowStage[] = [
+    { key: 'look', title: 'Causa', kind: 'agent_step', timeoutMinutes: 60, instructions: 'Look' },
+    {
+      key: 'resume',
+      title: 'Ligar',
+      kind: 'repair_action',
+      timeoutMinutes: 5,
+      action: 'automation_resume',
+    },
+  ]
+  const at = (status: WorkflowRun['status'], phase: WorkflowRepairPhase) =>
+    stageStates(line, {
+      status,
+      stageIndex: 1,
+      repair: {
+        mine: true,
+        choices: [],
+        steps: [
+          {
+            stageKey: 'resume',
+            phase,
+            preview: null,
+            approvedAt: null,
+            proofAt: null,
+            undoneAt: null,
+          },
+        ],
+      },
+    })[1]
+
+  assert.equal(at('waiting_approval', 'awaiting'), 'repair_awaiting')
+  assert.equal(at('running', 'watching'), 'repair_watching')
+  assert.equal(at('completed', 'confirmed'), 'repair_confirmed')
+  assert.equal(at('completed', 'undone'), 'repair_undone')
+  assert.equal(at('cancelled', 'watching'), 'repair_unconfirmed')
+  assert.equal(at('cancelled', 'awaiting'), 'stopped')
+  assert.equal(at('paused', 'awaiting'), 'current')
+  assert.equal(stageStateLabel('repair_watching', false), 'Ligada, aguardando a próxima execução')
+  assert.equal(stageStateLabel('repair_confirmed', false), 'Consertada')
 })
 
 test('a cancelled run says which step may still finish and which ones will not start', async () => {

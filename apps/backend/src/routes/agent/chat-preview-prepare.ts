@@ -371,6 +371,7 @@ export async function preparePreviewTurn(
         sessionId,
         ...(conversation ? { conversation } : {}),
         locale: args.locale,
+        turnKey: requestId,
         ...(args.slackThread ? { slackThread: args.slackThread } : {}),
       }).catch((err: unknown): string | undefined => {
         if (topic || err instanceof BotTopicPromptUnavailable) throw err

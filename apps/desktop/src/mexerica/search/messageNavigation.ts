@@ -3,6 +3,8 @@ export type MessageRevealTarget = {
   sessionId: string
   messageId: string
   messageIndex: number
+  /** A call of that answer to land on instead, when it is on screen. */
+  toolCallId?: string
   conversationKind: 'channel' | 'agent'
 }
 

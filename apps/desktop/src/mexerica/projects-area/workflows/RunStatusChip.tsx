@@ -5,7 +5,7 @@ import { RUN_STATUS_TONE, runStatusLabel } from './labels'
 import type { WorkflowRunStatus } from './contract'
 
 /** A run's status in words, with a dot in its color. */
-export function RunStatusChip({ status }: { status: WorkflowRunStatus }) {
+export function RunStatusChip({ status, label }: { status: WorkflowRunStatus; label?: string }) {
   return (
     <span
       className={clsx(
@@ -14,7 +14,7 @@ export function RunStatusChip({ status }: { status: WorkflowRunStatus }) {
       )}
     >
       <span className="size-1.5 rounded-full bg-current" aria-hidden />
-      {runStatusLabel(status)}
+      {label ?? runStatusLabel(status)}
     </span>
   )
 }

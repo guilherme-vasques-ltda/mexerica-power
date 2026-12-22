@@ -1,4 +1,11 @@
-import type { WorkflowCancelledStage, WorkflowRun, WorkflowStage } from './model.ts'
+import { repairPhase, repairStepOf } from './repair.ts'
+
+import type {
+  WorkflowCancelledStage,
+  WorkflowRepairPhase,
+  WorkflowRun,
+  WorkflowStage,
+} from './model.ts'
 
 export type StageState =
   | 'done'
@@ -9,13 +16,19 @@ export type StageState =
   | 'stopped'
   | 'skipped'
   | WorkflowCancelledStage
+  | `repair_${WorkflowRepairPhase}`
 
 /** The state of each stage of a run, from its status and current stage index. */
 export function stageStates(
   stages: readonly WorkflowStage[],
-  run: Pick<WorkflowRun, 'status' | 'stageIndex' | 'cancelledStage'>,
+  run: Pick<WorkflowRun, 'status' | 'stageIndex' | 'cancelledStage' | 'repair'>,
 ): StageState[] {
-  return stages.map((stage, index) => {
+  return stages.map((stage, index): StageState => {
+    const step = run.status === 'paused' ? undefined : repairStepOf(run, stage.key)
+    const phase = step && repairPhase(step, run.status)
+
+    if (phase) return `repair_${phase}`
+
     if (run.status === 'completed') return 'done'
     if (run.status === 'cancelled') {
       if (index < run.stageIndex) return 'done'

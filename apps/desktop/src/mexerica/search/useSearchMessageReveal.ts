@@ -20,6 +20,15 @@ export function dispatchMessageSearchReveal(target: MessageRevealTarget): void {
   requestMessageReveal(target, openChannelAtPost)
 }
 
+function locateReveal(root: HTMLElement | null, { messageId, toolCallId }: MessageRevealTarget) {
+  if (!root) return false
+
+  return (
+    (toolCallId !== undefined && locateChatTarget(root, { toolCallId })) ||
+    locateChatTarget(root, { messageId })
+  )
+}
+
 export function useSearchMessageReveal(acc: {
   activeTab: Tab | null | undefined
   tabsRef: RefObject<Tab[]>
@@ -35,7 +44,7 @@ export function useSearchMessageReveal(acc: {
 
     if (!currentTarget || currentTarget.conversationKind !== 'agent') return
     if (activeTab?.sessionId !== currentTarget.sessionId) return
-    const key = `${currentTarget.sessionId}:${currentTarget.messageId}`
+    const key = `${currentTarget.sessionId}:${currentTarget.messageId}:${currentTarget.toolCallId ?? ''}`
 
     if (inFlightRef.current === key) return
     inFlightRef.current = key
@@ -46,11 +55,7 @@ export function useSearchMessageReveal(acc: {
         target: reveal,
         getActiveTab: () => tabsRef.current.find((tab) => tab.sessionId === reveal.sessionId),
         loadEarlierMessages,
-        locateMessage: (messageId) => {
-          const root = panelRootRef.current
-
-          return root ? locateChatTarget(root, { messageId }) : false
-        },
+        locateMessage: () => locateReveal(panelRootRef.current, reveal),
       })
 
       if (cancelled) return
@@ -63,9 +68,8 @@ export function useSearchMessageReveal(acc: {
       for (let attempt = 0; attempt < 12; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 150))
         if (cancelled) return
-        const root = panelRootRef.current
 
-        if (root && locateChatTarget(root, { messageId: reveal.messageId })) {
+        if (locateReveal(panelRootRef.current, reveal)) {
           clearPendingMessageReveal(reveal.sessionId, reveal.messageId)
 
           return

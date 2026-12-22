@@ -43,7 +43,10 @@ import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compac
 import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
 import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
-import { mexericaWorkflowsEnabled } from './config/mexerica-workflows'
+import {
+  mexericaWorkflowRepairsEnabled,
+  mexericaWorkflowsEnabled,
+} from './config/mexerica-workflows'
 import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
 import { mexericaScheduledChecksEnabled } from './config/mexerica-scheduled-checks'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
@@ -138,6 +141,7 @@ export const config = {
   mexericaHeldMessages: mexericaHeldMessagesEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
+  mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaExternalMcp: mexericaExternalMcpConfig(),

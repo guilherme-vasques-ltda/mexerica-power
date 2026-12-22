@@ -5,7 +5,9 @@ import { logError } from '@/lib/observability'
 
 import { applyStageOutcome, enterApproval } from './machine'
 import { MAX_RUNNING_PER_TEAM } from './policy'
-import { getStageRunners, setStageRunners } from './ports'
+import { runStage, setStageRunners } from './ports'
+import { followRepairs } from './repair/flow'
+import { SLOTLESS_PHASES } from './repair/types'
 import { workflowStageRunners } from './runners'
 import { reportAgentResult } from './service'
 import { workflowRuns, workflows } from './store'
@@ -15,6 +17,12 @@ import type { WorkflowDefinition } from './policy'
 
 export const WORKFLOW_SWEEP_MS = 30_000
 const BATCH = 200
+
+/** What fills a running slot: a repair that only waits for its target's next run fills none. */
+const HOLDS_SLOT = {
+  status: 'running' as const,
+  'repair.steps.phase': { $nin: [...SLOTLESS_PHASES] },
+}
 
 let timer: ReturnType<typeof setInterval> | undefined
 let sweeping = false
@@ -38,8 +46,8 @@ async function promoteQueued(now: Date): Promise<number> {
     if (!definition || definition.teamId !== run.teamId || definition.projectId !== run.projectId)
       continue
     const [teamRunning, workflowRunning] = await Promise.all([
-      workflowRuns().countDocuments({ teamId: run.teamId, status: 'running' }),
-      workflowRuns().countDocuments({ workflowId: run.workflowId, status: 'running' }),
+      workflowRuns().countDocuments({ teamId: run.teamId, ...HOLDS_SLOT }),
+      workflowRuns().countDocuments({ workflowId: run.workflowId, ...HOLDS_SLOT }),
     ])
 
     if (teamRunning >= MAX_RUNNING_PER_TEAM) continue
@@ -65,11 +73,11 @@ async function promoteQueued(now: Date): Promise<number> {
     const order = { queuedAt: 1, createdAt: 1, _id: 1 } as const
     const [teamQueue, workflowQueue] = await Promise.all([
       workflowRuns()
-        .find({ teamId: run.teamId, status: 'running' }, { projection: { _id: 1 } })
+        .find({ teamId: run.teamId, ...HOLDS_SLOT }, { projection: { _id: 1 } })
         .sort(order)
         .toArray(),
       workflowRuns()
-        .find({ workflowId: run.workflowId, status: 'running' }, { projection: { _id: 1 } })
+        .find({ workflowId: run.workflowId, ...HOLDS_SLOT }, { projection: { _id: 1 } })
         .sort(order)
         .toArray(),
     ])
@@ -121,7 +129,6 @@ async function executeRunning(now: Date): Promise<number> {
       const effectKey = run.idempotencyKey
 
       if (run.completedEffects.includes(effectKey)) continue
-      const runners = getStageRunners()
       const claimed = await workflowRuns().findOneAndUpdate(
         {
           _id: run._id,
@@ -135,47 +142,19 @@ async function executeRunning(now: Date): Promise<number> {
 
       if (!claimed) continue
       executed += 1
-      if (stage.kind === 'agent_step') {
-        const result = await runners.agentStep(claimed, stage, effectKey)
+      const result = await runStage(claimed, stage, effectKey)
 
-        if ('started' in result) continue
-        await reportAgentResult(
-          claimed.teamId,
-          claimed._id.toHexString(),
-          effectKey,
-          result.outcome,
-          result.output,
-          result.tokens,
-          result.reason,
-          now,
-        )
-      } else if (stage.kind === 'gate_check') {
-        const result = await runners.gateCheck(claimed, stage, effectKey)
-
-        await reportAgentResult(
-          claimed.teamId,
-          claimed._id.toHexString(),
-          effectKey,
-          result.outcome,
-          result.output,
-          result.tokens,
-          result.reason,
-          now,
-        )
-      } else {
-        const result = await runners.notify(claimed, stage, effectKey)
-
-        await reportAgentResult(
-          claimed.teamId,
-          claimed._id.toHexString(),
-          effectKey,
-          result.outcome,
-          result.output,
-          result.tokens,
-          result.reason,
-          now,
-        )
-      }
+      if ('started' in result) continue
+      await reportAgentResult(
+        claimed.teamId,
+        claimed._id.toHexString(),
+        effectKey,
+        result.outcome,
+        result.output,
+        result.tokens,
+        result.reason,
+        now,
+      )
     } catch (error) {
       logError('mexerica.workflow.execute_failed', error, {
         run_id: run._id.toHexString(),
@@ -211,6 +190,7 @@ export async function sweepWorkflows(now = new Date()): Promise<void> {
   await promoteQueued(now)
   await executeRunning(now)
   await timeoutStages(now)
+  await followRepairs(now)
 }
 
 /** Starts the sweep unless Workflows are switched off: then every run waits where it is. */

@@ -7,7 +7,10 @@ import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { alarmId } from '@/mexerica/todo-policy/continuation'
 
+import { applyStageOutcome } from './machine'
+import { onlyOwnerReads } from './repair/audience'
 import { workflowRuns } from './store'
+import { applyTransition } from './transition-write'
 import { isFirstWakeUp } from './transitions'
 
 import type { WorkflowRun } from './store'
@@ -74,15 +77,30 @@ export async function settleNotStarted(
   )
 }
 
+/** A repair's Bot starts only where the owner alone reads; shared since, its run pauses instead. */
+async function pausedForReaders(run: WorkflowRun, now: Date): Promise<boolean> {
+  const { createdBy: userId, sessionId } = run.definitionSnapshot
+
+  if (!run.repair || (await onlyOwnerReads({ teamId: run.teamId, userId, sessionId }))) return false
+  const paused = applyStageOutcome(run, run.definitionSnapshot, 'block', now, 'conversation_shared')
+
+  if (paused.ok) await applyTransition(run, paused.state, now)
+
+  return true
+}
+
 /** The step a wake-up belongs to: whether its run still waits for it, or null when it is no step. */
-async function stepOf(reminder: Pick<Reminder, 'kind' | 'dedupeKey' | 'teamId'>) {
+async function stepOf(reminder: Pick<Reminder, 'kind' | 'dedupeKey' | 'teamId'>, now: Date) {
   if (reminder.kind !== 'alarm' || !reminder.dedupeKey?.startsWith(PREFIX)) return null
   const effectKey = reminder.dedupeKey.slice(PREFIX.length)
   const runId = EFFECT_KEY.exec(effectKey)?.[1]
 
   if (!runId) return null
   const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId: reminder.teamId })
-  const waited = run?.status === 'running' && run.pendingEffectKey === effectKey
+  const waited =
+    run?.status === 'running' &&
+    run.pendingEffectKey === effectKey &&
+    !(await pausedForReaders(run, now))
 
   return { effectKey, runId, run, waited }
 }
@@ -95,7 +113,7 @@ export async function skipStaleWorkflowAlarm(
   reminder: Pick<Reminder, '_id' | 'kind' | 'dedupeKey' | 'teamId' | 'attempts'>,
   now: Date,
 ): Promise<boolean> {
-  const step = await stepOf(reminder)
+  const step = await stepOf(reminder, now)
 
   if (!step || step.waited) return false
   const { effectKey, runId, run } = step
@@ -138,7 +156,7 @@ export async function liveWorkflowSteps(
       .toArray()
 
     for (const row of rows) {
-      const step = await stepOf(row)
+      const step = await stepOf(row, now)
 
       if (!step || step.waited) continue
       const id = row._id.toHexString()

@@ -192,7 +192,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     },
   })
 
-  const showPlan = createPreviewPlanDisplay(state.emit, toolLog)
+  const plan = createPreviewPlanDisplay(state.emit, toolLog)
   const outside = args.actionUndo
     ? watchOutside({ teamId, userId, turnKey: requestId }, prepared.attachments.length > 0)
     : undefined
@@ -201,6 +201,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     outside?.tool(update)
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
+    plan.observe(update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
     }
@@ -341,7 +342,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         handOff.take()
         if (update.kind === 'plan') {
           todoAdoption?.plan()
-          orderedParts.appendTool(showPlan(update))
+          orderedParts.appendTool(plan.show(update))
 
           return
         }
@@ -532,6 +533,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     await clearActiveTurn()
   }
   state.finish()
+  if (completed.stopReason === 'end_turn') args.run.ranToEnd = true
 
   // A Stop on the runtime settles the prompt without aborting this run.
   return cancelled ? 'cancelled' : undefined

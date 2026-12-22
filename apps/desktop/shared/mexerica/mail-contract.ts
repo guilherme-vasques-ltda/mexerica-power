@@ -13,6 +13,8 @@ export const MAIL_LIMITS = {
   attachmentBytes: 8 * 1024 * 1024,
   attachmentsBytes: 20 * 1024 * 1024,
   attachments: 20,
+  /** All the files in the drafts of one person in one team. */
+  draftFilesBytes: 200 * 1024 * 1024,
   downloadBytes: 25 * 1024 * 1024,
 } as const
 

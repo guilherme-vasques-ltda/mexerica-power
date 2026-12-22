@@ -8,6 +8,7 @@ import type { BotPack } from './client'
 
 let offered = true
 let stored: BotPack[] | null = []
+let others: BotPack[] = []
 const reads: string[] = []
 const dom = new Window()
 
@@ -20,11 +21,13 @@ Object.defineProperty(dom, 'api', {
           ? { ok: true, body: { botPacks: { version: 1 } } }
           : { ok: false, status: 404 }
       if (method === 'PUT') {
-        return { ok: true, body: { packs: stored } }
+        return { ok: true, body: { packs: stored, otherPacks: others } }
       }
       reads.push(path.split('/')[4] ?? '')
 
-      return stored ? { ok: true, body: { packs: stored } } : { ok: false, status: 404 }
+      return stored
+        ? { ok: true, body: { packs: stored, otherPacks: others } }
+        : { ok: false, status: 404 }
     },
   },
 })
@@ -87,6 +90,7 @@ async function render(owned = true) {
       reads.length = 0
       offered = true
       stored = []
+      others = []
     },
   }
 }
@@ -125,11 +129,31 @@ test('the owner sees the explanation, a search box and each pack with its state'
   try {
     const text = view.container.textContent ?? ''
 
-    assert.ok(text.includes('Connected servers'))
+    assert.ok(text.includes('Connections and skills'))
     assert.ok(text.includes('This never gives the Bot new access.'))
     assert.ok(text.includes('deploy') && text.includes('crm'))
     assert.ok(text.includes('On request') && text.includes('Off'))
     assert.ok(view.container.querySelector('input'))
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('a skill names its kind and says that Off does not block its files', async () => {
+  stored = [pack('deploy', 'always')]
+  const without = await render()
+
+  assert.ok(!without.container.textContent?.includes('do not block its files'))
+  await without.unmount()
+  stored = [pack('deploy', 'always')]
+  others = [{ ...pack('notes', 'off'), id: 'skill:notes', kind: 'skill' }]
+  const view = await render()
+
+  try {
+    const text = view.container.textContent ?? ''
+
+    assert.ok(text.includes('Team skill') && text.includes('Connected server'))
+    assert.ok(text.includes('do not block its files'))
   } finally {
     await view.unmount()
   }
