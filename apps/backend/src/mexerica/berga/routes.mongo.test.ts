@@ -367,6 +367,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       autopilotSchedule: 1,
       autopilotAuto: 1,
       autopilotRules: 1,
+      history: 1,
       director: 1,
       directorLessons: 1,
       delegationGuide: 1,

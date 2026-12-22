@@ -8,6 +8,7 @@ import type { PlanLedger, SealedPlanTurn } from './plan-turn.ts'
 import type { AttachmentIntent } from './responses-attachment-host.ts'
 import type { ResponsesHistory } from './responses-history.ts'
 import type { ModelCallUsage } from './responses-turn-usage.ts'
+import type { SelectedVideoCallback } from './selected-video-admission.ts'
 import type { TopicRelayScope } from './topic-relay.ts'
 
 export type EngineTool = {
@@ -37,6 +38,8 @@ export type Turn = {
   monitorStop?: () => void
   grant?: ManagedGrant
   attachments?: AttachmentIntent
+  selectedVideo?: SelectedVideoCallback
+  selectedVideoDispatched?: () => void
   access?: {
     team: string
     chat: string

@@ -5,7 +5,7 @@ import {
   attachmentPart,
   nonnegative,
   responsesAttachmentLimits,
-  validateRange,
+  canonicalRange,
 } from './responses-attachment-bytes.ts'
 import { attachmentCoverage } from './responses-attachment-coverage.ts'
 
@@ -234,6 +234,7 @@ export async function withResponsesAttachments<T>(
           const number = index + 1
 
           authorizeDispatch()
+          if (range.kind === 'video') throw attachmentError('unsupported')
           const location =
             range.kind === 'pdf'
               ? `original PDF pages ${range.firstPage}–${range.lastPage}`
@@ -275,25 +276,6 @@ export function validateAttachmentSelections(selections: readonly Selection[]) {
     names.add(selection.id)
     const { range, id, version } = selection
 
-    validateRange(range)
-
-    return {
-      id,
-      version,
-      range:
-        range.kind === 'pdf'
-          ? {
-              kind: 'pdf',
-              firstPage: range.firstPage,
-              lastPage: range.lastPage,
-              pageCount: range.pageCount,
-            }
-          : {
-              kind: 'audio',
-              startMs: range.startMs,
-              endMs: range.endMs,
-              durationMs: range.durationMs,
-            },
-    }
+    return { id, version, range: canonicalRange(range) }
   })
 }

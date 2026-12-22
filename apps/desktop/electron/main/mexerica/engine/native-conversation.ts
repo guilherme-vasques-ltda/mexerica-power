@@ -34,6 +34,7 @@ export async function runNativeConversation<T>(
   ready: NativeReady,
   source: NativeProviderSource | undefined,
   run: (request: Turn, adapter?: NativeToolAdapter) => Promise<T>,
+  selectedVideo = false,
 ) {
   const { conversation, access } = turn
   const { binding, connection, identity, session, check } = ready
@@ -41,7 +42,12 @@ export async function runNativeConversation<T>(
   const previous = nativeTurns.get(conversation)
   const native = previous?.mode === 'native' || previous?.mode === 'blocked'
 
-  if (turn.attachments || !source || !access || !nativeProvider(source, { id, connection })) {
+  if (
+    (turn.attachments && !selectedVideo) ||
+    !source ||
+    !access ||
+    !nativeProvider(source, { id, connection })
+  ) {
     if (native) throw unavailable()
 
     return run(turn)
@@ -62,6 +68,7 @@ export async function runNativeConversation<T>(
   const messages = previous?.messages ?? []
   const text: string[] = []
   let bytes = 0
+  let dispatched = false
   const request = {
     ...turn,
     access,
@@ -71,6 +78,11 @@ export async function runNativeConversation<T>(
       turn.text(part)
     },
     history: messages,
+    ...(selectedVideo && {
+      selectedVideoDispatched: () => {
+        dispatched = true
+      },
+    }),
   }
 
   if (native && previous.scope !== scope) throw unavailable()
@@ -87,7 +99,7 @@ export async function runNativeConversation<T>(
         revision: binding.revision,
         connection,
         turn: request,
-        tools,
+        tools: selectedVideo ? [] : tools,
         check,
       })
     : undefined
@@ -102,7 +114,17 @@ export async function runNativeConversation<T>(
   const tracking: NativeTranscript = { scope, mode: selected ? 'blocked' : 'unsafe', messages: [] }
 
   nativeTurns.set(conversation, tracking)
-  const result = await run(request, selected)
+  let result: T
+
+  try {
+    result = await run(request, selected)
+  } catch (error) {
+    if (selectedVideo && !dispatched && nativeTurns.get(conversation) === tracking) {
+      if (previous) nativeTurns.set(conversation, previous)
+      else nativeTurns.delete(conversation)
+    }
+    throw error
+  }
 
   if (nativeTurns.get(conversation) !== tracking) return result
   const posted = request.postedText?.()

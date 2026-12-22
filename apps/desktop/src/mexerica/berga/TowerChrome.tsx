@@ -34,6 +34,7 @@ export function TowerHeader({
   chatVariant = 'primary',
   onRefresh,
   onChat,
+  history,
 }: {
   counts: Record<TowerTab, number>
   asOf: string
@@ -42,6 +43,8 @@ export function TowerHeader({
   chatVariant?: ButtonVariant
   onRefresh: () => void
   onChat: () => void
+  /** The history button, when the server has it. */
+  history?: ReactNode
 }) {
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-2 pt-4 @[40rem]:px-5">
@@ -78,6 +81,7 @@ export function TowerHeader({
         disabled={fetching}
         onClick={onRefresh}
       />
+      {history}
       <Button size="sm" variant={chatVariant} disabled={chatPending} onClick={onChat}>
         <MexeriquinhaImage art="berga" state="livre" size={20} className="size-5 object-contain" />
         {t('Chat with Berga')}

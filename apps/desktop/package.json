@@ -207,6 +207,13 @@
         ]
       },
       {
+        "from": "resources",
+        "to": "resources",
+        "filter": [
+          "mexerica-credential.cjs"
+        ]
+      },
+      {
         "from": "build/native",
         "to": "native",
         "filter": [

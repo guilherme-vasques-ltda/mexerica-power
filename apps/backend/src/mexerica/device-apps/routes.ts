@@ -12,6 +12,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { isTeamIdShape } from '@/lib/team-id'
 
+import { listAccountDevices } from './account-devices'
 import { busDeviceAppBodyRelay } from './bodies'
 import { mongoDeviceAppCardStore } from './cards'
 import { deviceAppHosts } from './devices'
@@ -23,6 +24,7 @@ import { mongoPendingCallStore } from './pending'
 import { listPersonalComputers } from './personal-computers'
 import { READY_DEVICE_APPS } from './policy'
 import {
+  ACCOUNT_DEVICES_VERSION,
   DEVICE_APP_IDS,
   DEVICE_APP_INSTALLATIONS_VERSION,
   DEVICE_APPS_VERSION,
@@ -36,6 +38,7 @@ import type { InstallationRouteDeps } from './installation-routes'
 import type { DeviceAppOffer, DeviceAppsAnnouncement } from './types'
 import type { MexericaDeviceAppsSettings } from '@/config/mexerica-device-apps'
 import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
 
 /** What this server supports, present only when on: an old app reads none of it. */
 export function deviceAppsCapabilities(
@@ -49,6 +52,7 @@ export function deviceAppsCapabilities(
       version: DEVICE_APPS_VERSION,
       installations: DEVICE_APP_INSTALLATIONS_VERSION,
       personalComputers: PERSONAL_COMPUTERS_VERSION,
+      accountDevices: ACCOUNT_DEVICES_VERSION,
       apps: ready.map((offer) => ({ ...offer, platforms: [...offer.platforms] })),
     },
   }
@@ -120,7 +124,8 @@ export function createDeviceAppsRoutes(overrides: Partial<DeviceAppsRouteDeps> =
     c.json(deviceAppsCapabilities(deps.settings(), deps.ready)),
   )
 
-  app.get('/mexerica-device-apps/personal-computers', requireSignedInPerson, async (c) => {
+  /** The person asking, once they are known to still belong to the team they ask from. */
+  const personInTeam = async (c: Context<{ Variables: AuthVariables }>) => {
     c.header('Cache-Control', 'no-store')
     available()
     const teamId = c.req.query('teamId')
@@ -131,7 +136,26 @@ export function createDeviceAppsRoutes(overrides: Partial<DeviceAppsRouteDeps> =
     if (!(await deps.member(userId, teamId)))
       throw new AppError(403, 'forbidden', 'You are not a member of this team')
 
-    return c.json({ computers: await listPersonalComputers(userId) })
+    return userId
+  }
+
+  app.get('/mexerica-device-apps/personal-computers', requireSignedInPerson, async (c) =>
+    c.json({ computers: await listPersonalComputers(await personInTeam(c)) }),
+  )
+
+  app.get('/mexerica-device-apps/account-devices', requireSignedInPerson, async (c) => {
+    const userId = await personInTeam(c)
+
+    return c.json({
+      devices: await listAccountDevices(
+        { userId, sessionId: c.get('sessionId') ?? '' },
+        {
+          ready: deps.ready,
+          installations: (id) => deps.installations().list(id),
+          now: deps.now(),
+        },
+      ),
+    })
   })
 
   app.get('/mexerica-device-apps/grants', requireSignedInPerson, async (c) => {
