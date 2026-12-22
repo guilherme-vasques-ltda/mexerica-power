@@ -4,7 +4,7 @@
     <string name="entity_schedule">Zeitplan</string>
     <string name="entity_inbox">Posteingang</string>
     <string name="entity_bot">Bot</string>
-    <string name="entity_task">Aufgabe</string>
+    <string name="entity_task">Auftrag</string>
     <string name="entity_done">Fertig</string>
     <string name="entity_overdue">Überfällig</string>
     <string name="entity_active">Aktiv</string>
@@ -21,7 +21,7 @@
     <string name="entity_unavailable_title">Artikel nicht verfügbar</string>
     <string name="entity_unavailable_detail">Entfernt oder nicht mit dir geteilt</string>
     <string name="entity_unavailable">Nicht verfügbar</string>
-    <string name="entity_open_task">Aufgabe öffnen</string>
+    <string name="entity_open_task">Auftrag öffnen</string>
     <string name="entity_items">Artikel</string>
     <string name="entity_more">+%1$d mehr</string>
 </resources>

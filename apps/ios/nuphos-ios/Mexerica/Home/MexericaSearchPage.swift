@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// Search, a tab of its own (MEP-413): Bots and Inbox questions matched on the device, ignoring
-/// accents and case, and Tasks by title through the conversations listing's `search`. With nothing
-/// typed it lists the searches kept on this device.
+/// accents and case, Tasks by title through the conversations listing's `search`, and messages through
+/// the server's own search, which only looks where the person can read (MEP-1743). With nothing typed
+/// it lists the searches kept on this device.
 struct MexericaSearchPage: View {
     let inbox: OpenQuestions?
     let openBot: (AgentConversation) -> Void
     let openTask: (AgentConversation) -> Void
+    let openMessage: (MessageHit) -> Void
     let openQuestion: (BotQuestion) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
@@ -15,6 +17,8 @@ struct MexericaSearchPage: View {
     @State private var tasks: [AgentConversation] = []
     @State private var tasksLoading = false
     @State private var recents = HomeSearch.Recents(UserDefaults.standard.stringArray(forKey: MexericaSearchPage.recentsKey) ?? [])
+    @State private var messages: MessageSearchState?
+    @State private var retry = 0
     @FocusState private var focused: Bool
 
     private static let recentsKey = "mexerica.search.recents"
@@ -28,6 +32,7 @@ struct MexericaSearchPage: View {
                     recentList
                 } else {
                     results
+                    indexingNote
                 }
             }
             .padding(.bottom, 24)
@@ -35,12 +40,27 @@ struct MexericaSearchPage: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.canvas)
         .task(id: "\(store.selectedTeam?.id ?? "")|\(HomeSearch.normalized(query))") { await searchTasks() }
+        .task(id: "\(store.selectedTeam?.id ?? "")|\(filter.shows(.messages))|\(retry)|\(HomeSearch.normalized(query))") { await searchMessages() }
+        .onChange(of: searchesMessages) { _, on in if !on, filter == .messages { filter = .all } }
+    }
+
+    private var searchesMessages: Bool { messages?.available ?? true }
+
+    private func searchMessages() async {
+        let state = messages ?? {
+            let token = store.token
+            let made = MessageSearchState { try await MessageSearchAPI.search(token: token, teamId: $0, text: $1, cursor: $2) }
+            messages = made
+            return made
+        }()
+        guard filter.shows(.messages) else { return }
+        await state.search(query, team: store.selectedTeam?.id) { try? await Task.sleep(for: .milliseconds(300)) }
     }
 
     private var field: some View {
         HStack(spacing: 10) {
             MexericaIcon("search", size: 22).foregroundStyle(Theme.muted)
-            TextField("Search Bots, tasks and inbox", text: $query)
+            TextField(searchesMessages ? "Search Bots, tasks and messages" : "Search Bots, tasks and inbox", text: $query)
                 .font(.body)
                 .focused($focused)
                 .submitLabel(.search)
@@ -62,7 +82,7 @@ struct MexericaSearchPage: View {
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(HomeSearch.Filter.allCases) { option in
+                ForEach(HomeSearch.Filter.allCases.filter { $0 != .messages || searchesMessages }) { option in
                     MexericaChip(title: label(option), selected: filter == option) { filter = option }
                 }
             }
@@ -76,6 +96,7 @@ struct MexericaSearchPage: View {
         case .bots: Text("Bots")
         case .tasks: Text("Tasks")
         case .inbox: Text("Inbox")
+        case .messages: Text("Messages")
         }
     }
 
@@ -133,14 +154,18 @@ struct MexericaSearchPage: View {
             groupTitle(Text("Inbox"), count: questions.count)
             ForEach(questions) { question in questionRow(question) }
         }
-        if bots.isEmpty, questions.isEmpty, tasks.isEmpty {
+        if showsMessages { messageGroup }
+        if bots.isEmpty, questions.isEmpty, tasks.isEmpty, !showsMessages {
             if tasksLoading, filter.shows(.tasks) {
                 ProgressView().tint(Theme.muted).frame(maxWidth: .infinity).padding(.top, 40)
             } else {
                 VStack(spacing: 8) {
                     MexericaIcon("search", size: 28).foregroundStyle(Theme.muted)
                     Text("Nothing found").font(.headline).foregroundStyle(Theme.heading)
-                    Text("No Bot, task or question with “\(HomeSearch.normalized(query))”")
+                    Group {
+                        if searchesMessages { Text("No Bot, task, question or message with “\(HomeSearch.normalized(query))”") }
+                        else { Text("No Bot, task or question with “\(HomeSearch.normalized(query))”") }
+                    }
                         .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
@@ -150,11 +175,95 @@ struct MexericaSearchPage: View {
         }
     }
 
-    private func groupTitle(_ title: Text, count: Int?) -> some View {
+    /// Anything to say about messages: looking, failed, or found.
+    private var showsMessages: Bool {
+        guard filter.shows(.messages), let messages, messages.available else { return false }
+        return messages.phase == .searching || messages.phase == .failed || !messages.hits.isEmpty
+    }
+
+    @ViewBuilder
+    private var messageGroup: some View {
+        if let messages {
+            groupTitle(Text("Messages"), count: messages.phase == .found ? messages.hits.count : nil, more: messages.hasMore)
+            switch messages.phase {
+            case .idle: EmptyView()
+            case .searching: ProgressView().tint(Theme.muted).frame(maxWidth: .infinity, minHeight: 48)
+            case .failed: retryRow { retry += 1 }
+            case .found:
+                ForEach(messages.hits) { hit in messageRow(hit) }
+                if messages.moreFailed {
+                    retryRow { Task { await messages.more() } }
+                } else if messages.hasMore {
+                    Button { Task { await messages.more() } } label: {
+                        Text(messages.loadingMore ? "Loading…" : "Load more")
+                            .font(.subheadline.weight(.medium)).foregroundStyle(Theme.heading)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(messages.loadingMore)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var indexingNote: some View {
+        if filter.shows(.messages), let messages, messages.available, messages.indexing {
+            Text("Older messages are still being added to search.")
+                .font(.footnote).foregroundStyle(Theme.muted)
+                .padding(.horizontal, 20).padding(.top, 16)
+        }
+    }
+
+    private func retryRow(_ action: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Text("Couldn’t search messages. Check your connection.")
+                .font(.subheadline).foregroundStyle(Theme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: action) {
+                Text("Try again").font(.subheadline.weight(.medium)).foregroundStyle(Theme.heading).frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 20)
+    }
+
+    private func messageRow(_ hit: MessageHit) -> some View {
+        var words = AttributedString(hit.snippet)
+        for match in hit.matches {
+            guard let range = Range(match, in: words) else { continue }
+            words[range].underlineStyle = .single
+            words[range].foregroundColor = Theme.heading
+            words[range].font = .subheadline.weight(.semibold)
+        }
+        let file = hit.fileName.flatMap { hit.snippet.contains($0) ? nil : "\($0) · " } ?? ""
+        let lead = AttributedString((hit.senderName.map { "\($0): " } ?? "") + file)
+        return resultRow(action: { keep(query); openMessage(hit) }) {
+            if hit.isBot {
+                AgentAvatar(agentId: hit.sessionId, runtime: nil, size: 40)
+            } else {
+                MexericaIcon("chat", size: 22)
+                    .foregroundStyle(Theme.heading)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.outline, lineWidth: 0.5))
+            }
+        } title: {
+            hit.conversationTitle.isEmpty ? Text("Conversation") : Text(hit.conversationTitle)
+        } detail: {
+            Text(lead + words)
+        } trailing: {
+            if let sent = hit.createdAt.flatMap({ AutomationCalendar.date($0) }) { Text(HistoryTime.stamp(sent)) }
+        }
+        .accessibilityIdentifier("search-message")
+    }
+
+    private func groupTitle(_ title: Text, count: Int?, more: Bool = false) -> some View {
         HStack {
             title
             Spacer()
-            if let count { Text(count, format: .number) }
+            if let count { Text("\(count.formatted())\(more ? "+" : "")" as String) }
         }
         .font(.subheadline)
         .foregroundStyle(Theme.muted)

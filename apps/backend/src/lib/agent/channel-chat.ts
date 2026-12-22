@@ -224,9 +224,9 @@ export async function notifyAgent(
   // An agent runs as its owner, so it goes quiet once its owner leaves the team.
   if (!(await getTeamMembership(agent.userId, channel.teamId))) return
   if (lastTurnTooLong(channel, sessionId)) return
-  // Brought in by a teammate, without its owner, it answers only while public (#5683), and
+  // Brought in by a teammate, whoever is there, it answers only while public (#5683), and
   // only in a guest turn of its own, never in its owner's conversation (MEP-207).
-  if (guestOf(channel, agent.sessionId, agent.userId)) {
+  if (guestOf(channel, agent.sessionId)) {
     if (isPublicBot(agent) && (await guestBotsOpen())) {
       const { wakeGuestBot } = await import('@/mexerica/guest-turn/turn')
 
@@ -295,4 +295,4 @@ async function startNotice(
   return status === 'queued' ? messageId : undefined
 }
 
-installGuestChat({ post: postAsAgent, wake: wakeChannelAgents })
+installGuestChat({ post: postAsAgent, wake: wakeChannelAgents, failed: noteReplyFailed })

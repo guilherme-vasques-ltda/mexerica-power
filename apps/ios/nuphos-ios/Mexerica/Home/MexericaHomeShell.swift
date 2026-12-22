@@ -9,6 +9,7 @@ struct MexericaHomeShell: ViewModifier {
     let inbox: OpenQuestions?
     let select: (HomePage) -> Void
     let openConversation: (String) -> Bool
+    let openMessage: (MessageHit) -> Void
     let account: (MexericaAccountSheet.Destination) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
@@ -53,6 +54,7 @@ struct MexericaHomeShell: ViewModifier {
                             if !openConversation(row.sessionId) { select(.chats) }
                         },
                         openTask: { row in _ = openConversation(row.sessionId) },
+                        openMessage: openMessage,
                         openQuestion: { question in
                             home.searchOpen = false
                             select(.inbox)

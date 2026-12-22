@@ -1,9 +1,14 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
 import type { Autonomy, AutonomyDecision } from './autonomy-types.ts'
-import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
+import type {
+  AutopilotReviewDecision,
+  AutopilotRuleDecision,
+  AutopilotSettingsPatch,
+} from './autopilot-types.ts'
 import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
 import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
+import type { AloneOperation } from '../act-alone/types.ts'
 import type { HistoryOperation } from './history/history-types.ts'
 import type { BergaProposal } from './proposal-types.ts'
 import type { BergaStep } from './step-types.ts'
@@ -211,11 +216,15 @@ export type BergaAttentionItem = {
     | 'step_blocked'
     | 'routine_paused'
     | 'autopilot_paused'
+    | 'autopilot_review'
     | 'workflow_waiting'
     | 'workflow_repair'
   title: string
   /** Unread notices behind an automatic-check pause. */
   unread?: number
+  /** Automatic checks run and notices opened in the period behind the monthly question. */
+  scans?: number
+  opened?: number
   detail?: string
   reasonCode?: 'stalled_after_retry'
   sessionId?: string
@@ -249,9 +258,11 @@ export type BergaOperation =
   | { kind: 'autopilotSetSettings'; settings: AutopilotSettingsPatch }
   | { kind: 'autopilotRules' }
   | { kind: 'autopilotSuggestRules'; locale?: string }
+  | { kind: 'autopilotReview'; askedAt: string; decision: AutopilotReviewDecision }
   | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
   | DirectorOperation
   | HistoryOperation
+  | AloneOperation
   | DelegationGuideOperation
 
 export type BergaResponse =

@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">Eme’ẽ token térã téra ha contraseña.</string>
     <string name="connectors_personal_title">Che joajukuéra</string>
     <string name="connectors_shared_title">Oñemboja’o equipo ndive</string>
-    <string name="connectors_personal_intro">Embojoaju ne cuenta tee ikatu hag̃uáicha ne Bots ha tembiaporã oactua ndeichaite.</string>
+    <string name="connectors_personal_intro">Embojoaju ne cuenta tee ikatu hag̃uáicha ne Bots ha tembiapo oactua ndeichaite.</string>
     <string name="connectors_personal_summary_github">Umi compromiso, PR ha comentario nde rehai va’ekue.</string>
     <string name="connectors_personal_summary_linear">Umi tema ha comentario nde autorizado.</string>
     <string name="connectors_personal_summary_gmail">Emoñe’ẽ, embosako’i ha emondo nde correo.</string>
@@ -81,7 +81,7 @@
     <string name="connectors_personal_disconnect_failed">Ndaikatúi ojepe’a %1$s</string>
     <string name="connectors_personal_google_client">Oikotevẽ peteĩ cliente Google OAuth Equipo ñembohekorãme.</string>
     <string name="connectors_personal_disconnect_account">%1$s ojepe’a ha ipermiso oñembojevy. Ambue cuenta opyta joajúpe. Bots ha tembiapo oiporúva %1$s ikatu oikotevẽ ambue cuenta.</string>
-    <string name="connectors_personal_disconnect_google">Nde Bots ha tembiaporã ndoguerekomo’ãvéima jeike. Google omboyke pe subvención peteĩ jey noñembojoajúiramo ni Gmail ni Google Drive.</string>
+    <string name="connectors_personal_disconnect_google">Nde Bots ha tembiapo ndoguerekomo’ãvéima jeike. Google omboyke pe subvención peteĩ jey noñembojoajúiramo ni Gmail ni Google Drive.</string>
     <string name="connectors_personal_disconnect_neutral">%1$s oñembogue. Bots ha tembiapo oipurúva operde jeike.</string>
     <string name="connectors_category_all">Opavave</string>
     <string name="connectors_status_connected">Oñembojoajúva</string>

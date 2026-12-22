@@ -93,15 +93,15 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     ],
   },
   { title: t('Bots'), keys: [BOTS_SECTION] },
-  { title: t('AI and voice'), keys: ['device.connectAi', 'account.voice', 'account.research'] },
+  {
+    title: t('AI and voice'),
+    keys: ['device.connectAi', 'account.voice', 'account.research', 'account.images'],
+  },
   {
     title: t('Computers'),
     keys: ['device.localExec', 'device.deviceApps', SKYBERGA_SECTION, 'workspace.computers'],
   },
-  {
-    title: t('Connections'),
-    keys: ['workspace.webhooks'],
-  },
+  { title: t('Connections'), keys: ['workspace.webhooks'] },
   {
     title: t('Privacy and security'),
     keys: [
@@ -174,7 +174,14 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
   [CONNECTED_APPS_SECTION]: ['MCP', 'ChatGPT', 'Claude', t('Connect an app'), t('Revoke access')],
-  [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), t('Bots'), BERGA_NAME],
+  [APPROVALS_SECTION]: [
+    t('Always ask first'),
+    t('Undo'),
+    t('Allow automatically'),
+    t('Revoke'),
+    t('Bots'),
+    BERGA_NAME,
+  ],
   [ACTION_APPROVAL_SECTION]: [
     t('Approve automatically'),
     t('Ask first'),

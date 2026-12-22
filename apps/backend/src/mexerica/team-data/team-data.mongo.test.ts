@@ -234,6 +234,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       expect.objectContaining({ category: 'mexerica:connection-permissions' }),
       expect.objectContaining({ category: 'mexerica:voice-keys' }),
       expect.objectContaining({ category: 'mexerica:research-keys' }),
+      expect.objectContaining({ category: 'mexerica:image-keys' }),
     ])
     expect(checklist.find((line) => line.category === 'mexerica:plugins-connection')).toBeDefined()
     expect(text).not.toMatch(/composio/i)
@@ -255,6 +256,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
           'mexerica:connection-permissions',
           'mexerica:voice-keys',
           'mexerica:research-keys',
+          'mexerica:image-keys',
         ]),
       )
     } finally {

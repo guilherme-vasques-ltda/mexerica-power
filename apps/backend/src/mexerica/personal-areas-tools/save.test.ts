@@ -368,7 +368,7 @@ test('passwords, codes and keys are refused; e-mails and phones are not', async 
     expect(await secretIn([text])).toBeNull()
 })
 
-async function module(autosave: boolean, turnKey: string, run = {}) {
+async function module(autosave: boolean, turnKey: string, run = {}, asks = false) {
   const turn = { ...ctx, turnKey }
 
   return {
@@ -378,6 +378,11 @@ async function module(autosave: boolean, turnKey: string, run = {}) {
         turn: () => Promise.resolve(true),
         area: () => true,
         autosave: () => Promise.resolve(autosave),
+        alone: {
+          asks: () => Promise.resolve(asks),
+          actor: () => Promise.resolve(undefined),
+          may: () => Promise.resolve(true),
+        },
         run,
       })
     ).handlers(turn),
@@ -434,4 +439,19 @@ test('a secret never reaches the area, and updates count toward the per-message 
   expect((await handlers.personal_person_update?.({ id, addNote: 'mais um' }))?.isError).toBe(true)
   expect(writes).toBe(5)
   expect((await handlers.personal_person_update?.({ id }))?.isError).toBe(true)
+})
+
+test('asked to be asked first, a save that adds waits for the person too', async () => {
+  const seen: unknown[] = []
+  const run = {
+    personal_note_create: (_o: unknown, _d: unknown, _s: unknown, from: unknown) => {
+      seen.push(from)
+
+      return Promise.resolve({ created: {} })
+    },
+  }
+  const { handlers } = await module(true, 'asks-turn', run, true)
+
+  await handlers.personal_note_create?.({ body: 'Resumo' })
+  expect(seen).toEqual([{ sessionId: 'chat-1', autosave: false }])
 })

@@ -4,7 +4,7 @@ import SwiftUI
 /// working mobile destination wired directly to its real screen.
 struct MexericaAccountSheet: View {
     enum Destination: Identifiable, Hashable {
-        case agenda, runtimes, plugins, mcp, notes, people, tower, vault, switchTeam, settings, signOut
+        case agenda, runtimes, plugins, mcp, mail, notes, people, tower, vault, switchTeam, settings, signOut
 
         var id: Self { self }
     }
@@ -42,6 +42,10 @@ struct MexericaAccountSheet: View {
 
                 if store.selectedTeam != nil {
                     groupedCard {
+                        if home.showsMail {
+                            row("mail", Text("mail.title"), .mail)
+                            divider
+                        }
                         row("notes", Text("Notes"), .notes)
                         divider
                         row("people", Text("People"), .people)

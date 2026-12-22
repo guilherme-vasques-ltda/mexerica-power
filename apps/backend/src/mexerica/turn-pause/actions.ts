@@ -5,6 +5,7 @@
 import { logError, logEvent } from '@/lib/observability'
 
 import { pauseNoteId } from './actor'
+import { pauseEnded } from './ended'
 import { continueNote, reassignNote } from './messages'
 import { currentPause } from './recovery'
 import {
@@ -94,6 +95,8 @@ async function finished(
   actorId: string,
   deps: Pick<PauseActionDeps, 'released'>,
 ): Promise<PauseOutcome> {
+  // The work ended here, or went to another Bot: a Berga step does not start it again.
+  if (name !== 'resumed') pauseEnded(pause)
   const decided = await finishTurnPause(pause).catch((error: unknown) => {
     logError('agent.turn_pause.finish_failed', error, { pause_id: pause._id })
 

@@ -27,7 +27,7 @@ final class MexericaBarraCapturasUITests: XCTestCase {
     }
 
     func testEveryItemOpensItsPage() {
-        let items = [("bots", "Bots"), ("inbox", "Caixa de entrada"), ("tasks", "Tarefas"), ("search", "Pesquisar"), ("areas", "Áreas")]
+        let items = [("bots", "Bots"), ("inbox", "Caixa de entrada"), ("tasks", "Trabalhos"), ("search", "Pesquisar"), ("areas", "Áreas")]
         XCTAssertTrue(item("bots").waitForExistence(timeout: 25), "The bar is not on screen")
         for (id, label) in items {
             let button = item(id)

@@ -346,7 +346,10 @@ describe('classifyCommand', () => {
   })
 
   test.each(ordinary)('lets %s through', (command) => {
-    expect(classifyCommand(command)).toEqual({ catastrophic: false })
+    // What only a delegated Task asks for is read in outward.test.ts.
+    const { outward: _, ...verdict } = classifyCommand(command)
+
+    expect(verdict).toEqual({ catastrophic: false })
   })
 
   test.each([

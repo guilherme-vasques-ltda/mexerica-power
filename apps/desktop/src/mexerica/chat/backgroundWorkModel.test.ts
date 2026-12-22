@@ -156,7 +156,7 @@ test('handles missing and invalid timestamps without producing NaN', () => {
   })
 
   assert.equal(model.subTasks.length, 1)
-  assert.equal(model.subTasks[0].title, 'Untitled task')
+  assert.equal(model.subTasks[0].title, 'Untitled job')
   assert.equal(model.subTasks[0].elapsedSeconds, null)
   assert.equal(formatElapsedLabel(null), null)
   assert.equal(formatElapsedLabel(Number.NaN), null)

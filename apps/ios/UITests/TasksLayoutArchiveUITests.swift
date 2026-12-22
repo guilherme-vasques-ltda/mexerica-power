@@ -85,7 +85,7 @@ final class TasksLayoutArchiveUITests: XCTestCase {
         responses["GET /agent/conversations"] = Self.page([])
         try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
         launch()
-        XCTAssertTrue(app.staticTexts["No tasks yet"].waitForExistence(timeout: 10), "Tasks is not empty")
+        XCTAssertTrue(app.staticTexts["No jobs yet"].waitForExistence(timeout: 10), "Tasks is not empty")
         let archived = app.buttons["Archived"].firstMatch
         XCTAssertTrue(archived.waitForExistence(timeout: 5), "The empty Tasks page has no way to its archived Tasks")
         shot("5-empty-archived")

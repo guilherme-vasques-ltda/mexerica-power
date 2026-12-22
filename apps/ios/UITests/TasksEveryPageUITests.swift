@@ -44,7 +44,7 @@ final class TasksEveryPageUITests: XCTestCase {
         let keys = app.staticTexts["Rotate the API keys"].firstMatch
         XCTAssertTrue(keys.waitForExistence(timeout: 10), "A Task on a later page is not listed")
         XCTAssertTrue(app.staticTexts["Review the shared runbook"].exists, "A Task shared with the viewer is not listed")
-        XCTAssertFalse(app.staticTexts["No tasks yet"].exists, "Tasks says it has none")
+        XCTAssertFalse(app.staticTexts["No jobs yet"].exists, "Tasks says it has none")
         XCTAssertFalse(app.staticTexts["Release Lead"].exists, "A Bot is listed in Tasks")
         XCTAssertFalse(app.staticTexts["Dispatched job 59"].exists, "What a Bot dispatched is listed in Tasks")
         shot("1-tasks-every-page")

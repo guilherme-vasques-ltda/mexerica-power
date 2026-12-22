@@ -54,9 +54,10 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 - **Gemini** (Google's Decisions API, Gemini Decision 2). A key from Google's free tier may let Google use the labels to improve its products; the permission asks you to confirm.
 - **OpenAI** (OpenAI's Decisions API).
 - **OpenRouter**: one key, with only decision models listed (Jev by TypeSafe or Gemini Decision 2). OpenRouter passes the labels to the maker of the chosen model.
-- Only filtered names of buttons and fields are sent, with personal data and secrets covered; never what you typed. Each provider bills you at its own rates.
+- Only common button and menu words from a fixed Mexerica list are sent, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first; never what you typed. Each provider bills you at its own rates.
 - The key window says which provider the key is for, links to the page where you create it, tests it and saves it only in the Keychain on this Mac. A saved key shows only its last four characters and can be replaced or removed.
 - If the Keychain cannot save a Live key you entered, the window clears the key and tells you to close it. This is not a provider rejection. Do not reset the Mac’s Keychain or keep trying to save the key; if the problem persists, contact support without sharing the key.
+- If two controls look the same once names are covered (**Send to Ana Souza** and **Send to Ana Lima**), Skyberga touches neither and asks which one. It also asks when the button chosen does not carry the name you said (**Send to Bruno** with only **Send to Ana Souza** on screen), when the only match would send to a similar name (**Send to Ana** and **Send to Anabela**), and when the button does the opposite or deletes (**Save** and **Don't save**). These checks stay on your computer. A short request still finds a button that does none of this: **File** finds **Open file**. Say the full name on the button. A Bot sees this as `target_changed`: it asks the person which one, and never guesses.
 - If the chosen provider fails, Skyberga says so and decides only with what the Mac resolves; it never switches provider on its own.
 
 ## Window capture (Desktop)

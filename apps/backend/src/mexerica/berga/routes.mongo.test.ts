@@ -368,6 +368,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       autopilotAuto: 1,
       autopilotRules: 1,
       history: 1,
+      actAlone: 1,
       director: 1,
       directorLessons: 1,
       delegationGuide: 1,
@@ -427,6 +428,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       paused: true,
       scheduleEnabled: false,
       autonomousEnabled: false,
+    })
+  })
+
+  test('the monthly question takes only keep or pause, and only while it is open', async () => {
+    const path = '/berga/autopilot/review'
+    const askedAt = '2026-12-22T12:00:00.000Z'
+
+    for (const bad of [
+      {},
+      { askedAt, decision: 'delete' },
+      { askedAt: 'soon', decision: 'keep' },
+      { askedAt, decision: 'keep', userId: 'someone-else' },
+    ])
+      expect((await app.request(path, post(bad))).status).toBe(400)
+    const closed = await app.request(path, post({ askedAt, decision: 'keep' }))
+
+    expect(closed.status).toBe(409)
+    expect(await closed.json()).toMatchObject({
+      error: { code: 'berga_autopilot_review_closed' },
     })
   })
 

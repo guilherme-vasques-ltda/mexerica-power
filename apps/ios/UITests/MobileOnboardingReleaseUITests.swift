@@ -99,7 +99,7 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
         XCTAssertTrue(waitFor(home(app), timeout: 30, never: [tour(app)]),
                       "an invited account with no workspace was shown the onboarding tour")
 
-        app.tabBars.buttons["Tasks"].tap()
+        app.tabBars.buttons["Jobs"].tap()
         home(app).tap()
         let add = app.buttons["Add account"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))

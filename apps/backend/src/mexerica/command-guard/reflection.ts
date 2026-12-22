@@ -44,6 +44,8 @@ export type ReflectionTurn = LocalExecTurn & {
   turnKey?: string
   locale?: string
   allowReflection?: boolean
+  /** A person typed this turn; another conversation or an event started it otherwise. */
+  human?: boolean
 }
 
 export type ReflectionAttempt = { canRetry: boolean; submitted?: string; offered?: string }

@@ -3,7 +3,7 @@ import { useId } from 'react'
 import { t } from '../../i18n'
 import { Checkbox } from '../ui/checkbox'
 
-/** Whether teammates may find a Bot and add it to their chats, where it works with its owner's access. */
+/** Whether teammates may find a Bot and add it to their chats, where it is only a guest (MEP-207). */
 export function PublicBotField({
   checked,
   onChange,
@@ -28,8 +28,10 @@ export function PublicBotField({
       </label>
       <p id={descriptionId} className="pl-6 text-[12px] leading-relaxed text-tertiary">
         {t(
-          'Teammates can find this Bot and add it to their chats, where it works with your access.',
+          'Teammates can find this Bot and add it to their chats. There it only replies and reacts, up to a daily limit, without your accounts, files or tools.',
         )}{' '}
+        {t('You can read what is posted in those chats while it is in them.')}{' '}
+        {t('It answers teammates only while it runs on Claude Code.')}{' '}
         {t(
           'Turning this off removes the Bot from teammates’ group chats and it stops replying in their direct chats.',
         )}

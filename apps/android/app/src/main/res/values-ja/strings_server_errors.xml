@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">サーバーの応答に時間がかかりすぎました。再試行してください。</string>
     <string name="mx_server_error_unreachable">サーバーに接続できませんでした。再試行してください。</string>
     <string name="mx_server_error_credential_key_unavailable">このサーバーでは安全な保管領域を利用できません。管理者にお知らせください。</string>
+    <string name="mx_server_error_owns_shared_team">ほかの人がいるチームのオーナーになっています。先に「メンバー」でその人たちを外すか、パソコンの「設定 → 一般」でチームを削除してください。そのあとで、もう一度アカウントの削除をリクエストしてください。</string>
 </resources>

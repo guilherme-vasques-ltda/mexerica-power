@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">关闭</string>
     <string name="mexerica_next_prompt_options">建议选项</string>
     <string name="mexerica_next_prompt_show_here">在此设备上显示</string>
-    <string name="mexerica_next_prompt_generate_here">在此任务中生成</string>
+    <string name="mexerica_next_prompt_generate_here">在此工作中生成</string>
     <string name="mexerica_next_prompt_hide_hint">隐藏只对你在此设备上生效。不会改变其他人看到的内容，也不会减少 AI 用量。</string>
-    <string name="mexerica_next_prompt_off_hint">关闭生成后，此任务中的所有人都不会再收到新建议。</string>
-    <string name="mexerica_next_prompt_off">此任务已关闭下一条消息建议。</string>
+    <string name="mexerica_next_prompt_off_hint">关闭生成后，此工作中的所有人都不会再收到新建议。</string>
+    <string name="mexerica_next_prompt_off">此工作已关闭下一条消息建议。</string>
     <string name="mexerica_next_prompt_turn_on">开启</string>
     <string name="mexerica_next_prompt_saving">正在保存…</string>
     <string name="mexerica_next_prompt_dismissed">已关闭建议。</string>
     <string name="mexerica_next_prompt_hidden">已在此设备上隐藏建议。你可以在设置中重新显示。</string>
-    <string name="mexerica_next_prompt_turned_on">已为此任务开启建议。</string>
-    <string name="mexerica_next_prompt_turned_off">已为此任务关闭建议。</string>
-    <string name="mexerica_next_prompt_failed">无法更改此任务的建议。请重试。</string>
-    <string name="mexerica_next_prompt_setting">在此设备的任务中显示建议的下一条消息。</string>
+    <string name="mexerica_next_prompt_turned_on">已为此工作开启建议。</string>
+    <string name="mexerica_next_prompt_turned_off">已为此工作关闭建议。</string>
+    <string name="mexerica_next_prompt_failed">无法更改此工作的建议。请重试。</string>
+    <string name="mexerica_next_prompt_setting">在此设备的工作中显示建议的下一条消息。</string>
 </resources>

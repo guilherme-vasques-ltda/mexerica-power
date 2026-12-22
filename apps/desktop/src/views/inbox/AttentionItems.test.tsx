@@ -4,7 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { BergaAttentionItem } from '../../mexerica/berga/contract'
+import type { BergaAttentionItem, BergaOperation } from '../../mexerica/berga/contract'
 import type { ProjectOperation, ProjectResponse } from '../../mexerica/projects/contract'
 import type { WorkflowsOperation } from '../../mexerica/projects-area/workflows/contract'
 
@@ -28,6 +28,7 @@ const runId = 'c'.repeat(24)
 const at = '2026-12-20T12:00:00Z'
 const openedHrefs: string[] = []
 const ops: WorkflowsOperation[] = []
+const bergaOps: BergaOperation[] = []
 const run = {
   id: runId,
   projectId,
@@ -50,6 +51,11 @@ const run = {
 
 Object.assign(dom, {
   api: {
+    mexericaBerga: (_team: string, op: BergaOperation) => {
+      bergaOps.push(op)
+
+      return Promise.resolve({ ok: true, value: { ok: true } })
+    },
     mexericaProjects: async (_team: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       ops.push(raw as WorkflowsOperation)
 
@@ -111,17 +117,17 @@ test('a failed Task and a paused automation wait in the Inbox, each with the but
   )
   const text = container.textContent ?? ''
 
-  assert.match(text, /Task failed: Conferir contrato/)
+  assert.match(text, /Job failed: Conferir contrato/)
   assert.match(text, /The step stopped twice without a result, even after one automatic retry\./)
   assert.match(text, /Automation paused: Resumo diário/)
   assert.match(text, /The connection it uses was removed\./)
   const buttons = [...container.querySelectorAll('button')]
   const label = (name: string) => buttons.filter((node) => node.textContent === name)
 
-  assert.equal(label('Open task').length, 1)
+  assert.equal(label('Open job').length, 1)
   assert.equal(label('Open automation').length, 1, 'no button for a case with no conversation')
   assert.equal(label('Dismiss').length, 3)
-  await act(async () => label('Open task')[0].click())
+  await act(async () => label('Open job')[0].click())
   await act(async () => label('Open automation')[0].click())
   await act(async () => label('Dismiss')[1].click())
   assert.deepEqual(opened, ['task-1', 'bot-chat'])
@@ -277,5 +283,55 @@ test('a repair is opened from the Inbox, never approved there', async () => {
     [...container.querySelectorAll('button')].map((node) => node.textContent),
     ['Open workflow', 'Dismiss'],
   )
+  await act(async () => root.unmount())
+})
+
+test('the monthly question shows the period, answers from the Inbox and refreshes the list', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const item: BergaAttentionItem = {
+    key: `autopilot-review:${at}`,
+    kind: 'autopilot_review',
+    title: 'Automatic checks',
+    scans: 182,
+    opened: 0,
+    at,
+  }
+  const settle = async (done: () => boolean) => {
+    for (let attempt = 0; attempt < 100 && !done(); attempt += 1)
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+  }
+
+  await act(async () =>
+    root.render(
+      createElement(AttentionItems, {
+        teamId,
+        items: [item],
+        onOpen: () => assert.fail('there is no conversation to open'),
+        onDismiss: () => void 0,
+      }),
+    ),
+  )
+  assert.match(container.textContent ?? '', /Keep or pause automatic checks\?/)
+  assert.match(container.textContent ?? '', /Checks: 182\. Notices opened: 0\./)
+  const button = (name: string) =>
+    [...container.querySelectorAll('button')].find((node) => node.textContent === name)
+
+  for (const [name, decision] of [
+    ['Keep', 'keep'],
+    ['Pause', 'pause'],
+  ]) {
+    bergaOps.length = 0
+    queryClient.setQueryData(bergaKeys.attention(teamId, owner), [item])
+    await act(async () => button(name)?.click())
+    await settle(
+      () => queryClient.getQueryState(bergaKeys.attention(teamId, owner))?.isInvalidated === true,
+    )
+    assert.deepEqual(bergaOps, [{ kind: 'autopilotReview', askedAt: at, decision }])
+    assert.equal(queryClient.getQueryState(bergaKeys.attention(teamId, owner))?.isInvalidated, true)
+    await settle(() => button(name)?.disabled === false)
+  }
   await act(async () => root.unmount())
 })

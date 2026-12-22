@@ -360,8 +360,8 @@ class TasksListParityFixtureDeviceTest {
         compose.onNodeWithTag("conversation-row:bot-child-1").assertDoesNotExist()
         compose.onNodeWithTag("conversation-row:bot-grandchild-1").assertDoesNotExist()
 
-        val title = compose.onNodeWithText("No tasks yet")
-        val body = compose.onNodeWithText("Tasks you start show up here. Tap + to start one.")
+        val title = compose.onNodeWithText("No jobs yet")
+        val body = compose.onNodeWithText("Jobs you start show up here. Tap + to start one.")
         title.assertIsDisplayed()
         body.assertIsDisplayed()
         assertEquals(20.sp, title.textStyle().fontSize)
@@ -370,7 +370,7 @@ class TasksListParityFixtureDeviceTest {
         compose.onNodeWithTag("tasks-archived").assertIsDisplayed()
 
         // Confirm state descriptions use iOS wording when waiting/unread items exist elsewhere.
-        compose.onAllNodesWithText("Start a task from the bar below.").fetchSemanticsNodes().let {
+        compose.onAllNodesWithText("Start a job from the bar below.").fetchSemanticsNodes().let {
             assertTrue("Old bottom-bar copy must not appear", it.isEmpty())
         }
 

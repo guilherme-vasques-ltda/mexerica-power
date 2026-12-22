@@ -620,7 +620,7 @@ struct HomeView: View {
             }
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, page: page, user: user, inbox: inbox,
-                                    select: show, openConversation: openListed, account: openAccount))
+                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
@@ -640,6 +640,21 @@ struct HomeView: View {
         return true
     }
 
+    /// Opens a message the search found (MEP-1743): the conversation it is in, listed or not, at the message.
+    private func openFound(_ hit: MessageHit) {
+        guard let store else { return }
+        MessageTargets.shared.pending[hit.sessionId] = hit.target
+        if hit.isChannel { show(.chats) }
+        guard openChat?.id != hit.sessionId else { return }
+        if hit.isChannel {
+            openChat = .init(channel: store.channels.first { $0.sessionId == hit.sessionId }.map(store.channel(for:))
+                ?? store.channel(sessionId: hit.sessionId, title: hit.conversationTitle))
+        } else {
+            openChat = .init(session: (store.conversations + store.bots).first { $0.sessionId == hit.sessionId }.map(store.session(for:))
+                ?? store.session(sessionId: hit.sessionId, title: hit.conversationTitle))
+        }
+    }
+
     private func openAccount(_ destination: MexericaAccountSheet.Destination) {
         switch destination {
         case .agenda:
@@ -649,7 +664,7 @@ struct HomeView: View {
             show(.agent)
         case .runtimes: workspacePage = .runtimes
         case .plugins: workspacePage = .connectors
-        case .mcp, .notes, .people, .tower, .vault: mexericaSheet = destination
+        case .mcp, .mail, .notes, .people, .tower, .vault: mexericaSheet = destination
         case .switchTeam: showTeamPicker = true
         case .settings: showProfile = true
         case .signOut: session.signOut()
@@ -666,6 +681,11 @@ struct HomeView: View {
                 teamId: teamId,
                 openPlugins: { workspacePage = .connectors }
             ) { mexericaSheet = nil }
+        case .mail:
+            if let mail = home.mail {
+                MexericaMailView(store: mail, openConnectors: { mexericaSheet = nil; workspacePage = .connectors }) { mexericaSheet = nil }
+                    .id(ObjectIdentifier(mail))
+            }
         case .notes:
             MexericaNotesView(token: store.token, teamId: teamId, userId: user.id) { mexericaSheet = nil }
         case .people:
