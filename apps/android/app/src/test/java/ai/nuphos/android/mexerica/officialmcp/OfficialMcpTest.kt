@@ -35,12 +35,12 @@ class OfficialMcpTest {
     @After fun reset() = OfficialMcpReturns.clear()
 
     @Test fun theProvidersSitInTheirContractCategories() {
-        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo"), OfficialMcpContract.KNOWN.map { it.id })
-        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo"), OfficialMcpContract.KNOWN.map { it.name })
+        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents"), OfficialMcpContract.KNOWN.map { it.id })
+        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents"), OfficialMcpContract.KNOWN.map { it.name })
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
         assertEquals(
             listOf(CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.FINANCE, CatalogGridContract.MEDIA,
-                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE),
+                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, CatalogGridContract.RESEARCH),
             OfficialMcpContract.cards(providers, "").map { it.category })
         assertEquals(listOf("official-mcp:helium10"), OfficialMcpContract.cards(providers, "helium").map { it.slug })
     }
@@ -104,6 +104,7 @@ class OfficialMcpTest {
         assertTrue(OfficialMcpContract.isAuthorizeLink("conty", "https://mcp.appconty.com/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("himetrica", "https://app.himetrica.com/oauth/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("dinzo", "https://api.dinzo.com.br/oauth/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("rankagents", "https://rankagents.app/oauth/authorize"))
         assertFalse(OfficialMcpContract.isAuthorizeLink("himetrica", "https://api.dinzo.com.br/oauth/authorize"))
     }
 

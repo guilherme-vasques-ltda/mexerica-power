@@ -500,57 +500,63 @@ test('team_directory lists teammates with their public Bots and all of the owner
   })
 })
 
-test('a teammate’s public Bot can be brought into a chat, a private one cannot', async () => {
+test('an agent brings in its owner’s Bots, never a teammate’s, public or not (MEP-207)', async () => {
   await seed('alice-public', { userId: 'alice', avatar: '01-ada', public: true })
   await seed('alice-private', { userId: 'alice', avatar: '02-ada' })
   const direct = await tools('agent-a').channel_create?.({
     label: 'x',
-    name: 'Agent A and Alice’s Bot',
-    agents: ['alice-public'],
+    name: 'Agent A and Agent B',
+    agents: ['agent-b'],
   })
   const { channelId } = content(direct) as { channelId: string }
 
   expect((await agentConversations().findOne({ sessionId: channelId }))?.agentSessionIds).toEqual([
     'agent-a',
-    'alice-public',
+    'agent-b',
   ])
-  const refused = await tools('agent-a').channel_create?.({
-    label: 'x',
-    name: 'Nope',
-    agents: ['alice-private'],
-  })
-
-  expect(refused).toMatchObject({ isError: true })
+  for (const id of ['alice-public', 'alice-private'])
+    expect(
+      await tools('agent-a').channel_create?.({ label: 'x', name: 'Nope', agents: [id] }),
+    ).toMatchObject({ isError: true })
+  // Only a person adds it, in the app that says first who can read the chat.
+  expect(
+    JSON.stringify(
+      await tools('agent-a').channel_create?.({
+        label: 'x',
+        name: 'Nope',
+        agents: ['alice-public'],
+      }),
+    ),
+  ).toContain('Only a person can add it')
+  expect(await agentConversations().countDocuments({ agentSessionIds: 'alice-public' })).toBe(0)
   expect(await tools('agent-a').channel_create?.({ label: 'x', name: 'Empty' })).toMatchObject({
     isError: true,
   })
 })
 
-test('channel_invite adds teammates and public Bots to a chat the agent is in', async () => {
+test('channel_invite adds teammates and the owner’s Bots to a chat the agent is in', async () => {
   await seed('alice-public', { userId: 'alice', avatar: '01-ada', public: true })
   await seed('alice-private', { userId: 'alice', avatar: '02-ada' })
+  await seed('agent-c', { avatar: '03-ada' })
   const result = await tools('agent-a').channel_invite?.({
     label: 'x',
     channelId: CHANNEL,
     people: ['bob@example.com'],
-    agents: ['alice-public', 'agent-b'],
+    agents: ['agent-c', 'agent-b'],
   })
 
   expect(content(result)).toEqual({
     channelId: CHANNEL,
     people: [{ id: 'bob', name: 'Bob' }],
-    agents: ['alice-public'],
+    agents: ['agent-c'],
   })
+  for (const id of ['alice-public', 'alice-private'])
+    expect(
+      await tools('agent-a').channel_invite?.({ label: 'x', channelId: CHANNEL, agents: [id] }),
+    ).toMatchObject({ isError: true })
   const channel = await agentConversations().findOne({ sessionId: CHANNEL })
 
-  expect(channel?.agentSessionIds).toContain('alice-public')
-  expect(
-    await tools('agent-a').channel_invite?.({
-      label: 'x',
-      channelId: CHANNEL,
-      agents: ['alice-private'],
-    }),
-  ).toMatchObject({ isError: true })
+  expect(channel?.agentSessionIds).toEqual(['agent-a', 'agent-b', 'agent-c'])
   expect(
     await tools('agent-a').channel_invite?.({
       label: 'x',
@@ -579,30 +585,29 @@ async function steered(act: () => unknown) {
 }
 
 test('channel_invite tells a running Bot it joined, and no one already there', async () => {
-  await seed('alice-public', { userId: 'alice', avatar: '01-ada', public: true })
+  await seed('agent-c', { avatar: '03-ada' })
   const { steers } = await steered(() =>
     tools('agent-a').channel_invite?.({
       label: 'x',
       channelId: CHANNEL,
-      agents: ['alice-public', 'agent-b'],
+      agents: ['agent-c', 'agent-b'],
     }),
   )
 
   expect(steers).toEqual([
     {
-      sessionId: 'alice-public',
+      sessionId: 'agent-c',
       text: `You were added to a Nuphos channel (channelId ${CHANNEL}). channel_post now reaches the people there.`,
     },
   ])
 })
 
 test('channel_create tells the running Bots it brings in, not the agent opening it', async () => {
-  await seed('alice-public', { userId: 'alice', avatar: '01-ada', public: true })
   const { result, steers } = await steered(() =>
     tools('agent-a').channel_create?.({
       label: 'x',
-      name: 'Agent A and Alice’s Bot',
-      agents: ['alice-public'],
+      name: 'Agent A and Agent B',
+      agents: ['agent-b'],
     }),
   )
   const { channelId } = content(result) as { channelId: string }
@@ -610,7 +615,7 @@ test('channel_create tells the running Bots it brings in, not the agent opening 
   // agent-a learns of the chat from the tool's answer.
   expect(steers).toEqual([
     {
-      sessionId: 'alice-public',
+      sessionId: 'agent-b',
       text: `You were added to a Nuphos channel (channelId ${channelId}). channel_post now reaches the people there.`,
     },
   ])

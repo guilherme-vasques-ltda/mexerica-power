@@ -41,6 +41,8 @@ import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
+import { imagesPreloadApi } from './images-preload'
+import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
 import { rewindPreloadApi } from './rewind-preload'
 import { searchPreloadApi } from './search-preload'
@@ -366,6 +368,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...projectsPreloadApi,
     ...searchPreloadApi,
     ...mcpCallAuditPreloadApi,
+    ...publicBotsPreloadApi,
     ...connectedAppsPreloadApi,
     ...rewindPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
@@ -381,6 +384,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
     ...researchPreloadApi,
+    ...imagesPreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,
     ...computerUsePreloadApi,
