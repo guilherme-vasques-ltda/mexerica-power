@@ -504,7 +504,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         runtimeControl={runtimeControl}
                         agentMenu={agentMenu}
                         modelSession={modelSession}
-                        videoDestination={shown.botTopicOf ? 'blocked' : 'turn'}
+                        videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                         modelLocked={
                           shown.botTopicOf
                             ? t('This topic keeps the model it was started with.')
@@ -555,7 +555,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       runtimeControl={runtimeControl}
                       agentMenu={agentMenu}
                       modelSession={modelSession}
-                      videoDestination={shown.botTopicOf ? 'blocked' : 'turn'}
+                      videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                       modelLocked={
                         shown.botTopicOf
                           ? t('This topic keeps the model it was started with.')
