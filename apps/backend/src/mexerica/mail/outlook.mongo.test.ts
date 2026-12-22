@@ -365,6 +365,18 @@ test('a file that fails to go up sends nothing and leaves no draft in Outlook', 
   expect(outlook.state.sent).toEqual([])
 })
 
+test('switched off while the files went up, nothing is sent and no draft is left', async () => {
+  const draft = await attach(await write(), 'large.pdf', Buffer.alloc(4 * 1024 * 1024))
+
+  outlook.state.uploaded = () => deactivateMail(scope)
+  expect(await codeOf(send(draft))).not.toBe('ok')
+  expect(outlook.state.uploads).not.toEqual([])
+  expect(outlook.state.sent).toEqual([])
+  expect(outlook.drafts.size).toBe(0)
+  await activateMail(scope)
+  expect(await only()).toMatchObject({ state: 'draft' })
+})
+
 test('a refused message stays a draft', async () => {
   for (const fail of [{ status: 400 }, { status: 403 }, { refuse: 404 }]) {
     outlook.state.fail = { on: '/me/sendMail', ...fail }

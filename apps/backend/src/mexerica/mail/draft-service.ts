@@ -88,7 +88,10 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
     }
     const { content } = apart
     const to = recipientsOf(content)
-    const outcome = await sender.send(account, raw, to, signal, content.reply, apart)
+    const outcome = await sender.send(account, raw, to, signal, content.reply, {
+      ...apart,
+      guard,
+    })
 
     if (outcome.state === 'refused') {
       await recorded('refused', settle(row, 'draft'))

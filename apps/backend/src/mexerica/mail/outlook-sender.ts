@@ -95,7 +95,7 @@ export function createOutlookSender(
   return {
     ready: verify,
 
-    async send(row, raw, _to, signal, _reply, { content, bytes }) {
+    async send(row, raw, _to, signal, _reply, { content, bytes, guard }) {
       const whole = raw.toString('base64')
       let what: PluginRequest = { method: 'POST', path: '/me/sendMail', text: whole }
       let draft: string | undefined
@@ -119,6 +119,8 @@ export function createOutlookSender(
           draft = outlookId(String(id))
           for (const [index, file] of content.files.entries())
             await attach(row, first, draft, file, bytes[index]!)
+          // The files took a while; E-mail may have been switched off since.
+          await guard()
         } catch {
           await discard()
 

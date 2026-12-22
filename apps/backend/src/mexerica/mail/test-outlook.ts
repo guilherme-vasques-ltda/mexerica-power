@@ -72,6 +72,8 @@ export function createTestOutlook(address: string) {
     uploads: [] as { url: string; range: string; bytes: number }[],
     uploadUrl: UPLOAD,
     uploadOk: true,
+    /** Runs once Outlook has a part of a file. */
+    uploaded: async (): Promise<unknown> => undefined,
     fail: undefined as
       { on: string; status?: number; refuse?: number; lost?: boolean; down?: string } | undefined,
     taken: async () => {},
@@ -253,6 +255,7 @@ export function createTestOutlook(address: string) {
 
   const upload: UploadPart = async (url, bytes, range) => {
     state.uploads.push({ url, range, bytes: bytes.length })
+    await state.uploaded()
 
     return state.uploadOk
   }

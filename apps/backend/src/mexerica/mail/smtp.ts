@@ -36,7 +36,7 @@ export type Sender<Row> = {
     signal: AbortSignal,
     reply: ReplySource | undefined,
     /** The same message before it was put together, for a provider that takes large files apart. */
-    apart: { content: DraftContent; bytes: Buffer[] },
+    apart: { content: DraftContent; bytes: Buffer[]; guard: MailRun['guard'] },
   ) => Promise<SmtpOutcome>
 }
 
