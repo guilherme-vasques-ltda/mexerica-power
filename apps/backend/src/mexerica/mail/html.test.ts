@@ -66,3 +66,29 @@ test('links open apart from the app', () => {
     '<a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>',
   )
 })
+
+test('a message with too many tags is shown up to a point, and quickly', () => {
+  for (const tag of ['<div>', '<b>', '<x>', '<div>a']) {
+    const started = performance.now()
+    const { truncated } = show(tag.repeat(Math.floor((1024 * 1024) / tag.length)))
+
+    expect(truncated).toBe(true)
+    expect(performance.now() - started).toBeLessThan(1000)
+  }
+  const styled = performance.now()
+
+  expect(show(`<p style="${'color:red;'.repeat(100_000)}">x</p>`).html).toBe('<p>x</p>')
+  expect(performance.now() - styled).toBeLessThan(1000)
+  const whole = show('<p>one</p>'.repeat(10_000))
+
+  expect(whole.truncated).toBeUndefined()
+  expect(whole.html.match(/one/gu)).toHaveLength(10_000)
+})
+
+test('one image shown many times does not multiply without end', () => {
+  const inline = new Map([['a', `data:image/png;base64,${'A'.repeat(1024 * 1024)}`]])
+  const { html } = show('<img src="cid:a">'.repeat(200), false, inline)
+
+  expect(html.length).toBeGreaterThan(1024 * 1024)
+  expect(html.length).toBeLessThan(33 * 1024 * 1024)
+})

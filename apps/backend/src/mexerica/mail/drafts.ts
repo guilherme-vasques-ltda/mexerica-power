@@ -45,7 +45,10 @@ export type DraftRow = {
   updatedAt: Date
   sendingSince?: Date
 }
-type FileRow = Pick<DraftRow, '_id' | 'teamId' | 'ownerUserId' | 'content'> & { draftId: string }
+type FileRow = Pick<DraftRow, '_id' | 'teamId' | 'ownerUserId' | 'content'> & {
+  draftId: string
+  bytes: number
+}
 
 /** After this a send nobody finished recording counts as one that may have gone out. */
 const LOST_MS = 2 * SEND_TIMEOUT_MS
@@ -195,6 +198,17 @@ export async function reopenDraft(scope: MailScope, id: string, revision: number
   return change(row, { state: row.state }, { state: 'draft' })
 }
 
+async function filesBytes(scope: MailScope): Promise<number> {
+  const [sum] = await mailDraftFiles()
+    .aggregate<{ bytes: number }>([
+      { $match: owned(scope) },
+      { $group: { _id: null, bytes: { $sum: '$bytes' } } },
+    ])
+    .toArray()
+
+  return sum?.bytes ?? 0
+}
+
 export async function addFile(
   scope: MailScope,
   row: DraftRow,
@@ -213,9 +227,13 @@ export async function addFile(
     _id: id,
     ...owned(scope),
     draftId: row._id,
+    bytes: bytes.length,
     content: sealFor(scope, id, bytes.toString('base64')),
   })
   try {
+    // Counted with this file already in, so two at once cannot both take the last space.
+    if ((await filesBytes(scope)) > LIMITS.draftFilesBytes) throw mailErrors.draftSpace()
+
     return await saveDraft(scope, row, {
       ...content,
       files: [...content.files, { id, name, type, bytes: bytes.length, sha256 }],

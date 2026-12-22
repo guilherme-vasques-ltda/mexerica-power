@@ -311,6 +311,36 @@ test('what is written is sealed, and files stay within the limits', async () => 
   expect(await mailDraftFiles().countDocuments({ draftId: draft.id })).toBe(0)
 })
 
+test('the files of all the drafts together have a limit, also for two at once', async () => {
+  const [first, second] = await Promise.all([write(), write()])
+  const attach = ({ id, revision }: Draft) => service.attach(scope, id, revision, file)
+  const filler = {
+    _id: `filler-${scope.userId}`,
+    teamId: scope.teamId,
+    ownerUserId: scope.userId,
+    draftId: 'another',
+    bytes: LIMITS.draftFilesBytes - file.bytes.length,
+    content: (await mailDrafts().findOne({ _id: first.id }))!.content,
+  }
+
+  await mailDraftFiles().insertOne(filler)
+  const kept = await attach(first)
+
+  expect(await codeOf(attach(second))).toBe('mail_draft_space')
+  expect(await mailDraftFiles().countDocuments({ draftId: second.id })).toBe(0)
+  const freed = await service.detach(scope, kept.id, kept.revision, kept.attachments[0]!.id)
+  const both = await Promise.all([freed, second].map((draft) => codeOf(attach(draft))))
+
+  expect(both).toContain('mail_draft_space')
+  await mailDraftFiles().deleteOne({ _id: filler._id })
+  const { who, account } = await person(scope.teamId)
+
+  await mailDraftFiles().insertOne({ ...filler, bytes: LIMITS.draftFilesBytes })
+  const theirs = await write({ accountId: account }, who)
+
+  expect(await codeOf(service.attach(who, theirs.id, 1, file))).toBe('ok')
+})
+
 test('drafts wait while switched off and after their account is removed', async () => {
   const draft = await write()
 
