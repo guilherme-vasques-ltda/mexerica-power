@@ -27,7 +27,7 @@
     <string name="storetext_models_load_failed">Не удалось загрузить настройки модели.</string>
     <string name="storetext_models_change_failed">Не удалось изменить настройки модели.</string>
     <string name="storetext_models_apply_failed">Не удалось применить настройки модели.</string>
-    <string name="storetext_runtime_selected">Движок ИИ выбран для новых задач.</string>
+    <string name="storetext_runtime_selected">Движок ИИ выбран для новых работ.</string>
     <string name="storetext_runtime_signin_maybe_started">Вход мог начаться. Проверьте статус.</string>
     <string name="storetext_runtime_signin_other_saved">Сохранён другой вход.</string>
     <string name="storetext_runtime_signin_invalid_answer">Введите правильный ответ для этого шага.</string>

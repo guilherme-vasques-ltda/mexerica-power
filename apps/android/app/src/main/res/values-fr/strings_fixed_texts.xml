@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">Utiliser une clé d’accès</string>
     <string name="fixed_bot_make_failed">Impossible de transformer ceci en Bot. Réessayez.</string>
-    <string name="fixed_bot_turn_task_failed">Impossible de transformer ceci en tâche. Réessayez.</string>
+    <string name="fixed_bot_turn_task_failed">Impossible de transformer ceci en travail. Réessayez.</string>
     <string name="fixed_bot_open_failed">Impossible d’ouvrir ce Bot. Réessayez.</string>
     <string name="fixed_agent_rename_owner_only">Seul le propriétaire peut renommer cette tâche.</string>
-    <string name="fixed_agent_archive_participant_only">Seule une personne participant à cette tâche peut l’archiver.</string>
+    <string name="fixed_agent_archive_participant_only">Seule une personne participant à ce travail peut l’archiver.</string>
     <string name="fixed_title_length">Le titre doit contenir entre 1 et 120 caractères.</string>
     <string name="fixed_attachment_batch_limit">L’ensemble des pièces jointes dépasse la limite de taille.</string>
     <string name="fixed_attachment_file_limit">Une pièce jointe dépasse la limite de taille.</string>

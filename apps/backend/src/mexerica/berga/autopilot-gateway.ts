@@ -122,11 +122,11 @@ export async function completeViaMexericaAi(
 
 const LOGIN_REQUIRED_ERROR = {
   code: 'berga_runtime_login_required',
-  message: 'Sign in to your AI account before running stalled-task diagnostics.',
+  message: 'Sign in to your AI account before running stalled-job diagnostics.',
 } as const
 const RUNTIME_REQUIRED_ERROR = {
   code: 'berga_runtime_required',
-  message: 'Berga needs a connected computer with an AI account to diagnose stalled tasks.',
+  message: 'Berga needs a connected computer with an AI account to diagnose stalled jobs.',
 } as const
 const RUNTIME_ERROR_MAP: Record<string, { code: string; message: string }> = {
   runtime_offline: {

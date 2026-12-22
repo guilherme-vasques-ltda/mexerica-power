@@ -60,7 +60,7 @@ class RuntimeSessionRegressionTest {
         val receipt = ChatPart.Data("steering", data = JsonValue.parse("""{"id":"old","text":"pending"}""")!!)
         state(session, "messages", listOf(ChatMessage(id = "a", role = ChatMessage.Role.Assistant, parts = listOf(receipt)), ChatMessage(id = "b", role = ChatMessage.Role.Assistant, parts = emptyList())))
         state(session, "queued", listOf("pending", "next"))
-        state(session, "error", "Steering delivery is unconfirmed. Check the task before retrying.")
+        state(session, "error", "Steering delivery is unconfirmed. Check the job before retrying.")
         val pendingType = Class.forName("ai.nuphos.android.session.ChatSession\$PendingSteering")
         val pending = pendingType.declaredConstructors.first().apply { isAccessible = true }.newInstance("pending", "a", setOf("old"))
         state(session, "steeringHold", pending)

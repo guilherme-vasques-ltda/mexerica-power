@@ -100,7 +100,7 @@ test('the sidebar menu offers Done for now and the shared Snooze presets', () =>
     },
   )
 
-  assert.deepEqual(labels(items).slice(-3), ['Done for now', 'Snooze', 'Archive Task'])
+  assert.deepEqual(labels(items).slice(-3), ['Done for now', 'Snooze', 'Archive Job'])
   items.find((item) => item.key === 'done-for-now')!.onSelect()
   const snooze = items.find((item) => item.key === 'snooze')!
 
@@ -152,7 +152,7 @@ test('an older server without lifecycle, or the local switch off, shows none of 
     assert.equal(oldServer.includes(hidden), false, `old server hides ${hidden}`)
     assert.equal(switchOff.includes(hidden), false, `switch off hides ${hidden}`)
   }
-  assert.ok(oldServer.includes('Archive Task'))
+  assert.ok(oldServer.includes('Archive Job'))
 })
 
 test('the row carries the lifecycle and shows the wake reason only with the switch on', async () => {

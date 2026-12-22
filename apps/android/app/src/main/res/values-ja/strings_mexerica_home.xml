@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">設定</string>
     <string name="mexerica_home_sign_out_confirm">このアカウントからサインアウトしますか？</string>
     <string name="mexerica_home_search_label">検索</string>
-    <string name="mexerica_home_search_placeholder">ボット、タスク、受信トレイを検索</string>
+    <string name="mexerica_home_search_placeholder">ボット、ジョブ、受信トレイを検索</string>
     <string name="mexerica_home_search_clear">検索をクリア</string>
     <string name="mexerica_home_filter_all">すべて</string>
     <string name="mexerica_home_recent">最近の検索</string>
     <string name="mexerica_home_searching">検索中</string>
     <string name="mexerica_home_nothing">見つかりませんでした</string>
-    <string name="mexerica_home_nothing_body">「%1$s」に一致するボット、タスク、質問はありません</string>
-    <string name="mexerica_home_search_failed">タスクを検索できませんでした</string>
+    <string name="mexerica_home_nothing_body">「%1$s」に一致するボット、ジョブ、質問はありません</string>
+    <string name="mexerica_home_search_failed">ジョブを検索できませんでした</string>
     <string name="mexerica_home_list">リスト</string>
     <string name="mexerica_home_agenda">スケジュール</string>
     <string name="mexerica_home_month">月</string>
