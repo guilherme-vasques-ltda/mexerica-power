@@ -8880,7 +8880,7 @@
   "Sentry account": "Sentry 账号",
   "Sent|mail": "已发送",
   "Separate each address with a comma.": "每个地址之间用逗号分隔。",
-  "Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings, voice, AI, and search) even without a Cloud plan.": "独立于 Cloud 套餐。即使没有 Cloud 套餐，也可购买额度包用于工作区托管工具（会议、语音、AI 和搜索）。",
+  "Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings) even without a Cloud plan.": "独立于 Cloud 套餐。即使没有 Cloud 套餐，也可购买额度包用于工作区托管工具（会议）。",
   "Separate with commas. Leave empty to allow any size.": "用逗号分隔。留空则允许任意规格。",
   "Sequences of steps a Bot runs in this project, with your approval when needed.": "Bot 在此项目中执行的一系列步骤，需要时由您批准。",
   "Series": "序列",
