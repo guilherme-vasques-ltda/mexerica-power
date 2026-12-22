@@ -62,7 +62,7 @@ function answer(c: Context, outcome: PauseOutcome | { kind: 'not_allowed' }) {
   if (outcome.kind === 'expired')
     throw new AppError(410, 'turn_pause_expired', 'This pause expired and was let go.')
   if (outcome.kind === 'not_allowed')
-    throw new AppError(403, 'turn_pause_reassign_refused', 'That Bot cannot take this task.')
+    throw new AppError(403, 'turn_pause_reassign_refused', 'That Bot cannot take this job.')
   throw new AppError(404, 'not_found', 'This pause no longer exists')
 }
 

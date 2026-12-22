@@ -146,7 +146,7 @@ test('the notice: neutral unless the server says typing resumes it, and nothing 
   )
   assert.equal(
     await shown({ bypass: false, suspended: { by: 'voice', waiting: true, resume: 'type' } }),
-    'Acesso total suspenso por um pedido de voz. Quando a tarefa terminar, digite um novo pedido para retomar.',
+    'Acesso total suspenso por um pedido de voz. Quando o trabalho terminar, digite um novo pedido para retomar.',
   )
   // A reason this app does not know is not shown as this one.
   assert.equal(await shown({ bypass: false, suspended: { by: 'something else' } }), '')

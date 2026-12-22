@@ -7,44 +7,48 @@
  * anywhere. Text is compared as `plain` leaves it. This only decides when to ask the person; it
  * approves nothing.
  */
+const either = (words: string) => words.normalize('NFKC').trim().replace(/\s+/gu, '|')
 const pattern = (starts: string, joined: string) =>
-  new RegExp(
-    `(?<![\\p{L}\\p{M}\\p{N}])(?:${starts.trim().replace(/\s+/gu, '|')})|${joined.trim().replace(/\s+/gu, '|')}`,
-    'u',
-  )
+  new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${either(starts)})|${either(joined)}`, 'u')
 
 const SENDS = pattern(
   `
-  send submit forward reply share post(?!\\p{L}) publish invite call transfer pay buy purchase checkout donate
-  envi(?!ad) encaminh respond compartilh partilh public convid ligar mandar pagar pague pagam compra
+  send submit forward reply share post(?!\\p{L}) publish invite call transfer pay buy purchase
+  checkout donate place\\sorder
+  envi(?!ad) encaminh reencaminh postar respond compartilh partilh public convid ligar mandar
+  pagar pague pagam compra
   reenvi compart llam invit mand envoy(?!é) transf répond partag publi appel payer paiement achet
   kirim teruskan balas bagikan terbitkan undang panggil bayar beli
-  sende antwort weiterleit teilen veröffentlich anrufen einlad bezahl kaufen
+  sende antwort weiterleit teilen veröffentlich anrufen einlad bezahl kaufen bestellen
+  überweisen abschicken
   invia(?!t) inoltr rispond condivid pubblic chiama paga acquist
-  отправить пересл ответ поделит опублик позвон оплат купить
+  отправить пересл ответ поделит опублик позвон оплат купить заказать заплатить
   надісл(?!ан) відправ відповіст поділит опублік зателефон сплат купити
-  wyśl prześl odpowied udostępn opublik zadzwoń zapłać kup
-  भेज जवाब शेयर साझा प्रकाशित कॉल भुगतान खरीद পাঠান(?!ো) উত্তর শেয়ার প্রকাশ কল পেমেন্ট কিনুন
+  wyśl prześl odpowied udostępn opublik zadzwoń zapłać kup zamów przelej
+  भेज जवाब शेयर साझा प्रकाशित कॉल भुगतान खरीद পাঠান(?!ো) উত্তর শেয়ার ফরওয়ার্ড ফরোয়ার্ড
+  প্রকাশ কল পেমেন্ট কিনুন
   بھیج جواب شیئر شائع کال ادائیگی خرید emondo embohovái emoherakuã ehenói
   `,
   `
-  送信 返信 転送 共有 公開 投稿 発信 支払 購入 보내 전송 답장 전달 공유 게시 전화 결제 구매
+  送信 返信 転送 共有 公開 投稿 発信 支払 購入 注文 送金 送る 보내 전송 답장 전달 공유 게시 전화 결제 구매 주문 송금
   ส่ง ตอบกลับ แชร์ เผยแพร่ โพสต์ โทร จ่าย ชำระ ซื้อ
-  发送 回复 转发 分享 共享 发布 呼叫 支付 付款 购买 傳送 回覆 轉寄 轉傳 發佈 發布 撥打 購買
+  发送 回复 转发 分享 共享 发布 呼叫 支付 付款 购买 转账 下单 提交 发表 傳送 回覆 轉寄 轉傳 發佈 發布 撥打 購買 送出
   `,
 )
 
 const DELETES = pattern(
   `
-  delet remov eras clear discard empty uninstall exclu apag descart esvazi limpar limpe desinstal
-  elimin borrar vaciar vacía desech quitar supprim effac vider désinstall
-  hapus kosongkan buang lösch entfern leeren verwerf deinstall cancella rimuov svuot scart disinstall
+  delet remov eras clear discard empty uninstall close\\saccount exclu apag descart esvazi
+  limpar limpe desinstal encerrar\\sconta
+  elimin borrar vaciar vacía desech quitar supprim effac vider désinstall résilier
+  hapus kosongkan buang lösch entfern leeren verwerf deinstall kündigen cancella rimuov svuot
+  scart disinstall
   удал очист стереть видал очист стерти usuń wyczyść opróżnij odinstal
-  मिटा हटा মুছ حذف ہٹا embogue
+  मिटा हटा खाली अनइंस्टॉल আনইনস্টল মুছ حذف ہٹا embogue
   `,
   `
-  削除 消去 破棄 空にする アンインストール 삭제 제거 비우기 지우기 ลบ ล้าง ถอนการติดตั้ง
-  删除 移除 清空 清除 丢弃 卸载 刪除 捨棄 解除安裝
+  削除 消去 破棄 空にする アンインストール 退会 解約 탈퇴 해지 삭제 제거 비우기 지우기 ลบ ล้าง ถอนการติดตั้ง
+  删除 移除 清空 清除 丢弃 卸载 注销 刪除 捨棄 解除安裝
   `,
 )
 
@@ -57,14 +61,14 @@ const UNDOES = pattern(
 )
 
 const NOT = `
-  not don't never without não sem nunca sin ne sans non senza jangan tidak tanpa belum nicht kein
+  not don't won't cannot never without não sem nunca sin ne sans non senza jangan tidak tanpa
+  belum nicht kein
   keine ohne nie bez не без ні नहीं न मत बिना না নয় ছাড়া نہیں نہ مت بغیر nahániri 안 않음
 `
-  .trim()
-  .replace(/\s+/gu, '|')
+
 const DENIES = new RegExp(
-  `(?:^no|(?<![\\p{L}\\p{M}\\p{N}])(?:${NOT}))(?![\\p{L}\\p{M}\\p{N}])|` +
-    'しない|ません|なし|未読|하지 않|없이|ไม่|อย่า(?!ง)|不|未|勿|無法|无法',
+  `(?:^no|(?<![\\p{L}\\p{M}\\p{N}])(?:${either(NOT)}))(?![\\p{L}\\p{M}\\p{N}])|` +
+    'しない|せず|ません|なし|未読|하지 않|없이|ไม่|อย่า(?!ง)|不|未|勿|無法|无法',
   'u',
 )
 

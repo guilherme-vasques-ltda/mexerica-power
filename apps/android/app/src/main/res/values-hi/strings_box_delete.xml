@@ -3,5 +3,5 @@
     <string name="box_delete">कंप्यूटर हटाएँ</string>
     <string name="box_delete_named">%1$s हटाएं?</string>
     <string name="box_delete_failed">कंप्यूटर को हटाया नहीं जा सका</string>
-    <string name="box_delete_body">यह कंप्यूटर, उसकी फ़ाइलें और उसके AI के साइन-इन को स्थायी रूप से हटा देता है, और उस पर चल रहे कार्यों को रोक देता है। आपका कार्य इतिहास Nuphos में रहता है।</string>
+    <string name="box_delete_body">यह कंप्यूटर, उसकी फ़ाइलें और उसके AI के साइन-इन को स्थायी रूप से हटा देता है, और उस पर चल रहे कामों को रोक देता है। आपका काम इतिहास Nuphos में रहता है।</string>
 </resources>

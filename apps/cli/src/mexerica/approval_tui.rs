@@ -275,7 +275,7 @@ mod tests {
         let mut app = app(Prefs { approval_notice: true, ..Prefs::default() });
         waiting(&mut app);
         app.picker =
-            Some(Picker { title: "Tasks".into(), items: vec![], selected: 0, action: PickAction::Conversation });
+            Some(Picker { title: "Jobs".into(), items: vec![], selected: 0, action: PickAction::Conversation });
         app.on_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)).await;
         assert!(!app.confirming() && app.picker.is_none());
         assert_eq!(app.input, "hi");
@@ -291,7 +291,7 @@ mod tests {
         let mut app = app(Prefs { approval_notice: true, ..Prefs::default() });
         waiting(&mut app);
         app.new_conversation();
-        assert!(!app.confirming(), "a new task drops the wait");
+        assert!(!app.confirming(), "a new job drops the wait");
         let apply = app.apply_rx.recv().await.unwrap();
         apply(&mut app);
         assert!(app.stream.is_none(), "the old answer does not send the abandoned turn");

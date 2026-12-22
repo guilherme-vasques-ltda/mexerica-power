@@ -4,7 +4,7 @@
     <string name="mexerica_projects_title">專案</string>
     <string name="mexerica_projects_leave">移出專案</string>
     <string name="mexerica_projects_failed">無法儲存，請再試一次。</string>
-    <string name="mexerica_projects_empty">還沒有專案。專案會把團隊的 GitHub 儲存庫（各自一個分支）和適用於每個任務的說明放在一起。</string>
+    <string name="mexerica_projects_empty">還沒有專案。專案會把團隊的 GitHub 儲存庫（各自一個分支）和適用於每個工作的說明放在一起。</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d 個儲存庫</item>
         <item quantity="other">%1$d 個儲存庫</item>
@@ -18,9 +18,9 @@
     <string name="mexerica_projects_repos">GitHub 儲存庫</string>
     <string name="mexerica_projects_no_repos">還沒有儲存庫。</string>
     <string name="mexerica_projects_instructions">專案說明</string>
-    <string name="mexerica_projects_inside">其中的任務和 Bot</string>
+    <string name="mexerica_projects_inside">其中的工作和 Bot</string>
     <string name="mexerica_projects_inside_empty">此專案中還沒有開啟任何內容。</string>
-    <string name="mexerica_projects_new_task">在此專案中新增任務</string>
+    <string name="mexerica_projects_new_task">在此專案中新增工作</string>
     <string name="mexerica_projects_name">專案名稱</string>
     <string name="mexerica_projects_branch">分支</string>
     <string name="mexerica_projects_remove_repo">移除 %1$s</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">建立專案</string>
     <string name="mexerica_projects_save">儲存</string>
     <string name="mexerica_projects_delete_title">刪除 %1$s？</string>
-    <string name="mexerica_projects_delete_body">其任務和 Bot 會保留，但不再屬於專案。電腦上已有的複製不會被刪除。</string>
+    <string name="mexerica_projects_delete_body">其工作和 Bot 會保留，但不再屬於專案。電腦上已有的複製不會被刪除。</string>
     <string name="mexerica_projects_bot_menu">專案</string>
     <string name="mexerica_projects_bot_title">%1$s 的專案</string>
     <string name="mexerica_projects_none">無專案</string>

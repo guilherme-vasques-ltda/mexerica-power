@@ -78,7 +78,7 @@ test('the rail has the three tabs, Connectors, Settings and the profile', async 
   try {
     assert.deepEqual(view.tabs(), [
       { id: 'sidebar-bots-tab', name: 'Bots · 2' },
-      { id: 'sidebar-tasks-tab', name: 'Tasks' },
+      { id: 'sidebar-tasks-tab', name: 'Jobs' },
       { id: 'sidebar-inbox-tab', name: 'Inbox' },
     ])
     assert.equal(
@@ -93,7 +93,7 @@ test('the rail has the three tabs, Connectors, Settings and the profile', async 
     assert.ok(connectors, 'a Connectors button')
     assert.equal(connectors.getAttribute('aria-pressed'), 'false')
     await act(() => connectors.click())
-    await act(() => view.button('Tasks')?.click())
+    await act(() => view.button('Jobs')?.click())
     assert.deepEqual(calls, ['connectors', 'page 1'])
     assert.ok(view.button('Example Person'), 'the profile menu')
     assert.equal(view.container.querySelector('button[aria-label$="team invitation"]'), null)

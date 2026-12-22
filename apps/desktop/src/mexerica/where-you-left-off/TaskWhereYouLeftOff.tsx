@@ -43,14 +43,12 @@ export function useTaskWhereYouLeftOff({
   const foreign = tab?.foreign
   const messages = useMemo(
     () =>
-      stored.filter(isShownMessage).map(
-        (message): SeenMessage => ({
-          id: message.id,
-          at: message.createdAt ?? 0,
-          mine: isOwnMessage(message, userId, foreign),
-          text: message.role === 'user' ? textOf(message) : '',
-        }),
-      ),
+      stored.filter(isShownMessage).map((message): SeenMessage => ({
+        id: message.id,
+        at: message.createdAt ?? 0,
+        mine: isOwnMessage(message, userId, foreign),
+        text: message.role === 'user' ? textOf(message) : '',
+      })),
     [stored, userId, foreign],
   )
   const asked = tab?.readOnly ? [] : (questions ?? [])
@@ -88,8 +86,7 @@ export function useTaskWhereYouLeftOff({
       onDismiss={dismiss}
       onFirstFresh={() => {
         const page = box?.parentElement
-        const message =
-          first && page?.querySelector(`[data-message-id="${CSS.escape(first)}"]`)
+        const message = first && page?.querySelector(`[data-message-id="${CSS.escape(first)}"]`)
 
         if (message)
           jumpToMessage(first, { scrollRoot: message.closest('[data-quote-scroll-root]') })

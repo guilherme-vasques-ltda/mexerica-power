@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">เซิร์ฟเวอร์ใช้เวลานานเกินไป โปรดลองอีกครั้ง</string>
     <string name="mx_server_error_unreachable">ติดต่อเซิร์ฟเวอร์ไม่ได้ โปรดลองอีกครั้ง</string>
     <string name="mx_server_error_credential_key_unavailable">เซิร์ฟเวอร์นี้ไม่มีที่เก็บข้อมูลแบบปลอดภัย โปรดแจ้งผู้ดูแล</string>
+    <string name="mx_server_error_owns_shared_team">คุณเป็นเจ้าของทีมที่มีคนอื่นอยู่ด้วย ให้นำพวกเขาออกก่อนที่ สมาชิก หรือลบทีมที่ การตั้งค่า → ทั่วไป บนคอมพิวเตอร์ จากนั้นส่งคำขอลบบัญชีอีกครั้ง</string>
 </resources>

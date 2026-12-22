@@ -121,7 +121,7 @@ export function cliTokenDenied(
   if (hit(SESSION_ONLY))
     return 'Sign in on your Mexerica server to do this; a CLI token or agent run cannot.'
   if (cliToken.kind !== 'personal' && hit(AGENT_DENIED)) {
-    return 'A bot or task cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts or who a conversation is shared with, or answer its person’s questions, tool approvals and credential choices.'
+    return 'A bot or job cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts or who a conversation is shared with, or answer its person’s questions, tool approvals and credential choices.'
   }
   if (cliToken.kind === 'run' && hit(RUN_DENIED)) {
     return 'A task reacts with message_react, as itself.'

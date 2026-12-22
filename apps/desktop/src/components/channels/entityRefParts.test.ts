@@ -80,7 +80,7 @@ test('each object says its state in the tone the design gives it', () => {
     tone: 'success',
   })
   assert.deepEqual(entityState(ref({ kind: 'thread', status: 'idle' })), {
-    kind: 'Task',
+    kind: 'Job',
     state: 'Not running',
     tone: 'quiet',
   })
