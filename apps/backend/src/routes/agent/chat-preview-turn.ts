@@ -27,7 +27,9 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { watchOutside } from '@/mexerica/act-alone/outside'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
+import { hasActiveExtensionLink } from '@/mexerica/chrome-extension/hub'
 import {
   authorizeComputerWaitPrompt,
   COMPUTER_WAIT_EXPIRED_RPC,
@@ -225,9 +227,23 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     { sessionId, userId: actorUserId, conversationOwnerUserId: userId },
     (update) => handlePreviewToolUpdate(state.emit, toolLog, update),
   )
+  const outside = args.actionUndo
+    ? watchOutside(
+        { teamId, userId, turnKey: executionId },
+        Boolean(args.resume) ||
+          prepared.carried.length > 0 ||
+          hasActiveExtensionLink(userId, teamId) ||
+          turnInputMessages(args.messages).some(({ parts }) =>
+            parts.some(({ type }) => type !== 'text' && type !== 'data-sticker'),
+          ),
+      )
+    : undefined
+
+  await outside?.started
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
     pausing.tool(update)
+    outside?.tool(update)
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     nativeReads.tool(update)
@@ -350,6 +366,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         steer.observe(update)
         if (update.kind === 'steering') {
           repeats.stopFailures()
+          outside?.message()
           if (update.quiet) {
             orderedParts.breakForSteering()
 
