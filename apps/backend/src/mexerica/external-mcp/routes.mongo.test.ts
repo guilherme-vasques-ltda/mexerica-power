@@ -313,7 +313,7 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
     },
   )
 
-  test('a revision not spoken here is refused by name, with the ones that are', async () => {
+  test('an app that asks for another revision is offered one spoken here, and no call goes in another', async () => {
     const { access_token } = await connect()
 
     for (const requested of ['2025-06-18', '2024-11-05', '1999-01-01']) {
@@ -328,11 +328,8 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
         },
       })
 
-      expect(res.status).toBe(400)
-      expect(await res.json()).toMatchObject({
-        id: 7,
-        error: { data: { supported: ['2026-07-28', '2025-11-25'], requested } },
-      })
+      expect(res.status).toBe(200)
+      expect(await res.text()).toContain('"protocolVersion":"2025-11-25"')
       expect((await list(access_token, { 'MCP-Protocol-Version': requested })).status).toBe(400)
     }
   })
