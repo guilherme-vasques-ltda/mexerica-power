@@ -9,6 +9,7 @@ export type HeldDeliveryMeta = {
   source: string
   event?: string
   deliveryId?: string
+  fireId?: string
 }
 
 export type HeldDeliveryEntry = {
