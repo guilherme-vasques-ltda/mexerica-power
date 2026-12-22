@@ -19,7 +19,17 @@ export async function askInConversation(
   },
 ): Promise<AskResult> {
   if (composer.destination()?.key !== key) return 'moved'
-  if (composer.send && !detectSecret(text) && (await composer.send(text, [path]))) return 'sent'
+  if (composer.send && !detectSecret(text)) {
+    let posted: Promise<boolean> | undefined
+    const accepted = await composer.send(text, [path], undefined, {
+      confirm: (result) => {
+        posted = result
+      },
+    })
+
+    if (accepted && !posted) return 'handed'
+    if (accepted && (await posted)) return 'sent'
+  }
   if (composer.destination()?.key === key) composer.addToDraft()
   else {
     saveAudioDraft(key, path)

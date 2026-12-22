@@ -17,6 +17,8 @@ type Preview = Extract<PanelView, { kind: 'preview' }>
 
 const SENT_MS = 2_500
 const NOTICE_MS = 12_000
+/** Keys meant for the app the person was typing in must not send what just took the focus. */
+const SETTLE_MS = 1_000
 
 function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(() => Date.now())
@@ -124,6 +126,7 @@ function PreviewCard({ view, act }: { view: Preview; act: Act }) {
   // One address per picture: each update of the view brings a new copy of the same bytes.
   const first = useMemo(() => image, []) // eslint-disable-line react-hooks/exhaustive-deps
   const picture = useRef<HTMLImageElement>(null)
+  const focusedAt = useRef(0)
 
   useEffect(() => {
     const next = URL.createObjectURL(new Blob([first as BlobPart], { type: 'image/png' }))
@@ -169,10 +172,13 @@ function PreviewCard({ view, act }: { view: Preview; act: Act }) {
           readOnly={view.sending}
           placeholder={t('No speech was heard. Type the question.')}
           onChange={(event) => setText(event.target.value)}
+          onFocus={() => {
+            focusedAt.current = Date.now()
+          }}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
             event.preventDefault()
-            send()
+            if (!event.repeat && Date.now() - focusedAt.current >= SETTLE_MS) send()
           }}
           className="block w-full resize-none rounded-lg border border-line-control bg-surface-sheet px-3 py-2 text-[13px] text-main outline-none placeholder:text-tertiary focus-visible:ring-1 focus-visible:ring-line-focus"
         />
