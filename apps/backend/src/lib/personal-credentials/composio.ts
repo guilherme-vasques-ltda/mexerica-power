@@ -8,6 +8,7 @@ import { composioAuthConfigId, composioRequest as call } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { validateComposioExecutionArguments } from '@/mexerica/connector-provenance-tools'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
+import { schemaMissing, schemaUnavailable } from '@/mexerica/tool-schema-errors'
 import { personalCredentialPendingOAuth } from '@/models'
 
 import { MICROSOFT_PROFILE, isMicrosoftProvider, microsoftToolProvider } from './microsoft'
@@ -121,7 +122,7 @@ function toolArguments(tool: string): Promise<Set<string>> {
     ).then((res) => {
       const properties = res.input_parameters?.properties
 
-      if (!properties) throw schemaUnavailable()
+      if (!properties) throw schemaMissing()
 
       return new Set(Object.keys(properties))
     })
@@ -131,18 +132,10 @@ function toolArguments(tool: string): Promise<Set<string>> {
   }
 
   return known.catch((error: unknown) => {
-    // A refusal of the tool itself (unknown tool) keeps Composio's reason; any other failure says nothing ran.
+    // An answer about the tool itself (unknown, or no argument list) keeps its reason; any other failure may be retried.
     throw error instanceof AppError && error.status < 500 ? error : schemaUnavailable()
   })
 }
-
-// Names no tool: a 5xx message with a name in capitals is replaced as if it were a server setting.
-const schemaUnavailable = () =>
-  new AppError(
-    502,
-    'tool_schema_unavailable',
-    'Could not fetch the arguments this tool takes; nothing was run, so it is safe to retry',
-  )
 
 export async function executeComposioTool(args: {
   tool: string
@@ -154,8 +147,10 @@ export async function executeComposioTool(args: {
   beforeDispatch?: () => Promise<void>
 }): Promise<ComposioResult> {
   const declared = await toolArguments(args.tool).catch((error: unknown) => {
-    // Without arguments there is nothing to check, and `requireSchema` refuses the run below.
-    if (args.requireSchema || Object.keys(args.arguments).length === 0) return null
+    // Without arguments there is nothing to check, and `requireSchema` refuses a failed lookup below.
+    if (Object.keys(args.arguments).length === 0) return null
+    if (args.requireSchema && !(error instanceof AppError && error.code === 'tool_schema_missing'))
+      return null
     throw error
   })
 

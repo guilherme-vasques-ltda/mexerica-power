@@ -11,6 +11,7 @@ import {
   createDraft,
   draftView,
   dropDraft,
+  dropUntouched,
   editable,
   fileBytes,
   listDrafts,
@@ -25,7 +26,14 @@ import { runMail } from './plugin'
 
 import type { AccountRow } from './accounts'
 import type { Mailbox } from './by-provider'
-import type { Draft, DraftInput, SendBody, SendResult, UpdateDraftBody } from './contract'
+import type {
+  CreatedDraft,
+  Draft,
+  DraftInput,
+  SendBody,
+  SendResult,
+  UpdateDraftBody,
+} from './contract'
 import type { DraftContent, DraftRow, ReplySource } from './drafts'
 import type { MailRun, MailScope } from './plugin'
 import type { Sender } from './smtp'
@@ -112,21 +120,30 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
         )
       }),
 
-    createDraft: (scope: MailScope, body: DraftInput): Promise<Draft> =>
+    createDraft: (scope: MailScope, body: DraftInput): Promise<CreatedDraft> =>
       runMail(scope, async (run) => {
-        const { accountId, replyTo, ...content } = body
-
-        await getAccount(scope, accountId)
+        const { accountId, replyTo, forward, ...content } = body
+        const account = await getAccount(scope, accountId)
         const reply = replyTo ? await source(scope, run, accountId, replyTo) : undefined
 
-        return view(
-          scope,
-          await createDraft(scope, accountId, {
-            ...content,
-            ...(reply ? { reply } : {}),
-            files: [],
-          }),
-        )
+        let row = await createDraft(scope, accountId, {
+          ...content,
+          ...(reply ? { reply } : {}),
+          files: [],
+        })
+
+        if (!forward) return { draft: await view(scope, row), leftOut: [] }
+        try {
+          const { files, leftOut } = await mailbox.files(account, run, forward)
+
+          for (const file of files) row = await addFile(scope, row, file)
+
+          return { draft: await view(scope, row), leftOut }
+        } catch (error) {
+          // Without its files it is not the message the person asked to pass on.
+          await dropUntouched(row)
+          throw error
+        }
       }),
 
     updateDraft: (scope: MailScope, id: string, body: UpdateDraftBody): Promise<Draft> =>

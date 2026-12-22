@@ -12,6 +12,7 @@ import { toast } from '../../components/ui/toast'
 import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
+import { BoxIdleCard } from '../../mexerica/computers/BoxIdle'
 import { ComputerFreedomCard } from '../../mexerica/computers/ComputerFreedomCard'
 import { LocalPortsPanel } from '../../mexerica/computers/LocalPortsPanel'
 import { MemoryLimitCard } from '../../mexerica/machine-memory/MemoryLimitCard'
@@ -33,7 +34,8 @@ export function ComputerSettingsMenuItem({
   if (
     device.autoInstall === undefined &&
     device.memoryProtection === undefined &&
-    !device.memoryLimitAdjustable
+    !device.memoryLimitAdjustable &&
+    !device.box?.idle
   )
     return null
 
@@ -263,6 +265,7 @@ export function ComputerSettingsDialog({
           />
         )}
         <MemoryLimitCard device={device} teamId={teamId} />
+        <BoxIdleCard device={device} teamId={teamId} onChanged={onChanged} />
         {canManageAccess && (
           <div className={`${CARD} space-y-4 px-4 py-3.5`}>
             <div>

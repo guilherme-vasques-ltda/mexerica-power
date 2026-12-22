@@ -1,0 +1,14 @@
+{
+  "name": "@mexerica/notice-rule",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Whether a notice may ring now, decided the same way on the Desktop and the server.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/notice-rule.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts"
+  }
+}

@@ -72,12 +72,16 @@ class ChannelSession(
         suspend fun react(messageId: String, emoji: String, add: Boolean): Unit = throw UnsupportedOperationException()
         /** What the objects posts name are now, for the viewer, up to 50 at a time. */
         suspend fun resolve(refs: List<EntityRef>): List<ResolvedEntity> = throw UnsupportedOperationException()
+        /** Mexerica (MEP-1743): the [limit] posts before position [before]. */
+        suspend fun earlier(before: Int, limit: Int): ai.nuphos.android.mexerica.messagesearch.MessagePage = throw UnsupportedOperationException()
     }
 
     class Api(private val token: String, private val teamId: String, private val channelId: String) : Transport {
         private val replyFailures = ai.nuphos.android.mexerica.replyfailure.ReplyFailure.Ask { AgentChatApi.send("GET", "agent/bots/capabilities", token) }
         override suspend fun detail(tail: Int) = NuphosApi.conversationDetail(token, teamId, channelId, tail, runtimeState = false, extra = replyFailures.query())
         override suspend fun agents() = NuphosApi.channelAgents(token, teamId, channelId)
+        override suspend fun earlier(before: Int, limit: Int) =
+            ai.nuphos.android.mexerica.messagesearch.MessageSearchApi(token, teamId).earlier(channelId, before, limit)
         override suspend fun attachment(groupId: String) = NuphosApi.channelAttachment(token, teamId, channelId, groupId)
         private val transfers = AttachmentTransfers()
         override suspend fun upload(attachments: List<ComposerAttachment>) = upload(attachments) {}
@@ -565,8 +569,20 @@ class ChannelSession(
         fromDevice = true
     }
 
+    /** Mexerica (MEP-1743): the last read's messages and the first one's position, and the older ones read to open a post a search found. */
+    private var tail: Pair<List<ai.nuphos.android.model.ChatMessage>, Int> = emptyList<ai.nuphos.android.model.ChatMessage>() to 0
+    private val earlier = ai.nuphos.android.mexerica.messagesearch.EarlierTranscript { before, limit -> transport.earlier(before, limit) }
+
+    suspend fun reach(target: ai.nuphos.android.mexerica.messagesearch.MessageTarget): ai.nuphos.android.mexerica.messagesearch.Reached {
+        val reached = earlier.reach(target, { tail.first }, { tail.second })
+        stored = earlier.kept.shown(tail.first, tail.second).mapNotNull(ChannelPost::from)
+        return reached
+    }
+
     private fun apply(detail: AgentConversationDetail, listed: List<ChannelAgent>, fresh: Boolean = true) {
-        stored = detail.messages.mapNotNull(ChannelPost::from)
+        tail = detail.messages to (detail.messagesFirstIndex ?: 0)
+        earlier.follow(tail.first, tail.second)
+        stored = earlier.kept.shown(tail.first, tail.second).mapNotNull(ChannelPost::from)
         sending = ChannelPost.stillSending(stored, sending)
         sendingAttachments = sendingAttachments.filterKeys { id -> sending.any { it.id == id } }
         sendingProgress = sendingProgress.filterKeys { id -> sending.any { it.id == id } }

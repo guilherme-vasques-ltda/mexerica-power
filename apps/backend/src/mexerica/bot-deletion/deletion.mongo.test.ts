@@ -346,6 +346,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
     await db()
       .collection('mexerica_bot_voice')
       .insertOne({ _id: bot as never, teamId: TEAM, userId: OWNER })
+    await db()
+      .collection('mexerica_alone_actions')
+      .insertMany([
+        { _id: `own-${bot}` as never, teamId: TEAM, userId: OWNER, sessionId: names.chat },
+        { _id: `by-${bot}` as never, teamId: TEAM, userId: OWNER, sessionId: 'x', botId: bot },
+        { _id: `kept-${bot}` as never, teamId: TEAM, userId: OWNER, sessionId: names.task },
+      ])
     await agentTriggers().insertOne({
       teamId: TEAM,
       userId: OWNER,
@@ -391,6 +398,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
         .collection('mexerica_bot_voice')
         .countDocuments({ _id: bot as never }),
     ).toBe(0)
+    expect(
+      await db().collection('mexerica_alone_actions').distinct('_id', { teamId: TEAM }),
+    ).toEqual([`kept-${bot}` as never])
+    await db().collection('mexerica_alone_actions').deleteMany({ teamId: TEAM })
     expect(await db().collection('mexerica_otto_connections').findOne({ _id: connection })).toEqual(
       expect.objectContaining({ botIds: ['another-bot'] }),
     )
@@ -447,6 +458,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
       await orders.deleteMany({ teamId: TEAM })
       await usage.deleteMany({ teamId: TEAM })
       await choices.deleteOne({ _id: OWNER })
+    }
+  })
+
+  test('fal.ai is asked to stop its images while the orders are still there', async () => {
+    const orders = db().collection<Row>('mexerica_image_orders')
+    const seen: unknown[] = []
+
+    try {
+      await orders.insertOne({
+        _id: `order-${bot}`,
+        teamId: TEAM,
+        ownerUserId: OWNER,
+        botId: bot,
+        sessionId: names.task,
+        turnKey: bot,
+        state: 'running',
+      })
+      await confirmBotDeletion(owner, bot, NAME, clock)
+      await runBotDeletion(
+        {
+          context: context(),
+          stopImages: async (botId) => {
+            seen.push([botId, await orders.countDocuments({ botId })])
+          },
+        },
+        bot,
+      )
+      expect(seen).toEqual([[bot, 1]])
+      expect(await orders.countDocuments({ botId: bot })).toBe(0)
+    } finally {
+      await orders.deleteMany({ teamId: TEAM })
     }
   })
 
