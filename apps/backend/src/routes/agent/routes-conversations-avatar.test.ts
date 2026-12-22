@@ -231,6 +231,7 @@ test('advertises support for role avatars', async () => {
     equivalentFallbackModels: 1,
     autoCompaction: 1,
     teamDefaultModel: 2,
+    modelCatalog: 1,
     botResourceMonitor: 1,
     turnUndo: 2,
     catastropheGuard: 1,
