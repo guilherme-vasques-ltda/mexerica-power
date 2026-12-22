@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_device_apps_title">ڈیوائس ایپس</string>
+    <string name="mexerica_device_apps_private">ایپس تک رسائی صرف Bot کے ساتھ آپ کی نجی گفتگو میں کام کرتی ہے۔</string>
+    <string name="mexerica_device_apps_can_connect">منسلک کر سکتا ہے: %1$s</string>
+    <string name="mexerica_device_apps_no_apps">کوئی مطابقت رکھنے والی ایپ نہیں ہے۔</string>
+    <string name="mexerica_device_apps_not_verified">یہ تصدیق نہیں ہو سکی کہ کون سی ایپس کام کرتی ہیں۔</string>
+    <string name="mexerica_device_apps_load_failed">ڈیوائسز لوڈ نہیں ہو سکیں۔</string>
+    <string name="mexerica_device_apps_none">کوئی اور ڈیوائس نہیں ہے۔</string>
+    <string name="mexerica_device_apps_calendar">کیلنڈر</string>
+    <string name="mexerica_device_apps_reminders">یاد دہانیاں</string>
+    <string name="mexerica_device_apps_notes">نوٹس</string>
+    <string name="mexerica_device_apps_contacts">رابطے</string>
+    <string name="mexerica_device_apps_location">مقام</string>
+</resources>

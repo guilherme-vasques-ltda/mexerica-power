@@ -22,13 +22,23 @@ final class MexericaDeviceAppsScreen {
     private(set) var deviceId: String?
     private(set) var busy: String?
     var failure: String?
+    /// The person's other devices, read only when they ask; nil when the server has no such list.
+    private(set) var devices: Devices?
+
+    enum Devices: Equatable {
+        case idle, loading, failed
+        case loaded([Model.AccountDevice])
+    }
 
     private var token: String?
+    private var teamId = ""
 
     /// Reads what the server offers, on opening and each time the app comes back to the front. When
     /// the server stops offering device apps, the rows, their state and iOS's button all go away.
     func load(token: String?, teamId: String) async {
+        if self.token != token || self.teamId != teamId { devices = nil }
         self.token = token
+        self.teamId = teamId
         let data: Data?
         if let token, !teamId.isEmpty {
             data = try? await AgentChatAPI.send(
@@ -36,7 +46,9 @@ final class MexericaDeviceAppsScreen {
         } else {
             data = nil
         }
+        guard self.token == token, self.teamId == teamId else { return }
         offers = data.map(Model.offers) ?? []
+        devices = data.map(Model.listsAccountDevices) == true ? devices ?? .idle : nil
         guard let token, !offers.isEmpty else {
             bots = []
             grants = []
@@ -61,6 +73,19 @@ final class MexericaDeviceAppsScreen {
             "GET", Model.grantsPath, query: [URLQueryItem(name: "botId", value: botId)], token: token,
             body: Optional<Int>.none, timeout: 15)
         grants = data.map(Model.grants) ?? []
+    }
+
+    /// Reads the list again; an answer for another account or team is dropped, and a failure keeps no old list.
+    func loadDevices() async {
+        guard let token, let devices, devices != .loading else { return }
+        let team = teamId
+        self.devices = .loading
+        let data = try? await AgentChatAPI.send(
+            "GET", Model.accountDevicesPath, query: [URLQueryItem(name: "teamId", value: team)], token: token,
+            body: Optional<Int>.none, timeout: 15)
+        guard self.token == token, teamId == team, self.devices == .loading else { return }
+        let own = MexericaDeviceAppsClient.shared.installationId
+        self.devices = data.flatMap { Model.accountDevices($0, without: own) }.map(Devices.loaded) ?? .failed
     }
 
     var rows: [Model.Row] {
@@ -149,6 +174,49 @@ struct MexericaDeviceAppsSection: View {
             }
             .listRowBackground(Theme.surface)
         }
+        if let devices = screen.devices {
+            Section {
+                devicesView(devices)
+            } header: {
+                Text("Devices")
+            }
+            .listRowBackground(Theme.surface)
+        }
+    }
+
+    @ViewBuilder
+    private func devicesView(_ devices: MexericaDeviceAppsScreen.Devices) -> some View {
+        switch devices {
+        case .idle:
+            Button("Load") { Task { await screen.loadDevices() } }
+        case .loading:
+            ProgressView().frame(maxWidth: .infinity)
+        case .failed:
+            Text("Could not load devices.").font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+            Button("Retry") { Task { await screen.loadDevices() } }
+        case .loaded(let list):
+            if list.isEmpty {
+                Text("No other devices.").font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+            }
+            ForEach(list, id: \.id) { deviceView($0) }
+            Button("Refresh") { Task { await screen.loadDevices() } }
+        }
+    }
+
+    private func deviceView(_ device: MexericaDeviceAppsModel.AccountDevice) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Label(device.name, systemImage: device.isPhone ? "iphone" : "laptopcomputer")
+                    .font(.system(size: 15)).foregroundStyle(Theme.heading)
+                Spacer(minLength: 8)
+                if let online = device.online {
+                    Text(online ? "Online" : "Offline").font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                }
+            }
+            Text(MexericaDeviceAppsLabels.connects(device.apps)).font(Theme.Text.caption).foregroundStyle(Theme.muted)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 
     /// The calendars or lists a Bot may write to, switched by the person; none until iOS gave access.

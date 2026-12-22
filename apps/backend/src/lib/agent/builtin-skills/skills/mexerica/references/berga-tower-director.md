@@ -17,6 +17,14 @@ Open from Berga's chat header. Shows **Overview** and **Work** with status filte
 - **Workflow approvals:** a workflow run waiting for a human approval appears in Inbox → Needs a look with the workflow name and approval prompt, plus **Approve** and **Open workflow** (and **Dismiss** sets it aside on this device). A repair of a stopped automation appears only for its owner and has no **Approve** there: it is approved on the workflow page, where the change is shown.
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
+## History
+**History** (Desktop only for now), at the top of the Control tower and in Berga's details, lists what was done in your name in this team, newest first: replies to stalled tasks, work handed to your Bots, and requests to outside services. Each line says what was done, by whom, how it was approved, where it went and how it ended. Filter by **period** (today, 7, 30 or 90 days), **Bot** and **type**.
+- **Private and read-only:** only you see your history. It cannot undo or repeat an action.
+- **Honest results:** an action with no confirmation shows **Not confirmed**, never Completed. When the record no longer says who approved it, no approval is shown.
+- **How long it goes back:** replies are kept for **90 days** and outside services for **7 days**. If one part cannot load, the window says which.
+- **Not included yet:** actions taken directly in Mexerica Plugins connectors (e-mail, calendar and others).
+- The button appears only when the server supports it.
+
 ## Automatic Approvals (the exact 5-approval rule)
 - **Where on Desktop:** **Settings → Privacy and security → Automatic approvals** (when Berga is available), separate from **Action approval**, which sets how new conversations start.
 - **Trigger:** After **5 consecutive manual approvals** within **30 days** of the **exact same request**, Berga suggests an automatic rule in **Automatic approvals** — it never activates on its own.

@@ -51,7 +51,7 @@ export type MessageMetadata = MessageHintMetadata & {
   requestId?: string
   answeredIn?: 'inbox'
   /** The original card for readers when the tool call is outside the loaded history. */
-  answeredCard?: { body?: string; options: string[][] }
+  answeredCard?: { body?: string; options: string[][]; bergaSaidAt?: string }
   /** A Discord or Slack author with no verified Nuphos identity: the body is fenced for the model. */
   unattested?: true
   /** The stored CLI or agent token that sent it, for audit. */

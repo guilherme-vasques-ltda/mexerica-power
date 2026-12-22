@@ -58,3 +58,48 @@ test('opening an answered card without its tool call shows the full original and
   assert.equal(container.querySelectorAll('button').length, 1)
   await act(() => root.unmount())
 })
+
+test('an answer Berga suggested says so, and whose answer it was', async () => {
+  const dom = new Window()
+
+  for (const [key, value] of Object.entries({
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const question = 'Which palette?'
+
+  await act(() =>
+    root.render(
+      createElement(AnsweredNotice, {
+        notice: {
+          requestId: 'q2',
+          answeredBy: 'Sam',
+          question,
+          options: ['Warm'],
+          answers: [{ question, answer: 'Warm' }],
+        },
+        sentAt: '2026-12-21T00:00:00Z',
+        snapshot: { options: [['Warm', 'Cool']], bergaSaidAt: '2026-12-10T12:00:00Z' },
+      }),
+    ),
+  )
+  const line = container.querySelector('button')
+
+  assert.match(line?.textContent ?? '', /Berga answered/)
+  await act(() => line?.click())
+  assert.match(
+    container.textContent ?? '',
+    /Sam confirmed the answer they had given on .*Dec 10.*2026/,
+  )
+  await act(() => root.unmount())
+})

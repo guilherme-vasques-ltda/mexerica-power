@@ -45,6 +45,7 @@ export function answeredCardPreview(m: Partial<MessageMetadata>) {
     answeredCard: {
       ...(typeof card.body === 'string' ? { body: card.body } : {}),
       options: card.options,
+      ...(typeof card.bergaSaidAt === 'string' ? { bergaSaidAt: card.bergaSaidAt } : {}),
     },
   }
 }

@@ -9,7 +9,9 @@ import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
 import { t } from '../../i18n'
 import { teamMembersQuery } from '../../lib/query/team'
 import { trackSearch } from '../../lib/searchAnalytics'
+import { ASK_BERGA_ID } from '../../mexerica/search/askBergaCommand'
 import { SearchFilterChips } from '../../mexerica/search/SearchFilterChips'
+import { useAskBerga } from '../../mexerica/search/useAskBerga'
 import { useDebouncedValue } from '../agent/panel/historyPageHooks'
 import { InputGroup, InputGroupInput } from '../ui/input-group'
 import { Kbd } from '../ui/kbd'
@@ -34,6 +36,9 @@ type Props = {
   onExited: () => void
   onOpen: (sessionId: string, beside: boolean) => void
   onCommand: (id: string) => void
+  /** Berga's chat answered: opens it with the text in its composer, not sent. */
+  onAskBerga: (sessionId: string, text: string) => void
+  onConnectComputer: () => void
 }
 
 /** Unmounted on close/team change, so a workspace never inherits another search. */
@@ -47,6 +52,8 @@ export function SessionSearchDialog({
   onExited,
   onOpen,
   onCommand,
+  onAskBerga,
+  onConnectComputer,
 }: Props) {
   const [query, setQuery] = useState('')
   const [mode, setMode] = useState<'sessions' | 'people'>('sessions')
@@ -91,6 +98,21 @@ export function SessionSearchDialog({
   )
 
   useSuspendTitlebarDrag(true)
+
+  const berga = useAskBerga({
+    teamId,
+    userId,
+    typed: query,
+    offered: mode === 'sessions' && !owner,
+    onAsk: (sessionId, text) => {
+      navigated.current = true
+      onAskBerga(sessionId, text)
+    },
+    onConnectComputer: () => {
+      navigated.current = true
+      onConnectComputer()
+    },
+  })
 
   function switchMode(next: 'sessions' | 'people') {
     setMode(next)
@@ -217,6 +239,7 @@ export function SessionSearchDialog({
               teamId={teamId}
               teamName={teamName}
               otherTeams={otherTeams}
+              ask={berga.ask}
               userId={userId}
               loadPeople={loadPeople}
               mode={mode}
@@ -231,6 +254,7 @@ export function SessionSearchDialog({
                 onOpen(sessionId, beside)
               }}
               onCommand={(id) => {
+                if (id === ASK_BERGA_ID) return berga.run()
                 navigated.current = true
                 onCommand(id)
               }}

@@ -60,8 +60,8 @@ export type AutopilotAuditView = {
   createdAt: string
 }
 
-export const AUDIT_RETENTION_MS = 90 * 86_400_000
-
+export const AUTOPILOT_AUDIT_RETENTION_DAYS = 90
+export const AUDIT_RETENTION_MS = AUTOPILOT_AUDIT_RETENTION_DAYS * 86_400_000
 const SEND_LEASE_MS = 2 * 60_000
 const MAX_AUDIT_LISTED = 20
 
