@@ -27,10 +27,12 @@ const recent = (
  * Same collection and lifetime as the plugin reads; its own id, so the read rules are untouched.
  * Per team and turn: whoever in the conversation ran the tool, the turn's plans keep the card.
  */
-const untrustedId = ({ teamId }: Scope, turnKey: string) =>
+const untrustedId = ({ teamId }: Pick<Scope, 'teamId'>, turnKey: string, mark = 'untrusted') =>
   createHash('sha256')
-    .update(JSON.stringify([teamId, 'untrusted', turnKey]))
+    .update(JSON.stringify([teamId, mark, turnKey]))
     .digest('hex')
+/** Narrower than `untrusted`: set only by a tool that brings text from others (act-alone/outside.ts). */
+const OUTSIDE = 'outside'
 
 export const autoStore = {
   /** Only while the Bot may still send after confirmation; `null` turns the rule off. */
@@ -142,11 +144,11 @@ export const autoStore = {
     return Boolean((row as { refused?: boolean } | null)?.refused)
   },
   /** The turn read text written by someone else: nothing it proposes goes without the card. */
-  async markUntrusted(scope: Scope, turnKey: string) {
+  async markUntrusted(scope: Scope, turnKey: string, mark?: string) {
     const at = new Date()
 
     await pluginReads().updateOne(
-      { _id: untrustedId(scope, turnKey) },
+      { _id: untrustedId(scope, turnKey, mark) },
       { $set: { ...owner(scope), at, expiresAt: new Date(at.getTime() + day) } },
       { upsert: true },
     )
@@ -159,14 +161,17 @@ export const autoStore = {
     if (doc && turnKey)
       await autoStore.markUntrusted({ teamId: doc.teamId ?? '', userId: doc.userId }, turnKey)
   },
-  async untrustedInTurn(scope: Scope, turnKey: string) {
+  async untrustedInTurn(scope: Pick<Scope, 'teamId'>, turnKey: string, mark?: string) {
     return Boolean(
       await pluginReads().findOne(
-        { _id: untrustedId(scope, turnKey), teamId: scope.teamId },
+        { _id: untrustedId(scope, turnKey, mark), teamId: scope.teamId },
         { projection: { _id: 1 } },
       ),
     )
   },
+  markOutside: (scope: Scope, turnKey: string) => autoStore.markUntrusted(scope, turnKey, OUTSIDE),
+  outsideInTurn: (teamId: string, turnKey: string) =>
+    autoStore.untrustedInTurn({ teamId }, turnKey, OUTSIDE),
 }
 export type AutoStore = typeof autoStore
 
