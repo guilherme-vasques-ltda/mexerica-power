@@ -15,6 +15,7 @@ import {
   parseWorkflowRun,
   parseWorkflowTemplates,
 } from './parse.ts'
+import { parseRepair, parseStoppedAutomations } from './parse-repair.ts'
 
 import type { Workflow, WorkflowDraft, WorkflowRun, WorkflowsOperation } from './contract.ts'
 
@@ -22,6 +23,7 @@ const team = 'team-1'
 const projectId = '00000000-0000-4000-8000-000000000001'
 const workflowId = '0123456789abcdef01234567'
 const runId = 'fedcba9876543210fedcba98'
+const automationId = 'abcdefabcdefabcdefabcdef'
 const base = `/teams/${team}/mexerica-projects/${projectId}/workflows`
 const create = (value: unknown) =>
   workflowsRequest(team, { kind: 'createWorkflow', projectId, draft: value } as never)
@@ -46,6 +48,13 @@ const notifyStage = {
   kind: 'notify' as const,
   timeoutMinutes: 5,
   message: 'Done.',
+}
+const repairStage = {
+  key: 'resume',
+  title: 'Turn on',
+  kind: 'repair_action' as const,
+  timeoutMinutes: 5,
+  action: 'automation_resume' as const,
 }
 const draft: WorkflowDraft = {
   name: '  Ship it  ',
@@ -142,7 +151,29 @@ test('workflow operations are the routes the server mounts, per team', () => {
     }),
     { method: 'POST', path: `${base}/${workflowId}/runs`, body: { input: 'Nightly' } },
   )
-  for (const decision of ['approve', 'reject'] as const)
+  assert.deepEqual(workflowsRequest(team, { kind: 'stoppedAutomations', projectId }), {
+    method: 'GET',
+    path: `${base}/stopped-automations`,
+  })
+  assert.deepEqual(
+    workflowsRequest(team, { kind: 'startWorkflowRun', projectId, workflowId, automationId }),
+    { method: 'POST', path: `${base}/${workflowId}/runs`, body: { automationId } },
+  )
+  assert.deepEqual(
+    workflowsRequest(team, {
+      kind: 'decideWorkflowRun',
+      projectId,
+      runId,
+      decision: 'approve',
+      version: 4,
+    }),
+    {
+      method: 'POST',
+      path: `${base}/runs/${runId}/decide`,
+      body: { decision: 'approve', version: 4 },
+    },
+  )
+  for (const decision of ['approve', 'reject', 'undo', 'keep'] as const)
     assert.deepEqual(
       workflowsRequest(team, { kind: 'decideWorkflowRun', projectId, runId, decision }),
       {
@@ -200,6 +231,25 @@ test('nothing but what the contract allows crosses to a workflow route', () => {
       decision: 'cancel' as never,
     }),
   )
+  assert.throws(() =>
+    workflowsRequest(team, {
+      kind: 'decideWorkflowRun',
+      projectId,
+      runId,
+      decision: 'approve',
+      version: -1,
+    }),
+  )
+  assert.throws(() =>
+    workflowsRequest(team, {
+      kind: 'startWorkflowRun',
+      projectId,
+      workflowId,
+      automationId: '../x',
+    }),
+  )
+  assert.throws(() => create({ ...draft, stages: [{ ...repairStage, action: 'delete_all' }] }))
+  assert.throws(() => create({ ...draft, stages: [{ ...agentStage, kind: 'unknown' }] }))
 })
 
 test('every workflow route the app asks for is one the server declares', async () => {
@@ -216,6 +266,7 @@ test('every workflow route the app asks for is one the server declares', async (
     { kind: 'setWorkflowEnabled', projectId, workflowId, enabled: true },
     { kind: 'removeWorkflow', projectId, workflowId },
     { kind: 'startWorkflowRun', projectId, workflowId },
+    { kind: 'stoppedAutomations', projectId },
     { kind: 'decideWorkflowRun', projectId, runId, decision: 'approve' },
     { kind: 'pauseWorkflowRun', projectId, runId },
     { kind: 'resumeWorkflowRun', projectId, runId },
@@ -265,6 +316,49 @@ test('a workflow and its runs read back and unknown fields are ignored', () => {
   assert.equal(isOpenRun('completed'), false)
 })
 
+test('a repair reads back, and what only a newer server knows never breaks the page', () => {
+  const step = {
+    stageKey: 'resume',
+    phase: 'awaiting',
+    preview: { version: 4, name: 'Relatório', failures: 5, stoppedAt: null, lastGoodRunAt: null },
+    approvedAt: null,
+    proofAt: null,
+    undoneAt: null,
+  }
+  const repair = { mine: true, steps: [step], choices: ['approve', 'reject'] }
+
+  assert.deepEqual(parseWorkflowRun({ ...run, repair })?.repair, repair)
+  assert.equal('repair' in (parseWorkflowRun({ ...run, repair: null }) ?? {}), false)
+  assert.deepEqual(
+    parseRepair({
+      steps: [step, { ...step, phase: 'from-the-future' }, { ...step, preview: { name: 'x' } }],
+      choices: ['approve', 'format-the-disk'],
+    }),
+    { mine: false, steps: [step, { ...step, preview: null }], choices: ['approve'] },
+  )
+  assert.deepEqual(parseWorkflow({ ...workflow, stages: [repairStage] })?.stages, [repairStage])
+  const { key, title, timeoutMinutes } = repairStage
+  const unknown = { key, title, timeoutMinutes, kind: 'unknown' }
+
+  for (const stage of [
+    { ...repairStage, action: 'from-the-future' },
+    { ...repairStage, kind: 'from-the-future' },
+  ])
+    assert.deepEqual(parseWorkflow({ ...workflow, stages: [stage] })?.stages, [unknown])
+})
+
+test('stopped automations keep only well-formed entries', () => {
+  const row = { id: automationId, name: 'Relatório', failures: 5, stoppedAt: run.createdAt }
+
+  assert.deepEqual(
+    parseStoppedAutomations({
+      automations: [{ ...row, prompt: 'x' }, { ...row, id: 'bad' }, null],
+    }),
+    [row],
+  )
+  assert.deepEqual(parseStoppedAutomations(null), [])
+})
+
 test('starter templates keep only well-formed stages', () => {
   const template = {
     id: 'incident-triage',
@@ -287,4 +381,12 @@ test('starter templates keep only well-formed stages', () => {
     [template],
   )
   assert.deepEqual(parseWorkflowTemplates(null), [])
+  const repair = { id: 'stopped-automation', title: 'Stopped automation', stages: [repairStage] }
+
+  assert.deepEqual(
+    parseWorkflowTemplates({
+      templates: [repair, { ...repair, stages: [{ ...repairStage, action: 'from-the-future' }] }],
+    }),
+    [repair],
+  )
 })

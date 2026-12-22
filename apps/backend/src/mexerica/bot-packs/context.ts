@@ -4,10 +4,11 @@ import { config } from '@/config'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 
 import { liveSource } from './call-guard'
-import { packId, resolvePacks, renderCatalog, shownCatalog } from './model'
+import { livePackItems } from './items'
+import { PACK_KINDS, chosenKinds, packId, resolvePacks, renderCatalog, shownCatalog } from './model'
 import { mongoPackStore } from './store'
 
-import type { PackItem, PackStates } from './model'
+import type { PackItem, PackKind, PackStates } from './model'
 import type { PackStore } from './store'
 
 export type PackSource = {
@@ -15,14 +16,18 @@ export type PackSource = {
   userId: string
   teamId: string
   mcpServerIds: readonly string[]
+  /** Asked from a private topic of the Bot, which has none of its plugin connections. */
+  topic?: true
 }
 
 /** Everything the rules read, injectable so the rules are tested without a database. */
 export type PackDeps = {
   enabled: () => boolean
-  /** The Bot a conversation belongs to: itself, or the Bot above a Task. */
+  /** The Bot a conversation belongs to: itself, or the Bot above a Task or a private topic. */
   source: (sessionId: string) => Promise<PackSource | null | undefined>
   servers: (teamId: string, ids: readonly string[]) => Promise<{ id: string; name: string }[]>
+  /** The Bot's other packs of the kinds asked: connections, connector accounts and team skills. */
+  others: (source: PackSource, kinds: ReadonlySet<PackKind>) => Promise<PackItem[]>
   store: PackStore
   now: () => Date
 }
@@ -42,6 +47,7 @@ export const livePackDeps: PackDeps = {
 
     return rows.map((row) => ({ id: row._id.toHexString(), name: row.name }))
   },
+  others: livePackItems,
   store: mongoPackStore,
   now: () => new Date(),
 }
@@ -54,35 +60,57 @@ export type PackContext = {
   generation: number
 }
 
-/** What the Bot may use now, as packs: its selected connected servers. Nothing else. */
+/**
+ * What the Bot may use now, as packs, and nothing else. With `chosen`, only the kinds its owner set
+ * something for: the rest are all `always`, so a turn does not read them.
+ */
 export async function readPackContext(
   sessionId: string,
   teamId: string,
   deps: PackDeps,
+  scope: 'all' | 'chosen' = 'all',
 ): Promise<PackContext | null> {
   if (!deps.enabled()) return null
   const source = await deps.source(sessionId)
 
   if (source?.teamId !== teamId) return null
   const bot = { botId: source.sessionId, teamId, ownerId: source.userId }
-  const [servers, { states, generation }] = await Promise.all([
-    deps.servers(teamId, source.mcpServerIds),
-    deps.store.bot(bot),
+  const { states, generation } = await deps.store.bot(bot)
+  const kinds = scope === 'all' ? new Set(PACK_KINDS) : chosenKinds(states)
+  const [servers, others] = await Promise.all([
+    kinds.has('mcp') ? deps.servers(teamId, source.mcpServerIds) : [],
+    deps.others(source, kinds),
   ])
-  const items: PackItem[] = servers.map(({ id, name }) => ({
+  const mcp: PackItem[] = servers.map(({ id, name }) => ({
     id: packId('mcp', id.toLowerCase()),
     kind: 'mcp' as const,
     name,
     description: 'Tools from a server connected to this Bot.',
   }))
 
-  return { bot, items, states, generation }
+  return { bot, items: [...mcp, ...others], states, generation }
 }
 
-type TurnInput = { sessionId: string; teamId: string; turn?: string; begin?: boolean }
+type TurnInput = {
+  sessionId: string
+  teamId: string
+  turn?: string
+  begin?: boolean
+  /** Someone other than the owner speaks: the owner's personal connections are not even named. */
+  guest?: boolean
+}
+
+const PERSONAL: ReadonlySet<PackKind> = new Set(['plugin', 'connector'])
+
+/** The packs one turn may be told about. */
+export const namedTo = (items: readonly PackItem[], guest: boolean | undefined) =>
+  guest ? items.filter((item) => !PERSONAL.has(item.kind)) : [...items]
 
 export type BotPacksTurn = {
   hiddenMcpIds: ReadonlySet<string>
+  hiddenPluginIds: ReadonlySet<string>
+  hiddenConnectorIds: ReadonlySet<string>
+  hiddenSkills: ReadonlySet<string>
   catalogBlock: string
   /** The packs the catalog offered this turn: the only ones `use_pack` may load during it. */
   listed: ReadonlySet<string>
@@ -124,7 +152,7 @@ const FROZEN = new WeakMap<PackDeps, Map<string, FrozenView>>()
 const FROZEN_MAX = 256
 
 async function computeTurn(input: TurnInput, deps: PackDeps): Promise<BotPacksTurn | null> {
-  const context = await readPackContext(input.sessionId, input.teamId, deps)
+  const context = await readPackContext(input.sessionId, input.teamId, deps, 'chosen')
 
   if (!context || Object.keys(context.states).length === 0) return null
   const { bot, items, states, generation } = context
@@ -144,10 +172,21 @@ async function computeTurn(input: TurnInput, deps: PackDeps): Promise<BotPacksTu
     at: 'offer',
   })
 
+  const hidden = (kind: PackKind) =>
+    new Set(
+      resolved.hidden
+        .filter((item) => item.kind === kind)
+        .map((item) => item.id.slice(kind.length + 1)),
+    )
+  const catalog = namedTo(resolved.catalog, input.guest)
+
   return {
-    hiddenMcpIds: new Set(resolved.hidden.map((item) => item.id.slice('mcp:'.length))),
-    catalogBlock: renderCatalog(resolved.catalog),
-    listed: new Set(shownCatalog(resolved.catalog).items.map((item) => item.id)),
+    hiddenMcpIds: hidden('mcp'),
+    hiddenPluginIds: hidden('plugin'),
+    hiddenConnectorIds: hidden('connector'),
+    hiddenSkills: hidden('skill'),
+    catalogBlock: renderCatalog(catalog),
+    listed: new Set(shownCatalog(catalog).items.map((item) => item.id)),
   }
 }
 

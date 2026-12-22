@@ -14,6 +14,7 @@ import { connectAccount } from './connect'
 import { setAccountBot, setNewBots } from './grants'
 import { fakeLinear } from './linear.fixture'
 import { linearGrants, linearKeys } from './store'
+import { pickLinearAccount } from './tool-runtime'
 
 import type { LinearAccessDeps } from './access'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -401,6 +402,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear access on MongoDB', () =>
 
     expect(row?.reconnectRequiredAt).toBeInstanceOf(Date)
     expect(await usableLinearAccounts(ctx(), 'read', deps)).toEqual([])
+  })
+
+  test('while the own account waits to be reconnected, the team one is used only when named', async () => {
+    const workspace = await seedWorkspace(['*'])
+    const pick = (accountId?: string) =>
+      pickLinearAccount(ctx(), 'read', accountId, { access: deps }).then(({ id }) => id)
+
+    await agentConversations().updateOne(
+      { sessionId: BOT },
+      {
+        $set: {
+          credentialAccess: {
+            linearWorkspaceIds: [workspace.slice('workspace:'.length)],
+          } as never,
+        },
+      },
+    )
+    expect(await pick()).toBe(workspace)
+
+    const refused = {
+      status: 403,
+      code: 'linear_not_allowed',
+      message: expect.stringContaining('needs to be reconnected'),
+    }
+
+    await seedOAuthCredential()
+    await personalCredentials().updateOne({ userId }, { $set: { reconnectRequiredAt: new Date() } })
+    await expect(pick()).rejects.toMatchObject(refused)
+    expect(await pick(workspace)).toBe(workspace)
+
+    await personalCredentials().deleteMany({ userId })
+    const { accountId } = await connectKey()
+
+    await linearKeys().updateOne({}, { $set: { status: 'reconnect' } })
+    await expect(pick()).rejects.toMatchObject(refused)
+    await setAccountBot({ teamId, userId, membership: 0 }, accountId, BOT, [])
+    expect(await pick()).toBe(workspace)
   })
 
   test('a workspace token comes from the origin cache and 401 invalidates it', async () => {

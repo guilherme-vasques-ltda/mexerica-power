@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
+import { useNoBotPacks } from '@/lib/test/no-bot-packs'
 
 import { previewSessionAccess } from './credentials-mcp'
 import { mintRuntimeSkillsToken, verifyRuntimeSkillsToken } from './runtime-skills-token'
+
+useNoBotPacks()
 
 describe('runtime skills token', () => {
   test('round-trips only the signed team identity', () => {

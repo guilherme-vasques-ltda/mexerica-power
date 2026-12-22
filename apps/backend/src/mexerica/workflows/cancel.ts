@@ -1,11 +1,14 @@
 // Workflows (MEP-1582): cancelling a run also takes back the work it left pending. A stage that had
 // already started may still finish; what it reports then is kept without reopening the run.
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity/teams'
+import { projects } from '@/mexerica/projects/store'
 
 import { applyDecision } from './machine'
 import { push } from './machine-shared'
-import { getWorkflowRun } from './management'
+import { canDecideOnRun, getWorkflowRun } from './management'
 import { MAX_OUTPUT } from './policy'
+import { lastApplied, repairHolds } from './repair/machine'
 import { workflowRuns } from './store'
 import { saveTransition } from './transition-write'
 import { settleNotStarted, withdrawStageReminder } from './withdraw'
@@ -14,6 +17,21 @@ import type { CancelledStage, StageOutcome } from './policy'
 import type { WorkflowRun } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 
+/** Cancelling drops the offer to undo, so it is its owner's while they can still answer it. */
+async function assertMayDropRepair(run: WorkflowRun, by: string | undefined): Promise<void> {
+  if (by === undefined || !run.repair || !lastApplied(run.repair)) return
+  const { ownerUserId } = run.repair
+
+  if (by === ownerUserId) return
+  const [member, project] = await Promise.all([
+    getTeamMembership(ownerUserId, run.teamId),
+    projects().findOne({ _id: run.projectId, teamId: run.teamId }),
+  ])
+
+  if (!member || !project || !canDecideOnRun(project, ownerUserId, member.role)) return
+  throw new AppError(403, 'repair_needs_owner', 'Only the owner of the automation can cancel this')
+}
+
 export async function cancelRun(
   teamId: string,
   runId: string,
@@ -21,6 +39,10 @@ export async function cancelRun(
   by?: string,
 ): Promise<WorkflowRun> {
   const run = await getWorkflowRun(teamId, runId)
+
+  if (repairHolds(run, 'cancel'))
+    throw new AppError(409, 'repair_busy', 'The repair is being settled; try again in a moment')
+  await assertMayDropRepair(run, by)
   const result = applyDecision(run, run.definitionSnapshot, 'cancel', now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)

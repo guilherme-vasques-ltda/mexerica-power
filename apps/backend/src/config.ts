@@ -31,6 +31,7 @@ import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaRewindEnabled } from './config/mexerica-rewind'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
+import { mexericaTurnPauseConfig } from './config/mexerica-turn-pause'
 import { mexericaModelCatalogEnabled } from './config/mexerica-model-catalog'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
@@ -43,7 +44,10 @@ import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compac
 import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
 import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
-import { mexericaWorkflowsEnabled } from './config/mexerica-workflows'
+import {
+  mexericaWorkflowRepairsEnabled,
+  mexericaWorkflowsEnabled,
+} from './config/mexerica-workflows'
 import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
 import { mexericaScheduledChecksEnabled } from './config/mexerica-scheduled-checks'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
@@ -138,10 +142,12 @@ export const config = {
   mexericaHeldMessages: mexericaHeldMessagesEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
+  mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaExternalMcp: mexericaExternalMcpConfig(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
+  mexericaTurnPause: mexericaTurnPauseConfig(),
   mexericaModelCatalog: mexericaModelCatalogEnabled(),
   mexericaRewind: mexericaRewindEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),

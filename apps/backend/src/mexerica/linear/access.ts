@@ -80,6 +80,8 @@ export type LinearAccessAccount = {
   organization: { name: string; urlKey: string | null } | null
   /** Internal; opens the token on demand. Never send to the app or log. */
   handle: LinearAccountHandle
+  /** The team's, while an account of the person's own waits to be reconnected: never picked alone. */
+  ownAway?: true
 }
 
 const conversationProjection = {
@@ -394,10 +396,11 @@ export async function usableLinearAccounts(
 
   await ready()
   const accounts: LinearAccessAccount[] = []
+  let ownAway = false
 
   if (personalBotId && personalSelected && sealAvailable()) {
     const keys = await linearKeys()
-      .find({ teamId: ctx.teamId, userId: ctx.userId, membership, status: 'active' })
+      .find({ teamId: ctx.teamId, userId: ctx.userId, membership })
       .sort({ createdAt: 1, _id: 1 })
       .toArray()
 
@@ -405,6 +408,10 @@ export async function usableLinearAccounts(
       const account = `key:${row._id.toHexString()}`
 
       if (!allows(account, personalBotId)) continue
+      if (row.status !== 'active') {
+        ownAway = true
+        continue
+      }
       accounts.push({
         id: account,
         source: 'key',
@@ -427,10 +434,13 @@ export async function usableLinearAccounts(
 
     for (const credential of oauth) {
       if (credential.teamId && credential.teamId !== ctx.teamId) continue
-      if (credential.reconnectRequiredAt || !credential.encryptedAccessToken) continue
       const account = `oauth:${credential._id.toHexString()}`
 
       if (!allows(account, personalBotId)) continue
+      if (credential.reconnectRequiredAt || !credential.encryptedAccessToken) {
+        ownAway = true
+        continue
+      }
       accounts.push({
         id: account,
         source: 'oauth',
@@ -477,6 +487,7 @@ export async function usableLinearAccounts(
           urlKey: binding.organizationUrlKey ?? null,
         },
         handle: { source: 'workspace', teamId: new ObjectId(ctx.teamId), binding },
+        ...(ownAway ? { ownAway } : {}),
       })
     }
   }

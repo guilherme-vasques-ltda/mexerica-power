@@ -48,6 +48,10 @@ import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
 import { createBotPackRoutes } from '@/mexerica/bot-packs/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
+import { fromSignedInApp } from '@/mexerica/owner-typed'
+import { turnPauseActive } from '@/mexerica/turn-pause/active'
+import { livePauseActions } from '@/mexerica/turn-pause/live'
+import { createTurnPauseRoutes } from '@/mexerica/turn-pause/routes'
 
 import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
 import { agent } from './agent/router'
@@ -57,11 +61,14 @@ import { channelRoutes } from './agent/routes-channels'
 import { conversationParticipantsRoutes } from './agent/routes-conversation-participants'
 import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-audit'
 import { createDeviceShareRoutes } from './agent/routes-devices-share'
+import { stopConversationTurn } from './agent/run-cancel'
 import { publicSearchRoutes } from './agent/routes-public-search'
 import { sessionConfigRoutes } from './agent/routes-session-config'
+import { createWorkPlanRoutes } from './agent/routes-work-plan'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './agent/team-scope'
 
 import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
 
 agent.route('/', conversationParticipantsRoutes)
 agent.route('/', createBotTopicRoutes())
@@ -70,9 +77,22 @@ agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
 agent.route('/', createBotChatPlanRoutes())
+agent.route('/', createWorkPlanRoutes())
 agent.route('/', publicSearchRoutes)
 agent.route('/', createMessageQueueRoutes())
 agent.route('/', createComputerWaitRoutes())
+agent.route(
+  '/',
+  createTurnPauseRoutes({
+    enabled: turnPauseActive,
+    actions: livePauseActions(stopConversationTurn),
+    identify: async (c: Context<{ Variables: AuthVariables }>) => ({
+      userId: c.get('userId'),
+      teamId: await resolveVerifiedTeamId(c, readTeamIdCandidate(c)),
+      human: fromSignedInApp(c) && !c.get('previewTurnKey'),
+    }),
+  }),
+)
 agent.route('/', createBotStorageRoutes())
 agent.route('/', createDeviceAppsRoutes())
 agent.route('/', createNotebookRoutes())

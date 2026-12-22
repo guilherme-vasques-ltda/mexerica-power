@@ -48,7 +48,10 @@ test('live server flags reach the model under product labels, never internal nam
   expect(flags['AI built into Desktop']).toBe(config.mexericaEngineEnabled)
   expect(flags['Mexerica AI']).toBe(config.mexericaAiGateway.enabled)
   expect(flags.Workflows).toBe(config.mexericaWorkflows)
-  expect(Object.keys(flags)).toHaveLength(27)
+  expect(flags['Workflows: repair a stopped automation']).toBe(
+    config.mexericaWorkflows && config.mexericaWorkflowRepairs,
+  )
+  expect(Object.keys(flags)).toHaveLength(28)
 })
 
 test('resolveSiteUrl handles full docs.mexerica.app URLs, locale index routing, and strictly rejects invalid paths', () => {

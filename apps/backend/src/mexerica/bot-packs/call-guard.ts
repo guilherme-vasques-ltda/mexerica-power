@@ -1,12 +1,14 @@
 import { config } from '@/config'
-import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { dashboardPanelIdFromSessionId } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
+
+import { botSourceOf } from '../bot-topics/bot-source'
 
 import { packId, resolvePacks } from './model'
 import { mongoPackStore } from './store'
 
 import type { PackSource } from './context'
+import type { PackKind } from './model'
 import type { PackStore } from './store'
 
 export type GuardDeps = {
@@ -18,7 +20,7 @@ export type GuardDeps = {
 
 export const liveSource: GuardDeps['source'] = async (sessionId) => {
   if (dashboardPanelIdFromSessionId(sessionId)) return null
-  const source = await credentialSourceOf(sessionId)
+  const source = await botSourceOf(sessionId)
 
   if (!source) return undefined
 
@@ -28,6 +30,7 @@ export const liveSource: GuardDeps['source'] = async (sessionId) => {
         userId: source.userId,
         teamId: source.teamId,
         mcpServerIds: source.credentialAccess?.mcpServerIds ?? [],
+        ...(source.topic ? { topic: true as const } : {}),
       }
     : null
 }
@@ -39,17 +42,18 @@ export const liveGuardDeps: GuardDeps = {
 }
 
 /**
- * Whether the Bot's packs let it reach each connected server right now: not `off`, and loaded in this
- * session when `catalog`. `turn` is the one the server verified for this call: a load counts only for
- * a turn that began after it, so with no turn known it counts for nothing, and a drop counts at once.
- * States and generation are read together. A conversation that is gone or moved team reaches nothing.
+ * Whether the Bot's packs let it reach each server or connection right now: not `off`, and loaded in
+ * this session when `catalog`. `turn` is the one the server verified for this call: a load counts only
+ * for a turn that began after it, so with no turn known it counts for nothing, and a drop counts at
+ * once. States and generation are read together. A conversation that is gone or moved team reaches
+ * nothing.
  */
-export async function mcpGateAtCall(
+export async function packGateAtCall(
   sessionId: string,
   teamId: string,
   turn: string | undefined,
   deps: GuardDeps = liveGuardDeps,
-): Promise<(serverId: string) => boolean> {
+): Promise<(kind: PackKind, key: string) => boolean> {
   const open = () => true
 
   if (!deps.enabled()) return open
@@ -63,13 +67,12 @@ export async function mcpGateAtCall(
   if (Object.keys(states).length === 0) return open
   const session = await deps.store.session(bot, sessionId, generation)
 
-  return (serverId) => {
-    const id = packId('mcp', serverId.toLowerCase())
-    const item = { id, kind: 'mcp' as const, name: id, description: '' }
+  return (kind, key) => {
+    const id = packId(kind, key)
 
     return (
       resolvePacks({
-        items: [item],
+        items: [{ id, kind, name: id, description: '' }],
         states,
         loaded: session.packs,
         order: session.order(turn),
@@ -77,6 +80,14 @@ export async function mcpGateAtCall(
       }).visible.length === 1
     )
   }
+}
+
+export async function mcpGateAtCall(
+  ...args: Parameters<typeof packGateAtCall>
+): Promise<(serverId: string) => boolean> {
+  const allowed = await packGateAtCall(...args)
+
+  return (serverId) => allowed('mcp', serverId.toLowerCase())
 }
 
 /** A credential selection without the servers the Bot's packs keep out of use. */
@@ -106,4 +117,17 @@ export async function assertPackAllowed(
 
   if (!allowed(serverId))
     throw new AppError(403, 'forbidden', 'MCP server is not available for this conversation.')
+}
+
+/** The same refusal for one account of an official connector. */
+export async function assertConnectorAllowed(
+  agent: { sessionId: string; turnKey?: string },
+  teamId: string,
+  accountId: string,
+  deps?: GuardDeps,
+) {
+  const allowed = await packGateAtCall(agent.sessionId, teamId, agent.turnKey, deps)
+
+  if (!allowed('connector', accountId))
+    throw new AppError(403, 'forbidden', 'This connection is not available in this conversation.')
 }
