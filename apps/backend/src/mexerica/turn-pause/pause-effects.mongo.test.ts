@@ -47,6 +47,7 @@ const { startQueuedTurn } = await import('@/lib/agent/queued-turn')
 const { turnQueue } = await import('@/mexerica/owner-typed')
 const { stopConversationTurn } = await import('@/routes/agent/run-cancel')
 const { admitChannelTurn, claimAgentRunForSession } = await import('@/routes/agent/run-registry')
+const { claimAgentRunOrEnqueue } = await import('@/routes/agent/claim-or-enqueue')
 const { admitQueueableChat } = await import('@/routes/agent/session-queue-turn')
 
 const owner = new ObjectId().toHexString()
@@ -298,6 +299,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn: its queue and its
       await store.settleTurnPause(pause._id, 'cancelled', { via: 'stop' })
       expect((await turnQueue(turn, owner)).map((entry) => entry.renderedText)).toEqual(['held'])
     })
+  })
+
+  test('a pause lookup that fails after the claim gives the session back', async () => {
+    let lookups = 0
+
+    // The lookup before the claim answers; the one after it fails.
+    turnPauseStorage.durable = () => {
+      if (++lookups === 2) throw new Error('lookup failed')
+
+      return true
+    }
+    await expect(
+      claimAgentRunOrEnqueue({ userId: owner, sessionId: bot, message: queued('slack', 'post') }),
+    ).rejects.toThrow('lookup failed')
+    turnPauseStorage.durable = () => true
+    const free = await claimAgentRunForSession(owner, bot)
+
+    expect(free).not.toBeNull()
+    free?.()
   })
 
   describe('a linked Slack or Telegram chat', () => {

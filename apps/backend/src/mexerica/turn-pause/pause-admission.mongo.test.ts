@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
+import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
@@ -111,6 +112,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     })
 
     beforeEach(async () => {
+      // Each test starts the queue itself, whatever another file left installed.
+      installQueuedTurnStarter(null)
       await store.turnPauses().deleteMany({ teamId })
       await clearPendingUserMessages(owner, bot)
       config.mexericaTurnPause.enabled = true

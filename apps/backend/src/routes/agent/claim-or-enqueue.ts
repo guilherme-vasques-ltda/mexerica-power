@@ -36,8 +36,12 @@ export async function claimAgentRunOrEnqueue(
 
   if (claim) {
     // The turn that held the session until now may have ended in a pause.
-    if (!(await heldByPause(args.sessionId, args.message)))
-      return { mode: 'run', release: claim, carried: [] }
+    const held = await heldByPause(args.sessionId, args.message).catch((error: unknown) => {
+      claim()
+      throw error
+    })
+
+    if (!held) return { mode: 'run', release: claim, carried: [] }
     claim()
   }
   const queuedMessage: PendingUserMessage = {
@@ -79,7 +83,10 @@ export async function claimAgentRunOrEnqueue(
 
     return { mode: 'queued' }
   }
-  const paused = await pauseGate(args.sessionId)
+  const paused = await pauseGate(args.sessionId).catch((error: unknown) => {
+    recovered()
+    throw error
+  })
   const carried = await drainPendingUserMessages(
     args.userId,
     args.sessionId,
