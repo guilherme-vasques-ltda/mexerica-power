@@ -27,6 +27,8 @@ const TEXT: Record<string, () => string> = {
     ),
   mail_move_unsupported: () =>
     t('Your email server cannot move only the selected messages, so nothing was changed.'),
+  mail_search_unsupported: () =>
+    t('This account cannot do this search. Use the search filters or plain words.'),
   mail_draft_changed: () => t('This draft changed. Review it before you continue.'),
   mail_send_refused: () =>
     t(

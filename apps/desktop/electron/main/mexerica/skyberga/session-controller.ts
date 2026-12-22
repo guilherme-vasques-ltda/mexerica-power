@@ -1682,8 +1682,8 @@ export class SkybergaSessionController {
   private failJob(job: Job, error: SkybergaErrorCode): void {
     this.slot.revoke()
     this.clearApproval()
-    // A server one version behind rejects a code it does not know, so only the panel gets this one.
-    const reported = error === 'target_ambiguous' ? 'target_changed' : error
+    // A server one version behind rejects a code it does not know, so only the panel gets the others.
+    const reported = error.startsWith('target_') ? 'target_changed' : error
 
     this.complete(job, this.actionFailure(job.intent, reported, false))
     if (error === 'approval_expired') this.pause('approvalExpired')
