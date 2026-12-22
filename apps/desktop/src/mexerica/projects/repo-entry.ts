@@ -19,3 +19,19 @@ export const repoEntries = (repos: unknown[]): ProjectRepo[] =>
 
 /** Whether the project's tasks and Bots get this repository: yes unless turned off. */
 export const usedWithBots = (repo: ProjectRepo) => repo.useWithBots !== false
+
+/** The branch names the server accepts: what git takes and a shell cannot misread. */
+export function isBranchName(value: string): boolean {
+  return (
+    value.length > 0 &&
+    value.length <= 200 &&
+    /^[A-Za-z0-9._/-]+$/u.test(value) &&
+    !value.startsWith('-') &&
+    !value.startsWith('/') &&
+    !value.endsWith('/') &&
+    !value.endsWith('.') &&
+    !value.endsWith('.lock') &&
+    !value.includes('..') &&
+    !value.includes('//')
+  )
+}

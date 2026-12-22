@@ -209,10 +209,12 @@ export type Snapshot = {
   /** What this server supports beyond the first version; an older app ignores it. */
   features?: ('overview' | 'projectLink' | 'captainChat' | 'autoDispatch')[]
   spendUnits?: Partial<Record<Provider, SpendUnit>>
+  autoDispatchBots?: readonly string[]
   /** Providers whose whole project can be read (`overview`). */
   overviewProviders?: Provider[]
 }
 export type RecordPlan = Plan & {
+  nativeTurn?: import('../engine/plan-evidence').PlanEvidence
   turnKey?: string
   versions: string[]
   // A stale worker never reissues an operation that might already have run.

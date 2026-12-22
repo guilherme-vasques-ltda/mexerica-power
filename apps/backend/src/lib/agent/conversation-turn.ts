@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
-import { logError } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 import {
   claimOrDeferTurn,
   throwDeferredRefusal,
@@ -16,6 +16,7 @@ import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorizati
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
+import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
@@ -27,7 +28,7 @@ import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pe
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
 import { recordFailedFires } from './trigger-failed-runs'
-import { recordFiresRan, scheduledFireStamp } from './trigger-missed-runs'
+import { recordFiresRan, scheduledFireStamp, triggerIdOf } from './trigger-missed-runs'
 import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
@@ -57,7 +58,12 @@ type ConversationTurn = {
   // `answers`: the question this message answers, when it carries a person's answer to one.
 } & Pick<
   PendingUserMessage,
-  'answers' | 'answerSessionId' | 'speaksIn' | 'scheduledFor' | 'triggerTimeoutSeconds'
+  | 'answers'
+  | 'answerSessionId'
+  | 'speaksIn'
+  | 'scheduledFor'
+  | 'triggerTimeoutSeconds'
+  | 'gateConsent'
 >
 
 type TurnArgs = [
@@ -86,6 +92,7 @@ export async function startConversationTurn(
     }),
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
+    ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),
@@ -93,11 +100,7 @@ export async function startConversationTurn(
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
   }
 
-  if (
-    (target.botTopicOf || metadata.botTopicRelay) &&
-    (!(await acceptsTopicDeliveries(data, target)) ||
-      !(await permitsTopicDelivery(target, message)))
-  )
+  if (!(await admitsDelivery(data, target, message)))
     throw new AppError(404, 'not_found', 'Conversation not found')
   // Also the answer for a redelivery already accepted, not only for a busy target.
   const queued = { status: 'queued' as const, run: Promise.resolve(undefined) }
@@ -110,6 +113,27 @@ export async function startConversationTurn(
     )
   )
     return queued
+  if (data.gateConsent) {
+    const release = await claimReadsDelivery(
+      message,
+      data.trigger?.id,
+      target,
+      data.targetSessionId,
+      () => turnRunner.claimAgentRunForSession(data.userId, data.targetSessionId),
+    )
+
+    if (!release) {
+      logEvent('info', 'agent.trigger_fire.dropped', {
+        session_id: data.targetSessionId,
+        trigger_id: data.trigger?.id,
+        reason: 'check_not_standing_or_target_busy',
+      })
+
+      return queued
+    }
+
+    return { status: 'started', run: runTurn(data, target, source, [message]).finally(release) }
+  }
   if (target.botTopicModel) {
     const instance = await topicModelRuntime(data, target.botTopicModel)
 
@@ -151,6 +175,18 @@ type DeliveredTo = Pick<
 > & {
   locale?: string
   deferRequeue?: true
+}
+
+/** Whether this delivery may reach the target at all: a Bot topic takes only its own kinds. */
+export async function admitsDelivery(
+  data: DeliveredTo,
+  target: AgentConversation,
+  message: PendingUserMessage,
+): Promise<boolean> {
+  return (
+    !(target.botTopicOf || message.metadata?.botTopicRelay) ||
+    ((await acceptsTopicDeliveries(data, target)) && (await permitsTopicDelivery(target, message)))
+  )
 }
 
 async function acceptsTopicDeliveries(data: DeliveredTo, target: AgentConversation) {
@@ -243,6 +279,12 @@ export async function runTurn(
       .map(persistedMessageToUiMessage)
       .filter((message): message is UIMessage => message !== null)
 
+    // A fire a reads check let through is checked once more, as the turn is about to start.
+    if (
+      head.gateConsent &&
+      !(await readsFireStands(head, triggerIdOf(head), history.conversation, data.targetSessionId))
+    )
+      return
     started = true
     const turnStartedAt = new Date()
     const actor = data.actorUserId ?? pauseActorOf(fresh) ?? data.userId
@@ -293,6 +335,8 @@ export async function runTurn(
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
       .catch(async (error: unknown) => {
+        // A fire a reads check let through is never parked in the shared queue to be tried again.
+        if (head.gateConsent) throw error
         const offline = reconnecting(error, head)
         const draining = error instanceof AppError && error.code === 'server_draining'
         const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)

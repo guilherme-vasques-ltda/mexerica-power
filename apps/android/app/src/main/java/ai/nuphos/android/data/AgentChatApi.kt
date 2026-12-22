@@ -398,6 +398,7 @@ object AgentChatApi {
         zip: ByteArray? = null,
         /** Overrides the client's read timeout, for a slow call such as applying a Bot import. */
         timeoutSeconds: Long? = null,
+        headers: Map<String, String> = emptyMap(),
     ): String = withContext(Dispatchers.IO) {
         NuphosApi.requireSafeRequestPath(path)
         val url = NuphosApi.baseUrl(token).toHttpUrl().newBuilder().apply {
@@ -409,6 +410,7 @@ object AgentChatApi {
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")
             .header("x-atlas-client", Http.clientHeader())
+        headers.forEach { (k, v) -> builder.header(k, v) }
         val payload = zip?.toRequestBody("application/zip".toMediaType())
             ?: body?.let { Http.json.encodeToString(JsonValue.serializer(), it).toRequestBody(Http.jsonMedia) }
         builder.method(method, if (method == "GET" || method == "HEAD") null else (payload ?: "".toRequestBody(null)))

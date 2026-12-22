@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">Noch keine Mexerica Plugins vorhanden.</string>
+    <string name="mexerica_platform_active">Aktiv</string>
+    <string name="mexerica_platform_off">Ausgeschaltet</string>
+    <string name="mexerica_platform_unavailable">Nicht verfügbar</string>
+    <string name="mexerica_platform_reason_active">Einsatzbereit.</string>
+    <string name="mexerica_platform_reason_off">Für Ihr Team, Ihr Konto oder diesen Bot nicht eingeschaltet oder noch nicht verbunden.</string>
+    <string name="mexerica_platform_reason_unavailable">Dieses Plugin konnte gerade nicht geprüft werden. Versuchen Sie es gleich noch einmal.</string>
+    <string name="mexerica_platform_origin_builtin">Kommt mit der App</string>
+    <string name="mexerica_platform_origin_official">Offiziell</string>
+    <string name="mexerica_platform_origin_third_party">Von Dritten</string>
+    <string name="mexerica_platform_gmail">Bots lesen und senden E-Mails über die Gmail-Konten, die Sie erlauben.</string>
+    <string name="mexerica_platform_refusal_suspended">Dieses Plugin ist pausiert. Ihre Einstellungen bleiben erhalten.</string>
+    <string name="mexerica_platform_refusal_team">Ihr Team hat dieses Plugin nicht eingeschaltet.</string>
+    <string name="mexerica_platform_refusal_holder">Der Kontoinhaber hat dieses Plugin nicht erlaubt.</string>
+    <string name="mexerica_platform_refusal_bot">Dieser Bot darf dieses Plugin nicht verwenden.</string>
+    <string name="mexerica_platform_refusal_channel">Diese Verbindung darf dieses Plugin nicht verwenden.</string>
+    <string name="mexerica_platform_refusal_server">Dieses Plugin ist auf diesem Server ausgeschaltet.</string>
+    <string name="mexerica_platform_refusal_service">Dieses Plugin ist in den Einstellungen des zugehörigen Dienstes ausgeschaltet.</string>
+    <string name="mexerica_platform_refusal_cannot">Das kann dieses Plugin nicht.</string>
+    <string name="mexerica_platform_refusal_default">Diese Aktion war nicht erlaubt.</string>
+</resources>

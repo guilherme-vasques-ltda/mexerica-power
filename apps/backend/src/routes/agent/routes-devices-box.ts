@@ -12,6 +12,7 @@ import {
   requireDeviceAccess,
 } from '@/lib/agent/devices/box-access'
 import { requireBoxesAvailable } from '@/lib/agent/devices/box-instabox-client'
+import { resumeAdmitted } from '@/lib/agent/devices/box-start-admission'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { boxListFlags } from '@/mexerica/box-team-account'
@@ -206,7 +207,10 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
     const box = requireBoxes()
 
     requireBoxesAvailable((box.reachable ?? box.available)())
-    const device = await box.resume(target.userId, target.deviceId)
+    // On the caller's own authority: a routine's refused wake of the same Box is not theirs.
+    const device = await resumeAdmitted(target.deviceId, undefined, () =>
+      box.resume(target.userId, target.deviceId),
+    )
 
     return c.json(await viewOrGone(device))
   })

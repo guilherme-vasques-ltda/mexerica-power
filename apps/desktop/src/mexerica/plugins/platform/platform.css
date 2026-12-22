@@ -1,0 +1,20 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+.platform-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.platform-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.platform-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+}
+.platform-facts dt {
+  color: rgb(var(--color-text-secondary));
+}

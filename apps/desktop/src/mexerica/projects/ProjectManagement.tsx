@@ -1,19 +1,23 @@
 // Every project of the team in one list to manage (MEP-1293): from Projects, from Settings and
 // from a project's page, the same records the Tasks list shows.
 import { ChevronRight, FolderGit2, Lock, Plus, Search, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { chatTime } from '../../components/sidebar/chat-preview'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
+import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { LoadFailed } from '../../views/settings/shared'
 
+import { CATEGORY_CHOICES } from './category-contract'
+import { categoryLabel, categoryOptions } from './category-labels'
 import { openProjectPage } from './project-page'
 import { matchingProjects } from './project-search'
 import { usedWithBots } from './repo-entry'
-import { useManagedProjects } from './queries'
+import { useManagedProjects, useProjectCategoriesEnabled } from './queries'
 
+import type { CategoryChoice } from './category-contract'
 import type { ProjectRepo, ProjectVisibility, ServerProject } from './contract'
 
 /** What each team's search held, so coming back from a project finds the list as it was left. */
@@ -48,12 +52,15 @@ export function ProjectManagement({
   embedded?: boolean
 }) {
   const { projects, loading, failed, retry } = useManagedProjects(teamId)
+  const categoriesEnabled = useProjectCategoriesEnabled(teamId)
+  const filterId = useId()
+  const [category, setCategory] = useState<CategoryChoice | undefined>()
   const [query, setQuery] = useState(() => searches.get(teamId) ?? '')
   const search = (value: string) => {
     searches.set(teamId, value)
     setQuery(value)
   }
-  const shown = matchingProjects(projects, query)
+  const shown = matchingProjects(projects, query, categoriesEnabled ? category : undefined)
   const Heading = embedded ? 'h2' : 'h1'
 
   return (
@@ -74,20 +81,38 @@ export function ProjectManagement({
           </Button>
         </header>
         {projects.length > 0 && (
-          <label className="relative mb-3 block">
-            <span className="sr-only">{t('Search projects')}</span>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-tertiary"
-              aria-hidden
-            />
-            <input
-              type="search"
-              className={`${fieldClass} h-9 w-full pr-3 pl-8 text-[13px]`}
-              placeholder={t('Search projects')}
-              value={query}
-              onChange={(event) => search(event.target.value)}
-            />
-          </label>
+          <div className="mb-3 flex flex-wrap items-end gap-3">
+            <label className="relative block min-w-48 flex-1">
+              <span className="sr-only">{t('Search projects')}</span>
+              <Search
+                className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-tertiary"
+                aria-hidden
+              />
+              <input
+                type="search"
+                className={`${fieldClass} h-9 w-full pe-3 ps-8 text-[13px]`}
+                placeholder={t('Search projects')}
+                value={query}
+                onChange={(event) => search(event.target.value)}
+              />
+            </label>
+            {categoriesEnabled && (
+              <div className="w-full space-y-1 sm:w-56">
+                <label htmlFor={filterId} className="text-[12px] text-secondary">
+                  {t('Category')}
+                </label>
+                <AppSelect
+                  id={filterId}
+                  value={category ?? 'all'}
+                  options={[{ value: 'all', label: t('All categories') }, ...categoryOptions()]}
+                  triggerClassName="w-full"
+                  onValueChange={(value) =>
+                    setCategory(CATEGORY_CHOICES.find((choice) => choice === value))
+                  }
+                />
+              </div>
+            )}
+          </div>
         )}
         {loading && (
           <p role="status" className="text-[13px] text-secondary">
@@ -117,7 +142,11 @@ export function ProjectManagement({
           >
             {shown.map((project) => (
               <li key={project.id}>
-                <ProjectRow project={project} onOpen={() => openProjectPage(teamId, project.id)} />
+                <ProjectRow
+                  project={project}
+                  showCategory={categoriesEnabled}
+                  onOpen={() => openProjectPage(teamId, project.id)}
+                />
               </li>
             ))}
           </ul>
@@ -127,7 +156,15 @@ export function ProjectManagement({
   )
 }
 
-function ProjectRow({ project, onOpen }: { project: ServerProject; onOpen: () => void }) {
+function ProjectRow({
+  project,
+  showCategory,
+  onOpen,
+}: {
+  project: ServerProject
+  showCategory: boolean
+  onOpen: () => void
+}) {
   const changed = project.updatedAt ? chatTime(project.updatedAt) : undefined
   const Who = project.visibility === 'team' ? Users : Lock
 
@@ -135,7 +172,7 @@ function ProjectRow({ project, onOpen }: { project: ServerProject; onOpen: () =>
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-state-hover focus-visible:bg-state-hover focus-visible:outline-none"
+      className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-state-hover focus-visible:bg-state-hover focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-line-focus"
     >
       <FolderGit2 className="size-4 shrink-0 text-secondary" aria-hidden />
       <span className="min-w-0 flex-1">
@@ -146,9 +183,14 @@ function ProjectRow({ project, onOpen }: { project: ServerProject; onOpen: () =>
               {t('Read only')}
             </span>
           )}
-        </span>
-        <span className="block truncate text-[12px] text-secondary">
-          {reposLabel(project.repos)}
+        </span>{' '}
+        <span className="flex flex-wrap items-baseline gap-x-2 text-[12px] text-secondary">
+          {showCategory && (
+            <bdi className="max-w-full truncate font-medium">{categoryLabel(project.category)}</bdi>
+          )}
+          {showCategory && <span aria-hidden="true"> · </span>}
+          {showCategory && ' '}
+          <span className="min-w-0 flex-1 truncate">{reposLabel(project.repos)}</span>
         </span>
       </span>
       <span className="hidden w-44 shrink-0 items-center gap-1.5 text-[12px] text-secondary sm:flex">

@@ -53,4 +53,32 @@ describe('liveTriggerMessages', () => {
 
     expect(kept).toEqual([other])
   })
+
+  test('a fire a reads check let through is dropped when its check no longer stands', async () => {
+    const asked: string[] = []
+    const gated = { ...event(live), gateConsent: 'owner:1' }
+    const kept = await liveTriggerMessages('task', [gated, event(live), other], {
+      archived: async () => false,
+      live: async () => true,
+      gate: async (id, sessionId, consent) => {
+        asked.push(`${id}:${sessionId}:${consent}`)
+
+        return false
+      },
+    })
+
+    expect(kept.map((message) => message.id)).toEqual([live, 'other'])
+    expect(asked).toEqual([`${live}:task:owner:1`])
+  })
+
+  test('a fire a reads check let through runs while its check still stands', async () => {
+    const gated = { ...event(live), gateConsent: 'owner:1' }
+    const kept = await liveTriggerMessages('task', [gated], {
+      archived: async () => false,
+      live: async () => true,
+      gate: async () => true,
+    })
+
+    expect(kept).toEqual([gated])
+  })
 })

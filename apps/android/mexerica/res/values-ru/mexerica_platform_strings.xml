@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">Пока нет Mexerica Plugins для показа.</string>
+    <string name="mexerica_platform_off">Выключен</string>
+    <string name="mexerica_platform_unavailable">Недоступно</string>
+    <string name="mexerica_platform_reason_active">Готов к работе.</string>
+    <string name="mexerica_platform_reason_off">Не включён для вашей команды, вашего аккаунта или этого Бота либо ещё не подключён.</string>
+    <string name="mexerica_platform_reason_unavailable">Сейчас не удалось проверить этот плагин. Повторите попытку чуть позже.</string>
+    <string name="mexerica_platform_origin_builtin">Поставляется с приложением</string>
+    <string name="mexerica_platform_origin_official">Официальный</string>
+    <string name="mexerica_platform_origin_third_party">Сторонний</string>
+    <string name="mexerica_platform_gmail">Боты читают и отправляют письма из аккаунтов Gmail, которые вы разрешите.</string>
+    <string name="mexerica_platform_refusal_suspended">Этот плагин приостановлен. Ваши настройки сохранены.</string>
+    <string name="mexerica_platform_refusal_team">Ваша команда не включила этот плагин.</string>
+    <string name="mexerica_platform_refusal_holder">Владелец аккаунта не разрешил этот плагин.</string>
+    <string name="mexerica_platform_refusal_bot">Этому Боту нельзя использовать этот плагин.</string>
+    <string name="mexerica_platform_refusal_channel">Этому подключению нельзя использовать этот плагин.</string>
+    <string name="mexerica_platform_refusal_server">Этот плагин выключен на этом сервере.</string>
+    <string name="mexerica_platform_refusal_service">Этот плагин выключен в настройках его сервиса.</string>
+    <string name="mexerica_platform_refusal_cannot">Этот плагин не может этого сделать.</string>
+    <string name="mexerica_platform_refusal_default">Это действие не было разрешено.</string>
+    <string name="mexerica_platform_active">Активен</string>
+</resources>

@@ -13,23 +13,27 @@ import Foundation
 
     private func path(_ route: String) -> String { "teams/\(teamId)/berga/\(route)" }
 
-    private func send(_ method: String, _ route: String, _ body: JSONValue? = nil) async throws -> Data {
+    private func send(_ method: String, _ route: String, _ body: JSONValue? = nil, query: [URLQueryItem] = []) async throws -> Data {
         do {
-            return try await AgentChatAPI.send(method, path(route), token: token, body: body, timeout: 20)
+            return try await AgentChatAPI.send(method, path(route), query: query, token: token, body: body, timeout: 20)
         } catch AgentChatAPI.Conflict.other(_, _, let status) where status == 403 || status == 404 {
             throw BergaSourceError.unavailable
         }
     }
 
-    /// Any failure, a 404 from an older server included, hides Berga.
     func supported() async -> Bool {
-        let data = try? await send("GET", "capabilities")
-        allowPause = data.map(BergaContract.supportsPause) ?? false
+        (try? await checkSupport()) ?? false
+    }
+
+    func checkSupport() async throws -> Bool {
+        let data = try await send("GET", "capabilities")
+        allowPause = BergaContract.supportsPause(data)
         return BergaContract.supported(data)
     }
 
-    func waiting() async throws -> BergaWaiting {
-        try BergaContract.waiting(await send("GET", "tower"), allowPause: allowPause)
+    func waiting(cursor: String? = nil) async throws -> BergaWaiting {
+        let query = cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? []
+        return try BergaContract.waiting(await send("GET", "tower", query: query), allowPause: allowPause)
     }
 
     func change(_ request: BergaRequest, action: BergaAction) async throws -> Bool {

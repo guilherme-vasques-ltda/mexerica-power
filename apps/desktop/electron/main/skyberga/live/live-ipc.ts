@@ -4,7 +4,13 @@ import {
   isLiveCommandReply,
   isLiveSnapshot,
   isLiveStartReplyFor,
+  isVoiceConnectionOffer,
+  isVoiceConnectionScope,
   SKYBERGA_LIVE_IPC,
+} from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type {
+  VoiceConnectionOffer,
+  VoiceConnectionScope,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import {
   isLiveCaption,
@@ -27,6 +33,7 @@ export function registerLiveIpc(
   keyPrompt: ReturnType<typeof createLiveKeyPrompt>,
   keyFrame = trusted,
   openScreenSettings?: () => Promise<void>,
+  prepareVoiceConnection?: (scope: VoiceConnectionScope) => Promise<VoiceConnectionOffer | null>,
 ) {
   const owns = (sender: WebContents, frame: IpcMainInvokeEvent['senderFrame']) => {
     const caller = frameOf(sender, frame, trusted(sender))
@@ -67,6 +74,18 @@ export function registerLiveIpc(
     }
 
     return { ok: false, error: 'live_comm_error' }
+  })
+  ipc.handle(SKYBERGA_LIVE_IPC.prepareVoiceConnection, async (event, ...args: unknown[]) => {
+    if (
+      !prepareVoiceConnection ||
+      args.length !== 1 ||
+      !isVoiceConnectionScope(args[0]) ||
+      !owns(event.sender, event.senderFrame)
+    )
+      return null
+    const result = await prepareVoiceConnection(args[0]).catch(() => null)
+
+    return owns(event.sender, event.senderFrame) && isVoiceConnectionOffer(result) ? result : null
   })
   ipc.handle(LIVE_KEY_PROMPT, (event, ...args: unknown[]) => {
     const ownerOf = () => frameOf(event.sender, event.senderFrame, keyFrame(event.sender))
@@ -123,6 +142,7 @@ export function registerLiveIpc(
     ipc.removeHandler(LIVE_SCREEN_SETTINGS)
     ipc.removeHandler(SKYBERGA_LIVE_IPC.getSnapshot)
     ipc.removeHandler(SKYBERGA_LIVE_IPC.command)
+    ipc.removeHandler(SKYBERGA_LIVE_IPC.prepareVoiceConnection)
     live.dispose()
   }
 }

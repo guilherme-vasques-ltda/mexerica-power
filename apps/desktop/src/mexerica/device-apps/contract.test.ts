@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { deviceAppsFor, NO_DEVICE_APPS, parseDeviceAppsCapabilities } from './contract.ts'
+import {
+  deviceAppsFor,
+  NO_DEVICE_APPS,
+  parseDeviceAppsCapabilities,
+  parsePersonalComputers,
+} from './contract.ts'
 
 describe('the app asks the server before showing device apps', () => {
   test('an old server, one with them off, or a strange answer: none', () => {
@@ -29,6 +34,33 @@ describe('the app asks the server before showing device apps', () => {
     assert.deepEqual(
       parseDeviceAppsCapabilities({ deviceApps: { version: '1', apps } }),
       NO_DEVICE_APPS,
+    )
+  })
+
+  test('personal computers are optional and only the supported version is understood', () => {
+    for (const personalComputers of [undefined, 2, '1', true]) {
+      assert.deepEqual(
+        parseDeviceAppsCapabilities({ deviceApps: { version: 1, apps: [], personalComputers } }),
+        NO_DEVICE_APPS,
+      )
+    }
+    assert.deepEqual(
+      parseDeviceAppsCapabilities({ deviceApps: { version: 1, apps: [], personalComputers: 1 } }),
+      { apps: [], personalComputers: 1 },
+    )
+  })
+
+  test('the personal list accepts only display fields and never treats a malformed list as empty', () => {
+    assert.deepEqual(
+      parsePersonalComputers({
+        computers: [{ deviceId: 'a', label: 'Studio', online: false, apps: ['notes'] }],
+      }),
+      [{ deviceId: 'a', label: 'Studio', online: false }],
+    )
+    assert.deepEqual(parsePersonalComputers({ computers: [] }), [])
+    assert.throws(() => parsePersonalComputers({}))
+    assert.throws(() =>
+      parsePersonalComputers({ computers: [{ deviceId: 'a', label: 'Studio', online: 1 }] }),
     )
   })
 

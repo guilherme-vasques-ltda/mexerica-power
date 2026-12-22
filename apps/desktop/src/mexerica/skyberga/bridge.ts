@@ -18,6 +18,7 @@ import type {
   SessionSnapshot,
   SkybergaBridge,
   SkybergaErrorCode,
+  VoiceConnectionAvailability,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import type { SkybergaQuickPatch, SkybergaQuickSettings } from './quick-preferences.ts'
@@ -83,6 +84,7 @@ export type SkybergaSettingsState = JevKeyStatus & {
   liveCapCents?: number
   geminiLiveKeySaved?: boolean
   openaiRealtimeKeySaved?: boolean
+  openaiLiveVoiceConnection?: VoiceConnectionAvailability
   enabled: boolean
   allowAct: boolean
   listenWhilePointing: boolean

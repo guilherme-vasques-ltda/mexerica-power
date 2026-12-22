@@ -19,6 +19,12 @@ import { LIVE_PAUSE_LOCALES, LIVE_PAUSE_PT_BR } from './copy.live-pause.ts'
 import { LIVE_FREE_KEY_LOCALES, LIVE_FREE_KEY_PT_BR } from './copy.live-free-key.ts'
 import { LIVE_PROVIDERS_LOCALES, LIVE_PROVIDERS_PT_BR } from './copy.live-providers.ts'
 import { LIVE_SCREEN_LOCALES, LIVE_SCREEN_PT_BR } from './copy.live-screen.ts'
+import {
+  LIVE_VOICE_CONNECTION_ACTION_EN,
+  LIVE_VOICE_CONNECTION_EN,
+  LIVE_VOICE_CONNECTION_STATE_EN,
+  liveVoiceConnectionText,
+} from './copy.live-voice-connection.ts'
 import { POINT_PT_BR } from './copy.point.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_PT_BR } from './copy.settings.ts'
@@ -45,6 +51,9 @@ export const SKY_PT_BR = {
   ...LIVE_FREE_KEY_PT_BR,
   ...LIVE_CAPTION_PT_BR,
   ...LIVE_SCREEN_PT_BR,
+  ...LIVE_VOICE_CONNECTION_EN,
+  ...LIVE_VOICE_CONNECTION_STATE_EN,
+  ...LIVE_VOICE_CONNECTION_ACTION_EN,
   ...QUICK_PT_BR,
   ...ENGINE_PT_BR,
   ...DECISION_PROVIDERS_PT_BR,
@@ -67,6 +76,9 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
   )
     return launchText(language, key)
   if (language === 'en') return fillText(englishText(key), vars)
+  const voiceConnectionText = liveVoiceConnectionText(key, language)
+
+  if (voiceConnectionText !== undefined) return fillText(voiceConnectionText, vars)
   const quickTable = QUICK_LOCALES[language]
 
   if (Object.hasOwn(quickTable, key)) return fillText(quickTable[key as QuickKey], vars)

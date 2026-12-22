@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">暂无可显示的 Mexerica Plugins。</string>
+    <string name="mexerica_platform_off">已关闭</string>
+    <string name="mexerica_platform_unavailable">不可用</string>
+    <string name="mexerica_platform_reason_active">可以使用。</string>
+    <string name="mexerica_platform_reason_off">尚未为你的团队、账号或此 Bot 开启，或尚未连接。</string>
+    <string name="mexerica_platform_reason_unavailable">暂时无法检查此插件，请稍后再试。</string>
+    <string name="mexerica_platform_origin_builtin">随应用提供</string>
+    <string name="mexerica_platform_origin_official">官方</string>
+    <string name="mexerica_platform_origin_third_party">第三方</string>
+    <string name="mexerica_platform_gmail">Bot 会读取并发送你允许的 Gmail 账号中的邮件。</string>
+    <string name="mexerica_platform_refusal_suspended">此插件已暂停，你的设置会保留。</string>
+    <string name="mexerica_platform_refusal_team">你的团队尚未开启此插件。</string>
+    <string name="mexerica_platform_refusal_holder">账号所有者尚未允许此插件。</string>
+    <string name="mexerica_platform_refusal_bot">此 Bot 不能使用此插件。</string>
+    <string name="mexerica_platform_refusal_channel">此连接不能使用此插件。</string>
+    <string name="mexerica_platform_refusal_server">此插件在这台服务器上已关闭。</string>
+    <string name="mexerica_platform_refusal_service">此插件已在其服务的设置中关闭。</string>
+    <string name="mexerica_platform_refusal_cannot">此插件无法执行该操作。</string>
+    <string name="mexerica_platform_refusal_default">此操作未被允许。</string>
+    <string name="mexerica_platform_active">已启用</string>
+</resources>

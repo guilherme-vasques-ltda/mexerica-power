@@ -69,11 +69,8 @@ export async function postChatAttempt(
   let res: Response
   const attemptStartedAt = Date.now()
 
-  // `messages` is already the current turn's tail (the preload windows it,
-  // see transcript-window.ts). A 409 rejection that carried the server's
-  // stored count claims that count as the prefix instead, so the store's truth
-  // wins over the local arithmetic.
-  const baseIndex = state.rebaseBaseIndex ?? args.baseIndex
+  const tail = shouldResume ? [] : messages
+  const baseIndex = shouldResume ? undefined : (state.rebaseBaseIndex ?? args.baseIndex)
 
   traceStream(
     'post_attempt',
@@ -85,7 +82,7 @@ export async function postChatAttempt(
       first_byte_timeouts: state.firstByteTimeouts,
       idle_timeouts: state.idleTimeouts,
       fresh_retry_attempts: state.freshRetryAttempts,
-      message_count: messages.length,
+      message_count: tail.length,
       base_index: baseIndex ?? 0,
     },
   )
@@ -100,7 +97,7 @@ export async function postChatAttempt(
       body: JSON.stringify({
         id: sessionId,
         teamId,
-        messages,
+        messages: tail,
         baseIndex: baseIndex && baseIndex > 0 ? baseIndex : undefined,
         streamId,
         resume: shouldResume,
@@ -129,18 +126,10 @@ export async function postChatAttempt(
           // The card of a paused turn, with Continue, Reassign and Cancel (MEP-1574).
           turnPause: true,
         },
-        // Only the very first POST of an auto-resumed run carries the
-        // nudge; subsequent reconnects within that same run are
-        // transport-level resumes against an already-running agent loop
-        // and must not re-inject the system message.
         continueAfterInterruption:
-          continueAfterInterruption && state.resumeFrom === 0 && !state.continuationAccepted
-            ? true
-            : undefined,
+          !shouldResume && continueAfterInterruption && state.resumeFrom === 0 ? true : undefined,
         resumeReason:
-          resumeReason && state.resumeFrom === 0 && !state.continuationAccepted
-            ? resumeReason
-            : undefined,
+          !shouldResume && resumeReason && state.resumeFrom === 0 ? resumeReason : undefined,
       }),
       signal: attemptAc.signal,
     })
@@ -179,6 +168,11 @@ export async function postChatAttempt(
         'warn',
       )
       if (await recoverHeldReceipt(ctx, args, account)) return null
+      if (!args.computerWait && !args.noFreshReplay) {
+        ctx.emit({ type: 'chat-unconfirmed' })
+
+        return null
+      }
       ctx.emit({
         type: 'error',
         error: formatAgentLocalError(

@@ -7,6 +7,7 @@ import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { vaultItemsQuery } from '../../lib/query/vault'
+import { isVaultConfirmDeclined } from '../vault-confirm-contract'
 
 import { ENTRY_FIELDS, fieldLabel } from './entryTypes'
 import { TotpPanel } from './TotpPanel'
@@ -57,14 +58,14 @@ export function EntryDetail({
       clearTimeout(timers.current[field])
       timers.current[field] = setTimeout(() => hide(field), REVEAL_MS)
     } catch (err) {
-      toast.apiError(t('Could not open the item'), err)
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not open the item'), err)
     }
   }
   async function saveCopy() {
     try {
       if (await window.api.vaultEntrySaveFileCopy(id)) toast.success(t('Copy saved.'))
     } catch (err) {
-      toast.apiError(t('Could not save the copy'), err)
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save the copy'), err)
     }
   }
   async function copy(field: string) {
@@ -72,7 +73,7 @@ export function EntryDetail({
       await window.api.vaultEntryCopy(id, field)
       toast.success(t('Copied. The clipboard clears in 30 seconds.'))
     } catch (err) {
-      toast.apiError(t('Could not copy'), err)
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not copy'), err)
     }
   }
 

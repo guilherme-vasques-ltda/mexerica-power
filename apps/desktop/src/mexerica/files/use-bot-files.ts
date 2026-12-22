@@ -36,6 +36,10 @@ export function useStorageCapabilities(): StorageCapabilities {
 }
 
 export function useStorageQuota(enabled: boolean) {
+  return useStorageQuotaQuery(enabled).data
+}
+
+export function useStorageQuotaQuery(enabled: boolean) {
   const user = useCurrentUser()
 
   return useQuery(
@@ -45,7 +49,7 @@ export function useStorageQuota(enabled: boolean) {
       enabled: enabled && Boolean(user?.id),
     },
     queryClient,
-  ).data
+  )
 }
 
 function useBotRead<Op extends BotStorageOp>(

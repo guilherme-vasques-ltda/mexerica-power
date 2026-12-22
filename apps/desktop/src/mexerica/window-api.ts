@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
+import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
@@ -56,7 +58,8 @@ import type {
   DeviceAppsCapabilities,
   DeviceDestinationApp,
   DeviceDestinations,
-  ThisMac,
+  LocalDeviceApps,
+  PersonalComputer,
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
 import type { DraftWindowApi } from './files/attachment-upload'
@@ -68,6 +71,7 @@ import type { HomeOperation, HomeResponse } from './home/contract'
 import type { McpExtrasWindowApi } from './mcp-extras/window-bridge'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
+import type { CatalogResult } from '../../shared/mexerica/plugin-catalog'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectResponse } from './projects/contract'
@@ -76,6 +80,13 @@ import type { BotReactionsPreference, ReactionCapabilities } from './reactions/c
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
+import type {
+  ModelCatalog,
+  ModelResult,
+  ModelScope,
+  ModelSetting,
+  TeamDefaultModel,
+} from '../../shared/mexerica/team-default-model'
 import type { SkillApprovalWindowApi } from './skill-approval/window-api'
 import type { SkillLinksWindowApi } from './skill-links/window-api'
 import type {
@@ -138,6 +149,8 @@ export type MexericaWindowApi = SealedWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
   AutoCompactionWindowApi &
+  ResponseStyleWindowApi &
+  McpCallAuditWindowApi &
   ApprovalDefaultWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
@@ -201,8 +214,12 @@ type MexericaBridge = AiBridge & {
   atlasGithubAccountRules(teamId: string): Promise<unknown>
   atlasWriteGithubAccountRules(teamId: string, input: unknown): Promise<unknown>
   /** The raw answer of the team's default model route; null when the server has none. */
-  mexericaTeamDefaultModel(teamId: string): Promise<unknown>
-  mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>
+  mexericaTeamDefaultModel(scope: ModelScope): Promise<ModelSetting>
+  mexericaDefaultModelCatalog(scope: ModelScope, runtimeId: string): Promise<ModelCatalog>
+  mexericaSaveTeamDefaultModel(
+    scope: ModelScope,
+    value: TeamDefaultModel | null,
+  ): Promise<ModelResult<unknown>>
   mexericaVoiceCapabilities(teamId?: string): Promise<VoiceCapabilities | null>
   mexericaVoiceKeys(): Promise<VoiceKey[]>
   mexericaSaveVoiceKey(provider: VoiceKeyProvider, key: string): Promise<VoiceKey>
@@ -320,6 +337,7 @@ type MexericaBridge = AiBridge & {
   mexericaAcceptGeminiTerms(version: number): Promise<{ version: number; accepted: boolean }>
   onMexericaStopReading(cb: () => void): () => void
   mexericaPlugins(teamId: string, op: PluginOp): Promise<Snapshot>
+  mexericaPluginCatalog(teamId: string): Promise<CatalogResult>
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: AnyProjectOperation): Promise<ProjectResponse>
@@ -382,6 +400,7 @@ type MexericaBridge = AiBridge & {
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
+  mexericaDeviceAppsPersonalComputers(teamId: string, userId: string): Promise<PersonalComputer[]>
   mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
   mexericaDeviceAppsSetGrant(input: {
     botId: string
@@ -390,8 +409,8 @@ type MexericaBridge = AiBridge & {
     access: DeviceAppAccess
   }): Promise<{ app: DeviceAppId; access: DeviceAppAccess }>
   mexericaDeviceAppsDecide(cardId: string, decision: DeviceAppDecision): Promise<{ ok: boolean }>
-  /** Null on Windows, Linux, an older macOS or before the local runtime started. */
-  mexericaDeviceAppsThisMac(): Promise<ThisMac | null>
+  /** Null when status is not available yet, rather than confirmed unsupported. */
+  mexericaDeviceAppsThisMac(): Promise<LocalDeviceApps>
   /** The system prompt; `not_in_front` when the window is not the one in front. */
   mexericaDeviceAppsRequestAccess(app: DeviceAppId): Promise<string>
   mexericaDeviceAppsOpenSettings(app: DeviceAppId): Promise<boolean>

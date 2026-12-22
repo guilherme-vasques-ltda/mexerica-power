@@ -8,6 +8,7 @@ import {
   LIVE_BARGE_IN_CAUSES,
   LIVE_ERRORS,
   LIVE_PROVIDERS,
+  VOICE_CONNECTION_PAYER,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type {
   LiveConfig,
@@ -39,6 +40,16 @@ const config: LiveConfig = {
   maxFps: 1,
 }
 const start = { ...scope, type: 'startLive', config } as const
+const voiceConnectionStart = {
+  ...start,
+  config: {
+    provider: 'openai_live',
+    credentialSource: 'voice_connection',
+    voiceEnabled: true,
+    videoEnabled: false,
+    maxFps: 0,
+  },
+} as const
 
 function rig(params: Partial<Parameters<typeof createLiveController>[0]> = {}) {
   let clock = 0
@@ -113,6 +124,90 @@ function rig(params: Partial<Parameters<typeof createLiveController>[0]> = {}) {
     },
   }
 }
+
+test('voice connection uses no native PCM or screen and reopening after mute needs a new consent', async (t) => {
+  const accepted: string[] = []
+  let active = false
+  const r = rig({
+    consent: () => true,
+    connect: async () => assert.fail('the keyed transport must not run'),
+    openAudio: async () => assert.fail('direct WebRTC must not open the native PCM helper'),
+    capture: async () => assert.fail('voice connection is audio only'),
+    connectVoiceConnection: async (_, __, proof) => {
+      assert.ok(!accepted.includes(proof.offerId))
+      accepted.push(proof.offerId)
+
+      return {
+        directAudio: {
+          activate() {
+            active = true
+          },
+        },
+        audio: () => false,
+        frame: () => false,
+        mute() {},
+        interrupt() {},
+        close() {
+          active = false
+        },
+      }
+    },
+  })
+  const proof = { offerId: 'first-fixture', payer: VOICE_CONNECTION_PAYER }
+
+  t.after(r.live.dispose)
+  assert.equal((await r.live.command(voiceConnectionStart)).ok, false)
+  assert.equal(
+    (await r.live.command({ ...voiceConnectionStart, voiceConnectionConsent: proof })).ok,
+    true,
+  )
+  assert.equal(active, true)
+  assert.equal((await r.live.command({ ...scope, type: 'muteMic' })).ok, true)
+  assert.equal(active, false)
+  assert.equal((await r.live.command({ ...scope, type: 'unmuteMic' })).ok, false)
+  r.live.resume('mic_muted')
+  assert.deepEqual(accepted, ['first-fixture'])
+  assert.equal(
+    (
+      await r.live.command({
+        ...scope,
+        type: 'unmuteMic',
+        voiceConnectionConsent: { ...proof, offerId: 'second-fixture' },
+      })
+    ).ok,
+    true,
+  )
+  assert.equal(active, true)
+  await r.live.command({ ...scope, type: 'stopLive' })
+  assert.equal(active, false)
+})
+
+test('a voice connection without direct media closes without announcing Live or using native audio', async (t) => {
+  const r = rig({
+    connect: async () => assert.fail('the keyed transport must not run'),
+    openAudio: async () => assert.fail('direct WebRTC must not open the native PCM helper'),
+    connectVoiceConnection: async () => ({
+      audio: () => false,
+      frame: () => false,
+      mute() {},
+      interrupt() {},
+      close: () => {
+        r.calls.closed++
+      },
+    }),
+  })
+
+  t.after(r.live.dispose)
+  assert.deepEqual(
+    await r.live.command({
+      ...voiceConnectionStart,
+      voiceConnectionConsent: { offerId: 'missing-media-fixture', payer: VOICE_CONNECTION_PAYER },
+    }),
+    { ok: false, error: 'openai_live_disconnected' },
+  )
+  assert.equal(r.calls.closed, 1)
+  assert.ok(!r.observed.includes('live_listening') && !r.observed.includes('live_speaking'))
+})
 
 test('Live publishes valid lifecycle snapshots, invalidates stale generations and gates mute', async (t) => {
   const r = rig()

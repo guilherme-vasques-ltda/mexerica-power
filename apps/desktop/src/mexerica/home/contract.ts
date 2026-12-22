@@ -12,6 +12,8 @@ export type HomeOperation =
   | { kind: 'loops' }
   | { kind: 'reminders' }
   | { kind: 'pauseLoop' | 'resumeLoop' | 'removeLoop'; loopId: string }
+  | { kind: 'gateReadsStatus'; triggerId: string }
+  | { kind: 'gateReadsTest'; triggerId: string; scheduledGate: unknown }
 
 export type HomeResponse =
   { ok: true; value: unknown } | { ok: false; status: number; message: string }
@@ -30,6 +32,30 @@ function loopPath(base: string, loopId: unknown): string {
   if (typeof loopId !== 'string' || !LOOP_ID.test(loopId)) throw new Error('Invalid loop')
 
   return `${base}/loops/${loopId}`
+}
+
+function gatePath(base: string, triggerId: unknown): string {
+  if (typeof triggerId !== 'string' || !LOOP_ID.test(triggerId)) throw new Error('Invalid trigger')
+
+  return `${base}/trigger-gate-reads/${triggerId}`
+}
+
+/** A draft of the reads gate: a small object with a few steps; the server checks every field. */
+function checkedGateDraft(value: unknown): Record<string, unknown> {
+  const draft = value as { steps?: unknown } | null
+
+  if (
+    !draft ||
+    typeof draft !== 'object' ||
+    Array.isArray(draft) ||
+    !Array.isArray(draft.steps) ||
+    draft.steps.length === 0 ||
+    draft.steps.length > 4 ||
+    JSON.stringify(draft).length > 4096
+  )
+    throw new Error('Invalid check')
+
+  return draft
 }
 
 function checkedSections(value: unknown): BotSection[] {
@@ -102,6 +128,14 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return { method: 'POST', path: `${loopPath(base, unchecked.loopId)}/resume` }
     case 'removeLoop':
       return { method: 'DELETE', path: loopPath(base, unchecked.loopId) }
+    case 'gateReadsStatus':
+      return { method: 'GET', path: gatePath(base, unchecked.triggerId) }
+    case 'gateReadsTest':
+      return {
+        method: 'POST',
+        path: `${gatePath(base, unchecked.triggerId)}/test`,
+        body: { scheduledGate: checkedGateDraft(unchecked.scheduledGate) },
+      }
     default:
       throw new Error('Invalid home request')
   }

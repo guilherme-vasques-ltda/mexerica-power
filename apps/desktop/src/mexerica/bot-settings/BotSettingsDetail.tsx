@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, MessageCircle } from 'lucide-react'
 
 import { useBypassControl } from '../../components/agent/panel/sessionBypass'
@@ -11,6 +12,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { participantsQuery } from '../../lib/query/team'
 
 import { BotSettingsSections } from './BotSettingsSections'
 
@@ -38,6 +40,21 @@ export function BotSettingsDetail({
   const credentials = useBotCredentials(teamId, owned ? bot : undefined)
   const bypassControl = useBypassControl(bot)
   const title = listed?.title || t('Bot|deviceApps')
+  const direct =
+    owned &&
+    listed?.agentRuntime === 'mexerica-engine' &&
+    !listed.archivedAt &&
+    !listed.parentSessionId &&
+    !listed.readOnly &&
+    !listed.activitySource?.linkedSlackThread
+  const { data: access } = useQuery({
+    ...participantsQuery(teamId, bot),
+    enabled: direct && Boolean(onOpenConversation),
+  })
+  const privateChat =
+    direct &&
+    access?.generalAccess === 'none' &&
+    access.participants.every((person) => person.id === user.id)
 
   return (
     <div className="flex flex-col gap-4">
@@ -47,18 +64,25 @@ export function BotSettingsDetail({
           {t('Bot settings')}
         </Button>
         {onOpenConversation && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() =>
-              openBotChannel(teamId, bot, (key) =>
-                onOpenConversation(key.replace(/^agent-session:/, '')),
-              )
-            }
-          >
-            <MessageCircle aria-hidden className="size-3.5" />
-            {t('Open chat')}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {privateChat && (
+              <Button size="sm" variant="secondary" onClick={() => onOpenConversation(bot)}>
+                {t('Open private chat')}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                openBotChannel(teamId, bot, (key) =>
+                  onOpenConversation(key.replace(/^agent-session:/, '')),
+                )
+              }
+            >
+              <MessageCircle aria-hidden className="size-3.5" />
+              {t('Open chat')}
+            </Button>
+          </div>
         )}
       </div>
       <BotDetailsCard

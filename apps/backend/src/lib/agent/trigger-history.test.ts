@@ -262,3 +262,28 @@ test('precheck-only changes are recorded with origin only (never leaking path, q
   expect(JSON.stringify(records)).not.toContain('secret_q2')
   expect(JSON.stringify(records)).not.toContain('#frag')
 })
+
+test('a check by reads is recorded as present, never with what it watches, and an edit still counts', async () => {
+  const gate = (sessionId: string) =>
+    ({
+      kind: 'reads',
+      steps: [{ op: 'conversation_new_messages', sessionId }],
+      ownerConsent: { approvedBy: 'owner', approvedAt: new Date() },
+    }) as never
+  const before = {
+    ...trigger('owners-task'),
+    triggerType: 'cron' as const,
+    scheduledGate: gate('a'),
+  }
+  const by = { actorId: 'owner', via: 'request' as const }
+
+  await writeTrigger({ after: before, by }, async () => true)
+  await writeTrigger(
+    { before, after: { ...before, scheduledGate: gate('b') }, by },
+    async () => true,
+  )
+  expect(records.map((record) => record.action)).toEqual(['created', 'updated'])
+  for (const record of records)
+    expect(record.after?.scheduledGate as unknown).toEqual({ kind: 'reads' })
+  expect(JSON.stringify(records)).not.toContain('conversation_new_messages')
+})

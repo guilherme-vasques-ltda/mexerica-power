@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { beforeEach, mock, test } from 'node:test'
 
 import { generateDeviceKey } from '../../vault/crypto.ts'
+import { pairOf, splitByTrust } from '../vault-trust.ts'
 
 import { openPart, sealPart, unwrapEntryKey, wrapEntryKey } from './seal.ts'
-import { pairOf, splitByTrust } from '../vault-trust.ts'
 
 type Key = { deviceId: string; wrapped: string }
 type Stored = {
@@ -377,7 +377,7 @@ test('a document write lists its file id for the server to attach; other writes 
     name: 'rg.png',
     mime: 'image/png',
     size: 10,
-    key: 'A'.repeat(43) + '=',
+    key: `${'A'.repeat(43)}=`,
   }
 
   await client.save({ v: 2, type: 'document', title: 'RG', fields: {}, file })
@@ -521,4 +521,43 @@ test('a list for one sign-in goes out as that account only, bound to its user (M
   assert.equal(listed[0]?.id, saved.id)
   // Opened as u1: under u2 the summary would not open.
   assert.equal(listed[0]?.shown?.title, 'Banco X')
+})
+
+test('a yes that stops holding while the keys are prepared sends no PUT (MEP-1568)', async () => {
+  const declined = () => new Error('mexerica-vault-confirm-declined')
+  const held = { yes: true }
+  const seen: unknown[] = []
+  const account = { userId: 'u1', epoch: 3 } as never
+  const client = createEntryClient({
+    call: (async (method: string, url: string, body?: never, opts?: unknown) => {
+      if (method === 'PUT') seen.push(opts)
+
+      return route(method, url, body)
+    }) as never,
+    confirmed,
+    userId: async () => 'u1',
+    // The device list is read while the keys are prepared: the screen locks then.
+    devices: async () => {
+      held.yes = false
+
+      return [remote(laptop), remote(phone)]
+    },
+    mine: async () => ({ deviceId: laptop.id, privateKey: laptop.privateKey }),
+    today: () => '2026-12-13',
+    newId: () => '123e4567-e89b-42d3-a456-426614174000',
+  })
+  const ready = async () => {
+    if (!held.yes) throw declined()
+
+    return account
+  }
+
+  await assert.rejects(client.save(bank, { deviceIds: [phone.id] }, ready), /declined/)
+  assert.ok(!server.calls.some((c) => c.startsWith('PUT')))
+  assert.equal(server.entries.size, 0)
+  held.yes = true
+  const always = async () => account
+
+  await client.save(bank, { deviceIds: [phone.id] }, always)
+  assert.deepEqual(seen, [{ retry: false, account }])
 })

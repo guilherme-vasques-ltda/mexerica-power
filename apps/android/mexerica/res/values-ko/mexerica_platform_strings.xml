@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">아직 표시할 Mexerica Plugins가 없어요.</string>
+    <string name="mexerica_platform_off">꺼짐</string>
+    <string name="mexerica_platform_unavailable">사용할 수 없음</string>
+    <string name="mexerica_platform_reason_active">사용할 수 있어요.</string>
+    <string name="mexerica_platform_reason_off">팀, 계정 또는 이 Bot에서 켜져 있지 않거나 아직 연결되지 않았어요.</string>
+    <string name="mexerica_platform_reason_unavailable">지금은 이 플러그인을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.</string>
+    <string name="mexerica_platform_origin_builtin">앱에 포함</string>
+    <string name="mexerica_platform_origin_official">공식</string>
+    <string name="mexerica_platform_origin_third_party">서드파티</string>
+    <string name="mexerica_platform_gmail">Bot이 허용한 Gmail 계정의 메일을 읽고 보냅니다.</string>
+    <string name="mexerica_platform_refusal_suspended">이 플러그인은 일시 중지되었어요. 설정은 그대로 유지돼요.</string>
+    <string name="mexerica_platform_refusal_team">팀에서 이 플러그인을 켜지 않았어요.</string>
+    <string name="mexerica_platform_refusal_holder">계정 소유자가 이 플러그인을 허용하지 않았어요.</string>
+    <string name="mexerica_platform_refusal_bot">이 Bot은 이 플러그인을 사용할 수 없어요.</string>
+    <string name="mexerica_platform_refusal_channel">이 연결은 이 플러그인을 사용할 수 없어요.</string>
+    <string name="mexerica_platform_refusal_server">이 서버에서는 이 플러그인이 꺼져 있어요.</string>
+    <string name="mexerica_platform_refusal_service">이 플러그인은 해당 서비스 설정에서 꺼져 있어요.</string>
+    <string name="mexerica_platform_refusal_cannot">이 플러그인은 그 작업을 할 수 없어요.</string>
+    <string name="mexerica_platform_refusal_default">이 작업은 허용되지 않았어요.</string>
+    <string name="mexerica_platform_active">사용 중</string>
+</resources>

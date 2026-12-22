@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SKYBERGA_LIVE_IPC } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import {
+  SKYBERGA_LIVE_IPC,
+  VOICE_CONNECTION_PAYER,
+} from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { LiveConfig, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron'
 import { createSkybergaLiveBridge } from '../../../preload-parts/skyberga-live.ts'
@@ -20,6 +23,12 @@ const config: LiveConfig = {
   maxFps: 1,
 }
 const start = { ...scope, type: 'startLive', config } as const
+const offer = {
+  offerId: 'offer-fixture',
+  payer: VOICE_CONNECTION_PAYER,
+  expiresAt: 1,
+  maxDurationMs: 300_000,
+} as const
 
 test('only the trusted main frame receives Live IPC snapshots or runs commands', async (t) => {
   const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
@@ -66,11 +75,19 @@ test('only the trusted main frame receives Live IPC snapshots or runs commands',
     () => owner,
     () => [sender],
     async () => ({ saved: false }),
+    undefined,
+    undefined,
+    async () => offer,
   )
 
   t.after(off)
   live.sync(scope)
   assert.equal(handlers.get(SKYBERGA_LIVE_IPC.getSnapshot)?.(child), null)
+  const prepare = handlers.get(SKYBERGA_LIVE_IPC.prepareVoiceConnection)!
+
+  assert.equal(await prepare(child, scope), null)
+  assert.equal(await prepare(allowed, { ...scope, sdp: 'spurious' }), null)
+  assert.deepEqual(await prepare(allowed, scope), offer)
   assert.deepEqual(await handlers.get(SKYBERGA_LIVE_IPC.command)?.(child, start), {
     ok: false,
     error: 'live_policy_denied',
@@ -105,6 +122,12 @@ test('preload rejects wrong provider, stale replies and invalid snapshot payload
     { framesSent: 0, lastBargeInMs: 0 },
   )
 
+  value = { ok: true, snapshot }
+  assert.equal(await bridge.prepareVoiceConnection?.(scope), null)
+  value = offer
+  assert.deepEqual(await bridge.prepareVoiceConnection?.(scope), offer)
+  value = { ...offer, credential: 'unexpected' }
+  assert.equal(await bridge.prepareVoiceConnection?.(scope), null)
   value = { ok: true, snapshot }
   assert.deepEqual(await bridge.command(start), { ok: false, error: 'live_comm_error' })
   value = { ok: true, snapshot: { ...snapshot, generation: 2 } }
