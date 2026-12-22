@@ -1476,6 +1476,7 @@ final class ChatSession {
                     return .failed(ChatPayload.tooLargeMessage)
                 }
                 debugLog("HTTP \(status): \(bodyText ?? "")")
+                NuphosAPI.noteLegalConsent(status: status, data: Data((bodyText ?? "").utf8), token: token)
                 if fallback.sendsFresh(status: status, body: bodyText, resumed: shouldResume, framesReceived: resumeFrom, explicit: options.explicitResume, nativeRuntime: isNativeRuntime) {
                     // The stream is gone, not the turn: the run may have ended or
                     // moved on. Asking again would make the agent answer twice.
