@@ -256,6 +256,17 @@ test('a deletion request removes the uploaded photo but no one else’s', async 
   expect(docs('user_avatars').map((doc) => String(doc.userId))).toEqual([String(OTHER)])
 })
 
+test('a deletion request ends the apps this person connected but no one else’s', async () => {
+  for (const name of ['mexerica_external_mcp_connections', 'mexerica_external_mcp_keys'])
+    docs(name).push({ _id: 'mine', userId: String(USER) }, { _id: 'theirs', userId: String(OTHER) })
+  await requestAccountDeletion(mapUser(docs('users')[0] as NuphosUserDoc), {
+    confirmation: 'DELETE',
+    code: '123456',
+  })
+  for (const name of ['mexerica_external_mcp_connections', 'mexerica_external_mcp_keys'])
+    expect(docs(name).map((doc) => doc._id)).toEqual(['theirs'])
+})
+
 test('a repeated deletion request finishes a cleanup that failed the first time', async () => {
   const user = mapUser(docs('users')[0] as NuphosUserDoc)
 

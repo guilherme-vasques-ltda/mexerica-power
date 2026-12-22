@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
+import { LEGAL_CONSENT_CHANGED } from '../../shared/mexerica/legal-consent'
 import { ALLOWED_WEB_HOSTS, WEB_BASE_URL } from '../web-base-url'
 
 import { getBootSendDiagnostics, getBootSendUsageData } from './boot-config'
@@ -37,6 +38,13 @@ export const appConfigApi = {
     ipcRenderer.invoke('mexerica:legalConsentSave', input),
   mexericaLegalDocumentRead: (doc: LegalDocId, lang?: string) =>
     ipcRenderer.invoke('mexerica:legalDocumentRead', doc, lang),
+  onMexericaLegalConsentChanged: (listener: () => void): (() => void) => {
+    const handler = () => listener()
+
+    ipcRenderer.on(LEGAL_CONSENT_CHANGED, handler)
+
+    return () => ipcRenderer.off(LEGAL_CONSENT_CHANGED, handler)
+  },
   // "Send crash reports and usage data" (main process owns the setting).
   sendDiagnostics: (): boolean => getBootSendDiagnostics(),
   // Whether usage data is sent: the setting is on and the backend is Nuphos Cloud.

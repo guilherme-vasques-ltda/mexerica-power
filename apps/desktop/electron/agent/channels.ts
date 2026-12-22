@@ -85,6 +85,11 @@ export async function getBotChatPlan(channelId: string, teamId: string): Promise
   return callJson('GET', `${at(channelId)}/bot-plan${teamQuery(teamId)}`)
 }
 
+/** A conversation's last checklist, for whoever reads the conversation. */
+export async function getWorkPlan(sessionId: string, teamId: string): Promise<unknown> {
+  return callJson('GET', `${at(sessionId)}/work-plan${teamQuery(teamId)}`)
+}
+
 /** Only the agent's owner can add it: their word that the channel may talk to it. */
 export async function addChannelAgent(
   channelId: string,

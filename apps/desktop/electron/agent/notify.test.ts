@@ -17,6 +17,7 @@ class FakeNotification extends EventEmitter {
 const sent: { channel: string; payload: unknown }[] = []
 const win = (focused: boolean) => {
   const state = { destroyed: false }
+  const navigation = new EventEmitter()
 
   return {
     isFocused: () => focused,
@@ -30,6 +31,8 @@ const win = (focused: boolean) => {
     show: () => {},
     focus: () => {},
     webContents: {
+      once: (event: string, listener: () => void) => void navigation.once(event, listener),
+      navigate: () => void navigation.emit('did-navigate'),
       isDestroyed: () => state.destroyed,
       send: (channel: string, payload: unknown) => void sent.push({ channel, payload }),
     },
@@ -43,11 +46,15 @@ const switchedTo: string[] = []
 let notifyComputerShared: typeof import('./notify.ts').notifyComputerShared
 let notifyAgentStopped: typeof import('./notify.ts').notifyAgentStopped
 let notifyMention: typeof import('./notify.ts').notifyMention
+let setVisibleSessions: typeof import('./notify.ts').setVisibleSessions
 
 before(async () => {
   mock.module('electron', {
     namedExports: {
-      BrowserWindow: { getAllWindows: () => windows },
+      BrowserWindow: {
+        getAllWindows: () => windows,
+        getFocusedWindow: () => windows.find((w) => w.isFocused()) ?? null,
+      },
       Notification: FakeNotification,
     },
   })
@@ -67,7 +74,8 @@ before(async () => {
       openAppPath: async (path: string) => void opened.push(path),
     },
   })
-  ;({ notifyComputerShared, notifyAgentStopped, notifyMention } = await import('./notify.ts'))
+  ;({ notifyComputerShared, notifyAgentStopped, notifyMention, setVisibleSessions } =
+    await import('./notify.ts'))
 })
 beforeEach(() => {
   FakeNotification.shown.length = 0
@@ -293,12 +301,44 @@ test('a window that is gone gets nothing, and nothing is kept', async () => {
   assert.deepEqual(switchedTo, [])
 })
 
-test('a focused window still suppresses the notification', () => {
+test('the focused window suppresses only the conversation it is showing', () => {
   const here = win(true)
 
   windows.push(here)
+  setVisibleSessions(here.webContents as never, ['sess-1'])
   stopped(here, { kind: 'reply', messageId: 'm1' })
   assert.equal(FakeNotification.shown.length, 0)
+  setVisibleSessions(here.webContents as never, ['sess-2'])
+  stopped(here, { kind: 'reply', messageId: 'm1' })
+  assert.equal(FakeNotification.shown.length, 1)
+})
+
+test('two conversations in two windows: only what the focused one shows is silenced', () => {
+  const front = win(true)
+  const back = win(false)
+  const stop = (sessionId: string) => notifyAgentStopped({ title: sessionId, body: '', sessionId })
+
+  windows.push(front, back)
+  setVisibleSessions(front.webContents as never, ['a', 'b'])
+  setVisibleSessions(back.webContents as never, ['c'])
+  stop('a')
+  stop('b')
+  stop('c')
+  const mention = { title: 'mention', body: '', sessionId: 'c', messageId: 'two-windows' }
+
+  notifyMention(mention)
+  notifyMention(mention)
+  assert.deepEqual(
+    FakeNotification.shown.map((n) => n.options.title),
+    ['c', 'mention'],
+  )
+  // A reload forgets what that window showed until it reports again.
+  front.webContents.navigate()
+  stop('a')
+  // With no window in front, everything is announced.
+  windows.shift()
+  stop('c')
+  assert.equal(FakeNotification.shown.length, 4)
 })
 
 test('mentions are announced once, the latest 500 remembered', () => {

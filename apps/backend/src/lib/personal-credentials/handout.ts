@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The agent's GitHub and Linear handouts call personalGithubToken /
 // personalLinearToken with the turn's sender and fall back to the team token
-// when they return null. Gmail and Google Drive have no team token: their
-// handout returns personalGoogleToken or nothing. Refreshes rotate the stored
-// grant in place.
+// when they return null (no such account; see ./unavailable). Gmail and Google
+// Drive have no team token: their handout returns personalGoogleToken or
+// nothing. Refreshes rotate the stored grant in place.
 import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
 import { getDefaultClientCredentials } from '@/lib/byos/linear'
 import { refreshTokens } from '@/lib/byos/linear-oauth'
@@ -20,6 +20,7 @@ import { accountRequired, chooseCredential } from './choose'
 import { githubUserInstallationIds, refreshGithubToken } from './github'
 import { isGoogleProvider, refreshGoogleToken, teamGoogleClient } from './google'
 import { open, seal } from './seal'
+import { refuseUnavailable } from './unavailable'
 
 import type { ProviderTokens } from './github'
 import type { GoogleProvider } from './google'
@@ -147,15 +148,18 @@ export async function personalGithubToken(
 ): Promise<PersonalToken | null> {
   const docs = await personalCredentials().find({ userId, provider: 'github' }).toArray()
   const reaching: { doc: PersonalCredential; current: PersonalToken }[] = []
+  const missing: PersonalCredential[] = []
 
   for (const doc of docs) {
     const current = await currentToken(doc)
 
-    if (current && (await seesInstallation(doc, current.token, installationId))) {
+    if (!current) missing.push(doc)
+    else if (await seesInstallation(doc, current.token, installationId)) {
       reaching.push({ doc, current })
     }
   }
   if (reaching.length > 1) throw accountRequired(reaching.map(({ doc }) => doc))
+  await refuseUnavailable(missing, reaching.length > 0)
 
   return reaching[0]?.current ?? null
 }
@@ -218,9 +222,16 @@ export async function personalLinearToken(
   workspaceId: string,
 ): Promise<PersonalToken | null> {
   const docs = await personalCredentials().find({ userId, provider: 'linear' }).toArray()
-  const doc = docs.find((candidate) => candidate.workspaceId === workspaceId)
+  const missing: PersonalCredential[] = []
 
-  return doc ? currentToken(doc) : null
+  for (const doc of docs.filter((candidate) => candidate.workspaceId === workspaceId)) {
+    const current = await currentToken(doc)
+
+    if (current) return (await refuseUnavailable(missing, true)) ?? current
+    missing.push(doc)
+  }
+
+  return refuseUnavailable(missing)
 }
 
 /**

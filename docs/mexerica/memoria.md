@@ -46,13 +46,13 @@ A Skill pessoal contém apenas uma referência aleatória e instruções para co
 
 ### Guardar um jeito de trabalhar pela conversa
 
-Quando a pessoa combina com o Bot um jeito estável de fazer algo, o Bot pode usar `method_propose` para oferecer guardá-lo. A linha **Guardar este jeito de trabalhar?** aparece acima do campo de mensagem do Desktop, com o título, o resumo e as regras em **Ver regras**. A resposta em andamento não para nem espera.
+Quando a pessoa combina com o Bot um jeito estável de fazer algo, o Bot pode usar `method_propose` para oferecer guardá-lo. A linha **Guardar este jeito de trabalhar?** aparece acima do campo de mensagem do Desktop, com o título, o resumo e as regras já abertas em **Regras**. A resposta em andamento não para nem espera.
 
-- **Lembrar** cria um candidato em **Métodos**, com 0 de 3 confirmações. Não grava memória nem cria Skill: as três confirmações e a aprovação continuam obrigatórias. O servidor só aceita a revisão que a pessoa viu; se o Bot juntou uma regra depois, a linha mostra o texto novo e pergunta de novo.
+- **Lembrar** cria um candidato em **Métodos**, com 0 de 3 confirmações. Não grava memória nem cria Skill: as três confirmações e a aprovação continuam obrigatórias. O servidor só aceita a revisão que a pessoa viu; se o Bot juntou uma regra depois, a linha avisa que o Bot mudou a sugestão, reabre as regras e pergunta de novo.
 - **Não** apaga o texto e guarda apenas impressões digitais das regras, para que elas não sejam oferecidas outra vez em nenhuma conversa.
 - Há no máximo uma proposta aberta por conversa. Uma regra nova entra na proposta aberta, até 12 regras e 4.000 caracteres. Depois de três recusas, a conversa não recebe outras propostas. Uma proposta sem resposta expira em 14 dias e nenhuma busca a lê.
 - A oferta só existe no turno direto da pessoa, em tarefa privada ou na conversa privada com o próprio Bot. Não existe em conversa compartilhada, canal, origem externa, automação, tarefa temporária, origem bloqueada ou com a memória pausada. O servidor recusa texto com sinais de credenciais.
-- Em **Métodos**, **Remover** retira o candidato vindo da conversa, com as confirmações, a aprovação e a Skill pessoal.
+- Em **Métodos**, o candidato mostra o título e a origem **Sugerido por um Bot**. **Remover** retira o candidato vindo da conversa, com as confirmações, a aprovação e a Skill pessoal.
 
 Um servidor anterior a este recurso responde 404 e a linha não aparece. Nos aplicativos de celular, a linha ainda não existe.
 

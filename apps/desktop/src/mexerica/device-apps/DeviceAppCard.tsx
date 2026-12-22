@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { TriangleAlert } from 'lucide-react'
 
 import { agentSessionsQuery } from '../../components/sidebar/agentSessions'
 import { Button } from '../../components/ui/button'
@@ -16,6 +17,7 @@ import {
   cardSummary,
   parseDeviceAppCard,
 } from './model'
+import { cardDateWarnings, dateWarningText } from './dateWarnings'
 import { operationLabel } from './operations'
 import { useDecideDeviceAppCard } from './state'
 
@@ -42,6 +44,7 @@ function Card({
       : 'declined'
     : cardState(part, card, now)
   const item = cardItemText(card.item)
+  const warnings = state === 'open' ? cardDateWarnings(part.input) : []
 
   return (
     <div
@@ -69,6 +72,16 @@ function Card({
           </>
         ) : null}
       </dl>
+      {warnings.length > 0 ? (
+        <ul className="mt-2 flex flex-col gap-1">
+          {warnings.map((warning) => (
+            <li key={warning} className="flex items-start gap-1.5 text-[12px] text-main">
+              <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
+              {dateWarningText(warning)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {state === 'open' ? (
         <div className="mt-3 flex gap-2">
           <Button

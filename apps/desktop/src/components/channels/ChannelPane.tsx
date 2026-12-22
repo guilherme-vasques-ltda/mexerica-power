@@ -568,6 +568,7 @@ export function ChannelPane({
                   pendingSeed={prompt.seed}
                   onSeedConsumed={prompt.consumed}
                   draftKey={composerDraftKey(teamId, channelId)}
+                  conversationLabel={title}
                   dropRegisterRef={dropRef}
                   mentionScope={{
                     teamId,

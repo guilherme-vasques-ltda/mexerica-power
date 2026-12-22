@@ -3,6 +3,7 @@ import { describe, expect, setSystemTime, test } from 'bun:test'
 import { verifyNuphosToken } from '@/lib/identity/token'
 import { useCredentialListing } from '@/lib/test/doubles/claude-code-credential-listing'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { useNoBotPacks } from '@/lib/test/no-bot-packs'
 
 import {
   CREDENTIALS_MCP_SURFACE,
@@ -56,6 +57,8 @@ useTokenRevocation({
     if (waitFails) throw new Error('mongo down')
   },
 })
+
+useNoBotPacks()
 
 describe('credentialsMcpTools', () => {
   test.each([

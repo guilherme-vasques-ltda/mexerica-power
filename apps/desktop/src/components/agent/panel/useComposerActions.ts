@@ -11,6 +11,7 @@ import { canInsertNextPrompt, useNextPromptActions } from '../../../mexerica/nex
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
 import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversation'
 import { handleQuickSendKeyDown } from '../../../mexerica/quick-send/shortcuts'
+import { askInConversation } from '../../../mexerica/show-on-screen/askInConversation'
 import { registerWindowCaptureTarget } from '../../../mexerica/window-capture/composerTarget'
 import { insertWindowCapture } from '../../../mexerica/window-capture/insertCapture'
 import { toast } from '../../ui/toast'
@@ -42,6 +43,7 @@ export function useComposerActions(
   state: ComposerState,
   {
     draftKey,
+    conversationLabel,
     readOnly,
     sendBlocked = false,
     composeOutgoing,
@@ -59,6 +61,7 @@ export function useComposerActions(
     recall,
   }: {
     draftKey?: string
+    conversationLabel?: string
     readOnly: boolean
     sendBlocked?: boolean
     composeOutgoing?: (text: string) => string
@@ -293,10 +296,28 @@ export function useComposerActions(
     }
   })
 
+  const destination = useStableCallback(() =>
+    readOnly || !draftKey
+      ? null
+      : { key: draftKey, label: conversationLabel ?? t('New conversation') },
+  )
+  const ask = useStableCallback((key: string, path: string, text: string) =>
+    askInConversation(key, path, text, {
+      destination,
+      send: sendBlocked ? null : onSend,
+      addToDraft: () => {
+        attachPaths([path])
+        insertText(text, { appendToEnd: true })
+      },
+    }),
+  )
+
   useEffect(
     () =>
       registerWindowCaptureTarget({
         insert: insertCapture,
+        destination,
+        ask,
         active: () => {
           const el = state.ref.current
 
@@ -308,7 +329,7 @@ export function useComposerActions(
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insertCapture],
+    [insertCapture, destination, ask],
   )
 
   function onPaste(e: React.ClipboardEvent<HTMLDivElement>) {

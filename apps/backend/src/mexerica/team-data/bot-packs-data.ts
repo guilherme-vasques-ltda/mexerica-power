@@ -10,9 +10,9 @@ export const BOT_PACKS_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: BOT_PACKS_COLLECTION,
     holds:
-      "Each Bot's choice, per connected server or team skill it may use, of always, catalog or off (ids and states only)",
+      "Each Bot's choice, per server, connection or team skill it may use, of always, catalog or off (ids and states only)",
     exported: false,
-    why: 'It names connected servers and skills that are not migrated; the destination Bots start with everything on',
+    why: 'It names servers, connections and skills that are not migrated; the destination Bots start with everything on',
     eraseTeam: (teamId: string) => eraseBotPacks({ teamId }),
     eraseAccount: (ownerId: string) => eraseBotPacks({ ownerId }),
   },

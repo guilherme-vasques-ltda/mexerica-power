@@ -191,11 +191,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     },
   })
 
-  const showPlan = createPreviewPlanDisplay(state.emit, toolLog)
+  const plan = createPreviewPlanDisplay(state.emit, toolLog)
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
+    plan.observe(update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
     }
@@ -335,7 +336,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         handOff.take()
         if (update.kind === 'plan') {
           todoAdoption?.plan()
-          orderedParts.appendTool(showPlan(update))
+          orderedParts.appendTool(plan.show(update))
 
           return
         }

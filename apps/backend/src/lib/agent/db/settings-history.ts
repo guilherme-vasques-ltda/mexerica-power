@@ -5,7 +5,7 @@ import { agentConversations, liveAttachment } from './shared'
 import type { AgentConversation } from './shared'
 import type { RuntimeFallbackReason } from './timeline-events'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
-import type { Filter, UpdateFilter } from 'mongodb'
+import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
 /** Where a change came from. */
 export type SettingsChangeVia =
@@ -167,9 +167,11 @@ export async function updateConversationSettings(
   filter: Filter<AgentConversation>,
   update: UpdateFilter<AgentConversation>,
   by: SettingsChangeBy,
+  /** Mexerica (MEP-1551): the transaction it belongs to. */
+  session?: ClientSession,
 ): Promise<{ matchedCount: number }> {
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    const doc = await agentConversations().findOne(filter)
+    const doc = await agentConversations().findOne(filter, { session })
 
     if (!doc) return { matchedCount: 0 }
     const changes = settingsChanges(
@@ -190,6 +192,7 @@ export async function updateConversationSettings(
             }
           : {}),
       },
+      { session },
     )
 
     if (result.matchedCount) return result

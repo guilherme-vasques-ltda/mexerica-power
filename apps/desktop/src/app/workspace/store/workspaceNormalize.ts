@@ -142,6 +142,16 @@ function evictionVictims(recent: string[], protectedKeys: ReadonlySet<string>): 
   return new Set(recent.filter((key) => !protectedKeys.has(key)).slice(0, overflow))
 }
 
+/** A Task belongs to the chat it was opened over: moving the pane elsewhere closes it. */
+function leaveTask(prev: WorkspaceState, next: WorkspaceState): WorkspaceState {
+  const stayed =
+    prev.sessionId === next.sessionId &&
+    prev.mainPageOpen === next.mainPageOpen &&
+    prev.teamScope?.teamId === next.teamScope?.teamId
+
+  return stayed || next.taskSessionId === null ? next : { ...next, taskSessionId: null }
+}
+
 /**
  * Runs after every action: keeps management pages out of docks, normalizes
  * the buckets it touched, refreshes their
@@ -191,8 +201,8 @@ export function finalizeWorkspaceState(
   const activeTeamId = (selectActiveTab(settled) ?? selectMainPageTab(settled))?.scope.teamId
 
   if (activeTeamId && activeTeamId !== settled.teamScope?.teamId) {
-    return { ...settled, teamScope: teamScopeOf(activeTeamId) }
+    return leaveTask(prev, { ...settled, teamScope: teamScopeOf(activeTeamId) })
   }
 
-  return settled
+  return leaveTask(prev, settled)
 }

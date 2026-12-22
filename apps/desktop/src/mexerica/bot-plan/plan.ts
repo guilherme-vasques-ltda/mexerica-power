@@ -6,7 +6,11 @@ import {
 import { redactText } from '../../../../../packages/redaction/src/redact.ts'
 
 export type PlanStatus = 'pending' | 'in_progress' | 'completed' | 'dropped'
-export type PlanItem = { text: string; status: PlanStatus }
+/** `callId` is the first call made for the step, as the server saw it. */
+export type PlanItem = { text: string; status: PlanStatus; callId?: string; checked?: StepCheck }
+
+/** What the server itself saw prove a finished step: a command that ended well, or a file written. */
+export type StepCheck = { kind: 'command' | 'file'; at: number }
 
 export const PLAN_ITEM_LIMIT = 50
 export const PLAN_TEXT_LIMIT = 160
@@ -64,7 +68,9 @@ function planEntry(value: unknown): PlanItem | null | 'blank' {
   if (!status) return null
   const text = planText(entry.content ?? entry.step ?? entry.text)
 
-  return text ? { text, status } : 'blank'
+  const callId = typeof entry.callId === 'string' && entry.callId ? entry.callId : undefined
+
+  return text ? { text, status, ...(callId ? { callId } : {}) } : 'blank'
 }
 
 /**

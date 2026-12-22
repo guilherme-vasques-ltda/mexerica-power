@@ -33,7 +33,7 @@ viewer query.
 bash skills/linear/scripts/setup-credentials.sh <teamId> <bindingId>
 ```
 
-Identity: when the turn's member connected a Personal Credential for this workspace, Linear calls are authored by their own account. That member is the sender of a member's message, or the session owner for automated turns. Otherwise they are authored by the team's Linear app. Add `--team` as a third argument to use the app identity on purpose.
+Identity: when the turn's member connected a Personal Credential for this workspace, Linear calls are authored by their own account. That member is the sender of a member's message, or the session owner for automated turns. Otherwise they are authored by the team's Linear app. Add `--team` as a third argument to use the app identity on purpose. A 503 `personal_credential_unavailable` or 409 `personal_credential_reconnect_required` means the member's own account cannot be used now: retry the first, ask them to reconnect for the second, and use the team identity only if they agree.
 
 Without a team workspace binding: when `list_credentials` lists a selected `personal` / `linear` entry, the conversation owner chose their own Linear account for this conversation. Raw write-scoped Linear bearer tokens are never handed out to conversation runtimes (`403 provenance_stamp_required`); run GraphQL queries and stampable issue/comment/document mutations through `POST /teams/$TEAM/personal-credentials/linear/graphql` (passing `bindingId` for a team Linear workspace, or omitting it for a personal Linear credential) so the server enforces provenance deterministically on every turn.
 

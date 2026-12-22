@@ -997,6 +997,64 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     ).toBe(403)
   })
 
+  test('a connected personal account that cannot be used now is never replaced by the team identity', async () => {
+    saved.splice(0)
+    const wsId = '64b000000000000000000077'
+
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      metadata: { source: 'app' },
+      credentialAccess: { linearWorkspaceIds: [wsId], githubInstallationIds: ['77'] },
+    }
+    const token = await automatedToken('owner')
+    const comment = (identity?: 'team') =>
+      post('/github/write', token, {
+        installationId: 77,
+        ...(identity ? { identity } : {}),
+        owner: 'acme',
+        repo: 'app',
+        target: 'issue_comment',
+        number: 99,
+        payload: { body: 'Fictional comment' },
+      })
+    const query = (identity?: 'team') =>
+      post('/linear/graphql', token, {
+        bindingId: wsId,
+        ...(identity ? { identity } : {}),
+        query: 'query { viewer { id } }',
+      })
+    const expired = { accessTokenExpiresAt: new Date(Date.now() - 1000) }
+    const dead = { reconnectRequiredAt: new Date() }
+
+    for (const [state, status, code] of [
+      [expired, 503, 'personal_credential_unavailable'],
+      [dead, 409, 'personal_credential_reconnect_required'],
+    ] as const) {
+      saved.splice(
+        0,
+        saved.length,
+        grant('github', 'ghu_own', state),
+        grant('linear', 'lin_own', { workspaceId: 'ws-1', ...state }),
+      )
+      for (const call of [comment, query]) {
+        upstreamCalls.splice(0)
+        nextFetchHandler = () => Promise.reject(new TypeError('fetch failed'))
+        const res = await call()
+
+        nextFetchHandler = null
+        expect(res.status).toBe(status)
+        expect(await res.json()).toMatchObject({ code })
+        expect(upstreamCalls.filter(({ auth }) => auth?.includes('team'))).toEqual([])
+        upstreamCalls.splice(0)
+        expect((await call('team')).status).toBe(200)
+        expect(upstreamCalls[0]!.auth).toContain('team')
+      }
+    }
+    saved.splice(0)
+  })
+
   test('prepareExecutionBoundSteer & deliverFencedSteer fail closed on missing/rotated/errored turns and durably latch uncertain fences', async () => {
     conversation = {
       sessionId: 'conv-teams-e2e',

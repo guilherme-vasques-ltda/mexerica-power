@@ -108,10 +108,16 @@ export function useMethodProposalDock({
   const same = own?.proposal.id === proposal?.id && own?.proposal.revision === proposal?.revision
   const phase = own && same ? own.phase : 'asking'
   const asking = open && phase === 'asking' ? open.id : ''
+  const revision = open?.revision ?? 0
 
   useEffect(() => {
-    if (asking) announce(t('Keep this way of working?'))
-  }, [asking])
+    if (asking)
+      announce(
+        revision > 1
+          ? t('The Bot changed this suggestion. Check the rules before you answer.')
+          : t('Keep this way of working?'),
+      )
+  }, [asking, revision])
 
   if (!proposal) return null
 

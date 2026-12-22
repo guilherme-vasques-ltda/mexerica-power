@@ -5,7 +5,7 @@ import { browserFavicon } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
 import { languageFromAcceptLanguage, normalizeLanguage } from '@/mexerica/error-copy'
 
-import { CONSENT_PATH, DURATIONS, MANAGE_PATH, SIGN_IN_PATH } from './contract'
+import { CONSENT_PATH, DURATIONS, MANAGE_PATH, SIGN_IN_PATH, SIGN_OUT_PATH } from './contract'
 import copyJson from './copy.json'
 
 import type { TeamChoice } from './bots'
@@ -226,6 +226,6 @@ export function connectionsPage(
   return page(
     lang,
     'apps',
-    `${list}<p class="muted">${say(lang, 'after')}</p><p class="switch">${sayEmail(lang, 'signedInAs', email)}<br><a href="${MANAGE_PATH}?switch=1">${say(lang, 'switchAccount')}</a></p>`,
+    `${list}<p class="muted">${say(lang, 'after')}</p><p class="switch">${sayEmail(lang, 'signedInAs', email)}<br><a href="${MANAGE_PATH}?switch=1">${say(lang, 'switchAccount')}</a></p><form method="post" action="${SIGN_OUT_PATH}"><button class="secondary">${say(lang, 'signOut')}</button></form>`,
   )
 }

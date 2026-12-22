@@ -1,20 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { ATLAS_WEB_BASE_URL } from '../../../lib/webBaseUrl.ts'
+import { mentionMatches } from '../../../mexerica/mention/query.ts'
 
 import type { AgentCredentialOptions } from '../../../api/agent-credential-types.ts'
 import type { AgentConversation } from '../../../api/agent-types.ts'
 import type { TeamMember } from '../../../types'
 
 export { matchModels } from '../../../mexerica/mention/modelHint.ts'
-
-/** The `@query` being typed right before the caret, or null when there is none.
- *  An `@` only starts a mention at the start of a line or after whitespace, so
- *  an email address being typed never opens the picker. */
-export function mentionQuery(textBeforeCaret: string): string | null {
-  const match = /(?:^|\s)@([^\s@]{0,40})$/.exec(textBeforeCaret)
-
-  return match ? match[1] : null
-}
+export { mentionQuery } from '../../../mexerica/mention/query.ts'
 
 /** Current members whose name, username or email contains the query. */
 export function matchMembers(
@@ -22,15 +16,10 @@ export function matchMembers(
   query: string,
   limit = 6,
 ): TeamMember[] {
-  const needle = query.toLowerCase()
-
   return members
     .filter(
       (member) =>
-        !member.removedAt &&
-        [member.name, member.username, member.email].some((value) =>
-          value?.toLowerCase().includes(needle),
-        ),
+        !member.removedAt && mentionMatches(query, [member.name], [member.username, member.email]),
     )
     .slice(0, limit)
 }
@@ -51,18 +40,16 @@ export function matchSessions(
   except?: string,
   limit = 5,
 ): MentionSession[] {
-  const needle = query.toLowerCase()
-
   return sessions
     .filter(
       (session) =>
         session.kind !== 'channel' &&
         session.sessionId !== except &&
-        [
-          session.title,
-          session.firstMessage,
-          ...(session.linkedResources ?? []).map((r) => r.title),
-        ].some((value) => value?.toLowerCase().includes(needle)),
+        mentionMatches(
+          query,
+          [session.title || session.firstMessage],
+          [session.firstMessage, ...(session.linkedResources ?? []).map((r) => r.title)],
+        ),
     )
     .slice(0, limit)
 }
@@ -79,9 +66,7 @@ export function matchDevices(
   query: string,
   limit = 3,
 ): AgentCredentialOptions['devices'] {
-  const needle = query.toLowerCase()
-
-  return devices.filter((device) => device.label.toLowerCase().includes(needle)).slice(0, limit)
+  return devices.filter((device) => mentionMatches(query, [device.label])).slice(0, limit)
 }
 
 /** What tells a device apart in the @ menu: nothing when its label is unique,
