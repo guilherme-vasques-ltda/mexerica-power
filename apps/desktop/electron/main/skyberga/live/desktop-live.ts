@@ -149,7 +149,6 @@ export function registerDesktopLive(
       if (
         !session ||
         session.state === 'paused_human' ||
-        session.state === 'error' ||
         session.state === 'stopped' ||
         session.state === 'pointing' ||
         session.state === 'confirming_crop'
@@ -293,6 +292,8 @@ export function registerDesktopLive(
       live.suspend('consent_revoked')
     },
     recheck: live.recheck,
+    /** Each line the person or Live says, and each step Live takes. */
+    onUse: live.caption.subscribe,
     voiceConnection: voice.availability,
     request: desktopRequest({
       runtime,
