@@ -3,7 +3,7 @@
     <string name="mexerica_projects_title">Projetos</string>
     <string name="mexerica_projects_leave">Sair do projeto</string>
     <string name="mexerica_projects_failed">Não deu para guardar. Tente de novo.</string>
-    <string name="mexerica_projects_empty">Ainda não há projetos. Um projeto junta os repositórios do GitHub da equipa, cada um com uma branch, com instruções para toda tarefa nele.</string>
+    <string name="mexerica_projects_empty">Ainda não há projetos. Um projeto junta os repositórios do GitHub da equipa, cada um com uma branch, com instruções para todo trabalho nele.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repositório</item>
         <item quantity="other">%1$d repositórios</item>
@@ -17,9 +17,9 @@
     <string name="mexerica_projects_repos">Repositórios do GitHub</string>
     <string name="mexerica_projects_no_repos">Ainda não há repositórios.</string>
     <string name="mexerica_projects_instructions">Instruções do projeto</string>
-    <string name="mexerica_projects_inside">Tarefas e Bots nele</string>
+    <string name="mexerica_projects_inside">Trabalhos e Bots nele</string>
     <string name="mexerica_projects_inside_empty">Nada aberto neste projeto ainda.</string>
-    <string name="mexerica_projects_new_task">Nova tarefa neste projeto</string>
+    <string name="mexerica_projects_new_task">Novo trabalho neste projeto</string>
     <string name="mexerica_projects_name">Nome do projeto</string>
     <string name="mexerica_projects_branch">branch</string>
     <string name="mexerica_projects_remove_repo">Remover %1$s</string>
@@ -32,7 +32,7 @@
     <string name="mexerica_projects_create">Criar projeto</string>
     <string name="mexerica_projects_save">Guardar</string>
     <string name="mexerica_projects_delete_title">Eliminar %1$s?</string>
-    <string name="mexerica_projects_delete_body">As tarefas e os Bots continuam, sem o projeto. Os clones que já estão nos computadores não são apagados.</string>
+    <string name="mexerica_projects_delete_body">Os trabalhos e os Bots continuam, sem o projeto. Os clones que já estão nos computadores não são apagados.</string>
     <string name="mexerica_projects_bot_menu">Projeto</string>
     <string name="mexerica_projects_bot_title">Projeto de %1$s</string>
     <string name="mexerica_projects_none">Sem projeto</string>

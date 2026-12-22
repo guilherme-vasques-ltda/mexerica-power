@@ -122,9 +122,9 @@
     <string name="chats_wake_starting">กำลังเริ่มคอมพิวเตอร์…</string>
     <string name="chats_wake_paused">หยุดชั่วคราว</string>
     <string name="chats_wake_failed">ปลุกคอมพิวเตอร์ไม่สำเร็จ</string>
-    <string name="chat_integration_pick_hint">เลือกบัญชีที่เชื่อมต่อแล้วเพื่อให้งานนี้ใช้งานได้</string>
-    <string name="chat_integration_owner_hint">เจ้าของงานเลือกข้อมูลรับรองสำหรับงานนี้ได้</string>
+    <string name="chat_integration_pick_hint">เลือกบัญชีที่เชื่อมต่อแล้วเพื่อให้ภารกิจนี้ใช้งานได้</string>
+    <string name="chat_integration_owner_hint">เจ้าของภารกิจเลือกข้อมูลรับรองสำหรับภารกิจนี้ได้</string>
     <string name="chat_integration_connect_hint_admin">ยังไม่ได้เชื่อมต่อบัญชีใช่ไหม เพิ่มได้ในตัวเชื่อมต่อ แล้วกลับมาเลือกที่นี่</string>
     <string name="chat_integration_connect_hint_member">ยังไม่ได้เชื่อมต่อบัญชีใช่ไหม ขอให้ผู้ดูแลทีมเพิ่มในตัวเชื่อมต่อ แล้วกลับมาเลือกที่นี่</string>
-    <string name="chats_working_open">เปิดงาน</string>
+    <string name="chats_working_open">เปิดภารกิจ</string>
 </resources>

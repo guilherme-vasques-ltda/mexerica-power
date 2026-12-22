@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">token या उपयोगकर्ता नाम और पासवर्ड दें।</string>
     <string name="connectors_personal_title">मेरे कनेक्शन</string>
     <string name="connectors_shared_title">टीम के साथ साझा किया गया</string>
-    <string name="connectors_personal_intro">अपने स्वयं के खाते कनेक्ट करें ताकि आपके Bots और कार्य आपके समान कार्य करें।</string>
+    <string name="connectors_personal_intro">अपने स्वयं के खाते कनेक्ट करें ताकि आपके Bots और काम आपके समान काम करें।</string>
     <string name="connectors_personal_summary_github">आपके द्वारा लिखित प्रतिबद्धताएँ, पीआर और टिप्पणियाँ।</string>
     <string name="connectors_personal_summary_linear">आपके द्वारा लिखे गए मुद्दे और टिप्पणियाँ।</string>
     <string name="connectors_personal_summary_gmail">पढ़ें, ड्राफ्ट करें और अपना मेल भेजें।</string>
@@ -80,9 +80,9 @@
     <string name="connectors_personal_connect_another">दूसरा खाता कनेक्ट करें</string>
     <string name="connectors_personal_disconnect_failed">%1$s को डिस्कनेक्ट नहीं किया जा सका</string>
     <string name="connectors_personal_google_client">टीम सेटिंग में Google OAuth क्लाइंट की आवश्यकता है।</string>
-    <string name="connectors_personal_disconnect_account">%1$s डिस्कनेक्ट हो गया है और इसकी अनुमति प्रदाता पर रद्द कर दी गई है। अन्य खाते जुड़े रहेंगे। %1$s उपयोग करने वाले Bots और कार्यों को दूसरा खाता चुनना पड़ सकता है।</string>
-    <string name="connectors_personal_disconnect_google">आपके Bots और कार्यों तक अब पहुंच नहीं होगी। एक बार न तो जीमेल और न ही गूगल ड्राइव कनेक्ट होने पर गूगल अनुदान रद्द कर देता है।</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s डिस्कनेक्ट हो गया है. Bots और इसका उपयोग करने वाले कार्य पहुंच खो देते हैं।</string>
+    <string name="connectors_personal_disconnect_account">%1$s डिस्कनेक्ट हो गया है और इसकी अनुमति प्रदाता पर रद्द कर दी गई है। अन्य खाते जुड़े रहेंगे। %1$s उपयोग करने वाले Bots और कामों को दूसरा खाता चुनना पड़ सकता है।</string>
+    <string name="connectors_personal_disconnect_google">आपके Bots और कामों के पास अब पहुंच नहीं होगी। Gmail और Google Drive दोनों के डिस्कनेक्ट हो जाने पर Google अनुदान रद्द कर देता है।</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s डिस्कनेक्ट हो गया है. इसका उपयोग करने वाले Bots और काम पहुंच खो देते हैं।</string>
     <string name="connectors_category_all">सब</string>
     <string name="connectors_status_connected">जुड़ा हुआ</string>
     <string name="connectors_available_title">उपलब्ध</string>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="new_task_title">Nouvelle tâche</string>
+    <string name="new_task_title">Nouveau travail</string>
     <string name="new_task_cancel">Annuler</string>
     <string name="new_task_welcome">Et maintenant ?</string>
     <string name="new_task_welcome_name">Et maintenant, %1$s ?</string>

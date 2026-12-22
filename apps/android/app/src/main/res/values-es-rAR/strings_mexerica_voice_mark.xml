@@ -4,6 +4,6 @@
     <string name="mexerica_voice_mark_delegated">Origen: llamada</string>
     <string name="mexerica_voice_suspended">El Acceso total está suspendido por una solicitud de voz.</string>
     <string name="mexerica_voice_suspended_type">El Acceso total está suspendido por una solicitud de voz. Escribí una nueva solicitud para reanudarlo.</string>
-    <string name="mexerica_voice_suspended_type_waiting">Acceso total suspendido por una solicitud de voz. Cuando termine la tarea, escribí una nueva solicitud para reanudarlo.</string>
+    <string name="mexerica_voice_suspended_type_waiting">Acceso total suspendido por una solicitud de voz. Cuando termine el trabajo, escribí una nueva solicitud para reanudarlo.</string>
     <string name="mexerica_voice_not_run">Esta solicitud de voz no se ejecutó. Escribí la solicitud en la app.</string>
 </resources>
