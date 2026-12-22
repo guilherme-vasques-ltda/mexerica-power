@@ -5,20 +5,24 @@ import { test } from 'node:test'
 
 import { agentEnv } from '../image/acp-shim.mjs'
 import { assertOpenCodeDenials } from '../image/mexerica/opencode-v2-config.mjs'
+import { openCodePermissions } from '../image/opencode-session.mjs'
 import { OPENCODE_MCP_TIMEOUT_MS, openCodeShellPolicy } from '../image/mexerica/opencode-shell.mjs'
 
 const permission = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission
+// The runtime's own rules for every other tool, with the shell rule in force.
+const runtimeRules = (shell) => ({ ...permission(openCodePermissions({})), bash: shell, shell })
 const agents = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).agent
 
 test('the OpenCode shell is denied by default', () => {
   assert.deepEqual(permission(openCodeShellPolicy({}, {})), { bash: 'deny', shell: 'deny' })
-  // The runtime's own rules ask before edits and web fetches; the shell stays denied.
-  assert.deepEqual(permission(agentEnv('opencode', undefined, { HOME: tmpdir() })), {
-    edit: 'ask',
-    webfetch: 'ask',
-    bash: 'deny',
-    shell: 'deny',
-  })
+  // The runtime's own rules ask before edits, web fetches and tools; the shell stays denied.
+  const rules = permission(agentEnv('opencode', undefined, { HOME: tmpdir() }))
+
+  assert.deepEqual(rules, runtimeRules('deny'))
+  assert.deepEqual(
+    [rules.edit, rules.webfetch, rules['nuphos-tools_*'], rules['nuphos-credentials_*']],
+    ['ask', 'ask', 'ask', 'ask'],
+  )
 })
 
 test('the denial is placed last, after any rule that would allow the shell', () => {
@@ -63,12 +67,7 @@ test('the runtime configuration is read when the session config is unchanged, an
 test('only the runtime environment can turn the shell on, and then every command asks', () => {
   const on = { HOME: tmpdir(), MEXERICA_OPENCODE_SHELL: 'ask' }
 
-  assert.deepEqual(permission(agentEnv('opencode', undefined, on)), {
-    edit: 'ask',
-    webfetch: 'ask',
-    bash: 'ask',
-    shell: 'ask',
-  })
+  assert.deepEqual(permission(agentEnv('opencode', undefined, on)), runtimeRules('ask'))
   assert.deepEqual(permission(openCodeShellPolicy({}, { MEXERICA_OPENCODE_SHELL: 'allow' })), {
     bash: 'deny',
     shell: 'deny',
@@ -77,7 +76,7 @@ test('only the runtime environment can turn the shell on, and then every command
     permission(
       agentEnv('opencode', { env: { MEXERICA_OPENCODE_SHELL: 'ask' } }, { HOME: tmpdir() }),
     ),
-    { edit: 'ask', webfetch: 'ask', bash: 'deny', shell: 'deny' },
+    runtimeRules('deny'),
   )
 })
 
