@@ -7,6 +7,7 @@ import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
+import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
@@ -68,6 +69,7 @@ type PermissionBridgeDeps = {
   hasPendingMessages?: typeof hasWaitingMessageFrom
   supersedePermissions?: typeof supersedePendingAgentPermissions
   inOwnerBotChat?: typeof wokenInOwnerBotChat
+  delegated?: typeof inDelegatedTask
 }
 
 const defaultDeps: PermissionBridgeDeps = {
@@ -76,6 +78,7 @@ const defaultDeps: PermissionBridgeDeps = {
   renameAsks,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
+  delegated: inDelegatedTask,
 }
 
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
@@ -146,7 +149,14 @@ export async function handleOpenAbPermissionRequest(
   const guard = commandGuard.guardToolCall(revealedTool, call.input, request.toolCall)
 
   commandGuard.recordGuardBlock(guard, 'permission_bridge')
-  const guarded = guard.catastrophic || guard.risk === 'reflect'
+  // Work another conversation delegated sends nothing out on its own; unknown counts as delegated.
+  const outward =
+    guard.outward &&
+    unattended.headless &&
+    ((await deps.delegated?.(args.conversationId).catch(() => true)) ?? false)
+      ? guard.outward
+      : undefined
+  const guarded = guard.catastrophic || guard.risk === 'reflect' || outward !== undefined
   const mustAsk =
     guarded ||
     isAlwaysAskTool(revealedTool) ||
@@ -164,8 +174,10 @@ export async function handleOpenAbPermissionRequest(
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
 
-  if (guarded && (guard.refusal || !allowOnce(request.options)))
-    return settleDenied(guard.refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
+  const refusal = guard.refusal ?? outward?.advice
+
+  if (guarded && (refusal || !allowOnce(request.options)))
+    return settleDenied(refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
 
   args.handleTool({
     kind: 'tool',

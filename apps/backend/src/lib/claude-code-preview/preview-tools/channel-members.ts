@@ -82,7 +82,10 @@ export async function owner(ctx: PreviewToolContext) {
  * When the run store cannot say which chats this turn answers, as without Redis, it fails
  * closed: any chat a teammate brought the Bot into could be the one.
  */
-export async function answeringTeammate(ctx: PreviewToolContext, self: AgentConversation) {
+export async function answeringTeammate(
+  ctx: Pick<PreviewToolContext, 'sessionId' | 'teamId'>,
+  self: AgentConversation,
+) {
   const active = await getActiveAgentRunForSession(self.userId, ctx.sessionId)
   const channels = active && (await knownRunChannels(self.userId, active.streamId))
 
