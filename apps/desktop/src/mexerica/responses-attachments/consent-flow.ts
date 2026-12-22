@@ -42,6 +42,8 @@ export type ConsentContext = {
   modelLabel: string
   provider: string
   channelBot?: string
+  /** A private Bot topic: its turns take no receipt, so nothing is offered, tested or inspected. */
+  topic?: boolean
 }
 export type SkipIssue = InspectIssue | 'pdf_only'
 export type Skipped = { path: string; name: string; issue: SkipIssue }
@@ -87,7 +89,7 @@ async function capabilityFor(
   paths: readonly string[],
   context: ConsentContext,
   api: ResponsesAttachmentsWindowApi,
-): Promise<Capability | TestStopped | null> {
+): Promise<Capability | TestStopped | 'topic_unavailable' | null> {
   const capabilityOf = api.mexericaResponsesAttachmentsCapability
   const scope = { teamId: context.teamId, chatId: context.conversationId }
   const read = async () =>
@@ -98,6 +100,8 @@ async function capabilityFor(
         )
       : null
   const found = await read()
+
+  if (context.topic) return found && 'topic_unavailable'
   const key = proofKey(context)
   const prove = api.mexericaProveOriginalPdf
 
@@ -208,7 +212,7 @@ export async function offerFor(
   paths: readonly string[],
   context: ConsentContext,
   api: ResponsesAttachmentsWindowApi | null = windowApi(),
-): Promise<Offer | TestStopped | 'cancelled' | 'video_unavailable' | null> {
+): Promise<Offer | TestStopped | 'cancelled' | 'video_unavailable' | 'topic_unavailable' | null> {
   if (paths.some(videoPath)) return offerVideo(paths, context, api)
   const candidates = paths.filter(isCandidatePath)
 

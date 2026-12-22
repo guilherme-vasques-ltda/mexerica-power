@@ -122,7 +122,7 @@ export function Composer({
   credentialSelector?: CredentialSelectorControl
   runtimeControl?: RuntimeControl
   modelSession?: ModelSession
-  videoDestination?: 'turn' | 'blocked' | { channelId: string }
+  videoDestination?: 'turn' | 'topic' | 'blocked' | { channelId: string }
   /** Mexerica: why the conversation's model cannot be changed here; shown in place of the picker's choices. */
   modelLocked?: string
   /** Model settings for a conversation that does not exist yet. */
