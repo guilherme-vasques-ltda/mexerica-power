@@ -8,7 +8,7 @@
 // constants ↔ run-pump-helpers cycle initializes in production order.
 import '@/routes/agent'
 
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/openab-acp-client'
 import type { UIMessage } from 'ai'
@@ -17,6 +17,7 @@ import { systemSender } from '@/lib/agent/message-metadata'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import * as emptyReply from '@/mexerica/empty-reply/settle'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 
 const ENDPOINT = { url: 'ws://openab-team-t1.openab-runtimes.svc:8080/acp', authKey: 'k' }
@@ -79,6 +80,12 @@ useChatPreviewFinish({
 
     return Promise.resolve()
   },
+})
+
+const settleEmptyReply = spyOn(emptyReply, 'settleEmptyReply').mockResolvedValue({})
+
+afterAll(() => {
+  settleEmptyReply.mockRestore()
 })
 
 const { runClaudeCodePreviewChatTurn } = await import('./chat-preview-turn')
@@ -157,6 +164,23 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     await runClaudeCodePreviewChatTurn(turnArgs('stream-empty-1'))
 
     expect([seen.cancels, openPromptSuggestion.mock.calls]).toEqual([[], []])
+  })
+
+  test('only a turn that ran to its end for a person is settled when it wrote no answer', async () => {
+    const actors = async (extra: Record<string, unknown> = {}) => {
+      settleEmptyReply.mockClear()
+      await runClaudeCodePreviewChatTurn({ ...turnArgs('stream-silent'), ...extra })
+
+      return settleEmptyReply.mock.calls.map(([turn]) => turn.actorUserId)
+    }
+
+    expect(await actors({ actorUserId: 'teammate' })).toEqual(['teammate'])
+    expect(await actors({ channelTurn: true })).toEqual([])
+    expect(await actors({ turnSource: IDLE_COMPACTION_SOURCE })).toEqual([])
+    for (const reason of ['cancelled', 'max_tokens', 'refusal']) {
+      promptStopReason = reason
+      expect([reason, await actors()]).toEqual([reason, []])
+    }
   })
 
   test('does not cancel after a healthy completion', async () => {

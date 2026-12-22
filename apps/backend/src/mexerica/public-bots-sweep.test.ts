@@ -203,6 +203,9 @@ test('off, the Bot posts nothing where it is only a guest, before any sweep', as
     code: 'guest_chat',
   })
   expect(await posts('mate-group')).toBe(before)
+  // Nor where its owner is, until they add it themselves.
+  await expect(speakerIn(AS_BOT, 'shared-group')).rejects.toMatchObject({ code: 'guest_chat' })
+  await addChannelAgent('shared-group', 'bot', 'owner')
   expect((await speakerIn(AS_BOT, 'shared-group')).channel.sessionId).toBe('shared-group')
 })
 
@@ -228,6 +231,8 @@ test('on, a notice for a chat it is only a guest in brings its own turn nothing,
   await post('mate-group', 1, 'a teammate asks')
   await post('shared-group', 1, 'its owner asks')
   expect(await queued('mate-group')).toBe('')
+  expect(await queued('shared-group')).toBe('')
+  await addChannelAgent('shared-group', 'bot', 'owner')
   expect(await queued('shared-group')).toContain('its owner asks')
 })
 
@@ -237,7 +242,11 @@ test('off, a Bot whose owner leaves the chat later reads nothing there and leave
   const offSince = new Date()
 
   expect(await dropGuestBotsWhileOff(offSince)).toBe(1)
-  expect((await memberChannel(AS_BOT, 'shared-group')).channel.sessionId).toBe('shared-group')
+  // Still in, but silent: a teammate brought it, whoever else is there.
+  expect((await chat('shared-group'))?.agentSessionIds).toEqual(['bot'])
+  await expect(memberChannel(AS_BOT, 'shared-group')).rejects.toMatchObject({
+    code: 'guest_chat',
+  })
   at(3)
   await agentConversations().updateOne(
     { sessionId: 'shared-group' },
@@ -481,6 +490,7 @@ test('back on before any sweep, the guest Bot reads, posts and is brought in now
     code: 'public_bots_disabled',
   })
   expect(await mayAddChannelAgent('bot', 'mate', 'team')).toBe(false)
+  await addChannelAgent('shared-group', 'bot', 'owner')
   expect((await memberChannel(AS_BOT, 'shared-group')).channel.sessionId).toBe('shared-group')
 
   at(5)
@@ -646,6 +656,8 @@ test("the Bot's token reads nothing where it is only a guest, off, on or release
   at(6)
   await post('mate-group', 2, 'back on')
   await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
+  await expect(tokenReads('shared-group')).rejects.toMatchObject({ code: 'guest_chat' })
+  await addChannelAgent('shared-group', 'bot', 'owner')
   expect(await tokenReads('shared-group')).toBeString()
 })
 
@@ -1110,6 +1122,8 @@ test('chats that keep changing hold the release, and a later sweep finishes it',
 })
 
 test('its own session reads nothing of a chat whose owner left after the check, before the read', async () => {
+  // Its owner added it too, so its own turns go there while they are.
+  await addChannelAgent('shared-group', 'bot', 'owner')
   await post('shared-group', 1, 'said with its owner there')
   const checked = (await chat('shared-group'))!
 

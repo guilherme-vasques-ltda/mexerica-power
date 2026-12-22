@@ -68,8 +68,13 @@ export const agentChannelChannels = {
     agent.getBotChatPlan(channelId, teamId),
   'agent:getWorkPlan': (_e: unknown, sessionId: string, teamId: string) =>
     agent.getWorkPlan(sessionId, teamId),
-  'agent:addChannelAgent': (_e: unknown, channelId: string, teamId: string, agentId: string) =>
-    agent.addChannelAgent(channelId, teamId, agentId),
+  'agent:addChannelAgent': (
+    _e: unknown,
+    channelId: string,
+    teamId: string,
+    agentId: string,
+    ownerReadsNoticed?: boolean,
+  ) => agent.addChannelAgent(channelId, teamId, agentId, ownerReadsNoticed === true),
   'agent:removeChannelAgent': (_e: unknown, channelId: string, teamId: string, agentId: string) =>
     agent.removeChannelAgent(channelId, teamId, agentId),
   'agent:postChannelMessage': (

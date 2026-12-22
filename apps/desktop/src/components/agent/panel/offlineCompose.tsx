@@ -33,18 +33,23 @@ export function OfflineComposeActions({
   waitBlocked,
   isEmpty = false,
   filePaths = [],
+  hasPendingPaste = false,
 }: {
   outbox: OfflineComposer | undefined
   control: RuntimeControl | undefined
   waitBlocked: boolean
   isEmpty?: boolean
   filePaths?: readonly string[]
+  /** A pasted file still being read, or that failed: treated as an attached file. */
+  hasPendingPaste?: boolean
   actions: Pick<ReturnType<typeof useComposerActions>, 'submit' | 'submitOffline'>
 }) {
   if (outbox?.offered) return <ComputerWaitOfferCard {...outbox.offered} />
-  if (isEmpty && filePaths.length === 0) return null
+  const hasFiles = filePaths.length > 0 || hasPendingPaste
+
+  if (isEmpty && !hasFiles) return null
   if (outbox?.isOffline)
-    return outbox.queue && filePaths.length === 0 ? (
+    return outbox.queue && !hasFiles ? (
       <OfflineComposeAction submit={actions.submitOffline} />
     ) : null
   if (waitBlocked || !outbox?.computerWait || selectedAgentReachability(control) !== 'offline')

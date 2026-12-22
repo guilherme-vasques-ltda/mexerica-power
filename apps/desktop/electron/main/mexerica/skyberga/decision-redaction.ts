@@ -1,4 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isDeepStrictEqual } from 'node:util'
+
+import { BUTTON_LABELS } from './button-labels.ts'
+
 const secretField =
   /\b(?:password|passwd|passphrase|pin|senha|secret|segredo|api[ _-]?key|token|authorization|chave)\b/giu
 
@@ -53,93 +57,90 @@ export function redactAxLabel(text: string): string {
 
 // Outbound labels come only from this fixed vocabulary. Pattern matching alone cannot
 // distinguish a person's name, a spelled-out date or a street address from a UI label.
-const functionalLabels = new Set([
-  'add',
-  'back',
-  'cancel',
-  'close',
-  'confirm',
-  'continue',
-  'copy',
-  'delete',
-  'done',
-  'download',
-  'edit',
-  'export',
-  'filter',
-  'help',
-  'import',
-  'menu',
-  'next',
-  'no',
-  'ok',
-  'open',
-  'paste',
-  'previous',
-  'redo',
-  'refresh',
-  'remove',
-  'reset',
-  'retry',
-  'save',
-  'save as',
-  'search',
-  'select',
-  'select all',
-  'send',
-  'settings',
-  'share',
-  'sign in',
-  'sign out',
-  'sort',
-  'submit',
-  'undo',
-  'upload',
-  'yes',
-  'abrir',
-  'adicionar',
-  'ajuda',
-  'anterior',
-  'apagar',
-  'avançar',
-  'baixar',
-  'buscar',
-  'cancelar',
-  'colar',
-  'compartilhar',
-  'concluir',
-  'configurações',
-  'confirmar',
-  'continuar',
-  'copiar',
-  'editar',
-  'entrar',
-  'enviar',
-  'excluir',
-  'exportar',
-  'fechar',
-  'filtrar',
-  'importar',
-  'menu',
-  'não',
-  'ordenar',
-  'pesquisar',
-  'próximo',
-  'refazer',
-  'remover',
-  'salvar',
-  'salvar como',
-  'selecionar',
-  'sim',
-  'tentar novamente',
-  'voltar',
-])
+const plain = (text: string) =>
+  text.normalize('NFKC').toLowerCase().replaceAll('’', "'").replace(/\s+/gu, ' ').trim()
+const ellipsis = /(?<=[^.\s])\s*\.{3}$/u
+const vocabulary = Object.values(BUTTON_LABELS)
+  .flatMap((labels) => labels.split(/[,\n]/u))
+  .map(plain)
+  .filter(Boolean)
+const knownLabels = new Set(vocabulary.map((label) => label.replaceAll('*', '').trim()))
+const mixedLabels = vocabulary
+  .filter((label) => label.includes('*'))
+  .map((label) => label.split('*') as [before: string, after: string])
 
+/** The known part of a label. Everything else leaves as "[redacted]", never as it was. */
 export function exportAxLabel(text: string): string {
-  const clean = redactAxLabel(text).toLowerCase().replace(/\s+/gu, ' ')
+  const clean = plain(redactAxLabel(text)).replace(ellipsis, '')
 
-  return functionalLabels.has(clean) ? clean : clean ? '[redacted]' : ''
+  if (!clean || knownLabels.has(clean)) return clean
+  const mixed = mixedLabels.find(
+    ([before, after]) =>
+      clean.length > before.length + after.length &&
+      clean.startsWith(before) &&
+      clean.endsWith(after),
+  )
+
+  return mixed ? mixed.join('[redacted]') : '[redacted]'
 }
+
+type AxText = { role: string; label?: string; title?: string; description?: string }
+
+/** What the provider sees of a control. */
+export const exportAxNode = ({ role, label, title, description }: AxText) => ({
+  role,
+  label: exportAxLabel(label ?? title ?? ''),
+  description: exportAxLabel(description ?? ''),
+  title: exportAxLabel(title ?? ''),
+})
+
+/** The words exportAxLabel covers, as they were. They are compared on this Mac and never leave it. */
+function coveredWords(text: string): string | null {
+  const shown = exportAxLabel(text)
+
+  if (!shown.includes('[redacted]')) return null
+  const [before = '', after = ''] = shown.split('[redacted]')
+  const clean = plain(text).replace(ellipsis, '')
+  const covered =
+    clean.length >= before.length + after.length &&
+    clean.startsWith(before) &&
+    clean.endsWith(after)
+      ? clean.slice(before.length, clean.length - after.length)
+      : clean
+
+  const words = covered.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
+
+  return ` ${words.join(' ') || covered} `
+}
+
+const nameOf = ({ label, title, description }: AxText) => label || title || description || ''
+
+/**
+ * Why the provider's choice cannot be trusted, or null. It saw covered text, so a control that
+ * read the same as another, or that lacks the words the request had covered, was only a guess.
+ */
+export function choiceDoubt(
+  request: string,
+  chosen: AxText,
+  all: readonly AxText[],
+): 'target_ambiguous' | 'target_not_found' | null {
+  const others = all.filter((node) => node !== chosen)
+  const seen = exportAxNode(chosen)
+
+  if (others.some((node) => isDeepStrictEqual(exportAxNode(node), seen))) return 'target_ambiguous'
+  const asked = coveredWords(request)
+
+  if (asked === null) return null
+  const carries = (node: AxText) => !!coveredWords(nameOf(node))?.startsWith(asked)
+
+  if (!carries(chosen)) return 'target_not_found'
+  const name = exportAxLabel(nameOf(chosen))
+
+  return others.some((node) => carries(node) && exportAxLabel(nameOf(node)) === name)
+    ? 'target_ambiguous'
+    : null
+}
+
 const exportableRoles = new Set([
   'AXButton',
   'AXCheckBox',

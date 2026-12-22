@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1746] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1749] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -1682,7 +1682,10 @@ export class SkybergaSessionController {
   private failJob(job: Job, error: SkybergaErrorCode): void {
     this.slot.revoke()
     this.clearApproval()
-    this.complete(job, this.actionFailure(job.intent, error, false))
+    // A server one version behind rejects a code it does not know, so only the panel gets the others.
+    const reported = error.startsWith('target_') ? 'target_changed' : error
+
+    this.complete(job, this.actionFailure(job.intent, reported, false))
     if (error === 'approval_expired') this.pause('approvalExpired')
     else {
       this.invalidate()

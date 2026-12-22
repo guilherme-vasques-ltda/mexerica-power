@@ -185,6 +185,16 @@ export const ERROR_COPY: Record<CommandError, ErrorCopy> = {
     lines: ['The screen changed after the approval. Nothing was done.'],
     actions: ['retry'],
   },
+  target_not_found: {
+    title: 'Which one do you mean?',
+    lines: ['That label or app was not found in the active window.'],
+    actions: ['retry'],
+  },
+  target_ambiguous: {
+    title: 'Which one do you mean?',
+    lines: ['More than one matching label was found on screen. Be more specific.'],
+    actions: ['retry'],
+  },
   cancelled: {
     title: 'Action cancelled',
     lines: ['I stopped before finishing. Check in the app whether something was left half done.'],

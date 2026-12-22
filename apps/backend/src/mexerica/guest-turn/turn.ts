@@ -13,6 +13,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { config } from '@/config'
 
 import { BRAND_NAME } from '../brand'
+import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
 import { botTurnRuntime } from '../whatsapp/turn-runtime'
 import { onlyTools, runRestrictedTurn, turnMcpUrlOk } from '../whatsapp/wake-turn'
 
@@ -42,21 +43,23 @@ export const GUEST_TURN_ENV = 'MEXERICA_GUEST_TURN'
 
 type Settings = typeof config.mexericaPublicBots
 
-/** Why the owner is told a guest turn did not run. */
-const NOTICES: Record<string, (settings: Settings) => string> = {
-  daily_limit: (settings) =>
-    `reached today's limit of ${settings.dailyTurns} guest replies; it answers again tomorrow`,
-  runtime_outdated: () => 'its runtime needs an update before it can answer as a guest',
-  runtime_not_claude: () => 'it answers as a guest only on a Claude Code runtime',
-  runtime_device: () => 'it answers as a guest only on a runtime of the team, not on a computer',
-  runtime_signed_out: () => 'its runtime is signed out',
+/** Why a guest turn did not run: what the owner reads (push-copy.json) and the chat's reason. */
+const NOTICES: Record<string, { copy: string; shown: string }> = {
+  daily_limit: { copy: 'guestLimit', shown: 'Usage limit reached' },
+  runtime_outdated: { copy: 'guestUpdate', shown: 'Update needed' },
+  runtime_not_claude: { copy: 'guestNotClaude', shown: 'Not on Claude Code' },
+  runtime_signed_out: { copy: 'guestUnavailable', shown: 'Its sign-in is no longer valid' },
 }
+const UNAVAILABLE = { copy: 'guestUnavailable', shown: 'The computer is offline' }
 
-/** Tells the owner, in the Bot's own conversation, once a day per reason. */
+/** The chat says the Bot could not reply; its owner is told why, in its own conversation, once a day per reason. */
 async function noticeOwner(job: GuestJob, reason: string, settings: Settings, now: Date) {
-  const why = NOTICES[reason]?.(settings) ?? 'its runtime is not available'
+  const { copy, shown } = NOTICES[reason] ?? UNAVAILABLE
 
+  await guestChatHooks().failed(job.channelId, job.botId, new Error(shown))
   if (!(await firstNoticeToday(job, reason, now))) return
+  const language = await accountLanguage(job.ownerId)
+
   await appendConversationMessages({
     sessionId: job.botId,
     userId: job.ownerId,
@@ -68,7 +71,7 @@ async function noticeOwner(job: GuestJob, reason: string, settings: Settings, no
         parts: [
           {
             type: 'text',
-            text: `This Bot did not answer a teammate in a chat it was brought into: ${why}.`,
+            text: fillTemplate(pushTemplate(language, copy), { count: settings.dailyTurns }),
           },
         ],
         metadata: systemSender('mexerica', BRAND_NAME),
@@ -98,8 +101,8 @@ async function guestPrompt({ bot, channel }: GuestScene): Promise<string> {
   )
 
   return [
-    `You are ${bot.title || 'a Bot'}. A teammate brought you into a chat of their team that your ` +
-      'owner is not in. Here you only talk: you have no files, commands, connections or accounts, ' +
+    `You are ${bot.title || 'a Bot'}. A teammate, not your owner, brought you into a chat of ` +
+      'their team. Here you only talk: you have no files, commands, connections or accounts, ' +
       'and nothing of your owner’s, so never offer work that needs them or share anything about ' +
       'your owner. Your only tools are reply, to post in this chat, and react, to add an emoji to ' +
       'a person’s post.',
@@ -174,6 +177,8 @@ async function guestTurn(
   })
 
   if (limited) await noticeOwner(job, 'daily_limit', settings, clock())
+  else if (outcome === 'failed')
+    await guestChatHooks().failed(job.channelId, job.botId, new Error('The guest turn failed'))
 
   return !limited && (outcome === 'done' || outcome === 'failed')
 }

@@ -1,3 +1,4 @@
+import { aloneRequest } from '../act-alone/request.ts'
 import { delegationGuideRequest } from '../delegation-guide/contract.ts'
 
 import { directorRequest } from './director/request-director.ts'
@@ -145,6 +146,7 @@ const HANDLERS: {
   autopilotRules: autopilotRequest,
   autopilotSuggestRules: autopilotRequest,
   autopilotAnswerRule: autopilotRequest,
+  autopilotReview: autopilotRequest,
   director: directorRequest,
   directorSetSettings: directorRequest,
   directorWake: directorRequest,
@@ -155,6 +157,10 @@ const HANDLERS: {
   directorEditLesson: directorRequest,
   directorRemoveLesson: directorRequest,
   history: historyRequest,
+  alone: aloneRequest,
+  setAlone: aloneRequest,
+  action: aloneRequest,
+  undoAction: aloneRequest,
   delegationGuide: delegationGuideRequest,
   setDelegationGuide: delegationGuideRequest,
 }
