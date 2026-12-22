@@ -22,7 +22,7 @@ import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { heldMessageExists, queuedComputerWaitInput } from '@/mexerica/computer-wait/queries'
 import { inDurableOrder } from '@/mexerica/computer-wait/sequence'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
-import { queueHeldByPause } from '@/mexerica/turn-pause/admission'
+import { endPauseByMessage, sendHeldByPause } from '@/mexerica/turn-pause/admission'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
@@ -105,9 +105,9 @@ export async function admitQueueableChat(
   const sessionId = args.body.id
   const computerBarrier = conversation && (await computerWaitBarrier(owner, sessionId))
   // A paused turn holds what anything but a person in the signed-in app sends (MEP-1574).
-  const heldByPause =
-    Boolean(conversation) && args.context.signedIn !== true && (await queueHeldByPause(sessionId))
-  const barrier = computerBarrier || heldByPause
+  const signedIn = args.context.signedIn === true
+  const barrier =
+    computerBarrier || (conversation !== null && (await sendHeldByPause(sessionId, signedIn)))
 
   if (
     conversation?.claudeCodePreview &&
@@ -156,7 +156,7 @@ export async function admitQueueableChat(
       release &&
       !runtimeBusy &&
       !(await computerWaitBarrier(owner, sessionId)) &&
-      !(heldByPause && (await queueHeldByPause(sessionId)))
+      !(await sendHeldByPause(sessionId, signedIn))
     )
       return { mode: 'run', release, item }
     queued = await enqueuePendingUserMessage(
@@ -170,6 +170,8 @@ export async function admitQueueableChat(
         messageId: message.id,
         acceptedAt: new Date(item.receivedAt),
       })
+    // Behind others in the queue, a person's message still ends the pause that holds them all.
+    if (queued && signedIn) await endPauseByMessage(sessionId, args.userId)
   } catch (error) {
     release?.()
     throw error

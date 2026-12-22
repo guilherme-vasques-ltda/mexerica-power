@@ -11,7 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
 import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
-import { queueHeldByPause } from '@/mexerica/turn-pause/admission'
+import { pauseGate } from '@/mexerica/turn-pause/admission'
 
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
@@ -149,9 +149,11 @@ export async function startQueuedTurn(
   const target = await getConversationBySessionId(sessionId)
 
   await recoverQueuedCardReplies(target, pending)
-  if (waitingOutRefusal(queueHead(pending, userId)[0], released)) return
-  // A paused turn keeps its queue for the person to decide (MEP-1574).
-  if (await queueHeldByPause(sessionId)) return
+  // A paused turn keeps its queue for the person to decide, but for what it admits (MEP-1574).
+  const gate = await pauseGate(sessionId)
+  const waiting = queueHead(gate ? pending.filter(gate.admits) : pending, userId)
+
+  if (waitingOutRefusal(waiting[0], released) || (gate && !waiting.length)) return
   const runtime = await ready(userId, sessionId, target)
 
   if (!runtime) return
@@ -172,7 +174,11 @@ export async function startQueuedTurn(
 
       return
     }
-    const next = queueHead(queue, userId)
+    // Read again: the turn that held the session until now may have ended in a pause.
+    const paused = await pauseGate(sessionId)
+    const next = queueHead(paused ? queue.filter(paused.admits) : queue, userId)
+
+    if (paused && !next.length) return
     const ask = next[0]?.chat ? openSignInRequest(target) : null
 
     if (ask) {

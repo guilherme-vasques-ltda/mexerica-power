@@ -51,6 +51,43 @@ describe('the app announces it can decide a paused turn', () => {
       expect(context(value).turnPause).toBeUndefined()
   })
 
+  test('what an older app, iOS, Android, the CLI or the extension sends never counts', () => {
+    for (const capabilities of [
+      undefined,
+      {},
+      { localTools: false },
+      { serverQueue: true },
+      { localTools: false, serverQueue: true, uiCatalog: ['info-card@1'] },
+    ])
+      expect(
+        queuedChatContext(
+          { req: { header: () => undefined } } as never,
+          'en',
+          { clientCapabilities: capabilities as never },
+          undefined,
+        ).turnPause,
+      ).toBeUndefined()
+  })
+
+  test('only the Desktop app, which has the card, announces it', async () => {
+    const announces = async (path: string) => {
+      const source = await Bun.file(new URL(`../../../../${path}`, import.meta.url)).text()
+
+      expect(source).toContain('clientCapabilities')
+
+      return /turnPause\b/u.test(source)
+    }
+
+    expect(await announces('desktop/electron/agent/chat-attempt.ts')).toBe(true)
+    for (const path of [
+      'ios/nuphos-ios/Services/Chat/ChatSession.swift',
+      'android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt',
+      'cli/src/transcript.rs',
+      'extension/src/api/mexerica-client.ts',
+    ])
+      expect(await announces(path)).toBe(false)
+  })
+
   test('a send that waited in the queue keeps what its app announced', () => {
     const chat = { ...context(true), streamId: 's', message: { id: 'm', role: 'user', parts: [] } }
 

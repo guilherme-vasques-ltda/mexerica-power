@@ -19,8 +19,8 @@ export type TurnPauseLimits = { repeat: number; cycle: number; error: number }
 
 export function mexericaTurnPauseConfig() {
   return {
-    /** Off keeps today's behaviour: the turn only warns. */
-    enabled: bool('MEXERICA_TURN_PAUSE', false),
+    /** On unless set false; off, a turn that repeats itself only warns. It also needs Redis (active.ts). */
+    enabled: bool('MEXERICA_TURN_PAUSE', true),
     limits: TURN_PAUSE_LIMITS as TurnPauseLimits,
     ttlMs: TURN_PAUSE_TTL_MS,
   }

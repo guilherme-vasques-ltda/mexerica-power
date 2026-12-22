@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { config } from '@/config'
 
+import { turnPauseStorage } from './active'
 import { turnPausing } from './turn-wiring'
 
 const args = (over: { clientCanDecide: boolean; unattended?: boolean }) => ({
@@ -18,10 +19,14 @@ const args = (over: { clientCanDecide: boolean; unattended?: boolean }) => ({
 })
 const handler = () => Promise.resolve('answered')
 
+const { durable } = turnPauseStorage
+
 beforeEach(() => {
+  turnPauseStorage.durable = () => true
   config.mexericaTurnPause.enabled = true
 })
 afterEach(() => {
+  turnPauseStorage.durable = durable
   config.mexericaTurnPause.enabled = false
 })
 
@@ -40,6 +45,13 @@ test('an unattended turn is never paused, whatever the app announced', () => {
 
 test('the flag off wires nothing, even for an app that announced the card', () => {
   config.mexericaTurnPause.enabled = false
+  const pausing = turnPausing(args({ clientCanDecide: true }))
+
+  expect(pausing.permission(handler)).toBe(handler)
+})
+
+test('a server without a durable queue wires nothing either', () => {
+  turnPauseStorage.durable = () => false
   const pausing = turnPausing(args({ clientCanDecide: true }))
 
   expect(pausing.permission(handler)).toBe(handler)

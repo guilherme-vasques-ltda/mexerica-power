@@ -7,6 +7,7 @@ import { NO_TURN_PAUSE_CAPABILITIES, offersTurnPause } from './contract'
 import type { TurnPause, TurnPauseCapabilities } from './contract'
 
 const CAPABILITIES_MS = 5 * 60 * 1000
+const PAUSE_REREAD_MS = 60 * 1000
 
 export function turnPauseCapabilitiesQuery(userId: string | undefined) {
   return queryOptions({
@@ -49,6 +50,8 @@ export function useTurnPause(
     queryFn: () => window.api.mexericaTurnPause(sessionId ?? '', teamId),
     enabled: Boolean(sessionId) && offersTurnPause(capabilities),
     staleTime: 0,
+    // Someone else may decide it, and one whose answer never took effect opens again.
+    refetchInterval: PAUSE_REREAD_MS,
     retry: false,
   })
 

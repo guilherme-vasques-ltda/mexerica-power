@@ -62,8 +62,9 @@ export async function stopConversationTurn(
 
   // A paused turn has nothing left to stop, so Stop is its Cancel (MEP-1574). When someone else
   // took the pause first, their effect stands and this Stop has none.
-  if ((await arbitrateStopWithPause(conversation, options)) === 'lost' && options.yieldToPause)
-    return 'pause_settled'
+  const pause = await arbitrateStopWithPause(conversation, options)
+
+  if (pause.outcome === 'lost' && options.yieldToPause) return 'pause_settled'
 
   // The call's next sentence would start the turn again, so its bot leaves.
   // Not awaited: Stop never waits on Recall.
@@ -116,6 +117,7 @@ export async function stopConversationTurn(
 
     return 'requested'
   } finally {
+    await pause.done()
     sessionReleased(userId, sessionId)
   }
 }

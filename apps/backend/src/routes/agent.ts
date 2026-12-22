@@ -29,7 +29,6 @@ import './agent/routes-devices'
 import './agent/routes-device-runtime'
 import './agent/routes-group-photo'
 
-import { config } from '@/config'
 import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createComputerWaitRoutes } from '@/mexerica/computer-wait/routes'
@@ -46,6 +45,7 @@ import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
+import { turnPauseActive } from '@/mexerica/turn-pause/active'
 import { livePauseActions } from '@/mexerica/turn-pause/live'
 import { createTurnPauseRoutes } from '@/mexerica/turn-pause/routes'
 
@@ -76,7 +76,7 @@ agent.route('/', createComputerWaitRoutes())
 agent.route(
   '/',
   createTurnPauseRoutes({
-    enabled: () => config.mexericaTurnPause.enabled,
+    enabled: turnPauseActive,
     actions: livePauseActions(stopConversationTurn),
     identify: async (c: Context<{ Variables: AuthVariables }>) => ({
       userId: c.get('userId'),

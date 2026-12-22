@@ -5,6 +5,7 @@
 import { config } from '@/config'
 import { conversationWaitsOnHuman } from '@/mexerica/mcp-extras/watchdog-registry'
 
+import { turnPauseActive } from './active'
 import { createTurnPauseGuard } from './guard'
 import { turnPauseWaiting } from './waiting'
 
@@ -41,9 +42,9 @@ export type TurnPausing = {
 }
 
 export function turnPausing(args: Args): TurnPausing {
-  const { enabled, limits, ttlMs } = config.mexericaTurnPause
+  const { limits, ttlMs } = config.mexericaTurnPause
 
-  if (!enabled || args.unattended || !args.clientCanDecide) return noPause
+  if (!turnPauseActive() || args.unattended || !args.clientCanDecide) return noPause
 
   const guard = createTurnPauseGuard({
     limits,

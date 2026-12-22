@@ -58,6 +58,7 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
   let holds = 0
   let busy = false
   let finished = false
+  let disposed = false
   // Counts everything that can change whether the turn may be paused: a tool starting or
   // ending, a wait beginning or ending. An attempt that sees it move has been overtaken.
   let epoch = 0
@@ -82,7 +83,7 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
     const seen = epoch
 
     try {
-      if (!(await clear())) return
+      if (!(await clear()) || disposed) return
       const pausedAt = now()
       const { scope } = args
       const pause = await store.open({
@@ -107,7 +108,7 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
       }
       // The pause is on record but not yet announced: a wait that began while it was written
       // (an approval, a form, a tool) takes it back, and the turn is looked at again when that ends.
-      if (!(await clear())) {
+      if (disposed || !(await clear())) {
         await store.withdraw(pause._id)
 
         return
@@ -121,9 +122,9 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
       }
       // The last look, with nothing awaited between it and what follows: if anything began or
       // ended while the pause was being written, the pause is taken back and the turn looked at again.
-      if (epoch !== seen || !quiet()) {
-        finished = false
-        again = true
+      if (disposed || epoch !== seen || !quiet()) {
+        finished = disposed
+        again = !disposed
         await store.withdraw(pause._id)
 
         return
@@ -170,7 +171,9 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
         if (holds === 0) void attempt()
       }
     },
+    /** The turn is over: an attempt still being written takes its pause back and says nothing. */
     dispose: () => {
+      disposed = true
       finished = true
     },
   }

@@ -9,6 +9,7 @@ import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
 import * as runStore from '@/lib/agent/run-store'
 import * as runtime from '@/lib/claude-code-preview/session-execution-state'
 
@@ -22,9 +23,10 @@ const T0 = new Date('2026-12-21T12:00:00.000Z')
 
 await import('@/routes/agent')
 const { cancelPause, continuePause } = await import('./actions')
-const { admitTurnToPause, queueHeldByPause, startedByPerson } = await import('./admission')
+const { admitTurnToPause, heldByPause, startedByPerson } = await import('./admission')
 const { TURN_PAUSE_SENDER } = await import('./actor')
 const store = await import('./store')
+const { turnPauseStorage } = await import('./active')
 const { runTurn } = await import('@/lib/agent/conversation-turn')
 const { stopConversationTurn } = await import('@/routes/agent/run-cancel')
 const { admitQueueableChat } = await import('@/routes/agent/session-queue-turn')
@@ -41,6 +43,7 @@ const row = {
   title: bot,
   agentRuntime: 'codex',
   generalAccess: 'none',
+  participantIds: [guest],
   firstMessage: 'oi',
   messageCount: 0,
   createdAt: T0,
@@ -70,13 +73,15 @@ const open = async (over: Partial<import('./store').NewTurnPause> = {}) => {
   return pause
 }
 
-const note = (actor: string, sender: string) =>
-  buildPendingUserMessage({
+const note = (actor: string, sender: string) => ({
+  ...buildPendingUserMessage({
     renderedText: 'continue',
     source: 'agent.resource',
     actorUserId: actor,
     metadata: { sender: { ...systemSender(sender, 'Mexerica').sender } } as never,
-  })
+  }),
+  id: `turn-pause-${new ObjectId().toHexString()}-continue`,
+})
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)(
   'a paused turn: who acts and what it holds back',
@@ -89,12 +94,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await connectDb()
       await store.setupTurnPauseIndexes()
       await agentConversations().insertOne(row)
+      await teams().insertOne({
+        _id: new ObjectId(teamId),
+        name: 'Test',
+        avatarUrl: '',
+        ownerID: new ObjectId(owner),
+        contactEmails: [],
+        createdAt: T0,
+        updatedAt: T0,
+        members: [owner, guest].map((id) => ({
+          userId: new ObjectId(id),
+          role: 'EDITOR' as const,
+          joinedAt: T0,
+        })),
+      })
     })
 
     beforeEach(async () => {
       await store.turnPauses().deleteMany({ teamId })
       await clearPendingUserMessages(owner, bot)
       config.mexericaTurnPause.enabled = true
+      // Without a Redis of its own the suite queues in memory, which one process keeps.
+      turnPauseStorage.durable = () => true
       conv = (await agentConversations().findOne({ sessionId: bot })) as never
     })
 
@@ -106,6 +127,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     afterAll(async () => {
       await store.turnPauses().deleteMany({ teamId })
       await agentConversations().deleteMany({ teamId })
+      await teams().deleteOne({ _id: new ObjectId(teamId) })
       await closeDb()
     })
 
@@ -290,7 +312,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             cancel!.mockClear()
             const pause = await open()
 
-            await store.settleTurnPause(pause._id, underway, { userId: guest, via: 'button' })
+            const held = await store.settleTurnPause(pause._id, underway, {
+              userId: guest,
+              via: 'button',
+            })
             await store
               .turnPauses()
               .updateOne(
@@ -299,7 +324,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
               )
             expect(await stop()).toBe('pause_settled')
             expect(cancel).not.toHaveBeenCalled()
-            await store.finishTurnPause(pause._id)
+            await store.finishTurnPause(held!)
             expect(await stop()).toBe('requested')
             expect(cancel).toHaveBeenCalledTimes(1)
           }
@@ -447,13 +472,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       test('the queue of the session, only while the flag is on and the pause is open', async () => {
         const pause = await open()
 
-        expect(await queueHeldByPause(bot)).toBe(true)
+        expect(await heldByPause(bot, { id: 'm', source: 'app' })).toBe(true)
         config.mexericaTurnPause.enabled = false
-        expect(await queueHeldByPause(bot)).toBe(false)
+        expect(await heldByPause(bot, { id: 'm', source: 'app' })).toBe(false)
         config.mexericaTurnPause.enabled = true
         await store.settleOpenPauses(bot, 'cancelled', { via: 'stop' })
         expect((await store.findTurnPause(pause._id))?.status).toBe('cancelled')
-        expect(await queueHeldByPause(bot)).toBe(false)
+        expect(await heldByPause(bot, { id: 'm', source: 'app' })).toBe(false)
       })
 
       test('a turn nobody typed is refused while the pause lasts, and the pause stays', async () => {
@@ -461,7 +486,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
         await expect(
           admitTurnToPause({ sessionId: bot, actorUserId: owner, byPerson: false }),
-        ).rejects.toMatchObject({ status: 409, code: 'turn_paused' })
+        ).rejects.toMatchObject({ status: 409, code: 'runtime_not_accepting_message' })
         expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
       })
 
@@ -632,7 +657,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             await admitTurnToPause({ sessionId: bot, actorUserId: owner, byPerson: false, source })
           }
           expect((await store.findTurnPause(pause._id))?.status).toBe('paused')
-          expect(await queueHeldByPause(bot, 'slack')).toBe(false)
+          expect(await heldByPause(bot, { id: 'm', source: 'slack' })).toBe(false)
         })
 
         test('every other source stays held or refused while the pause lasts', async () => {
@@ -644,10 +669,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             'mcp',
             'app.computer_wait',
           ]) {
-            expect(await queueHeldByPause(bot, source)).toBe(true)
+            expect(await heldByPause(bot, { id: 'm', source: source })).toBe(true)
             await expect(
               admitTurnToPause({ sessionId: bot, actorUserId: owner, byPerson: false, source }),
-            ).rejects.toMatchObject({ status: 409, code: 'turn_paused' })
+            ).rejects.toMatchObject({ status: 409, code: 'runtime_not_accepting_message' })
           }
         })
       })
@@ -668,7 +693,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
         await enqueuePendingUserMessage(owner, bot, waiting)
         // The sweep that restarts queues after a restart finds the session; the pause holds it.
-        const found = await scanQueuedSessions('0', false)
+        const found = await scanQueuedSessions('0')
 
         expect(found.sessions).toContainEqual({ userId: owner, sessionId: bot })
         await startQueuedTurn(owner, bot)

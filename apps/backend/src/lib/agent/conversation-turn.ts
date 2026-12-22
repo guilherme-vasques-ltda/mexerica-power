@@ -19,6 +19,7 @@ import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { pauseActorOf } from '@/mexerica/turn-pause/actor'
+import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -239,6 +240,7 @@ export async function runTurn(
 
   try {
     pending = await liveTriggerMessages(data.targetSessionId, pending)
+    pending = await standingPauseNotes(target, pending)
     taken = pending
     if (pending.length === 0) return
     const history = await readTurnHistory(data, pending, source)

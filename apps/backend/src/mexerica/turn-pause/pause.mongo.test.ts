@@ -119,7 +119,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
 
     expect(again?._id).toBe(first._id)
     expect(again?.status).toBe('paused')
-    expect(await store.pauseHoldsQueue(botA)).toBe(true)
+    expect(Boolean(await store.holdingPauseOfSession(botA))).toBe(true)
   })
 
   test('the record holds a code, a count, a tool name and a summary, and never what the tools saw', async () => {
@@ -146,7 +146,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
     expect(calls.started[0]?.text).toContain('asks again')
     expect(calls.started[0]?.text).not.toContain('FICTICIO')
     expect((await store.findTurnPause(pause._id))?.status).toBe('resumed')
-    expect(await store.pauseHoldsQueue(botA)).toBe(false)
+    expect(Boolean(await store.holdingPauseOfSession(botA))).toBe(false)
   })
 
   test('Cancel twice, at once, stops once', async () => {
@@ -258,7 +258,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
     const pause = await open({ expiresAt: new Date(Date.now() - 1_000) })
     const { calls, deps } = fakes()
 
-    expect(await store.pauseHoldsQueue(botA)).toBe(false)
+    expect(Boolean(await store.holdingPauseOfSession(botA))).toBe(false)
     expect(await store.openPauseOfSession(botA)).toBeNull()
     expect((await continuePause(conv, pause._id, owner, deps)).kind).toBe('expired')
     expect(calls.started).toHaveLength(0)

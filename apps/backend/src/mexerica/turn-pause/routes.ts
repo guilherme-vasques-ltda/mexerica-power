@@ -8,7 +8,8 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 
 import { cancelPause, continuePause, reassignPause } from './actions'
-import { findTurnPause, openPauseOfSession } from './store'
+import { currentPause } from './recovery'
+import { decidedStatus, findTurnPause } from './store'
 
 import type { PauseActionDeps, PauseOutcome } from './actions'
 import type { Context, Env } from 'hono'
@@ -42,14 +43,18 @@ async function actingScope<E extends Env>(c: Context<E>, deps: TurnPauseRouteDep
 
 function answer(c: Context, outcome: PauseOutcome | { kind: 'not_allowed' }) {
   if (outcome.kind === 'done' || outcome.kind === 'already')
-    return c.json({ ok: true, status: outcome.pause.status, already: outcome.kind === 'already' })
+    return c.json({
+      ok: true,
+      status: decidedStatus(outcome.pause.status),
+      already: outcome.kind === 'already',
+    })
   if (outcome.kind === 'conflict')
     return c.json(
       {
         error: {
           code: 'turn_pause_settled',
           message: 'This pause was already handled.',
-          status: outcome.pause.status,
+          status: decidedStatus(outcome.pause.status),
         },
       },
       409,
@@ -74,10 +79,10 @@ export function createTurnPauseRoutes<E extends Env>(deps: TurnPauseRouteDeps<E>
   // What a reload shows again: derived from the database, never from the stream.
   app.get('/conversations/:sessionId/mexerica-turn-pause', async (c) => {
     const { userId, conversation } = await actingScope(c, deps)
-    const pause = await openPauseOfSession(conversation.sessionId)
+    const pause = enabled() ? await currentPause(conversation.sessionId) : null
 
     c.header('Cache-Control', 'no-store')
-    if (!pause) return c.json({ pause: null })
+    if (pause?.status !== 'paused') return c.json({ pause: null })
 
     return c.json({
       pause: {
@@ -96,6 +101,8 @@ export function createTurnPauseRoutes<E extends Env>(deps: TurnPauseRouteDeps<E>
   })
 
   const scoped = async (c: Context<E>) => {
+    // Off, a pause left from before holds nothing back, so there is nothing to decide.
+    if (!enabled()) throw new AppError(404, 'not_found', 'This pause no longer exists')
     const scope = await actingScope(c, deps)
     const pause = await findTurnPause(c.req.param('pauseId') ?? '')
 

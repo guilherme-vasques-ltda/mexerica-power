@@ -14,6 +14,9 @@ import type { Collection } from 'mongodb'
 
 export const TURN_PAUSE_COLLECTION = 'mexerica_turn_pauses'
 
+/** How long a pressed button may take before the pause counts as abandoned by whoever held it. */
+export const EFFECT_LEASE_MS = 60_000
+
 /** A button was pressed and its effect is under way: whoever holds it, and only it, finishes it. */
 export type TurnPauseUnderway = 'resuming' | 'reassigning' | 'cancelling'
 
@@ -53,6 +56,8 @@ export type TurnPause = {
   settledBy?: string
   via?: TurnPauseVia
   targetSessionId?: string
+  /** While a button's effect is under way: until when its holder has it (recovery.ts). */
+  leaseUntil?: Date
   deleteAt?: Date
 }
 
@@ -89,6 +94,17 @@ export const findTurnPause = (id: string) => turnPauses().findOne({ _id: id })
 
 const open = (now: Date) => ({ status: 'paused' as const, expiresAt: { $gt: now } })
 
+const UNDERWAY = Object.keys(DECIDED_AFTER) as TurnPauseUnderway[]
+
+export const isUnderway = (status: TurnPauseStatus): status is TurnPauseUnderway =>
+  status in DECIDED_AFTER
+
+/** The status as the person who decided it knows it. */
+export const decidedStatus = (status: TurnPauseStatus) =>
+  isUnderway(status) ? DECIDED_AFTER[status] : status
+
+const keepUntil = (now: Date) => new Date(now.getTime() + TURN_PAUSE_KEEP_MS)
+
 /** The one transition out of `paused`: the caller that gets the row back is the only one to act on it. */
 export function settleTurnPause(
   id: string,
@@ -103,7 +119,9 @@ export function settleTurnPause(
         status: to,
         settledAt: now,
         via: by.via,
-        deleteAt: new Date(now.getTime() + TURN_PAUSE_KEEP_MS),
+        ...(isUnderway(to)
+          ? { leaseUntil: new Date(now.getTime() + EFFECT_LEASE_MS) }
+          : { deleteAt: keepUntil(now) }),
         ...(by.userId ? { settledBy: by.userId } : {}),
         ...(by.targetSessionId ? { targetSessionId: by.targetSessionId } : {}),
       },
@@ -112,32 +130,25 @@ export function settleTurnPause(
   )
 }
 
-/** Puts a pause back when the action that won it failed before it had any effect. */
-export async function reopenTurnPause(id: string, from: TurnPauseStatus): Promise<void> {
-  await turnPauses().updateOne(
-    { _id: id, status: from },
-    {
-      $set: { status: 'paused' },
-      $unset: {
-        settledAt: '',
-        settledBy: '',
-        via: '',
-        targetSessionId: '',
-        deleteAt: '',
-      },
-    },
-  )
+/** Only the holder of an effect, by its lease, may end it: one that came back late changes nothing. */
+const heldAs = ({ _id, status, leaseUntil }: TurnPause) => ({ _id, status, leaseUntil })
+
+/** Puts a pause back when the action that won it had no effect: a person decides again. */
+export async function reopenTurnPause(held: TurnPause): Promise<void> {
+  await turnPauses().updateOne(heldAs(held), {
+    $set: { status: 'paused' },
+    $unset: { settledAt: '', settledBy: '', via: '', targetSessionId: '', leaseUntil: '' },
+  })
 }
 
 /** The effect of an underway button is done: the pause is decided for good. */
-export async function finishTurnPause(id: string, now = new Date()): Promise<TurnPause | null> {
-  const row = await turnPauses().findOne({ _id: id })
-
-  if (!row || !(row.status in DECIDED_AFTER)) return row
-
+export function finishTurnPause(held: TurnPause, now = new Date()): Promise<TurnPause | null> {
   return turnPauses().findOneAndUpdate(
-    { _id: id, status: row.status },
-    { $set: { status: DECIDED_AFTER[row.status as TurnPauseUnderway], settledAt: now } },
+    heldAs(held),
+    {
+      $set: { status: decidedStatus(held.status), settledAt: now, deleteAt: keepUntil(now) },
+      $unset: { leaseUntil: '' },
+    },
     { returnDocument: 'after' },
   )
 }
@@ -145,34 +156,6 @@ export async function finishTurnPause(id: string, now = new Date()): Promise<Tur
 /** Takes back a pause that was written but not yet announced, because a wait began meanwhile. */
 export async function withdrawTurnPause(id: string): Promise<void> {
   await turnPauses().deleteOne({ _id: id, status: 'paused' })
-}
-
-/**
- * A person's Stop meeting the session's open pause. 'won': this Stop ended the pause and may go on
- * to stop the runtime. 'lost': a Continue, a Reassign or a Cancel took it first and holds the
- * effect until it is done, so this Stop has none. 'none': nothing was paused.
- */
-export async function stopAgainstPause(
-  sessionId: string,
-  userId: string,
-  now = new Date(),
-): Promise<'won' | 'lost' | 'none'> {
-  const pause = await openPauseOfSession(sessionId, now)
-
-  if (!pause) {
-    // A button took the pause and its effect is under way: whoever holds it finishes it, however
-    // long that takes, and this Stop has none of its own.
-    const underway = await turnPauses().findOne(
-      { sessionId, status: { $in: Object.keys(DECIDED_AFTER) as TurnPauseUnderway[] } },
-      { projection: { _id: 1 } },
-    )
-
-    return underway ? 'lost' : 'none'
-  }
-
-  return (await settleTurnPause(pause._id, 'cancelled', { userId, via: 'stop' }, now))
-    ? 'won'
-    : 'lost'
 }
 
 /** The session's open pause, if any: what a reload shows again. */
@@ -199,7 +182,7 @@ export async function settleOpenPauses(
         status: to,
         settledAt: now,
         via: by.via,
-        deleteAt: new Date(now.getTime() + TURN_PAUSE_KEEP_MS),
+        deleteAt: keepUntil(now),
         ...(by.userId ? { settledBy: by.userId } : {}),
       },
     },
@@ -208,10 +191,14 @@ export async function settleOpenPauses(
   return result.modifiedCount
 }
 
-/** Whether a paused turn still holds back the session's queue. */
-export async function pauseHoldsQueue(sessionId: string, now = new Date()): Promise<boolean> {
-  return Boolean(
-    await turnPauses().findOne({ sessionId, ...open(now) }, { projection: { _id: 1 } }),
+/** The pause that holds back the session: an open one, or one whose decision is still taking effect. */
+export function holdingPauseOfSession(
+  sessionId: string,
+  now = new Date(),
+): Promise<TurnPause | null> {
+  return turnPauses().findOne(
+    { sessionId, $or: [open(now), { status: { $in: UNDERWAY } }] },
+    { sort: { pausedAt: -1 } },
   )
 }
 

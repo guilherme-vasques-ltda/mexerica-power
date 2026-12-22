@@ -1,38 +1,40 @@
 // MEP-1574: the pause actions wired to the app's own Stop, turn queue and conversation access.
-import { getReadableConversation } from '@/lib/agent/db'
-import { listChannelAgents } from '@/lib/agent/db/channel-agents'
-import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { claimAgentRunForSession } from '@/lib/agent/run-admission'
+import { requestAgentRunCancellation } from '@/lib/agent/run-store'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { logError } from '@/lib/observability'
 
 import { TURN_PAUSE_SENDER } from './actor'
+import { readTarget, reassignCandidates } from './note-permission'
 
-import type { PauseActionDeps, ReassignCandidate } from './actions'
+import type { PauseActionDeps } from './actions'
 import type { StopOfPause } from './stop'
 import type { TurnPause } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 
-async function readTarget(sessionId: string, actorId: string, teamId: string) {
-  const target = await getReadableConversation(sessionId, actorId, teamId)
+/**
+ * Cancel ends the paused turn and nothing else. Holding the session's claim, no other turn can
+ * begin while the Stop reaches the runtime. When the session is busy, only the paused run itself is
+ * asked to stop: whatever else runs there (a chat channel's turn) began after the pause.
+ */
+async function stopPausedTurn(
+  conversation: AgentConversation,
+  pause: TurnPause,
+  stop: () => Promise<unknown>,
+) {
+  const { userId, sessionId } = conversation
+  const release = await claimAgentRunForSession(userId, sessionId)
 
-  return target && !target.archivedAt && (await canReplyIn(target, actorId)) ? target : null
-}
+  if (!release) {
+    await requestAgentRunCancellation(userId, pause.streamId)
 
-/** The Bots of the group the paused turn answered that this person may see and act on. */
-async function candidates(pause: TurnPause, actorId: string): Promise<ReassignCandidate[]> {
-  if (!pause.channelId) return []
-  const channel = await getReadableConversation(pause.channelId, actorId, pause.teamId)
-
-  if (!channel || channel.kind !== 'channel' || channel.archivedAt) return []
-  const found: ReassignCandidate[] = []
-
-  for (const agent of await listChannelAgents({ ...channel, teamId: pause.teamId })) {
-    if (agent.sessionId === pause.sessionId) continue
-    if (await readTarget(agent.sessionId, actorId, pause.teamId))
-      found.push({ sessionId: agent.sessionId, title: agent.title, avatar: agent.avatar })
+    return
   }
-
-  return found
+  try {
+    await stop()
+  } finally {
+    release()
+  }
 }
 
 /** `stop` is the app's own Stop, handed in by the route that owns it. */
@@ -41,13 +43,14 @@ export const livePauseActions = (
 ): PauseActionDeps => ({
   now: () => new Date(),
   readTarget,
-  candidates,
+  candidates: reassignCandidates,
   released: (conversation) => {
     sessionReleased(conversation.userId, conversation.sessionId)
   },
-  stop: async (conversation, actorUserId) => {
-    await stop(conversation, { actorUserId, human: true, heldByPause: true })
-  },
+  stop: (conversation, pause, actorUserId) =>
+    stopPausedTurn(conversation, pause, () =>
+      stop(conversation, { actorUserId, human: true, heldByPause: true }),
+    ),
   startTurn: async (data, target, text) => {
     const [{ startConversationTurn }, { systemSender }] = await Promise.all([
       import('@/lib/agent/conversation-turn'),

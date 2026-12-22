@@ -340,3 +340,33 @@ test('a Stop that lands during the last lookup announces nothing and interrupts 
   expect(t.frames).toEqual([])
   expect(t.interrupted).toEqual([])
 })
+
+test('a turn that ends during the last lookup leaves no pause, no frame and no interruption', async () => {
+  const t = setup({
+    afterFind: () => {
+      t.guard.dispose()
+    },
+  })
+
+  t.run(12)
+  await t.settled()
+  await t.settled()
+  expect(t.opened).toHaveLength(1)
+  expect(t.rows.size).toBe(0)
+  expect(t.frames).toEqual([])
+  expect(t.interrupted).toEqual([])
+})
+
+test('a turn that ends while the pause is being written takes the record back', async () => {
+  const t = setup({
+    afterOpen: () => {
+      t.guard.dispose()
+    },
+  })
+
+  t.run(12)
+  await t.settled()
+  expect(t.rows.size).toBe(0)
+  expect(t.frames).toEqual([])
+  expect(t.interrupted).toEqual([])
+})

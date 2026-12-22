@@ -233,6 +233,8 @@ export async function takeTurnQueue(
   sessionId: string,
   actorUserId: string,
   channelTurn?: boolean,
+  /** Mexerica (MEP-1574): what a paused turn lets join, when one holds the queue. */
+  admits: (message: PendingUserMessage) => boolean = () => true,
 ): Promise<PendingUserMessage[]> {
   const queue = await runnableQueue(userId, sessionId)
   const heldAt = queue.findIndex((message) => message.computerWait)
@@ -241,6 +243,7 @@ export async function takeTurnQueue(
       !AGENT_SOURCES.includes(message.source) &&
       (message.actorUserId ?? userId) === actorUserId &&
       !message.chat &&
+      admits(message) &&
       (channelTurn || isTranscriptMessage(message)),
   )
 

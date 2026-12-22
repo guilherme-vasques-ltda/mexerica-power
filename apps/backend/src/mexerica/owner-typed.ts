@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { takeTurnQueue } from '@/lib/agent/pending-queue'
+import { pauseGate } from '@/mexerica/turn-pause/admission'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
@@ -129,8 +130,9 @@ export const typedByOwner = (turn: Turn) =>
  * its own that the queue starts when this one ends. So the typed request keeps its stamp, and
  * nothing that waited is lost or answered twice. Any other turn folds its sender's messages in.
  */
-export function turnQueue(turn: Turn, actorUserId: string): Promise<PendingUserMessage[]> {
-  if (turn.isolatedAutomation || typedByOwner(turn)) return Promise.resolve([])
+export async function turnQueue(turn: Turn, actorUserId: string): Promise<PendingUserMessage[]> {
+  if (turn.isolatedAutomation || typedByOwner(turn)) return []
+  const paused = await pauseGate(turn.sessionId)
 
-  return takeTurnQueue(turn.userId, turn.sessionId, actorUserId, turn.channelTurn)
+  return takeTurnQueue(turn.userId, turn.sessionId, actorUserId, turn.channelTurn, paused?.admits)
 }
