@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
-import { DEFAULT_SHELF_LIFE_DAYS, memoryFreshness, memoryShelfLifeDays } from './freshness'
+import {
+  checkState,
+  DEFAULT_SHELF_LIFE_DAYS,
+  memoryFreshness,
+  memoryShelfLifeDays,
+} from './freshness'
 
 const NOW = new Date('2026-12-19T12:00:00Z')
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000)
@@ -68,6 +73,12 @@ describe('memory default shelf life', () => {
     ).toEqual({ stale: true, staleAfterDays: null })
   })
 
+  test('a future validity date replaces the default period', () => {
+    expect(
+      memoryFreshness({ type: 'fact', updatedAt: daysAgo(100), validUntil: daysAgo(-300) }, NOW),
+    ).toEqual({ stale: false, staleAfterDays: 90 })
+  })
+
   test('wrong feedback keeps a memory flagged as stale even if updated recently', () => {
     expect(
       memoryFreshness(
@@ -80,5 +91,33 @@ describe('memory default shelf life', () => {
         NOW,
       ),
     ).toEqual({ stale: true, staleAfterDays: null })
+  })
+
+  test('review lists: due now, due soon, and a fresh confirmation never asks again at once', () => {
+    const state = (type: 'fact' | 'artifact' | 'episode', days: number, extra = {}) =>
+      checkState({ type, updatedAt: daysAgo(days), ...extra }, NOW)
+
+    expect([74, 80, 95].map((days) => state('fact', days))).toEqual([null, 'soon', 'stale'])
+    expect([0, 14, 16, 31].map((days) => state('artifact', days))).toEqual([
+      null,
+      null,
+      'soon',
+      'stale',
+    ])
+    expect([0, 6, 8, 15].map((days) => state('episode', days))).toEqual([
+      null,
+      null,
+      'soon',
+      'stale',
+    ])
+    expect(state('fact', 200, { categories: ['Preferência'] })).toBeNull()
+    expect(state('fact', 200, { profileSlot: 0 })).toBeNull()
+    expect(state('fact', 200, { feedback: 'wrong' })).toBeNull()
+    expect(state('fact', 200, { validUntil: daysAgo(1) })).toBeNull()
+    expect(state('fact', 1, { validUntil: daysAgo(-14) })).toBe('soon')
+    expect(state('fact', 1, { validUntil: daysAgo(-16) })).toBeNull()
+    expect(state('fact', 200, { validUntil: daysAgo(-16) })).toBeNull()
+    expect(state('fact', 80, { validUntil: daysAgo(-60) })).toBeNull()
+    expect(state('fact', 200, { lastVerifiedAt: daysAgo(1) })).toBeNull()
   })
 })

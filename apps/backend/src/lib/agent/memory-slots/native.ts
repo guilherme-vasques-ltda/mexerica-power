@@ -205,6 +205,7 @@ export const nativeMemoryProvider: MemoryProvider = {
         teamId: input.viewer.teamId ?? undefined,
         scope: input.viewer.scope,
         state: input.state,
+        freshness: input.freshness,
       })
 
       return {
