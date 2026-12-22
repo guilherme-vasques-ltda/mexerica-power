@@ -2,6 +2,7 @@ import { config } from '@/config'
 import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 
+import { botPacksForTurn } from './bot-packs/context'
 import { PLUGINS_BRAND_NAME } from './brand'
 import { renderChatConnectPrompt } from './chat-connect'
 import { createCatalogActions } from './composio-actions'
@@ -29,7 +30,8 @@ const field = (value: string) => stripPromptControlChars(value).replace(/\s+/gu,
 
 /**
  * The catalog connections a conversation's own bot may use right now. Only the owner's
- * own turns see them, as for every personal connection.
+ * own turns see them, as for every personal connection, less those the Bot's packs keep out of the
+ * turn. `begin` is for the assembly of the turn's prompt alone.
  */
 export async function catalogConnectionsForAgent(
   agent: {
@@ -37,9 +39,11 @@ export async function catalogConnectionsForAgent(
     sessionId: string
     conversationOwnerUserId?: string
     credentialLimit?: unknown
+    turnKey?: string
   },
   teamId: string,
   flags: Flags = config.byos,
+  begin = false,
 ): Promise<CatalogPromptConnection[]> {
   if (!flags.mexericaComposioCatalog || !flags.composio.apiKey?.trim()) return []
   if (agent.credentialLimit) return []
@@ -53,7 +57,16 @@ export async function catalogConnectionsForAgent(
 
   actions ??= createCatalogActions()
   const bot = { teamId, ownerUserId: owner, botId: source?.sessionId ?? agent.sessionId }
-  const rows = await actions.granted(bot)
+  const granted = await actions.granted(bot)
+
+  if (granted.length === 0) return []
+  const packs = await botPacksForTurn({
+    sessionId: agent.sessionId,
+    teamId,
+    turn: agent.turnKey,
+    begin,
+  })
+  const rows = granted.filter((row) => !packs?.hiddenPluginIds.has(row._id.toHexString()))
 
   return (await namedViews(owner, rows, flags.mexericaConnectionNames)).map((view) => ({
     id: view.id,
@@ -97,7 +110,7 @@ type CatalogAgent = Parameters<typeof catalogConnectionsForAgent>[0]
 /** The opening-text section for this conversation's catalog connections, or ''. */
 export async function catalogPromptSection(agent: CatalogAgent, teamId: string) {
   const connections = renderCatalogPrompt(
-    await catalogConnectionsForAgent(agent, teamId).catch(() => []),
+    await catalogConnectionsForAgent(agent, teamId, config.byos, true).catch(() => []),
     teamId,
   )
   const owner = agent.conversationOwnerUserId ?? agent.userId

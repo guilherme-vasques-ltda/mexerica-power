@@ -471,3 +471,49 @@ test('a conversation turn by turn: what the server streams and stores is what th
   if (process.env.UPDATE_JOURNEY_FIXTURE) await Bun.write(JOURNEY_FIXTURE, json)
   expect(JSON.parse(await Bun.file(JOURNEY_FIXTURE).text())).toEqual(journey)
 })
+
+test('a step the app saw proven is saved as checked, and a helper or the agent itself cannot do it', async () => {
+  const entry = (status: string) => ({
+    sessionUpdate: 'plan',
+    entries: [
+      { content: 'Run `pnpm test`', status, checked: { kind: 'command', callId: 'x', at: 1 } },
+    ],
+  })
+  const bash = (id: string, helper: boolean) => {
+    const claudeCode = { toolName: 'Bash', ...(helper ? { parentToolUseId: 'task-1' } : {}) }
+    const content = [{ type: 'terminal', terminalId: id }]
+
+    return [
+      {
+        sessionUpdate: 'tool_call',
+        toolCallId: id,
+        title: 'pnpm test',
+        kind: 'execute',
+        status: 'pending',
+        rawInput: { command: 'pnpm test' },
+        content,
+        _meta: { claudeCode, terminal_info: { terminal_id: id } },
+      },
+      {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: id,
+        status: 'completed',
+        content,
+        _meta: { claudeCode, terminal_exit: { terminal_id: id, exit_code: 0, signal: null } },
+      },
+    ]
+  }
+  const saved = async (helper: boolean) => {
+    await turn((send) => {
+      send(entry('in_progress'))
+      for (const body of bash('call-1', helper)) send(body)
+      send(entry('completed'))
+    })
+    const part = finished.find(({ toolCallId }) => String(toolCallId).startsWith('acp-plan-'))
+
+    return (part?.input as { todos: Record<string, unknown>[] }).todos[0]
+  }
+
+  expect((await saved(false))?.checked).toMatchObject({ kind: 'command', callId: 'call-1' })
+  expect(await saved(true)).toEqual({ content: 'Run `pnpm test`', status: 'completed' })
+})

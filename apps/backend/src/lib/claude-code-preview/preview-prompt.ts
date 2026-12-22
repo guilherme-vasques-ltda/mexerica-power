@@ -63,6 +63,8 @@ export type PreviewPromptArgs = {
   sessionId: string
   conversation?: AgentConversation | null
   locale: string
+  /** The turn this prompt is assembled for, so its connections match the turn's packs (MEP-1597). */
+  turnKey?: string
   slackThread?: { teamId: string; channelId: string; threadTs: string }
   /** The runtime the turn runs on; a computer's own agent is told it runs there. */
   runtimeId?: string | null

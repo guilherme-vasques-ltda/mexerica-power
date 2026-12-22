@@ -76,12 +76,15 @@ export type WindowChannelsApi = {
   agentListChannelMentions(teamId: string): Promise<{ mentions: ChannelMention[] }>
   agentListChannelAgents(channelId: string, teamId: string): Promise<{ agents: ChannelAgent[] }>
   agentGetBotChatPlan(channelId: string, teamId: string): Promise<unknown>
+  agentGetWorkPlan(sessionId: string, teamId: string): Promise<unknown>
   agentAddChannelAgent(
     channelId: string,
     teamId: string,
     agentSessionId: string,
   ): Promise<{ agents: ChannelAgent[] }>
   agentRemoveChannelAgent(channelId: string, teamId: string, agentSessionId: string): Promise<void>
+  /** The conversations this window is showing: their alerts stay quiet while it is in front. */
+  agentSetVisibleSessions(sessionIds: string[]): Promise<void>
   agentNotifyMention(args: {
     messageId: string
     title: string

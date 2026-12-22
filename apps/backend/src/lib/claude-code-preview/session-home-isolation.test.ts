@@ -7,6 +7,8 @@ import { previewSessionPrincipalChanged } from './agent-chat-runtime'
 import { previewSessionAccess } from './credentials-mcp'
 import { personalCredentialSubject } from './mcp-token'
 
+import { useNoBotPacks } from '@/lib/test/no-bot-packs'
+
 // The runtime image derives each turn's HOME from this env. Imported by path:
 // it ships with the runtime, not the backend.
 const SESSION_HOME = join(import.meta.dir, '../../../../runtime/image/session-home.mjs')
@@ -48,6 +50,8 @@ function login(path: string) {
 
 const changed = (from: Awaited<ReturnType<typeof turn>>, to: Awaited<ReturnType<typeof turn>>) =>
   previewSessionPrincipalChanged({ userId: from.actor, ...from }, to.actor, to.runtime)
+
+useNoBotPacks()
 
 describe('Personal Credential identity across a session’s turns', () => {
   test('owner turn -> automated turn -> owner turn act as the owner, in the owner’s HOME', async () => {
