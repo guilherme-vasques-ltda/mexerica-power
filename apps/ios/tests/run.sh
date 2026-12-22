@@ -21,6 +21,9 @@ swiftc -parse-as-library nuphos-ios/Mexerica/McpDeviceBinding.swift tests/McpDev
 # A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"
+# The remote's clipboard reaches the phone only while it holds control and asked for a copy (MEP-364).
+swiftc -parse-as-library nuphos-ios/Mexerica/RemoteClipboard/MexericaClipboardGate.swift tests/MexericaClipboardGateTests.swift -o "$test_dir/clipboard-gate-tests"
+"$test_dir/clipboard-gate-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/SvgImage.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
 # Which images the app fetches on its own, and which wait for a tap (MEP-479).
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/SvgImage.swift nuphos-ios/Mexerica/ExternalImagePolicy.swift \
