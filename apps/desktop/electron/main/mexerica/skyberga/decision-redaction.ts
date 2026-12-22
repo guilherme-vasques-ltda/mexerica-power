@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { BUTTON_LABELS } from './button-labels.ts'
+
 const secretField =
   /\b(?:password|passwd|passphrase|pin|senha|secret|segredo|api[ _-]?key|token|authorization|chave)\b/giu
 
@@ -53,92 +55,30 @@ export function redactAxLabel(text: string): string {
 
 // Outbound labels come only from this fixed vocabulary. Pattern matching alone cannot
 // distinguish a person's name, a spelled-out date or a street address from a UI label.
-const functionalLabels = new Set([
-  'add',
-  'back',
-  'cancel',
-  'close',
-  'confirm',
-  'continue',
-  'copy',
-  'delete',
-  'done',
-  'download',
-  'edit',
-  'export',
-  'filter',
-  'help',
-  'import',
-  'menu',
-  'next',
-  'no',
-  'ok',
-  'open',
-  'paste',
-  'previous',
-  'redo',
-  'refresh',
-  'remove',
-  'reset',
-  'retry',
-  'save',
-  'save as',
-  'search',
-  'select',
-  'select all',
-  'send',
-  'settings',
-  'share',
-  'sign in',
-  'sign out',
-  'sort',
-  'submit',
-  'undo',
-  'upload',
-  'yes',
-  'abrir',
-  'adicionar',
-  'ajuda',
-  'anterior',
-  'apagar',
-  'avançar',
-  'baixar',
-  'buscar',
-  'cancelar',
-  'colar',
-  'compartilhar',
-  'concluir',
-  'configurações',
-  'confirmar',
-  'continuar',
-  'copiar',
-  'editar',
-  'entrar',
-  'enviar',
-  'excluir',
-  'exportar',
-  'fechar',
-  'filtrar',
-  'importar',
-  'menu',
-  'não',
-  'ordenar',
-  'pesquisar',
-  'próximo',
-  'refazer',
-  'remover',
-  'salvar',
-  'salvar como',
-  'selecionar',
-  'sim',
-  'tentar novamente',
-  'voltar',
-])
+const plain = (text: string) =>
+  text.normalize('NFKC').toLowerCase().replaceAll('’', "'").replace(/\s+/gu, ' ').trim()
+const vocabulary = Object.values(BUTTON_LABELS)
+  .flatMap((labels) => labels.split(/[,\n]/u))
+  .map(plain)
+  .filter(Boolean)
+const knownLabels = new Set(vocabulary.map((label) => label.replace('*', '').trim()))
+const mixedLabels = vocabulary
+  .filter((label) => label.includes('*'))
+  .map((label) => label.split('*') as [before: string, after: string])
 
+/** The known part of a label. Everything else leaves as "[redacted]", never as it was. */
 export function exportAxLabel(text: string): string {
-  const clean = redactAxLabel(text).toLowerCase().replace(/\s+/gu, ' ')
+  const clean = plain(redactAxLabel(text)).replace(/(?<=[^.\s])\s*\.{3}$/u, '')
 
-  return functionalLabels.has(clean) ? clean : clean ? '[redacted]' : ''
+  if (!clean || knownLabels.has(clean)) return clean
+  const mixed = mixedLabels.find(
+    ([before, after]) =>
+      clean.length > before.length + after.length &&
+      clean.startsWith(before) &&
+      clean.endsWith(after),
+  )
+
+  return mixed ? mixed.join('[redacted]') : '[redacted]'
 }
 const exportableRoles = new Set([
   'AXButton',

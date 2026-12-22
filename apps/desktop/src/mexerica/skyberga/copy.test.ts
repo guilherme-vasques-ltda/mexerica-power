@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { exportAxLabel } from '../../../electron/main/mexerica/skyberga/decision-redaction.ts'
 import { LOCALES } from '../../i18n/languages.ts'
 
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
@@ -31,6 +32,26 @@ test('every key has Portuguese text with the same placeholders', () => {
     assert.ok(portuguese.trim().length > 0, key)
     assert.deepEqual(placeholders(portuguese), placeholders(key), key)
   }
+})
+
+test('the example on the permission screen is what is really sent, in all 21 locales', () => {
+  const quoted = (text: string) => text.slice(text.search(/[“「«„]/u) + 1, -1).trim()
+  const same = (text: string) => text.toLowerCase().replace(/\s/gu, '')
+
+  for (const { code } of LOCALES)
+    for (const [before, after] of [
+      ['Button “Send to Ana Souza”', 'Button “Send to ▮▮▮▮”'],
+      ['Button “Export PDF”', 'Button “Export PDF”'],
+      ['Link “Contract 123.456.789-00”', 'Link “▮▮▮▮”'],
+    ] as const) {
+      const sent = exportAxLabel(quoted(sky(before, undefined, code)))
+
+      assert.ok(sent, `${code}: ${before}`)
+      assert.equal(
+        same(sent.replace('[redacted]', '▮▮▮▮')),
+        same(quoted(sky(after, undefined, code))),
+      )
+    }
 })
 
 test('the text falls back to English, fills placeholders and picks the plural', () => {
