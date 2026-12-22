@@ -23,6 +23,8 @@ export function createSmtp(dial: MailDial = dialPublic) {
     const client = new SMTPConnection({
       connection: await openSocket(target, signal),
       host: target.address,
+      // What the server is told about this one: never its own name.
+      name: '[127.0.0.1]',
       port: target.port,
       secure: target.secure,
       requireTLS: !target.secure,

@@ -8,7 +8,7 @@ import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 import { requirePerson } from '../plugins/routes'
 
 import { mailSealingReady } from './accounts'
-import { MAIL_VERSION, connectBody, updateAccountBody } from './contract'
+import { MAIL_VERSION, actionBody, connectBody, messagesQuery, updateAccountBody } from './contract'
 import { activateMail, deactivateMail, mailActive, mailEnabled } from './plugin'
 import { createMailService } from './service'
 
@@ -68,6 +68,35 @@ export function createMailRoutes(
   )
   app.delete('/v1/:teamId/accounts/:id', async (c) => {
     await service.remove(scopeOf(c), c.req.param('id'))
+
+    return c.body(null, 204)
+  })
+
+  app.get('/v1/:teamId/accounts/:id/folders', async (c) =>
+    c.json({ folders: await service.folders(scopeOf(c), c.req.param('id')) }),
+  )
+  app.get('/v1/:teamId/accounts/:id/messages', zv('query', messagesQuery), async (c) =>
+    c.json(await service.messages(scopeOf(c), c.req.param('id'), c.req.valid('query'))),
+  )
+  app.get('/v1/:teamId/accounts/:id/messages/:messageId', async (c) => {
+    const { id, messageId } = c.req.param()
+    const images = c.req.query('images') === '1'
+
+    return c.json({ message: await service.message(scopeOf(c), id, messageId, images) })
+  })
+  app.get('/v1/:teamId/accounts/:id/messages/:messageId/attachments/:attachmentId', async (c) => {
+    const { id, messageId, attachmentId } = c.req.param()
+    const { file, bytes } = await service.attachment(scopeOf(c), id, messageId, attachmentId)
+
+    // Whatever the sender called it, it is a file to save and never a page to open.
+    return c.body(new Uint8Array(bytes), 200, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name.toWellFormed())}`,
+      'X-Content-Type-Options': 'nosniff',
+    })
+  })
+  app.post('/v1/:teamId/accounts/:id/actions', zv('json', actionBody), async (c) => {
+    await service.act(scopeOf(c), c.req.param('id'), c.req.valid('json'))
 
     return c.body(null, 204)
   })

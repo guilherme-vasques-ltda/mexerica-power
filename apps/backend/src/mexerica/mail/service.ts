@@ -13,12 +13,19 @@ import {
 } from './accounts'
 import { mailErrors } from './errors'
 import { createImapPool } from './imap-pool'
+import { createMailbox } from './messages'
 import { dialPublic } from './network'
 import { runMail } from './plugin'
 import { createSmtp } from './smtp'
 
 import type { AccountRow } from './accounts'
-import type { ConnectBody, MailAccount, UpdateAccountBody } from './contract'
+import type {
+  ActionBody,
+  ConnectBody,
+  MailAccount,
+  MessagesQuery,
+  UpdateAccountBody,
+} from './contract'
 import type { MailDial } from './network'
 import type { MailRun, MailScope } from './plugin'
 
@@ -36,6 +43,14 @@ async function allowSignIn({ userId }: MailScope) {
 export function createMailService(dial: MailDial = dialPublic) {
   const pool = createImapPool(dial)
   const smtp = createSmtp(dial)
+  const mailbox = createMailbox(pool)
+
+  /** Runs `work` on one of the person's own accounts while the plugin is on. */
+  const onAccount = <T>(
+    scope: MailScope,
+    id: string,
+    work: (row: AccountRow, run: MailRun) => Promise<T>,
+  ): Promise<T> => runMail(scope, async (run) => work(await getAccount(scope, id), run))
 
   /** Both servers have to accept the credential before it is stored. */
   async function tryServers(row: AccountRow, { signal, guard }: MailRun) {
@@ -79,6 +94,16 @@ export function createMailService(dial: MailDial = dialPublic) {
         await removeAccount(scope, id)
         pool.drop(id)
       }),
+
+    folders: (scope: MailScope, id: string) => onAccount(scope, id, mailbox.folders),
+    messages: (scope: MailScope, id: string, query: MessagesQuery) =>
+      onAccount(scope, id, (row, run) => mailbox.page(row, run, query)),
+    message: (scope: MailScope, id: string, messageId: string, images: boolean) =>
+      onAccount(scope, id, (row, run) => mailbox.message(row, run, messageId, images)),
+    attachment: (scope: MailScope, id: string, messageId: string, attachmentId: string) =>
+      onAccount(scope, id, (row, run) => mailbox.attachment(row, run, messageId, attachmentId)),
+    act: (scope: MailScope, id: string, { messageIds, action }: ActionBody) =>
+      onAccount(scope, id, (row, run) => mailbox.act(row, run, messageIds, action)),
   }
 }
 
