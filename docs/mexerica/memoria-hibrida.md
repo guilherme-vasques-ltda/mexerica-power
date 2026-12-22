@@ -33,6 +33,12 @@ O aplicativo inicia um processo local por processo hospedeiro. O filho usa o mod
 
 Para voltar ao modo textual, remova a variável e reinicie. Para atualizar o runtime ou o modelo, prepare outra pasta, troque a configuração e reinicie. A instalação anterior pode ser removida depois que seus processos tiverem parado. Desligar o recurso preserva as memórias e os vetores existentes.
 
+## Como saber se está funcionando
+
+Cada pessoa vê o estado em **Memórias e instruções › Pessoal › Preferências de memória › Saúde da memória**: funcionando, preparando, desligada neste servidor ou indisponível agora. O estado vem de `semantic.status` em `GET /agent/memory-settings` (`ready`, `loading`, `off` ou `failed`) e vale para o processo que respondeu. Com mais de uma réplica, cada uma tem o seu.
+
+No log do servidor, `memory.semantic_unavailable` aparece uma vez por queda do processo local, inclusive quando a pasta configurada não abre. `memory.semantic_fallback` conta as consultas que voltaram para o texto por prazo ou erro, no máximo uma linha a cada dez minutos: `fallbacks` desde a linha anterior e `total` desde a inicialização. Nenhum dos dois traz pergunta, memória, pessoa ou caminho. A memória de projeto do Desktop usa outro processo e não entra nesse estado.
+
 ## Como a consulta funciona
 
 1. A aplicação aplica os filtros do leitor e do turno. Consultas literais como identificadores, caminhos, expressões entre aspas e comandos seguem o caminho textual. A ausência do modelo, a inicialização, a fila cheia ou uma falha de inferência também permitem continuar por texto.

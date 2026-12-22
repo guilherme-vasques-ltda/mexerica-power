@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 import { Age } from '../../components/Age'
+import { StatusBadge } from '../../components/StatusBadge'
 import { t } from '../../i18n'
+import { needsCheck } from '../../mexerica/memory-center/freshness'
 
 import type { AgentMemoryItem, AgentMemoryScore } from '../../api'
 import type { Column } from '../../components/Table'
@@ -32,6 +35,28 @@ export function buildMemoryColumns(
         </div>
       ),
     },
+    ...(stateFilter === 'live'
+      ? [
+          {
+            key: 'validity',
+            header: t('Validity'),
+            width: 120,
+            sortAccessor: (r: AgentMemoryItem) => Number(needsCheck(r.governance)),
+            render: (r: AgentMemoryItem) =>
+              needsCheck(r.governance) ? (
+                <span
+                  title={t('Not confirmed for more than {days} days.', {
+                    days: String(r.governance?.staleAfterDays),
+                  })}
+                >
+                  <StatusBadge status={t('Needs a check')} tone="warning" />
+                </span>
+              ) : (
+                <span className="text-tertiary">—</span>
+              ),
+          },
+        ]
+      : []),
     {
       key: 'categories',
       header: t('Categories'),

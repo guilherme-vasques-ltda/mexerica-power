@@ -15,7 +15,9 @@ import { listProjects, loadArea } from '../../mexerica/projects/client'
 import { projectFolderForTask } from '../../mexerica/projects/task-folder'
 import { askDraftChoice } from '../../mexerica/prompt-link/draftPromptStore'
 import { promptLinkPayload } from '../../mexerica/prompt-link/preference'
+import { useNotificationTargetOpener } from '../../mexerica/notification-target/useNotificationTargetOpener'
 import { publicChatDraft } from '../../mexerica/public-chat-draft'
+import { currentVoiceToTextAccount } from '../../mexerica/voice/voice-to-text'
 
 import { exposeDockBrowserTabs } from './store/dockBrowserTabs'
 import { selectScope } from './store/workspaceState'
@@ -61,6 +63,8 @@ export function useWorkspaceAgentLinks(a: Args) {
     openConversationInNewTab,
     enqueueChatPrompt,
     openInChat,
+    teams,
+    teamsLoaded,
   } = a
 
   const openAgentChatDeepLink = useCallback(
@@ -127,14 +131,26 @@ export function useWorkspaceAgentLinks(a: Args) {
   // the window, so the surface still holding that conversation has to be
   // brought forward here.
   // The iPhone's Dock panel asks for one of its browser tabs the same way, naming the dock tab.
-  const focusAgentSession = useCallback(
-    ({ sessionId, teamId, dockTab }: AgentFocusSessionPayload) => {
+  const followTarget = useNotificationTargetOpener({
+    teams,
+    teamsLoaded,
+    account: () => currentVoiceToTextAccount(user.id),
+    workspaceStore,
+    openConversation: (sessionId, teamId) => {
       if (!focusSession?.(sessionId, teamId)) openConversationInNewTab(sessionId, teamId)
+    },
+    setAuditChatLocate,
+  })
+  const focusAgentSession = useCallback(
+    ({ sessionId, teamId, dockTab, target, clickSeq, owner }: AgentFocusSessionPayload) => {
+      if (!followTarget({ sessionId, teamId, target, clickSeq, owner })) {
+        if (!focusSession?.(sessionId, teamId)) openConversationInNewTab(sessionId, teamId)
+      }
       if (!dockTab) return
       workspaceActions.activateTab(dockTab)
       workspaceActions.setDockOpen(true)
     },
-    [focusSession, openConversationInNewTab, workspaceActions],
+    [focusSession, followTarget, openConversationInNewTab, workspaceActions],
   )
 
   useEffect(

@@ -6,6 +6,9 @@ import {
   isShellExpansionRisk,
   withoutShellExpansions,
 } from './typed-guard-shell.ts'
+import { keyEffect } from './typed-guard-keys.ts'
+import { EMPTY, applyChunk, isIdle } from './typed-guard-line.ts'
+import type { ScopeState } from './typed-guard-line.ts'
 import {
   AGENTS,
   AGENT_PACKAGES,
@@ -14,14 +17,12 @@ import {
   MAX_TRACKED_SCOPES,
   SEGMENT_SEPARATORS,
   SHORT_BYPASS_CHARS,
-  TYPED_LINE_CAP,
 } from './typed-guard-rules.ts'
 
 export { TYPED_LINE_CAP } from './typed-guard-rules.ts'
 export { withoutShellExpansions } from './typed-guard-shell.ts'
 export type SelfLaunchVerdict = 'deny' | 'confirm'
 
-type ScopeState = { buffer: string; overflow: boolean }
 const MAX_NESTING_DEPTH = 3
 
 const commandBase = (word: string) =>
@@ -190,28 +191,6 @@ export function isOpaqueRisk(text: string, isDestructive: (value: string) => boo
   )
 }
 
-function applyChunk(state: ScopeState, chunk: string, rejectOverflow = false): ScopeState {
-  let { buffer, overflow } = state
-
-  if (rejectOverflow && overflow) return state
-  for (const ch of chunk) {
-    if (ch === '\b' || ch === '\u007f') buffer = buffer.slice(0, -1)
-    else if ((ch === '\n' || ch === '\r') && !buffer.endsWith('\\')) {
-      buffer = ''
-      overflow = false
-    } else {
-      buffer += ch
-      if (buffer.length > TYPED_LINE_CAP) {
-        if (rejectOverflow) return { buffer: state.buffer, overflow: true }
-        overflow = true
-        buffer = buffer.slice(-TYPED_LINE_CAP)
-      }
-    }
-  }
-
-  return { buffer, overflow }
-}
-
 /** Keyed by the target window alone: text already typed stays there when the session or generation changes. */
 function scopeKeyOf(target: { appPid: number; windowId: number }): string {
   return `${target.appPid}:${target.windowId}`
@@ -222,20 +201,22 @@ export class TypedLineTracker {
   private readonly scopes = new Map<string, ScopeState>()
 
   preview(scopeKey: string, chunk: string): { text: string; overflow: boolean } {
-    const existing = this.scopes.get(scopeKey) ?? { buffer: '', overflow: false }
+    const existing = this.scopes.get(scopeKey) ?? EMPTY
     const combined = normalizeBackspaces(existing.buffer + chunk)
 
     return { text: combined, overflow: applyChunk(existing, chunk, true).overflow }
   }
 
   commit(scopeKey: string, chunk: string): void {
-    const existing = this.scopes.get(scopeKey) ?? { buffer: '', overflow: false }
+    this.store(scopeKey, applyChunk(this.scopes.get(scopeKey) ?? EMPTY, chunk))
+  }
 
+  private store(scopeKey: string, next: ScopeState): void {
     if (!this.scopes.has(scopeKey) && this.scopes.size >= MAX_TRACKED_SCOPES) {
       let evict: string | undefined
 
       for (const [key, state] of this.scopes) {
-        if (state.buffer === '' && !state.overflow) {
+        if (isIdle(state)) {
           evict = key
           break
         }
@@ -243,7 +224,7 @@ export class TypedLineTracker {
       if (evict === undefined) return
       this.scopes.delete(evict)
     }
-    this.scopes.set(scopeKey, applyChunk(existing, chunk))
+    this.scopes.set(scopeKey, next)
   }
 
   isDenied(
@@ -259,6 +240,7 @@ export class TypedLineTracker {
     return (
       this.isFull(scopeKey) ||
       overflow ||
+      (shellTarget && this.scopes.get(scopeKey)?.unread === true && /[\n\r]/u.test(chunk)) ||
       isOpaqueRisk(combined, isDestructive) ||
       (shellTarget && isShellExpansionRisk(combined, isDestructive)) ||
       isDestructive(cleanChunk) ||
@@ -271,8 +253,7 @@ export class TypedLineTracker {
   /** Every tracked window holds a pending line, so a new window cannot be tracked without forgetting one. */
   private isFull(scopeKey: string): boolean {
     if (this.scopes.has(scopeKey) || this.scopes.size < MAX_TRACKED_SCOPES) return false
-    for (const state of this.scopes.values())
-      if (state.buffer === '' && !state.overflow) return false
+    for (const state of this.scopes.values()) if (isIdle(state)) return false
 
     return true
   }
@@ -282,6 +263,25 @@ export class TypedLineTracker {
     if (value.action === 'type_text' || value.action === 'browser_type')
       this.commit(scopeKeyOf(value.target), value.args.text)
     else if (value.action === 'browser_navigate') this.scopes.delete(scopeKeyOf(value.target))
+  }
+
+  /** A key sent to a window: what it types, or that the line can no longer be followed. */
+  recordKey(
+    target: { appPid: number; windowId: number },
+    keys: string,
+    certain: boolean,
+    shellTarget: boolean,
+  ): void {
+    const scopeKey = scopeKeyOf(target)
+    const effect = keyEffect(keys)
+
+    if (certain && effect.clears) this.scopes.delete(scopeKey)
+    else if (certain && effect.types) this.commit(scopeKey, effect.types)
+    else if (effect.types || effect.clears || effect.unread) {
+      if (effect.types && !/[\b\n]/u.test(effect.types)) this.commit(scopeKey, effect.types)
+      if (shellTarget)
+        this.store(scopeKey, { ...(this.scopes.get(scopeKey) ?? EMPTY), unread: true })
+    }
   }
 
   clear(): void {

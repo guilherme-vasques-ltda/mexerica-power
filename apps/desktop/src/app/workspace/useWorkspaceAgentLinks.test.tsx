@@ -1,17 +1,30 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { mock, test } from 'bun:test'
 import { createElement } from 'react'
 
-import type { AgentChatDeepLinkPayload } from '../../api'
+import {
+  currentNotificationLocate as peek,
+  setNotificationLocate,
+} from '../../mexerica/notification-target/locateStore'
+
+import type { AgentChatDeepLinkPayload, AgentFocusSessionPayload } from '../../api'
 import type { AgentPromptSeed } from '../../app/workspaceTabState'
 
 const TEAM = '0123456789abcdef01234567'
 
 /** The pane's deep-link handler over `store`, with the prompts it queued. */
+let clicks = 5_000_000
+let accessible = true
+let teamsReady = true
+const OWNER = 'u1@https://api.example.test'
+
 async function withDeepLink(
   run: (args: {
     deepLink: (payload: AgentChatDeepLinkPayload) => Promise<void>
+    focus: (payload: AgentFocusSessionPayload) => Promise<void>
+    opened: string[]
+    locates: unknown[]
     store: Awaited<ReturnType<typeof makeStore>>
     queue: AgentPromptSeed[]
   }) => Promise<void>,
@@ -19,6 +32,9 @@ async function withDeepLink(
   const { Window } = await import('happy-dom')
   const dom = new Window()
   let deepLink: ((payload: AgentChatDeepLinkPayload) => void) | undefined
+  let focus: ((payload: AgentFocusSessionPayload) => void) | undefined
+  const opened: string[] = []
+  const locates: unknown[] = []
   const api = new Proxy(
     {},
     {
@@ -29,9 +45,23 @@ async function withDeepLink(
 
               return () => {}
             }
-          : name.startsWith('on')
-            ? () => () => {}
-            : () => new Promise(() => {}),
+          : name === 'onAgentFocusSession'
+            ? (cb: (payload: AgentFocusSessionPayload) => void) => {
+                focus = cb
+
+                return () => {}
+              }
+            : name === 'agentGetConversation'
+              ? async (sessionId: string, teamId: string) => {
+                  if (!accessible) throw new Error('forbidden')
+
+                  return { sessionId, teamId, messages: [] }
+                }
+              : name === 'apiUrlSync'
+                ? () => 'https://api.example.test'
+                : name.startsWith('on')
+                  ? () => () => {}
+                  : () => new Promise(() => {}),
     },
   )
 
@@ -67,6 +97,10 @@ async function withDeepLink(
       workspaceActions: store.actions,
       chatPromptNonceRef: { current: 0 },
       enqueueChatPrompt: (seed: AgentPromptSeed) => queue.push(seed),
+      openConversationInNewTab: (sessionId: string) => void opened.push(sessionId),
+      teams: [{ id: TEAM }],
+      teamsLoaded: teamsReady,
+      setAuditChatLocate: (locate: unknown) => void locates.push(locate),
     } as never)
 
     return <PromptLinkDraftPromptHost />
@@ -82,6 +116,13 @@ async function withDeepLink(
         act(async () => {
           deepLink?.(payload)
         }),
+      focus: (payload) =>
+        act(async () => {
+          clicks += 1
+          focus?.({ clickSeq: clicks, owner: OWNER, ...payload })
+        }),
+      opened,
+      locates,
       store,
       queue,
     })
@@ -107,6 +148,170 @@ async function makeStore() {
     teamScope: { kind: 'team', teamId: TEAM },
   })
 }
+
+/**
+ * The real main-process notification, with a fake Notification and window, to the real handler
+ * the pane registers for `agent:focus-session`. The payload makes the trip as the main process
+ * sent it, copied the way IPC copies it.
+ */
+async function throughTheChannel() {
+  const { EventEmitter } = await import('node:events')
+  const shown: InstanceType<typeof EventEmitter>[] = []
+  const sent: { channel: string; payload: unknown }[] = []
+  let account = 'u1@https://api.example.test'
+  const parent = {
+    isFocused: () => false,
+    isDestroyed: () => false,
+    isMinimized: () => false,
+    isVisible: () => true,
+    restore: () => {},
+    show: () => {},
+    focus: () => {},
+    webContents: {
+      isDestroyed: () => false,
+      send: (channel: string, payload: unknown) =>
+        void sent.push({ channel, payload: structuredClone(payload) }),
+    },
+  }
+
+  class FakeNotification extends EventEmitter {
+    static readonly isSupported = () => true
+    show() {
+      shown.push(this)
+    }
+  }
+  mock.module('electron', () => ({
+    BrowserWindow: { getAllWindows: () => [parent] },
+    Notification: FakeNotification,
+  }))
+  mock.module('../../../electron/auth-session.ts', () => ({
+    authSession: {
+      context: () => ({
+        token: 't',
+        userId: account.split('@')[0],
+        api: 'https://api.example.test',
+      }),
+    },
+  }))
+  mock.module('../../../electron/main/account-for-link.ts', () => ({
+    openAsAccount: async () => {},
+  }))
+  mock.module('../../../electron/main/deep-links.ts', () => ({ openAppPath: async () => {} }))
+  const { notifyAgentStopped, notifyMention } = await import('../../../electron/agent/notify.ts')
+
+  return {
+    stopped: (target: unknown, owner: unknown = 'u1@https://api.example.test') =>
+      notifyAgentStopped({
+        title: 'Done',
+        body: 'ok',
+        sessionId: 'sess-1',
+        teamId: TEAM,
+        target,
+        owner,
+        parentWindow: parent as never,
+      }),
+    mention: (messageId: string) =>
+      notifyMention({
+        messageId,
+        title: 'Ana mentioned you',
+        body: 'hi',
+        sessionId: 'chan-1',
+        teamId: TEAM,
+        owner: 'u1@https://api.example.test',
+        parentWindow: parent as never,
+      }),
+    click: () => {
+      shown.at(-1)?.emit('click')
+    },
+    switchTo: (next: string) => {
+      account = next
+    },
+    sent,
+  }
+}
+
+test('a notification the main process raised reaches the pane with its target, account and click order', async () => {
+  const { stopped, mention, click, sent } = await throughTheChannel()
+
+  await withDeepLink(async ({ focus, opened }) => {
+    const deliver = async () => {
+      const payload = sent.at(-1)?.payload as AgentFocusSessionPayload
+
+      assert.equal(sent.at(-1)?.channel, 'agent:focus-session')
+      assert.equal(payload.owner, OWNER)
+      assert.ok(typeof payload.clickSeq === 'number')
+      await focus(payload)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      return payload
+    }
+
+    stopped({ kind: 'reply', messageId: 'm1' })
+    click()
+    const reply = await deliver()
+
+    assert.deepEqual(reply.target, { kind: 'reply', messageId: 'm1' })
+    assert.deepEqual(opened, ['sess-1'])
+    assert.deepEqual(peek()?.target, { messageId: 'm1' })
+
+    mention('post-9')
+    click()
+    const mentioned = await deliver()
+
+    assert.deepEqual(mentioned.target, { kind: 'mention', messageId: 'post-9' })
+    assert.ok(Number(mentioned.clickSeq) > Number(reply.clickSeq))
+
+    stopped(undefined)
+    click()
+    await deliver()
+    assert.deepEqual(opened, ['sess-1', 'chan-1', 'sess-1'])
+    setNotificationLocate(null)
+  })
+})
+
+test('a notification with a target this app could not write is refused all the way; one with none opens', async () => {
+  const { stopped, click, sent } = await throughTheChannel()
+
+  await withDeepLink(async ({ focus, opened }) => {
+    for (const target of [{ kind: 'bogus' }, { kind: 'reply', messageId: 'a b' }, undefined]) {
+      sent.length = 0
+      stopped(target)
+      click()
+      for (const item of sent) await focus(item.payload as AgentFocusSessionPayload)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      assert.deepEqual(opened, target ? [] : ['sess-1'])
+    }
+  })
+})
+
+test('a notification raised for another account never reaches the pane, nor opens anything', async () => {
+  const { stopped, click, switchTo, sent } = await throughTheChannel()
+
+  await withDeepLink(async ({ focus, opened }) => {
+    stopped({ kind: 'reply', messageId: 'm1' }, 'u2@https://api.example.test')
+    click()
+    stopped({ kind: 'reply', messageId: 'm1' })
+    switchTo('u2@https://api.example.test')
+    click()
+    assert.deepEqual(sent, [])
+    for (const item of sent) await focus(item.payload as AgentFocusSessionPayload)
+    assert.deepEqual(opened, [])
+  })
+})
+
+test('a click that reaches a pane in another account than the one it names opens nothing', async () => {
+  const { stopped, click, sent } = await throughTheChannel()
+
+  await withDeepLink(async ({ focus, opened }) => {
+    stopped({ kind: 'reply', messageId: 'm1' })
+    click()
+    const payload = sent.at(-1)?.payload as AgentFocusSessionPayload
+
+    await focus({ ...payload, owner: 'u2@https://api.example.test' })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.deepEqual(opened, [])
+  })
+})
 
 // #3012: a deep link that opens a new task with a prompt, arriving while the
 // sidebar is on the Bots page, left the prompt behind the New Bot screen.
@@ -255,5 +460,103 @@ test('warns discreetly when invisible characters were removed', async () => {
     })
   } finally {
     toast.info = original
+  }
+})
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+test('a notification click without a target opens its conversation after the checks', async () => {
+  await withDeepLink(async ({ focus, opened }) => {
+    await focus({ sessionId: 'sess-1', teamId: TEAM })
+    await settle()
+
+    assert.deepEqual(opened, ['sess-1'])
+  })
+})
+
+test('a notification click with a target this app did not write is refused, not opened the old way', async () => {
+  await withDeepLink(async ({ focus, opened }) => {
+    await focus({ sessionId: 'sess-2', teamId: TEAM, target: { kind: 'bogus' } })
+    await settle()
+
+    assert.deepEqual(opened, [])
+  })
+})
+
+test('a notification click before the account’s teams are known is refused, not kept', async () => {
+  teamsReady = false
+  try {
+    await withDeepLink(async ({ focus, opened }) => {
+      await focus({ sessionId: 'sess-3', teamId: TEAM, target: { kind: 'reply', messageId: 'm1' } })
+      await settle()
+
+      assert.deepEqual(opened, [])
+    })
+  } finally {
+    teamsReady = true
+  }
+})
+
+test('a request with no click order (the dock) still opens the conversation the old way', async () => {
+  await withDeepLink(async ({ focus, opened }) => {
+    await focus({ sessionId: 'sess-4', teamId: TEAM, clickSeq: undefined, owner: undefined })
+
+    assert.deepEqual(opened, ['sess-4'])
+  })
+})
+
+test('a click on a transcript target opens the conversation and the dock tab still comes forward', async () => {
+  await withDeepLink(async ({ focus, opened, locates, store }) => {
+    await focus({
+      sessionId: 'sess-1',
+      teamId: TEAM,
+      dockTab: 'tab-missing',
+      target: { kind: 'reply', messageId: 'm1' },
+    })
+
+    assert.deepEqual(opened, ['sess-1'])
+    assert.equal(locates.at(-1), null)
+    assert.deepEqual(peek(), {
+      click: peek()?.click,
+      sessionId: 'sess-1',
+      target: { messageId: 'm1' },
+      missingNotice: "We couldn't find that message anymore, so we opened the conversation.",
+      stillGo: peek()?.stillGo,
+    })
+    assert.equal(peek()?.stillGo(), true)
+    assert.equal(store.getState().teamScope?.teamId, TEAM)
+  })
+})
+
+test('a click raised for another account is ignored, not even the conversation opens', async () => {
+  setNotificationLocate(null)
+  await withDeepLink(async ({ focus, opened, locates }) => {
+    await focus({
+      sessionId: 'sess-1',
+      teamId: TEAM,
+      owner: 'u2@https://api.example.test',
+      target: { kind: 'reply', messageId: 'm1' },
+    })
+    await focus({ sessionId: 'sess-2', teamId: TEAM, owner: undefined })
+
+    assert.deepEqual(opened, [])
+    assert.deepEqual(locates, [])
+    assert.equal(peek(), null)
+  })
+})
+
+test('a click whose conversation this account can no longer read opens and keeps nothing', async () => {
+  setNotificationLocate(null)
+  accessible = false
+  try {
+    await withDeepLink(async ({ focus, opened }) => {
+      await focus({ sessionId: 'sess-1', teamId: TEAM, target: { kind: 'reply', messageId: 'm1' } })
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      assert.deepEqual(opened, [])
+      assert.equal(peek(), null)
+    })
+  } finally {
+    accessible = true
   }
 })
