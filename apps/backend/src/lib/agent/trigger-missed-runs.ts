@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
+import { ranNow } from '@/mexerica/trigger-ran'
 
 import { agentTriggers, liveTriggerShapeFilter, triggerConfigRevisionFilter } from './trigger-db'
 import { alertMissedRun } from './trigger-missed-alert'
@@ -153,14 +154,9 @@ export async function recordTriggerRan(
   dueAt?: Date,
   startedAt = new Date(),
 ): Promise<void> {
-  const endedAt = new Date()
-
   await deps.triggers.updateOne(
     { _id: new ObjectId(triggerId) },
-    {
-      $set: { lastRunAt: endedAt, lastGoodRun: { startedAt, endedAt } },
-      $unset: { failedRunCount: '' },
-    },
+    { $set: ranNow(startedAt), $unset: { failedRunCount: '' } },
   )
   await writeRunSettled(deps.triggers, triggerId, startedAt, dueAt)
 }

@@ -56,7 +56,8 @@ function logUncertain(run: WorkflowRun, error: unknown): void {
 async function offer(run: WorkflowRun, step: RepairStep, now: Date): Promise<WorkflowRun | null> {
   const preview = await repairAction(step.action).preview(targetOf(run))
 
-  if ('unavailable' in preview) return save(run, unavailable(run, step, preview.unavailable, now), now)
+  if ('unavailable' in preview)
+    return save(run, unavailable(run, step, preview.unavailable, now), now)
   if (step.phase === 'awaiting' && step.preview?.version === preview.version) return run
 
   return save(run, offered(run, step, preview, now), now)
@@ -86,7 +87,8 @@ async function settleChange(
   const version = step.preview?.version ?? 0
   const found = await repairAction(step.action).read(targetOf(run))
 
-  if (!found) return save(run, troubled(run, { ...step, phase: 'failed', reason: 'gone' }, now), now)
+  if (!found)
+    return save(run, troubled(run, { ...step, phase: 'failed', reason: 'gone' }, now), now)
   if (found.at === 'after' && found.version === versionAfter(version))
     return save(run, applied(run, step, now), now)
   if (refused && found.at === 'before')
@@ -158,7 +160,11 @@ const failUndo = (run: WorkflowRun, step: RepairStep, reason: string, now: Date)
     now,
   )
 
-async function takeBack(run: WorkflowRun, step: RepairStep, now: Date): Promise<WorkflowRun | null> {
+async function takeBack(
+  run: WorkflowRun,
+  step: RepairStep,
+  now: Date,
+): Promise<WorkflowRun | null> {
   const { undo } = repairAction(step.action)
 
   if (!undo) return failUndo(run, step, 'not_undoable', now)
@@ -190,7 +196,11 @@ export async function decideRepair(
 
   if (!step || !run.repair || run.status !== 'waiting_approval') throw illegal()
   if (answer.agentCaller || run.repair.ownerUserId !== userId)
-    throw new AppError(403, 'repair_needs_owner', 'Only the owner of the automation can decide this')
+    throw new AppError(
+      403,
+      'repair_needs_owner',
+      'Only the owner of the automation can decide this',
+    )
   const claim = async (move: RepairMove) => {
     const saved = await save(run, move, now)
 

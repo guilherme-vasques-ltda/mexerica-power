@@ -152,7 +152,10 @@ test('a fire that runs once the computer is back records the run and ends the ou
     expect(String(filter._id)).toBe(TRIGGER_ID)
   }
   expect(writes[0]?.update).toEqual({
-    $set: { lastRunAt: expect.any(Date) },
+    $set: {
+      lastRunAt: expect.any(Date),
+      lastGoodRun: { startedAt: expect.any(Date), endedAt: expect.any(Date) },
+    },
     $unset: { failedRunCount: '' },
   })
   // MEP-781: the outage ends in its own update, unless it began after this fire arrived.

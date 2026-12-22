@@ -120,7 +120,9 @@ export const automationResume: RepairAction = {
     if (!trigger) return { result: 'stopped' }
     const good = trigger.lastGoodRun
     const failedAt =
-      (trigger.consecutiveFailures ?? 0) > 0 && trigger.failingSince && trigger.failingSince >= since
+      (trigger.consecutiveFailures ?? 0) > 0 &&
+      trigger.failingSince &&
+      trigger.failingSince >= since
         ? trigger.failingSince
         : undefined
 

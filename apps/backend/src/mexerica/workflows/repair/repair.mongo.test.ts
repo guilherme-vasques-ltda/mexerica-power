@@ -35,6 +35,7 @@ import { LEASE_MS, PROOF_MS } from './flow'
 import type { RepairAction } from './actions'
 import type { RepairDecision } from './types'
 import type { WorkflowRun } from '../store'
+import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 const TEAM = new ObjectId()
 const team = TEAM.toHexString()
@@ -100,7 +101,7 @@ function standIn() {
 const failure = (id: string) =>
   recordTriggerFailure(id, {
     triggers: agentTriggers(),
-    pause: async (trigger, reason, now) => {
+    pause: async (trigger: AgentTrigger, reason: string, now: Date) => {
       const { pauseTrigger } = await import('@/lib/agent/trigger-executor-authorization')
 
       return pauseTrigger(trigger, reason, now, agentTriggers(), 'failed_runs')
@@ -485,10 +486,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
           stages: [repairStage, { ...repairStage, key: 'second' }],
         })
 
-        await workflows().updateOne(
-          { _id: definition._id },
-          { $set: { 'stages.1.action': 'second' } } as never,
-        )
+        await workflows().updateOne({ _id: definition._id }, {
+          $set: { 'stages.1.action': 'second' },
+        } as never)
         const started = await startRun({
           teamId: team,
           projectId,

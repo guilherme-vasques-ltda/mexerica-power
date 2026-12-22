@@ -13,7 +13,8 @@ import {
   pauseRun as pauseTransition,
   resumeRun as resumeTransition,
 } from './machine'
-import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION, validateWorkflowInput } from './policy'
+import { validateWorkflowInput } from './definition-input'
+import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION } from './policy'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun, repairsAutomation } from './repair/start'

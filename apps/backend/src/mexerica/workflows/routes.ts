@@ -9,10 +9,8 @@ import { zv } from '@/lib/validate'
 import { canEditProject } from '@/mexerica/projects/access'
 import { PROJECT_ID } from '@/mexerica/projects/schema'
 import { readProject } from '@/mexerica/projects/service'
-import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 
-import { cancelledStageView } from './cancel'
 import {
   canDecideOnRun,
   deleteWorkflow,
@@ -29,12 +27,11 @@ import {
   MAX_STAGES,
   MAX_TOKENS_PER_RUN,
 } from './policy'
+import { presentRun, presentWorkflow } from './present'
 import { stoppedAutomations } from './repair/automation-resume'
-import { isRepairPrivate, repairView } from './repair/view'
 import { cancelRun, createWorkflow, decide, pauseRun, resumeRun, startRun } from './service'
 import { workflowTemplates } from './templates'
 
-import type { StageDef, WorkflowDefinition } from './policy'
 import type { WorkflowRun } from './store'
 import type { TeamAuthVariables } from '@/mexerica/projects/route-env'
 import type { ProjectActor, ProjectDeps } from '@/mexerica/projects/service'
@@ -87,56 +84,6 @@ const decideBody = zv(
     })
     .strict(),
 )
-
-function presentStage(stage: StageDef) {
-  return stage.kind === 'gate_check'
-    ? { ...stage, gate: sanitizeScheduledGateForRead(stage.gate) }
-    : { ...stage }
-}
-
-function presentWorkflow(definition: WorkflowDefinition) {
-  return {
-    id: definition._id.toHexString(),
-    projectId: definition.projectId,
-    name: definition.name,
-    sessionId: definition.sessionId,
-    createdBy: definition.createdBy,
-    enabled: definition.enabled,
-    revision: definition.revision,
-    maxConcurrentRuns: definition.maxConcurrentRuns,
-    maxAttemptsPerStage: definition.maxAttemptsPerStage,
-    maxTokensPerRun: definition.maxTokensPerRun ?? null,
-    stages: definition.stages.map(presentStage),
-    createdAt: definition.createdAt.toISOString(),
-    updatedAt: definition.updatedAt.toISOString(),
-  }
-}
-
-function presentRun(workflowRun: WorkflowRun, now: Date, viewerId: string) {
-  const hidden = isRepairPrivate(workflowRun, viewerId)
-
-  return {
-    id: workflowRun._id.toHexString(),
-    projectId: workflowRun.projectId,
-    workflowId: workflowRun.workflowId.toHexString(),
-    status: workflowRun.status,
-    stageIndex: workflowRun.stageIndex,
-    attempt: workflowRun.attempt,
-    input: hidden ? null : (workflowRun.input ?? null),
-    lastOutput: hidden ? null : (workflowRun.lastOutput ?? null),
-    lastVerdict: hidden ? null : (workflowRun.lastVerdict ?? null),
-    tokens: workflowRun.tokens,
-    reason: workflowRun.reason ?? null,
-    cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
-    repair: repairView(workflowRun, viewerId),
-    queuedAt: workflowRun.queuedAt.toISOString(),
-    stageStartedAt: workflowRun.stageStartedAt.toISOString(),
-    stageDeadlineAt: workflowRun.stageDeadlineAt?.toISOString() ?? null,
-    endedAt: workflowRun.endedAt?.toISOString() ?? null,
-    createdAt: workflowRun.createdAt.toISOString(),
-    updatedAt: workflowRun.updatedAt.toISOString(),
-  }
-}
 
 const actor = (c: Context<Env>): ProjectActor => ({
   teamId: c.get('teamId'),
