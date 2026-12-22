@@ -260,6 +260,19 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot an
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
 
+## Search messages (iPhone and Android)
+
+Open **Search** in the bottom bar and type a word or phrase. Besides Bots, tasks and the Inbox, it finds words inside messages, in the **Messages** group; pick the **Messages** filter to see only them. Each result shows the conversation, who sent the message, an excerpt with your words marked, and when. Tap it to open the conversation right at that message, even an old one.
+
+- **What is searched:** the same as on Desktop: only conversations you can open right now, and the file names of attachments. Archived conversations and Berga's chat are not searched.
+- **Load more** brings the next 20 results. While older messages are still being added after a server update, a line under the results says so.
+- Without internet, the group offers **Try again**. If the message was deleted meanwhile, the conversation opens and says it is no longer there.
+- On an older server the **Messages** filter does not appear, and the rest of Search works as before.
+
+## See only what is unread (iPhone and Android)
+
+Above the Bots list and the Tasks list, choose **Unread** to see only the conversations with something new, and **All** to go back. A conversation leaves the Unread list once you read it. Pinned Bots with something new are listed too.
+
 ## Search documents, files, memories, skills and notes (Desktop)
 With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the places below. Each one that finds something gets its own group and a filter with how many it found. **Show all** or the filter lists up to **20**; a **+** after the number means there are more.
 

@@ -21,6 +21,7 @@ export const chatHeaders = (account: SignedIn): Record<string, string> => ({
 export const CLIENT_CAPABILITIES = {
   localTools: true,
   serverQueue: true,
+  actionUndo: true,
   chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
   uiCatalog: [...DESKTOP_UI_CATALOG],
   // The card of a paused turn, with Continue, Reassign and Cancel (MEP-1574).
