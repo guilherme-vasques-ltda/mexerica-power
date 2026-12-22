@@ -3,6 +3,7 @@ import type { HighlightRange } from './types'
 
 const DEFAULT_SNIPPET_LENGTH = 180
 const MAX_RANGES = 16
+
 /** What separates the pages of a file's stored text. */
 export const PAGE_BREAK = '\f'
 
