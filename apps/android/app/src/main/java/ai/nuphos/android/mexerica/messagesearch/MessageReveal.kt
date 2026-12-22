@@ -21,6 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -85,6 +90,14 @@ fun rememberMessageReveal(sessionId: String, ready: Boolean, reach: suspend (Mes
     LaunchedEffect(reveal, reveal.marked) { if (reveal.marked != null) { delay(1_600); reveal.marked = null } }
     LaunchedEffect(reveal, reveal.problem) { if (reveal.problem != null) { delay(6_000); reveal.problem = null } }
     return reveal
+}
+
+/** The mark of the message a search opened: in front, so the person's own bubble takes the colour too. */
+internal fun Modifier.messageRevealMark(color: Color): Modifier = drawWithContent {
+    drawContent()
+    val side = 8.dp.toPx()
+    val edge = 4.dp.toPx()
+    drawRoundRect(color.copy(alpha = 0.3f), Offset(-side, -edge), Size(size.width + 2 * side, size.height + 2 * edge), CornerRadius(12.dp.toPx()))
 }
 
 /** What a conversation says over its top while it looks for the message, or when it cannot show it. */

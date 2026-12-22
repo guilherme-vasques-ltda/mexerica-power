@@ -1,6 +1,6 @@
 package ai.nuphos.android.ui.chat
 
-import androidx.compose.foundation.background
+import ai.nuphos.android.mexerica.messagesearch.messageRevealMark
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -168,7 +167,7 @@ internal fun TranscriptList(
         ) {
             itemsIndexed(rows, key = { _, row -> row.id }) { index, row ->
                 Column(Modifier.padding(bottom = transcriptRowSpacing(row, rows.getOrNull(index + 1)))
-                    .then(if (index == markedRow) Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(12.dp)) else Modifier)) { content(row) }
+                    .then(if (index == markedRow) Modifier.messageRevealMark(MaterialTheme.colorScheme.primary) else Modifier)) { content(row) }
             }
         }
         // iOS `latestButton` (TranscriptList.swift:189-203): a filled, neutral capsule with the Lucide arrow, 16 from the side and 12 up.

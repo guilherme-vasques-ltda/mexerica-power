@@ -559,7 +559,7 @@ struct ChannelView: View {
                        composer: AnyView(onboardingComposer.environment(store).readableWidth()), placeholder: AnyView(placeholder),
                        animatesArrivals: channel.animatesArrivals, softTopEdge: true, jump: jump, swipeAction: replyAction) { row in
             AnyView(rowView(row)
-                .background(MessageRevealMark(reveal: reveal, row: row.id))
+                .overlay(MessageRevealMark(reveal: reveal, row: row.id))
                 .padding(.horizontal, 16)
                 .padding(.bottom, channel.botId == nil ? 12 : 16)
                 .readableWidth())

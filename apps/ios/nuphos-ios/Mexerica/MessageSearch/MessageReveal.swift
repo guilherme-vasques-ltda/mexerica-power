@@ -96,7 +96,7 @@ private struct MessageRevealModifier: ViewModifier {
     }
 }
 
-/// Behind the row a search opened, for a moment.
+/// Over the row a search opened, for a moment: in front, so the person's own bubble takes the colour too.
 struct MessageRevealMark: View {
     let reveal: MessageReveal
     let row: String
@@ -104,9 +104,11 @@ struct MessageRevealMark: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: 12)
-            .fill(Theme.heading.opacity(reveal.marked == row ? 0.08 : 0))
-            .padding(-8)
+            .fill(Theme.brand.opacity(reveal.marked == row ? 0.3 : 0))
+            .padding(.horizontal, -8)
+            .padding(.vertical, -4)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: reveal.marked == row)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }

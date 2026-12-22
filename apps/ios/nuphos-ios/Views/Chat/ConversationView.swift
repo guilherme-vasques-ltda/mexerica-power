@@ -515,7 +515,7 @@ struct ConversationView: View {
         TranscriptList(rows: showsTranscript ? rows : [], submittedRowID: session.lastSubmittedRowID, sessionID: session.sessionId,
                        composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder), jump: jump) { row in
             AnyView(rowView(row)
-                .background(MessageRevealMark(reveal: reveal, row: row.id))
+                .overlay(MessageRevealMark(reveal: reveal, row: row.id))
                 .padding(.horizontal, 16)
                 .padding(.bottom, rowSpacing(row))
                 .readableWidth())
