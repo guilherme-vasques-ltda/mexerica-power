@@ -59,6 +59,7 @@ import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-aud
 import { createDeviceShareRoutes } from './agent/routes-devices-share'
 import { publicSearchRoutes } from './agent/routes-public-search'
 import { sessionConfigRoutes } from './agent/routes-session-config'
+import { createWorkPlanRoutes } from './agent/routes-work-plan'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './agent/team-scope'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -70,6 +71,7 @@ agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
 agent.route('/', createBotChatPlanRoutes())
+agent.route('/', createWorkPlanRoutes())
 agent.route('/', publicSearchRoutes)
 agent.route('/', createMessageQueueRoutes())
 agent.route('/', createComputerWaitRoutes())

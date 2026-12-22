@@ -1,6 +1,7 @@
 import { t } from '../../i18n/index.ts'
 
 import type { PlanProgress, PlanStatus } from './plan.ts'
+import type { WorkState } from './workModel.ts'
 
 /** Where the bot is, for the strip above the composer. */
 export function stepLabel(progress: PlanProgress): string {
@@ -30,5 +31,18 @@ export function statusLabel(status: PlanStatus): string {
       return t('To do')
     case 'dropped':
       return t('Skipped')
+  }
+}
+
+export function workStateLabel(state: WorkState): string {
+  switch (state) {
+    case 'working':
+      return t('Working')
+    case 'waiting':
+      return t('Waiting for you')
+    case 'paused':
+      return t('Paused')
+    case 'completed':
+      return t('Completed')
   }
 }
