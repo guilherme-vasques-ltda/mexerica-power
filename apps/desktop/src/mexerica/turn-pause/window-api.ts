@@ -1,4 +1,9 @@
-import type { PauseAction, PauseActionResult, TurnPause, TurnPauseCapabilities } from './contract'
+import type {
+  PauseAction,
+  PauseActionResult,
+  TurnPause,
+  TurnPauseCapabilities,
+} from '../../../shared/mexerica/turn-pause'
 
 /** The window calls for a paused turn (MEP-1574), asked of main, which holds the sign-in. */
 export type TurnPauseWindowApi = {

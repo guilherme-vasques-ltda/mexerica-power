@@ -6,7 +6,7 @@ import {
   offersTurnPause,
   parseTurnPause,
   parseTurnPauseCapabilities,
-} from './contract.ts'
+} from '../../../shared/mexerica/turn-pause.ts'
 
 // The same literals the server's routes answer (apps/backend/src/mexerica/turn-pause/contract.test.ts).
 const announced = { turnPause: { version: 1, continue: true, cancel: true, reassign: true } }

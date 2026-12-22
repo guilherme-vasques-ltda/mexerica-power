@@ -316,6 +316,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
               userId: guest,
               via: 'button',
             })
+
             await store
               .turnPauses()
               .updateOne(

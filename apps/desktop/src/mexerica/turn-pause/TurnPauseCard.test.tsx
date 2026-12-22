@@ -3,7 +3,11 @@ import { expect, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { PauseActionResult, TurnPause, TurnPauseCapabilities } from './contract'
+import type {
+  PauseActionResult,
+  TurnPause,
+  TurnPauseCapabilities,
+} from '../../../shared/mexerica/turn-pause'
 
 // Run with: cd apps/desktop && bun test src/mexerica/turn-pause/TurnPauseCard.test.tsx
 

@@ -5,7 +5,12 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import type { PauseAction, PauseActionResult, TurnPause, TurnPauseCapabilities } from './contract'
+import type {
+  PauseAction,
+  PauseActionResult,
+  TurnPause,
+  TurnPauseCapabilities,
+} from '../../../shared/mexerica/turn-pause'
 
 type Props = {
   pause: TurnPause

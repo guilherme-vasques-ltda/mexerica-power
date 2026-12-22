@@ -3,7 +3,7 @@ import {
   NO_TURN_PAUSE_CAPABILITIES,
   parseTurnPause,
   parseTurnPauseCapabilities,
-} from '../../src/mexerica/turn-pause/contract.ts'
+} from '../../shared/mexerica/turn-pause.ts'
 import { AtlasHttpError, callJson, teamQuery } from '../agent/http.ts'
 
 import type {
@@ -11,7 +11,7 @@ import type {
   PauseActionResult,
   TurnPause,
   TurnPauseCapabilities,
-} from '../../src/mexerica/turn-pause/contract.ts'
+} from '../../shared/mexerica/turn-pause.ts'
 
 const base = (sessionId: string) =>
   `/agent/conversations/${encodeURIComponent(sessionId)}/mexerica-turn-pause`

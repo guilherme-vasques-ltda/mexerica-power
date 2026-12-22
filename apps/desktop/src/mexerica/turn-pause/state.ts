@@ -2,9 +2,9 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 
-import { NO_TURN_PAUSE_CAPABILITIES, offersTurnPause } from './contract'
+import { NO_TURN_PAUSE_CAPABILITIES, offersTurnPause } from '../../../shared/mexerica/turn-pause'
 
-import type { TurnPause, TurnPauseCapabilities } from './contract'
+import type { TurnPause, TurnPauseCapabilities } from '../../../shared/mexerica/turn-pause'
 
 const CAPABILITIES_MS = 5 * 60 * 1000
 const PAUSE_REREAD_MS = 60 * 1000

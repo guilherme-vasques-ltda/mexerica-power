@@ -233,7 +233,6 @@ export async function takeTurnQueue(
   sessionId: string,
   actorUserId: string,
   channelTurn?: boolean,
-  /** Mexerica (MEP-1574): what a paused turn lets join, when one holds the queue. */
   admits: (message: PendingUserMessage) => boolean = () => true,
 ): Promise<PendingUserMessage[]> {
   const queue = await runnableQueue(userId, sessionId)
@@ -243,15 +242,13 @@ export async function takeTurnQueue(
       !AGENT_SOURCES.includes(message.source) &&
       (message.actorUserId ?? userId) === actorUserId &&
       !message.chat &&
-      admits(message) &&
       (channelTurn || isTranscriptMessage(message)),
   )
 
-  return takePendingUserMessages(userId, sessionId, own)
+  return takePendingUserMessages(userId, sessionId, own.filter(admits))
 }
 
 const PENDING_PREFIX = 'atlas:agentrun-pending:'
-
 const REMOVE_EMPTY_SESSION = `if redis.call('EXISTS', KEYS[1]) == 0 then return redis.call('SREM', KEYS[2], ARGV[1]) end return 0`
 
 export async function scanQueuedSessions(

@@ -19,6 +19,7 @@ import {
   hasPendingUserMessage,
 } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import * as runtime from '@/lib/claude-code-preview/session-execution-state'
 import { closeDb, connectDb } from '@/lib/db'
@@ -157,6 +158,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn: its queue and its
 
   beforeEach(async () => {
     delivered = []
+    // Each test starts the queue itself, whatever another file left installed.
+    installQueuedTurnStarter(null)
     config.mexericaTurnPause.enabled = true
     turnPauseStorage.durable = () => true
     await store.turnPauses().deleteMany({ teamId })
@@ -563,7 +566,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn: its queue and its
             [owner, guest].map((actor) => cancelPause(conv, pause._id, actor, deps())),
           )
 
-          expect(kinds.map((entry) => entry.kind).toSorted()).toEqual(['already', 'done'])
+          expect(new Set(kinds.map((entry) => entry.kind))).toEqual(new Set(['already', 'done']))
           expect(cancel).toHaveBeenCalledTimes(1)
           expect(await statusOf(pause)).toBe('cancelled')
         }
