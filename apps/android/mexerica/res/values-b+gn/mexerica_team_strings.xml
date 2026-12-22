@@ -21,6 +21,7 @@
     <string name="mexerica_team_share_confirm">Ejerure ekomparti haĝua</string>
     <string name="mexerica_team_share_sent">Mba’ejerure oñemondova’ekue. Peteĩ administrador pe ekípope ohesaʼỹijo.</string>
     <string name="mexerica_team_requests">Ojerure oñembohasa haguã</string>
+    <string name="mexerica_team_requests_failed">Ndaikatúi oñemyanyhẽ umi ojerure oñembohasa haguã.</string>
     <string name="mexerica_team_requested_by_name">Ojerure %1$s rupive.</string>
     <string name="mexerica_team_review">Ojehecha jey</string>
     <string name="mexerica_team_a_member">Peteĩ miembro</string>
