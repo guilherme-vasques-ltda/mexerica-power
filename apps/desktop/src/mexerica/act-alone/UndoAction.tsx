@@ -8,7 +8,8 @@ import { useSaveAlone } from './queries'
 import type { UndoState } from './queries'
 import type { AloneKind } from './types'
 
-const LINK =
+/** An action at the end of a line of the chat or the history. */
+export const LINE_ACTION =
   'flex flex-shrink-0 items-center gap-1 rounded text-[12px] font-medium text-tertiary underline-offset-2 outline-none hover:text-main hover:underline focus-visible:ring-1 focus-visible:ring-line-focus disabled:opacity-50'
 const NOTICE = 'text-[12px] text-tertiary'
 
@@ -26,7 +27,7 @@ function AskFirst({ teamId, kind }: { teamId: string; kind: AloneKind }) {
         type="button"
         disabled={save.isPending}
         onClick={() => save.mutate({ kind, ask: true })}
-        className={LINK}
+        className={LINE_ACTION}
       >
         {t('Always ask first')}
       </button>
@@ -39,18 +40,18 @@ function AskFirst({ teamId, kind }: { teamId: string; kind: AloneKind }) {
 export function UndoAction({
   teamId,
   kind,
-  undo: { state, run },
+  undo: { state, justUndone, run },
 }: {
   teamId: string
   kind: AloneKind
-  undo: { state: UndoState; run: () => void }
+  undo: { state: UndoState; justUndone: boolean; run: () => void }
 }) {
   if (state === 'loading' || state === 'gone') return null
   if (state === 'undone')
     return (
       <>
         <span className={NOTICE}>{t('Undone')}</span>
-        <AskFirst teamId={teamId} kind={kind} />
+        {justUndone && <AskFirst teamId={teamId} kind={kind} />}
       </>
     )
   if (state === 'changed')
@@ -58,13 +59,11 @@ export function UndoAction({
 
   return (
     <>
-      <button type="button" disabled={state === 'busy'} onClick={run} className={LINK}>
+      <button type="button" disabled={state === 'busy'} onClick={run} className={LINE_ACTION}>
         <Undo2 className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
         {t('Undo')}
       </button>
-      {state === 'failed' && (
-        <span className={NOTICE}>{t('Could not undo. Try again.')}</span>
-      )}
+      {state === 'failed' && <span className={NOTICE}>{t('Could not undo. Try again.')}</span>}
     </>
   )
 }

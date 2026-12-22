@@ -174,7 +174,14 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
   [CONNECTED_APPS_SECTION]: ['MCP', 'ChatGPT', 'Claude', t('Connect an app'), t('Revoke access')],
-  [APPROVALS_SECTION]: [t('Always ask first'), t('Undo'), t('Allow automatically'), t('Revoke'), t('Bots'), BERGA_NAME],
+  [APPROVALS_SECTION]: [
+    t('Always ask first'),
+    t('Undo'),
+    t('Allow automatically'),
+    t('Revoke'),
+    t('Bots'),
+    BERGA_NAME,
+  ],
   [ACTION_APPROVAL_SECTION]: [
     t('Approve automatically'),
     t('Ask first'),

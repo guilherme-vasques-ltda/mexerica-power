@@ -51,6 +51,10 @@ export function parseHistory(value: unknown): HistoryPage {
     bots: list(value.bots)
       .map((bot) => ({ botId: text(bot.botId) ?? '', name: text(bot.name) ?? '' }))
       .filter((bot) => bot.botId),
-    retentionDays: { reply: days(kept.reply), plugin: days(kept.plugin), change: days(kept.change) },
+    retentionDays: {
+      reply: days(kept.reply),
+      plugin: days(kept.plugin),
+      change: days(kept.change),
+    },
   }
 }

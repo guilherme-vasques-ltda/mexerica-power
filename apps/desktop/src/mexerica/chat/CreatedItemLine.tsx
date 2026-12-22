@@ -4,10 +4,10 @@ import { useContext, useState } from 'react'
 import { ChatLinkMenuContext } from '../../components/agent/chatLinkMenuContext'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { locale, t } from '../../i18n'
-
+import { DoneLine } from '../act-alone/DoneLine'
 import { changeText } from '../act-alone/labels'
 import { useActionUndo } from '../act-alone/queries'
-import { UndoAction } from '../act-alone/UndoAction'
+import { LINE_ACTION, UndoAction } from '../act-alone/UndoAction'
 
 import { confirmSave, undoSave } from './undo-save'
 
@@ -117,32 +117,24 @@ function ActedItemLine({ item, acted }: { item: CreatedItem; acted: Acted }) {
   const { open, changes } = item
 
   return (
-    <div
-      className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-secondary"
-      role="status"
+    <DoneLine
+      undone={undo.state === 'undone'}
+      text={
+        <>
+          {sentence(item)}
+          {changes && (
+            <span className="text-tertiary"> · {changes.map(changeText).join(' · ')}</span>
+          )}
+        </>
+      }
     >
-      <CircleCheck
-        aria-hidden
-        className="h-3.5 w-3.5 flex-shrink-0 text-status-success"
-        strokeWidth={2}
-      />
-      <span
-        className={`min-w-0 [overflow-wrap:anywhere]${undo.state === 'undone' ? ' line-through' : ''}`}
-      >
-        {sentence(item)}
-        {changes && <span className="text-tertiary"> · {changes.map(changeText).join(' · ')}</span>}
-      </span>
       {open && links && (
-        <button
-          type="button"
-          onClick={() => links.open(open, false)}
-          className="flex-shrink-0 text-[12px] font-medium text-tertiary underline-offset-2 hover:text-main hover:underline"
-        >
+        <button type="button" onClick={() => links.open(open, false)} className={LINE_ACTION}>
           {t('Open')}
         </button>
       )}
       <UndoAction teamId={acted.teamId} kind={kind} undo={undo} />
-    </div>
+    </DoneLine>
   )
 }
 

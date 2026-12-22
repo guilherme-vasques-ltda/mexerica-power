@@ -1,7 +1,6 @@
-import { CircleCheck } from 'lucide-react'
-
 import { t } from '../../i18n'
 
+import { DoneLine } from './DoneLine'
 import { useActionUndo } from './queries'
 import { UndoAction } from './UndoAction'
 
@@ -18,21 +17,8 @@ export function ActedLine({ item }: { item: ActedLineItem }) {
   const undo = useActionUndo(item)
 
   return (
-    <div
-      className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-secondary"
-      role="status"
-    >
-      <CircleCheck
-        aria-hidden
-        className="h-3.5 w-3.5 flex-shrink-0 text-status-success"
-        strokeWidth={2}
-      />
-      <span
-        className={`min-w-0 [overflow-wrap:anywhere]${undo.state === 'undone' ? ' line-through' : ''}`}
-      >
-        {sentence(item)}
-      </span>
+    <DoneLine text={sentence(item)} undone={undo.state === 'undone'}>
       <UndoAction teamId={item.teamId} kind={item.kind} undo={undo} />
-    </div>
+    </DoneLine>
   )
 }

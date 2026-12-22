@@ -49,7 +49,9 @@ export async function changeFaceAlone(
     target: title,
     before: from,
     after: next.display,
-    ...(actionId ? { acted: { id: actionId, teamId: ctx.teamId, kind: 'bot_face', title, changes } } : {}),
+    ...(actionId
+      ? { acted: { id: actionId, teamId: ctx.teamId, kind: 'bot_face', title, changes } }
+      : {}),
     next: 'Done, with no card needed. Tell the person in one short line what changed and that they can undo it in the chat.',
   }
 }

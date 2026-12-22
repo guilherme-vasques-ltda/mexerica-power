@@ -98,5 +98,5 @@ export function useActionUndo({ teamId, id, kind }: Target, known = false) {
     return kept.data ?? 'loading'
   }
 
-  return { state: state(), run: () => undo.mutate() }
+  return { state: state(), justUndone: undo.data === 'undone', run: () => undo.mutate() }
 }

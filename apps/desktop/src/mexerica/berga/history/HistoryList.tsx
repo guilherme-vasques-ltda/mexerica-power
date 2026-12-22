@@ -72,11 +72,7 @@ function byDay(entries: HistoryEntry[]) {
 function RowUndo({ teamId, kind, id }: { teamId: string; kind: AloneKind; id: string }) {
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-1.5">
-      <UndoAction
-        teamId={teamId}
-        kind={kind}
-        undo={useActionUndo({ teamId, id, kind }, true)}
-      />
+      <UndoAction teamId={teamId} kind={kind} undo={useActionUndo({ teamId, id, kind }, true)} />
     </div>
   )
 }
@@ -94,7 +90,9 @@ function Row({
   const { sessionId, subject, undoId } = entry
   const action = actionLabel(entry)
   const berga = entry.kind === 'reply' || entry.botId === HISTORY_BERGA
-  const who = berga ? BERGA_NAME : (entry.botName ?? (entry.botId ? t('Bot') : t('Task')))
+  // A change made in a conversation with no Bot was a task's.
+  const other = entry.kind === 'change' && !entry.botId ? t('Task') : t('Bot')
+  const who = berga ? BERGA_NAME : (entry.botName ?? other)
   const facts = [who, entry.title && action, entry.project, approvalLabel(entry.approval)]
 
   return (

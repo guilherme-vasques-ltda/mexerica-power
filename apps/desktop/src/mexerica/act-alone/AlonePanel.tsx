@@ -24,7 +24,7 @@ function Choices({
   return (
     <>
       <div className="flex items-start gap-3">
-        <p className="min-w-0 max-w-prose flex-1 text-[12.5px] text-secondary">
+        <p className="min-w-0 flex-1 text-[12.5px] text-secondary">
           {off
             ? t('Off: Berga and your Bots ask before every one of these.')
             : t(
@@ -41,7 +41,7 @@ function Choices({
       {!off && (
         <fieldset className="flex flex-col">
           <legend className="pb-1 text-[12px] font-medium text-secondary">
-            {t('Always ask first about')}
+            {t('Always ask first')}
           </legend>
           {ALONE_KINDS.map((kind) => (
             <div key={kind} className="flex items-center justify-between gap-3 py-1.5">
