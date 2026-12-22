@@ -246,10 +246,11 @@ export function assertComposioProvenanceSchema(
   requiredFields: readonly string[] | undefined,
 ): void {
   if (!declared) {
+    // Names no tool: a 5xx message with a name in capitals is replaced as if it were a server setting.
     throw new AppError(
       503,
       'provenance_schema_unavailable',
-      `Could not verify ${tool} argument schema required for provenance stamping`,
+      'Could not check the arguments this action takes, so nothing was run',
     )
   }
   const missing = (requiredFields ?? []).filter((f) => !declared.has(f))

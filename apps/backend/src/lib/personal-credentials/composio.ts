@@ -121,7 +121,7 @@ function toolArguments(tool: string): Promise<Set<string>> {
     ).then((res) => {
       const properties = res.input_parameters?.properties
 
-      if (!properties) throw schemaUnavailable()
+      if (!properties) throw schemaMissing()
 
       return new Set(Object.keys(properties))
     })
@@ -131,7 +131,7 @@ function toolArguments(tool: string): Promise<Set<string>> {
   }
 
   return known.catch((error: unknown) => {
-    // A refusal of the tool itself (unknown tool) keeps Composio's reason; any other failure says nothing ran.
+    // An answer about the tool itself (unknown, or no argument list) keeps its reason; any other failure may be retried.
     throw error instanceof AppError && error.status < 500 ? error : schemaUnavailable()
   })
 }
@@ -144,6 +144,14 @@ const schemaUnavailable = () =>
     'Could not fetch the arguments this tool takes; nothing was run, so it is safe to retry',
   )
 
+// The provider answered without the list: asking again may never help, so the agent is not told to retry.
+const schemaMissing = () =>
+  new AppError(
+    422,
+    'tool_schema_missing',
+    'This action is not available right now: the provider does not say which arguments it takes. Nothing was run; tell the person instead of trying again',
+  )
+
 export async function executeComposioTool(args: {
   tool: string
   connectedAccountId: string
@@ -154,8 +162,10 @@ export async function executeComposioTool(args: {
   beforeDispatch?: () => Promise<void>
 }): Promise<ComposioResult> {
   const declared = await toolArguments(args.tool).catch((error: unknown) => {
-    // Without arguments there is nothing to check, and `requireSchema` refuses the run below.
-    if (args.requireSchema || Object.keys(args.arguments).length === 0) return null
+    // Without arguments there is nothing to check, and `requireSchema` refuses a failed lookup below.
+    if (Object.keys(args.arguments).length === 0) return null
+    if (args.requireSchema && !(error instanceof AppError && error.code === 'tool_schema_missing'))
+      return null
     throw error
   })
 
