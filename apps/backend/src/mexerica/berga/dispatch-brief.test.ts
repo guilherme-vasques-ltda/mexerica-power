@@ -1,7 +1,6 @@
-import { expect, spyOn, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 
 import { config } from '@/config'
-import * as agentCalendar from '@/mexerica/google-calendar/agent-auth'
 
 import { resultText, retryBrief, stepBrief } from './dispatch-brief'
 

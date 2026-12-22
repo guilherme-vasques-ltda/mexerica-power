@@ -159,3 +159,9 @@ export async function personaLines(persona: Persona | null): Promise<string[]> {
 
   return lines
 }
+
+const WAIT_MS = 2_500
+
+/** Who the voice speaks as; a call never waits long for it, nor fails without it. */
+export const whoSpeaks = (persona: Promise<Persona | null>): Promise<string[]> =>
+  Promise.race([persona.then(personaLines), Bun.sleep(WAIT_MS).then(() => [])]).catch(() => [])

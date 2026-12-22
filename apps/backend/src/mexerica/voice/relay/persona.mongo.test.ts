@@ -37,7 +37,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who the voice is in a call', () 
 
     await db()
       .collection('users')
-      .insertOne({ _id: owner, name: 'Ana Souza', email: 'ana@example.test', createdAt: now } as never)
+      .insertOne({
+        _id: owner,
+        name: 'Ana Souza',
+        email: 'ana@example.test',
+        createdAt: now,
+      } as never)
     await agentConversations().insertMany([
       {
         ...row,

@@ -1,9 +1,8 @@
 // BERGA delegation against a real MongoDB, through the native Task and report paths.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { config } from '@/config'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
@@ -15,7 +14,6 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
-import { voicePreferenceCollection } from '@/mexerica/voice/speech-voices'
 
 import { freshHandoff } from './autonomy-handoff'
 import { defaultGateDeps } from './autopilot-gate'

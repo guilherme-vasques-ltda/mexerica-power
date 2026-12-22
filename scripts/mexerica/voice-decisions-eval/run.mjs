@@ -27,7 +27,7 @@ function mockCases(cases) {
           output:
             expected === 'unknown'
               ? []
-              : [{ type: 'function_call', name: 'send_to_bot', arguments: '{"text":"fixture"}' }],
+              : [{ type: 'function_call', name: 'send_to_bot', arguments: '{}' }],
           usage: usage(150, expected === 'unknown' ? 5 : 50),
         },
       },

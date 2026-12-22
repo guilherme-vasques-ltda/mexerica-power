@@ -464,9 +464,9 @@ describe('what the Bot asks is asked and answered aloud', () => {
 })
 
 describe('the operator and the Bot', () => {
-  /** The person asks and the router proposes `text`. */
-  const proposed = async (text = 'run the tests', access = true) => {
-    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text } })
+  /** The person asks and the router proposes to send it. */
+  const proposed = async (access = true) => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
 
     h.state.access = access
     h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
@@ -507,7 +507,7 @@ describe('the operator and the Bot', () => {
   })
 
   test('without access, nothing goes to the Bot and the call ends', async () => {
-    const h = await proposed('run the tests', false)
+    const h = await proposed(false)
 
     expect(h.sent).toEqual([])
     expect(h.ended).toContain('consent')

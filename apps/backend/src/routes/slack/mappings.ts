@@ -24,7 +24,7 @@ import {
 import { resolveInstalledWorkspaceBot } from '@/lib/slack/installations'
 import { assertChannelMappingCreationAllowed } from '@/lib/slack/mapping-authorization'
 import { requireAuth } from '@/middleware/auth'
-import { resolveVerifiedTeamId } from '@/routes/agent'
+import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { normalizeSlackId, requireTeamAdmin, serializeMapping } from '@/routes/slack/shared'
 
 import type { AuthVariables } from '@/middleware/auth'

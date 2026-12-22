@@ -10,7 +10,7 @@ test('the offline scorer agrees with voice routing without invoking any proposal
   const question = {
     type: 'function_call',
     name: 'send_to_bot',
-    arguments: '{"text":"Qual foi a nota?"}',
+    arguments: '{}',
   }
   const text = await forProvider('Qual foi a nota?', 'request')
   const ask = { said: [text], card: null }
@@ -27,7 +27,7 @@ test('the offline scorer agrees with voice routing without invoking any proposal
     [[question], 'send_to_bot', 'forward', false],
     [[], undefined, 'abstain', false],
     [
-      [{ ...question, name: 'answer_approval', arguments: '{"card":"fixture"}' }],
+      [{ ...question, name: 'answer_approval', arguments: '{"card":"fixture","answer":"yes"}' }],
       'answer_approval',
       null,
       true,

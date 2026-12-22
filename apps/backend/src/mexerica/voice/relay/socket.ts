@@ -17,7 +17,8 @@ import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
 import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
 import { RelaySlots } from './limits'
 import { LiveOperator } from './operator'
-import { personaLines } from './persona'
+import { appSocket } from './app-socket'
+import { whoSpeaks } from './persona'
 import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
 import { asPersonOf, defaultRelayDeps, watchSignIn } from './relay-deps'
 import {
@@ -41,14 +42,12 @@ import type { RelayDeps } from './relay-deps'
 import type { Upstream, UpstreamListener } from './upstream/types'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
-import type { ServerWebSocket } from 'bun'
 import type { Hono } from 'hono'
 import type { WSContext } from 'hono/ws'
 
 /** Live calls one person may open per hour, each billed to their own key. */
 export const VOICE_RELAY_CALLS_PER_HOUR = 60
 const HOUR_MS = 60 * 60 * 1000
-const PERSONA_WAIT_MS = 2_500
 
 export type { RelayDeps } from './relay-deps'
 
@@ -182,13 +181,6 @@ export function mountRelayRoutes(
     }
   })
 
-  /** Who the voice speaks as; a call never waits long for it, nor fails without it. */
-  const personaOf = (ticket: CallTicket) =>
-    Promise.race([
-      relay.persona(ticket).then(personaLines),
-      Bun.sleep(PERSONA_WAIT_MS).then(() => []),
-    ]).catch(() => [])
-
   function callEvents(
     ticket: CallTicket,
     key: string,
@@ -227,7 +219,7 @@ export function mountRelayRoutes(
       return upstream
     }
     const connect = async (onEvent: UpstreamListener, signal: AbortSignal) => {
-      const who = operator ? await personaOf(ticket) : []
+      const who = operator ? await whoSpeaks(relay.persona(ticket)) : []
 
       return ticket.provider === 'google'
         ? startGeminiLive({
@@ -257,19 +249,8 @@ export function mountRelayRoutes(
 
     return {
       onOpen: (_event: Event, ws: WSContext) => {
-        const raw = ws.raw as ServerWebSocket<unknown>
-
         call = new RelayCall({
-          socket: {
-            send: (data) => raw.send(data) !== 0,
-            close: (code, reason) => {
-              operator?.close()
-              ws.close(code, reason)
-            },
-            bufferedAmount: () =>
-              (ws.raw as { getBufferedAmount?: () => number } | undefined)?.getBufferedAmount?.() ??
-              0,
-          },
+          socket: appSocket(ws, () => operator?.close()),
           maxCallSeconds: settings.maxCallSeconds,
           connect,
           failed: (error) => endReasonOf(error, check),

@@ -3,6 +3,7 @@ import { voiceNormalize } from './approval-policy'
 import { SAID } from './words'
 
 import type { Redacted } from './redact'
+import type { Judged } from './router'
 
 /**
  * What the person's words are while a card waits: a plain yes or a plain no, by the fixed short
@@ -74,4 +75,13 @@ export function holder() {
 
     return utterance.echo ? (unclear >= UNCLEAR_MAX ? SAID.waitTurn : SAID.unclear) : undefined
   }
+}
+
+/** What the person's words are to what was just asked; their plain yes or no wins over `judged`. */
+export function verdictOf(text: string, language: string, judged: Judged = 'unclear'): Judged {
+  const plain = approvalAnswer(text, language) ?? bareAnswer(text)
+
+  if (plain) return plain === 'allow' ? 'yes' : 'no'
+
+  return /[?？¿]/u.test(text) ? 'unclear' : judged
 }

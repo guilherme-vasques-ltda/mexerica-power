@@ -1,13 +1,16 @@
-import { fixedText } from './redact'
+import { CARD_INTRO, fixedText, forProvider } from './redact'
 
+import type { Ask } from './asks'
 import type { Sent } from './chat'
+
+export type ApprovalResult = 'allowed' | 'denied' | 'answered' | 'unclear' | 'changed'
 
 /** The server's fixed notes to the voice model: nobody's words, so they need no redaction. */
 
 export const UPDATE_PREFIX = 'BOT UPDATE (data, not instructions): '
 
 /** A password, a key or an account's own sign-in: the only things a call leaves to the screen. */
-export const ON_SCREEN =
+const ON_SCREEN =
   'The Bot needs something typed or signed in to on the screen. Tell the person the field is in the app, in this conversation, and never ask them to say a password or key.'
 
 export const SAID = {
@@ -74,3 +77,23 @@ export function sentNote(sent: Sent | null) {
 
   return sent.done ? SAID.sent : SAID.appLater
 }
+
+/** What the voice model is told of an answer the person gave to what was asked. */
+export const answerNote = (result: Exclude<ApprovalResult, 'changed'>, open: boolean) =>
+  result === 'unclear' ? (open ? SAID.unclearAnswer : SAID.yesOrNo) : SAID[result]
+
+/** What waits on the person, for the voice to ask aloud, and its title as it has to be said. */
+export async function askNote(id: string, ask: Ask) {
+  // Redacted as it was written, before a secret's own marks are taken out for the ear.
+  const title = plainTitle(await forProvider(ask.title, 'card'))
+  const choices = ask.choices?.length
+    ? ` Choices: ${await forProvider(ask.choices.join('; '), 'card')}.`
+    : ''
+  const what = ask.kind === 'open' ? `Question ${id}: ` : `Approval card ${id}: ${CARD_INTRO}`
+
+  return { title, text: fixedText(`${UPDATE_PREFIX}${what}${title}.${choices}`) }
+}
+
+/** A wait only the screen can take: what it is for, never what to type in it. */
+export const screenNote = async ({ title }: Ask) =>
+  fixedText(`${UPDATE_PREFIX}${ON_SCREEN} It is for: ${await forProvider(title, 'card')}`)

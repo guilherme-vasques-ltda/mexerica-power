@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { getSessionBypass, setSessionBypass } from '@/lib/agent/auto-mode/store'
+import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations } from '@/lib/agent/db/shared'
 import {
   mintPreviewMcpToken,

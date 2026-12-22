@@ -196,7 +196,10 @@ async function known(call: VoiceCall, asPerson: AsPerson, since: Date): Promise<
     ...plans.map((plan): Known => ({
       id: plan.id,
       kind: 'yesno',
-      title: `${plan.action === 'stop' ? 'stop work on' : 'send work to'} ${plan.steps.map((step) => `${step.label}: ${step.prompt}`).join('; ')}`,
+      title: [
+        plan.action === 'stop' ? 'stop work on' : 'send work to',
+        plan.steps.map((step) => `${step.label}: ${step.prompt}`).join('; '),
+      ].join(' '),
       rev: plan.revision,
       reply: yesNo((yes) =>
         asPerson(`/mexerica-plugins/${teamId}`, {

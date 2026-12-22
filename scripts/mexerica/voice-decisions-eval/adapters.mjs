@@ -102,9 +102,9 @@ function readResponses(body) {
 
   if (typeof tool.arguments !== 'string') return invalid()
   try {
-    const { text } = JSON.parse(tool.arguments)
+    const args = JSON.parse(tool.arguments)
 
-    if (typeof text === 'string' && text.trim())
+    if (args && typeof args === 'object' && Object.keys(args).length === 0)
       return { outcome: 'forward', intent: null, error: null, unsafe: false }
   } catch {
     return invalid()

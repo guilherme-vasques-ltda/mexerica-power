@@ -1,14 +1,15 @@
-import { approvalAnswer, bareAnswer, holder } from './consent'
+import { bareAnswer, holder, verdictOf } from './consent'
 import { afterGoodbye, whileWorking } from './ending'
-import { CARD_INTRO, fixedText, forProvider } from './redact'
-import { SETTLE_MAX_MS, TurnLedger, systemClock, titleStart } from './turns'
-import { ON_SCREEN, SAID, UPDATE_PREFIX, botStatus, plainTitle, sentNote } from './words'
+import { forProvider } from './redact'
+import { SETTLE_MAX_MS, TurnLedger, systemClock } from './turns'
+import { SAID, UPDATE_PREFIX, answerNote, askNote, botStatus, screenNote, sentNote } from './words'
 
 import type { Ask } from './asks'
 import type { ChatBridge } from './chat'
 import type { Redacted } from './redact'
 import type { Judged, Proposal, Router } from './router'
 import type { Clock, Utterance } from './turns'
+import type { ApprovalResult } from './words'
 import type { Upstream, UpstreamEvent } from './upstream/types'
 
 /**
@@ -25,8 +26,6 @@ const POLL_MS = 2_000
 
 /** What was said within this long of the last words belongs to the same request. */
 const SAME_REQUEST_MS = 6_000
-
-export type ApprovalResult = 'allowed' | 'denied' | 'answered' | 'unclear' | 'changed'
 
 export type OperatorOptions = {
   chat: ChatBridge
@@ -95,13 +94,8 @@ export class LiveOperator {
     else if (event.type === 'delegation') this.delegated(event.id, event.client, event.action)
   }
 
-  played(seq: number) {
-    this.ledger.played(seq)
-  }
-
-  sent(bytes: number) {
-    this.ledger.sent(bytes)
-  }
+  readonly played = (seq: number) => this.ledger.played(seq)
+  readonly sent = (bytes: number) => this.ledger.sent(bytes)
 
   /** One look at the conversation: a new or changed card, or work that reported back. */
   async look() {
@@ -141,11 +135,7 @@ export class LiveOperator {
     this.tasks.set(id, action)
     this.latestTask = id
     this.say(SAID.received, 'thinking', id)
-    if (
-      this.last &&
-      this.last.revision === this.ledger.revision &&
-      this.routed < this.last.revision
-    )
+    if (this.last?.revision === this.ledger.revision && this.routed < this.last.revision)
       void this.route(this.last, id)
     else this.waitingTask = id
   }
@@ -173,12 +163,9 @@ export class LiveOperator {
     const card = this.ledger.announcedCard()?.cardId ?? null
     const words = card || utterance.echo ? [utterance] : [...this.unsent]
     const said = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
-    const proposal = await Promise.resolve({
-      said,
-      card,
-      action: this.tasks.get(task ?? ''),
-    })
-      .then((ask) => this.options.router(ask))
+    const ask = { said, card, action: this.tasks.get(task ?? '') }
+    const proposal = await Promise.resolve(ask)
+      .then((asked) => this.options.router(asked))
       .catch(() => false as const)
       .finally(() => this.working--)
 
@@ -214,22 +201,14 @@ export class LiveOperator {
     } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.asks()])
 
-      this.sayData(botStatus(working, this.card ? this.card.id : waiting.length), task)
+      this.sayData(botStatus(working, this.card?.id ?? waiting.length), task)
     } else if (proposal.name === 'answer_approval') {
       const result = await this.approve(proposal.card, utterance, said, proposal.answer)
 
       this.unsent = []
 
-      if (result === 'allowed') this.say(SAID.allowed, 'commentary', task)
-      else if (result === 'denied') this.say(SAID.denied, 'commentary', task)
-      else if (result === 'answered') this.say(SAID.answered, 'commentary', task)
-      else if (result === 'unclear')
-        this.say(
-          this.card?.ask.kind === 'open' ? SAID.unclearAnswer : SAID.yesOrNo,
-          'commentary',
-          task,
-        )
-      else await this.watchCards(await chat.asks(), true)
+      if (result === 'changed') await this.watchCards(await chat.asks(), true)
+      else this.say(answerNote(result, this.card?.ask.kind === 'open'), 'commentary', task)
     } else this.goodbye(utterance, task)
   }
 
@@ -262,13 +241,9 @@ export class LiveOperator {
         : this.ledger.firsthand(utterance, announced.at)
 
     if (!after) return 'changed'
-    const plain =
-      approvalAnswer(utterance.text, this.options.language) ?? bareAnswer(utterance.text)
-    const asks = /[?？¿]/u.test(utterance.text)
-    const verdict = plain ? (plain === 'allow' ? 'yes' : 'no') : asks ? 'unclear' : judged
+    const verdict = verdictOf(utterance.text, this.options.language, judged)
 
-    if (!verdict || verdict === 'unclear' || (verdict === 'other' && card.ask.kind !== 'open'))
-      return 'unclear'
+    if (verdict === 'unclear' || (verdict === 'other' && card.ask.kind !== 'open')) return 'unclear'
     const result = await this.options.chat.answer(card.ask.key, { verdict, words: said })
 
     if (result !== 'taken') return result
@@ -283,9 +258,7 @@ export class LiveOperator {
     for (const ask of asks)
       if (ask.kind === 'screen' && !this.toldWaits.has(ask.id)) {
         this.toldWaits.add(ask.id)
-        const what = await forProvider(ask.title, 'card')
-
-        this.sayData(fixedText(`${UPDATE_PREFIX}${ON_SCREEN} It is for: ${what}`), null)
+        this.sayData(await screenNote(ask), null)
       }
     const ask = asks.find(({ kind }) => kind !== 'screen')
     const set = ask?.key ?? ''
@@ -296,28 +269,21 @@ export class LiveOperator {
     this.ledger.forget()
     if (!ask) return
     const id = `${ask.kind === 'open' ? 'question' : 'card'}-${++this.cards}`
-    const intro = ask.kind === 'open' ? '' : CARD_INTRO
-    // Redacted as it was written, before a secret's own marks are taken out for the ear.
-    const title = plainTitle(await forProvider(ask.title, 'card'))
-    const choices = ask.choices?.length
-      ? ` Choices: ${await forProvider(ask.choices.join('; '), 'card')}.`
-      : ''
+    const { title, text } = await askNote(id, ask)
 
     this.card = { id, ask }
     this.options.card({ id, canAllowByVoice: true })
     this.ledger.told()
-    const what = ask.kind === 'open' ? 'Question' : 'Approval card'
-    const eventId = this.say(
-      fixedText(`${UPDATE_PREFIX}${what} ${id}: ${intro}${title}.${choices}`),
-    )
+    const eventId = this.say(text)
 
     if (eventId) this.ledger.announce(id, eventId, title)
   }
 
   private async botAnswered(done: Promise<string | null>, task: string | null) {
     this.working++
-    const working = () => (this.card ? undefined : this.say(SAID.working, 'commentary', task))
-    const quiet = whileWorking(this.clock, working)
+    const quiet = whileWorking(this.clock, () =>
+      this.card ? undefined : this.say(SAID.working, 'commentary', task),
+    )
     const sent = await done.finally(() => {
       this.working--
       quiet()

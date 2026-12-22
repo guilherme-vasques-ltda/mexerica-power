@@ -13,7 +13,7 @@ import { resolveInstalledWorkspaceBot, resolveSlackBotForTeam } from '@/lib/slac
 import { resolveSlackSelfMapping } from '@/lib/slack/self-mapping'
 import { fetchSlackUserName } from '@/lib/slack/user-profile'
 import { requireAuth } from '@/middleware/auth'
-import { resolveVerifiedTeamId } from '@/routes/agent'
+import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import {
   normalizeNuphosUserId,
   normalizeSlackId,

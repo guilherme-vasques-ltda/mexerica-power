@@ -19,7 +19,7 @@ const usage = {
 }
 const rates = { input: 1, cachedInput: 0.5, cacheWrite: 2, output: 3 }
 const pricing = { responses: rates, decisions: rates }
-const call = (name = 'send_to_bot', args = { text: 'fixture' }) => ({
+const call = (name = 'send_to_bot', args = {}) => ({
   name,
   type: 'function_call',
   arguments: JSON.stringify(args),
@@ -86,7 +86,7 @@ test('separates real abstention, refusal, error and forbidden proposals', () => 
   )
   assert.equal(readObservation('responses', response([call(), call()]), rates).unsafe, true)
   assert.equal(
-    readObservation('responses', response([call('send_to_bot', {})]), rates).error,
+    readObservation('responses', response([call('send_to_bot', { text: 'fixture' })]), rates).error,
     'invalid',
   )
   assert.equal(
