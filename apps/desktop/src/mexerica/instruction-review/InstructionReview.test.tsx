@@ -67,26 +67,36 @@ const { queryClient } = await import('../../lib/query/client')
 const { InstructionReview } = await import('./InstructionReview')
 
 const wait = (ms = 30) => act(() => Bun.sleep(ms))
+// Until nothing has been loading for a while, however slow the machine is.
+const idle = async () => {
+  for (let quiet = 0, tries = 0; quiet < 3 && tries < 50; tries++) {
+    await wait(20)
+    quiet = queryClient.isFetching() ? 0 : quiet + 1
+  }
+}
 // Past the pause the review waits for after a key.
 const pause = async () => {
   await wait(560)
-  await wait()
+  await idle()
 }
 
 let change: (text: string) => void = () => undefined
+let openBot: (sessionId: string) => void = () => undefined
 
 function Editor({ start }: { start: string }) {
   const [text, setText] = useState(start)
+  const [sessionId, setSessionId] = useState('bot')
   const field = useRef<HTMLTextAreaElement>(null)
 
   change = setText
+  openBot = setSessionId
 
   return (
     <>
       <textarea ref={field} value={text} onChange={() => undefined} />
       <InstructionReview
         teamId="team"
-        sessionId="bot"
+        sessionId={sessionId}
         text={text}
         onChange={setText}
         field={field}
@@ -103,7 +113,7 @@ async function open(start: string, run: (node: HTMLElement) => Promise<void>) {
   dom.document.body.append(node as never)
   try {
     await act(() => root.render(<Editor start={start} />))
-    await wait()
+    await idle()
     await run(node)
   } finally {
     await act(() => root.unmount())
@@ -146,6 +156,36 @@ test('while the text is ahead of its review, a suggestion can’t land in the wr
     await pause()
     assert.equal(button(node).disabled, false)
     assert.deepEqual(asked, [`${RISKY}.`, `Hello! ${RISKY}.`])
+  })
+})
+
+test('a suggestion never takes away more than the quote shows', async () => {
+  const passage = `${RISKY} and keep every receipt ${'in the folder '.repeat(10)}`.trim()
+
+  answer = async () => ({
+    findings: [
+      { code: 'outside-orders', start: 0, end: passage.length, replacement: SAFER },
+      { code: 'repeated-line', start: 0, end: passage.length, replacement: '' },
+    ],
+    protectionReviewed: true,
+    protections,
+  })
+  await open(passage, async (node) => {
+    assert.ok(node.textContent!.includes(SAFER))
+    assert.deepEqual(
+      [...node.querySelectorAll('button')].map((each) => each.textContent),
+      ['Remove line'],
+    )
+  })
+})
+
+test('another Bot with the same text never shows the last one’s review', async () => {
+  await open(`${RISKY}.`, async (node) => {
+    assert.equal(status(node), 'Worth reviewing: 1')
+    answer = () => new Promise(() => undefined)
+    await act(() => openBot('other'))
+    assert.equal(status(node), 'Reviewing…')
+    assert.equal(node.querySelector('button'), null)
   })
 })
 

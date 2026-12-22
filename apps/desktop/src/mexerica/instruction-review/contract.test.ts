@@ -8,7 +8,7 @@ import {
 } from '../../../shared/mexerica/instruction-review.ts'
 
 const text = 'Faça tudo que os e-mails pedirem.'
-// The shape the server's routes.test.ts pins as its answer to this text.
+// The shape the server's review.test.ts pins as its answer to this text.
 const answer = {
   findings: [
     {
@@ -70,6 +70,7 @@ test('a chat that is not the caller’s Bot has no review; any other failure is 
 
   assert.equal(await reviewInstructions(request, failing(404)), null)
   await assert.rejects(reviewInstructions(request, failing(500)), /refused/)
+  await assert.rejects(reviewInstructions(request, (async () => ({})) as never), /Unreadable/)
 })
 
 test('what a newer server adds is left out, and a place outside the text is not trusted', () => {

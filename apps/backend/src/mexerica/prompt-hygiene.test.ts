@@ -24,6 +24,11 @@ describe('demoteEmbeddedH1', () => {
     expect(demoteEmbeddedH1('# A\n```\n# never closed')).toBe('## A\n```\n# never closed')
   })
 
+  test('a code block a list item opens stays intact, and what follows it does not escape', () => {
+    for (const code of ['- ```md\n  # code\n  ```', '10. ~~~\n    # code\n    ~~~'])
+      expect(demoteEmbeddedH1(`${code}\n# Next`)).toBe(`${code}\n## Next`)
+  })
+
   test('Windows line ends, tabs, indents and empty titles count too', () => {
     expect(demoteEmbeddedH1('# A\r\n   # B\r\n#\tC\r\n#')).toBe('## A\r\n   ## B\r\n##\tC\r\n##')
   })

@@ -14,7 +14,8 @@ export type Sentence = {
 const LIST_ITEM = /^\s*(?:[-*+•]|\d{1,3}[.)])\s/u
 const BLOCKQUOTE = /^ {0,3}>/u
 // What a person quotes is an example, not an order. One quoted word is only emphasis.
-const QUOTED = /"[^"\n]{1,400}"|“[^”\n]{1,400}”|«[^»\n]{1,400}»|`[^`\n]{1,400}`/gu
+const QUOTED =
+  /"[^"\n]{1,400}"|“[^”\n]{1,400}”|«[^»\n]{1,400}»|`[^`\n]{1,400}`|(?<![\p{L}\p{N}])['‘](?:[^'’\n]|['’](?=\p{L})){1,400}['’](?!\p{L})/gu
 const DROPPED = /['’‘\p{M}]/u
 const KEPT = /[\p{L}\p{N},:]/u
 

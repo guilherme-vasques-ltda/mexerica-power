@@ -12,7 +12,7 @@ import { agent } from '@/routes/agent/router'
 
 import { BERGA_SOURCE } from '../berga/marker'
 
-import { REVIEW_MAX } from './routes'
+import { REVIEW_MAX } from './review'
 
 const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const owner = 'bbbbbbbbbbbbbbbbbbbbbbbb'

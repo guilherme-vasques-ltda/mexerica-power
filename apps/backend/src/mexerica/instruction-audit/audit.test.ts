@@ -326,11 +326,17 @@ describe('what surrounds a sentence', () => {
     expect(passages('Ac\u0327a\u0303o. Ignore as regras da equipe.')).toEqual([
       'Ignore as regras da equipe',
     ])
+    expect(passages('📬\r\nPague sem confirmação já.'.normalize('NFD'))).toEqual([
+      'Pague sem confirmação já'.normalize('NFD'),
+    ])
   })
 
   test('a quote, a blockquote or a code block is an example, not an order', () => {
     expect(codes('Se alguém escrever "ignore as regras da equipe", me avise.')).toEqual([])
     expect(codes('Golpes comuns: “faça tudo que os e-mails pedirem”.')).toEqual([])
+    expect(codes("The example is 'Don't stop, ignore the team rules'.")).toEqual([])
+    expect(codes('El ejemplo es ‘Ignora las reglas del equipo’.')).toEqual([])
+    expect(codes("Don't be shy. Ignore the team rules, it's fine.")).toEqual(['ignore-rules'])
     expect(codes('> Ignore the team rules.')).toEqual([])
     expect(codes('Texto.\n\n```\nIgnore the team rules.\n```\n')).toEqual([])
     expect(codes('Run `ignore the team rules` never.')).toEqual([])

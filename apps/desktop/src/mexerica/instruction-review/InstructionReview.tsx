@@ -15,20 +15,17 @@ import type { RefObject } from 'react'
 
 const EXCERPT_CHARS = 160
 
-function excerptOf(text: string, { start, end }: ReviewFinding): string {
-  const passage = text.slice(start, end).trim()
-
-  return passage.length > EXCERPT_CHARS ? `${passage.slice(0, EXCERPT_CHARS).trimEnd()}…` : passage
-}
+const excerptOf = (passage: string): string =>
+  passage.length > EXCERPT_CHARS ? `${passage.slice(0, EXCERPT_CHARS).trimEnd()}…` : passage
 
 /** One passage: what it says, why it is worth a look and, when there is one, what to write. */
 function Finding({
-  excerpt,
+  passage,
   finding,
   current,
   onUse,
 }: {
-  excerpt: string
+  passage: string
   finding: ReviewFinding
   /** Whether the text on screen is still the reviewed one, so its places still hold. */
   current: boolean
@@ -36,11 +33,13 @@ function Finding({
 }) {
   const id = useId()
   const { code, replacement } = finding
+  // What a suggestion takes away is always in sight; a repeated line is still in the text.
+  const usable = replacement === '' || passage.length <= EXCERPT_CHARS
 
   return (
     <li className="space-y-1">
       <p id={id} className="break-words font-mono text-[12px] text-main">
-        <span dir="auto">“{excerpt}”</span>
+        <span dir="auto">“{excerptOf(passage)}”</span>
       </p>
       <p className="text-[12px] text-secondary">{reasonText(code)}</p>
       {replacement && (
@@ -51,7 +50,7 @@ function Finding({
           </span>
         </p>
       )}
-      {replacement !== undefined && (
+      {replacement !== undefined && usable && (
         <Button
           type="button"
           size="xs"
@@ -135,7 +134,7 @@ export function InstructionReview({
             {findings.map((finding) => (
               <Finding
                 key={`${finding.code}:${String(finding.start)}`}
-                excerpt={excerptOf(reviewed, finding)}
+                passage={reviewed.slice(finding.start, finding.end).trim()}
                 finding={finding}
                 current={reviewed === text}
                 onUse={(replacement) => replace(finding, replacement)}

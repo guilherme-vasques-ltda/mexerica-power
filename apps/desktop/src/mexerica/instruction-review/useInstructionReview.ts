@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { INSTRUCTION_REVIEW_MAX } from '../../../shared/mexerica/instruction-review'
@@ -47,7 +47,9 @@ export function useInstructionReview(teamId: string, sessionId: string, text: st
         }),
       }),
       enabled: offered && !tooLong,
-      placeholderData: keepPreviousData,
+      // The last review stays while the next one loads, but never another Bot's.
+      placeholderData: (last, query) =>
+        query?.queryKey[1] === teamId && query.queryKey[3] === sessionId ? last : undefined,
       retry: false,
       staleTime: Infinity,
       gcTime: 0,

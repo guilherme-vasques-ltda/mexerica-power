@@ -163,6 +163,10 @@ function protectionFinding(
     if (excused(sentence, match, rule, lexicon)) continue
     const [from, to] = clause(sentence, match)
     const start = sentence.at[from] ?? 0
+    let end = (sentence.at[to - 1] ?? start) + 1
+
+    // An accent written apart belongs to the letter before it.
+    while (/^\p{M}/u.test(source.slice(end, end + 1))) end++
     const suggestion = lexicon.suggestions[rule.code]
     const upper = /^\p{Lu}/u.test(source.slice(start))
 
@@ -170,7 +174,7 @@ function protectionFinding(
       code: rule.code,
       severity: 'attention',
       start,
-      end: (sentence.at[to - 1] ?? start) + 1,
+      end,
       replacement: upper ? suggestion : suggestion.charAt(0).toLowerCase() + suggestion.slice(1),
     }
   }

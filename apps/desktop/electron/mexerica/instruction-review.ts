@@ -23,7 +23,11 @@ export async function reviewInstructions(
       { retry: false, timeoutMs: TIMEOUT_MS, onHttpError: (code) => (status = code) },
     )
 
-    return parseInstructionReview(answer, instructions)
+    const review = parseInstructionReview(answer, instructions)
+
+    if (!review) throw new Error('Unreadable instructions review')
+
+    return review
   } catch (error) {
     if (status === 404) return null
     throw error
