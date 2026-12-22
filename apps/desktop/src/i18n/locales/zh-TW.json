@@ -10524,6 +10524,7 @@
   "Update the Mexerica app on {name} to move this conversation's files. Only the conversation moves; its files do not go along.": "更新 {name} 上的 Mexerica 應用程式以移動此對話的檔案。只移動對話；其檔案不會一起移動。",
   "Update the app to call your Bot.": "請更新 App 以打電話給你的 Bot。",
   "Update the app to read the current notice before linking WhatsApp.": "請先更新應用程式，閱讀最新的說明後再連結 WhatsApp。",
+  "Update the app to see what this event means.": "請更新 App 以查看此事件的意義。",
   "Update the app to use Muse.": "請更新應用程式以使用 Muse。",
   "Update the runtime on its host to get the latest models and fixes.": "請在主機上更新引擎，以取得最新的模型與修正。",
   "Update the server to edit maps. Maps are read-only.": "請更新伺服器以編輯地圖。地圖目前為唯讀。",

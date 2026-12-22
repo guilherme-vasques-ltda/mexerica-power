@@ -10524,6 +10524,7 @@
   "Update the Mexerica app on {name} to move this conversation's files. Only the conversation moves; its files do not go along.": "Mettez à jour l’application Mexerica sur {name} pour déplacer les fichiers de cette conversation. Seule la conversation est déplacée ; ses fichiers ne suivent pas.",
   "Update the app to call your Bot.": "Mettez l’app à jour pour appeler votre Bot.",
   "Update the app to read the current notice before linking WhatsApp.": "Mettez à jour l’app pour lire l’avis actuel avant d’associer WhatsApp.",
+  "Update the app to see what this event means.": "Mettez l’application à jour pour voir ce que signifie cet évènement.",
   "Update the app to use Muse.": "Mettez l’app à jour pour utiliser Muse.",
   "Update the runtime on its host to get the latest models and fixes.": "Mettez à jour le moteur sur son hôte pour obtenir les derniers modèles et correctifs.",
   "Update the server to edit maps. Maps are read-only.": "Mets le serveur à jour pour modifier les cartes. Les cartes sont en lecture seule.",

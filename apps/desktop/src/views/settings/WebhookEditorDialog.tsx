@@ -26,7 +26,9 @@ type Draft = {
   headers: HeaderRow[]
 }
 
-const EVENT_LABELS: Record<WebhookEvent, { label: string; description: string }> = {
+type EventLabel = { label: string; description: string }
+
+const EVENT_LABELS: Record<WebhookEvent, EventLabel> = {
   'session.turn.completed': {
     label: t('Reply finished'),
     description: t('A conversation finished replying and has an answer.'),
@@ -43,6 +45,16 @@ const EVENT_LABELS: Record<WebhookEvent, { label: string; description: string }>
     label: t('Task reported'),
     description: t('A conversation reported a result or a blocker, to its parent if it has one.'),
   },
+}
+
+/** A newer server may list an event this build has no words for: it keeps its code. */
+function eventLabel(event: string): EventLabel {
+  return (
+    (EVENT_LABELS as Partial<Record<string, EventLabel>>)[event] ?? {
+      label: t('New event'),
+      description: t('Update the app to see what this event means.'),
+    }
+  )
 }
 
 function draftOf(target: WebhookEditorTarget): Draft {
@@ -246,20 +258,24 @@ export function WebhookEditorDialog({
         <fieldset>
           <legend className="mb-1.5 text-[12.5px] font-medium text-secondary">{t('Events')}</legend>
           <div className="space-y-2">
-            {events.map((event) => (
-              <label key={event} className="flex items-start gap-2.5">
-                <Checkbox
-                  className="mt-0.5"
-                  checked={draft.events.includes(event)}
-                  onCheckedChange={(on) => toggleEvent(event, on)}
-                />
-                <span className="text-[12.5px]">
-                  <span className="text-main">{EVENT_LABELS[event].label}</span>{' '}
-                  <code className="text-[11.5px] text-tertiary">{event}</code>
-                  <span className="block text-tertiary">{EVENT_LABELS[event].description}</span>
-                </span>
-              </label>
-            ))}
+            {events.map((event) => {
+              const known = eventLabel(event)
+
+              return (
+                <label key={event} className="flex items-start gap-2.5">
+                  <Checkbox
+                    className="mt-0.5"
+                    checked={draft.events.includes(event)}
+                    onCheckedChange={(on) => toggleEvent(event, on)}
+                  />
+                  <span className="text-[12.5px]">
+                    <span className="text-main">{known.label}</span>{' '}
+                    <code className="text-[11.5px] text-tertiary">{event}</code>
+                    <span className="block text-tertiary">{known.description}</span>
+                  </span>
+                </label>
+              )
+            })}
           </div>
         </fieldset>
         <HeaderFields

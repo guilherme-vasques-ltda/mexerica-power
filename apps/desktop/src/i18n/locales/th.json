@@ -10524,6 +10524,7 @@
   "Update the Mexerica app on {name} to move this conversation's files. Only the conversation moves; its files do not go along.": "อัปเดตแอป Mexerica บน {name} เพื่อย้ายไฟล์ของการสนทนานี้ จะย้ายเฉพาะการสนทนาเท่านั้น ไฟล์จะไม่ไปด้วย",
   "Update the app to call your Bot.": "อัปเดตแอปเพื่อโทรหา Bot ของคุณ",
   "Update the app to read the current notice before linking WhatsApp.": "โปรดอัปเดตแอปเพื่ออ่านประกาศล่าสุดก่อนเชื่อมต่อ WhatsApp",
+  "Update the app to see what this event means.": "อัปเดตแอปเพื่อดูว่าเหตุการณ์นี้หมายถึงอะไร",
   "Update the app to use Muse.": "อัปเดตแอปเพื่อใช้ Muse",
   "Update the runtime on its host to get the latest models and fixes.": "อัปเดตเอนจินบนโฮสต์เพื่อรับโมเดลและการแก้ไขล่าสุด",
   "Update the server to edit maps. Maps are read-only.": "อัปเดตเซิร์ฟเวอร์เพื่อแก้ไขแผนผัง ตอนนี้แผนผังเป็นแบบอ่านอย่างเดียว",
