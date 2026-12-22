@@ -9,7 +9,7 @@
     <string name="team_role_can">може</string>
     <string name="team_role_cannot">не можу</string>
     <string name="team_capability_view_team">Перегляньте членів команди, дошки, інформаційні панелі та підключені облікові записи</string>
-    <string name="team_capability_chat">Спілкуйтеся з Bots і працюйте над дорученнями</string>
+    <string name="team_capability_chat">Спілкуйтеся з Bots і працюйте над завданнями</string>
     <string name="team_capability_query_databases">Виконуйте запити лише для читання до баз даних команди</string>
     <string name="team_capability_use_credentials">Використовуйте хмару команди, Kubernetes та облікові дані Git</string>
     <string name="team_capability_edit_shared_work">Створюйте та редагуйте дошки, проекти, діаграми архітектури та командні інформаційні панелі</string>

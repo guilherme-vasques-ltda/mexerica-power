@@ -9,7 +9,7 @@
     <string name="team_role_can">Peut</string>
     <string name="team_role_cannot">Ne peut pas</string>
     <string name="team_capability_view_team">Voir les membres, Boards, tableaux de bord et comptes connectés de l’équipe</string>
-    <string name="team_capability_chat">Discuter avec les Bots et travailler dans les travaux</string>
+    <string name="team_capability_chat">Discuter avec les Bots et travailler dans les tâches</string>
     <string name="team_capability_query_databases">Exécuter des requêtes en lecture seule sur les bases de données de l’équipe</string>
     <string name="team_capability_use_credentials">Utiliser les identifiants cloud, Kubernetes et Git de l’équipe</string>
     <string name="team_capability_edit_shared_work">Créer et modifier des Boards, des designs, des diagrammes d’architecture et des tableaux de bord d’équipe</string>

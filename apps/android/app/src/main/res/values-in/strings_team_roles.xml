@@ -9,7 +9,7 @@
     <string name="team_role_can">Bisa</string>
     <string name="team_role_cannot">Tidak bisa</string>
     <string name="team_capability_view_team">Melihat anggota, Boards, dasbor, dan akun terhubung tim</string>
-    <string name="team_capability_chat">Mengobrol dengan Bot dan bekerja lewat pekerjaan</string>
+    <string name="team_capability_chat">Mengobrol dengan Bot dan bekerja di tugas</string>
     <string name="team_capability_query_databases">Menjalankan kueri hanya-baca di database tim</string>
     <string name="team_capability_use_credentials">Memakai kredensial cloud, Kubernetes, dan Git tim</string>
     <string name="team_capability_edit_shared_work">Membuat dan mengedit Boards, desain, diagram arsitektur, dan dasbor tim</string>

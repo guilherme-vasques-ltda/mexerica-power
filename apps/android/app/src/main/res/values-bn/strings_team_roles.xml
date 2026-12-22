@@ -9,7 +9,7 @@
     <string name="team_role_can">পারে</string>
     <string name="team_role_cannot">পারে না</string>
     <string name="team_capability_view_team">দলের সদস্য, বোর্ড, ড্যাশবোর্ড এবং সংযুক্ত অ্যাকাউন্ট দেখুন</string>
-    <string name="team_capability_chat">Bots এর সাথে চ্যাট করুন এবং জবে কাজ করুন</string>
+    <string name="team_capability_chat">Bots এর সাথে চ্যাট করুন এবং কাজগুলিতে কাজ করুন</string>
     <string name="team_capability_query_databases">টিমের ডাটাবেসে শুধুমাত্র পঠনযোগ্য প্রশ্নগুলি চালান</string>
     <string name="team_capability_use_credentials">দলের ক্লাউড, Kubernetes এবং গিট শংসাপত্র ব্যবহার করুন</string>
     <string name="team_capability_edit_shared_work">বোর্ড, ডিজাইন, আর্কিটেকচার ডায়াগ্রাম এবং টিম ড্যাশবোর্ড তৈরি এবং সম্পাদনা করুন</string>
