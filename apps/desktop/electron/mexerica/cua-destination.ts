@@ -168,6 +168,14 @@ const locked = (element: SeenElement, place?: Place) =>
     windowTitle: place?.title,
   }) !== null
 
+/** Whether the action goes to the window in front, by itself or by its batch. */
+export function inFront(action: Action, batch: Record<string, unknown>): boolean {
+  return (
+    (action.args.delivery_mode ?? batch.delivery_mode) === 'foreground' ||
+    batch.foreground_fallback === true
+  )
+}
+
 /** Why this action may not run in this window, or undefined once it may. */
 export function actionRefusal(
   action: Action,

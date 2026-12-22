@@ -22,6 +22,8 @@ const run: Run = (command, args) =>
     })
   })
 
+/** A running program: Windows lets it have any extension, such as soffice.bin. */
+const IMAGE = /^[a-z]:\\[^"<>|?*\r\n]+$/i
 const EXE = /^[a-z]:\\[^"<>|?*]+\.exe$/i
 
 async function macApp(executable: string, exec: Run): Promise<GrantedApp | null> {
@@ -43,7 +45,7 @@ async function macApp(executable: string, exec: Run): Promise<GrantedApp | null>
 }
 
 const windowsApp = (executable: string): GrantedApp | null =>
-  EXE.test(executable)
+  IMAGE.test(executable)
     ? {
         app: { name: appNameFromPath(executable), path: executable },
         grant: { executable },
