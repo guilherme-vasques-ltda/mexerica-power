@@ -106,6 +106,7 @@ export const config = {
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
+  mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', false),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaSkyberga: mexericaSkybergaConfig(),

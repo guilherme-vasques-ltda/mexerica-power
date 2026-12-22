@@ -3,6 +3,7 @@ import { clockLabel } from '../clock-format/preference.ts'
 
 import { pausedStepCount, requestNeedsYou } from './request-status.ts'
 import { stepProgress } from './tower-model.ts'
+import { untilEndLabel } from './until-labels.ts'
 
 import type { TowerTab } from './tower-model.ts'
 import type {
@@ -262,7 +263,10 @@ export function stepTone(step: Pick<BergaStep, 'status' | 'outcome'>): string {
 }
 
 /** Why a step failed: said in the person's language when the server named the reason, else as it wrote it. */
-export function stepReason(step: Pick<BergaStep, 'reason' | 'reasonCode'>): string | undefined {
+export function stepReason(
+  step: Pick<BergaStep, 'reason' | 'reasonCode' | 'until'>,
+): string | undefined {
+  if (step.until?.end) return untilEndLabel(step.until.end)
   if (step.reasonCode === 'stalled_after_retry')
     return t('The step stopped twice without a result, even after one automatic retry.')
   if (step.reasonCode === 'missing_outcome') return t('It finished without evidence.')
