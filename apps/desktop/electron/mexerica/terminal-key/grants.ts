@@ -52,7 +52,10 @@ export class TerminalKeyGrants {
    */
   ask(sessionId: string): (taken: boolean) => void {
     const folder = sessionFolder(sessionId)
-    const { promise, resolve } = Promise.withResolvers<boolean>()
+    let done: (taken: boolean) => void = () => {}
+    const promise = new Promise<boolean>((resolve) => {
+      done = resolve
+    })
 
     this.asked.set(folder, promise)
 
@@ -61,7 +64,7 @@ export class TerminalKeyGrants {
         this.asked.delete(folder)
         if (taken) this.folders.add(folder)
       }
-      resolve(taken)
+      done(taken)
     }
   }
 
