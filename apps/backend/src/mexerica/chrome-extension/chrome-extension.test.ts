@@ -130,6 +130,60 @@ describe('chrome extension hub & tool', () => {
     detach?.()
   })
 
+  test('passes what changed, downloads and the dialog answer between the Bot and the extension', async () => {
+    registerExtensionLink(USER_A, {
+      linkId: LINK_1,
+      teamId: TEAM_1,
+      driverMode: 'auto',
+      backgroundMode: 'tab-group',
+    })
+    const calls: Extract<ExtensionServerEvent, { type: 'call' }>[] = []
+    const changes = {
+      appeared: ['Order sent'],
+      downloads: [{ name: 'report.csv', state: 'completed', path: '/downloads/report.csv' }],
+    }
+
+    attachExtensionStream(USER_A, LINK_1, {
+      send: (event) => {
+        if (event.type !== 'call') return
+        calls.push(event)
+        resolveExtensionCallResult(USER_A, LINK_1, event.callId, { ok: true, data: { changes } })
+      },
+      close: () => {},
+    })
+    const handler = chromeExtensionToolModule(buildCtx()).handlers(buildCtx()).chrome_extension!
+    const action = { kind: 'click', target: { ref: 'e1' }, dialog: 'accept' }
+    const acted = await handler({ op: 'act', tabId: 7, action })
+
+    expect(acted.structuredContent).toEqual({ ok: true, op: 'act', data: { changes } })
+    expect((await handler({ op: 'list_downloads' })).isError).toBeUndefined()
+    expect(calls.map((call) => call.op)).toEqual(['act', 'list_downloads'])
+    expect(calls[0]!.params).toEqual({ tabId: 7, action })
+  })
+
+  test('an extension without list_downloads answers with a plain error', async () => {
+    registerExtensionLink(USER_A, {
+      linkId: LINK_1,
+      teamId: TEAM_1,
+      driverMode: 'auto',
+      backgroundMode: 'tab-group',
+    })
+    attachExtensionStream(USER_A, LINK_1, {
+      send: (event) => {
+        if (event.type !== 'call') return
+        resolveExtensionCallResult(USER_A, LINK_1, event.callId, {
+          ok: false,
+          code: 'unsupported',
+          error: 'Unknown op: list_downloads',
+        })
+      },
+      close: () => {},
+    })
+    const handler = chromeExtensionToolModule(buildCtx()).handlers(buildCtx()).chrome_extension!
+
+    expect((await handler({ op: 'list_downloads' })).isError).toBe(true)
+  })
+
   test('cancels in-flight calls immediately when the side panel disconnects', async () => {
     registerExtensionLink(USER_A, {
       linkId: LINK_1,

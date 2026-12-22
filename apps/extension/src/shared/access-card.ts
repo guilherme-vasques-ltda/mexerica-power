@@ -9,8 +9,10 @@ export async function allowBrowserAccess(): Promise<void> {
   await downloads
 }
 
-export function accessTerms(): HTMLElement[] {
-  return (['accessBody', 'accessAccounts', 'accessAsks', 'accessRemove'] as const).map((key) => {
+type TermKey = 'accessBody' | 'accessAccounts' | 'accessAsks' | 'accessRemove'
+
+function accessTerms(keys: TermKey[]): HTMLElement[] {
+  return keys.map((key) => {
     const line = document.createElement('p')
 
     line.className = 'action-card-detail'
@@ -46,7 +48,11 @@ export function createAccessCard(): HTMLElement {
   allow.textContent = t('accessAllow')
   allow.addEventListener('click', () => void allowBrowserAccess())
   buttons.append(later, allow)
-  card.append(title, ...accessTerms(), buttons)
+  card.append(
+    title,
+    ...accessTerms(['accessBody', 'accessAccounts', 'accessAsks', 'accessRemove']),
+    buttons,
+  )
 
   return card
 }
@@ -74,7 +80,12 @@ export function createAccessSection(allowed: boolean, onChange: () => void): HTM
   button.addEventListener('click', () => {
     void (allowed ? answerBrowserAccess(false) : allowBrowserAccess()).then(onChange)
   })
-  section.append(title, state, ...accessTerms(), button)
+  section.append(
+    title,
+    state,
+    ...accessTerms(['accessBody', 'accessAccounts', 'accessAsks']),
+    button,
+  )
 
   return section
 }

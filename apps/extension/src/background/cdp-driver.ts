@@ -31,7 +31,9 @@ export type TabSnapshot = {
 
 const tracker = new NetworkDevtoolsTracker()
 const watchedTabs = new Set<number>()
-const acting = new Map<number, { answer: PageDialog['answer']; dialogs: PageDialog[] }>()
+type ActingState = { answer: PageDialog['answer']; dialogs: PageDialog[]; opening: Set<string> }
+
+const acting = new Map<number, ActingState>()
 const isolatedWorlds = new Map<number, { key: string; contextId: number }>()
 let cdpEventHooked = false
 
@@ -72,6 +74,9 @@ async function ensureWatched(tabId: number): Promise<void> {
       tracker.onCdpEvent(source.tabId, method, params)
       onDownloadEvent(source.tabId, method, params)
       if (method === 'Page.javascriptDialogOpening') onDialog(source.tabId, params)
+      if (method === 'Page.windowOpen') {
+        acting.get(source.tabId)?.opening.add(String(params?.url ?? ''))
+      }
     })
   }
   if (watchedTabs.has(tabId)) return
@@ -316,6 +321,30 @@ export async function lockForAction(tabId: number, action: BrowserAction) {
   return actionLock(action, facts)
 }
 
+/**
+ * Finds the tabs this step opened by the address the page asked for, since Chrome names the front
+ * tab as the opener. When the step ran in a tab behind, the person's tab comes back to the front.
+ */
+async function claimOpenedTabs(
+  current: ActingState,
+  created: Set<number>,
+  openedTabs: { tabId: number; url: string }[],
+  frontTabId: number | undefined,
+): Promise<void> {
+  if (current.opening.size === 0) return
+  for (const id of created) {
+    const tab = await chrome.tabs.get(id).catch(() => null)
+    const url = [tab?.url, tab?.pendingUrl].find((entry) => entry && current.opening.has(entry))
+
+    if (!url) continue
+    created.delete(id)
+    openedTabs.push({ tabId: id, url })
+    if (tab?.active && frontTabId !== undefined) {
+      await chrome.tabs.update(frontTabId, { active: true }).catch(() => {})
+    }
+  }
+}
+
 const VISIBLE_EFFECT_MS = 400
 const LOADING_MS = 5000
 const DOWNLOAD_WAIT_MS = 10_000
@@ -333,13 +362,18 @@ export async function performObservedAction(
   const fieldRef = action.kind === 'press' ? undefined : ref
   const before = await readPageState(tabId, fieldRef).catch(() => null)
   const startedAt = Date.now()
-  const current = { answer: action.dialog ?? 'dismiss', dialogs: [] as PageDialog[] }
+  const current: ActingState = {
+    answer: action.dialog ?? 'dismiss',
+    dialogs: [],
+    opening: new Set(),
+  }
+  const created = new Set<number>()
   const openedTabs: { tabId: number; url: string }[] = []
   const onCreated = (tab: chrome.tabs.Tab) => {
-    if (tab.openerTabId === tabId && tab.id !== undefined) {
-      openedTabs.push({ tabId: tab.id, url: tab.pendingUrl ?? tab.url ?? '' })
-    }
+    if (tab.id !== undefined) created.add(tab.id)
   }
+  const acted = await chrome.tabs.get(tabId)
+  const [inFront] = await chrome.tabs.query({ active: true, windowId: acted.windowId })
 
   acting.set(tabId, current)
   chrome.tabs.onCreated.addListener(onCreated)
@@ -347,10 +381,11 @@ export async function performObservedAction(
     const outcome = await performTabAction(args)
 
     if (outcome.sensitiveBlocked) return outcome
-    const effectBy = startedAt + (args.settle ? 0 : VISIBLE_EFFECT_MS)
+    const effectBy = Date.now() + (args.settle ? 0 : VISIBLE_EFFECT_MS)
     const loadedBy = startedAt + LOADING_MS
 
     for (;;) {
+      await claimOpenedTabs(current, created, openedTabs, acted.active ? undefined : inFront?.id)
       const state = await readPageState(tabId, fieldRef).catch(() => null)
       const ready = await evalInIsolated<string>(tabId, 'document.readyState').catch(
         () => 'loading',
@@ -360,8 +395,9 @@ export async function performObservedAction(
       const extra = { dialogs: current.dialogs, openedTabs }
       const changes = before && state ? describeChanges(before, state, extra) : undefined
       const noticed = downloading || (changes !== undefined && !changes.nothingChanged)
+      const opening = openedTabs.length < current.opening.size
 
-      if ((loading && Date.now() < loadedBy) || (!noticed && Date.now() < effectBy)) {
+      if ((loading && Date.now() < loadedBy) || ((opening || !noticed) && Date.now() < effectBy)) {
         await sleep(50)
         continue
       }

@@ -26,7 +26,6 @@ declare global {
     namespace tabs {
       interface Tab {
         id?: number
-        openerTabId?: number
         incognito?: boolean
         windowId?: number
         groupId?: number
@@ -125,7 +124,6 @@ declare global {
         url?: string
         active?: boolean
         windowId?: number
-        openerTabId?: number
       }): Promise<chrome.tabs.Tab>
       update(
         tabId: number,

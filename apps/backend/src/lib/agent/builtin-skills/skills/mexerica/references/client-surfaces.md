@@ -73,6 +73,9 @@ Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted serve
 - **Side panel per tab:** chat with Bots alongside any site, attach images, dictate voice, or toggle **Use this page** (reads URL, title, selection, and visible text — **never** reads `<input>` values).
 - **Visual annotations (`#1..#10`):** drop up to 10 numbered pins on page elements with notes and read-only React/Vue/Svelte tree inspection.
 - **Browser control (CDP):** opens background tabs in colored Tab Groups or a background window with **Ask before**, **Automatic**, or **Read-only** modes. Top overlay (`Approve` / `Decline` / `Stop` / `Continue`) automatically blocks password, card, and OTP fields, redacts credentials in DevTools, and detaches immediately when closed.
+- **Use my Chrome:** the side panel asks once whether Mexerica may use this Chrome. After **Use my Chrome**, the Bot can work in every open tab with the accounts already signed in there, without asking at each step: open sites, switch tabs, fill in and send forms, and download files. It works in tabs behind the one on screen, and what it does goes out in the person's name. Incognito tabs stay out of reach. Chrome may also ask about downloads; refusing only means the Bot does not learn the folder of a saved file.
+- **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode.
+- **Taking it back:** open the extension's **Settings → Use of your Chrome → Turn off**. Work stops at once and the Bot goes back to the side panel's tab and the tabs it opens. Signing out also removes the permission.
 - **X (`@mexericabot`):** optional helper on `x.com`/`twitter.com` to draft replies to mentions — you always publish replies yourself; the extension never posts on its own.
 
 ## CLI (`mexerica`, Rust)

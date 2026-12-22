@@ -1,0 +1,333 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { spawn } from 'node:child_process'
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+import type { ChildProcess } from 'node:child_process'
+import type { Readable, Writable } from 'node:stream'
+import type { PageChanges } from '../src/background/page-changes'
+import type { BrowserAction, ExtensionCallResult, ExtensionOp } from '../src/shared/protocol'
+
+const extRoot = resolve(import.meta.dir, '..')
+const chromePath = ['chromium', 'google-chrome', 'google-chrome-stable']
+  .map((name) => Bun.which(name))
+  .find(Boolean)
+
+const PAGE = `<!doctype html><title>Page</title>
+<form action="/sent"><input name="name" placeholder="Name"><input name="city" placeholder="City"><button>Send</button></form>
+<button onclick="document.querySelector('#out').textContent='Saved'">Save</button>
+<button onclick="setTimeout(()=>document.querySelector('#out').textContent='Late',250)">Slow</button>
+<button>Idle</button>
+<button onclick="if(confirm('Delete it?'))document.querySelector('#out').textContent='Deleted'">Delete</button>
+<button onclick="document.title='paid'">Pay now</button>
+<a href="/popup" target="_blank">Popup</a>
+<a href="/report.csv">Report</a>
+<form action="/sent"><input name="user" placeholder="User"><input type="password" name="p" placeholder="Key"><button>Enter account</button></form>
+<div style="position:relative;width:120px;height:30px"><button style="width:120px;height:30px">Below</button><div style="position:absolute;inset:0;background:#fff">Cookie notice</div></div>
+<p id="out"></p>`
+
+type Reply = { id?: number; result?: unknown; error?: { message: string } }
+type Snapshot = {
+  tabId: number
+  url: string
+  elements: { ref: string; text: string }[]
+  changes?: PageChanges
+}
+
+describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'mexerica-extension-'))
+  const pending = new Map<number, (reply: Reply) => void>()
+  let server: ReturnType<typeof Bun.serve>
+  let browser: ChildProcess
+  let page = ''
+  let nextId = 0
+  let front = 0
+  let back = 0
+
+  const send = <T>(method: string, params: object = {}, sessionId?: string): Promise<T> =>
+    new Promise((done, fail) => {
+      const id = ++nextId
+
+      pending.set(id, ({ result, error }) =>
+        error ? fail(new Error(`${method}: ${error.message}`)) : done(result as T),
+      )
+      const message = JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })
+
+      ;(browser.stdio[3] as Writable).write(`${message}\0`)
+    })
+
+  /** Runs in a page of the extension itself, where the side panel also lives. */
+  const inExtension = async <T>(body: string): Promise<T> => {
+    const reply = await send<{ result: { value: T }; exceptionDetails?: { text: string } }>(
+      'Runtime.evaluate',
+      { expression: `(async () => { ${body} })()`, awaitPromise: true, returnByValue: true },
+      page,
+    )
+
+    if (reply.exceptionDetails) throw new Error(JSON.stringify(reply.exceptionDetails))
+
+    return reply.result.value
+  }
+
+  const call = (op: ExtensionOp, params: object = {}) =>
+    inExtension<ExtensionCallResult>(
+      `return call(${JSON.stringify(op)}, ${JSON.stringify(params)})`,
+    )
+
+  const setAccess = async (browserAccess: boolean, driverMode = 'auto') => {
+    await inExtension(`
+      await chrome.storage.local.set({ 'mexerica.settings': { browserAccess: ${browserAccess}, language: 'en' } });
+      port.postMessage({ type: 'panel-prefs', driverMode: '${driverMode}', backgroundMode: 'tab-group' });
+      await new Promise((r) => setTimeout(r, 100));`)
+  }
+
+  const look = async (tabId: number) => (await call('look', { tabId })).data as Snapshot
+  const act = async (label: string, action: Partial<BrowserAction> = {}, tabId = back) => {
+    const found = (await look(tabId)).elements.find((element) => element.text.startsWith(label))
+
+    if (!found) throw new Error(`No element labelled ${label}`)
+
+    return call('act', { tabId, action: { kind: 'click', target: { ref: found.ref }, ...action } })
+  }
+  const changesOf = (result: ExtensionCallResult) => (result.data as Snapshot | undefined)?.changes
+  const fresh = (tabId = back) =>
+    call('act', { tabId, action: { kind: 'navigate', url: `${server.url}?${nextId}` } })
+
+  beforeAll(async () => {
+    const dist = join(folder, 'dist')
+
+    cpSync(join(extRoot, 'static'), dist, { recursive: true })
+    const build = await Bun.build({
+      entrypoints: [join(extRoot, 'src/background.ts')],
+      outdir: dist,
+      target: 'browser',
+    })
+
+    expect(build.success).toBe(true)
+    const manifest = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8'))
+
+    delete manifest.icons
+    delete manifest.action.default_icon
+    manifest.permissions.push('downloads')
+    manifest.optional_permissions = ['notifications']
+    await Bun.write(join(dist, 'manifest.json'), JSON.stringify(manifest))
+    await Bun.write(join(dist, 'blank.html'), '<title>Panel</title>')
+    server = Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      fetch: (request) => {
+        const { pathname } = new URL(request.url)
+
+        if (pathname === '/report.csv') {
+          return new Response('a,b\n1,2\n', {
+            headers: { 'content-disposition': 'attachment; filename="report.csv"' },
+          })
+        }
+
+        return new Response(pathname === '/sent' ? '<title>Sent</title><p>Thanks</p>' : PAGE, {
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        })
+      },
+    })
+    browser = spawn(
+      chromePath as string,
+      [
+        '--headless=new',
+        '--no-sandbox',
+        '--no-first-run',
+        '--remote-debugging-pipe',
+        '--enable-unsafe-extension-debugging',
+        `--user-data-dir=${join(folder, 'profile')}`,
+        'about:blank',
+      ],
+      { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] },
+    )
+    let buffer = ''
+
+    ;(browser.stdio[4] as Readable).on('data', (chunk: Buffer) => {
+      buffer += chunk.toString()
+      const messages = buffer.split('\0')
+
+      buffer = messages.pop() ?? ''
+      for (const message of messages) {
+        const reply = JSON.parse(message) as Reply
+        const settle = pending.get(Number(reply.id))
+
+        pending.delete(Number(reply.id))
+        if (typeof settle === 'function') settle(reply)
+      }
+    })
+    await send('Browser.setDownloadBehavior', {
+      behavior: 'allow',
+      downloadPath: join(folder, 'downloads'),
+      eventsEnabled: false,
+    })
+    const { id } = await send<{ id: string }>('Extensions.loadUnpacked', { path: dist })
+    const { targetId } = await send<{ targetId: string }>('Target.createTarget', {
+      url: `chrome-extension://${id}/blank.html`,
+    })
+
+    page = (await send<{ sessionId: string }>('Target.attachToTarget', { targetId, flatten: true }))
+      .sessionId
+    await Bun.sleep(1000)
+    const tabs = await inExtension<number[]>(`
+      const open = (active) => chrome.tabs.create({ url: '${server.url}', active });
+      const front = await open(true);
+      const back = await open(false);
+      globalThis.waits = new Map();
+      globalThis.asked = [];
+      globalThis.answer = true;
+      globalThis.port = chrome.runtime.connect({ name: 'mexerica-panel' });
+      port.onMessage.addListener((m) => {
+        if (m.type === 'call-result') waits.get(m.callId)?.(m.result);
+        if (m.type === 'approval-needed') {
+          asked.push(m.detail);
+          port.postMessage({ type: 'approval-reply', callId: m.callId, approved: answer });
+        }
+      });
+      globalThis.call = (op, params) => new Promise((done) => {
+        const callId = crypto.randomUUID();
+        waits.set(callId, done);
+        port.postMessage({ type: 'execute-call', call: { callId, sessionId: 's', agentName: 'Bot', op, params } });
+      });
+      port.postMessage({ type: 'panel-init', tabId: front.id, sessionKey: 's', sessionTitle: 'Test', driverMode: 'auto', backgroundMode: 'tab-group' });
+      await new Promise((r) => setTimeout(r, 800));
+      return [front.id, back.id];`)
+
+    front = tabs[0]!
+    back = tabs[1]!
+  }, 40_000)
+
+  afterAll(() => {
+    browser?.kill()
+    server?.stop(true)
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  })
+
+  const activeTab = () =>
+    inExtension<number>(
+      `return (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id`,
+    )
+
+  test('without the yes, the tabs of the person stay out of reach', async () => {
+    await setAccess(false)
+    const { data } = await call('list_tabs')
+
+    expect(data).toMatchObject({ browserAccess: false })
+    expect((data as { tabs: { tabId: number }[] }).tabs.map((tab) => tab.tabId)).toEqual([front])
+    for (const op of ['look', 'capture', 'focus_tab'] as const) {
+      expect(await call(op, { tabId: back })).toMatchObject({ ok: false, code: 'no_tab' })
+    }
+    expect(await call('look', { tabId: front })).toMatchObject({ ok: true })
+  })
+
+  test('with the yes, a form in a tab behind is sent and the front tab stays', async () => {
+    await setAccess(true)
+    const { data } = await call('list_tabs')
+
+    expect(data).toMatchObject({ browserAccess: true })
+    expect((data as { tabs: { tabId: number }[] }).tabs.map((tab) => tab.tabId)).toContain(back)
+    const filled = await act('Name', { kind: 'fill', text: 'Olá ção' })
+
+    expect(changesOf(filled)).toEqual({ field: 'Olá ção' })
+    await act('City', { kind: 'fill', text: 'Recife' })
+    const sent = await act('Send')
+
+    expect(changesOf(sent)?.url?.to).toContain('/sent?name=Ol')
+    expect(changesOf(sent)?.title).toEqual({ from: 'Page', to: 'Sent' })
+    expect(await activeTab()).toBe(front)
+  }, 20_000)
+
+  test('a screenshot of a tab behind works', async () => {
+    await fresh()
+    expect((await call('capture', { tabId: back })).screenshotBase64?.length).toBeGreaterThan(1000)
+  }, 20_000)
+
+  test('scrolling a tab behind works', async () => {
+    await fresh()
+    const started = Date.now()
+
+    expect(
+      await call('act', { tabId: back, action: { kind: 'scroll', pixels: 200 } }),
+    ).toMatchObject({ ok: true })
+    expect(Date.now() - started).toBeLessThan(3000)
+  }, 20_000)
+
+  test('each step says what changed on the page', async () => {
+    await fresh()
+    expect(changesOf(await act('Save'))).toEqual({ appeared: ['Saved'] })
+    expect(changesOf(await act('Slow'))).toEqual({ appeared: ['Late'], disappeared: ['Saved'] })
+    expect(changesOf(await act('Idle'))).toEqual({ nothingChanged: true })
+  }, 20_000)
+
+  test('a page confirmation never holds the work', async () => {
+    await fresh()
+    expect(changesOf(await act('Delete'))).toEqual({
+      dialogs: [{ type: 'confirm', message: 'Delete it?', answer: 'dismiss' }],
+    })
+    expect(changesOf(await act('Delete', { dialog: 'accept' }))).toEqual({
+      appeared: ['Deleted'],
+      dialogs: [{ type: 'confirm', message: 'Delete it?', answer: 'accept' }],
+    })
+  }, 20_000)
+
+  test('a covered button is reported instead of clicking what is on top', async () => {
+    await fresh()
+    const result = await act('Below')
+
+    expect(result.ok).toBe(false)
+    expect(result.error).toContain('Cookie notice')
+  }, 20_000)
+
+  test('a download comes back with its file', async () => {
+    await fresh()
+    const [file] = changesOf(await act('Report'))?.downloads ?? []
+
+    expect(file).toMatchObject({ name: 'report.csv', state: 'completed' })
+    expect(readFileSync(file!.path!, 'utf8')).toBe('a,b\n1,2\n')
+    expect((await call('list_downloads')).data).toMatchObject({ downloads: [{ path: file!.path }] })
+  }, 20_000)
+
+  test('a tab opened by a step can be used next', async () => {
+    await fresh()
+    const [opened] = changesOf(await act('Popup'))?.openedTabs ?? []
+
+    expect(opened).toBeDefined()
+    expect(await activeTab()).toBe(front)
+    await setAccess(false)
+    expect((await look(opened!.tabId)).url).toContain('/popup')
+    await call('close_tab', { tabId: opened!.tabId })
+    await setAccess(true)
+  }, 20_000)
+
+  test('payments and passwords wait for the person even after the yes', async () => {
+    await fresh()
+    await inExtension('asked.length = 0; answer = false')
+    expect(await act('Pay now')).toMatchObject({ ok: false, code: 'declined' })
+    expect(await act('Enter account')).toMatchObject({ ok: false, code: 'declined' })
+    expect(await act('[SENSITIVE FIELD]', { kind: 'fill', text: 'x' })).toMatchObject({
+      code: 'sensitive_field',
+    })
+    expect(await inExtension<string[]>('return asked')).toHaveLength(2)
+    await inExtension('answer = true')
+    expect(changesOf(await act('Pay now'))?.title?.to).toBe('paid')
+  }, 20_000)
+
+  test('switching tabs brings the chosen one to the front', async () => {
+    await call('focus_tab', { tabId: back })
+    expect(await activeTab()).toBe(back)
+    await call('focus_tab', { tabId: front })
+    expect(await activeTab()).toBe(front)
+  })
+
+  test('taking the yes back stops the reach at once', async () => {
+    await setAccess(false)
+    expect(await call('look', { tabId: back })).toMatchObject({ ok: false, code: 'no_tab' })
+    const attached = await inExtension<number[]>(
+      `return (await chrome.debugger.getTargets()).filter((t) => t.attached && t.tabId).map((t) => t.tabId)`,
+    )
+
+    expect(attached).not.toContain(back)
+  })
+})
