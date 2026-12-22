@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">Lakukan tanpa bertanya jika bisa dibatalkan</string>
+    <string name="mexerica_alone_on_help">Saat Anda memintanya di chat pribadi, Berga dan Bot yang menyetujui otomatis langsung melakukannya. Anda melihat apa yang berubah dan bisa membatalkannya selama 30 hari.</string>
+    <string name="mexerica_alone_off_help">Nonaktif: Berga dan Bot Anda bertanya sebelum setiap perubahan ini.</string>
+    <string name="mexerica_alone_always_ask">Selalu tanya dulu</string>
+    <string name="mexerica_alone_always_ask_kind">Selalu tanya dulu: %1$s</string>
+    <string name="mexerica_alone_will_ask">Mulai sekarang Anda akan ditanya dulu</string>
+    <string name="mexerica_alone_load_failed">Tidak dapat memuat pilihan Anda.</string>
+    <string name="mexerica_alone_save_failed">Tidak dapat menyimpan. Coba lagi.</string>
+    <string name="mexerica_alone_notes">Catatan</string>
+    <string name="mexerica_alone_people">Orang</string>
+    <string name="mexerica_alone_bot_faces">Wajah Bot</string>
+    <string name="mexerica_alone_conversation_names">Nama percakapan</string>
+    <string name="mexerica_alone_undo">Urungkan</string>
+    <string name="mexerica_alone_undone">Dibatalkan</string>
+    <string name="mexerica_alone_undo_failed">Tidak dapat dibatalkan. Coba lagi.</string>
+    <string name="mexerica_alone_changed_after">Ada yang berubah setelah itu, jadi tidak ada yang dibatalkan</string>
+    <string name="mexerica_alone_renamed">Nama percakapan diganti: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">Wajah baru %1$s: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">Kontak ditambahkan: %1$s</string>
+    <string name="mexerica_alone_contact_updated">Kontak diperbarui: %1$s</string>
+    <string name="mexerica_alone_note_saved">Catatan disimpan: %1$s</string>
+    <string name="mexerica_alone_note_updated">Catatan diperbarui: %1$s</string>
+    <string name="mexerica_alone_field_name">Nama</string>
+    <string name="mexerica_alone_field_category">Kategori</string>
+    <string name="mexerica_alone_field_contact">Kontak</string>
+    <string name="mexerica_alone_field_title">Judul</string>
+    <string name="mexerica_alone_field_text">Teks</string>
+    <string name="mexerica_alone_field_face">Wajah</string>
+    <string name="mexerica_alone_changes">Perubahan yang bisa dibatalkan</string>
+    <string name="mexerica_alone_changes_empty">Belum ada riwayat</string>
+    <string name="mexerica_alone_changes_failed">Tidak dapat memuat riwayat</string>
+    <string name="mexerica_alone_changes_kept">Perubahan yang bisa dibatalkan disimpan %1$d hari.</string>
+    <string name="mexerica_alone_load_more">Muat lagi</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">Hari ini</string>
+</resources>
