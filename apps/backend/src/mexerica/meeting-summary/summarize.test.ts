@@ -65,7 +65,7 @@ describe('meeting summary', () => {
           },
         }),
       createSession: (_cwd, servers, _system, runtime) => {
-        seen.push(servers, runtime.env)
+        seen.push(servers, runtime?.env)
 
         return Promise.resolve({ sessionId: 's' })
       },
@@ -75,7 +75,7 @@ describe('meeting summary', () => {
         return Promise.resolve({ stopReason: 'end_turn' })
       },
       cancel: () => {},
-      closeSession: () => Promise.resolve(),
+      closeSession: () => Promise.resolve({}),
       close: () => {},
     }
 
