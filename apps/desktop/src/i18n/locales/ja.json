@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "See which apps can read your Bots and end their access.": "どのアプリがボットを読めるかを確認し、アクセスを終了できます。",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "アプリが MCP サーバーを求める欄にこのアドレスを貼り付けてください。ブラウザーが開くので、サインインしてボットを選びます。",
+  "Could not load the connected apps.": "接続済みのアプリを読み込めませんでした。",
+  "Could not revoke the access": "アクセスを取り消せませんでした",
+  "Revoke access for {app}?": "{app} のアクセスを取り消しますか？",
+  "It stops reading your Bots right away. What it already received may stay with it.": "すぐにボットを読めなくなります。すでに受け取った情報は、アプリ側に残ることがあります。",
+  "Access revoked": "アクセスを取り消しました",
+  "This server is not accepting new connections.": "このサーバーは新しい接続を受け付けていません。",
+  "Connect an app": "アプリを接続",
+  "An app": "アプリ",
+  "Connected apps": "接続済みのアプリ",
+  "No app is connected.": "接続されているアプリはありません。",
+  "Access until {date}": "アクセス期限: {date}",
+  "Last read: {date}": "最後の読み取り: {date}",
+  "Not read yet": "まだ読み取りなし"
 }

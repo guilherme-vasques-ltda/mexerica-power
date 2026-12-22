@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "See which apps can read your Bots and end their access.": "查看哪些应用可以读取你的 Bot，并结束它们的访问。",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "将此地址粘贴到应用要求填写 MCP 服务器的位置。浏览器会打开，供你登录并选择 Bot。",
+  "Could not load the connected apps.": "无法加载已连接的应用。",
+  "Could not revoke the access": "无法撤销访问权限",
+  "Revoke access for {app}?": "撤销 {app} 的访问权限？",
+  "It stops reading your Bots right away. What it already received may stay with it.": "它会立即停止读取你的 Bot。已收到的内容可能仍保留在应用中。",
+  "Access revoked": "已撤销访问权限",
+  "This server is not accepting new connections.": "此服务器不接受新连接。",
+  "Connect an app": "连接应用",
+  "An app": "某个应用",
+  "Connected apps": "已连接的应用",
+  "No app is connected.": "没有已连接的应用。",
+  "Access until {date}": "访问有效期至 {date}",
+  "Last read: {date}": "上次读取：{date}",
+  "Not read yet": "尚未读取"
 }

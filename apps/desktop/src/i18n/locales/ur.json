@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ کم از کم",
   "≥ {pct}% of Limit": "≥ حد کا {pct}%",
-  "✓ used": "استعمال"
+  "✓ used": "استعمال",
+  "See which apps can read your Bots and end their access.": "دیکھیں کہ کون سی ایپس آپ کے Bots پڑھ سکتی ہیں اور ان کی رسائی ختم کریں۔",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "یہ پتہ وہاں پیسٹ کریں جہاں ایپ MCP سرور مانگے۔ براؤزر کھلے گا تاکہ آپ سائن ان کر کے اپنے Bots چن سکیں۔",
+  "Could not load the connected apps.": "منسلک ایپس لوڈ نہیں ہو سکیں۔",
+  "Could not revoke the access": "رسائی منسوخ نہیں ہو سکی",
+  "Revoke access for {app}?": "{app} کی رسائی منسوخ کریں؟",
+  "It stops reading your Bots right away. What it already received may stay with it.": "یہ فوراً آپ کے Bots پڑھنا بند کر دے گی۔ جو مل چکا ہے وہ اس کے پاس رہ سکتا ہے۔",
+  "Access revoked": "رسائی منسوخ کر دی گئی",
+  "This server is not accepting new connections.": "یہ سرور نئے کنکشن قبول نہیں کر رہا۔",
+  "Connect an app": "ایپ منسلک کریں",
+  "An app": "ایک ایپ",
+  "Connected apps": "منسلک ایپس",
+  "No app is connected.": "کوئی ایپ منسلک نہیں ہے۔",
+  "Access until {date}": "{date} تک رسائی",
+  "Last read: {date}": "آخری بار پڑھا: {date}",
+  "Not read yet": "ابھی تک نہیں پڑھا"
 }

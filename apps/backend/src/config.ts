@@ -27,6 +27,7 @@ import {
   mexericaDeliverableCommentsEnabled,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
+import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
@@ -130,6 +131,7 @@ export const config = {
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
+  mexericaExternalMcp: mexericaExternalMcpConfig(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),

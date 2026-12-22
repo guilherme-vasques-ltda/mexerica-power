@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "See which apps can read your Bots and end their access.": "ดูว่าแอปใดอ่านบอทของคุณได้และยุติการเข้าถึงของแอปเหล่านั้น",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "วางที่อยู่นี้ในช่องที่แอปขอเซิร์ฟเวอร์ MCP เบราว์เซอร์จะเปิดขึ้นให้คุณลงชื่อเข้าใช้และเลือกบอท",
+  "Could not load the connected apps.": "โหลดแอปที่เชื่อมต่อไม่สำเร็จ",
+  "Could not revoke the access": "เพิกถอนการเข้าถึงไม่สำเร็จ",
+  "Revoke access for {app}?": "เพิกถอนการเข้าถึงของ {app} หรือไม่",
+  "It stops reading your Bots right away. What it already received may stay with it.": "แอปจะหยุดอ่านบอทของคุณทันที ข้อมูลที่ได้รับไปแล้วอาจยังอยู่ในแอป",
+  "Access revoked": "เพิกถอนการเข้าถึงแล้ว",
+  "This server is not accepting new connections.": "เซิร์ฟเวอร์นี้ไม่รับการเชื่อมต่อใหม่",
+  "Connect an app": "เชื่อมต่อแอป",
+  "An app": "แอปหนึ่ง",
+  "Connected apps": "แอปที่เชื่อมต่อ",
+  "No app is connected.": "ไม่มีแอปที่เชื่อมต่อ",
+  "Access until {date}": "เข้าถึงได้ถึง {date}",
+  "Last read: {date}": "อ่านล่าสุด: {date}",
+  "Not read yet": "ยังไม่เคยอ่าน"
 }

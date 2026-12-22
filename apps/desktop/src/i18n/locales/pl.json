@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ przynajmniej",
   "≥ {pct}% of Limit": "≥ {pct}% limitu",
-  "✓ used": "✓ używany"
+  "✓ used": "✓ używany",
+  "See which apps can read your Bots and end their access.": "Zobacz, które aplikacje mogą odczytywać twoje Bots, i zakończ ich dostęp.",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "Wklej ten adres tam, gdzie aplikacja prosi o serwer MCP. Otworzy się przeglądarka, w której zalogujesz się i wybierzesz swoje Bots.",
+  "Could not load the connected apps.": "Nie udało się wczytać połączonych aplikacji.",
+  "Could not revoke the access": "Nie udało się odwołać dostępu",
+  "Revoke access for {app}?": "Odwołać dostęp {app}?",
+  "It stops reading your Bots right away. What it already received may stay with it.": "Natychmiast przestanie odczytywać twoje Bots. To, co już otrzymała, może w niej pozostać.",
+  "Access revoked": "Dostęp odwołany",
+  "This server is not accepting new connections.": "Ten serwer nie przyjmuje nowych połączeń.",
+  "Connect an app": "Połącz aplikację",
+  "An app": "Aplikacja",
+  "Connected apps": "Połączone aplikacje",
+  "No app is connected.": "Brak połączonych aplikacji.",
+  "Access until {date}": "Dostęp do {date}",
+  "Last read: {date}": "Ostatni odczyt: {date}",
+  "Not read yet": "Jeszcze bez odczytu"
 }

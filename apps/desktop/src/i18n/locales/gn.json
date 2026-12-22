@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ michĩvéramo",
   "≥ {pct}% of Limit": "≥ {pct}% límite-gui",
-  "✓ used": "✓ ojeipuru"
+  "✓ used": "✓ ojeipuru",
+  "See which apps can read your Bots and end their access.": "Ehecha mba'e app-pa ikatu omoñe'ẽ nde Bots ha emboty ijeike.",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "Emboja ko dirección pe app ojerurehápe peteĩ servidor MCP. Ojepe'áta navegador reike ha reiporavo hag̃ua nde Bots.",
+  "Could not load the connected apps.": "Ndaikatúi oñemyenyhẽ umi app ojoajúva.",
+  "Could not revoke the access": "Ndaikatúi ojeipe'a pe jeike",
+  "Revoke access for {app}?": "Eipe'ápa {app} jeike?",
+  "It stops reading your Bots right away. What it already received may stay with it.": "Upepete ndoikatumo'ãvéima omoñe'ẽ nde Bots. Pe ohupytýmava ikatu opyta ipype.",
+  "Access revoked": "Jeike ojeipe'áma",
+  "This server is not accepting new connections.": "Ko servidor ndohupytýi joaju pyahu.",
+  "Connect an app": "Embojoaju peteĩ app",
+  "An app": "Peteĩ app",
+  "Connected apps": "App ojoajúva",
+  "No app is connected.": "Ndaipóri app ojoajúva.",
+  "Access until {date}": "Jeike {date} peve",
+  "Last read: {date}": "Omoñe'ẽ ramoite: {date}",
+  "Not read yet": "Nomoñe'ẽi gueteri"
 }

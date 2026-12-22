@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত"
+  "✓ used": "✓ ব্যবহৃত",
+  "See which apps can read your Bots and end their access.": "কোন অ্যাপগুলো আপনার Bots পড়তে পারে তা দেখুন এবং তাদের অ্যাক্সেস শেষ করুন।",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "অ্যাপ যেখানে MCP সার্ভার চায় সেখানে এই ঠিকানা পেস্ট করুন। ব্রাউজার খুলবে, যাতে আপনি সাইন ইন করে আপনার Bots বেছে নিতে পারেন।",
+  "Could not load the connected apps.": "সংযুক্ত অ্যাপগুলো লোড করা যায়নি।",
+  "Could not revoke the access": "অ্যাক্সেস প্রত্যাহার করা যায়নি",
+  "Revoke access for {app}?": "{app}-এর অ্যাক্সেস প্রত্যাহার করবেন?",
+  "It stops reading your Bots right away. What it already received may stay with it.": "এটি সঙ্গে সঙ্গে আপনার Bots পড়া বন্ধ করবে। যা পেয়ে গেছে তা তার কাছে থেকে যেতে পারে।",
+  "Access revoked": "অ্যাক্সেস প্রত্যাহার করা হয়েছে",
+  "This server is not accepting new connections.": "এই সার্ভার নতুন সংযোগ নিচ্ছে না।",
+  "Connect an app": "একটি অ্যাপ সংযুক্ত করুন",
+  "An app": "একটি অ্যাপ",
+  "Connected apps": "সংযুক্ত অ্যাপ",
+  "No app is connected.": "কোনো অ্যাপ সংযুক্ত নেই।",
+  "Access until {date}": "{date} পর্যন্ত অ্যাক্সেস",
+  "Last read: {date}": "শেষবার পড়েছে: {date}",
+  "Not read yet": "এখনও পড়েনি"
 }

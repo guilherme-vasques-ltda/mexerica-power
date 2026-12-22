@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "See which apps can read your Bots and end their access.": "查看哪些 App 可以讀取你的 Bot，並結束它們的存取權。",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "將此網址貼到 App 要求填寫 MCP 伺服器的位置。瀏覽器會開啟，讓你登入並選擇 Bot。",
+  "Could not load the connected apps.": "無法載入已連接的 App。",
+  "Could not revoke the access": "無法撤銷存取權",
+  "Revoke access for {app}?": "要撤銷 {app} 的存取權嗎？",
+  "It stops reading your Bots right away. What it already received may stay with it.": "它會立即停止讀取你的 Bot。已收到的內容可能仍保留在 App 中。",
+  "Access revoked": "已撤銷存取權",
+  "This server is not accepting new connections.": "此伺服器不接受新連線。",
+  "Connect an app": "連接 App",
+  "An app": "某個 App",
+  "Connected apps": "已連接的 App",
+  "No app is connected.": "沒有已連接的 App。",
+  "Access until {date}": "存取權有效至 {date}",
+  "Last read: {date}": "上次讀取：{date}",
+  "Not read yet": "尚未讀取"
 }

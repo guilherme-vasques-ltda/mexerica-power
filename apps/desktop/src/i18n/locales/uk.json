@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "See which apps can read your Bots and end their access.": "Перегляньте, які застосунки можуть читати ваші Bots, і припиніть їхній доступ.",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "Вставте цю адресу там, де застосунок запитує MCP-сервер. Відкриється браузер, щоб ви увійшли й вибрали свої Bots.",
+  "Could not load the connected apps.": "Не вдалося завантажити підключені застосунки.",
+  "Could not revoke the access": "Не вдалося скасувати доступ",
+  "Revoke access for {app}?": "Скасувати доступ {app}?",
+  "It stops reading your Bots right away. What it already received may stay with it.": "Він одразу перестане читати ваші Bots. Те, що вже отримано, може залишитися в нього.",
+  "Access revoked": "Доступ скасовано",
+  "This server is not accepting new connections.": "Цей сервер не приймає нових підключень.",
+  "Connect an app": "Підключити застосунок",
+  "An app": "Застосунок",
+  "Connected apps": "Підключені застосунки",
+  "No app is connected.": "Немає підключених застосунків.",
+  "Access until {date}": "Доступ до {date}",
+  "Last read: {date}": "Останнє читання: {date}",
+  "Not read yet": "Ще не читав"
 }

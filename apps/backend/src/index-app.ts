@@ -43,6 +43,8 @@ import {
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
+import { ISSUER_PATH, RESOURCE_PATH } from '@/mexerica/external-mcp/contract'
+import { createExternalMcp } from '@/mexerica/external-mcp/routes'
 import { createMcpCallAuditRoutes } from '@/mexerica/mcp-call-audit/routes'
 import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
 import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
@@ -235,6 +237,11 @@ app.route(
   '/mexerica-mcp-calls',
   createMcpCallAuditRoutes({ authenticate: requireAuth, verifyTeamId: resolveVerifiedTeamId }),
 )
+const externalMcp = createExternalMcp(requireAuth)
+
+app.route(RESOURCE_PATH, externalMcp.resource)
+app.route(ISSUER_PATH, externalMcp.issuer)
+app.route('/.well-known', externalMcp.discovery)
 app.route('/mexerica-search', createMessageSearchRoutes({ verifyTeamId: resolveVerifiedTeamId }))
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)

@@ -12369,5 +12369,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "See which apps can read your Bots and end their access.": "Lihat aplikasi mana yang dapat membaca Bot Anda dan akhiri aksesnya.",
+  "Paste this address where the app asks for an MCP server. The browser opens for you to sign in and choose your Bots.": "Tempelkan alamat ini di tempat aplikasi meminta server MCP. Browser akan terbuka agar Anda bisa masuk dan memilih Bot.",
+  "Could not load the connected apps.": "Tidak dapat memuat aplikasi yang terhubung.",
+  "Could not revoke the access": "Tidak dapat mencabut akses",
+  "Revoke access for {app}?": "Cabut akses {app}?",
+  "It stops reading your Bots right away. What it already received may stay with it.": "Aplikasi langsung berhenti membaca Bot Anda. Yang sudah diterima mungkin tetap tersimpan di sana.",
+  "Access revoked": "Akses dicabut",
+  "This server is not accepting new connections.": "Server ini tidak menerima koneksi baru.",
+  "Connect an app": "Hubungkan aplikasi",
+  "An app": "Sebuah aplikasi",
+  "Connected apps": "Aplikasi terhubung",
+  "No app is connected.": "Tidak ada aplikasi yang terhubung.",
+  "Access until {date}": "Akses hingga {date}",
+  "Last read: {date}": "Terakhir dibaca: {date}",
+  "Not read yet": "Belum pernah membaca"
 }
