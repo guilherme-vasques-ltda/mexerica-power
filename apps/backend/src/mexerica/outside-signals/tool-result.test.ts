@@ -142,7 +142,7 @@ describe('from the runtime to the app and the transcript', () => {
         ...payload,
         title: 'mcp__nuphos-tools__web_fetch',
         rawInput: {
-          ...(payload.rawInput as Record<string, unknown> | undefined),
+          ...('rawInput' in payload ? payload.rawInput : {}),
           arguments: { url: 'https://files.example/private-page' },
         },
       })
