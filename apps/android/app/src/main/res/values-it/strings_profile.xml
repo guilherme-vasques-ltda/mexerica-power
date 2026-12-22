@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Completato</string>
     <string name="profile_deletion_status_unknown">Stato sconosciuto (%1$s)</string>
     <string name="profile_deletion_requested_at">Richiesta il: %1$s</string>
-    <string name="profile_deletion_complete_by">Completa entro: %1$s</string>
+    <string name="profile_deletion_complete_by">Account disattivato dal: %1$s</string>
     <string name="profile_deletion_send_code_to">Invia un codice di verifica a %1$s.</string>
     <string name="profile_deletion_send_code_failed">Impossibile inviare il codice. Riprova.</string>
     <string name="profile_deletion_no_receipt">Il server non ha restituito ricevuta. Controlla lo stato prima di riprovare.</string>

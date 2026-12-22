@@ -18,9 +18,9 @@
     <string name="mexerica_projects_repos">GitHub リポジトリ</string>
     <string name="mexerica_projects_no_repos">まだリポジトリはありません。</string>
     <string name="mexerica_projects_instructions">プロジェクトの指示</string>
-    <string name="mexerica_projects_inside">含まれるタスクと Bot</string>
+    <string name="mexerica_projects_inside">含まれるジョブと Bot</string>
     <string name="mexerica_projects_inside_empty">このプロジェクトではまだ何も開かれていません。</string>
-    <string name="mexerica_projects_new_task">このプロジェクトで新しいタスク</string>
+    <string name="mexerica_projects_new_task">このプロジェクトで新しいジョブ</string>
     <string name="mexerica_projects_name">プロジェクト名</string>
     <string name="mexerica_projects_branch">ブランチ</string>
     <string name="mexerica_projects_remove_repo">%1$s を外す</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">プロジェクトを作成</string>
     <string name="mexerica_projects_save">保存</string>
     <string name="mexerica_projects_delete_title">%1$s を削除しますか？</string>
-    <string name="mexerica_projects_delete_body">タスクと Bot はプロジェクトなしで残ります。コンピューター上の既存のクローンは削除されません。</string>
+    <string name="mexerica_projects_delete_body">ジョブと Bot はプロジェクトなしで残ります。コンピューター上の既存のクローンは削除されません。</string>
     <string name="mexerica_projects_bot_menu">プロジェクト</string>
     <string name="mexerica_projects_bot_title">%1$s のプロジェクト</string>
     <string name="mexerica_projects_none">プロジェクトなし</string>
