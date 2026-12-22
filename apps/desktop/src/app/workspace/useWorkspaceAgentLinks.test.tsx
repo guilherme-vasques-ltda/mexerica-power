@@ -181,7 +181,7 @@ async function throughTheChannel() {
     }
   }
   mock.module('electron', () => ({
-    BrowserWindow: { getAllWindows: () => [parent] },
+    BrowserWindow: { getAllWindows: () => [parent], getFocusedWindow: () => null },
     Notification: FakeNotification,
   }))
   mock.module('../../../electron/auth-session.ts', () => ({
