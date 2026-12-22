@@ -18,6 +18,27 @@ export * from './lifecycle-model'
 
 const MAX_CONSENTS = 16
 
+/** Runs `work`, but stops waiting for it the moment its generation is switched off. */
+async function untilAborted<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> {
+  if (signal.aborted) throw new Denied('stale_generation')
+  let stop = () => {}
+  const aborted = new Promise<never>((_resolve, reject) => {
+    stop = () => {
+      reject(new Denied('stale_generation'))
+    }
+    signal.addEventListener('abort', stop, { once: true })
+  })
+
+  try {
+    return await Promise.race([work(), aborted])
+  } finally {
+    signal.removeEventListener('abort', stop)
+  }
+}
+
+/** One table per process: every default lifecycle sees, and can stop, what another one started. */
+const processResources = new ResourceTable()
+
 export function createLifecycle(deps: LifecycleDeps) {
   const { store, resources } = deps
   const core = createLifecycleCore(deps)
@@ -223,8 +244,13 @@ export function createLifecycle(deps: LifecycleDeps) {
 
     if (!found) throw new Denied('no_handler')
     if (found.generation !== row.generation) throw new Denied('stale_generation')
+    const output = await untilAborted(found.signal, async () => (found.fn as Handler)(input))
+    const after = await load(key)
 
-    return (found.fn as Handler)(input)
+    if (after?.effective !== 'active' || after.generation !== found.generation)
+      throw new Denied('stale_generation')
+
+    return output
   }
 
   return {
@@ -249,7 +275,7 @@ export const defaultLifecycle = (
 ) =>
   createLifecycle({
     store: pluginStore,
-    resources: new ResourceTable(),
+    resources: processResources,
     manifest,
     module,
     activity: pluginActivity,
