@@ -29,6 +29,7 @@ import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
 import { autoCompactionChannels } from './auto-compaction'
 import { responseStyleChannels } from './response-style'
+import { instructionReviewChannels } from './instruction-review'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -84,6 +85,7 @@ export const mexericaAppChannels = {
   ...equivalentModelChannels,
   ...autoCompactionChannels,
   ...responseStyleChannels,
+  ...instructionReviewChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,

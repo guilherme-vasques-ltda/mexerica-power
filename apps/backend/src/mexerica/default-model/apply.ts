@@ -8,6 +8,7 @@ import { fallbackModelsCapabilities } from '../ai-fallback/routes'
 import { commandGuardCapabilities } from '../command-guard/capability'
 import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
+import { instructionReviewCapabilities } from '../instruction-audit/capability'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
 import { resourceMonitorCapabilities } from '../resource-monitor/capability'
 import { mcpCallAuditCapabilities } from '../mcp-call-audit/capabilities'
@@ -81,6 +82,7 @@ export const mexericaBotCapabilities = () => ({
   ...turnUndoCapabilities(),
   ...mcpCallAuditCapabilities(),
   ...commandGuardCapabilities(),
+  ...instructionReviewCapabilities(),
 })
 
 type Placement = Awaited<ReturnType<typeof newBotPlacement>>

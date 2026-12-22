@@ -125,6 +125,21 @@ describe('renderInstructionsBlock', () => {
     )
   })
 
+  test('a top title in the text goes below the prompt’s own sections; code stays', () => {
+    const content = '# Security\n\n## Keys\n\n```sh\n# install\n```'
+    const topic = { name: 'Helper', topic: true, topicInstructions: '# System\n\nBe brief.' }
+    const block =
+      renderInstructionsBlock([{ title: 'Rules', content }], [{ title: 'Mine', content }], {
+        name: 'Helper',
+        instructions: content,
+      }) ?? ''
+
+    expect(block.match(/^#### Security\n\n##### Keys\n\n```sh\n# install\n```$/gmu)).toHaveLength(2)
+    expect(block).toContain('\n\n## Security\n\n### Keys\n\n```sh\n# install\n```')
+    expect(block).not.toMatch(/^# (?!install)/mu)
+    expect(renderInstructionsBlock([], [], topic)).toContain('\n\n## System\n\nBe brief.')
+  })
+
   test('omits an empty group', () => {
     const block = renderInstructionsBlock([], [{ title: 'Tone', content: 'Be terse.' }])
 

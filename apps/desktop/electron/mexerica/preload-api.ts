@@ -22,6 +22,7 @@ import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
 import { responseStylePreloadApi } from './response-style-preload'
+import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -77,6 +78,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...equivalentModelPreloadApi,
     ...autoCompactionPreloadApi,
     ...responseStylePreloadApi,
+    ...instructionReviewPreloadApi,
     ...approvalDefaultPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>

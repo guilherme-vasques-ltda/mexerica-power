@@ -1031,6 +1031,7 @@
   "POST /agent/conversations/:sessionId/agents": "user",
   "POST /agent/conversations/:sessionId/bot": "user",
   "POST /agent/conversations/:sessionId/bot-onboarding": "user",
+  "POST /agent/conversations/:sessionId/instructions/review": "user",
   "POST /agent/conversations/:sessionId/browser/hand-back": "user",
   "POST /agent/conversations/:sessionId/cancel-runtime": "user",
   "POST /agent/conversations/:sessionId/channel-messages": "user",

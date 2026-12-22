@@ -35,6 +35,7 @@ import { isAgentCaller } from '@/mexerica/berga/guard'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { changeBotEngine } from '@/mexerica/engine/routes'
+import { reviewBotInstructions } from '@/mexerica/instruction-audit/routes'
 import { avatarBodyLimit } from '@/routes/auth'
 
 import { agent } from './router'
@@ -128,6 +129,8 @@ agent.patch('/conversations/:sessionId/instructions', async (c) => {
 
   return c.json({ instructions })
 })
+
+agent.post('/conversations/:sessionId/instructions/review', reviewBotInstructions)
 
 const visibilityBody = z.object({ public: z.boolean(), teamId: z.string().optional() }).strict()
 

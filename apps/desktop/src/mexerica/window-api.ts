@@ -7,6 +7,7 @@ import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
+import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
@@ -148,6 +149,7 @@ export type MexericaWindowApi = SealedWindowApi &
   EquivalentModelsWindowApi &
   AutoCompactionWindowApi &
   ResponseStyleWindowApi &
+  InstructionReviewWindowApi &
   McpCallAuditWindowApi &
   ApprovalDefaultWindowApi &
   McpExtrasWindowApi &

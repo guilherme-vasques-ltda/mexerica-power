@@ -234,6 +234,7 @@ test('advertises support for role avatars', async () => {
     botResourceMonitor: 1,
     turnUndo: 2,
     catastropheGuard: 1,
+    instructionReview: 1,
   })
 })
 
