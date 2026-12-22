@@ -590,6 +590,8 @@ Permissão dada antes de dirigir (iPhone, Ajustes → Voz → "Antes de dirigir"
 
 No painel do Live do Skyberga, “Preparando o Live…” não usa selo ao vivo nem sinal de que o microfone já funciona. Enquanto prepara ou está pausado, o cabeçalho ocioso não diz “Pronto para ajudar”. Uma pausa reaproveita o aviso âmbar com `role="alert"`: informa a causa, o que fazer e que nada está sendo enviado; cita só a mídia escolhida. Permissão do microfone, dispositivo indisponível, falha de áudio no Mac e desconexão do provedor são estados diferentes. A pausa não aparece junto com um segundo aviso que repete o mesmo erro.
 
+Modelo padrão para Bots novos (Desktop, Ajustes › IA dos Bots): o `AppSelect` lista apenas pares de conexão e modelo disponíveis. Sem opções, uma linha de estado explica se falta conexão ou catálogo; durante a leitura não há seleção editável. Só mostre que não há IA conectada depois de consultar as assinaturas. Se o modelo sair da lista, “Modelo não confirmado” substitui o rótulo, sem marcar outro modelo. Só um administrador pode escolher ou limpar; “Limpar padrão” continua disponível mesmo sem conexão pronta. Sem acesso ao ajuste, a escolha anterior não aparece. Quando a leitura falha, “Tentar de novo” repete a consulta. Após salvar, devolva o foco ao seletor se a pessoa não o moveu. A renovação da sessão inicia uma leitura nova.
+
 ### Biblioteca privada do Titanos
 
 Quando o servidor anuncia o recurso, a ação secundária na conta abre o seletor privado em um Modal. Mostre a conta, o Bot autorizado e o arquivo escolhido, nunca o caminho. A confirmação acontece no Titanos; congele a escolha até cancelar ou obter o recibo. Não coloque a imagem nem o nome na conversa.
