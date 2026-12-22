@@ -3,8 +3,8 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
+import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
 import { useDb } from '@/lib/test/doubles/db'
-import { useRedis } from '@/lib/test/doubles/redis'
 
 import { iphoneApps } from './account-devices'
 import { READY_DEVICE_APPS } from './policy'
@@ -109,13 +109,8 @@ useDb({
       }),
     }) as unknown as Db,
 })
-useRedis({
-  redisEnabled: () => true,
-  withRedis: (op) =>
-    op({
-      mget: async (keys: string[]) =>
-        keys.map((key) => (key.endsWith(':mac') ? '{"seenAt":1}' : null)),
-    } as Parameters<typeof op>[0]),
+useAgentDevicePresence({
+  isDevicePresent: (_userId, deviceId) => Promise.resolve(deviceId === 'mac'),
 })
 
 function ask(userId = 'ana', { teamId = TEAM, enabled = true, session = String(PIXEL) } = {}) {

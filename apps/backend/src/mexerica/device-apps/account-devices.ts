@@ -89,7 +89,7 @@ async function androidPhones(
 
   // The id only tells the rows of one answer apart: the session's own id stays here.
   return rows.map(({ _id }, index) => ({
-    deviceId: `android_${index + 1}`,
+    deviceId: `android_${String(index + 1)}`,
     platform: 'android',
     ...(_id.toHexString() === sessionId ? { current: true as const } : {}),
     apps: [],
