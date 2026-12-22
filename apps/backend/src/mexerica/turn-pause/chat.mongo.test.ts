@@ -43,9 +43,13 @@ type Prompt = {
 
 const LOOP = TURN_PAUSE_LIMITS.repeat + 2
 
+/** How long the Bot thinks between two steps: enough for a pause to land on a busy machine. */
+const THINKS_MS = 15_000
+let thinksMs = THINKS_MS
+
 const quiet = (signal: AbortSignal) =>
   new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, 4000)
+    const timer = setTimeout(resolve, thinksMs)
 
     signal.addEventListener('abort', () => {
       clearTimeout(timer)
@@ -135,6 +139,23 @@ async function until(check: () => unknown) {
 
 const idle = () => until(() => !conversationTurnInFlight(bot) && !conversationTurnInFlight(other))
 
+/**
+ * The Bots here never post, so each turn is followed by reminders of its own. They end with the
+ * case that caused them: one that outlived it would run in the next, before anyone had written.
+ */
+async function drained() {
+  loops = false
+  await idle()
+  await clearPendingUserMessages(owner, bot)
+  await clearPendingUserMessages(owner, other)
+  await agentConversations().deleteMany({ teamId, kind: 'channel' })
+  for (let seen = -1; seen !== turns.length;) {
+    seen = turns.length
+    await wait(1000)
+    await idle()
+  }
+}
+
 async function ran(count: number) {
   await until(() => turns.length >= count)
   await idle()
@@ -190,6 +211,16 @@ async function cards(who: string, chat: string): Promise<Card[]> {
   return ((await response.json()) as { pauses: Card[] }).pauses
 }
 
+/** In a group the Bots run side by side, so the first turn to run may be the other one's. */
+async function ninaStops() {
+  const nina = async () => (await cards(owner, group)).find(({ sessionId }) => sessionId === bot)
+
+  await until(nina)
+  await idle()
+
+  return nina()
+}
+
 const press = async (who: string, card: Card, action: string) =>
   (await send(who, `${card.sessionId}/mexerica-turn-pause/${card.id}/${action}`, {})).status
 
@@ -227,6 +258,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
     turnPauseStorage.durable = () => true
     throwsOnAbort = false
     loops = true
+    thinksMs = THINKS_MS
     turns.length = 0
     await clear()
     const base = {
@@ -273,7 +305,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
 
   afterEach(async () => {
     installQueuedTurnStarter(null)
-    await idle()
+    await drained()
     config.mexericaTurnPause.enabled = false
     turnPauseStorage.durable = durable
   })
@@ -360,8 +392,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
     await say(owner, oneToOne, 'list it')
     await ran(1)
     loops = false
+    expect(await cards(owner, oneToOne)).toHaveLength(1)
     await say(owner, oneToOne, 'try another way')
-    expect(await cards(owner, oneToOne)).toEqual([])
+    await until(async () => (await cards(owner, oneToOne)).length === 0)
     await ran(2)
     expect(turns[1]!.text).toContain('try another way')
     expect(await store.turnPauses().findOne({ teamId })).toMatchObject({
@@ -372,6 +405,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
   })
 
   test('an app that does not draw the card, or a token, is never paused', async () => {
+    thinksMs = 2000
     await say(owner, oneToOne, 'list it', {})
     await ran(1)
     expect(turns[0]!.steps).toBe(LOOP)
@@ -384,8 +418,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
 
   test('group: everyone sees the card; only who takes care of the Bot decides', async () => {
     await say(mate, group, 'list it')
-    await ran(1)
-    const card = (await cards(owner, group)).find(({ sessionId }) => sessionId === bot)
+    const card = await ninaStops()
     const seen = (await cards(mate, group)).find(({ sessionId }) => sessionId === bot)
 
     expect(card).toMatchObject({ botName: 'Nina', canDecide: true, tool: 'Bash' })
@@ -398,8 +431,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
 
   test('group: another Bot’s post waits for the decision; a member’s message ends the pause', async () => {
     await say(mate, group, 'list it')
-    await ran(1)
-    await idle()
+    await ninaStops()
     const before = turns.filter(({ session }) => session === bot).length
 
     loops = false
