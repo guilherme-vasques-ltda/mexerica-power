@@ -87,7 +87,7 @@ export function ToolCreditsCard({
 
       <p className="text-[13px] text-secondary">
         {t(
-          'Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings, voice, AI, and search) even without a Cloud plan.',
+          'Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings) even without a Cloud plan.',
         )}
       </p>
 

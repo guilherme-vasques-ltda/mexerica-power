@@ -8877,7 +8877,7 @@
   "Sentry account": "Sentry 帳號",
   "Sent|mail": "寄件備份",
   "Separate each address with a comma.": "每個地址之間以逗號分隔。",
-  "Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings, voice, AI, and search) even without a Cloud plan.": "獨立於 Cloud 方案。即使沒有 Cloud 方案，也能購買額度包用於工作區託管工具（會議、語音、AI 與搜尋）。",
+  "Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings) even without a Cloud plan.": "獨立於 Cloud 方案。即使沒有 Cloud 方案，也能購買額度包用於工作區託管工具（會議）。",
   "Separate with commas. Leave empty to allow any size.": "以逗號分隔。留空則允許任意規格。",
   "Sequences of steps a Bot runs in this project, with your approval when needed.": "Bot 在此專案中執行的一系列步驟，需要時由您核准。",
   "Series": "序列",

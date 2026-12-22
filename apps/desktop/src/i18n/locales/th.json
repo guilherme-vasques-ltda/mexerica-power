@@ -8877,7 +8877,7 @@
   "Sentry account": "บัญชี Sentry",
   "Sent|mail": "จดหมายที่ส่งแล้ว",
   "Separate each address with a comma.": "คั่นแต่ละที่อยู่ด้วยเครื่องหมายจุลภาค",
-  "Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings, voice, AI, and search) even without a Cloud plan.": "แยกจากแผน Cloud ของคุณ ซื้อแพ็กเครดิตสำหรับเครื่องมือที่จัดการโดยเวิร์กสเปซ (การประชุม เสียง AI และการค้นหา) ได้แม้ไม่มีแผน Cloud",
+  "Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings) even without a Cloud plan.": "แยกจากแผน Cloud ของคุณ ซื้อแพ็กเครดิตสำหรับเครื่องมือที่จัดการโดยเวิร์กสเปซ (การประชุม) ได้แม้ไม่มีแผน Cloud",
   "Separate with commas. Leave empty to allow any size.": "คั่นด้วยจุลภาค เว้นว่างเพื่ออนุญาตทุกขนาด",
   "Sequences of steps a Bot runs in this project, with your approval when needed.": "ลำดับขั้นตอนที่ Bot ทำในโปรเจกต์นี้ พร้อมการอนุมัติจากคุณเมื่อจำเป็น",
   "Series": "ชุดข้อมูล",

@@ -8877,7 +8877,7 @@
   "Sentry account": "Sentry アカウント",
   "Sent|mail": "送信済み",
   "Separate each address with a comma.": "アドレスはカンマで区切ってください。",
-  "Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings, voice, AI, and search) even without a Cloud plan.": "Cloudプランとは別枠です。Cloudプランがなくても、マネージドワークスペースツール（会議、音声、AI、検索）用のクレジットパックを購入できます。",
+  "Separate from your Cloud plan. Buy credit packs for managed workspace tools (meetings) even without a Cloud plan.": "Cloudプランとは別枠です。Cloudプランがなくても、マネージドワークスペースツール（会議）用のクレジットパックを購入できます。",
   "Separate with commas. Leave empty to allow any size.": "カンマで区切ります。空欄ならどのサイズでも可。",
   "Sequences of steps a Bot runs in this project, with your approval when needed.": "プロジェクト内で Bot が実行するステップの並びです。必要なときはあなたが承認します。",
   "Series": "系列",
