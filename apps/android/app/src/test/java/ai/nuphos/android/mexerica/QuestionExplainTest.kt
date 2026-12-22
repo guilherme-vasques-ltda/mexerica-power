@@ -13,6 +13,7 @@ import ai.nuphos.android.ui.chat.AgentEventRow
 import ai.nuphos.android.ui.chats.BotQuestionCard
 import ai.nuphos.android.ui.theme.NuphosTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -75,7 +76,7 @@ class QuestionExplainTest {
 
         source.explain = QuestionExplanation("available", "It is like changing the price tags on a shelf.")
         runBlocking { questions.refresh() }
-        compose.onNodeWithText("It is like changing the price tags on a shelf.").assertIsDisplayed()
+        compose.waitUntil(10_000) { compose.onNodeWithText("It is like changing the price tags on a shelf.").isDisplayed() }
         compose.onNodeWithTag("question-explain").assertIsDisplayed()
     }
 
@@ -100,7 +101,8 @@ class QuestionExplainTest {
 
     @Test fun theLastExplanationStaysWithoutTheButton() {
         show(Source(QuestionExplanation("used", "Like a shelf.")))
-        compose.onNodeWithText("Like a shelf.").assertIsDisplayed()
+        // Markdown is read off the main thread, so its words are laid out a moment after the card.
+        compose.waitUntil(10_000) { compose.onNodeWithText("Like a shelf.").isDisplayed() }
         compose.onNodeWithTag("question-explain").assertDoesNotExist()
     }
 
