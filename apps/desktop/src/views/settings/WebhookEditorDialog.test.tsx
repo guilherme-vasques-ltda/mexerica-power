@@ -75,7 +75,10 @@ mock.module('../../components/ui/icon-button', () => ({
 
 const { WebhookEditorDialog } = await import('./WebhookEditorDialog')
 
-async function open() {
+async function open(
+  target: Parameters<typeof WebhookEditorDialog>[0]['target'] = 'new',
+  events: string[] = ['session.turn.completed', 'task.reported'],
+) {
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
 
@@ -87,8 +90,8 @@ async function open() {
   await act(() =>
     root.render(
       createElement(WebhookEditorDialog, {
-        target: 'new',
-        events: ['session.turn.completed', 'task.reported'],
+        target,
+        events: events as Parameters<typeof WebhookEditorDialog>[0]['events'],
         onClose: () => {
           closed++
         },
@@ -185,6 +188,37 @@ test('a valid webhook is submitted with its events and headers, then closes', as
     },
   ])
   assert.equal(form.closed(), 1)
+  await form.unmount()
+})
+
+test('an event this build does not know opens the dialog and is not chosen by itself', async () => {
+  const form = await open('new', ['session.turn.completed', 'session.not_yet_known'])
+  const text = form.container.textContent ?? ''
+  const boxes = [...form.container.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[]
+
+  assert.match(text, /Reply finished/u)
+  assert.match(text, /New event/u)
+  assert.match(text, /session\.not_yet_known/u)
+  assert.deepEqual(
+    boxes.map((box) => box.checked),
+    [true, false],
+  )
+  await form.unmount()
+})
+
+test('editing keeps an unknown event that was already chosen', async () => {
+  const hook = {
+    id: 'hook-1',
+    name: 'Ops alerts',
+    url: 'https://example.com/hook',
+    scope: 'session',
+    events: ['session.not_yet_known'],
+    headers: [],
+  } as unknown as Parameters<typeof WebhookEditorDialog>[0]['target']
+  const form = await open(hook, ['session.turn.completed', 'session.not_yet_known'])
+
+  await act(async () => form.button('Save').click())
+  assert.deepEqual(form.submitted[0]?.events, ['session.not_yet_known'])
   await form.unmount()
 })
 

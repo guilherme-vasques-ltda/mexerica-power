@@ -10524,6 +10524,7 @@
   "Update the Mexerica app on {name} to move this conversation's files. Only the conversation moves; its files do not go along.": "Aktualisiere die Mexerica-App auf {name}, um die Dateien dieser Unterhaltung zu verschieben. Nur die Unterhaltung wird verschoben; ihre Dateien gehen nicht mit.",
   "Update the app to call your Bot.": "Aktualisiere die App, um dein Bot aufzurufen.",
   "Update the app to read the current notice before linking WhatsApp.": "Aktualisiere die App, um den aktuellen Hinweis zu lesen, bevor du WhatsApp verknüpfen.",
+  "Update the app to see what this event means.": "Aktualisiere die App, um zu sehen, was dieses Ereignis bedeutet.",
   "Update the app to use Muse.": "Aktualisiere die App, um Muse zu verwenden.",
   "Update the runtime on its host to get the latest models and fixes.": "Aktualisiere die KI auf ihrem Host, um die neuesten Modelle und Korrekturen zu erhalten.",
   "Update the server to edit maps. Maps are read-only.": "Aktualisiere den Server, um Karten zu bearbeiten. Karten sind schreibgeschützt.",

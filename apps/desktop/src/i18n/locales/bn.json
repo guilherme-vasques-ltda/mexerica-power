@@ -10524,6 +10524,7 @@
   "Update the Mexerica app on {name} to move this conversation's files. Only the conversation moves; its files do not go along.": "এই কথোপকথনের ফাইল সরাতে {name}-এ Mexerica অ্যাপ আপডেট করুন। শুধু কথোপকথন সরবে; এর ফাইলগুলো সঙ্গে যাবে না।",
   "Update the app to call your Bot.": "আপনার Bot কল করতে অ্যাপটি আপডেট করুন।",
   "Update the app to read the current notice before linking WhatsApp.": "WhatsApp লিঙ্ক করার আগে বর্তমান বিজ্ঞপ্তি পড়তে অ্যাপটি আপডেট করুন।",
+  "Update the app to see what this event means.": "এই ইভেন্টের মানে জানতে অ্যাপ আপডেট করুন।",
   "Update the app to use Muse.": "মিউজ ব্যবহার করতে অ্যাপটি আপডেট করুন।",
   "Update the runtime on its host to get the latest models and fixes.": "সর্বশেষ মডেল এবং সমাধান পেতে এর হোস্টে AI আপডেট করুন।",
   "Update the server to edit maps. Maps are read-only.": "মানচিত্র সম্পাদনা করতে সার্ভার আপডেট করুন. মানচিত্র শুধুমাত্র পঠনযোগ্য।",

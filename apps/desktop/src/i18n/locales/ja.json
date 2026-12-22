@@ -10524,6 +10524,7 @@
   "Update the Mexerica app on {name} to move this conversation's files. Only the conversation moves; its files do not go along.": "{name}のMexericaアプリを更新すると、この会話のファイルを移動できます。移動するのは会話だけです。ファイルは一緒に移動しません。",
   "Update the app to call your Bot.": "Bot に電話するにはアプリを更新してください。",
   "Update the app to read the current notice before linking WhatsApp.": "WhatsAppをリンクする前に、アプリを更新して最新の注意事項を確認してください。",
+  "Update the app to see what this event means.": "このイベントの内容を確認するには、アプリを更新してください。",
   "Update the app to use Muse.": "Muse を使うにはアプリを更新してください。",
   "Update the runtime on its host to get the latest models and fixes.": "最新のモデルと修正を利用するには、ホストでエンジンをアップデートしてください。",
   "Update the server to edit maps. Maps are read-only.": "マップを編集するにはサーバーを更新してください。マップは読み取り専用です。",
