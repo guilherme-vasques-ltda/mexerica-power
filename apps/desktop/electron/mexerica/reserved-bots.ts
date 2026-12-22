@@ -6,11 +6,7 @@ import {
   readReservedOffer,
   setReserved,
 } from '../../src/mexerica/reserved-bots/client.ts'
-import { callJson } from '../agent/http.ts'
-
-import type { ReservedRequest } from '../../src/mexerica/reserved-bots/client.ts'
-
-const request: ReservedRequest = (method, path, body) => callJson(method, path, body)
+import { request } from './json-request.ts'
 
 /** The reserved Bots IPC channels, spread into the app's (main-channels.ts). */
 export const reservedBotChannels = {

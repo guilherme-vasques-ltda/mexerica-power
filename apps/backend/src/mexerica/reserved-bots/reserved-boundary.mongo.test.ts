@@ -355,8 +355,9 @@ describe('the line around a reserved Bot, met with real credentials (MEP-1574)',
       await agentConversations().updateOne({ sessionId: room }, { $set: { messageCount: 77 } })
       const heard = await open.text()
 
+      expect(heard).toContain('"message_count":1')
       expect(heard).toContain('access_revoked')
-      expect(heard).not.toContain('77')
+      expect(heard).not.toContain('"message_count":77')
     }, 15_000)
 
     test('a sub-agent moved out by its owner takes the boundary along until the Bot is released', async () => {

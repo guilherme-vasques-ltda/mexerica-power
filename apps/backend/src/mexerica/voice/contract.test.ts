@@ -3,12 +3,15 @@ import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { VOICE_PROVIDERS, voiceCapabilities } from './capabilities'
 import { createMexericaVoiceRoutes } from './routes'
 import { memoryDeps } from './test-doubles'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
+
+useReservedBoundary(noReservedBots)
 
 const person = () => ({ id: new ObjectId().toHexString() })
 const tokens: Record<string, object> = {
