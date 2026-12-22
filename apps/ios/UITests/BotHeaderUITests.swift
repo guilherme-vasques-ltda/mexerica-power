@@ -51,8 +51,8 @@ final class BotHeaderUITests: XCTestCase {
 
     func testMoreReachesTheBotsTask() {
         open("Trip planner")
-        XCTAssertFalse(app.buttons["Task"].exists, "Task is still on the bar")
-        let task = moreItem("Task")
+        XCTAssertFalse(app.buttons["Job"].exists, "Task is still on the bar")
+        let task = moreItem("Job")
         shot("bot-header-more")
         task.tap()
         XCTAssertTrue(app.buttons["agent-summary-button"].waitForExistence(timeout: 10), "More > Task did not open the Bot's Task")
