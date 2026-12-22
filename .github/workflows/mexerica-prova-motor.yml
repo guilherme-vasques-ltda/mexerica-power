@@ -1,0 +1,63 @@
+name: Mexerica prova motor
+
+# Runs the Computer Use driver the Desktop ships against real windows of a disposable machine:
+# everyday tasks (editor, spreadsheet, separate browser) and calls that name one window and point
+# at another. The script and what it proves: apps/desktop/scripts/mexerica/prova-motor/.
+# Dispatch-only, on any branch. It uses no secret and no environment, publishes nothing and
+# writes nothing to the repository; the logs and screenshots are kept as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      sistema:
+        description: Machine to run on
+        type: choice
+        options: [windows, macos]
+        default: windows
+      rodadas:
+        description: Times each task runs
+        type: choice
+        options: ['1', '3']
+        default: '3'
+
+concurrency:
+  group: mexerica-prova-motor-${{ github.ref }}-${{ inputs.sistema }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  prova:
+    name: Driver on real windows (${{ inputs.sistema }})
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power'
+    runs-on: ${{ inputs.sistema == 'macos' && 'macos-26' || 'windows-2025' }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/desktop/local-runtime
+            apps/desktop/scripts/mexerica
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Install LibreOffice (Windows)
+        if: inputs.sistema == 'windows'
+        run: choco install libreoffice-fresh --yes --no-progress
+      - name: Install LibreOffice (macOS)
+        if: inputs.sistema == 'macos'
+        run: brew install --cask libreoffice
+      - name: Run the tasks and the destination checks
+        shell: bash
+        env:
+          RODADAS: ${{ inputs.rodadas }}
+        run: node apps/desktop/scripts/mexerica/prova-motor/prova.mjs --saida "$RUNNER_TEMP/prova-motor" --rodadas "$RODADAS"
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: prova-motor-${{ inputs.sistema }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/prova-motor
+          if-no-files-found: warn
