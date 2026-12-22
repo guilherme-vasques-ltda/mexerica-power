@@ -14,6 +14,7 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
+import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
@@ -64,6 +65,7 @@ import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retr
 import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger-routes'
+import { installPauseEnded } from '@/mexerica/turn-pause/ended'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
@@ -136,6 +138,9 @@ export { websocket } from 'hono/bun'
 
 configureTurnRunner(agentRoutes)
 registerSlackDecisionCardHooks()
+installPauseEnded((task) => {
+  noteBergaRunEnd(task, 'cancelled')
+})
 
 export const app = new Hono()
 

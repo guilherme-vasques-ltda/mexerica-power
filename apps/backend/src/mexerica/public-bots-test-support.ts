@@ -4,7 +4,7 @@ import { config } from '@/config'
 
 import type { portabilityDb } from '@/lib/test/runtime-portability-db'
 
-/** The origin's tests of public Bots run with them turned on, as they are off by default here. */
+/** The tests of public Bots run with them on, whatever the environment says. */
 export function withPublicBotsOn() {
   const saved = config.mexericaPublicBots.enabled
 
