@@ -5,7 +5,7 @@
 // program reads it so.
 import { findsEverything } from './find'
 import { UNREADABLE_TARGET, braced, criticalTarget } from './paths'
-import { unreadable } from './shell-expansions'
+import { VARIABLE, unreadable } from './shell-expansions'
 import { program, shortOption, withoutRedirects } from './words'
 
 export type RuleContext = {
@@ -134,18 +134,22 @@ const disk: Rule = (words, at) => {
   return null
 }
 
-const MAIN_BRANCH = /^(?:refs\/)?(?:heads\/)?(?:main|master|\*)$/u
+const MAIN_BRANCH = /^(?:refs\/)?(?:heads\/)?(?:main|master)$/u
+const PUSH_VALUE = /^(?:-o|--push-option|--repo|--receive-pack|--exec|--recurse-submodules)$/u
 
-/** Whether a push names the main branch as what it changes, by itself or among all of them. */
-function pushesMain(args: string[]): boolean {
-  const refs = operands(args).flatMap((word) => braced(word) ?? [word])
-  const leases = args.map((word) => /^--force-with-lease=([^:]+)/u.exec(word)?.[1] ?? '')
+/** The branches a push changes on the remote, after the remote's own name: none when unnamed. */
+function pushedTo(args: string[]): string[] {
+  const named = args.filter((_, index) => !PUSH_VALUE.test(args[index - 1] ?? ''))
 
-  return (
-    args.some((word) => word === '--all' || word === '--branches') ||
-    [...refs, ...leases].some((ref) => MAIN_BRANCH.test(ref.slice(ref.lastIndexOf(':') + 1)))
-  )
+  return operands(named)
+    .slice(1)
+    .flatMap((word) => braced(word) ?? [VARIABLE])
+    .map((ref) => ref.slice(ref.lastIndexOf(':') + 1))
 }
+
+/** A branch that is, or may be, the main one: `HEAD`, a pattern or a variable does not say. */
+const mayBeMain = (branch: string) =>
+  MAIN_BRANCH.test(branch) || /^(?:HEAD|@)?$|\*/u.test(branch) || unreadable(branch)
 
 const git: Rule = (words, at) => {
   const name = program(words[at] ?? '')
@@ -182,14 +186,21 @@ const git: Rule = (words, at) => {
   if (asksForHelp(args) || (dryRun !== undefined && dryRun !== '--no-dry-run')) return null
 
   if (forced) return 'overwrites the history of a remote repository'
-  if (!pushesMain(args)) return null
-  if (args.some((word) => /^--force-[wi]/u.test(word)))
+  const branches = pushedTo(args)
+  const every = args.some((word) => word === '--all' || word === '--branches')
+
+  if (
+    args.some((word) => /^--force-[wi]/u.test(word)) &&
+    (every || branches.length === 0 || branches.some(mayBeMain))
+  )
     return 'overwrites the history of a remote repository'
   const deletes = args.some(
     (word) => word.startsWith('--del') || /^:./u.test(word) || shortOption(word, 'd'),
   )
 
-  return deletes ? 'deletes the main branch of a remote repository' : null
+  return deletes && branches.some((branch) => MAIN_BRANCH.test(branch))
+    ? 'deletes the main branch of a remote repository'
+    : null
 }
 
 const cloud: Rule = (words, at) => {

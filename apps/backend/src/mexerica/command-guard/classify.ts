@@ -2,8 +2,7 @@
 // asks the person, even with Full Access, and is never approved for good. A command is read
 // in every way a shell may read it and from every folder it may run in: a folder nobody
 // confirmed is unknown, and is read as the worst place it could be.
-import { fed, scriptsOf } from './interpreters'
-import { knownFolders } from './known-folders'
+import { scriptsOf } from './interpreters'
 import { launchedScripts, programs, promptScripts } from './launchers'
 import { changesInBulk, mutatesCredentials, redirectsToCredentials } from './mutations'
 import {
@@ -15,13 +14,12 @@ import {
 } from './paths'
 import { SHOWN_COMMAND_CHARS, TOO_LONG } from './refusals'
 import { RULES, dropsDatabase, forkBomb, redirectsToDisk } from './rules'
-import { WORKING, unreadable } from './shell-expansions'
+import { unreadable } from './shell-expansions'
 import { READINGS, shellWords } from './shell-words'
 import { readWrite } from './terminal-write'
 import { joined, program } from './words'
 
 import type { RuleContext } from './rules'
-import type { KnownFolders } from './shell-expansions'
 import type { ShellCommand } from './shell-words'
 
 /** `refusal`: what the agent is told when the call is refused without a card. */
@@ -37,21 +35,8 @@ const MAX_FOLDERS = 32
 const UNREADABLE = 'runs a shell command that cannot be read'
 const MOVES = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl'])
 
-/** How a line is reached: how deep, the folders it may name, and the input it was handed. */
-type Reach = { depth: number; known: KnownFolders; input?: string[] }
-
 function verdict(reason: string | null): CommandVerdict {
   return reason ? { catastrophic: true, reason } : SAFE
-}
-
-/** The command with `$PWD` and `$(pwd)` read as the folder it runs in. */
-function located(command: ShellCommand, cwd: string): ShellCommand {
-  const folder = cwd.startsWith('/') ? cwd : `/${cwd}`
-
-  return {
-    ...command,
-    words: command.words.map((word) => (word.startsWith(WORKING) ? folder + word.slice(1) : word)),
-  }
 }
 
 /** The folder a command leaves the shell in, when it ran in `cwd`. */
@@ -72,16 +57,12 @@ function movedTo(words: string[], cwd: string): string {
   return cwd
 }
 
-function commandVerdict(command: ShellCommand, context: RuleContext, reach: Reach) {
-  const { depth, known } = reach
+function commandVerdict(command: ShellCommand, context: RuleContext, depth: number) {
   const disk = redirectsToDisk(command.words)
 
   if (disk) return verdict(disk)
   if (redirectsToCredentials(command.words, context.cwd)) return verdict(CREDENTIAL_TARGET)
-  const deferred: { script: string; cwd: string; input?: string[] }[] = promptScripts(
-    command.words,
-  ).map((script) => ({ script, cwd: context.cwd }))
-  const input = fed(command) ? [command.stdin ?? '', ...context.feeding] : undefined
+  const deferred = promptScripts(command.words).map((script) => ({ script, cwd: context.cwd }))
   let result = SAFE
 
   for (const { at, words, cwd } of programs(command.words, context.cwd)) {
@@ -97,16 +78,11 @@ function commandVerdict(command: ShellCommand, context: RuleContext, reach: Reac
     const run = scriptsOf({ ...command, words }, at)
 
     if ('unreadable' in run) return verdict(run.unreadable)
-    // `xargs` keeps the input for itself.
-    const own = words.slice(0, at).some((word) => program(word) === 'xargs')
-
-    for (const script of run.scripts)
-      deferred.push({ script, cwd, ...(input && !own ? { input } : {}) })
-    for (const script of launchedScripts(words, at)) deferred.push({ script, cwd })
+    for (const script of [...run.scripts, ...launchedScripts(words, at)])
+      deferred.push({ script, cwd })
   }
-  for (const { script, cwd, input: handed } of depth < MAX_DEPTH ? deferred : []) {
-    const next = { depth: depth + 1, known, ...(handed ? { input: handed } : {}) }
-    const inner = lineVerdict(script, [cwd], next)
+  for (const { script, cwd } of depth < MAX_DEPTH ? deferred : []) {
+    const inner = lineVerdict(script, [cwd], depth + 1)
 
     if (inner.catastrophic) return inner
     if (inner.risk === 'reflect') result = REFLECT
@@ -122,45 +98,38 @@ function commandVerdict(command: ShellCommand, context: RuleContext, reach: Reac
 function readingVerdict(
   raw: string,
   folders: string[],
-  reach: Reach,
+  depth: number,
   escapes: boolean,
   comments: boolean,
 ) {
-  const { depth, known, input } = reach
-  const { commands, nested } = shellWords(raw, { escapes, comments, known })
+  const { commands, nested } = shellWords(raw, { escapes, comments })
   const seen = new Set(folders)
   let left = folders
   let feeding: string[] = []
   let result = SAFE
 
-  for (const written of commands) {
-    const here = written.narrows ? left : [...seen]
-    const inherits =
-      input !== undefined &&
-      !written.piped &&
-      written.stdin === undefined &&
-      !written.words.includes('<')
-    const command = inherits ? { ...written, piped: true } : written
+  for (const command of commands) {
+    const here = command.narrows ? left : [...seen]
 
-    if (!written.piped) feeding = inherits ? input : []
+    if (!command.piped) feeding = []
     for (const cwd of here) {
       const context = {
         cwd,
         feeding,
         ...(command.stdin === undefined ? {} : { stdin: command.stdin }),
       }
-      const found = commandVerdict(located(command, cwd), context, reach)
+      const found = commandVerdict(command, context, depth)
 
       if (found.catastrophic) return found
       if (found.risk === 'reflect') result = REFLECT
     }
-    left = [...new Set(here.map((cwd) => movedTo(located(command, cwd).words, cwd)))]
+    left = [...new Set(here.map((cwd) => movedTo(command.words, cwd)))]
     for (const cwd of left) seen.add(cwd)
     if (seen.size > MAX_FOLDERS) return verdict('moves through more folders than can be followed')
     feeding = [...feeding, command.words.join(' ')]
   }
   for (const inner of depth < MAX_DEPTH ? nested : []) {
-    const found = lineVerdict(inner, [...seen], { ...reach, depth: depth + 1 })
+    const found = lineVerdict(inner, [...seen], depth + 1)
 
     if (found.catastrophic) return found
     if (found.risk === 'reflect') result = REFLECT
@@ -169,12 +138,12 @@ function readingVerdict(
   return result
 }
 
-function lineVerdict(raw: string, folders: string[], reach: Reach): CommandVerdict {
+function lineVerdict(raw: string, folders: string[], depth: number): CommandVerdict {
   if (forkBomb(raw)) return verdict('starts processes until the computer stops')
   let result = SAFE
 
   for (const { escapes, comments } of READINGS) {
-    const found = readingVerdict(raw, folders, reach, escapes, comments)
+    const found = readingVerdict(raw, folders, depth, escapes, comments)
 
     if (found.catastrophic) return found
     if (found.risk === 'reflect') result = REFLECT
@@ -183,17 +152,9 @@ function lineVerdict(raw: string, folders: string[], reach: Reach): CommandVerdi
   return result
 }
 
-/**
- * A command line, read from the folder it runs in: unknown when nobody confirmed it.
- * `ownShell`: the line has a shell of its own, so no earlier line gave its variables a value.
- */
-export function classifyCommand(
-  raw: string,
-  cwd?: string | null,
-  { ownShell = true }: { ownShell?: boolean } = {},
-): CommandVerdict {
-  const known: KnownFolders = ownShell ? knownFolders(raw) : new Map()
-  const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], { depth: 0, known })
+/** A command line, read from the folder it runs in: unknown when nobody confirmed it. */
+export function classifyCommand(raw: string, cwd?: string | null): CommandVerdict {
+  const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], 0)
 
   return (found.catastrophic || found.risk) && raw.length > SHOWN_COMMAND_CHARS
     ? { ...found, refusal: TOO_LONG(raw.length) }
@@ -212,8 +173,6 @@ const NATIVE_SHELLS = new Set([
   'run_shell_command',
   'run_command',
 ])
-/** The ones that start a new shell for each call; another may keep what an earlier call set. */
-const NEW_SHELLS = new Set(['bash', 'shell', 'exec_command', 'run_shell_command', 'run_command'])
 const COMMAND_FIELDS = ['command', 'CommandLine', 'cmd']
 const CWD_FIELDS = ['cwd', 'Cwd', 'dir_path', 'workdir', 'directory', 'working_directory']
 
@@ -234,16 +193,15 @@ function nativeShell(fields: Record<string, unknown>, native?: NativeCall): Comm
 
   if (name === 'manage_task')
     return fields.Action === 'send_input' && typeof fields.Input === 'string'
-      ? classifyCommand(fields.Input, null, { ownShell: false })
+      ? classifyCommand(fields.Input)
       : SAFE
   const command = COMMAND_FIELDS.map((field) => fields[field]).find((value) => value !== undefined)
   const cwd = workingFolder(fields)
-  const ownShell = name !== undefined && NEW_SHELLS.has(name) && fields.env === undefined
 
-  if (typeof command === 'string') return classifyCommand(command, cwd, { ownShell })
+  if (typeof command === 'string') return classifyCommand(command, cwd)
   if (Array.isArray(command))
     return command.every((word) => typeof word === 'string')
-      ? classifyCommand(joined(command), cwd, { ownShell })
+      ? classifyCommand(joined(command), cwd)
       : verdict(UNREADABLE)
   if (command !== undefined) return verdict(UNREADABLE)
   const shell = native?.kind === 'execute' || (name !== undefined && NATIVE_SHELLS.has(name))
@@ -256,7 +214,7 @@ function terminalWrite(data: string): CommandVerdict {
   const { line, refused } = readWrite(data)
 
   if (refused) return { catastrophic: true, ...refused }
-  const found = classifyCommand(line, null, { ownShell: false })
+  const found = classifyCommand(line)
 
   return !found.catastrophic && dropsDatabase(line) ? verdict('deletes a database') : found
 }

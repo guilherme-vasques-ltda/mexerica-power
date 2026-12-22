@@ -3,7 +3,7 @@
 // absolute path, is not. `.`, `..` and `~` are resolved first, from the working folder. A
 // working folder nobody confirmed may be the root or a home, so from there a relative path
 // counts when it would be one of those from either: `*`, `..`, `etc`, `usr/local`.
-import { TEMPORARY, unreadable } from './shell-expansions'
+import { unreadable } from './shell-expansions'
 
 const SYSTEM_PARENTS = new Set([
   'bin',
@@ -18,8 +18,6 @@ const SYSTEM_PARENTS = new Set([
   'usr',
   'var',
 ])
-/** Emptying these loses nothing meant to last. */
-const TEMPORARY_FOLDERS = new Set(['tmp', 'var/tmp', 'private/tmp'])
 const HOME_PARENTS = new Set(['home', 'users'])
 const PROTECTED_CREDENTIAL_SUBPATHS = ['.ssh', '.gnupg', '.aws', '.kube', '.docker']
 /** Folders right under the root, by name, that a relative path may reach from an unknown folder. */
@@ -194,7 +192,6 @@ export function isCriticalPath(word: string, cwd?: string): boolean {
 
     return rest.length === 0 || (rest.length <= 2 && mayName(rest[0] ?? '', ROOT_NAMES))
   }
-  if (TEMPORARY_FOLDERS.has(parts.join('/'))) return false
   if (parts.length <= 1) return true
   if (parts.length !== 2) return false
   const parent = (parts[0] ?? '').toLowerCase()
@@ -202,20 +199,8 @@ export function isCriticalPath(word: string, cwd?: string): boolean {
   return SYSTEM_PARENTS.has(parent) || HOME_PARENTS.has(parent) || GLOB.test(parent)
 }
 
-/**
- * A temporary folder by variable: the whole of it is safe, and nothing when it is not set.
- * What is under it is read as under an unknown folder, since an unset one leaves `/etc` of
- * `$TMPDIR/etc`.
- */
-function temporary(word: string): string {
-  if (word === TEMPORARY) return '/tmp'
-
-  return word.startsWith(`${TEMPORARY}/`) ? `/${UNKNOWN_FOLDER}${word.slice(1)}` : word
-}
-
 /** The reason when one of these paths is critical, or cannot be read, from the working folder. */
-export function criticalTarget(given: string[], cwd: string, reason: string): string | null {
-  const paths = given.map(temporary)
+export function criticalTarget(paths: string[], cwd: string, reason: string): string | null {
   const words = paths.map(braced)
 
   if (paths.some(unreadable) || words.includes(null)) return UNREADABLE_TARGET

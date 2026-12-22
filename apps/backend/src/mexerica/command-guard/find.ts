@@ -1,8 +1,7 @@
 // `find` deleting, or running a command on, everything it finds under a system or home
 // folder. A name test that picks some files (`-name '*.pyc'`) narrows it, unless an `-o` or a
 // `!` widens it again.
-import { CREDENTIAL_TARGET, UNREADABLE_TARGET, credentialTarget, criticalTarget } from './paths'
-import { TEMPORARY } from './shell-expansions'
+import { CREDENTIAL_TARGET, credentialTarget, criticalTarget } from './paths'
 import { program } from './words'
 
 const FIND_ACTIONS = /^-(?:delete|exec|execdir|ok|okdir)$/u
@@ -40,10 +39,7 @@ export function findsEverything(words: string[], at: number, { cwd }: { cwd: str
     !rest.some((word) => FIND_WIDENING.has(word)) &&
     rest.slice(0, action).some((word, index) => FIND_NAMES.test(word) && picks(rest[index + 1]))
 
-  if (narrowed) return null
-
-  // Without its path, `find` starts from the working folder.
-  return targets.includes(TEMPORARY)
-    ? UNREADABLE_TARGET
+  return narrowed
+    ? null
     : criticalTarget(targets, cwd, 'acts on everything under a system or home folder')
 }
