@@ -96,9 +96,11 @@ export function applyDecision(
 
   if (!target) return fail('unknown_stage')
   const status = statusForStage(target, run.status)
-  const used = run.completedEffects.includes(
-    idempotencyKeyFor(runIdOf(run), target.key, 0, run.round),
-  )
+  const used = rules.stages
+    .slice(targetIndex, run.stageIndex)
+    .some((row) =>
+      run.completedEffects.includes(idempotencyKeyFor(runIdOf(run), row.key, 0, run.round)),
+    )
 
   return ok(
     enterStage(

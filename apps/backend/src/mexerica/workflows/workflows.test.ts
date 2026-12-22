@@ -419,6 +419,19 @@ describe('applyStageOutcome', () => {
     expect(stateOf(thirdTime).idempotencyKey).toBe('run1:work:0:r2')
   })
 
+  test('asking for changes also renews the later stages that already ran', () => {
+    const stages = [agent(), agent('polish'), approval('approve', { onReject: 'work' })]
+    const waiting = runAt(stages[2]!, {
+      status: 'waiting_approval',
+      stageIndex: 2,
+      round: 1,
+      completedEffects: ['run1:work:0', 'run1:polish:0:r1'],
+    })
+    const again = stateOf(applyDecision(waiting, rules(stages), 'reject', NOW, 'user-1'))
+
+    expect(again).toMatchObject({ round: 2, idempotencyKey: 'run1:work:0:r2' })
+  })
+
   test('cancel says what became of the agent step it met', () => {
     const stage = agent()
     const started = runAt(stage, { pendingEffectKey: 'run1:step:0' })

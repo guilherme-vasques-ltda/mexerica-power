@@ -238,6 +238,11 @@ export async function reportAgentResult(
   )
 
   if (updated) return updated
+  const current = await workflowRuns().findOne({ _id: run._id, teamId })
 
-  return workflowRuns().findOne({ _id: run._id, teamId })
+  // The cancel won the race for this version: the result is late now, not lost.
+  if (current?.status === 'cancelled' && current.cancelledStage?.effectKey === effectKey)
+    return recordLateResult(current, effectKey, { outcome, output, tokens, lastVerdict }, now)
+
+  return current
 }
