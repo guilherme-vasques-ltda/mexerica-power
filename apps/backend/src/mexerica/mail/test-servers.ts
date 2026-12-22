@@ -55,6 +55,7 @@ async function startImap(
   const state = { silent: false }
   const server = tls.createServer(pair, (socket) => {
     let pending = ''
+    let asked = false
 
     sockets.add(socket)
     socket.on('error', () => {})
@@ -67,7 +68,17 @@ async function startImap(
         const [tag = '', name = '', ...rest] = pending.slice(0, end).split(' ')
         const command = name.toUpperCase()
 
-        pending = pending.slice(end + 2)
+        const size = Number(/\{(\d+)\}$/u.exec(pending.slice(0, end))?.[1] ?? 0)
+
+        // A command that carries a message: ask for it, then wait until it is all here.
+        if (size && !asked) {
+          asked = true
+          socket.write('+ go\r\n')
+        }
+        if (size && pending.length < end + 2 + size + 2) break
+        if (size) mailbox?.keep(rest.join(' '), pending.slice(end + 2, end + 2 + size))
+        asked = false
+        pending = pending.slice(end + 2 + (size ? size + 2 : 0))
         seen.push(command)
         if (command === 'CAPABILITY')
           socket.write(`* CAPABILITY ${mailbox?.capabilities ?? 'IMAP4rev1'}\r\n`)
@@ -112,6 +123,12 @@ export async function startMailServers(mailbox?: TestMailbox) {
   const pair = certificate()
   const account = { password: PASSWORD }
   const signIns: string[] = []
+  const received: { to: string[]; raw: string }[] = []
+  /** What the sending server does with the next messages; `taken` runs once it has one whole. */
+  const sending = {
+    mode: 'accept' as 'accept' | 'refuse' | 'hang up' | 'stay silent' | 'never sign in',
+    taken: async () => {},
+  }
   const imap = await startImap(pair, () => account.password, mailbox)
   const smtp = new SMTPServer({
     ...pair,
@@ -119,8 +136,33 @@ export async function startMailServers(mailbox?: TestMailbox) {
     authMethods: ['PLAIN'],
     onAuth: (auth, _session, done) => {
       signIns.push(auth.username ?? '')
+      if (sending.mode === 'never sign in') return
       if (auth.username === USER && auth.password === account.password) done(null, { user: USER })
       else done(new Error('no'))
+    },
+    onData: (stream, session, done) => {
+      const chunks: Buffer[] = []
+
+      stream.on('data', (chunk: Buffer) => chunks.push(chunk))
+      stream.on('end', () => {
+        if (sending.mode === 'refuse') {
+          done(new Error('no'))
+
+          return
+        }
+        received.push({
+          to: session.envelope.rcptTo.map(({ address }) => address),
+          raw: Buffer.concat(chunks).toString('utf8'),
+        })
+        void sending.taken().then(() => {
+          if (sending.mode === 'hang up')
+            for (const { _socket: socket } of smtp.connections as unknown as Set<{
+              _socket: Socket
+            }>)
+              socket.destroy()
+          if (sending.mode === 'accept') done()
+        })
+      })
     },
   })
 
@@ -143,6 +185,8 @@ export async function startMailServers(mailbox?: TestMailbox) {
     account,
     imap,
     signIns,
+    received,
+    sending,
     dialed,
     dial,
     close: () => {

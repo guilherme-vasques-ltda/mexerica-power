@@ -11,6 +11,8 @@ export const mailErrors = {
     new AppError(502, 'mail_unreachable', 'The mail server did not answer. Try again in a moment.'),
   host: () => new AppError(400, 'mail_host_not_allowed', 'This mail server cannot be used.'),
   limit: () => new AppError(409, 'mail_account_limit', 'You reached the limit of mail accounts.'),
+  draftLimit: () =>
+    new AppError(409, 'mail_draft_limit', 'You have too many drafts. Delete some and try again.'),
   inactive: () => new AppError(409, 'mail_inactive', 'Turn on E-mail to continue.'),
   notFound: () => new AppError(404, 'mail_not_found', 'This item is no longer available.'),
   changed: () =>

@@ -1,6 +1,7 @@
 import { logEvent } from '@/lib/observability'
 
 import { eraseMailAccounts, owned } from './accounts'
+import { eraseMailDrafts } from './drafts'
 import { deactivateMail } from './plugin'
 
 const deferred = (error: unknown) => {
@@ -15,4 +16,5 @@ export async function removeMailOnDeparture(teamId: string, userId: string) {
 
   await deactivateMail(scope).catch(deferred)
   await eraseMailAccounts(owned(scope)).catch(deferred)
+  await eraseMailDrafts(scope).catch(deferred)
 }

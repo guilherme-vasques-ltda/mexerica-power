@@ -5,6 +5,7 @@ export const MAIL_VERSION = 1
 
 export const LIMITS = {
   accounts: 10,
+  drafts: 200,
   page: 50,
   recipients: 100,
   bulk: 200,
@@ -114,12 +115,21 @@ export const sendBody = z
   .object({ revision: z.number().int().positive(), digest: z.string().regex(/^[a-f0-9]{64}$/u) })
   .strict()
 
+const revision = z.coerce.number().int().positive()
+
+/** Adding a file: its bytes are the body, up to `LIMITS.attachmentBytes`. */
+export const attachQuery = z.object({ name: line(200).min(1), revision }).strict()
+export const revisionQuery = z.object({ revision }).strict()
+export const reopenBody = z.object({ revision: z.number().int().positive() }).strict()
+
 export type MailEndpoint = z.infer<typeof imapEndpoint> | z.infer<typeof smtpEndpoint>
 export type ConnectBody = z.infer<typeof connectBody>
 export type UpdateAccountBody = z.infer<typeof updateAccountBody>
 export type MessagesQuery = z.infer<typeof messagesQuery>
 export type ActionBody = z.infer<typeof actionBody>
 export type DraftInput = z.infer<typeof createDraftBody>
+export type UpdateDraftBody = z.infer<typeof updateDraftBody>
+export type SendBody = z.infer<typeof sendBody>
 export type MessageAction = (typeof MESSAGE_ACTIONS)[number]
 export type FolderRole = (typeof FOLDER_ROLES)[number]
 export type AccountColor = (typeof ACCOUNT_COLORS)[number]

@@ -64,8 +64,12 @@ const archiveOf = (folders: ListResponse[]) =>
   withRole(folders, 'archive') ?? folders.find((folder) => folder.specialUse === '\\All')
 
 export function createMailbox(pool: ImapPool) {
-  const open = async (client: ImapFlow, place: Place) => {
-    const item = await client.fetchOne(String(place.uid), SUMMARY, { uid: true })
+  const open = async (client: ImapFlow, place: Place, headers: string[] = []) => {
+    const item = await client.fetchOne(
+      String(place.uid),
+      { ...SUMMARY, ...(headers.length ? { headers } : {}) },
+      { uid: true },
+    )
 
     if (!item) throw mailErrors.notFound()
 
@@ -193,6 +197,47 @@ export function createMailbox(pool: ImapPool) {
 
         return { file: fileOf(part), bytes }
       }),
+
+    /** The headers a reply needs from the message it answers. */
+    original: (
+      row: AccountRow,
+      run: MailRun,
+      id: string,
+    ): Promise<{ messageId?: string; references: string[] }> =>
+      at(row, run, id, async (client, place) => {
+        const item = await open(client, place, ['references'])
+        const ids = (text: string | undefined) => text?.match(/<[^<>\s]{1,900}>/gu) ?? []
+
+        return {
+          messageId: ids(item.envelope?.messageId)[0],
+          references: ids(item.headers?.toString('latin1')).slice(-20),
+        }
+      }),
+
+    /** Keeps a copy of what was sent. Gmail does it by itself, and a second one would show twice. */
+    keepSent: async (row: AccountRow, { signal }: MailRun, raw: Buffer): Promise<boolean> =>
+      row.smtp.host === 'smtp.gmail.com' ||
+      pool.use(row, signal, async (client) => {
+        const sent = withRole(await client.list(), 'sent')
+
+        return !!sent && !!(await client.append(sent.path, raw, ['\\Seen']))
+      }),
+
+    markAnswered: async (row: AccountRow, { signal }: MailRun, id: string): Promise<void> => {
+      const { folder, validity, uid } = placeOf(id)
+
+      await pool.use(row, signal, (client) =>
+        inFolder(
+          client,
+          folder,
+          async (now) => {
+            if (now === validity)
+              await client.messageFlagsAdd(String(uid), ['\\Answered'], { uid: true })
+          },
+          false,
+        ),
+      )
+    },
 
     act: async (
       row: AccountRow,
