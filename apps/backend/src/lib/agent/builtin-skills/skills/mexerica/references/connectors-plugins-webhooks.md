@@ -54,6 +54,16 @@ On Desktop, open a Linear issue in Mexerica and choose **Start task** next to it
 
 The Bot receives your edited request and the issue reference, not the issue title, description, comments or attachments. It can read the linked issue when you ask in that private Task and its permission still allows it. Starting a Task does not post a comment or an attachment back to Linear. The action is only shown on servers with the new flow and the native Linear integration enabled.
 
+### Connected apps: another app reading your Bots (off by default)
+
+This is the opposite direction of a custom MCP server: an app outside Mexerica that speaks MCP reads the **name and state** of Bots you choose. It exists only on the official Mexerica server, for people who sign in to Mexerica there, and only after the feature is switched on; it is not on yet.
+
+- **Connect:** in the Desktop app, open **Settings → Privacy and security → Connected apps**, copy the address and paste it where the other app asks for an MCP server. Your browser opens; sign in to Mexerica, choose one team, the Bots (up to 50, only your own) and for how long: 1 hour, 1 day, 7 days or 30 days. Nothing comes selected. **Allow** or **Deny**.
+- **What the app reads:** each chosen Bot's name and whether it is working, waiting for you or idle. It does not read conversations, start Bots or change anything. Mexerica does not verify the app: continue only if you started the connection.
+- **See and end:** the same screen lists each connected app with where its access goes, the team, the Bots, until when and the last read. **Revoke access** ends it right away; what the app already received may stay with it. There is a browser version of the list for people without the Desktop app.
+- **It also ends** when the time is up, when you leave the team, sign out everywhere or delete the account. An archived Bot, or one that is no longer yours, stops appearing.
+- Connecting the same app again in the same team replaces the earlier connection. Which apps work depends on the app: it must support remote MCP servers with sign-in.
+
 ### MCP calls in the Audit log (off by default)
 
 When a server administrator turns it on, **Audit log → MCP calls** lists each call a Bot makes to one of Mexerica's own built-in MCP tools. Calls to your own external MCP servers are **not** recorded in this version. Each row shows the server (named in your language as Mexerica's own tools), the tool's name in your language (a generic label when the tool has none), the status (**OK**, **Tool error** or **Failed**), a short reason class such as _Internal error_ when it failed, and when it started. No duration is recorded. Use the server filter and **Failures only** to narrow the list.

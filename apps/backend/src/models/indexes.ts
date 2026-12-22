@@ -60,6 +60,7 @@ import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
+import { setupExternalMcpIndexes } from '@/mexerica/external-mcp/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
 import { setupHeldMessageIndexes } from '@/mexerica/held-messages/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
@@ -162,6 +163,7 @@ export async function setupIndexes(): Promise<void> {
     ['webhook-replay', setupWebhookReplayIndexes],
     ['openai-async', setupOpenAIAsyncIndexes],
     ['mcp-call-audit', setupMcpCallAuditIndexes],
+    ['external-mcp', setupExternalMcpIndexes],
     ['reminders', setupReminderIndexes],
     ['computer-waits', setupComputerWaitIndexes],
     ['conversation-file-moves', setupConversationFileMoveIndexes],

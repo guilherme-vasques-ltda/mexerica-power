@@ -6,6 +6,7 @@ import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
+import type { ConnectedAppsWindowApi } from '../../shared/mexerica/connected-apps'
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
@@ -157,6 +158,7 @@ export type MexericaWindowApi = SealedWindowApi &
   AutoCompactionWindowApi &
   ResponseStyleWindowApi &
   McpCallAuditWindowApi &
+  ConnectedAppsWindowApi &
   ApprovalDefaultWindowApi &
   AgentCredentialsWindowApi &
   McpExtrasWindowApi &
