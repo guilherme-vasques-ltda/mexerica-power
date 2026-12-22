@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
-import { signNuphosToken } from '@/lib/identity'
+import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
 import {
   claimOrDeferTurn,
@@ -27,7 +27,9 @@ import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
 import { agentMessages, getConversationBySessionId } from './db'
+import { canReplyIn } from './devices/conversation-computer'
 import { systemSender } from './message-metadata'
+import { isTeammateNotice } from './pending-message-types'
 import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pending-messages'
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
@@ -231,6 +233,11 @@ async function permitsTopicDelivery(
   )
 }
 
+/** Access can end while a teammate's notice waits, so it is asked again as its turn starts. */
+const mayStillReply = async (conversation: AgentConversation, userId: string) =>
+  Boolean(conversation.teamId && (await getTeamMembership(userId, conversation.teamId))) &&
+  (await canReplyIn(conversation, userId))
+
 /**
  * Runs a turn for messages delivered to a conversation, after its history. A
  * thread message it takes and cannot run is reported to its sender.
@@ -296,9 +303,17 @@ export async function runTurn(
       !(await readsFireStands(head, triggerIdOf(head), history.conversation, data.targetSessionId))
     )
       return
+    const actor =
+      pauseActorOf(fresh) ?? (isTeammateNotice(head, data.userId) ? head.actorUserId! : data.userId)
+
+    if (actor !== data.userId && !(await mayStillReply(history.conversation, actor)))
+      throw new AppError(
+        403,
+        'conversation_read_only',
+        'its author can no longer reply in this conversation.',
+      )
     started = true
     const turnStartedAt = new Date()
-    const actor = data.actorUserId ?? pauseActorOf(fresh) ?? data.userId
     const scheduledTriggerId = scheduledTriggerOf(fresh)
     const botTopicQuestionIds = fresh.flatMap(({ metadata }) =>
       metadata?.botTopicRelay?.kind === 'question' ? [metadata.botTopicRelay.questionId] : [],

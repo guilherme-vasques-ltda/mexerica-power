@@ -68,7 +68,8 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const fullAccessDefault =
     source !== 'agent.resource' && (channelDefaults || (params.origin ?? 'user') !== 'user')
   // A resource turn that runs as someone other than the owner was started by that person: the
-  // button of a paused turn (MEP-1574). It acts as them, as a message of theirs would.
+  // button of a paused turn (MEP-1574), or an answer to a question. It acts as them, as a message
+  // of theirs would.
   const humanTurn =
     HUMAN_SENDER_SOURCES.has(source) ||
     (source === 'agent.resource' && userId !== conversationOwnerUserId)

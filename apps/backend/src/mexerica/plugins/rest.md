@@ -107,12 +107,15 @@ promete resumo em sessões que não produziram structured output.
 
 Follow-up: `POST .../sessions/{devin_id}/messages`, `{ message }`. Requer
 `ManageOrgSessions`; **pode retomar uma sessão suspensa e voltar a consumir**.
-Stop: `DELETE .../sessions/{devin_id}` sem `archive=true`. **Encerra
-permanentemente: sessão encerrada não pode ser retomada.** Na UI use
-“Encerrar definitivamente”, nunca “Pausar”. O criador pode encerrar sua própria
-sessão; para outras, exige grant `session.configure` ou `ManageOrgSessions`.
+Se a sessão estava arquivada, o adapter também chama `.../unarchive`; uma recusa ali
+não desfaz a mensagem entregue.
+Stop: `POST .../sessions/{devin_id}/archive`. **Põe a sessão para dormir e a guarda;
+uma nova instrução retoma.** Requer `ManageOrgSessions`, como a mensagem. O adapter nunca
+usa `DELETE`, que encerra para sempre, nem quando o arquivamento é recusado. Só aparece
+como parada depois que o serviço informa `suspended` e `is_archived`. O servidor anuncia
+`resume` nas ações; sem isso, o app mantém o aviso de encerramento definitivo.
 [Mensagens](https://docs.devin.ai/api-reference/v3/sessions/post-organizations-sessions-messages) ·
-[Encerramento](https://docs.devin.ai/api-reference/v3/sessions/delete-organizations-sessions).
+[Arquivamento](https://docs.devin.ai/api-reference/v3/sessions/post-organizations-sessions-archive).
 
 ## Cursor Cloud Agents v1 (Grok Build)
 

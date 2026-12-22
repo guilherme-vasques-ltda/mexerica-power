@@ -221,6 +221,76 @@ test('Devin stop clearly warns of permanent termination and only prepares a conf
     await view.close()
   }
 })
+test('a server that archives Devin offers to interrupt and then to go on', async () => {
+  const resumable = destinations.map((item) =>
+    item.id === 'devin'
+      ? { ...item, actions: ['followUp', 'stop', 'resume'] as Destination['actions'] }
+      : item,
+  )
+  const show = (status: 'running' | 'stopped') =>
+    render(
+      createElement(PluginPlanCard, {
+        plan: {
+          ...plan,
+          state: 'active',
+          steps: [{ ...plan.steps[0]!, status, remote: { id: 'remote', status } }],
+        },
+        destinations: resumable,
+        busy: false,
+        onOperation: async () => {},
+      }),
+    )
+  const running = await show('running')
+
+  try {
+    await act(() => button(running.container, 'Interrupt').click())
+    assert.doesNotMatch(running.container.textContent, /cannot be resumed|permanently/)
+  } finally {
+    await running.close()
+  }
+  const stopped = await show('stopped')
+
+  try {
+    assert.ok(button(stopped.container, 'New instruction'))
+  } finally {
+    await stopped.close()
+  }
+})
+test('a step nobody confirmed asks the person to look, and the answer closes it', async () => {
+  const calls: PluginOp[] = []
+  const show = (ask?: true) =>
+    render(
+      createElement(PluginPlanCard, {
+        plan: {
+          ...plan,
+          state: ask ? 'closed' : 'active',
+          steps: [{ ...plan.steps[0]!, status: 'unknown', error: 'cru', ...(ask ? { ask } : {}) }],
+        },
+        destinations,
+        busy: false,
+        onOperation: async (op) => {
+          calls.push(op)
+        },
+      }),
+    )
+  const followed = await show()
+
+  try {
+    assert.match(followed.container.textContent, /never sent again/)
+    assert.equal(button(followed.container, 'I checked'), undefined)
+  } finally {
+    await followed.close()
+  }
+  const asking = await show(true)
+
+  try {
+    assert.match(asking.container.textContent, /Check in the service/)
+    await act(() => button(asking.container, 'I checked').click())
+    assert.deepEqual(calls, [{ kind: 'checked', id: 'plan', index: 0 }])
+  } finally {
+    await asking.close()
+  }
+})
 test('a busy Cursor agent offers a new instruction only when the server announces steering', async () => {
   const busy: Plan = {
     ...plan,
