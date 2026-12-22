@@ -8,6 +8,7 @@ import { zv } from '@/lib/validate'
 
 import * as delegationGuide from '../delegation-guide/routes'
 
+import { createActionHistoryRoutes } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import {
@@ -78,9 +79,8 @@ const ruleAnswer = z
 const answer = z.object({ accept: z.boolean() }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
-const digestId = z.string().regex(/^[a-f0-9]{64}$/iu)
 const resource = zv('param', z.object({ id }))
-const autopilotProposal = zv('param', z.object({ id: digestId }))
+const autopilotProposal = zv('param', z.object({ id: z.string().regex(/^[a-f0-9]{64}$/iu) }))
 const bot = zv('param', z.object({ botId: id }))
 
 export function registerBerga() {
@@ -139,12 +139,14 @@ export function createBergaRoutes(options?: {
       autopilotSchedule: 1,
       ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
       autopilotRules: 1,
+      history: 1,
       ...(bergaFullAccess() ? { botSections: 1 } : {}),
       ...directorCapabilities(),
       ...delegationGuide.delegationGuideCapabilities(),
     }),
   )
   app.route('/', createDirectorRoutes())
+  app.route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),

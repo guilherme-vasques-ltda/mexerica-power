@@ -3,6 +3,7 @@
 import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
 import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
 import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
+import type { HistoryOperation } from './history/history-types.ts'
 import type { BergaProposal } from './proposal-types.ts'
 import type { BergaStep } from './step-types.ts'
 
@@ -267,6 +268,7 @@ export type BergaOperation =
   | { kind: 'autopilotSuggestRules'; locale?: string }
   | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
   | DirectorOperation
+  | HistoryOperation
   | DelegationGuideOperation
 
 export type BergaResponse =

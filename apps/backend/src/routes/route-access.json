@@ -319,6 +319,7 @@
   "GET /teams/:teamId/berga/bots/:botId/route": "member",
   "GET /teams/:teamId/berga/brief": "member",
   "GET /teams/:teamId/berga/capabilities": "member",
+  "GET /teams/:teamId/berga/history": "member",
   "GET /teams/:teamId/berga/tower": "member",
   "GET /teams/:teamId/berga/delegation-guide": "member",
   "GET /teams/:teamId/berga/director": "member",

@@ -54,6 +54,17 @@ Se uma tarefa de origem for apagada, compartilhada ou excluída nos controles de
 
 O limite é de 12 regras ativas por pessoa em cada equipe. O servidor classifica a tarefa primeiro sem regras e só aplica as regras se o resultado for `nudge`. Elas nunca podem transformar `needs_user` ou `finished` em `nudge`, elevar a confiança, liberar um motivo para envio automático ou tornar um rascunho arriscado elegível para o modo autônomo.
 
+## Histórico
+
+**Histórico**, no topo da Torre e nos detalhes da Berga, mostra em um só lugar o que foi feito em seu nome nesta equipe, do mais novo para o mais antigo: respostas a tarefas paradas, trabalho passado aos seus Bots e pedidos a serviços externos. Cada linha diz o que foi feito, por quem, com qual aprovação, para onde foi e como terminou. Dá para filtrar por período, Bot e tipo.
+
+- Só você vê o seu histórico. A janela só lê: não desfaz nem repete uma ação.
+- Uma ação sem confirmação aparece como **Sem confirmação**, nunca como concluída. Quando o registro não diz mais quem aprovou, a linha não mostra aprovação.
+- As respostas ficam guardadas por 90 dias e os pedidos a serviços externos, por 7 dias. Se uma parte não puder ser lida, a janela diz qual.
+- Ações feitas direto em conectores do Mexerica Plugins (e-mail, agenda e outros) ainda não aparecem aqui.
+
+O servidor junta os registros que já existem (`GET /berga/history`), sem gravar nada novo, e anuncia o recurso com `history: 1`. Em um servidor mais antigo, o botão não aparece.
+
 ## Regras e limites
 
 - **Computador e regra** permite escolher máquinas, modelos, esforço e limites mensais para cada especialista. Uma alternativa automática precisa estar autorizada, usar o mesmo provedor e manter o mesmo tipo de hospedagem. Quando o custo de uma execução não é medido, prefira limitar o número de execuções.
