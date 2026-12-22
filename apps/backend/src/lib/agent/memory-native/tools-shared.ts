@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { getTeamMembership } from '@/lib/identity'
 
 import type { MemoryListItem } from './records-api'
+import type { MemoryMatch } from '@/lib/agent/memory-slots/types-events'
 
 // Decision: EDITOR+ may write team memory; VIEWER is read-only (get).
 export async function requireEditorAccess(
@@ -76,6 +78,7 @@ export type MemoryFetchedObserver = (
   kind: 'gene' | 'record',
   scope: 'personal' | 'team',
   label: string,
+  matchedBy?: MemoryMatch,
 ) => void
 
 export type MemorySupersededObserver = (memoryId: string, scope: 'personal' | 'team') => void

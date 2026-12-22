@@ -249,6 +249,7 @@ export type WindowAgentApi = AgentDecisionApi & {
     teamId?: string,
     scope?: AgentMemoryScope,
     state?: 'live' | 'removed',
+    freshness?: 'stale' | 'soon',
   ): Promise<AgentMemoryPage>
   agentGetMemory(
     memoryId: string,

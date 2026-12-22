@@ -235,7 +235,8 @@ export const agentChannels = {
     teamId?: string,
     scope?: agent.MemoryScope,
     state?: 'live' | 'removed',
-  ) => agent.listMemories(cursor, limit, teamId, scope, state),
+    freshness?: 'stale' | 'soon',
+  ) => agent.listMemories(cursor, limit, teamId, scope, state, freshness),
   'agent:getMemory': (_e: unknown, memoryId: string, teamId?: string, scope?: agent.MemoryScope) =>
     agent.getMemory(memoryId, teamId, scope),
   'agent:getMemoryIngestEvent': (

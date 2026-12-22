@@ -105,6 +105,7 @@ async function correct(
   delete row.title
   delete row.keywords
   delete row.feedback
+  delete row.lastVerifiedAt
   delete row.textSearch
   delete row.disabledReason
   const textSearch = buildCjkSearchText([clean])
@@ -209,6 +210,8 @@ export async function revise(
     case 'feedback':
       if (change.feedback) row.feedback = change.feedback
       else delete row.feedback
+      if (change.feedback === 'useful') row.lastVerifiedAt = now
+      else delete row.lastVerifiedAt
       break
     case 'archive':
       row.disabledAt = now
@@ -227,7 +230,8 @@ export async function revise(
   // Every new revision invalidates derived data, including feedback and expiry changes.
   delete row.hybridVector
   row.revision = change.revision + 1
-  row.updatedAt = now
+  // Feedback is an opinion about the text, not an edit of it.
+  if (change.action !== 'feedback') row.updatedAt = now
   const written = await agentMemories().replaceOne(
     {
       _id: row._id,

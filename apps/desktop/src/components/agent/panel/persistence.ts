@@ -4,7 +4,7 @@ import { readCloudSetupHandoff } from '../../../mexerica/cloud-setup-handoff.ts'
 import { readStickerPart } from '../../../mexerica/reactions/sticker.ts'
 
 import { isAgentMemoryIngestEventItem } from './memoryIngestEvent'
-import { normalizeMemoryProvenanceLabels } from './memoryProvenanceLabels'
+import { memoryMatchesFrom, normalizeMemoryProvenanceLabels } from './memoryProvenanceLabels'
 import { normalizeTransferUploadPart } from './parts'
 import { parseSteeringPart } from './steering'
 import { toPersistedMessages } from './toUiMessages'
@@ -187,6 +187,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
         ? { turnKey: (value as { turnKey: string }).turnKey }
         : {}),
       ...(labels ? { labels } : {}),
+      ...memoryMatchesFrom(value.matchedBy),
       ...(typeof value.teamId === 'string' ? { teamId: value.teamId } : {}),
     }
   }

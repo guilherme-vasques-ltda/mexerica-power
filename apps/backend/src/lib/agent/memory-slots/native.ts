@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Native adapter: the in-house Playbook/Case memory implementation exposed
 // through the Memory Provider SPI. This is the ONLY production file allowed to
 // import lib/agent/memory-native/** (dependency rule, enforced by the
@@ -8,6 +9,7 @@
 // records surface dual-emits `extra: { gene, playbook }` during the rename
 // window to keep today's wire byte-compatible.
 
+import { DEFAULT_SHELF_LIFE_DAYS } from '../memory-native/freshness'
 import {
   deleteMemoryItem,
   getMemoryItem,
@@ -136,7 +138,7 @@ export const nativeMemoryProvider: MemoryProvider = {
         onMemorySavedItem: ({ scope, item, title }) => {
           ctx.observer.saved(savedEventFromItem(scope, item, title))
         },
-        onMemoryFetched: (memoryId, kind, scope, label) => {
+        onMemoryFetched: (memoryId, kind, scope, label, matchedBy) => {
           ctx.observer.fetched({
             id: memoryId,
             scope,
@@ -144,6 +146,7 @@ export const nativeMemoryProvider: MemoryProvider = {
             // Fetch-time snapshot: the attribution judge's candidate content
             // for fetched-only memories (A4① — never re-read from the store).
             label,
+            ...(matchedBy ? { matchedBy } : {}),
           })
         },
         // The tool layer fires supersede BEFORE the saved frame (and alone on
@@ -174,6 +177,7 @@ export const nativeMemoryProvider: MemoryProvider = {
 
   records: {
     controls,
+    shelfLifeDays: DEFAULT_SHELF_LIFE_DAYS,
     hasPersonalRecall,
     personalRecall,
     retiredPlaybooks,
@@ -202,6 +206,7 @@ export const nativeMemoryProvider: MemoryProvider = {
         teamId: input.viewer.teamId ?? undefined,
         scope: input.viewer.scope,
         state: input.state,
+        freshness: input.freshness,
       })
 
       return {
