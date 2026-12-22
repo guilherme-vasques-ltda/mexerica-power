@@ -9,6 +9,8 @@ import { requestSettingsSection } from '../settings-link/openSettings'
 
 import { sky } from './copy.ts'
 import { desktopBridge, settingsDestination, SKYBERGA_SECTION } from './desktop-bridge.ts'
+import { OpenNotice } from './OpenNotice'
+import { useOpenNotice } from './useOpenNotice.ts'
 
 import type { HostEvent } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
@@ -30,6 +32,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
   const { api, host } = bridge
   const [error, setError] = useState<string | null>(null)
   const [waiting, setWaiting] = useState(false)
+  const notice = useOpenNotice(() => host.availability())
   const session = useRef<string | null>(null)
   const mounted = useRef(true)
 
@@ -118,6 +121,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
     if (waiting) return
     setWaiting(true)
     setError(null)
+    notice.show(null)
     try {
       const settings = await api.settings.load()
 
@@ -128,19 +132,19 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       }
       const result = await api.session.command({ type: 'start', conversationId })
 
-      if (!result.ok)
-        setError(
-          sky(
-            result.error === 'busy_session'
-              ? 'This Mac is already in use'
-              : 'Skyberga is not available here',
-          ),
-        )
+      if (result.ok) return
+      if (result.error === 'busy_session') notice.show('busy')
+      else await notice.explain()
     } catch {
-      setError(sky('Skyberga is not available here'))
+      await notice.explain()
     } finally {
       setWaiting(false)
     }
+  }
+
+  async function reconnect() {
+    await window.api.mexericaConnectComputer().catch(() => undefined)
+    notice.recheck()
   }
 
   return (
@@ -150,10 +154,23 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
           {error}
         </span>
       )}
-      <Button variant="ghost" size="xs" disabled={waiting} onClick={() => void open()}>
-        <Accessibility className="size-3.5" aria-hidden />
-        {sky('Open Skyberga')}
-      </Button>
+      {notice.reason ? (
+        <OpenNotice
+          reason={notice.reason}
+          actions={{
+            retry: () => void open(),
+            reconnect: () => void reconnect(),
+            settings: () => requestSettingsSection(SKYBERGA_SECTION),
+            restart: () => void window.api.appRelaunch(),
+            close: () => notice.show(null),
+          }}
+        />
+      ) : (
+        <Button variant="ghost" size="xs" disabled={waiting} onClick={() => void open()}>
+          <Accessibility className="size-3.5" aria-hidden />
+          {sky('Open Skyberga')}
+        </Button>
+      )}
     </div>
   )
 }

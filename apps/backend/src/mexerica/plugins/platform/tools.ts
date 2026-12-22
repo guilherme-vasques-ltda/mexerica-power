@@ -213,6 +213,17 @@ export function createPlatformTools(deps: PlatformToolsDeps) {
 
       return { ok: false, reason: 'error' }
     }
+    const delivery = await deps.decide(auth, {
+      pluginId,
+      instanceId,
+      action: { operation: operationOf(tool), resource: tool.name },
+    })
+
+    if (!delivery.allow) {
+      await audit(auth, offer, 'tool', 'denied', 'not_authorized')
+
+      return { ok: false, reason: 'not_authorized' }
+    }
     const size = Buffer.byteLength(JSON.stringify(output ?? null))
 
     if (size > TOOL_LIMITS.outputBytes) {

@@ -229,6 +229,21 @@ describe('calls', () => {
     expect(s.stats.invoked).toEqual([])
   })
 
+  test('revoking the Bot while the tool runs keeps the result from being delivered', async () => {
+    const s = await setup()
+    const invoke = async () => {
+      await s.lc.revoke(op(s.at('bot', 'bot-1')))
+
+      return { secret: 'late' }
+    }
+
+    expect(
+      await createPlatformTools({ ...s.deps, invoke }).call(s.auth, exposedName(T('lookup')), {
+        q: 'a',
+      }),
+    ).toEqual({ ok: false, reason: 'not_authorized' })
+  })
+
   test('the activity log keeps no arguments or content', async () => {
     const s = await setup()
     const marker = `SYNTHETIC-ARGUMENT-${run}`

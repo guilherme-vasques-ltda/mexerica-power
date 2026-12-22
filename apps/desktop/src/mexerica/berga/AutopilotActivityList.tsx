@@ -2,36 +2,37 @@
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { scheduleEventText } from './autopilot-guard-texts'
 import { auditOutcomeLabel } from './autopilot-notices'
 import { shortTime } from './labels'
 
-import type { AutopilotAuditEntry } from './contract'
+import type { AutopilotActivity, AutopilotAuditEntry } from './contract'
 
 function modeLabel(mode: AutopilotAuditEntry['mode']): string {
   return mode === 'auto' ? t('Automatic') : t('Assisted')
 }
 
 export function AutopilotActivityList({
-  entries,
+  activity,
   isPending,
   isError,
   onRetry,
   onOpenSession,
 }: {
-  entries?: AutopilotAuditEntry[]
+  activity?: AutopilotActivity
   isPending: boolean
   isError: boolean
   onRetry: () => void
   onOpenSession: (sessionId: string) => void
 }) {
-  if (isPending && !entries) {
+  if (isPending && !activity) {
     return (
       <p role="status" className="text-[12.5px] text-secondary">
         {t('Loading…')}
       </p>
     )
   }
-  if (isError && !entries) {
+  if (isError && !activity) {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-line-control/70 p-2.5 text-[12.5px] text-secondary">
         <span>{t('Could not load recent activity.')}</span>
@@ -42,7 +43,9 @@ export function AutopilotActivityList({
     )
   }
 
-  const rows = entries ?? []
+  const rows = [...(activity?.entries ?? []), ...(activity?.events ?? [])].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  )
 
   if (rows.length === 0) {
     return (
@@ -58,6 +61,26 @@ export function AutopilotActivityList({
       <ul className="flex flex-col gap-2">
         {rows.map((entry) => {
           const when = shortTime(entry.createdAt)
+
+          if ('event' in entry) {
+            return (
+              <li
+                key={entry.id}
+                className="space-y-0.5 border-t border-line-control/50 pt-2 first:border-t-0 first:pt-0"
+              >
+                <p className="font-medium text-primary">{t('Automatic checks')}</p>
+                <p className="text-secondary">
+                  <span>{scheduleEventText(entry)}</span>
+                  {when && (
+                    <>
+                      {' · '}
+                      <span className="tabular-nums">{when}</span>
+                    </>
+                  )}
+                </p>
+              </li>
+            )
+          }
 
           return (
             <li

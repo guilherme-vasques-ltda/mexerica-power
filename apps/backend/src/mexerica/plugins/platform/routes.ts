@@ -28,7 +28,7 @@ export type PlatformAccess<V extends { userId: string }> = {
 }
 
 const defaults: PlatformDeps = {
-  enabled: () => config.mexericaPluginPlatform.enabled,
+  enabled: () => config.mexericaPluginPlatform.catalog,
   registry: officialRegistry,
   sources: currentSources,
 }

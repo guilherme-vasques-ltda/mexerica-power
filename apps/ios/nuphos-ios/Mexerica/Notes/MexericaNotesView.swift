@@ -132,7 +132,7 @@ struct MexericaNotesView: View {
                         Text(store.query.isEmpty ? LocalizedStringKey("No notes yet") : LocalizedStringKey("No matching notes"))
                             .font(.headline)
                             .foregroundStyle(Theme.heading)
-                        Text("Save ideas, decisions and meeting notes for you and your agents.")
+                        Text("Save ideas, decisions and meeting notes for you and your Bots.")
                             .font(.subheadline)
                             .foregroundStyle(Theme.body)
                             .multilineTextAlignment(.center)
