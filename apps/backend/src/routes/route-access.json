@@ -537,6 +537,8 @@
   "POST /mexerica-mail/v1/:teamId/accounts": "member",
   "GET /mexerica-mail/v1/:teamId/accounts/gmail": "member",
   "POST /mexerica-mail/v1/:teamId/accounts/gmail": "member",
+  "GET /mexerica-mail/v1/:teamId/accounts/outlook": "member",
+  "POST /mexerica-mail/v1/:teamId/accounts/outlook": "member",
   "PATCH /mexerica-mail/v1/:teamId/accounts/:id": "member",
   "DELETE /mexerica-mail/v1/:teamId/accounts/:id": "member",
   "GET /mexerica-mail/v1/:teamId/accounts/:id/folders": "member",

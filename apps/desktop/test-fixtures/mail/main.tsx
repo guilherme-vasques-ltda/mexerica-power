@@ -189,7 +189,10 @@ function answer(op: MailOp): unknown {
       return { accounts: linked }
     case 'gmailChoices':
     case 'outlookChoices':
-      return { addresses: scene === plugin ? ['ana@example.com', 'loja@example.com'] : [] }
+      return {
+        addresses:
+          scene === 'gmail' || scene === 'outlook' ? ['ana@example.com', 'loja@example.com'] : [],
+      }
     case 'connectGmail':
     case 'connectOutlook':
     case 'connect':
