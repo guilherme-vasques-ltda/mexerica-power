@@ -6,6 +6,7 @@ import { agentTriggers } from '@/lib/agent/trigger-db'
 import { channelsOf } from '@/lib/claude-code-preview/preview-prompt-channels'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { logError } from '@/lib/observability'
 import { sanitizeCheckpointSummary } from '@/mexerica/session-checkpoint'
 
 import { NO_NEWS_TOOL } from './tool-name'
@@ -30,7 +31,7 @@ const schema = z.object({
 const NOT_HERE =
   'Not recorded: this turn is not a run of an automation that speaks only when there is news, or someone wrote during it. Answer as usual.'
 
-async function runsHere(ctx: PreviewToolContext): Promise<boolean> {
+async function findsAutomation(ctx: PreviewToolContext): Promise<boolean> {
   const channels = await channelsOf(ctx.sessionId)
   const trigger = await agentTriggers().findOne(
     {
@@ -43,6 +44,15 @@ async function runsHere(ctx: PreviewToolContext): Promise<boolean> {
   )
 
   return trigger !== null
+}
+
+/** A failed look leaves the tool out, so the person is told as usual and the other tools stand. */
+function runsHere(ctx: PreviewToolContext): Promise<boolean> {
+  return findsAutomation(ctx).catch((error: unknown) => {
+    logError('mexerica.news_only.tool_lookup_failed', error, { session_id: ctx.sessionId })
+
+    return false
+  })
 }
 
 export async function newsOnlyToolModule(ctx: PreviewToolContext): Promise<PreviewToolModule> {
