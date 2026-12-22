@@ -1,7 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isAgentProvider } from './bot-bridge-agent-providers.ts'
 import { checkInHours } from './check-in-hours.ts'
+import { personalCapyRequest } from './personal-capy-contract.ts'
 
+import type { AgentProviderId } from './bot-bridge-agent-providers'
 import type { CheckInHours } from './check-in-hours'
+import type { PersonalCapyOp } from './personal-capy-contract'
+
+export { botSetupPage } from './bot-bridge-setup.ts'
+export { agentProviders, isAgentProvider } from './bot-bridge-agent-providers.ts'
+export type { AgentProviderId, AgentRemote } from './bot-bridge-agent-providers'
 
 export const isBridgeId = (id: unknown): id is string =>
   typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(id)
@@ -20,15 +28,6 @@ export type BridgeProviderId = keyof typeof bridgeProviders
 export const isBridgeProvider = (value: unknown): value is BridgeProviderId =>
   value === 'grok' || value === 'muse' || value === 'dots'
 
-/** Agents Mexerica reaches through their official API with the person's own key. */
-export const agentProviders = {
-  capy: { label: 'Capy' },
-  devin: { label: 'Devin' },
-} as const
-export type AgentProviderId = keyof typeof agentProviders
-export const isAgentProvider = (value: unknown): value is AgentProviderId =>
-  value === 'capy' || value === 'devin'
-export type AgentRemote = { id: string; name: string; description?: string }
 export type AgentView = {
   /** Mexerica is reading the answers right now (for a while after each message). */
   reading: boolean
@@ -50,6 +49,7 @@ export type BridgeCapabilities = {
   schedule: boolean
   /** Per-request progress on Grok and Muse; absent on older servers. */
   delivery?: 1
+  personalCapy?: 3
 }
 export type { CheckInHours }
 
@@ -120,16 +120,15 @@ export type BridgeOp =
   | { kind: 'agent-remotes'; provider: AgentProviderId }
   | { kind: 'agent-open'; provider: AgentProviderId; remote: string; name: string }
   | { kind: 'agent-disconnect'; provider: AgentProviderId }
+  | PersonalCapyOp
 
 export type WindowBotBridgeApi = {
-  mexericaBotBridge?: (teamId: string, op: BridgeOp) => Promise<unknown>
+  mexericaBotBridge?: (
+    teamId: string,
+    op: BridgeOp,
+    scope?: { epoch: number; userId: string },
+  ) => Promise<unknown>
   mexericaOpenBotSetup?: (provider: BridgeProviderId) => Promise<void>
-}
-
-/** The provider's own page the app may open for setup: a fixed address, never one from input. */
-export function botSetupPage(provider: unknown) {
-  if (provider === 'grok') return { url: 'https://grok.com/', title: 'Grok' }
-  throw new Error('Unknown Bot provider')
 }
 
 export function bridgeRequest(teamId: unknown, input: unknown) {
@@ -251,7 +250,7 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
       }
       break
     default:
-      throw new Error('Unknown Bot bridge operation')
+      body = personalCapyRequest(op)
   }
 
   return { path: `/mexerica-bot-bridge/owner/${teamId}`, body }
@@ -274,7 +273,7 @@ export function chooseExternalDestination(
     bot.conversations.some((c) => c.channel === channel && c.kind === 'direct'),
   )
   const linked =
-    directed.length === 1 ? links.find((bot) => bot.id === externalMentionId(directed[0]!)) : direct
+    directed.length === 1 ? links.find((bot) => bot.id === externalMentionId(directed[0])) : direct
   const grant = linked?.conversations.find((c) => c.channel === channel)
 
   if (

@@ -503,6 +503,10 @@ O `RailButton` com `HardDrive` mantém a dica e o nome **Drive**, e só aparece 
 - Erros só por `toast.apiError`; nunca texto de erro dentro do cartão. Chave de provedor de IA e itens do Cofre da equipe não entram aqui.
 - `AgentCredentialsCard.test.tsx` confere que o valor não reaparece e que cada ação chama só a operação certa.
 
+### 5.27 Capitães do Capy (Desktop)
+
+Na barra de Bots, **Capitães do Capy → Gerenciar** e **+ → Conversar com um Capitão do Capy** abrem a mesma conexão pessoal nos servidores compatíveis. Usar o formulário de chave oculta e o `Switch` para escolher até dez Capitães na sessão da janela. A escolha não cria projeto, Bot ou conversa. Cada linha pessoal abre a conversa original em `Modal`, com marca Capy, nome, estado por escrito, navegação, atualização e envio sem seletor de modelo. Texto simples, sem links automáticos. Não atribuir falas da conexão a uma pessoa: usar **Mensagem**, não **Você**. Informar que quem tem acesso à conversa no Capy pode ler a mensagem. O recibo indica fila, não resposta; só o histórico mostra as falas. Em **Tarefas**, o grupo Capy fica separado dos projetos locais; expandir um Capitão revela frentes, depois subagentes com número, título e estado. Troca de conta ou conexão limpa a seleção; a perda de acesso oculta o conteúdo ao ser detectada. Uma falha passageira mantém a última leitura válida e não fecha a conversa. Ao reabrir na mesma sessão e conexão, restaurar o rascunho e o aviso de envio incerto. Sem anúncio da função, ocultar o grupo nas duas abas; em servidor antigo, permanece o fluxo de conversa vinculada descrito abaixo.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.
