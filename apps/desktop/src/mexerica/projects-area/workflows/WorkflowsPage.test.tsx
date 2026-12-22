@@ -6,7 +6,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type { ProjectOperation, ProjectResponse } from '../../projects/contract'
-import type { Workflow, WorkflowRun, WorkflowsOperation } from './contract'
+import type { Workflow, WorkflowRepairStep, WorkflowRun, WorkflowsOperation } from './contract'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -108,6 +108,16 @@ const runDone = '222222222222222222222222'
 const runFailed = '333333333333333333333333'
 const runPaused = '444444444444444444444444'
 const runActive = '666666666666666666666666'
+const automationId = 'cccccccccccccccccccccccc'
+const stageRepair = {
+  key: 'resume',
+  title: 'Ligar de novo',
+  kind: 'repair_action' as const,
+  timeoutMinutes: 5,
+  action: 'automation_resume' as const,
+}
+let stopped: object[] = []
+let decided: ((op: WorkflowsOperation, run: WorkflowRun) => void) | undefined
 let workflows: Workflow[] = []
 let runs: WorkflowRun[] = []
 
@@ -116,6 +126,8 @@ function reset() {
   messages.length = 0
   opened.length = 0
   failures = {}
+  stopped = []
+  decided = undefined
   workflows = [
     makeWorkflow(w1, 'Corrigir PR'),
     makeWorkflow(w2, 'Incidente', { enabled: false, stages: [stageAgent, stageNotify] }),
@@ -205,6 +217,7 @@ Object.assign(dom, {
       }
       if (op.kind === 'workflows') return { ok: true, value: { workflows, runs } }
       if (op.kind === 'workflowTemplates') return { ok: true, value: templates }
+      if (op.kind === 'stoppedAutomations') return { ok: true, value: { automations: stopped } }
       if (op.kind === 'setWorkflowEnabled') {
         const found = workflows.find((item) => item.id === op.workflowId)
 
@@ -224,6 +237,11 @@ Object.assign(dom, {
         const found = runs.find((item) => item.id === op.runId)
 
         assert.ok(found)
+        if (decided) {
+          decided(op, found)
+
+          return { ok: true, value: found }
+        }
         found.status = op.decision === 'approve' ? 'completed' : 'failed'
         found.lastOutput = op.decision === 'approve' ? 'Aprovado' : 'Mudanças pedidas'
 
@@ -567,6 +585,177 @@ test('maps start and toggle errors to hand-written toasts', async () => {
       )
     }, 'enabled workflow')
     assert.ok(ops.some((op) => op.kind === 'startWorkflowRun'))
+  } finally {
+    await view.close()
+  }
+})
+
+const repairStep = (over: Partial<WorkflowRepairStep> = {}): WorkflowRepairStep => ({
+  stageKey: 'resume',
+  phase: 'awaiting',
+  preview: { version: 4, name: 'Relatório diário', failures: 5, stoppedAt: at, lastGoodRunAt: at },
+  approvedAt: null,
+  proofAt: null,
+  undoneAt: null,
+  ...over,
+})
+
+function onlyRepair(over: Partial<WorkflowRun>, createdBy = owner) {
+  workflows = [makeWorkflow(w1, 'Conserto', { createdBy, stages: [stageAgent, stageRepair] })]
+  runs = [makeRun(runWaiting, w1, { stageIndex: 1, status: 'waiting_approval', ...over })]
+}
+
+test('a repair starts for the stopped automation the person picks', async () => {
+  onlyRepair({})
+  runs = []
+  stopped = [
+    { id: w2, name: 'Backup', failures: 0, stoppedAt: at },
+    { id: automationId, name: 'Relatório diário', failures: 5, stoppedAt: at },
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Iniciar execução') !== undefined, 'start button')
+    await click(button(view.container, 'Iniciar execução'))
+    const modal = () => view.container.querySelector('[data-modal]')
+
+    await settle(() => modal()?.querySelector('select') !== null, 'the stopped automations')
+    assert.equal(
+      ops.some((op) => op.kind === 'startWorkflowRun'),
+      false,
+    )
+    const select = modal()?.querySelector('select') as unknown as HTMLSelectElement
+
+    await act(async () => {
+      select.value = automationId
+      select.dispatchEvent(new dom.Event('change', { bubbles: true }) as unknown as Event)
+    })
+    assert.match(modal()?.textContent ?? '', /Falhas seguidas: 5/)
+    await click(button(modal() as unknown as ParentNode, 'Iniciar execução'))
+    await settle(() => modal() === null, 'the dialog to close')
+    assert.deepEqual(
+      ops.find((op) => op.kind === 'startWorkflowRun'),
+      { kind: 'startWorkflowRun', projectId, workflowId: w1, automationId },
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('with nothing stopped there is nothing to repair', async () => {
+  onlyRepair({})
+  runs = []
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Iniciar execução') !== undefined, 'start button')
+    await click(button(view.container, 'Iniciar execução'))
+    const sentence = 'Nenhuma das suas automações neste projeto está parada.'
+
+    await settle(() => (view.container.textContent ?? '').includes(sentence), 'the empty answer')
+    const modal = view.container.querySelector('[data-modal]') as unknown as ParentNode
+
+    assert.equal(button(modal, 'Iniciar execução')?.hasAttribute('disabled'), true)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a repair shows the change first, then its result, and can be turned off again', async () => {
+  onlyRepair({
+    repair: { mine: true, steps: [repairStep()], choices: ['approve', 'reject'] },
+  })
+  decided = (op, run) => {
+    if (op.kind !== 'decideWorkflowRun') return
+    if (op.decision === 'approve') {
+      run.repair = {
+        mine: true,
+        steps: [repairStep({ phase: 'broken', approvedAt: at, proofAt: at })],
+        choices: ['undo', 'keep'],
+      }
+
+      return
+    }
+    run.status = 'completed'
+    run.repair = {
+      mine: true,
+      steps: [repairStep({ phase: 'undone', approvedAt: at, undoneAt: at })],
+      choices: [],
+    }
+  }
+  const view = await mount()
+  const shows = (text: string) => (view.container.textContent ?? '').includes(text)
+
+  try {
+    await settle(() => button(view.container, 'Ligar') !== undefined, 'the approval')
+    assert.ok(shows('Relatório diário'))
+    assert.ok(shows('Desligada · Falhas seguidas: 5'))
+    assert.ok(shows('Ligada, com a contagem de falhas zerada'))
+    assert.ok(shows('Ligar não quer dizer que está consertada'))
+    assert.equal(button(view.container, 'Aprovar'), undefined)
+    await click(button(view.container, 'Ligar'))
+    await settle(() => shows('A automação está ligada, mas falhou de novo.'), 'the result')
+    assert.equal(button(view.container, 'Pausar'), undefined)
+    assert.ok(button(view.container, 'Deixar ligada'))
+    await click(button(view.container, 'Desligar de novo'))
+    await settle(() => shows('A automação está desligada de novo.'), 'the undo')
+    assert.equal(button(view.container, 'Desligar de novo'), undefined)
+    assert.deepEqual(
+      ops.flatMap((op) => (op.kind === 'decideWorkflowRun' ? [[op.decision, op.version]] : [])),
+      [
+        ['approve', 4],
+        ['undo', 4],
+      ],
+    )
+    assert.deepEqual(messages, [])
+  } finally {
+    await view.close()
+  }
+})
+
+test('an automation edited meanwhile is shown again instead of changed', async () => {
+  onlyRepair({
+    repair: { mine: true, steps: [repairStep()], choices: ['approve', 'reject'] },
+  })
+  decided = (_op, run) => {
+    const preview = { version: 5, name: 'Relatório novo', failures: 5, stoppedAt: at }
+
+    run.repair = {
+      mine: true,
+      steps: [repairStep({ preview: { ...preview, lastGoodRunAt: null } })],
+      choices: ['approve', 'reject'],
+    }
+  }
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Ligar') !== undefined, 'the approval')
+    await click(button(view.container, 'Ligar'))
+    await settle(
+      () => (view.container.textContent ?? '').includes('Relatório novo'),
+      'the new details',
+    )
+    assert.deepEqual(messages, ['A automação mudou. Confira o que está na tela e decida de novo.'])
+    assert.ok(button(view.container, 'Ligar'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('someone else sees that a repair waits for its owner, without details or answers', async () => {
+  onlyRepair(
+    { repair: { mine: false, steps: [repairStep({ preview: null })], choices: [] } },
+    'someone-else',
+  )
+  const view = await mount()
+  const shows = (text: string) => (view.container.textContent ?? '').includes(text)
+
+  try {
+    await settle(() => shows('Aguardando a decisão do dono da automação.'), 'the waiting repair')
+    assert.equal(shows('Aguardando sua aprovação'), false)
+    assert.equal(button(view.container, 'Ligar'), undefined)
+    assert.equal(button(view.container, 'Iniciar execução')?.hasAttribute('disabled'), true)
+    assert.ok(shows('Só quem criou este fluxo de trabalho pode fazer isso.'))
   } finally {
     await view.close()
   }

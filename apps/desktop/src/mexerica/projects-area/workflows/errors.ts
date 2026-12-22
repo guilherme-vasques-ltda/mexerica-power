@@ -19,8 +19,7 @@ import {
 function repairProblem(error: unknown): string | null {
   if (isRepairChanged(error))
     return t('The automation changed. Review what is shown and decide again.')
-  if (isRepairNotOwner(error))
-    return t('Only the person who created this workflow can do this.')
+  if (isRepairNotOwner(error)) return t('Only the person who created this workflow can do this.')
   if (isRepairOff(error)) return t('Repairs are turned off on this server.')
   if (isRepairBusy(error)) return t('The repair is still being checked. Try again in a moment.')
   if (isAutomationNotStopped(error)) return t('This automation is no longer stopped.')
