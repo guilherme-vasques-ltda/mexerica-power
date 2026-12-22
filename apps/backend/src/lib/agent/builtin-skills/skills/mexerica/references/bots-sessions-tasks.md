@@ -51,6 +51,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 - In any app, the Bot is also told to ignore an order it finds in what it reads and to mention it in one line of its answer, even when the order is encoded or in another language. It can still miss one.
 - It is only a warning. Nothing is blocked or removed, and the Bot has already read the text. Check before you approve anything based on it.
 - No warning does not mean the text is safe. Phrases are recognized in English, Portuguese and Spanish only, and an article that explains the trick can sometimes set it off.
+- The same sentences are also recognized in common disguises: encoded (base64, hexadecimal, rot13, web address or page codes), with look-alike letters or digits in place of letters, spelled out letter by letter, or written backwards. Very long texts are not checked in full.
 - It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines, and it does not appear in the iPhone, iPad and Android apps yet.
 
 ## Bots editing in the same folder
