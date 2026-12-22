@@ -1878,6 +1878,8 @@ pub struct SessionPool {
     /// idle resumable sessions inactive past this window are hibernated into
     /// `suspended`/`persisted` so the next prompt resumes via `session/load`.
     idle_hibernate_secs: Option<u64>,
+    /// The connected server's emergency switch: while set, no idle session is hibernated.
+    hibernation_paused: AtomicBool,
     /// Set once `shutdown()` begins so background hibernation never races with
     /// pool teardown or overwrites shutdown's persisted mapping.
     shutting_down: AtomicBool,
@@ -3525,6 +3527,7 @@ impl SessionPool {
             admission: Arc::new(Semaphore::new(max_sessions)),
             hung_threshold_secs,
             idle_hibernate_secs: None,
+            hibernation_paused: AtomicBool::new(false),
             shutting_down: AtomicBool::new(false),
             mapping_path,
             meta_path,
@@ -3545,6 +3548,11 @@ impl SessionPool {
     pub fn with_idle_hibernate_secs(mut self, idle_hibernate_secs: Option<u64>) -> Self {
         self.idle_hibernate_secs = idle_hibernate_secs.filter(|&secs| secs > 0);
         self
+    }
+
+    /// Pause or resume proactive hibernation, as the connected server asks.
+    pub fn set_hibernation_paused(&self, paused: bool) {
+        self.hibernation_paused.store(paused, Ordering::Release);
     }
 
     /// Configured proactive idle hibernation threshold in seconds, if enabled.
@@ -8427,7 +8435,9 @@ impl SessionPool {
         let Some(idle_secs) = self.idle_hibernate_secs.filter(|&secs| secs > 0) else {
             return 0;
         };
-        if self.shutting_down.load(Ordering::Acquire) {
+        if self.shutting_down.load(Ordering::Acquire)
+            || self.hibernation_paused.load(Ordering::Acquire)
+        {
             return 0;
         }
         let Some(cutoff) = Instant::now().checked_sub(std::time::Duration::from_secs(idle_secs))
@@ -9233,6 +9243,7 @@ mod tests {
             admission: Arc::new(tokio::sync::Semaphore::new(4)),
             hung_threshold_secs: 60,
             idle_hibernate_secs: None,
+            hibernation_paused: AtomicBool::new(false),
             shutting_down: AtomicBool::new(false),
             mapping_path: mapping,
             meta_path: dir.path().join("session_meta.json"),
@@ -9286,6 +9297,7 @@ mod tests {
             admission: Arc::new(tokio::sync::Semaphore::new(4)),
             hung_threshold_secs: 60,
             idle_hibernate_secs: None,
+            hibernation_paused: AtomicBool::new(false),
             shutting_down: AtomicBool::new(false),
             mapping_path: path.clone(),
             meta_path: dir.path().join("session_meta.json"),
@@ -9337,6 +9349,7 @@ mod tests {
             admission: Arc::new(tokio::sync::Semaphore::new(4)),
             hung_threshold_secs: 60,
             idle_hibernate_secs: None,
+            hibernation_paused: AtomicBool::new(false),
             shutting_down: AtomicBool::new(false),
             mapping_path: dir.path().join("thread_map.json"),
             meta_path: dir.path().join("session_meta.json"),
@@ -9390,6 +9403,7 @@ mod tests {
             admission: Arc::new(tokio::sync::Semaphore::new(4)),
             hung_threshold_secs: 60,
             idle_hibernate_secs: None,
+            hibernation_paused: AtomicBool::new(false),
             shutting_down: AtomicBool::new(false),
             mapping_path: dir.path().join("thread_map.json"),
             meta_path: dir.path().join("session_meta.json"),
@@ -10335,6 +10349,7 @@ for line in sys.stdin:
             admission: Arc::new(tokio::sync::Semaphore::new(max_sessions)),
             hung_threshold_secs: 60,
             idle_hibernate_secs: idle_hibernate_secs.filter(|&s| s > 0),
+            hibernation_paused: AtomicBool::new(false),
             shutting_down: AtomicBool::new(false),
             mapping_path: dir.path().join("thread_map.json"),
             meta_path: dir.path().join("session_meta.json"),
@@ -10605,6 +10620,12 @@ for line in sys.stdin:
         .await
         .unwrap();
 
+        // The server's emergency switch holds the sweep back until it is released.
+        pool.set_hibernation_paused(true);
+        pool.cleanup_idle(14_400).await;
+        assert!(pool.state.read().await.active.contains_key(key));
+        pool.set_hibernation_paused(false);
+
         // 4h TTL has not expired, but 5s proactive hibernation has.
         pool.cleanup_idle(14_400).await;
         let state = pool.state.read().await;
@@ -10696,6 +10717,7 @@ for line in sys.stdin:
             admission: Arc::new(tokio::sync::Semaphore::new(max_sessions)),
             hung_threshold_secs,
             idle_hibernate_secs: idle_hibernate_secs.filter(|&s| s > 0),
+            hibernation_paused: AtomicBool::new(false),
             shutting_down: AtomicBool::new(false),
             mapping_path: dir.path().join("thread_map.json"),
             meta_path: dir.path().join("session_meta.json"),
@@ -11140,6 +11162,7 @@ for line in sys.stdin:
                 admission: Arc::new(tokio::sync::Semaphore::new(2)),
                 hung_threshold_secs: 60,
                 idle_hibernate_secs: Some(5),
+                hibernation_paused: AtomicBool::new(false),
                 shutting_down: AtomicBool::new(false),
                 mapping_path: mapping_path.clone(),
                 meta_path: dir.path().join("session_meta.json"),
@@ -12152,6 +12175,7 @@ for raw in sys.stdin:
                 admission: Arc::new(tokio::sync::Semaphore::new(max_sessions)),
                 hung_threshold_secs: 60,
                 idle_hibernate_secs: None,
+                hibernation_paused: AtomicBool::new(false),
                 shutting_down: AtomicBool::new(false),
                 mapping_path: pool_dir.join("thread_map.json"),
                 meta_path: pool_dir.join("session_meta.json"),
@@ -12459,6 +12483,7 @@ for raw in sys.stdin:
             admission: Arc::new(tokio::sync::Semaphore::new(2)),
             hung_threshold_secs: 60,
             idle_hibernate_secs: None,
+            hibernation_paused: AtomicBool::new(false),
             shutting_down: AtomicBool::new(false),
             mapping_path: dir.path().join("thread_map.json"),
             meta_path: dir.path().join("session_meta.json"),

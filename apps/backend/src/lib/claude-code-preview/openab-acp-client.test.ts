@@ -651,7 +651,9 @@ describe('OpenAbAcpClient', () => {
       params: {
         protocolVersion: 1,
         clientInfo: { name: 'nuphos', version: 'poc' },
-        clientCapabilities: { _meta: { 'dev.openab/sessionSnapshots': true } },
+        clientCapabilities: {
+          _meta: { 'dev.openab/sessionSnapshots': true, 'dev.openab/idleHibernation': true },
+        },
       },
     })
 

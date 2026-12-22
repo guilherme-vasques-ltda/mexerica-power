@@ -20,7 +20,9 @@ export function patchClaudeAskUserQuestion(source) {
     // Workflow, ScheduleWakeup and ReportFindings serve Claude Code's own CLI (opt-in
     // workflows, /loop pacing, the code-review panel); Nuphos renders none of them, and
     // their schemas cost about 4.6k input tokens on every request.
-    '        const disallowedTools = [...(elicitationSupport.form || nuphosOffersDecisions(params.mcpServers) ? [] : ["AskUserQuestion"]), "Workflow", "ScheduleWakeup", "ReportFindings"];',
+    // The Cron tools keep their schedule in this process, so it is lost when an idle
+    // conversation is put to sleep; the bot's own schedules live on the server.
+    '        const disallowedTools = [...(elicitationSupport.form || nuphosOffersDecisions(params.mcpServers) ? [] : ["AskUserQuestion"]), "Workflow", "ScheduleWakeup", "ReportFindings", "CronCreate", "CronDelete", "CronList"];',
   )
 
   patched = replaceOnce(

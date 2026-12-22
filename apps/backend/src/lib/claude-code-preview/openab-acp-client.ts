@@ -6,8 +6,8 @@ import { OpenAbConnectionLostError, cancelSession, settlePendingCall } from './o
 import { OpenAbAcpLifecycle, attachmentPrompt } from './openab-acp-lifecycle.ts'
 import { answerPermissionRequest } from './openab-acp-permission.ts'
 import {
-  ACP_INITIALIZE_PARAMS,
   acceptRuntimePrompt,
+  acpInitializeParams,
   promptMeta,
   resumeSessionAlive,
   sessionMeta,
@@ -86,7 +86,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   async initialize(): Promise<JsonRpcResult> {
     const result = await this.call(
       'initialize',
-      ACP_INITIALIZE_PARAMS,
+      acpInitializeParams(),
       {},
       this.callTimeoutMs,
       true,

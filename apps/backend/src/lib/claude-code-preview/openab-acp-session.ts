@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Wire-level types for the OpenAB ACP client and the session-creation
 // options it forwards to the runtime's inner claude-agent-acp session.
+import { config } from '@/config'
 import { takeResponsesAttachmentMeta } from '@/mexerica/engine/responses-attachments'
 
 import { runsBehindAcpShim } from './runtime-provider'
@@ -14,11 +15,17 @@ import type { OpenAbProvider } from './runtime-provider'
 import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
 import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
 
-export const ACP_INITIALIZE_PARAMS = {
+export const acpInitializeParams = () => ({
   protocolVersion: 1,
-  clientCapabilities: { _meta: { 'dev.openab/sessionSnapshots': true } },
+  clientCapabilities: {
+    _meta: {
+      'dev.openab/sessionSnapshots': true,
+      // Mexerica (MEP-904): runtimes that predate it ignore the field.
+      'dev.openab/idleHibernation': config.mexericaIdleHibernation,
+    },
+  },
   clientInfo: { name: 'nuphos', version: 'poc' },
-}
+})
 
 export type PendingCall = {
   resolve: (value: Record<string, unknown>) => void
