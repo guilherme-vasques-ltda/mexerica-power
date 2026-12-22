@@ -31,11 +31,14 @@ const registered = (provider: OfficialMcpProvider, redirectUri: string, fetchImp
       : metadataFailure()
   })
 
+const finding = new Map<string, Promise<string>>()
+
 /**
  * The public client registered through DCR for this provider and callback, reused once made. Where
- * clients lapse, a stored one the provider no longer knows is registered again.
+ * clients lapse, a stored one the provider no longer knows is registered again. Sign-ins that
+ * start together share one search, since providers limit registrations.
  */
-export async function clientFor(
+export function clientFor(
   provider: OfficialMcpProvider,
   redirectUri: string,
   fetchImpl?: OAuthFetch,
@@ -43,6 +46,21 @@ export async function clientFor(
   // The port differs in each sign-in, so this client would never be found again.
   if (provider.loopback) return registered(provider, redirectUri, fetchImpl)
   const id = `${provider.id}:${redirectUri}`
+  const search =
+    finding.get(id) ??
+    findClient(id, provider, redirectUri, fetchImpl).finally(() => finding.delete(id))
+
+  finding.set(id, search)
+
+  return search
+}
+
+async function findClient(
+  id: string,
+  provider: OfficialMcpProvider,
+  redirectUri: string,
+  fetchImpl?: OAuthFetch,
+): Promise<string> {
   const known = await officialMcpClients().findOne({ _id: id })
 
   if (known) {

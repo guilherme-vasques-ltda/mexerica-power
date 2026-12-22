@@ -277,10 +277,18 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     /// Brings a loaded row to the middle; the reader is no longer at the end.
     func scroll(to jump: TranscriptJump?) {
         guard let jump, jump != lastJump else { return }
+        // Mexerica (MEP-1743): rows still on their way in take the jump with the next update.
+        if jump.direct, applying || collection.bounds.height == 0 || dataSource.indexPath(for: jump.rowID) == nil { return }
         lastJump = jump
         guard let path = dataSource.indexPath(for: jump.rowID) else { return }
         following = false
         layout.keepContentOffsetAtBottomOnBatchUpdates = false
+        if jump.direct {
+            positioned = true
+            restore(id: jump.rowID, offset: collection.bounds.height / 4)
+            updateLatestButton()
+            return
+        }
         collection.scrollToItem(at: path, at: .centeredVertically, animated: true)
     }
 

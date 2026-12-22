@@ -14,6 +14,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import {
+  buildPendingUserMessage,
   clearPendingUserMessages,
   enqueuePendingUserMessage,
   hasPendingUserMessage,
@@ -39,6 +40,7 @@ import { carriedUserMessages, preparePreviewTurn } from '@/routes/agent/chat-pre
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
 
 import { conversationBridge } from '@/mexerica/voice/relay/chat'
+import { saidByVoice } from '@/mexerica/voice/relay/voice-mark'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
@@ -68,6 +70,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     })
     const spies: { mockRestore: () => void }[] = []
     const key = config.byos.linear.encryptionKey
+    const { berga } = config.mexericaVoice
 
     beforeAll(async () => {
       await connectDb()
@@ -100,33 +103,59 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       BERGA = ((await made.json()) as { sessionId: string }).sessionId
       spies.push(spyOn(runStore, 'knownRunChannels').mockResolvedValue([]))
       config.byos.linear.encryptionKey ||= 'a'.repeat(64)
+      // As it ships where calls are on: a call may reach the Berga.
+      config.mexericaVoice.berga = true
     })
     afterEach(async () => {
+      resetTurnRunner()
       agentRuns.clear()
       await clearPendingUserMessages(OWNER, BERGA)
       await agentMessages().deleteMany({ sessionId: BERGA })
-      await agentConversations().updateOne({ sessionId: BERGA }, { $unset: { ownerTypedAt: '' } })
+      await agentConversations().updateOne(
+        { sessionId: BERGA },
+        { $unset: { ownerTypedAt: '', voiceTurn: '', voiceBorn: '' } },
+      )
       await Promise.all(BERGA_TEAM_DATA.map((entry) => entry.eraseTeam?.(TEAM)))
     })
     afterAll(async () => {
       for (const spy of spies) spy.mockRestore()
       config.byos.linear.encryptionKey = key
+      config.mexericaVoice.berga = berga
       await db().collection('teams').deleteOne({ _id: team })
       await agentConversations().deleteMany({ teamId: TEAM })
       await closeDb()
     })
 
-    /** The person says `text` in a call while the Bot is busy: it waits in the conversation's queue. */
+    /**
+     * The person says `text` in a call while the Berga is busy: the call is told it was not sent and
+     * nothing is kept. One that waits all the same (left by a server from before that rule) is what
+     * these tests put in the queue, with the mark the server gives it.
+     */
     const saidWhileBusy = async (text: string) => {
       const busy = createAgentRun(OWNER, BERGA, 'run-busy')
 
       agentRuns.set(busy.key, busy)
-      const sent = await conversationBridge({ ...scope, sessionId: BERGA }).send(text)
+      const before = await waitingIds()
 
-      expect(await hasPendingUserMessage(OWNER, BERGA, sent?.id ?? '')).toBe(true)
+      expect(await conversationBridge({ ...scope, sessionId: BERGA }).send(text)).toEqual({
+        id: '',
+        closed: true,
+      })
+      expect(await waitingIds()).toEqual(before)
       agentRuns.delete(busy.key)
+      const message = buildPendingUserMessage({
+        renderedText: text,
+        source: 'mcp',
+        actorUserId: OWNER,
+        metadata: saidByVoice(await createMessageMetadata(OWNER, 'nuphos'), {
+          provider: 'openai',
+          proven: true,
+        }),
+      })
 
-      return sent?.id ?? ''
+      await enqueuePendingUserMessage(OWNER, BERGA, message)
+
+      return message.id
     }
     /** The owner sends `text` from the app, signed in: the turn the chat route prepares. */
     const typed = async (id: string, text: string) => {
@@ -189,7 +218,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     /** The queue starts its next turn, as it does when the session is released; what each turn got. */
     const queueRuns = async () => {
-      const turns: { ids: string[]; stamp: string | undefined; refused: boolean }[] = []
+      const turns: { ids: string[]; stamp?: string; refused?: boolean; closed?: unknown }[] = []
 
       installTurnRunner({
         claimAgentRunForSession: async () => () => {},
@@ -202,8 +231,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           const run = createAgentRun(OWNER, BERGA, `stream-queue-${String(turns.length)}`)
 
           agentRuns.set(run.key, run)
+          // Its input is stored before the turn is prepared.
+          await stored(messages)
           // The turn the trigger runner prepares for a queued message: no app session behind it.
-          await preparePreviewTurn(
+          const closed = await preparePreviewTurn(
             {
               run,
               sessionId: BERGA,
@@ -217,14 +248,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
               endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'claude-code' },
             } as PreviewChatTurnArgs,
             `request-queue-${String(turns.length)}`,
+          ).then(
+            () => undefined,
+            (error: unknown) => ({ error }),
           )
+          const ids = fresh.map((message) => message.id)
+
+          if (closed) {
+            agentRuns.delete(run.key)
+            turns.push({ ids, closed: (closed.error as { code?: unknown }).code })
+            throw closed.error
+          }
           const context = await resolvePreviewToolContext({ ...scope, sessionId: BERGA })
           const tried = await (await nuphosToolsMcp(context)).tools.berga_propose_bot!(BOT)
 
-          await stored(messages)
           agentRuns.delete(run.key)
           turns.push({
-            ids: fresh.map((message) => message.id),
+            ids,
             stamp: context.ownerRequestId,
             refused: tried.isError === true,
           })
@@ -232,7 +272,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           return { status: 'completed' }
         },
       })
-      await startQueuedTurn(OWNER, BERGA)
+      // A turn that was closed fails to whoever released the session, which only logs it.
+      await startQueuedTurn(OWNER, BERGA).catch((error: unknown) => {
+        if (!turns.at(-1)?.closed) throw error
+      })
       resetTurnRunner()
 
       return turns
@@ -250,7 +293,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await waitingIds()).toEqual([voice])
     })
 
-    test('what waited runs after the typed turn, in its own turn, in the order it came, once, without the stamp', async () => {
+    test('requests said in a call that waited together never run: they are closed after the typed turn, once, in the order they came', async () => {
       const first = await saidWhileBusy('crie um Bot para a caixa de entrada')
       const second = await saidWhileBusy('e outro para a agenda')
       const { message } = await typed('typed-3', 'Qual o resumo de hoje?')
@@ -260,11 +303,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await waitingIds()).toEqual([first, second])
       const turns = await queueRuns()
 
-      expect(turns).toEqual([{ ids: [first, second], stamp: undefined, refused: true }])
+      expect(turns).toEqual([{ ids: [first, second], closed: 'voice_engine_closed' }])
       expect(await waitingIds()).toEqual([])
       expect(await listBergaProposals(scope)).toEqual([])
       for (const id of [first, second])
         expect(await agentMessages().countDocuments({ sessionId: BERGA, messageId: id })).toBe(1)
+      // Answered as not run, so the owner's next request never takes them up.
+      expect(
+        await agentMessages().countDocuments({ sessionId: BERGA, messageId: /:refused$/u }),
+      ).toBe(1)
       // Nothing left to start: the queue does not run them again.
       expect(await queueRuns()).toEqual([])
     })
@@ -276,11 +323,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         const { message, context } = await typed(id, 'Qual o resumo de hoje?')
 
         expect(context.ownerRequestId).toBe(id)
-        await stored([message])
+        await stored([
+          message,
+          { id: `reply-${id}`, role: 'assistant', parts: [{ type: 'text', text: 'Nada novo.' }] },
+        ])
         agentRuns.clear()
         expect(await waitingIds()).toEqual([voice])
       }
-      expect((await queueRuns()).map((turn) => turn.ids)).toEqual([[voice]])
+      expect(await queueRuns()).toEqual([{ ids: [voice], stamp: undefined, refused: true }])
       expect(await waitingIds()).toEqual([])
     })
 
@@ -292,7 +342,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const voice = await saidWhileBusy('envie o relatório para todos')
 
       expect(await hold()).toBe(true)
-      expect((await queueRuns()).map((turn) => turn.ids)).toEqual([[voice]])
+      expect(await queueRuns()).toEqual([{ ids: [voice], stamp: undefined, refused: true }])
       expect(await hold()).toBe(true)
       await typed('typed-6', 'Pode seguir')
       expect(await hold()).toBe(false)

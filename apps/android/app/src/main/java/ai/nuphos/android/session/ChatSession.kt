@@ -61,6 +61,9 @@ class ChatSession(
     private val readEvents: (okhttp3.Request) -> kotlinx.coroutines.flow.Flow<ai.nuphos.android.data.SseEvent> = { SseClient.events(it) },
     private val kept: LaunchChats? = null,
     private val writeTranscript: suspend (String, String, String, String, List<ChatMessage>, Int?) -> String? = AgentChatApi::putTranscript,
+    private val readEarlier: suspend (String, String, String, Int, Int) -> ai.nuphos.android.mexerica.messagesearch.MessagePage = { token, team, id, before, limit ->
+        ai.nuphos.android.mexerica.messagesearch.MessageSearchApi(token, team).earlier(id, before, limit)
+    },
 ) {
     private val localSenders = ai.nuphos.android.model.LocalMessageSenders()
     private var localSenderKey: String? = null
@@ -204,6 +207,11 @@ class ChatSession(
     }
     var baseIndex by mutableStateOf(0)
         private set
+    /** Mexerica (MEP-1743): older messages read to open a message a search found; shown, never written back. */
+    val earlier = ai.nuphos.android.mexerica.messagesearch.EarlierTranscript { before, limit -> readEarlier(token, teamId, sessionId, before, limit) }
+    val shownMessages: List<ChatMessage> get() = earlier.kept.shown(messages, baseIndex)
+    val hasEarlierMessages: Boolean get() = if (earlier.kept.reaches(baseIndex)) earlier.kept.first > 0 else baseIndex > 0
+    suspend fun reach(target: ai.nuphos.android.mexerica.messagesearch.MessageTarget) = earlier.reach(target, { messages }, { baseIndex })
     var isStreaming by mutableStateOf(false)
         private set
     var phaseLabel by mutableStateOf<String?>(null)

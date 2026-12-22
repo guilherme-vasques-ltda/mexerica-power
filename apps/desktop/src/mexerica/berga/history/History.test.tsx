@@ -24,6 +24,7 @@ mock.module('../../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ i
 type Read = Extract<BergaOperation, { kind: 'history' }>
 
 let reads: Read[] = []
+const undone: string[] = []
 let capabilities: Record<string, number> = {}
 let answer: (op: Read) => BergaResponse
 
@@ -34,6 +35,11 @@ Object.assign(dom, {
         reads.push(op)
 
         return Promise.resolve(answer(op))
+      }
+      if (op.kind === 'undoAction') {
+        undone.push(op.id)
+
+        return Promise.resolve({ ok: true, value: { state: 'undone' } })
       }
 
       return Promise.resolve({ ok: true, value: op.kind === 'capabilities' ? capabilities : {} })
@@ -165,6 +171,30 @@ test('each line says what, who, the approval, where and how it ended', async () 
   assert.match(view.text(), /90 days and outside services for 7 days/u)
   await view.press('Open conversation')
   assert.deepEqual(opened, ['s1'])
+  await view.unmount()
+})
+
+test('a change says what it replaced and is undone from its line', async () => {
+  const undoId = '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10'
+  const change = {
+    title: 'Ana Souza',
+    kind: 'change',
+    botId: 'berga',
+    approval: 'rule',
+    subject: 'person',
+    changes: [{ field: 'contact', from: '1111', to: '2222' }],
+  }
+
+  answer = () => page([line({ ...change, undoId })])
+  const view = await render(body())
+
+  assert.match(view.text(), /Ana Souza.*Completed · Berga · People/u)
+  assert.match(view.text(), /Contact: 1111 → 2222/u)
+  answer = () => page([line({ ...change, outcome: 'undone' })])
+  await view.press('Undo')
+  assert.deepEqual(undone, [undoId])
+  assert.match(view.text(), /Undone · Berga/u)
+  assert.ok(!view.buttons().some((button) => button.textContent?.trim() === 'Undo'))
   await view.unmount()
 })
 
