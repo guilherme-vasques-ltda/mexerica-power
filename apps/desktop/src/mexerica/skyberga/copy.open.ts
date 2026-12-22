@@ -19,6 +19,8 @@ export const OPEN_PT_BR = {
   Reconnect: 'Reconectar',
   'Restart Mexerica': 'Reiniciar o Mexerica',
   'Open Settings': 'Abrir Configurações',
+  'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+    'Por enquanto, o Skyberga funciona só no Mac. Ele chega ao Windows e ao Linux em uma próxima versão.',
 } as const
 
 export type OpenKey = keyof typeof OPEN_PT_BR
@@ -42,6 +44,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Volver a conectar',
     'Restart Mexerica': 'Reiniciar Mexerica',
     'Open Settings': 'Abrir Ajustes',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Por ahora, Skyberga solo funciona en Mac. Llegará a Windows y Linux en una próxima versión.',
   },
   'es-AR': {
     'This Mac is not connected to Mexerica.': 'Esta Mac no está conectada a Mexerica.',
@@ -60,6 +64,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Volver a conectar',
     'Restart Mexerica': 'Reiniciar Mexerica',
     'Open Settings': 'Abrir Configuración',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Por ahora, Skyberga solo funciona en Mac. Va a llegar a Windows y Linux en una próxima versión.',
   },
   'pt-PT': {
     'This Mac is not connected to Mexerica.': 'Este Mac não está ligado ao Mexerica.',
@@ -78,6 +84,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Religar',
     'Restart Mexerica': 'Reiniciar o Mexerica',
     'Open Settings': 'Abrir Definições',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Por agora, o Skyberga funciona apenas no Mac. Chegará ao Windows e ao Linux numa próxima versão.',
   },
   fr: {
     'This Mac is not connected to Mexerica.': 'Ce Mac n’est pas connecté à Mexerica.',
@@ -96,6 +104,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Reconnecter',
     'Restart Mexerica': 'Redémarrer Mexerica',
     'Open Settings': 'Ouvrir les réglages',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Pour l’instant, Skyberga fonctionne uniquement sur Mac. Il arrivera sur Windows et Linux dans une prochaine version.',
   },
   'zh-TW': {
     'This Mac is not connected to Mexerica.': '這台 Mac 尚未連線到 Mexerica。',
@@ -114,6 +124,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: '重新連接',
     'Restart Mexerica': '重新啟動 Mexerica',
     'Open Settings': '開啟設定',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Skyberga 目前僅支援 Mac，後續版本會支援 Windows 和 Linux。',
   },
   'zh-CN': {
     'This Mac is not connected to Mexerica.': '这台 Mac 未连接到 Mexerica。',
@@ -132,6 +144,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: '重新连接',
     'Restart Mexerica': '重启 Mexerica',
     'Open Settings': '打开设置',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Skyberga 目前仅支持 Mac，后续版本会支持 Windows 和 Linux。',
   },
   ja: {
     'This Mac is not connected to Mexerica.': 'この Mac は Mexerica に接続されていません。',
@@ -150,6 +164,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: '再接続',
     'Restart Mexerica': 'Mexerica を再起動',
     'Open Settings': '設定を開く',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Skyberga は現在 Mac でのみ使えます。Windows と Linux には今後のバージョンで対応します。',
   },
   ko: {
     'This Mac is not connected to Mexerica.': '이 Mac이 Mexerica에 연결되어 있지 않습니다.',
@@ -168,6 +184,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: '다시 연결',
     'Restart Mexerica': 'Mexerica 다시 시작',
     'Open Settings': '설정 열기',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      '지금은 Mac에서만 Skyberga를 사용할 수 있습니다. Windows와 Linux는 이후 버전에서 지원됩니다.',
   },
   th: {
     'This Mac is not connected to Mexerica.': 'Mac เครื่องนี้ไม่ได้เชื่อมต่อกับ Mexerica',
@@ -186,6 +204,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'เชื่อมต่อใหม่',
     'Restart Mexerica': 'เริ่ม Mexerica ใหม่',
     'Open Settings': 'เปิดการตั้งค่า',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'ตอนนี้ Skyberga ใช้ได้เฉพาะบน Mac และจะรองรับ Windows กับ Linux ในเวอร์ชันถัดไป',
   },
   id: {
     'This Mac is not connected to Mexerica.': 'Mac ini tidak terhubung ke Mexerica.',
@@ -204,6 +224,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Hubungkan ulang',
     'Restart Mexerica': 'Mulai ulang Mexerica',
     'Open Settings': 'Buka Pengaturan',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Saat ini Skyberga hanya berjalan di Mac. Windows dan Linux akan didukung di versi mendatang.',
   },
   hi: {
     'This Mac is not connected to Mexerica.': 'यह Mac Mexerica से कनेक्ट नहीं है।',
@@ -222,6 +244,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'पुनः कनेक्ट करें',
     'Restart Mexerica': 'Mexerica फिर से शुरू करें',
     'Open Settings': 'सेटिंग्स खोलें',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'अभी Skyberga केवल Mac पर चलता है। Windows और Linux पर यह आने वाले संस्करण में मिलेगा।',
   },
   it: {
     'This Mac is not connected to Mexerica.': 'Questo Mac non è connesso a Mexerica.',
@@ -240,6 +264,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Riconnetti',
     'Restart Mexerica': 'Riavvia Mexerica',
     'Open Settings': 'Apri Impostazioni',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Per ora Skyberga funziona solo su Mac. Arriverà su Windows e Linux in una prossima versione.',
   },
   bn: {
     'This Mac is not connected to Mexerica.': 'এই Mac Mexerica-এর সঙ্গে সংযুক্ত নেই।',
@@ -258,6 +284,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'পুনরায় সংযোগ করুন',
     'Restart Mexerica': 'Mexerica পুনরায় চালু করুন',
     'Open Settings': 'সেটিংস খুলুন',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'এখন Skyberga শুধু Mac-এ চলে। Windows ও Linux-এ এটি পরের কোনো সংস্করণে আসবে।',
   },
   ru: {
     'This Mac is not connected to Mexerica.': 'Этот Mac не подключён к Mexerica.',
@@ -276,6 +304,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Подключить снова',
     'Restart Mexerica': 'Перезапустить Mexerica',
     'Open Settings': 'Открыть настройки',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Пока Skyberga работает только на Mac. В Windows и Linux он появится в одной из следующих версий.',
   },
   ur: {
     'This Mac is not connected to Mexerica.': 'یہ Mac Mexerica سے منسلک نہیں ہے۔',
@@ -294,6 +324,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'دوبارہ جڑیں',
     'Restart Mexerica': 'Mexerica دوبارہ شروع کریں',
     'Open Settings': 'ترتیبات کھولیں',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'فی الحال Skyberga صرف Mac پر چلتا ہے۔ Windows اور Linux پر یہ آنے والے ورژن میں آئے گا۔',
   },
   gn: {
     'This Mac is not connected to Mexerica.': 'Ko Mac noñembojoajúi Mexerica ndive.',
@@ -312,6 +344,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Oñembojoaju jey',
     'Restart Mexerica': 'Emoñepyrũ jey Mexerica',
     'Open Settings': 'Embojuruja Ñemboheko',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Ko’ág̃a Skyberga omba’apo Mac-pe añoite. Og̃uahẽta Windows ha Linux-pe ambue versión oúvape.',
   },
   de: {
     'This Mac is not connected to Mexerica.': 'Dieser Mac ist nicht mit Mexerica verbunden.',
@@ -330,6 +364,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Wieder verbinden',
     'Restart Mexerica': 'Mexerica neu starten',
     'Open Settings': 'Einstellungen öffnen',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Skyberga läuft derzeit nur auf dem Mac. Windows und Linux folgen in einer späteren Version.',
   },
   pl: {
     'This Mac is not connected to Mexerica.': 'Ten Mac nie jest połączony z Mexerica.',
@@ -348,6 +384,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Połącz ponownie',
     'Restart Mexerica': 'Uruchom ponownie Mexerica',
     'Open Settings': 'Otwórz ustawienia',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Na razie Skyberga działa tylko na Macu. W systemach Windows i Linux pojawi się w jednej z kolejnych wersji.',
   },
   uk: {
     'This Mac is not connected to Mexerica.': 'Цей Mac не підключено до Mexerica.',
@@ -366,5 +404,7 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Підключити знову',
     'Restart Mexerica': 'Перезапустити Mexerica',
     'Open Settings': 'Відкрити налаштування',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Поки що Skyberga працює лише на Mac. У Windows і Linux він з’явиться в одній із наступних версій.',
   },
 }

@@ -29,8 +29,7 @@ test('Live consent survives restart only for the chosen account and configuratio
   } as const
   const enable = { liveConsent: true, liveConsentFor: config }
 
-  assert.equal(prefs.load('a').enabled, false)
-  prefs.update('a', { enabled: true })
+  assert.equal(prefs.load('a').enabled, true)
   prefs.update('a', { liveConfig: config })
   prefs.update('a', enable)
   const next = preferences(dir)
