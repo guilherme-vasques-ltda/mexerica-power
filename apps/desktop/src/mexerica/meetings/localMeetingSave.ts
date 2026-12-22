@@ -7,6 +7,7 @@ import {
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { apply } from '../personal-notes/actions'
+import { recordingFailure, transcribeRecording } from '../voice/use-dictation-transcriber'
 
 import type { MeetingTranscriptLine } from '../../../../../packages/personal-areas/src/meeting-note'
 import type { NotesScope } from '../personal-notes/contract'
@@ -81,10 +82,8 @@ export function stopRecorderSafely(recorder: MediaRecorder | null): Promise<void
 }
 
 export async function transcribeMeetingBlob(
-  scope: NotesScope,
+  { scope, mimeType, startedAt, durationMs }: MeetingRecoverySource,
   blob: Blob,
-  mimeType: string,
-  startedAt: number,
 ): Promise<{
   transcriptLines: MeetingTranscriptLine[]
   transcriptExcerpt: string | undefined
@@ -100,21 +99,20 @@ export async function transcribeMeetingBlob(
   }
   if (blob.size === 0)
     return { transcriptLines: [], transcriptExcerpt: undefined, keepAudio: false }
-  if (!window.api?.voiceTranscribe) {
-    return { transcriptLines: [], transcriptExcerpt: undefined, keepAudio: true }
-  }
   try {
     const bytes = new Uint8Array(await blob.arrayBuffer())
-    const result = await window.api.voiceTranscribe(
+    const reply = await transcribeRecording(
       scope.teamId,
       {
         filename: `meeting-${String(startedAt)}.webm`,
         bytes,
         contentType: mimeType,
+        seconds: Math.max(1, Math.round(durationMs / 1_000)),
       },
-      t('Meeting recording transcription'),
+      () => true,
+      scope.userId,
     )
-    const text = typeof result?.text === 'string' ? result.text.trim() : ''
+    const text = reply.trim()
 
     if (!text) return { transcriptLines: [], transcriptExcerpt: undefined, keepAudio: true }
 
@@ -123,10 +121,11 @@ export async function transcribeMeetingBlob(
       transcriptExcerpt: text.length > 220 ? `${text.slice(0, 219).trimEnd()}…` : text,
       keepAudio: false,
     }
-  } catch {
+  } catch (err) {
     toast.info(
       t('Saved without transcription'),
-      t('Transcription was unavailable. Download the audio if you want to retry later.'),
+      recordingFailure(err) ??
+        t('Transcription was unavailable. Download the audio if you want to retry later.'),
     )
 
     return { transcriptLines: [], transcriptExcerpt: undefined, keepAudio: true }

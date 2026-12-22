@@ -3,7 +3,6 @@
 // both dictations before taking it, and the chat's dictation and this one never run together.
 import { MAX_GLOBAL_DICTATION_MS } from '../../../../../packages/personal-areas/src/global-dictation'
 
-import { t } from '../../i18n'
 import { activeTeam } from '../../lib/analytics'
 import { isLocalMeetingRecording } from '../meetings/localMeetingSession'
 import { onMeetingStarting } from '../meetings/meetingStartSignal'
@@ -14,12 +13,16 @@ import {
   subscribeDictationSession,
 } from './dictationSession'
 
+import { TakeDiscarded } from './dictation-take'
 import { createDictationCapture } from './globalDictationCapture'
 import { claimMic } from './micClaim'
+import { recordingFailure, transcribeRecording } from './use-dictation-transcriber'
 
 import type { DictationCaptureDeps, DictationNotice } from './globalDictationCapture'
 
-const noticeListeners = new Set<(notice: DictationNotice) => void>()
+type NoticeListener = (notice: DictationNotice, reason?: string) => void
+
+const noticeListeners = new Set<NoticeListener>()
 
 /** The microphone, the transcription and their guards, for every dictation outside a chat. */
 export const systemDictationDeps = {
@@ -32,22 +35,20 @@ export const systemDictationDeps = {
     return recorder
   },
   transcribe: async (teamId, blob, mimeType, current) => {
-    if (!window.api?.voiceTranscribe) throw new Error('unavailable')
     const bytes = new Uint8Array(await blob.arrayBuffer())
 
-    if (!current()) return ''
-    const result = await window.api.voiceTranscribe(
-      teamId,
-      {
-        filename: `dictation-${String(Date.now())}.webm`,
-        bytes,
-        contentType: mimeType,
-      },
-      t('Global voice dictation'),
-    )
-
-    return typeof result?.text === 'string' ? result.text : ''
+    try {
+      return await transcribeRecording(
+        teamId,
+        { filename: `dictation-${String(Date.now())}.webm`, bytes, contentType: mimeType },
+        current,
+      )
+    } catch (err) {
+      if (err instanceof TakeDiscarded) return ''
+      throw err
+    }
   },
+  failure: recordingFailure,
   activeTeam,
   micBusy: () =>
     isLocalMeetingRecording()
@@ -65,8 +66,8 @@ export const globalDictation = createDictationCapture({
     await window.api?.globalDictationCopy?.(text)
   },
   inBackground: () => !document.hasFocus(),
-  notify: (notice) => {
-    for (const listener of noticeListeners) listener(notice)
+  notify: (notice, reason) => {
+    for (const listener of noticeListeners) listener(notice, reason)
   },
 })
 
@@ -81,7 +82,7 @@ subscribeDictationSession(() => {
   else globalDictation.cancel()
 })
 
-export function onDictationNotice(listener: (notice: DictationNotice) => void): () => void {
+export function onDictationNotice(listener: NoticeListener): () => void {
   noticeListeners.add(listener)
 
   return () => noticeListeners.delete(listener)

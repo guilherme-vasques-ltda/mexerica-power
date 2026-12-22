@@ -43,7 +43,10 @@ export type DictationCaptureDeps = {
   /** Reserves the microphone across windows: the claim's release, or null while it is taken. */
   claimMic: () => Promise<(() => void) | null>
   inBackground: () => boolean
-  notify: (notice: DictationNotice) => void
+  /** `reason` comes only with `failed`, when the person can do something about it. */
+  notify: (notice: DictationNotice, reason?: string) => void
+  /** What to tell the person about a failed transcription, or null when only a retry helps. */
+  failure?: (err: unknown) => string | null
   maxMs: number
   setTimer?: (run: () => void, ms: number) => unknown
   clearTimer?: (handle: unknown) => void
@@ -229,8 +232,8 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
         await deps.deliver(text)
         deps.notify('copied')
       }
-    } catch {
-      if (mine === generation) deps.notify('failed')
+    } catch (err) {
+      if (mine === generation) deps.notify('failed', deps.failure?.(err) ?? undefined)
     } finally {
       if (mine === generation) setPhase('idle')
     }
