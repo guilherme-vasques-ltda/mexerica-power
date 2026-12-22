@@ -233,6 +233,7 @@ const hasCode = (code: string) => (error: unknown) =>
 
 export const isRepairChanged = hasCode('repair_changed')
 export const isRepairNotOwner = hasCode('repair_needs_owner')
+export const isRepairConversationShared = hasCode('repair_conversation_shared')
 export const isRepairOff = hasCode('repair_off')
 export const isRepairBusy = hasCode('repair_busy')
 export const isAutomationNotStopped = hasCode('automation_not_stopped')

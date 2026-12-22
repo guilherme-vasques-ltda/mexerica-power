@@ -2,6 +2,7 @@
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { onlyOwnerReads } from './audience'
 import { stoppedAutomations } from './automation-resume'
 
 import type { WorkflowDefinition } from '../policy'
@@ -50,6 +51,12 @@ export async function repairForRun(
 
   if (!found)
     throw new AppError(409, 'automation_not_stopped', 'This automation is not stopped anymore')
+  if (!(await onlyOwnerReads({ ...definition, userId: startedBy })))
+    throw new AppError(
+      409,
+      'repair_conversation_shared',
+      'Other people can read the conversation of this workflow, and its Bot would tell them why the automation stopped',
+    )
 
   return {
     repair: { automationId: found.id, ownerUserId: startedBy, steps: [] },

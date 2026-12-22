@@ -21,7 +21,7 @@ const DETAIL = 300
 export type BergaAttentionItem = {
   /** Stable for the case and its round: a Task that fails again, or a routine paused again, is a new item. */
   key: string
-  kind: 'task_failed' | 'step_blocked' | 'routine_paused' | 'workflow_waiting'
+  kind: 'task_failed' | 'step_blocked' | 'routine_paused' | 'workflow_waiting' | 'workflow_repair'
   title: string
   detail?: string
   reasonCode?: BergaReasonCode
@@ -31,8 +31,6 @@ export type BergaAttentionItem = {
   projectId?: string
   /** The workflow run waiting for approval. */
   runId?: string
-  /** A repair of the person's own automation: it is approved on its card, never from a list. */
-  repair?: true
   at: string
 }
 
@@ -176,8 +174,9 @@ async function waitingWorkflowRuns(
     return [
       {
         key: `workflow:${run._id.toHexString()}:${String(run.stageIndex)}:${String(run.attempt)}${round}`,
-        kind: 'workflow_waiting' as const,
-        ...(run.repair ? { repair: true as const } : {}),
+        // A repair is approved on its card, for the version shown there. An app that only knows how
+        // to approve from the list drops a kind it does not know.
+        kind: run.repair ? ('workflow_repair' as const) : ('workflow_waiting' as const),
         title: definition.name,
         ...(prompt ? { detail: clip(prompt, DETAIL) } : {}),
         sessionId: definition.sessionId,
@@ -219,10 +218,9 @@ export async function listBergaAttention(
   )
 
   const priority = (item: BergaAttentionItem) => {
-    if (item.kind === 'step_blocked' || item.kind === 'workflow_waiting') return 0
     if (item.kind === 'task_failed') return 1
 
-    return 2
+    return item.kind === 'routine_paused' ? 2 : 0
   }
 
   return [

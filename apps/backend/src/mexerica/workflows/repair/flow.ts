@@ -8,8 +8,10 @@ import { workflowRuns } from '../store'
 import { applyTransition } from '../transition-write'
 
 import { repairAction } from './actions'
+import { LEASE_MS, PROOF_MS, RETRY_MS, orderOf, waited } from './clock'
 import {
   applied,
+  attemptOf,
   confirmed,
   currentStep,
   end,
@@ -22,17 +24,12 @@ import {
   undoing,
   undone,
 } from './machine'
-import { LIVE_PHASES, versionAfter } from './types'
+import { LIVE_PHASES } from './types'
 
 import type { RepairActionStage } from '../policy'
 import type { WorkflowRun } from '../store'
 import type { RepairMove } from './machine'
 import type { RepairDecision, RepairStep, RepairTarget } from './types'
-
-/** Longer than any change takes; past it, whoever was applying one is gone. */
-export const LEASE_MS = 2 * 60_000
-/** How long a repaired target may go without a run before the repair ends unproven. */
-export const PROOF_MS = 30 * 24 * 60 * 60_000
 
 const targetOf = (run: WorkflowRun): RepairTarget => {
   const { automationId, ownerUserId } = repairOf(run)
@@ -89,14 +86,13 @@ async function settleChange(
 
   if (!found)
     return save(run, troubled(run, { ...step, phase: 'failed', reason: 'gone' }, now), now)
-  if (found.at === 'after' && found.version === versionAfter(version))
+  if (found.at === 'after' && found.attempt === step.attempt)
     return save(run, applied(run, step, now), now)
   if (refused && found.at === 'before')
     return save(run, troubled(run, { ...step, phase: 'failed', reason: refused }, now), now)
   const untouched = found.at === 'before' && found.version === version
-  const waited = now.getTime() - (step.startedAt?.getTime() ?? 0)
 
-  if (!untouched || (step.phase === 'uncertain' && waited >= 2 * LEASE_MS))
+  if (!untouched || (step.phase === 'uncertain' && waited(step, now) >= RETRY_MS))
     return offer(run, step, now)
   if (step.phase === 'uncertain') return run
 
@@ -107,7 +103,11 @@ async function apply(run: WorkflowRun, step: RepairStep, now: Date): Promise<Wor
   const actor = { userId: step.approvedBy ?? '', teamId: run.teamId }
 
   try {
-    await repairAction(step.action).execute(targetOf(run), step.preview?.version ?? 0, actor)
+    await repairAction(step.action).execute(
+      targetOf(run),
+      orderOf(step, step.preview?.version),
+      actor,
+    )
   } catch (error) {
     logUncertain(run, error)
 
@@ -126,9 +126,10 @@ async function settleUndo(
 ): Promise<WorkflowRun | null> {
   const found = await repairAction(step.action).read(targetOf(run))
 
-  if (found?.at === 'before') return followUndo(run, step, now)
-  if (found && refused) return failUndo(run, step, refused, now)
+  if (found?.at === 'before' && found.attempt === step.attempt) return followUndo(run, step, now)
+  if (found?.at === 'after' && refused) return failUndo(run, step, refused, now)
   if (found && found.version === step.leftVersion) {
+    if (waited(step, now) < RETRY_MS) return run
     const phase = step.stageKey === currentStep(run)?.stageKey ? 'broken' : 'confirmed'
 
     return save(run, hold(run, { ...step, phase }, 'waiting_approval', now), now)
@@ -171,7 +172,7 @@ async function takeBack(
   const actor = { userId: repairOf(run).ownerUserId, teamId: run.teamId }
 
   try {
-    await undo(targetOf(run), step.leftVersion ?? 0, actor)
+    await undo(targetOf(run), orderOf(step, step.leftVersion), actor, step.preview)
   } catch (error) {
     logUncertain(run, error)
 
@@ -233,6 +234,7 @@ export async function decideRepair(
     ...step,
     phase: 'executing',
     startedAt: now,
+    attempt: attemptOf(run),
     approvedBy: userId,
     approvedAt: now,
   }
@@ -242,14 +244,13 @@ export async function decideRepair(
 }
 
 async function prove(run: WorkflowRun, step: RepairStep, now: Date): Promise<WorkflowRun | null> {
-  const since = step.startedAt ?? now
-  const proof = await repairAction(step.action).proof(targetOf(run), since)
+  const proof = await repairAction(step.action).proof(targetOf(run), step.attempt ?? '')
   const at = proof.at ?? now
 
   if (proof.result === 'passed') return save(run, confirmed(run, step, at, now), now)
   if (proof.result === 'failed')
     return save(run, troubled(run, { ...step, phase: 'broken', proofAt: at }, now), now)
-  if (proof.result === 'pending' && now.getTime() - since.getTime() < PROOF_MS) return run
+  if (proof.result === 'pending' && waited(step, now) < PROOF_MS) return run
 
   return save(
     run,
@@ -264,7 +265,7 @@ export async function followRepair(run: WorkflowRun, now: Date): Promise<Workflo
   const step = undo ?? currentStep(run)
 
   if (!step) return run
-  const leased = now.getTime() - (step.startedAt?.getTime() ?? 0) < LEASE_MS
+  const leased = waited(step, now) < LEASE_MS
 
   if (step.phase === 'awaiting') return offer(run, step, now)
   if (step.phase === 'watching') return prove(run, step, now)

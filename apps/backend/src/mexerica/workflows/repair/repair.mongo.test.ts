@@ -12,9 +12,11 @@ import { updateTrigger } from '@/lib/agent/trigger-service/update'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { larkAgentThreads } from '@/lib/lark/agent-bot-store'
 import { listBergaAttention } from '@/mexerica/berga/attention'
 import { projects } from '@/mexerica/projects/store'
 import { recordTriggerFailure } from '@/mexerica/trigger-auto-pause'
+import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
 import { defaultStageRunners, resetStageRunners, setStageRunners } from '../ports'
 import {
@@ -26,13 +28,14 @@ import {
   resumeRun,
   startRun,
 } from '../service'
+import { workflowStageRunners } from '../runners'
 import { setupWorkflowIndexes, workflowRuns, workflows } from '../store'
 import { sweepWorkflows } from '../sweeper'
 
 import { repairAction, resetRepairActions, setRepairActions } from './actions'
-import { LEASE_MS, PROOF_MS } from './flow'
+import { LEASE_MS, PROOF_MS, RETRY_MS } from './clock'
 
-import type { RepairAction } from './actions'
+import type { RepairAction, RepairOrder } from './actions'
 import type { RepairDecision } from './types'
 import type { WorkflowRun } from '../store'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
@@ -62,18 +65,20 @@ function standIn() {
   const target = {
     on: false,
     version: 3,
+    attempt: undefined as string | undefined,
     mode: 'works' as 'works' | 'refused' | 'lost_before' | 'lost_after',
     proof: 'pending' as 'pending' | 'passed' | 'failed' | 'stopped',
     gone: false,
     changes: [] as string[],
   }
-  const change = (to: boolean, version: number) => {
+  const change = (to: boolean, { version, attempt }: RepairOrder) => {
     target.changes.push(to ? 'on' : 'off')
     if (target.mode === 'refused') throw new AppError(429, 'quota', 'No room')
     if (target.mode === 'lost_before') throw new Error('connection lost')
     if (target.version !== version) throw new AppError(409, 'trigger_changed', 'Changed')
     target.on = to
     target.version += 1
+    target.attempt = attempt
     if (target.mode === 'lost_after') throw new Error('connection lost')
   }
   const action: RepairAction = {
@@ -89,10 +94,16 @@ function standIn() {
             reason: 'It failed',
           },
     read: async () =>
-      target.gone ? null : { at: target.on ? 'after' : 'before', version: target.version },
-    execute: async (_target, version) => change(true, version),
+      target.gone
+        ? null
+        : {
+            at: target.on ? 'after' : 'before',
+            version: target.version,
+            attempt: target.attempt,
+          },
+    execute: async (_target, order) => change(true, order),
     proof: async () => ({ result: target.proof }),
-    undo: async (_target, version) => change(false, version),
+    undo: async (_target, order) => change(false, order),
   }
 
   return { target, action }
@@ -210,6 +221,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
       userId: owner,
       mexericaProjectId: projectId,
       title: 'Ops',
+      generalAccess: 'none',
       firstMessage: '',
       messageCount: 0,
       createdAt: now,
@@ -354,7 +366,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
       expect(await codeOf(cancelRun(team, run._id.toHexString()))).toBe('repair_busy')
       await sweepWorkflows(later(1000))
       expect(phase(await read(run))).toBe('uncertain')
-      await sweepWorkflows(later(2 * LEASE_MS + 1000))
+      await sweepWorkflows(later(RETRY_MS + 1000))
       const asked = await read(run)
 
       expect(asked.status).toBe('waiting_approval')
@@ -373,11 +385,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
               status: 'running',
               'repair.steps.0.phase': 'executing',
               'repair.steps.0.startedAt': new Date(),
+              'repair.steps.0.attempt': 'cut',
               'repair.steps.0.approvedBy': owner,
             },
           },
         )
-        if (applied) Object.assign(target, { on: true, version: 4 })
+        if (applied) Object.assign(target, { on: true, version: 4, attempt: 'cut' })
         await sweepWorkflows(later(1000))
         expect(phase(await read(run))).toBe('executing')
         await sweepWorkflows(later(LEASE_MS + 1000))
@@ -452,17 +465,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
         status: 'running' as const,
         'repair.steps.0.phase': 'undoing' as const,
         'repair.steps.0.startedAt': new Date(),
+        'repair.steps.0.attempt': 'cut',
       }
 
       await workflowRuns().updateOne({ _id: run._id }, { $set: cut })
       await sweepWorkflows(later(LEASE_MS + 1000))
+      expect(phase(await read(run))).toBe('undoing')
+      await sweepWorkflows(later(RETRY_MS + 1000))
       expect(await read(run)).toMatchObject({ status: 'waiting_approval' })
       expect(target.changes).toEqual(['on'])
       await workflowRuns().updateOne({ _id: run._id }, { $set: cut })
-      Object.assign(target, { on: false, version: 5 })
+      Object.assign(target, { on: false, version: 5, attempt: 'cut' })
       await sweepWorkflows(later(LEASE_MS + 1000))
       expect(phase(await read(run))).toBe('undone')
       expect(target.changes).toEqual(['on'])
+    })
+
+    test('what someone else switched while a try was out is never taken as the repair’s', async () => {
+      const first = await fake()
+
+      first.target.mode = 'lost_before'
+      expect(phase(await answer(first.run, 'approve'))).toBe('uncertain')
+      Object.assign(first.target, { on: true, version: 4 })
+      await sweepWorkflows(later(1000))
+      expect(await read(first.run)).toMatchObject({
+        status: 'cancelled',
+        reason: 'repair_unavailable',
+      })
+
+      const second = await fake()
+
+      await answer(second.run, 'approve')
+      second.target.proof = 'failed'
+      await sweepWorkflows(later(1000))
+      second.target.mode = 'lost_before'
+      expect(phase(await answer(second.run, 'undo'))).toBe('undoing')
+      Object.assign(second.target, { on: false, version: 6 })
+      await sweepWorkflows(later(LEASE_MS + 1000))
+      expect(phase(await read(second.run))).toBe('undo_blocked')
     })
 
     test('two actions are undone in the reverse order', async () => {
@@ -642,7 +682,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
     test('it fails five times, its owner turns it back on and the next run proves it', async () => {
       const id = await automation()
 
-      await recordTriggerRan(id, runDeps())
+      await recordGoodRun(id)
       await failFiveTimes(id)
       expect(await row(id)).toMatchObject({ enabled: false, consecutiveFailures: 5 })
       const run = await begin(id)
@@ -665,6 +705,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
       await sweepWorkflows(later(1000))
       expect(phase(await read(run))).toBe('watching')
       await recordTriggerRan(id, runDeps())
+      await sweepWorkflows(later(1500))
+      expect(phase(await read(run))).toBe('watching')
+      await recordGoodRun(id)
       await sweepWorkflows(later(2000))
       const done = await read(run)
 
@@ -680,9 +723,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
       const run = await begin(id)
 
       await answer(run, 'approve')
-      await recordTriggerRan(id, runDeps(), undefined, new Date(Date.now() - 60_000))
+      const at = (await row(id))!.lastRepair!.at
+
+      await recordGoodRun(id, new Date(at.getTime() - 1))
       await sweepWorkflows(later(1000))
       expect(phase(await read(run))).toBe('watching')
+      await recordGoodRun(id, at)
+      await recordGoodRun(id, new Date(at.getTime() - 1))
+      await sweepWorkflows(later(2000))
+      expect(phase(await read(run))).toBe('confirmed')
+    })
+
+    test('a try held past its time cannot turn it on after the owner refused', async () => {
+      const id = await stoppedAutomation()
+      const run = await begin(id)
+      const real = repairAction('automation_resume')
+      let release = () => {}
+      const held = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      let late: Promise<unknown> = Promise.resolve()
+
+      setRepairActions({
+        automation_resume: {
+          ...real,
+          execute: (target, order, by) => {
+            late = held.then(() =>
+              codeOf(real.execute(target, { ...order, before: new Date(Date.now() - 1) }, by)),
+            )
+
+            return Promise.reject(new Error('connection lost'))
+          },
+        },
+      })
+      expect(phase(await answer(run, 'approve'))).toBe('uncertain')
+      await sweepWorkflows(later(RETRY_MS + 1000))
+      expect((await answer(run, 'reject')).status).toBe('failed')
+      release()
+      expect(await late).toBe('trigger_changed')
+      expect((await row(id))?.enabled).toBe(false)
     })
 
     test('the next run fails: its owner undoes and it stops again', async () => {
@@ -696,7 +775,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
       await sweepWorkflows(later(1000))
       expect(phase(await read(run))).toBe('broken')
       expect(phase(await answer(run, 'undo'))).toBe('undone')
-      expect((await row(id))?.enabled).toBe(false)
+      const off = await row(id)
+
+      expect(off?.enabled).toBe(false)
+      expect(off?.autoPauseReason).toContain('Paused after 5 runs')
+      expect(run.repair?.steps[0]?.preview?.stoppedAt).toEqual(off!.autoPausedAt!)
+      expect(phase(await begin(id))).toBe('awaiting')
+    })
+
+    test('one its owner switched off after a failure is not a stopped automation', async () => {
+      const id = await automation()
+
+      await failure(id)
+      await updateTrigger(id, actor, { enabled: false })
+      expect(await row(id)).toMatchObject({ enabled: false, consecutiveFailures: 1 })
+      expect(await codeOf(begin(id))).toBe('automation_not_stopped')
+
+      const resumed = await automation()
+
+      await failFiveTimes(resumed)
+      await updateTrigger(resumed, actor, { enabled: true })
+      await updateTrigger(resumed, actor, { enabled: false })
+      expect(await codeOf(begin(resumed))).toBe('automation_not_stopped')
     })
 
     test('refusing leaves it stopped, with its reason', async () => {
@@ -725,7 +825,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
       const mates = { teamId: team, userId: mate }
 
       expect(await listBergaAttention({ teamId: team, userId: owner }, 'EDITOR')).toContainEqual(
-        expect.objectContaining({ kind: 'workflow_waiting', repair: true, runId }),
+        expect.objectContaining({ kind: 'workflow_repair', runId }),
       )
       expect(await listBergaAttention(mates, 'EDITOR')).toEqual([])
     })
@@ -738,7 +838,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
         'automation_not_stopped',
       )
       expect(await refused(await automation({ enabled: false }))).toBe('automation_not_stopped')
-      const stopped = { enabled: false, consecutiveFailures: 5 }
+      const stopped = { enabled: false, autoPausedAt: new Date() }
 
       expect(await refused(await automation({ ...stopped, userId: mate }))).toBe(
         'automation_not_stopped',
@@ -746,6 +846,72 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow repairs', () => {
       expect(await refused(await automation({ ...stopped, targetSessionId: 'elsewhere' }))).toBe(
         'automation_not_stopped',
       )
+    })
+
+    test('its Bot is never told why it stopped where someone else reads', async () => {
+      const id = await stoppedAutomation()
+      const share = (set: object, unset: object = {}) =>
+        agentConversations().updateOne({ sessionId }, { $set: set, $unset: unset } as never)
+      const investigate = {
+        key: 'look',
+        title: 'Look',
+        kind: 'agent_step',
+        timeoutMinutes: 5,
+        instructions: 'Find the cause',
+      }
+
+      try {
+        await share({ title: 'Ops' }, { generalAccess: '' })
+        expect(await codeOf(begin(id))).toBe('repair_conversation_shared')
+        await share({ generalAccess: 'view' })
+        expect(await codeOf(begin(id))).toBe('repair_conversation_shared')
+        await share({ generalAccess: 'none', participantIds: [mate] })
+        expect(await codeOf(begin(id))).toBe('repair_conversation_shared')
+        await share({ participantIds: [] })
+        await larkAgentThreads().insertOne({ sessionId } as never)
+        expect(await codeOf(begin(id))).toBe('repair_conversation_shared')
+        await larkAgentThreads().deleteMany({ sessionId })
+        expect(await workflowRuns().countDocuments({ teamId: team })).toBe(0)
+
+        const run = await begin(id, [investigate, repairStage])
+
+        await share({ generalAccess: 'view' })
+        expect(
+          await workflowStageRunners().agentStep(run, investigate as never, run.idempotencyKey),
+        ).toEqual({ outcome: 'block', reason: 'conversation_shared' })
+        // A Bot is its owner's alone, whatever access was stored with it.
+        await share({ avatar: 'bot' })
+        expect(await codeOf(begin(id))).toBe('ok')
+      } finally {
+        await larkAgentThreads().deleteMany({ sessionId })
+        await share({ generalAccess: 'none' }, { avatar: '', participantIds: '' })
+      }
+    })
+
+    test('once it is on, only its owner drops the repair, unless they left the team', async () => {
+      const cancel = (run: WorkflowRun, by: string) =>
+        codeOf(cancelRun(team, run._id.toHexString(), new Date(), by))
+      const unanswered = await begin(await stoppedAutomation())
+
+      expect(await cancel(unanswered, mate)).toBe('ok')
+      const first = await begin(await stoppedAutomation())
+
+      await answer(first, 'approve')
+      expect(await cancel(first, mate)).toBe('repair_needs_owner')
+      expect((await read(first)).status).toBe('running')
+      expect(await cancel(first, owner)).toBe('ok')
+      const second = await begin(await stoppedAutomation())
+
+      await answer(second, 'approve')
+      const setLeft = (update: object) =>
+        teams().updateOne({ _id: TEAM, 'members.userId': OWNER }, update as never)
+
+      await setLeft({ $set: { 'members.$.deletedAt': new Date() } })
+      try {
+        expect(await cancel(second, mate)).toBe('ok')
+      } finally {
+        await setLeft({ $unset: { 'members.$.deletedAt': '' } })
+      }
     })
 
     test('a deleted automation ends the repair', async () => {

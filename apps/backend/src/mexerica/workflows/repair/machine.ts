@@ -25,6 +25,10 @@ export function currentStep(run: WorkflowRun): RepairStep | undefined {
   return run.repair?.steps.find((step) => step.stageKey === key)
 }
 
+/** Unique per try: a run's version is spent by the write that claims it. */
+export const attemptOf = (run: WorkflowRun): string =>
+  `${run._id.toHexString()}:${String(run.version)}`
+
 const settled = (result: TransitionResult): RunState => {
   if (!result.ok) throw new Error(result.error)
 
@@ -157,7 +161,7 @@ export function troubled(run: WorkflowRun, step: RepairStep, now: Date): RepairM
 export const undoing = (run: WorkflowRun, step: RepairStep, now: Date, by?: string): RepairMove =>
   hold(
     run,
-    { ...step, phase: 'undoing', startedAt: now },
+    { ...step, phase: 'undoing', startedAt: now, attempt: attemptOf(run) },
     'running',
     now,
     by ? { decision: 'undo', by } : undefined,

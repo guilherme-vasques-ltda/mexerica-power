@@ -40,7 +40,7 @@ export const visibleAttention = (
 export function attentionHeadline(item: Pick<BergaAttentionItem, 'kind' | 'title'>): string {
   if (item.kind === 'task_failed') return t('Task failed: {title}', { title: item.title })
   if (item.kind === 'step_blocked') return t('Step blocked: {title}', { title: item.title })
-  if (item.kind === 'workflow_waiting')
+  if (item.kind === 'workflow_waiting' || item.kind === 'workflow_repair')
     return t('Waiting for your approval: {title}', { title: item.title })
 
   return t('Automation paused: {title}', { title: item.title })
@@ -49,7 +49,7 @@ export function attentionHeadline(item: Pick<BergaAttentionItem, 'kind' | 'title
 /** The button that leads straight to the case. */
 export const attentionOpenLabel = (kind: BergaAttentionItem['kind']) => {
   if (kind === 'routine_paused') return t('Open automation')
-  if (kind === 'workflow_waiting') return t('Open workflow')
+  if (kind === 'workflow_waiting' || kind === 'workflow_repair') return t('Open workflow')
 
   return t('Open task')
 }

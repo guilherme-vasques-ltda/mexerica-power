@@ -7,23 +7,31 @@ import type { RepairActionCode, RepairPreview, RepairTarget } from './types'
 /** Who approved, passed on so the target's own rules still apply. */
 export type RepairActor = { userId: string; teamId: string; agentCaller?: true }
 
-/** `before`: as it was found. `after`: as the action leaves it. */
-export type RepairReading = { at: 'before' | 'after'; version: number }
+/** `before`: as it was found. `after`: as the action leaves it. `attempt`: the last try that wrote. */
+export type RepairReading = { at: 'before' | 'after'; version: number; attempt?: string }
+
+/** One try: good for exactly `version`, writes nothing past `before`, and signs what it writes. */
+export type RepairOrder = { version: number; attempt: string; before: Date }
 
 export type RepairAction = {
   /** What would change, or why it cannot be offered now. Reads only. */
   preview: (target: RepairTarget) => Promise<RepairPreview | { unavailable: string }>
   /** The target's real state; null when it is gone. Reads only. */
   read: (target: RepairTarget) => Promise<RepairReading | null>
-  /** Applies the change on exactly `version` or throws `trigger_changed`. */
-  execute: (target: RepairTarget, version: number, actor: RepairActor) => Promise<void>
-  /** Whether the change did its job since `since`. `stopped`: the target left the state. Reads only. */
+  /** Applies the change as ordered or throws; `trigger_changed` when the version or time is past. */
+  execute: (target: RepairTarget, order: RepairOrder, actor: RepairActor) => Promise<void>
+  /** Whether that try did its job since it applied. `stopped`: the target left the state. Reads only. */
   proof: (
     target: RepairTarget,
-    since: Date,
+    attempt: string,
   ) => Promise<{ result: 'pending' | 'passed' | 'failed' | 'stopped'; at?: Date }>
-  /** Takes the change back on exactly `version` or throws. Absent when nothing can be taken back. */
-  undo?: (target: RepairTarget, version: number, actor: RepairActor) => Promise<void>
+  /** Puts back what `found` showed, as ordered, or throws. Absent when nothing can be taken back. */
+  undo?: (
+    target: RepairTarget,
+    order: RepairOrder,
+    actor: RepairActor,
+    found: RepairPreview | null,
+  ) => Promise<void>
 }
 
 const live: Record<RepairActionCode, RepairAction> = { automation_resume: automationResume }

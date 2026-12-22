@@ -210,3 +210,35 @@ test('a workflow waiting for approval can be approved or opened from the Inbox',
   assert.deepEqual(dismissed, [item.key])
   await act(async () => root.unmount())
 })
+
+test('a repair is opened from the Inbox, never approved there', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+
+  await act(async () =>
+    root.render(
+      createElement(AttentionItems, {
+        teamId,
+        items: [
+          {
+            key: `workflow:${runId}:0:0:awaiting:3`,
+            kind: 'workflow_repair',
+            title: 'Automação parada',
+            projectId,
+            runId,
+            at,
+          },
+        ],
+        onOpen: () => void 0,
+        onDismiss: () => void 0,
+      }),
+    ),
+  )
+  assert.deepEqual(
+    [...container.querySelectorAll('button')].map((node) => node.textContent),
+    ['Open workflow', 'Dismiss'],
+  )
+  await act(async () => root.unmount())
+})

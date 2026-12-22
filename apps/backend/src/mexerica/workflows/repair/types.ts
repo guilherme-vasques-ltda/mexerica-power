@@ -43,6 +43,8 @@ export type RepairStep = {
   preview: RepairPreview | null
   /** When the change or its undo began: past the lease, whoever was doing it is taken as gone. */
   startedAt?: Date
+  /** Names this one try, and is written on the target with it: only then is a change ours. */
+  attempt?: string
   approvedBy?: string
   approvedAt?: Date
   /** The version the change left behind: undo refuses to touch any other. */

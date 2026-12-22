@@ -642,6 +642,36 @@ test('a repair starts for the stopped automation the person picks', async () => 
   }
 })
 
+test('a repair refused over its shared conversation says where to create it', async () => {
+  onlyRepair({})
+  runs = []
+  stopped = [{ id: automationId, name: 'Relatório diário', failures: 5, stoppedAt: at }]
+  failures.startWorkflowRun = {
+    status: 409,
+    code: 'repair_conversation_shared',
+    message: 'Other people can read the conversation',
+  }
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Iniciar execução') !== undefined, 'start button')
+    await click(button(view.container, 'Iniciar execução'))
+    const modal = () => view.container.querySelector('[data-modal]')
+
+    await settle(() => modal()?.querySelector('select') !== null, 'the stopped automations')
+    await click(button(modal() as unknown as ParentNode, 'Iniciar execução'))
+    await settle(
+      () =>
+        messages.includes(
+          'Outras pessoas podem ler a conversa deste fluxo de trabalho. Crie o fluxo de trabalho em uma conversa que só você possa ler.',
+        ),
+      'the shared conversation toast',
+    )
+  } finally {
+    await view.close()
+  }
+})
+
 test('with nothing stopped there is nothing to repair', async () => {
   onlyRepair({})
   runs = []

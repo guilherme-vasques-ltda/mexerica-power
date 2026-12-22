@@ -91,7 +91,7 @@ export function repairPhaseText(phase: WorkflowRepairPhase): string {
         'The automation is off again. What its runs sent or changed meanwhile was not taken back.',
       )
     case 'undo_blocked':
-      return t('Someone changed the automation after this repair, so it was not turned off.')
+      return t('Someone changed the automation after this repair, so nothing was undone.')
     case 'undo_failed':
       return t('The automation could not be turned off and may still be on.')
   }

@@ -14,6 +14,7 @@ import {
 import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
+import { assertRepairRevision, repairInTime, repairMark } from '@/mexerica/trigger-repair-write'
 
 import { assertTriggerAccess } from '../trigger-access'
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
@@ -41,6 +42,7 @@ import { resolveUpdateWebhookConfig } from './webhook-config'
 import type { TriggerActor } from '../trigger-access'
 import type { AgentTrigger } from '../trigger-db'
 import type { SerializedTrigger, UpdateTriggerPatch } from './shared'
+import type { RepairWrite } from '@/mexerica/trigger-repair-write'
 import type { UpdateFilter } from 'mongodb'
 
 /**
@@ -52,8 +54,7 @@ export async function updateTrigger(
   triggerId: string,
   actor: TriggerActor,
   patch: UpdateTriggerPatch,
-  /** Mexerica (MEP-1627): the only revision this change was approved for. */
-  options: { expectedRevision?: number } = {},
+  repair?: RepairWrite,
 ): Promise<SerializedTrigger> {
   const _id = parseTriggerId(triggerId)
   const trigger = await findManagedTrigger(_id)
@@ -67,11 +68,7 @@ export async function updateTrigger(
 
   await assertTriggerAccess(trigger, actor, 'manage')
   assertAgentMayArm(actor, patch)
-  if (
-    options.expectedRevision !== undefined &&
-    options.expectedRevision !== (trigger.configRevision ?? 0)
-  )
-    throw new AppError(409, 'trigger_changed', 'Trigger configuration changed; reload it and retry')
+  assertRepairRevision(trigger, repair)
   await assertTriggerTimeoutTarget(patch.timeoutSeconds, trigger.targetSessionId)
 
   const nextName =
@@ -275,7 +272,7 @@ export async function updateTrigger(
     if (enabledChanged && nextEnabled) $unset.executionAuthorizationError = true
     const armed = humanArmUpdate(actor, enabledChanged && nextEnabled)
 
-    Object.assign($set, armed.$set)
+    Object.assign($set, armed.$set, repairMark(repair, $set.updatedAt))
     Object.assign($unset, armed.$unset)
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
     if (timeoutChanged && patch.timeoutSeconds === null) $unset.timeoutSeconds = true
@@ -295,7 +292,11 @@ export async function updateTrigger(
       async (session) =>
         (
           await agentTriggers().updateOne(
-            { _id, ...triggerConfigRevisionFilter(currentConfigRevision) },
+            {
+              _id,
+              ...triggerConfigRevisionFilter(currentConfigRevision),
+              ...repairInTime(repair),
+            },
             update,
             { session },
           )

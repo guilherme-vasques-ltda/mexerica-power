@@ -13,7 +13,10 @@ import type { Filter } from 'mongodb'
 
 const LIST = 100
 
-/** An automation that stopped on its own: never a Bot's draft, and never one past its end date. */
+/**
+ * An automation the server paused: the pause leaves its reason, and turning it on erases it, so one
+ * its owner switched off has none. Never a Bot's draft, and never one past its end date.
+ */
 const stopped = (now: Date): Filter<AgentTrigger> => ({
   ...liveTriggerShapeFilter,
   enabled: false,
@@ -22,9 +25,8 @@ const stopped = (now: Date): Filter<AgentTrigger> => ({
     { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] },
     {
       $or: [
-        { executionAuthorizationStatus: 'invalid' },
+        { executionAuthorizationError: { $exists: true } },
         { autoPausedAt: { $exists: true } },
-        { consecutiveFailures: { $gte: 1 } },
       ],
     },
   ],
@@ -102,22 +104,33 @@ export const automationResume: RepairAction = {
   },
   async read(target) {
     const trigger = await agentTriggers().findOne(own(target), {
-      projection: { enabled: 1, configRevision: 1 },
+      projection: { enabled: 1, configRevision: 1, lastRepair: 1 },
     })
 
     return trigger
-      ? { at: trigger.enabled ? 'after' : 'before', version: trigger.configRevision ?? 0 }
+      ? {
+          at: trigger.enabled ? 'after' : 'before',
+          version: trigger.configRevision ?? 0,
+          attempt: trigger.lastRepair?.attempt,
+        }
       : null
   },
-  async execute(target, version, actor) {
-    await updateTrigger(target.id, actor, { enabled: true }, { expectedRevision: version })
+  async execute(target, { version, ...order }, actor) {
+    await updateTrigger(target.id, actor, { enabled: true }, { ...order, revision: version })
   },
-  async proof(target, since) {
+  async proof(target, attempt) {
     const trigger = await agentTriggers().findOne(own(target), {
-      projection: { enabled: 1, consecutiveFailures: 1, failingSince: 1, lastGoodRun: 1 },
+      projection: {
+        enabled: 1,
+        consecutiveFailures: 1,
+        failingSince: 1,
+        lastGoodRun: 1,
+        lastRepair: 1,
+      },
     })
 
-    if (!trigger) return { result: 'stopped' }
+    if (trigger?.lastRepair?.attempt !== attempt) return { result: 'stopped' }
+    const since = trigger.lastRepair.at
     const good = trigger.lastGoodRun
     const failedAt =
       (trigger.consecutiveFailures ?? 0) > 0 &&
@@ -132,7 +145,16 @@ export const automationResume: RepairAction = {
 
     return { result: trigger.enabled ? 'pending' : 'stopped' }
   },
-  async undo(target, version, actor) {
-    await updateTrigger(target.id, actor, { enabled: false }, { expectedRevision: version })
+  async undo(target, { version, ...order }, actor, found) {
+    await updateTrigger(
+      target.id,
+      actor,
+      { enabled: false },
+      {
+        ...order,
+        revision: version,
+        stopped: { at: found?.stoppedAt ?? null, reason: found?.reason ?? null },
+      },
+    )
   },
 }

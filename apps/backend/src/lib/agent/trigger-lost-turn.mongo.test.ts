@@ -50,6 +50,8 @@ const conversation = {
 } as AgentConversation
 /** Whether the runtime's prompt runs a tool before its connection drops. */
 let ranTool = true
+/** How the prompt answers when its connection holds; unset, it drops. */
+let answers: 'end_turn' | 'cancelled' | undefined
 /** What the Trigger's owner was told, by title. */
 const nudges: string[] = []
 
@@ -94,6 +96,7 @@ useClaudeCodePreviewRuntime({
         rawInput: { path: 'report.md' },
         rawOutput: 'saved',
       })
+    if (answers) return { stopReason: answers }
     // The runtime admitted the prompt, then its connection dropped.
     throw new OpenAbConnectionLostError('The computer running this agent is offline', true)
   },
@@ -260,6 +263,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
     await connectDb()
   })
   afterEach(async () => {
+    answers = undefined
     sessionsByConversation.delete(`${TEAM}:task`)
     await clearPendingUserMessages('owner', 'task')
   })
@@ -464,6 +468,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
         })
         expect(nudges).toEqual(['Trigger missed a run'])
       }
+  })
+
+  test('only a turn that ran to its end is a good run, also when it is known after a drop', async () => {
+    const goodRun = async (id: string) =>
+      (await agentTriggers().findOne({ _id: new ObjectId(id) }))!.lastGoodRun
+
+    for (const [answer, reason] of [
+      ['end_turn', 'stop'],
+      ['cancelled', 'cancelled'],
+    ] as const) {
+      const id = await missedRoutine()
+      const before = new Date()
+
+      answers = answer
+      expect(await lateFire(id)).toBe(reason)
+      expect((await state(id)).ran).toBe(true)
+      const good = await goodRun(id)
+
+      expect(!!good).toBe(answer === 'end_turn')
+      if (good) expect(good.startedAt.getTime()).toBeGreaterThanOrEqual(before.getTime())
+    }
+    answers = undefined
+    for (const back of ['finished', 'running', 'restarted', 'state unknown'] as const) {
+      const id = await missedRoutine()
+
+      ranTool = true
+      reattach(back)
+      await lateFire(id)
+      expect({ back, good: !!(await goodRun(id)) }).toEqual({ back, good: back === 'finished' })
+    }
   })
 
   test('a late proof for 09:00 never ends the outage of a later loss, in either order', async () => {
