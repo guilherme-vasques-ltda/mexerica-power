@@ -251,7 +251,7 @@ struct MexericaTowerView: View {
         if !berga.waiting.requests.isEmpty {
             parts.append(String(localized: "\(berga.waiting.requests.count) active"))
         }
-        return parts.isEmpty ? String(localized: "Delegates work to your agents") : parts.joined(separator: " · ")
+        return parts.isEmpty ? String(localized: "Delegates work to your Bots") : parts.joined(separator: " · ")
     }
 
     private func sectionTitle(_ title: LocalizedStringKey, count: Int) -> some View {

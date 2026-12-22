@@ -127,6 +127,8 @@ export type PlaybookStamp = {
 
 export type RecordsSurface = {
   controls?: MemoryControls
+  /** Days without confirmation after which each type asks for a check. */
+  shelfLifeDays?: Record<'fact' | 'artifact' | 'episode', number>
   /** Server maintenance only. Return method IDs whose source is definitively retired. */
   retiredPlaybooks?(stamps: PlaybookStamp[]): Promise<string[]>
   /** Explicit account controls. Never exposed as agent tools. */
