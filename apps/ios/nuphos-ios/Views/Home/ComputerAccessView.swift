@@ -10,6 +10,7 @@ struct ComputerAccessView: View {
     @State private var loading = true
     @State private var saving = false
     @State private var error: String?
+    @State private var stopping: AgentDevice?
 
     private var managed: [AgentDevice] {
         devices.filter { $0.canManage && $0.box == nil }
@@ -53,6 +54,7 @@ struct ComputerAccessView: View {
                                   body: "The bot can click and type in apps on this computer. It can act in your name in whatever is open.")
                         switchRow(device, kind: "terminal", title: "Use the terminal",
                                   body: "The bot can run commands in a terminal on this computer. A command can read, change or delete files.")
+                        stopRow(device)
                     }
                     .padding(Theme.Space.large)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
@@ -78,6 +80,45 @@ struct ComputerAccessView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { await load() }
+        .confirmationDialog("Stop bots on \(stopping?.label ?? "")?", isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
+                            titleVisibility: .visible, presenting: stopping) { device in
+            Button("Stop bots", role: .destructive) { Task { await stop(deviceId: device.deviceId) } }
+        } message: { _ in
+            Text("Bots stop using the screen, apps and terminal of this computer. Only the computer itself can resume them.")
+        }
+    }
+
+    /// MEP-1145: shown only when the computer says whether it is paused. Only the computer itself resumes.
+    @ViewBuilder
+    private func stopRow(_ device: AgentDevice) -> some View {
+        if device.computerPaused == true {
+            Label("Bots paused on this computer", systemImage: "pause.circle")
+                .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.attention)
+                .accessibilityIdentifier("bots-paused.\(device.deviceId)")
+        } else if device.computerPaused == false {
+            Button("Stop bots") { stopping = device }
+                .buttonStyle(.bordered).tint(Theme.heading)
+                .disabled(loading || saving || device.online != true)
+                .accessibilityIdentifier("stop-bots.\(device.deviceId)")
+        }
+    }
+
+    private func stop(deviceId: String) async {
+        guard let token = session.token, let teamId = store?.selectedTeam?.id else { return }
+        saving = true
+        defer { saving = false }
+        do {
+            struct Body: Encodable { let paused = true }
+            _ = try await AgentChatAPI.send("PUT", "teams/\(teamId)/computers/\(deviceId)/computer-access", token: token, body: Body())
+            // The computer says it is paused just after it answers.
+            for _ in 1...3 {
+                await load()
+                if managed.first(where: { $0.deviceId == deviceId })?.computerPaused != false { break }
+                try? await Task.sleep(for: .seconds(1))
+            }
+        } catch AgentChatAPI.Conflict.runtimeOffline {
+            error = String(localized: "The computer is offline. Open it and try again.")
+        } catch { self.error = String(localized: "Could not stop the bots on this computer") }
     }
 
     private func switchRow(_ device: AgentDevice, kind: String, title: String, body: String) -> some View {

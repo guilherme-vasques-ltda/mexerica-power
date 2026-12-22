@@ -24,6 +24,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -163,6 +165,43 @@ class LiveCallTest {
             assertEquals(LiveCall.Phase.Ended, call.phase)
             assertEquals("hangup", call.endReason)
             assertTrue(sound.stopped)
+        }
+    }
+
+    @Test fun hangingUpWhileThePlaceIsAskedForGivesItBack() {
+        val asked = CountDownLatch(1)
+        val answer = CountDownLatch(1)
+        val sound = FakeSound()
+        FakeRelayServer({ _, _, _ -> asked.countDown(); answer.await(5, TimeUnit.SECONDS); 200 to ticket }) { closeSocket() }.use { server ->
+            val call = call(server, sound)
+            call.start(request)
+            assertTrue(asked.await(5, TimeUnit.SECONDS))
+            runBlocking(dispatcher) { call.hangUp() }
+            answer.countDown()
+            waitFor("place given back") { """{"type":"hangup"}""" in server.texts }
+            assertTrue(server.requests[1].startsWith("GET /mexerica-voice/relay/calls/c1/socket"))
+            assertEquals(LiveCall.Phase.Ended, call.phase)
+            assertNull(call.problem)
+            assertFalse(sound.started)
+        }
+    }
+
+    @Test fun theNextCallAsksOnlyAfterTheAbandonedPlaceIsGivenBack() {
+        val asked = CountDownLatch(1)
+        val answer = CountDownLatch(1)
+        FakeRelayServer({ _, _, _ -> asked.countDown(); answer.await(5, TimeUnit.SECONDS); 200 to ticket }) { closeSocket() }.use { server ->
+            val abandoned = call(server, FakeSound())
+            abandoned.start(request)
+            assertTrue(asked.await(5, TimeUnit.SECONDS))
+            runBlocking(dispatcher) { abandoned.hangUp() }
+            val next = call(server, FakeSound())
+            next.start(request)
+            Thread.sleep(200)
+            assertEquals(1, server.requests.size)
+            answer.countDown()
+            waitFor("second request") { server.requests.count { it.startsWith("POST ") } == 2 }
+            assertEquals(listOf("POST", "GET", "POST"), server.requests.take(3).map { it.substringBefore(' ') })
+            runBlocking(dispatcher) { next.hangUp() }
         }
     }
 

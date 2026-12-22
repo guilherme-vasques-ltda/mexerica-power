@@ -87,6 +87,8 @@ Há duas paletas. O **escuro (Ardósia)** e o **claro**, que é o claro neutro d
 
 Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`LightScheme`), `res/values/colors.xml` (janela de abertura), `apps/extension/static/tokens.css` (`:root[data-theme='light']`) e `apps/ios/Shared/Theme.swift` (com `LaunchBackground` e `AccentColor`). Quem muda um valor claro muda nos quatro lugares no mesmo PR. O escuro do iOS (`Theme.swift` e `LaunchBackground`) e os widgets noturnos do Android (`colors_widget.xml`, `BotWidgetViews.kt`) também espelham Ardósia.
 
+**Botão revelado ao deslizar uma linha** (iOS e Android): ícone e texto brancos sobre o `text.tertiary` claro (`#5E6064`, 6,3:1) no tema claro e o `surface.hover` escuro (`#30353B`, 12:1) no escuro (`Theme.swipeAction`, `IosColor.swipeAction`). O destrutivo segue `status.danger`.
+
 Cores das contas de e-mail (`apps/desktop/src/mexerica/mail/mail.css`, `data-mail-color`): um ponto de 8 px que só distingue uma conta da outra, sempre ao lado do endereço escrito, nunca sozinho. Laranja usa `action.primary`, verde `status.success`, azul `data.1` e cinza `text.tertiary`; roxo (`#B79AE0` no escuro, `#6B3FA0` no claro), rosa (`#EA8FBD`, `#AD2E6B`) e amarelo (`#E3C34A`, `#8A6A00`) são valores próprios desse arquivo. Não use essas cores para estado, botão ou texto.
 
 Fundos de avatar dos Bots (iguais nos dois temas, porque a arte foi feita para discos claros): `avatar.white #FFFFFF`, `sand #F2E7D3`, `peach #F8DCCB`, `rose #F6D5DE`, `lilac #E5DCF5`, `sky #D6E6F7`, `mint #D3EEDF`, `sage #E1E9D1`, `slate #E1E4EA`.
@@ -476,6 +478,8 @@ No Desktop, a conversa de um Bot próprio, privado e comum ganha uma faixa logo 
 - `/sidechat <tarefa>` no compositor da conversa principal abre um assunto novo e manda a tarefa como a primeira mensagem dele; o comando nunca vai para o Bot da principal nem vira texto lá. Um modelo citado na tarefa ("com o Opus 5.5") é resolvido pelas conexões reais. Se mais de uma conexão oferece o modelo, ou nenhuma oferece, abre o diálogo **Começar um papo paralelo**, sem campo de instrução, com a frase do motivo, e nada é enviado até a pessoa escolher. O modelo nunca é trocado em silêncio. Ao confirmar o início, o toast **Papo paralelo iniciado** aparece e o assunto abre; se a tarefa não sai, nada abre nem é anunciado, e o texto volta para o compositor de onde saiu. Se a pessoa mudou de conversa enquanto esperava, ela não é levada ao assunto. Sem suporte do servidor, o texto fica no compositor com o toast **Papos paralelos não estão disponíveis para este Bot.**
 - Se o servidor recusa o modelo escolhido (não serve mais ali), o toast **Esse modelo não pode mais ser usado aqui. Escolha outro.** aparece e o diálogo continua aberto para uma nova escolha.
 - Dentro de um assunto, o seletor de modelo do compositor fica desativado, com a dica **Este assunto mantém o modelo com que foi iniciado.**, e o comando de barra de modelo não abre. O cabeçalho do assunto não oferece pessoas, compartilhar, converter, mover, modo de autorização nem o menu de tarefa: fica só o menu simples do painel. O título continua renomeável.
+
+No iOS e no Android, o primeiro turno de um Bot novo (remetentes `nuphos:bot-onboarding` e `nuphos:bot-greeting`) aparece na conversa como uma linha com a marca, o nome e “Getting started” traduzido. O texto desse turno é instrução para o Bot: não aparece na linha, e ela não abre.
 
 ### 5.23 Busca pública direta no chat privado do Bot
 

@@ -40,6 +40,7 @@ final class AuthSession {
     private(set) var legalConsentSupported = true
     private(set) var legalConsentLoaded = false
     private(set) var legalConsentError: String?
+    private var checkingLegalConsent = false
     var legalConsentAccepted: Bool {
         !legalConsentSupported || (legalConsentStatus?.allAccepted == true)
     }
@@ -465,6 +466,15 @@ final class AuthSession {
         }
     }
 
+    /// The backend refused an open app for the missing acceptance: reads it again, so the screen
+    /// opens now rather than on the next launch. Several requests are refused at once; one read answers.
+    func legalConsentRefused(token refused: String) async {
+        guard token == refused, legalConsentLoaded, legalConsentAccepted, !checkingLegalConsent else { return }
+        checkingLegalConsent = true
+        defer { checkingLegalConsent = false }
+        await loadLegalConsent()
+    }
+
     func acceptLegalConsent(termsVersion: String, privacyVersion: String) async throws {
         guard let token else { throw NuphosAPI.Failure.unauthorized }
         let expected = generation
@@ -479,6 +489,7 @@ final class AuthSession {
         legalConsentSupported = true
         legalConsentStatus = result
         legalConsentLoaded = true
+        legalConsentError = nil
     }
 
     func emailSignIn(email: String, credential: String, password: Bool, newPassword: String? = nil) async throws {

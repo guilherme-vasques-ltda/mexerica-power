@@ -43,7 +43,7 @@ data class RuntimeHost(val deviceId: String?, val deviceLabel: String?, val onli
 /** `box`: present only for a Box. */
 data class RuntimeDevice(val id: String, val label: String, val online: Boolean, val box: Box?,
     val metricsStatus: String, val cpuPercent: Double?, val memory: Capacity?, val disk: Capacity?, val access: String? = null, val desktopRuntimeId: String? = null,
-    val computerAccess: ComputerAccess? = null) {
+    val computerAccess: ComputerAccess? = null, /** MEP-1145: null when the server or the computer's app does not say. */ val computerPaused: Boolean? = null) {
     /** Whether the viewer owns or manages this computer, as the backend decides who may sign its agents in, add runtimes or resume it. */
     val canManage get() = access in setOf("owner", "manage")
     val canAddRuntime get() = online && canManage && (box == null || box.state == "running")
@@ -85,6 +85,7 @@ fun decodeRuntimeDevices(value: JsonObject): List<RuntimeDevice> {
         RuntimeDevice(id, text("label") ?: Words(R.string.fixed_computer), online, box, status,
             (metrics?.get("cpuPercent") as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it in 0.0..100.0 },
             capacity("memory"), capacity("disk"), text("access"),
-            text("desktopRuntimeId")?.takeIf { it.isNotBlank() }, standing)
+            text("desktopRuntimeId")?.takeIf { it.isNotBlank() }, standing,
+            (obj["computerPaused"] as? JsonPrimitive)?.booleanOrNull)
     }.also { if (it.map(RuntimeDevice::id).distinct().size != it.size) throw NuphosApi.Failure.InvalidResponse }
 }

@@ -331,6 +331,21 @@ describe('relay routes', () => {
     }
   })
 
+  test('a place hung up on as soon as the app connects is free for the next call at once', async () => {
+    const h = harness(acts, undefined, undefined, {
+      relay: { conversation: () => Promise.resolve('team-1') },
+    })
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket } = connect(h.serve().port ?? 0, id)
+
+    socket.addEventListener('open', () => socket.send('{"type":"hangup"}'))
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({ reason: 'hangup' })
+    await expect(h.openCall()).resolves.toHaveProperty('id')
+  })
+
   test('a call to a Bot, or with the switch off, leaves the permission as it was', async () => {
     for (const [settings, berga] of [
       [acts, false],

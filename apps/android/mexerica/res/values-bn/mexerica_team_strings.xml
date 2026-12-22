@@ -21,6 +21,7 @@
     <string name="mexerica_team_share_confirm">শেয়ার করতে বলুন</string>
     <string name="mexerica_team_share_sent">অনুরোধ পাঠানো হয়েছে। দলের একজন প্রশাসক এটি পর্যালোচনা করেন।</string>
     <string name="mexerica_team_requests">শেয়ার করার অনুরোধ রইল</string>
+    <string name="mexerica_team_requests_failed">শেয়ার করার অনুরোধগুলো লোড করা যায়নি।</string>
     <string name="mexerica_team_requested_by_name">%1$s দ্বারা অনুরোধ করা হয়েছে</string>
     <string name="mexerica_team_review">পর্যালোচনা</string>
     <string name="mexerica_team_a_member">একজন সদস্য</string>

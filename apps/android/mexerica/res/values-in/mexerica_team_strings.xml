@@ -22,6 +22,7 @@
     <string name="mexerica_team_share_confirm">Minta dibagikan</string>
     <string name="mexerica_team_share_sent">Permintaan terkirim. Administrator tim akan meninjaunya.</string>
     <string name="mexerica_team_requests">Permintaan berbagi</string>
+    <string name="mexerica_team_requests_failed">Tidak dapat memuat permintaan berbagi.</string>
     <string name="mexerica_team_requested_by_name">Diminta oleh %1$s</string>
     <string name="mexerica_team_review">Tinjau</string>
     <string name="mexerica_team_a_member">Seorang anggota</string>
