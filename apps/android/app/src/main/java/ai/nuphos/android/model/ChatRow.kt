@@ -308,7 +308,7 @@ sealed class ChatRow {
                 is Reasoning, is AssistantText -> true
                 is Tool -> row.part.kind != ChatPart.Tool.Kind.Plan && row.part.kind != ChatPart.Tool.Kind.Question &&
                     row.part.state != ChatPart.Tool.State.ApprovalRequested && ThreadReference.from(row.part) == null &&
-                    ToolCard.from(row.part) == null
+                    ToolCard.from(row.part) == null && ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(row.part) == null
                 is ToolRun -> row.rows.none { it is Tool && it.part.state == ChatPart.Tool.State.ApprovalRequested }
                 else -> false
             }
@@ -351,7 +351,8 @@ sealed class ChatRow {
         /** iOS `ToolRuns.isPlainTool`: the calls that render as one line in a run. */
         internal fun isPlainTool(part: ChatPart.Tool) = part.kind != ChatPart.Tool.Kind.Plan &&
             part.kind != ChatPart.Tool.Kind.Question && part.kind != ChatPart.Tool.Kind.Chart &&
-            part.toolName != "render_artifact" && !isHidden(part) && ThreadReference.from(part) == null
+            part.toolName != "render_artifact" && !isHidden(part) && ThreadReference.from(part) == null &&
+            ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(part) == null
 
         /**
          * The desktop's `segmentParts`: plain tool calls, and the thinking between them, form one run,

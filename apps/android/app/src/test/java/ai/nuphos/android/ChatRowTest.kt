@@ -56,6 +56,29 @@ class ChatRowTest {
         assertEquals(work.id, ChatRow.rows(listOf(streamedTextUpdate)).filterIsInstance<ChatRow.Work>().single().id)
     }
 
+    private fun renderUi(id: String, state: ChatPart.Tool.State = ChatPart.Tool.State.OutputAvailable) = tool(id).copy(
+        toolName = "mcp__tools__render_ui",
+        state = state,
+        output = JsonValue.parse("""{"v":1,"type":"message-draft","props":{"body":"Oi, Ana!"}}"""),
+    )
+
+    /** A block the Bot drew is its answer, as on Desktop: never a line in a run nor work inside the fold. */
+    @Test
+    fun aRenderedBlockStaysInTheOpen() {
+        fun rows(vararg parts: ChatPart) = ChatRow.rows(listOf(ChatMessage(id = "m", parts = parts.toList())))
+        fun open(rows: List<ChatRow>) = rows.filterIsInstance<ChatRow.Tool>().map { it.part.toolCallId }
+        assertEquals(listOf("card"), open(rows(ChatPart.Text(text = "Here it is."), renderUi("card"), ChatPart.Text(text = "Anything else?"))))
+
+        val folded = rows(tool("a"), renderUi("card"), tool("b"), ChatPart.Text(text = "Done."))
+        assertEquals(listOf("card"), open(folded))
+        assertEquals(listOf("a", "b"), folded.filterIsInstance<ChatRow.Work>().single().rows.filterIsInstance<ChatRow.ToolRun>()
+            .flatMap { run -> run.rows.filterIsInstance<ChatRow.Tool>().map { it.part.toolCallId } })
+
+        val failed = rows(ChatPart.Text(text = "Here it is."), renderUi("card", ChatPart.Tool.State.OutputError), ChatPart.Text(text = "Sorry."))
+        assertEquals(emptyList<String>(), open(failed))
+        assertEquals(1, failed.filterIsInstance<ChatRow.ToolRun>().size)
+    }
+
     /** A single step is not folded: the fold needs two steps, and narration is not one. */
     @Test
     fun oneStepIsNotFolded() {

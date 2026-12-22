@@ -18,6 +18,7 @@ enum ChatRowTests {
         streamsCodexThinkingIntoOneRun()
         foldsFinishedWorkUnderOneHeader()
         liftsThreadBadgesOutOfTheFold()
+        keepsRenderedBlocksInTheOpen()
         keepsSecretRequestsOutOfTheFold()
         drawsNoToolRowForAQuestion()
         rendersReasoningMarkdown()
@@ -510,6 +511,25 @@ enum ChatRowTests {
             "tool.msg1", "tool.msg2",
             "text:Done.",
         ], "\(shape(rows))")
+    }
+
+    /// A block the Bot drew is its answer, as on Desktop: never a line in a run nor work inside
+    /// the fold. A failed call keeps its row.
+    private static func keepsRenderedBlocksInTheOpen() {
+        func block(_ state: ChatPart.ToolPart.State = .outputAvailable) -> ChatPart {
+            var call = ChatPart.ToolPart(toolCallId: "card", toolName: "mcp__tools__render_ui", isDynamic: false, state: state)
+            call.output = .object(["v": .number(1), "type": .string("message-draft"), "props": .object(["body": .string("Oi, Ana!")])])
+            return .tool(call)
+        }
+        func rows(_ parts: [ChatPart]) -> [String] {
+            shape(ChatRow.assistantRows(ChatMessage(id: "m", role: .assistant, parts: parts), live: false, lastApprovalCallId: nil))
+        }
+        let answer = rows([text("Here it is."), block(), text("Anything else?")])
+        #expect(answer == ["text:Here it is.", "tool.card", "text:Anything else?"], "\(answer)")
+        let folded = rows([tool("a"), block(), tool("b"), text("Done.")])
+        #expect(folded == ["work[run:tool.a run:tool.b]", "tool.card", "text:Done."], "\(folded)")
+        let failed = rows([text("Here it is."), block(.outputError), text("Sorry.")])
+        #expect(failed == ["text:Here it is.", "run:tool.card", "text:Sorry."], "\(failed)")
     }
 
     /// A question is answered from the Inbox and shown as its answered line, as Desktop draws it
