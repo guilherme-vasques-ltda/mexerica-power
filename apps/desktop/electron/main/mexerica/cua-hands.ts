@@ -182,12 +182,15 @@ export class CuaHands {
       'windows',
     )
     const grants: AppGrant[] = []
+    const owners = new Map<number, GrantedApp | null>()
 
+    for (const { pid } of plan.actions)
+      if (!owners.has(pid)) owners.set(pid, await this.deps.appOf(pid))
     for (const action of plan.actions) {
       const shown = open.find(
         ({ pid, window_id }) => pid === action.pid && window_id === action.window_id,
       )
-      const known = shown && (await this.deps.appOf(action.pid))
+      const known = shown && owners.get(action.pid)
 
       if (!known) return failed(GONE)
       const place: Place = { ...known.app, pid: action.pid, title: shown.title ?? '' }

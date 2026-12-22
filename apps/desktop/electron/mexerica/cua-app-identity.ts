@@ -9,7 +9,8 @@ import type { AppGrant } from './cua-lock.ts'
 import type { AppIdentity } from './cua-sensitive-apps.ts'
 
 export type GrantedApp = { app: AppIdentity; grant: AppGrant }
-export type ListedApp = { name?: string; bundle_id?: string; launch_path?: string }
+/** The driver writes null where the system does not say. */
+export type ListedApp = Partial<Record<'name' | 'bundle_id' | 'launch_path', string | null>>
 
 export type Run = (command: string, args: string[]) => Promise<string>
 
@@ -78,7 +79,7 @@ export function listedApp(
 ): (GrantedApp & { launch: Record<string, string> }) | null {
   const wanted = String(args.bundle_id ?? args.name)
   const key = normalizeAppName(wanted)
-  const same = (value: string | undefined) => value !== undefined && normalizeAppName(value) === key
+  const same = (value?: string | null) => !!value && normalizeAppName(value) === key
   const found = apps.find(({ name, bundle_id, launch_path }) =>
     args.bundle_id === undefined
       ? same(name) || same(launch_path) || same(launch_path && appNameFromPath(launch_path))
@@ -87,7 +88,11 @@ export function listedApp(
 
   if (!found) return null
   const { name, bundle_id, launch_path } = found
-  const app = { bundleId: bundle_id, name, path: launch_path }
+  const app = {
+    bundleId: bundle_id ?? undefined,
+    name: name ?? undefined,
+    path: launch_path ?? undefined,
+  }
 
   if (platform === 'win32' && launch_path && EXE.test(launch_path))
     return { app, grant: { executable: launch_path }, launch: { path: launch_path } }

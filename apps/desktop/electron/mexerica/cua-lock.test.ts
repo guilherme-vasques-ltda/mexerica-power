@@ -254,6 +254,10 @@ test('a launch is resolved against the installed apps', () => {
     bundle_id: 'Microsoft.Calc_8wek!App',
   })
   assert.equal(listedApp({ name: 'Nope' }, apps, 'win32'), null)
+  const unnamed = { name: null, bundle_id: null, launch_path: null }
+
+  assert.ok(listedApp({ name: 'notepad' }, [unnamed, ...apps], 'win32'))
+  assert.equal(listedApp({ bundle_id: 'null' }, [unnamed], 'win32'), null)
   assert.deepEqual(
     listedApp(
       { name: 'TextEdit' },
