@@ -11,7 +11,8 @@
 
 ## Contrato da API
 
-Todas as rotas abaixo são relativas a `/agent/teams/:teamId/drive`. A resposta não deve ser armazenada por caches HTTP compartilhados.
+- `GET /teams/:teamId/drive/browser` confirma que o Drive está habilitado e acessível à pessoa autenticada na equipe. Não consulta a conexão de armazenamento próprio. `GET /teams/:teamId/drive/browser/documents` e `GET /teams/:teamId/drive/browser/:scope/files` leem documentos e arquivos existentes em `personal` ou `team` sem rodar manutenção, inicializar armazenamento nem trocar o pagador. Não há emissão de links nessa navegação. As operações anteriores continuam disponíveis para os clientes antigos. Um Desktop novo só mostra o atalho quando recebe a confirmação; não usa as rotas antigas como alternativa à listagem.
+  Todas as rotas abaixo são relativas a `/agent/teams/:teamId/drive`. A resposta não deve ser armazenada por caches HTTP compartilhados.
 
 - `GET /choices` retorna pessoas, bots próprios e grupos disponíveis. A lista ajuda a interface. O servidor repete a autorização no pedido real.
 - `GET /documents` lista os documentos visíveis. `?wiki=true&q=reuniao` pesquisa apenas as palavras da publicação. O [catálogo](../../apps/backend/src/mexerica/drive/catalog.ts) compara o título publicado e, para as 50 páginas mais recentes que não casaram pelo título, lê o texto publicado de onde ele está, sem gravar. Cada pessoa ou bot faz no máximo 10 buscas com leitura por minuto; depois disso, só o título conta. O texto de um arquivo publicado pode ficar até 5 minutos na memória do servidor, com teto de 4 milhões de caracteres, e nunca vai para disco. A abertura de um documento lê o texto dos 100 comentários mais recentes; os mais antigos vêm sem texto. O banco não tem índice de palavras. Página num computador desligado só é achada pelo título. A versão atual não pagina o catálogo.
