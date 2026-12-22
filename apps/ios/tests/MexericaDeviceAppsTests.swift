@@ -202,7 +202,6 @@ struct MexericaDeviceAppsTests {
         check(notLocation.ran == 1 && notLocation.sealedWith.isEmpty && notLocation.frame["ok"] as? Bool == true, "notLocation apps answer as before")
 
         // MARK: "This iPhone" and the card
-        typealias Model = MexericaDeviceAppsModel
         let offered = Data(#"{"deviceApps":{"version":1,"installations":1,"apps":[{"app":"notes","platforms":["macos"],"write":true},{"app":"location","platforms":["ios"]},{"app":"contacts","platforms":["macos","ios"]},{"app":"calendar","platforms":["macos","ios"],"write":true},{"app":"mail","platforms":["ios"]}]}}"#.utf8)
         check(Model.offers(offered) == [.init(app: "calendar", write: true), .init(app: "contacts", write: false), .init(app: "location", write: false)], "iOS apps in order, never Notes or an unknown app")
         check(Model.offers(Data(#"{"deviceApps":{"version":1,"apps":[{"app":"calendar","platforms":["ios"]}]}}"#.utf8)).isEmpty, "no installations announced: nothing shows")
