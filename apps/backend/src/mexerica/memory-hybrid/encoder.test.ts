@@ -5,12 +5,13 @@ import { join } from 'node:path'
 
 import { afterEach, expect, test } from 'bun:test'
 
-import { closeLocalEncoder, localEncoder } from './encoder'
+import { closeLocalEncoder, encoderStatus, localEncoder, watchEncoderFailure } from './encoder'
 
 let directory = ''
 
 afterEach(async () => {
   closeLocalEncoder()
+  watchEncoderFailure()
   if (directory) await rm(directory, { force: true, recursive: true })
   directory = ''
 })
@@ -118,4 +119,44 @@ test('a missing executable fails closed and a corrected installation can be sele
   } finally {
     await rm(broken, { force: true, recursive: true })
   }
+})
+
+test('status follows a disabled, broken, ready and crashed installation', async () => {
+  const failures: string[] = []
+
+  watchEncoderFailure(() => failures.push('failed'))
+  expect(encoderStatus()).toBe('off')
+  expect(encoderStatus('')).toBe('off')
+  expect(encoderStatus('relative')).toBe('failed')
+  const missing = join(tmpdir(), crypto.randomUUID())
+
+  localEncoder(missing)
+  localEncoder(missing)
+  expect(encoderStatus(missing)).toBe('failed')
+  expect(failures).toHaveLength(1)
+  const ready = await worker()
+
+  expect(encoderStatus(directory)).toBe('ready')
+  await expect(ready.encode(['bad'], 1000)).rejects.toThrow('unavailable')
+  for (let i = 0; i < 200 && encoderStatus(directory) !== 'failed'; i++) await Bun.sleep(10)
+  expect(encoderStatus(directory)).toBe('failed')
+  expect(failures).toHaveLength(2)
+  closeLocalEncoder()
+  await Bun.sleep(50)
+  expect(failures).toHaveLength(2)
+})
+
+test('a worker that dies while warming up is reported once', async () => {
+  const failures: string[] = []
+
+  watchEncoderFailure(() => failures.push('failed'))
+  directory = await mkdtemp(join(tmpdir(), 'memory worker '))
+  await writeFile(join(directory, 'node-path.txt'), Bun.which('node') ?? '')
+  await writeFile(join(directory, 'worker.mjs'), 'process.exit(1)')
+  localEncoder(directory)
+  expect(encoderStatus(directory)).toBe('loading')
+  for (let i = 0; i < 300 && encoderStatus(directory) !== 'failed'; i++) await Bun.sleep(10)
+  localEncoder(directory)
+  expect(encoderStatus(directory)).toBe('failed')
+  expect(failures).toHaveLength(1)
 })

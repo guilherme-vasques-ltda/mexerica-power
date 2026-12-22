@@ -34,8 +34,9 @@ class WorkerClient implements Encoder {
   private pending: Request[] = []
   private buffer = ''
   private closed = false
+  private onReady: () => void
 
-  constructor(directory: string, onClosed: () => void) {
+  constructor(directory: string, onReady: () => void, onClosed: () => void) {
     const node = readFileSync(join(directory, 'node-path.txt'), 'utf8').trim()
 
     if (!isAbsolute(node)) throw unavailable()
@@ -57,6 +58,7 @@ class WorkerClient implements Encoder {
     )
 
     this.child = child
+    this.onReady = onReady
     this.startup = setTimeout(() => this.close(), 30_000)
     child.on('error', () => this.close())
     child.once('close', () => {
@@ -88,6 +90,7 @@ class WorkerClient implements Encoder {
       if (!this.ready && row.ready === true) {
         clearTimeout(this.startup)
         this.ready = true
+        this.onReady()
 
         return
       }
@@ -181,6 +184,32 @@ class WorkerClient implements Encoder {
 let client: WorkerClient | undefined
 let current = ''
 let retryAt = 0
+let failed = false
+let onFailure: (() => void) | undefined
+
+export type EncoderStatus = 'off' | 'loading' | 'ready' | 'failed'
+
+/** The host logs failures: Electron shares this file and has no backend logger. */
+export function watchEncoderFailure(listener?: () => void) {
+  onFailure = listener
+}
+
+// One notice per outage. Background retries of a broken installation stay silent.
+function reportFailure() {
+  retryAt = Date.now() + 30_000
+  if (failed) return
+  failed = true
+  onFailure?.()
+}
+
+/** State of this process only. Reading it never starts or restarts the worker. */
+export function encoderStatus(directory?: string): EncoderStatus {
+  if (!directory) return 'off'
+  if (!isAbsolute(directory)) return 'failed'
+  if (directory === current && client?.ready) return 'ready'
+
+  return directory === current && failed ? 'failed' : 'loading'
+}
 
 export function closeLocalEncoder() {
   const previous = client
@@ -188,6 +217,7 @@ export function closeLocalEncoder() {
   client = undefined
   previous?.close()
   retryAt = 0
+  failed = false
   current = ''
 }
 
@@ -198,16 +228,21 @@ export function localEncoder(directory?: string): Encoder | undefined {
   current = directory
   if (!client && Date.now() >= retryAt) {
     try {
-      const worker = new WorkerClient(directory, () => {
-        if (client === worker) {
+      const worker = new WorkerClient(
+        directory,
+        () => {
+          if (client === worker) failed = false
+        },
+        () => {
+          if (client !== worker) return
           client = undefined
-          retryAt = Date.now() + 30_000
-        }
-      })
+          reportFailure()
+        },
+      )
 
       client = worker
     } catch {
-      retryAt = Date.now() + 30_000
+      reportFailure()
     }
   }
 

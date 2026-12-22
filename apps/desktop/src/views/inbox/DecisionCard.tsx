@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -109,7 +110,11 @@ export function DecisionCard({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <article className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12">
+      <article
+        data-inbox-card={request.id}
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12 outline-none"
+      >
         <QuestionSource
           conversation={source}
           askedAt={request.askedAt}

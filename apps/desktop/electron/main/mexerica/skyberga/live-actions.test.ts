@@ -9,7 +9,7 @@ import type { AxFacts } from './confirm-policy.ts'
 import type { LiveDirectStep } from './live-actions.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { ResolvedQuickApp } from './quick-runner-types.ts'
-import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 const grant = (mode: SkybergaGrant['mode'] = 'act'): SkybergaGrant => ({
   userId: 'owner',
@@ -50,6 +50,7 @@ function rig(
   options: {
     surface?: Surface | null
     admission?: CaptureAdmission
+    key?: CuaGateResult
     executor?: 'sent' | 'refused' | 'unknown'
     running?: string[]
     focus?: AxFacts | null
@@ -67,6 +68,7 @@ function rig(
         kind: 'allowed',
         surface: surface ?? { appPid: 1, windowId: 1, identity: 'none' },
       },
+    checkKey: () => options.key ?? { kind: 'allowed' },
     surface: () => surface,
     focus: () =>
       options.focus === undefined ? { role: 'AXTextArea', title: 'Note' } : options.focus,
@@ -262,4 +264,12 @@ test('the guard focus answer decides the lock: an AX error or a strange answer s
     results: ['done', 'done'],
     sent: 2,
   })
+})
+
+test('a key the typed-text rules refuse is never sent; scrolling does not depend on them', async () => {
+  const r = rig({ key: { kind: 'policy_denied', status: 403 } })
+
+  assert.equal(await r.run({ action: 'keys', keys: 'return' }), 'protected_app')
+  assert.equal(r.sent.length, 0)
+  assert.equal(await r.run({ action: 'window_scroll', direction: 'down', amount: 2 }), 'done')
 })

@@ -1,9 +1,29 @@
 import { expect, test } from 'bun:test'
 
-import { fingerprint } from '@/mexerica/memory-hybrid/cache'
+import { fingerprint, pack, unpack } from '@/mexerica/memory-hybrid/cache'
+import { semanticQuery } from '@/mexerica/memory-hybrid/rank'
 
 import { runGardener } from './gardener'
 import { fixture, fixtureWorkers } from './gardener-fixture'
+
+import type { FixtureRow } from './gardener'
+
+async function pairOf(left: string, right: string) {
+  const { snapshot, readPath } = fixture()
+  const [a, b] = snapshot.rows as [FixtureRow, FixtureRow]
+  const vector = unpack(fingerprint(a.text), a.hybridVector)!
+
+  snapshot.rows = [a, b]
+  a.text = left
+  b.text = right
+  for (const row of snapshot.rows) row.hybridVector = pack(fingerprint(row.text), vector)
+
+  return runGardener({
+    load: async () => snapshot,
+    readPath,
+    signal: new AbortController().signal,
+  })
+}
 
 test('pre-groups only the strongest non-exact pair and verifies the removed path, without writing', async () => {
   const { snapshot, readPath } = fixture()
@@ -20,6 +40,23 @@ test('pre-groups only the strongest non-exact pair and verifies the removed path
     { kind: 'missing-file', id: 'f', before: '1'.repeat(40), after: '2'.repeat(40) },
   ])
   expect(snapshot).toEqual(before)
+})
+
+test('identical vectors do not pair sentences where only one negates or restricts', async () => {
+  const pair = [{ kind: 'similar', ids: ['a', 'b'] }]
+
+  expect(await pairOf('Prefiro café', 'Eu prefiro café')).toEqual(pair)
+  expect(await pairOf('Não use envio automático', 'Nao utilize envio automático')).toEqual(pair)
+  expect(await pairOf('Use envio automático', 'Não use envio automático')).toEqual([])
+  expect(await pairOf('Send reports by email', 'Don’t send reports by email')).toEqual([])
+  expect(await pairOf('Envie o resumo', 'Envie o resumo, a menos que eu avise')).toEqual([])
+})
+
+// sameMeaning does not compare numbers: semanticQuery is the only guard for them.
+test('texts with numbers never reach the comparison', async () => {
+  for (const text of ['teto R$ 500', 'teto R$ 5000']) expect(semanticQuery(text)).toBe(false)
+  expect(await pairOf('teto R$ 500', 'teto R$ 5000')).toEqual([])
+  expect(await pairOf('teto de gastos', 'limite de gastos')).toHaveLength(1)
 })
 
 test('missing or changed proof is not evidence that the file was removed', async () => {
@@ -224,6 +261,71 @@ test('drops obsolete drafts after either row is edited or the authorized head mo
       expect(result).toEqual([
         { kind: 'missing-file', id: 'f', before: '1'.repeat(40), after: '2'.repeat(40) },
       ])
+    }
+  }
+})
+
+test('human, pinned, preference and rule memories are never eligible', async () => {
+  const protections: Partial<FixtureRow>[] = [
+    { origin: 'human' },
+    { profileSlot: 0 },
+    { categories: ['regra'] },
+    { categories: ['Preferências'] },
+  ]
+
+  for (const id of ['a', 'f']) {
+    for (const protection of protections) {
+      const { snapshot, readPath } = fixture()
+
+      Object.assign(
+        snapshot.rows.find((row) => row.id === id)!,
+        protection,
+      )
+      // 'e' repeats 'a' word for word and would take its place in the pair.
+      snapshot.rows = snapshot.rows.filter((row) => row.id !== 'e')
+      const result = await runGardener({
+        load: async () => snapshot,
+        readPath,
+        signal: new AbortController().signal,
+      })
+
+      expect(result.map(({ kind }) => kind)).toEqual([id === 'a' ? 'missing-file' : 'similar'])
+    }
+  }
+})
+
+test('an edit, a new review pass or a human turn at any later load leaves no pair', async () => {
+  for (const change of ['none', 'text', 'revision', 'human', 'reviewSeq', 'abort'] as const) {
+    for (const at of [2, 3]) {
+      const { snapshot, readPath } = fixture()
+      const controller = new AbortController()
+      let loads = 0
+
+      snapshot.rows = snapshot.rows.filter(({ id }) => id === 'a' || id === 'b')
+      const result = await runGardener({
+        load: async () => {
+          if (++loads === at) {
+            const row = snapshot.rows[0]!
+
+            if (change === 'text') row.text = 'Prefiro organizar as tarefas por data'
+            if (change === 'revision') row.revision = 2
+            if (change === 'human') row.origin = 'human'
+            if (change === 'reviewSeq') snapshot.reviewSeq++
+            if (change === 'abort') controller.abort()
+          }
+
+          return snapshot
+        },
+        readPath,
+        signal: controller.signal,
+      })
+
+      expect(loads).toBeGreaterThanOrEqual(at)
+      expect({ change, at, pairs: result.length }).toEqual({
+        change,
+        at,
+        pairs: change === 'none' ? 1 : 0,
+      })
     }
   }
 })

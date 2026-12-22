@@ -25,7 +25,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - *Block Live mode* (off by default): disables Skyberga Live (does not affect normal chat dictation).
 - **Skyberga Live:** live voice + screen (max 1 fps, 960 px). In one session it listens, sees the screen, talks and, in Act, does things for you:
   - clicks, right-clicks, types and scrolls on a control;
-  - presses keys, including Enter, ⌘A, ⌘C, ⌘V, Delete, ⌘W and ⌘Q (never lock screen, log out or force quit, and never on Mexerica itself);
+  - presses keys, including Enter, ⌘A, ⌘C, ⌘V, Delete, ⌘W and ⌘Q (never lock screen, log out or force quit, and never on Mexerica itself). It does not type in terminal apps, and in a code editor or another window that may have a terminal inside it leaves Enter to you after pasting or picking an earlier command;
   - scrolls the whole window, opens or switches apps, and opens http/https sites;
   - points at things with an arrow and a short note such as "click here", in Show me and Act.
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
