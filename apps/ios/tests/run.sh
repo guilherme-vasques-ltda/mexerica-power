@@ -329,6 +329,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Services/Chat/BrowserTabs.swift \
   nuphos-ios/Services/Chat/AnsweredQuestion.swift \
   nuphos-ios/Services/Desktop/*.swift \
+  nuphos-ios/Mexerica/RemoteClipboard/MexericaClipboardGate.swift \
   nuphos-ios/Services/Terminal/TerminalSession.swift \
   nuphos-ios/Views/Chat/ChatRow.swift \
   nuphos-ios/Views/Chat/ShareSessionSheet.swift \
