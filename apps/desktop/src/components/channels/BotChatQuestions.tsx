@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { AnswerFailure } from '../../views/inbox/AnswerFailure'
-import { dismissQuestion, snoozeQuestion } from '../../views/inbox/dismissQuestion'
+import { dismissQuestion, explainQuestion, snoozeQuestion } from '../../views/inbox/dismissQuestion'
 import { DismissQuestionButton } from '../../views/inbox/DismissQuestionButton'
 import { QuestionSource } from '../../views/inbox/QuestionRail'
 import { answerQuestion, useAnswerFailure } from '../../views/inbox/useInbox'
@@ -103,6 +103,7 @@ export function BotChatQuestion({
       dismiss,
       snooze,
       unsnooze,
+      explain: () => explainQuestion(teamId, sessionId, requestId),
       source,
       // Written on the asking agent's runtime, as its own secure card writes it.
       saveSecret: async (name, value) =>

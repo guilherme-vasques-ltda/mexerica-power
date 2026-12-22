@@ -5,6 +5,8 @@ import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.model.AgentConversation
+import ai.nuphos.android.mexerica.questionexplain.QuestionExplainApi
+import ai.nuphos.android.mexerica.questionexplain.QuestionExplanation
 import ai.nuphos.android.model.CredentialSelection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +34,8 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
         suspend fun dismiss(sessionId: String, requestId: String, reason: String?) {}
         /** Sets [requestId] aside in its owner's Inbox until [until], or brings it back with null; the agent is not told. */
         suspend fun snooze(sessionId: String, requestId: String, until: Instant?) {}
+        /** Mexerica: asks for [requestId] in other words; it stays open and unanswered (MEP-1740). */
+        suspend fun explain(sessionId: String, requestId: String) {}
         /** [sessionId]'s stored credential selection. */
         suspend fun credentials(sessionId: String): JsonValue? = null
         /** Saves [sessionId]'s credential selection, as its picker would. */
@@ -64,6 +68,9 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
 
         override suspend fun snooze(sessionId: String, requestId: String, until: Instant?) =
             AgentChatApi.snoozeDecision(token, teamId, sessionId, requestId, until)
+
+        override suspend fun explain(sessionId: String, requestId: String) =
+            QuestionExplainApi.ask(token, teamId, sessionId, requestId)
 
         override suspend fun credentials(sessionId: String): JsonValue? =
             NuphosApi.conversationDetail(token, teamId, sessionId, tail = 1, runtimeState = false).credentialAccess
@@ -228,6 +235,28 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
 
     private fun snoozedHere(id: String, until: String?) {
         listed = listed.map { if (it.id == id) it.copy(request = it.request.copy(snoozedUntil = until)) else it }
+    }
+
+    /**
+     * Mexerica (MEP-1740): asks the Bot for a question in other words. It stays listed, open and
+     * unanswered. A tap while one is on its way asks nothing.
+     */
+    fun explain(question: BotQuestion, scope: CoroutineScope) {
+        if (listed.find { it.id == question.id }?.request?.explain?.askable != true) return
+        explaining(question.id, QuestionExplanation.PENDING)
+        scope.launch {
+            withContext(NonCancellable) {
+                runCatching { source.explain(question.sessionId, question.request.id) }
+                    .onFailure { explaining(question.id, QuestionExplanation.FAILED) }
+            }
+        }
+    }
+
+    private fun explaining(id: String, status: String) {
+        listed = listed.map { item ->
+            val explain = item.request.explain
+            if (item.id != id || explain == null) item else item.copy(request = item.request.copy(explain = explain.copy(status = status)))
+        }
     }
 
     /**
