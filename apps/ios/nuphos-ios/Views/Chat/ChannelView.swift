@@ -244,6 +244,9 @@ struct ChannelView: View {
         // compact, they come up as a sheet.
         HStack(spacing: 0) {
             transcript
+                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+                .mexericaLiveCallStrip(liveCallBot)
+                #endif
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Theme.chatCanvas)
             if sizeClass == .regular, let shownBot {
@@ -277,6 +280,9 @@ struct ChannelView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) { header }
                     .sharedBackgroundHidden()
+                if let row = store.channels.first(where: { $0.sessionId == channel.channelId }) {
+                    ToolbarItem(placement: .topBarTrailing) { pinButton(row) }
+                }
                 if (channel.botId != nil && canOpenTask) || desktopBot != nil {
                     ToolbarItem(placement: .topBarTrailing) { more }
                 }
@@ -522,6 +528,16 @@ struct ChannelView: View {
             .environment(\.mexericaLiveCall, liveCallControl.entry { liveCallBot })
             #endif
         }
+    }
+
+    /// The same pin as in the list: it puts the chat among the squares over it.
+    private func pinButton(_ row: AgentConversation) -> some View {
+        let pinned = store.isPinned(row)
+        return Button { Task { await store.setPinned(!pinned, row) } } label: {
+            LucideIcon("pin").foregroundStyle(pinned ? Theme.link : Theme.heading)
+        }
+        .accessibilityLabel(pinned ? "Unpin" : "Pin")
+        .accessibilityIdentifier("chat.pin")
     }
 
     private func reply(to post: ChannelPost) {

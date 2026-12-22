@@ -10,17 +10,12 @@ final class ComputerNotificationsUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-saved-account", "-preview-no-push", "-AppleInterfaceStyle", "Light"]
         app.launchEnvironment["NUPHOS_PREVIEW_RESPONSES"] = fixture.path
         app.launch()
-        let account = app.accountEntry
-        XCTAssertTrue(account.waitForExistence(timeout: 15))
-        account.tap()
-        XCTAssertTrue(app.navigationBars["Account"].waitForExistence(timeout: 5))
+        app.openSettings()
         XCTAssertFalse(app.navigationBars["Computer notifications"].exists)
-        capture("01-account-opens-first")
+        capture("01-settings-opens-first")
+        app.buttons["settings.notifications"].tap()
         let notifications = app.buttons["Computer notifications"]
-        for _ in 0..<5 {
-            if notifications.isHittable { break }
-            app.swipeUp()
-        }
+        XCTAssertTrue(notifications.waitForExistence(timeout: 5))
         XCTAssertTrue(notifications.isHittable)
         notifications.tap()
         XCTAssertTrue(app.navigationBars["Computer notifications"].waitForExistence(timeout: 5))
@@ -37,10 +32,11 @@ final class ComputerNotificationsUITests: XCTestCase {
         laptop.tap()
         XCTAssertTrue(waitForValue("0", on: laptop))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Account"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["Close account"].waitForExistence(timeout: 5))
         app.buttons["Close account"].tap()
-        account.tap()
-        XCTAssertTrue(app.navigationBars["Account"].waitForExistence(timeout: 5))
+        app.openSettings()
         XCTAssertFalse(app.navigationBars["Computer notifications"].exists)
         capture("04-reopening-account-does-not-jump")
     }

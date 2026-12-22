@@ -72,11 +72,10 @@ final class AccountNavigationUITests: XCTestCase {
         app.buttons["Close"].tap()
         app.accountEntry.tap()
         XCTAssertTrue(app.buttons["Close account"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.navigationBars["Account"].exists)
+        XCTAssertTrue(app.navigationBars["Settings"].exists)
         XCTAssertFalse(app.buttons["Done"].exists)
         XCTAssertFalse(app.buttons["Edit profile"].exists)
         XCTAssertTrue(app.staticTexts["Signed-in accounts"].exists)
-        XCTAssertTrue(app.staticTexts["Integrations"].exists)
         XCTAssertLessThan(app.buttons["Add account"].frame.minY, app.buttons["Connectors"].frame.minY)
         shot("account-overview")
         app.buttons["Connectors"].tap()
@@ -105,7 +104,8 @@ final class AccountNavigationUITests: XCTestCase {
             if deletion.isHittable { break }
             app.swipeUp()
         }
-        XCTAssertTrue(app.staticTexts["Danger zone"].exists || app.staticTexts["DANGER ZONE"].exists)
+        XCTAssertTrue(deletion.isHittable)
+        XCTAssertGreaterThan(deletion.frame.minY, app.buttons["settings.about"].frame.maxY, "Deletion shares a card with everyday settings")
         XCTAssertFalse(app.buttons["Sign out"].exists, "Sign-out belongs to the signed-in account options")
         let version = app.staticTexts["account.version"]
         for _ in 0..<5 {

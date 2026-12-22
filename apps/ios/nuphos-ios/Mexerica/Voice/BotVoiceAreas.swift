@@ -499,7 +499,7 @@ enum BotVoiceWords {
         case "not_found": String(localized: "This Bot is no longer yours or no longer exists.")
         case "bot_voice_conflict": String(localized: "This Bot changed somewhere else. The latest settings were loaded; try again.")
         case "bot_voice_invalid", "voice_choice_invalid": String(localized: "This choice is not available anymore. Pick another.")
-        case "voice_key_missing": String(localized: "Add a working key for this voice in Account > Voice.")
+        case "voice_key_missing": String(localized: "Add a working key for this voice in Settings > Voice.")
         case "account_deletion_pending": String(localized: "Your account is being deleted, so changes are paused.")
         case "bot_voice_off": String(localized: "Read aloud is off for this Bot. Turn it on in Voice > Bot voices.")
         case "bot_live_off": String(localized: "Calls are off for this Bot. Turn them on in Voice > Bot voices.")

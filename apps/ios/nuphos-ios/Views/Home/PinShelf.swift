@@ -63,7 +63,7 @@ struct PinShelf: View {
     @ViewBuilder
     private func mark(_ activity: BotActivity) -> some View {
         switch activity {
-        case .working: TypingDots(size: 4, color: Theme.actionPrimary)
+        case .working: TypingDots(size: 4, color: Theme.link)
         case .ready: Circle().fill(Theme.success).frame(width: 9, height: 9)
         case .quiet: EmptyView()
         }

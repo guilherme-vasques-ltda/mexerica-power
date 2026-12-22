@@ -261,6 +261,136 @@
         }
       }
     },
+    "%@ is speaking" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ কথা বলছে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ spricht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is speaking"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está hablando"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está hablando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ parle"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oñe'ẽ hína"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ बोल रहा है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sedang berbicara"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sta parlando"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が話しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 말하는 중"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mówi"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está falando"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está a falar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ говорит"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ กำลังพูด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ говорить"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ بول رہا ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在说话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在說話"
+          }
+        }
+      }
+    },
     "%@ isn’t offered right now. Your choice stays saved. To switch, pick another model in the conversation." : {
       "localizations" : {
         "bn" : {
@@ -14132,6 +14262,136 @@
         }
       }
     },
+    "A device wants to open your Vault" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "একটি ডিভাইস আপনার ভল্ট খুলতে চায়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Gerät möchte deinen Tresor öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A device wants to open your Vault"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dispositivo quiere abrir tu Bóveda"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dispositivo quiere abrir tu Bóveda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un appareil veut ouvrir votre Coffre"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peteĩ mba'e'oka oipe'ase nde Kófre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक डिवाइस आपका वॉल्ट खोलना चाहता है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebuah perangkat ingin membuka Brankas Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dispositivo vuole aprire la tua Cassaforte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスがあなたの保管庫を開こうとしています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기가 내 보관함을 열려고 합니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urządzenie chce otworzyć Twój Sejf"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um aparelho quer abrir o seu Cofre"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um dispositivo quer abrir o seu Cofre"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устройство хочет открыть ваш Сейф"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อุปกรณ์หนึ่งต้องการเปิดตู้นิรภัยของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пристрій хоче відкрити ваш Сейф"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایک ڈیوائس آپ کا والٹ کھولنا چاہتی ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有设备想打开你的保险库"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有裝置想開啟你的保險庫"
+          }
+        }
+      }
+    },
     "A file" : {
       "localizations" : {
         "bn" : {
@@ -17864,126 +18124,126 @@
         }
       }
     },
-    "Add a voice key in Account > Voice to use the microphone." : {
+    "Add a voice key in Settings > Voice to use the microphone." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "মাইক্রোফোনের জন্য অ্যাকাউন্ট > ভয়েস-এ কী যোগ করুন।"
+            "value" : "মাইক্রোফোনের জন্য সেটিংস > ভয়েস-এ কী যোগ করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Füge unter Konto > Stimme einen Sprachschlüssel hinzu, um das Mikrofon zu nutzen."
+            "value" : "Füge unter Einstellungen > Stimme einen Sprachschlüssel hinzu, um das Mikrofon zu nutzen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añade una clave de voz en Cuenta > Voz para usar el micrófono."
+            "value" : "Añade una clave de voz en Ajustes > Voz para usar el micrófono."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agregá una clave de voz en Cuenta > Voz para usar el micrófono."
+            "value" : "Agregá una clave de voz en Configuración > Voz para usar el micrófono."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoutez une clé vocale dans Compte > Voix pour utiliser le micro."
+            "value" : "Ajoutez une clé vocale dans Réglages > Voix pour utiliser le micro."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Emoĩ voz clave Cuenta > Voz-pe reiporu hag̃ua micrófono."
+            "value" : "Emoĩ voz clave Ñemboheko > Voz-pe reiporu hag̃ua micrófono."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "माइक्रोफ़ोन के लिए खाता > आवाज़ में कुंजी जोड़ें।"
+            "value" : "माइक्रोफ़ोन के लिए सेटिंग्स > आवाज़ में कुंजी जोड़ें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tambahkan kunci suara di Akun > Suara untuk memakai mikrofon."
+            "value" : "Tambahkan kunci suara di Pengaturan > Suara untuk memakai mikrofon."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi una chiave vocale in Account > Voce per usare il microfono."
+            "value" : "Aggiungi una chiave vocale in Impostazioni > Voce per usare il microfono."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "マイクを使うには、アカウント > 音声 で音声キーを追加してください。"
+            "value" : "マイクを使うには、設定 > 音声 で音声キーを追加してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "마이크를 사용하려면 계정 > 음성에서 음성 키를 추가하세요."
+            "value" : "마이크를 사용하려면 설정 > 음성에서 음성 키를 추가하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodaj klucz głosowy w Konto > Głos, aby używać mikrofonu."
+            "value" : "Dodaj klucz głosowy w Ustawienia > Głos, aby używać mikrofonu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coloque uma chave de voz em Conta > Voz para usar o microfone."
+            "value" : "Coloque uma chave de voz em Ajustes > Voz para usar o microfone."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coloque uma chave de voz em Conta > Voz para usar o microfone."
+            "value" : "Coloque uma chave de voz em Definições > Voz para usar o microfone."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавьте голосовой ключ в Аккаунт > Голос для микрофона."
+            "value" : "Добавьте голосовой ключ в Настройки > Голос для микрофона."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เพิ่มคีย์เสียงใน บัญชี > เสียง เพื่อใช้ไมโครโฟน"
+            "value" : "เพิ่มคีย์เสียงใน การตั้งค่า > เสียง เพื่อใช้ไมโครโฟน"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додайте голосовий ключ в Обліковий запис > Голос для мікрофона."
+            "value" : "Додайте голосовий ключ в Налаштування > Голос для мікрофона."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مائیکروفون کے لیے اکاؤنٹ > آواز میں کلید شامل کریں۔"
+            "value" : "مائیکروفون کے لیے ترتیبات > آواز میں کلید شامل کریں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“账号 > 语音”中添加语音密钥以使用麦克风。"
+            "value" : "请在“设置 > 语音”中添加语音密钥以使用麦克风。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在「帳號 > 語音」中加入語音金鑰以使用麥克風。"
+            "value" : "請在「設定 > 語音」中加入語音金鑰以使用麥克風。"
           }
         }
       }
@@ -19848,6 +20108,136 @@
         }
       }
     },
+    "Appearance and language" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চেহারা ও ভাষা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellung und Sprache"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance and language"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apariencia e idioma"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apariencia e idioma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparence et langue"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jehechaha ha ñe’ẽ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिखावट और भाषा"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilan dan bahasa"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspetto e lingua"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外観と言語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면 및 언어"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wygląd i język"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparência e idioma"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspeto e idioma"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оформление и язык"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลักษณะและภาษา"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вигляд і мова"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ظاہری شکل اور زبان"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观和语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外觀與語言"
+          }
+        }
+      }
+    },
     "Approve handoff" : {
       "localizations" : {
         "bn" : {
@@ -21332,6 +21722,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "身分驗證"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "স্বয়ংক্রিয়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ijeheguietéva"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्वचालित"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatico"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatyczny"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматически"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัตโนมัติ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматично"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خودکار"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動"
           }
         }
       }
@@ -23582,28 +24102,10 @@
     },
     "Add a working key for this voice in Settings > Voice." : {
       "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সেটিংস > ভয়েস-এ বৈধ কী যোগ করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge unter Einstellungen > Stimme einen gültigen Schlüssel hinzu."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agrega una clave que funcione para esta voz en Ajustes > Voz."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agregá una clave que funcione para esta voz en Ajustes > Voz."
+            "value" : "Agrega una clave válida para esta voz en Ajustes > Voz."
           }
         },
         "fr" : {
@@ -23612,28 +24114,10 @@
             "value" : "Ajoutez une clé valide pour cette voix dans Réglages > Voix."
           }
         },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emoĩ clave oikóva Configuración > Voz-pe."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सेटिंग्स > आवाज़ में मान्य कुंजी जोड़ें।"
-          }
-        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tambahkan kunci yang berfungsi untuk suara ini di Pengaturan > Suara."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi una chiave valida in Impostazioni > Voce."
           }
         },
         "ja" : {
@@ -23648,46 +24132,16 @@
             "value" : "설정 > 음성에서 이 음성에 사용할 유효한 키를 추가하세요."
           }
         },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj działający klucz w Ustawienia > Głos."
-          }
-        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicione uma chave que funcione para esta voz em Ajustes > Voz."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicione uma chave que funcione para esta voz em Ajustes > Voz."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавьте рабочий ключ в Настройки > Голос."
+            "value" : "Adicione uma chave válida para esta voz em Ajustes > Voz."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "เพิ่มคีย์ที่ใช้งานได้สำหรับเสียงนี้ในการตั้งค่า > เสียง"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додайте робочий ключ у Налаштування > Голос."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سیٹنگز > آواز میں درست کلید شامل کریں۔"
           }
         },
         "zh-Hans" : {
@@ -23700,6 +24154,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在 設定 > 語音 中為此語音加入可用的金鑰。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेटिंग्स > आवाज़ में इस आवाज़ के लिए एक कार्यशील कुंजी जोड़ें।"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adiciona uma chave válida para esta voz em Definições > Voz."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi una chiave funzionante per questa voce in Impostazioni > Voce."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সেটিংস > ভয়েস-এ এই ভয়েসের জন্য কার্যকর কী যোগ করুন।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте рабочий ключ для этого голоса в «Настройки > Голос»."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترتیبات > آواز میں اس آواز کے لیے کارآمد کی شامل کریں۔"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoĩ peteĩ llave omba'apóva ko ñe'ẽpe g̃uarã Ñemboheko > Ñe'ẽ-pe."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregá una clave válida para esta voz en Configuración > Voz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füg einen funktionierenden Schlüssel für diese Stimme unter Einstellungen > Sprache hinzu."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj działający klucz dla tego głosu w Ustawienia > Głos."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додайте робочий ключ для цього голосу в «Налаштування > Голос»."
           }
         }
       }
@@ -27923,130 +28443,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 圖示"
-          }
-        }
-      }
-    },
-    "Appearance" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "চেহারা"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aussehen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apariencia"
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apariencia"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apparence"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apariencia rehegua"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "दिखावट"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tampilan"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aspetto"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外観"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "화면 스타일"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wygląd"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aparência"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aparência"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Внешний вид"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลักษณะที่ปรากฏ"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зовнішній вигляд"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ظاہری شکل"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外观"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外觀"
           }
         }
       }
@@ -62588,6 +62984,136 @@
         }
       }
     },
+    "Close and open the app to see everything in the new language." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সবকিছু নতুন ভাষায় দেখতে অ্যাপটি বন্ধ করে খুলুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließe und öffne die App, um alles in der neuen Sprache zu sehen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close and open the app to see everything in the new language."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra y abre la app para ver todo en el nuevo idioma."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrá y abrí la app para ver todo en el nuevo idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermez puis rouvrez l’app pour tout voir dans la nouvelle langue."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emboty ha embojuruja app ehecha hag̃ua opa mba’e ñe’ẽ pyahúpe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सब कुछ नई भाषा में देखने के लिए ऐप बंद करके खोलें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutup dan buka aplikasi untuk melihat semuanya dalam bahasa baru."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi e riapri l’app per vedere tutto nella nuova lingua."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを閉じて開き直すと、すべてが新しい言語で表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱을 닫았다가 다시 열면 모든 내용이 새 언어로 표시됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamknij i otwórz aplikację, aby zobaczyć wszystko w nowym języku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feche e abra o app para ver tudo no novo idioma."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feche e abra a app para ver tudo no novo idioma."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закройте и откройте приложение, чтобы увидеть всё на новом языке."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดแล้วเปิดแอปใหม่เพื่อดูทุกอย่างในภาษาใหม่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрийте й відкрийте застосунок, щоб побачити все новою мовою."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سب کچھ نئی زبان میں دیکھنے کے لیے ایپ بند کر کے کھولیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭并重新打开应用，即可看到全部内容使用新语言。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉並重新開啟 App，即可看到所有內容使用新語言。"
+          }
+        }
+      }
+    },
     "Close and reopen Mexerica to use this iPhone with this account." : {
       "localizations" : {
         "en" : {
@@ -77058,6 +77584,136 @@
         }
       }
     },
+    "Dark" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "গাঢ়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oscuro"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oscuro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sombre"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iñypytũ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गहरा"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelap"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scuro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダーク"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다크"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciemny"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuro"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тёмная"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มืด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темна"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "گہرا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
+          }
+        }
+      }
+    },
     "Desktop app for Mac, Windows and Linux" : {
       "localizations" : {
         "bn" : {
@@ -77430,6 +78086,266 @@
         }
       }
     },
+    "End" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শেষ করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finalizar"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finalizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminer"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emopa"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समाप्त करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akhiri"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "종료"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encerrar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершить"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จบการโทร"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершити"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ختم کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束"
+          }
+        }
+      }
+    },
+    "End the call to hear this." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এটি শুনতে কল শেষ করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beende den Anruf, um das zu hören."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End the call to hear this."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finaliza la llamada para escuchar esto."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finalizá la llamada para escuchar esto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminez l’appel pour écouter ceci."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emopa ñe'ẽ ehendu haguã kóva."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसे सुनने के लिए कॉल समाप्त करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akhiri panggilan untuk mendengarkan ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina la chiamata per ascoltare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聞くには通話を終了してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "들으려면 통화를 종료하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończ rozmowę, aby tego posłuchać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encerre a chamada para ouvir isto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine a chamada para ouvir isto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершите звонок, чтобы это прослушать."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จบการโทรเพื่อฟังสิ่งนี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершіть дзвінок, щоб це прослухати."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ سننے کے لیے کال ختم کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束通话后才能收听。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束通話後才能收聽。"
+          }
+        }
+      }
+    },
     "Expand Berga" : {
       "localizations" : {
         "bn" : {
@@ -77550,6 +78466,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "展開 Berga"
+          }
+        }
+      }
+    },
+    "Find this for me: %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আমার জন্য এটি খুঁজুন: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finde das für mich: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find this for me: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búscame esto: %@"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscame esto: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouve ceci pour moi : %@"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eheka chéve kóva: %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरे लिए यह खोजें: %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carikan ini untuk saya: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova questo per me: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これを探して: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이걸 찾아 줘: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź to dla mnie: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procure isto para mim: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procure isto para mim: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найди это для меня: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ช่วยหาสิ่งนี้ให้ฉัน: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знайди це для мене: %@"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "میرے لیے یہ تلاش کریں: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帮我找这个：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "幫我找這個：%@"
           }
         }
       }
@@ -77680,6 +78726,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已完成"
+          }
+        }
+      }
+    },
+    "From Berga" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga থেকে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Berga"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Berga"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Berga"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Berga"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Berga"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga-gui"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga की ओर से"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dari Berga"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da Berga"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bergaから"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga의 제안"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Od Bergi"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do Berga"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do Berga"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "От Berga"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จาก Berga"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Від Berga"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga کی طرف سے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 Berga"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自 Berga"
           }
         }
       }
@@ -78312,6 +79488,136 @@
         }
       }
     },
+    "Language" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ভাষা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprache"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langue"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ñe’ẽ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "भाषा"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahasa"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lingua"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언어"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Język"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Язык"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาษา"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "زبان"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語言"
+          }
+        }
+      }
+    },
     "License" : {
       "localizations" : {
         "bn" : {
@@ -78432,6 +79738,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "授權條款"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "হালকা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claro"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clair"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesakã"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हल्का"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terang"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiaro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이트"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jasny"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claro"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Светлая"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สว่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Світла"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "روشن"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浅色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "淺色"
           }
         }
       }
@@ -78680,6 +80116,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將拉取請求連結到 Linear"
+          }
+        }
+      }
+    },
+    "Listening to you" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার কথা শুনছে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hört dir zu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening to you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te escucha"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te escucha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À votre écoute"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nehendu hína"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपको सुन रहा है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mendengarkan Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ti ascolta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聞いています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "듣고 있습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Słucha Cię"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvindo você"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ouvi-lo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слушает вас"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังฟังคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слухає вас"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کو سن رہا ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在听你说"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在聽你說"
           }
         }
       }
@@ -101457,6 +103023,136 @@
         }
       }
     },
+    "Needs you: %lld" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার অপেক্ষায়: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf dich: %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs you: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te necesita: %lld"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te necesita: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de vous : %lld"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nde rehe oikotevẽva: %lld"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी ज़रूरत है: %lld"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perlu Anda: %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspettano te: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなた待ち: %lld件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 확인 필요: %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czeka na Ciebie: %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precisa de você: %lld"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precisa de si: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждёт вас: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รอคุณอยู่: %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чекає на вас: %lld"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کا انتظار: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要你处理：%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要你處理：%lld"
+          }
+        }
+      }
+    },
     "No compatible apps." : {
       "localizations" : {
         "bn" : {
@@ -101949,6 +103645,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未為你的團隊、帳號或此 Bot 開啟，或尚未連線。"
+          }
+        }
+      }
+    },
+    "Nothing needs you now" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখন কিছু আপনার অপেক্ষায় নেই"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerade wartet nichts auf dich"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing needs you now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada te necesita ahora"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada te necesita ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien ne vous attend pour l’instant"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaipóri nde rehe oikotevẽva ko'ág̃a"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी किसी को आपकी ज़रूरत नहीं"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada yang memerlukan Anda sekarang"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente richiede la tua attenzione ora"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今、対応が必要なものはありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 확인할 항목이 없습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teraz nic na Ciebie nie czeka"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada precisa de você agora"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada precisa de si agora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас ничего не ждёт вас"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตอนนี้ไม่มีอะไรรอคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зараз ніщо не чекає на вас"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابھی کچھ آپ کا منتظر نہیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在没有需要你处理的事"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前沒有需要你處理的事"
           }
         }
       }
@@ -103083,6 +104909,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可以使用。"
+          }
+        }
+      }
+    },
+    "Recent conversations" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সাম্প্রতিক কথোপকথন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Unterhaltungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent conversations"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversaciones recientes"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversaciones recientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversations récentes"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ñemongeta ramoguáva"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हाल की बातचीत"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percakapan terbaru"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversazioni recenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の会話"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 대화"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnie rozmowy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversas recentes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversas recentes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавние разговоры"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การสนทนาล่าสุด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавні розмови"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حالیہ گفتگو"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近的对话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近的對話"
           }
         }
       }
@@ -109536,6 +111492,266 @@
         }
       }
     },
+    "Search items" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আইটেম খুঁজুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge suchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search items"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar elementos"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar elementos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher des éléments"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eheka mba’ekuéra"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आइटम खोजें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari item"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca elementi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目を検索"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항목 검색"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj elementów"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesquisar itens"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procurar itens"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск элементов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหารายการ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пошук елементів"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آئٹمز تلاش کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋項目"
+          }
+        }
+      }
+    },
+    "Search settings" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সেটিংস খুঁজুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen durchsuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search settings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar en los ajustes"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar en los ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher dans les réglages"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eheka ñemboheko ryepýpe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेटिंग खोजें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari di pengaturan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca nelle impostazioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定を検索"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 검색"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj w ustawieniach"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesquisar nos ajustes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procurar nas definições"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск в настройках"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหาการตั้งค่า"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пошук у налаштуваннях"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترتیبات میں تلاش کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋設定"
+          }
+        }
+      }
+    },
     "Share call report" : {
       "localizations" : {
         "bn" : {
@@ -110288,6 +112504,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "帳號擁有者尚未允許此外掛。"
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "থিম"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Design"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thème"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téma"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "थीम"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テーマ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테마"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motyw"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тема"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ธีม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тема"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تھیم"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主題"
           }
         }
       }
@@ -134246,130 +136592,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "客戶和銷售。"
-          }
-        }
-      }
-    },
-    "Danger zone" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "বিপদ অঞ্চল"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefahrenzone"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona de peligro"
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona de peligro"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zone de danger"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona de peligro rehegua"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ख़तरे का क्षेत्र"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona berbahaya"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona pericolosa"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "危険ゾーン"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위험 구역"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strefa niebezpieczeństwa"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona de perigo"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona de perigo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Опасная зона"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โซนอันตราย"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Небезпечна зона"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "خطرہ زون"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "危险区域"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "危險區域"
           }
         }
       }
@@ -170374,130 +172596,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在安裝 OpenCode"
-          }
-        }
-      }
-    },
-    "Integrations" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ইন্টিগ্রেশন"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrationen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integraciones"
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integraciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Intégrations"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integraciones rehegua"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "एकीकरण"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrasi"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrazioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連携サービス"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "연동 서비스"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integracje"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrações"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrações"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Интеграции"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การผสานรวม"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Інтеграції"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "انضمام"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "集成服务"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整合服務"
           }
         }
       }
@@ -259897,126 +261995,126 @@
         }
       }
     },
-    "The voice key you chose is not working. Change it in Account > Voice." : {
+    "The voice key you chose is not working. Change it in Settings > Voice." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "নির্বাচিত ভয়েস কী কাজ করছে না। অ্যাকাউন্ট > ভয়েস-এ বদলান।"
+            "value" : "নির্বাচিত ভয়েস কী কাজ করছে না। সেটিংস > ভয়েস-এ বদলান।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der gewählte Sprachschlüssel funktioniert nicht. Ändere ihn unter Konto > Stimme."
+            "value" : "Der gewählte Sprachschlüssel funktioniert nicht. Ändere ihn unter Einstellungen > Stimme."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La clave de voz que elegiste no funciona. Cámbiala en Cuenta > Voz."
+            "value" : "La clave de voz que elegiste no funciona. Cámbiala en Ajustes > Voz."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La clave de voz que elegiste no funciona. Cámbiala en Cuenta > Voz."
+            "value" : "La clave de voz que elegiste no funciona. Cámbiala en Configuración > Voz."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La clé vocale choisie ne fonctionne pas. Changez-la dans Compte > Voix."
+            "value" : "La clé vocale choisie ne fonctionne pas. Changez-la dans Réglages > Voix."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voz clave poravopyre ndoikói. Emoambue Cuenta > Voz-pe."
+            "value" : "Voz clave poravopyre ndoikói. Emoambue Ñemboheko > Voz-pe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "चुनी गई वॉइस कुंजी काम नहीं कर रही। खाता > आवाज़ में बदलें।"
+            "value" : "चुनी गई वॉइस कुंजी काम नहीं कर रही। सेटिंग्स > आवाज़ में बदलें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kunci suara yang Anda pilih tidak berfungsi. Ganti di Akun > Suara."
+            "value" : "Kunci suara yang Anda pilih tidak berfungsi. Ganti di Pengaturan > Suara."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La chiave vocale scelta non funziona. Cambiala in Account > Voce."
+            "value" : "La chiave vocale scelta non funziona. Cambiala in Impostazioni > Voce."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選んだ音声キーが使えません。アカウント > 音声 で変更してください。"
+            "value" : "選んだ音声キーが使えません。設定 > 音声 で変更してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "선택한 음성 키가 작동하지 않습니다. 계정 > 음성에서 바꾸세요."
+            "value" : "선택한 음성 키가 작동하지 않습니다. 설정 > 음성에서 바꾸세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybrany klucz głosowy nie działa. Zmień go w Konto > Głos."
+            "value" : "Wybrany klucz głosowy nie działa. Zmień go w Ustawienia > Głos."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A chave de voz escolhida não está funcionando. Troque em Conta > Voz."
+            "value" : "A chave de voz escolhida não está funcionando. Troque em Ajustes > Voz."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A chave de voz escolhida não está funcionando. Troque em Conta > Voz."
+            "value" : "A chave de voz escolhida não está funcionando. Troque em Definições > Voz."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выбранный голосовой ключ не работает. Измените его в Аккаунт > Голос."
+            "value" : "Выбранный голосовой ключ не работает. Измените его в Настройки > Голос."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คีย์เสียงที่คุณเลือกใช้งานไม่ได้ เปลี่ยนได้ใน บัญชี > เสียง"
+            "value" : "คีย์เสียงที่คุณเลือกใช้งานไม่ได้ เปลี่ยนได้ใน การตั้งค่า > เสียง"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вибраний голосовий ключ не працює. Змініть його в Обліковий запис > Голос."
+            "value" : "Вибраний голосовий ключ не працює. Змініть його в Налаштування > Голос."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "منتخب وائس کلید کام نہیں کر رہی۔ اکاؤنٹ > آواز میں بدلیں۔"
+            "value" : "منتخب وائس کلید کام نہیں کر رہی۔ ترتیبات > آواز میں بدلیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你选择的语音密钥无法使用。请在“账号 > 语音”中更换。"
+            "value" : "你选择的语音密钥无法使用。请在“设置 > 语音”中更换。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你選擇的語音金鑰無法使用。請在「帳號 > 語音」中更換。"
+            "value" : "你選擇的語音金鑰無法使用。請在「設定 > 語音」中更換。"
           }
         }
       }
@@ -264511,126 +266609,126 @@
         }
       }
     },
-    "This iPhone cannot recognize your language offline. Pick another option in Account > Voice." : {
+    "This iPhone cannot recognize your language offline. Pick another option in Settings > Voice." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este iPhone no reconoce tu idioma sin conexión. Elige otra opción en Cuenta > Voz."
+            "value" : "Este iPhone no reconoce tu idioma sin conexión. Elige otra opción en Ajustes > Voz."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet iPhone ne reconnaît pas votre langue hors ligne. Choisissez une autre option dans Compte > Voix."
+            "value" : "Cet iPhone ne reconnaît pas votre langue hors ligne. Choisissez une autre option dans Réglages > Voix."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone ini tidak dapat mengenali bahasa Anda secara offline. Pilih opsi lain di Akun > Suara."
+            "value" : "iPhone ini tidak dapat mengenali bahasa Anda secara offline. Pilih opsi lain di Pengaturan > Suara."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このiPhoneはオフラインであなたの言語を認識できません。アカウント > 音声 で別の方法を選んでください。"
+            "value" : "このiPhoneはオフラインであなたの言語を認識できません。設定 > 音声 で別の方法を選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 iPhone은 오프라인에서 사용자의 언어를 인식할 수 없습니다. 계정 > 음성에서 다른 옵션을 선택하세요."
+            "value" : "이 iPhone은 오프라인에서 사용자의 언어를 인식할 수 없습니다. 설정 > 음성에서 다른 옵션을 선택하세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este iPhone não reconhece o seu idioma sem internet. Escolha outra opção em Conta > Voz."
+            "value" : "Este iPhone não reconhece o seu idioma sem internet. Escolha outra opção em Ajustes > Voz."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone เครื่องนี้ไม่สามารถจดจำภาษาของคุณแบบออฟไลน์ได้ เลือกตัวเลือกอื่นใน บัญชี > เสียง"
+            "value" : "iPhone เครื่องนี้ไม่สามารถจดจำภาษาของคุณแบบออฟไลน์ได้ เลือกตัวเลือกอื่นใน การตั้งค่า > เสียง"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这部 iPhone 无法离线识别你的语言。请在“账号 > 语音”中选择其他选项。"
+            "value" : "这部 iPhone 无法离线识别你的语言。请在“设置 > 语音”中选择其他选项。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這支 iPhone 無法離線辨識你的語言。請在「帳號 > 語音」中選擇其他選項。"
+            "value" : "這支 iPhone 無法離線辨識你的語言。請在「設定 > 語音」中選擇其他選項。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "यह iPhone आपकी भाषा ऑफ़लाइन नहीं पहचान सकता। खाता > आवाज़ में कोई और विकल्प चुनें।"
+            "value" : "यह iPhone आपकी भाषा ऑफ़लाइन नहीं पहचान सकता। सेटिंग्स > आवाज़ में कोई और विकल्प चुनें।"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este iPhone não consegue reconhecer o teu idioma offline. Escolhe outra opção em Conta > Voz."
+            "value" : "Este iPhone não consegue reconhecer o teu idioma offline. Escolhe outra opção em Definições > Voz."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo iPhone non riconosce la tua lingua offline. Scegli un'altra opzione in Account > Voce."
+            "value" : "Questo iPhone non riconosce la tua lingua offline. Scegli un'altra opzione in Impostazioni > Voce."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই iPhone অফলাইনে আপনার ভাষা চিনতে পারে না। অ্যাকাউন্ট > ভয়েস থেকে অন্য বিকল্প নিন।"
+            "value" : "এই iPhone অফলাইনে আপনার ভাষা চিনতে পারে না। সেটিংস > ভয়েস থেকে অন্য বিকল্প নিন।"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этот iPhone не распознаёт ваш язык офлайн. Выберите другой вариант в «Аккаунт > Голос»."
+            "value" : "Этот iPhone не распознаёт ваш язык офлайн. Выберите другой вариант в «Настройки > Голос»."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "یہ iPhone آپ کی زبان آف لائن نہیں پہچان سکتا۔ اکاؤنٹ > آواز میں کوئی اور اختیار چنیں۔"
+            "value" : "یہ iPhone آپ کی زبان آف لائن نہیں پہچان سکتا۔ ترتیبات > آواز میں کوئی اور اختیار چنیں۔"
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko iPhone ndaikatúi oikuaa ne ñe'ẽ offline. Eiporavo ambue Kuénta > Ñe'ẽ-pe."
+            "value" : "Ko iPhone ndaikatúi oikuaa ne ñe'ẽ offline. Eiporavo ambue Ñemboheko > Ñe'ẽ-pe."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este iPhone no puede reconocer tu idioma sin conexión. Elegí otra opción en Cuenta > Voz."
+            "value" : "Este iPhone no puede reconocer tu idioma sin conexión. Elegí otra opción en Configuración > Voz."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses iPhone kann deine Sprache offline nicht erkennen. Wähl eine andere Option unter Konto > Sprache."
+            "value" : "Dieses iPhone kann deine Sprache offline nicht erkennen. Wähl eine andere Option unter Einstellungen > Sprache."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ten iPhone nie rozpoznaje Twojego języka offline. Wybierz inną opcję w Konto > Głos."
+            "value" : "Ten iPhone nie rozpoznaje Twojego języka offline. Wybierz inną opcję w Ustawienia > Głos."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей iPhone не розпізнає вашу мову офлайн. Виберіть інший варіант в «Обліковий запис > Голос»."
+            "value" : "Цей iPhone не розпізнає вашу мову офлайн. Виберіть інший варіант в «Налаштування > Голос»."
           }
         }
       }
@@ -265131,36 +267229,36 @@
         }
       }
     },
-    "This key cannot turn voice into text at its provider. Pick another in Account > Voice." : {
+    "This key cannot turn voice into text at its provider. Pick another in Settings > Voice." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই কী কথাকে লেখায় রূপান্তর করতে পারে না। অ্যাকাউন্ট > ভয়েস-এ অন্যটি বাছুন।"
+            "value" : "এই কী কথাকে লেখায় রূপান্তর করতে পারে না। সেটিংস > ভয়েস-এ অন্যটি বাছুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Schlüssel kann Sprache nicht in Text umwandeln. Wähle einen anderen unter Konto > Stimme."
+            "value" : "Dieser Schlüssel kann Sprache nicht in Text umwandeln. Wähle einen anderen unter Einstellungen > Stimme."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta clave no puede convertir voz en texto en su proveedor. Elige otra en Cuenta > Voz."
+            "value" : "Esta clave no puede convertir voz en texto en su proveedor. Elige otra en Ajustes > Voz."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta clave no puede convertir voz en texto en su proveedor. Elegí otra en Cuenta > Voz."
+            "value" : "Esta clave no puede convertir voz en texto en su proveedor. Elegí otra en Configuración > Voz."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette clé ne peut pas transcrire la voix chez son fournisseur. Choisissez-en une autre dans Compte > Voix."
+            "value" : "Cette clé ne peut pas transcrire la voix chez son fournisseur. Choisissez-en une autre dans Réglages > Voix."
           }
         },
         "gn" : {
@@ -265172,85 +267270,85 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "यह कुंजी आवाज़ को टेक्स्ट में नहीं बदल सकती। खाता > आवाज़ में दूसरी चुनें।"
+            "value" : "यह कुंजी आवाज़ को टेक्स्ट में नहीं बदल सकती। सेटिंग्स > आवाज़ में दूसरी चुनें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kunci ini tidak bisa mengubah suara menjadi teks di penyedianya. Pilih yang lain di Akun > Suara."
+            "value" : "Kunci ini tidak bisa mengubah suara menjadi teks di penyedianya. Pilih yang lain di Pengaturan > Suara."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa chiave non può trascrivere la voce. Scegline un’altra in Account > Voce."
+            "value" : "Questa chiave non può trascrivere la voce. Scegline un’altra in Impostazioni > Voce."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このキーはプロバイダーで音声をテキストにできません。アカウント > 音声 で別のキーを選んでください。"
+            "value" : "このキーはプロバイダーで音声をテキストにできません。設定 > 音声 で別のキーを選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 키는 제공업체에서 음성을 텍스트로 바꿀 수 없습니다. 계정 > 음성에서 다른 키를 선택하세요."
+            "value" : "이 키는 제공업체에서 음성을 텍스트로 바꿀 수 없습니다. 설정 > 음성에서 다른 키를 선택하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ten klucz nie zamienia mowy na tekst. Wybierz inny w Konto > Głos."
+            "value" : "Ten klucz nie zamienia mowy na tekst. Wybierz inny w Ustawienia > Głos."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta chave não pode transformar voz em texto no provedor dela. Escolha outra em Conta > Voz."
+            "value" : "Esta chave não pode transformar voz em texto no provedor dela. Escolha outra em Ajustes > Voz."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta chave não pode transformar voz em texto no provedor dela. Escolha outra em Conta > Voz."
+            "value" : "Esta chave não pode transformar voz em texto no provedor dela. Escolha outra em Definições > Voz."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этот ключ не может распознавать речь. Выберите другой в Аккаунт > Голос."
+            "value" : "Этот ключ не может распознавать речь. Выберите другой в Настройки > Голос."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คีย์นี้แปลงเสียงเป็นข้อความกับผู้ให้บริการไม่ได้ เลือกคีย์อื่นใน บัญชี > เสียง"
+            "value" : "คีย์นี้แปลงเสียงเป็นข้อความกับผู้ให้บริการไม่ได้ เลือกคีย์อื่นใน การตั้งค่า > เสียง"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей ключ не може розпізнавати мову. Виберіть інший в Обліковий запис > Голос."
+            "value" : "Цей ключ не може розпізнавати мову. Виберіть інший в Налаштування > Голос."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "یہ کلید آواز کو متن نہیں بنا سکتی۔ اکاؤنٹ > آواز میں دوسری چنیں۔"
+            "value" : "یہ کلید آواز کو متن نہیں بنا سکتی۔ ترتیبات > آواز میں دوسری چنیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此密钥无法在其服务商处将语音转为文字。请在“账号 > 语音”中选择其他密钥。"
+            "value" : "此密钥无法在其服务商处将语音转为文字。请在“设置 > 语音”中选择其他密钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此金鑰無法在其服務商處將語音轉為文字。請在「帳號 > 語音」中選擇其他金鑰。"
+            "value" : "此金鑰無法在其服務商處將語音轉為文字。請在「設定 > 語音」中選擇其他金鑰。"
           }
         }
       }
@@ -271240,28 +273338,10 @@
     },
     "To dictate in a personal chat, use your own voice key in Settings > Voice." : {
       "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ব্যক্তিগত চ্যাটে নির্দেশ দিতে, সেটিংস > ভয়েস-এ আপনার নিজের ভয়েস কী ব্যবহার করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um in einem persönlichen Chat zu diktieren, verwendest du deine eigene Sprachtaste unter Einstellungen > Stimme."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para dictar en un chat personal, usa tu propia clave de voz en Ajustes > Voz."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para dictar en un chat personal, usa tu propia clave de voz en Configuración > Voz."
           }
         },
         "fr" : {
@@ -271270,28 +273350,10 @@
             "value" : "Pour dicter dans une discussion personnelle, utilisez votre propre clé vocale dans Réglages > Voix."
           }
         },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edicta hag̃ua peteĩ chat personal-pe, eipuru nde tecla de voz tee Configuración > Voz-pe."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "व्यक्तिगत चैट में हुक्म चलाने के लिए, सेटिंग्स > वॉयस में अपनी खुद की वॉयस कुंजी का उपयोग करें।"
-          }
-        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Untuk mendikte di chat pribadi, gunakan kunci suara Anda sendiri di Pengaturan > Suara."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per dettare in una chat personale, utilizza il tuo tasto vocale in Impostazioni > Voce."
           }
         },
         "ja" : {
@@ -271306,46 +273368,16 @@
             "value" : "개인 채팅에서 받아쓰기를 하려면 설정 > 음성에서 본인의 음성 키를 사용하세요."
           }
         },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aby dyktować na czacie osobistym, użyj własnego klawisza głosowego, wybierając Ustawienia > Głos."
-          }
-        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para ditar num chat pessoal, use sua própria chave de voz em Ajustes > Voz."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para ditar num chat pessoal, use a sua própria chave de voz em Definições > Voz."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы диктовать в личном чате, используйте собственную голосовую клавишу в меню «Настройки» > «Голос»."
+            "value" : "Para ditar numa conversa pessoal, use sua própria chave de voz em Ajustes > Voz."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "หากต้องการพูดเพื่อพิมพ์ในแชทส่วนตัว ให้ใช้คีย์เสียงของคุณเองใน การตั้งค่า > เสียง"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Щоб продиктувати в особистому чаті, використовуйте власну голосову клавішу в меню «Налаштування» > «Голос»."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ذاتی چیٹ میں ڈکٹیٹ کرنے کے لیے، سیٹنگز > وائس میں اپنی صوتی کلید استعمال کریں۔"
           }
         },
         "zh-Hans" : {
@@ -271359,33 +273391,81 @@
             "state" : "translated",
             "value" : "要在個人聊天中聽寫，請在 設定 > 語音 中使用你自己的語音金鑰。"
           }
-        }
-      }
-    },
-    "To talk live, save an OpenAI or Google key in Settings > Voice." : {
-      "localizations" : {
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "निजी चैट में बोलकर लिखने के लिए सेटिंग्स > आवाज़ में अपनी आवाज़ कुंजी उपयोग करें।"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ditar numa conversa pessoal, usa a tua própria chave de voz em Definições > Voz."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per dettare in una chat personale, usa la tua chiave vocale in Impostazioni > Voce."
+          }
+        },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "লাইভ কথা বলতে, সেটিংস > ভয়েস-এ একটি OpenAI বা Google কী সংরক্ষণ করুন।"
+            "value" : "ব্যক্তিগত চ্যাটে বলে লিখতে সেটিংস > ভয়েস-এ নিজের ভয়েস কী ব্যবহার করুন।"
           }
         },
-        "de" : {
+        "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um live zu sprechen, speicherst du eine OpenAI- oder Google-Taste unter „Einstellungen“ > „Sprache“."
+            "value" : "Чтобы диктовать в личном чате, используйте свой голосовой ключ в «Настройки > Голос»."
           }
         },
-        "es" : {
+        "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para hablar en vivo, guarda una clave de OpenAI o de Google en Ajustes > Voz."
+            "value" : "ذاتی چیٹ میں بول کر لکھنے کے لیے ترتیبات > آواز میں اپنی وائس کی استعمال کریں۔"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eñe'ẽ ha ejehai hag̃ua chat ñemípe, eiporu ne ñe'ẽ llave teete Ñemboheko > Ñe'ẽ-pe."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para hablar en vivo, guarda una clave de OpenAI o de Google en Configuración > Voz."
+            "value" : "Para dictar en un chat personal, usá tu propia clave de voz en Configuración > Voz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um in einem persönlichen Chat zu diktieren, nutz deinen eigenen Sprachschlüssel unter Einstellungen > Sprache."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby dyktować w prywatnym czacie, użyj własnego klucza głosowego w Ustawienia > Głos."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб диктувати в особистому чаті, використайте власний голосовий ключ в «Налаштування > Голос»."
+          }
+        }
+      }
+    },
+    "To talk live, save an OpenAI or Google key in Settings > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para hablar en vivo, guarda una clave de OpenAI o Google en Ajustes > Voz."
           }
         },
         "fr" : {
@@ -271394,28 +273474,10 @@
             "value" : "Pour parler en direct, enregistrez une clé OpenAI ou Google dans Réglages > Voix."
           }
         },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oñeñe’ẽ hag̃ua en vivo, eñongatu peteĩ tecla OpenAI térã Google Ñemboheko > Ñe’ẽme."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लाइव बात करने के लिए, सेटिंग > वॉयस में OpenAI या Google कुंजी सहेजें।"
-          }
-        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Untuk berbicara langsung, simpan kunci OpenAI atau Google di Pengaturan > Suara."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per parlare dal vivo, salva una chiave OpenAI o Google in Impostazioni > Voce."
           }
         },
         "ja" : {
@@ -271430,46 +273492,16 @@
             "value" : "실시간으로 대화하려면 설정 > 음성에서 OpenAI 또는 Google 키를 저장하세요."
           }
         },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aby rozmawiać na żywo, zapisz klucz OpenAI lub Google w Ustawieniach > Głos."
-          }
-        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para falar ao vivo, salve uma chave da OpenAI ou do Google em Ajustes > Voz."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para falar ao vivo, guarde uma chave da OpenAI ou do Google em Definições > Voz."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы поговорить в прямом эфире, сохраните OpenAI или ключ Google в меню «Настройки» > «Голос»."
+            "value" : "Para falar ao vivo, salve uma chave OpenAI ou Google em Ajustes > Voz."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "หากต้องการคุยสด ให้บันทึกคีย์ OpenAI หรือ Google ใน การตั้งค่า > เสียง"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Щоб спілкуватися в режимі реального часу, збережіть ключ OpenAI або Google у меню «Налаштування» > «Голос»."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لائیو بات کرنے کے لیے، ترتیبات > آواز میں ایک OpenAI یا Google کلید محفوظ کریں۔"
           }
         },
         "zh-Hans" : {
@@ -271482,6 +273514,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要即時通話，請在 設定 > 語音 中儲存 OpenAI 或 Google 金鑰。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव बात करने के लिए सेटिंग्स > आवाज़ में OpenAI या Google कुंजी सहेजें।"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para falar em direto, guarda uma chave OpenAI ou Google em Definições > Voz."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per parlare dal vivo, salva una chiave OpenAI o Google in Impostazioni > Voce."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "লাইভ কথা বলতে সেটিংস > ভয়েস-এ OpenAI বা Google কী সংরক্ষণ করুন।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы говорить вживую, сохраните ключ OpenAI или Google в «Настройки > Голос»."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لائیو بات کرنے کے لیے ترتیبات > آواز میں OpenAI یا Google کی محفوظ کریں۔"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eñe'ẽ hag̃ua oikovéva, eñongatu OpenAI térã Google llave Ñemboheko > Ñe'ẽ-pe."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para hablar en vivo, guardá una clave de OpenAI o Google en Configuración > Voz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um live zu sprechen, speicher einen OpenAI- oder Google-Schlüssel unter Einstellungen > Sprache."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby rozmawiać na żywo, zapisz klucz OpenAI lub Google w Ustawienia > Głos."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб говорити наживо, збережіть ключ OpenAI або Google в «Налаштування > Голос»."
           }
         }
       }
@@ -285814,6 +287912,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語音"
+          }
+        }
+      }
+    },
+    "Voice and microphone" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ভয়েস ও মাইক্রোফোন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimme und Mikrofon"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice and microphone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz y micrófono"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz y micrófono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voix et micro"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ñe’ẽ ha micrófono"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आवाज़ और माइक्रोफ़ोन"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara dan mikrofon"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voce e microfono"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声とマイク"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 및 마이크"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Głos i mikrofon"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz e microfone"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz e microfone"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос и микрофон"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียงและไมโครโฟน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос і мікрофон"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آواز اور مائیکروفون"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音和麦克风"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音與麥克風"
           }
         }
       }
@@ -303030,6 +305258,136 @@
         }
       }
     },
+    "Your microphone is muted" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার মাইক্রোফোন মিউট করা আছে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Mikrofon ist stumm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your microphone is muted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu micrófono está silenciado"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu micrófono está silenciado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre micro est coupé"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nde micrófono okirirĩ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका माइक्रोफ़ोन म्यूट है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon Anda dibisukan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo microfono è disattivato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクはミュート中です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마이크가 음소거되었습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twój mikrofon jest wyciszony"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu microfone está mudo"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu microfone está desligado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш микрофон выключен"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไมโครโฟนของคุณปิดเสียงอยู่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш мікрофон вимкнено"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کا مائیکروفون خاموش ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的麦克风已静音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的麥克風已靜音"
+          }
+        }
+      }
+    },
     "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions." : {
       "localizations" : {
         "bn" : {
@@ -309896,7 +312254,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "یہ کال ماڈل اب دستیاب نہیں۔ سیٹنگز > آواز میں دوسرا منتخب کریں۔"
+            "value" : "یہ کال ماڈل اب دستیاب نہیں۔ ترتیبات > آواز میں دوسرا منتخب کریں۔"
           }
         },
         "gn" : {
@@ -309908,7 +312266,7 @@
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este modelo de llamada ya no está disponible. Elegí otro en Ajustes > Voz."
+            "value" : "Este modelo de llamada ya no está disponible. Elegí otro en Configuración > Voz."
           }
         },
         "de" : {
@@ -309926,7 +312284,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ця модель дзвінків більше недоступна. Виберіть іншу в «Параметри > Голос»."
+            "value" : "Ця модель дзвінків більше недоступна. Виберіть іншу в «Налаштування > Голос»."
           }
         }
       }
@@ -310020,7 +312378,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "یہ آواز اب دستیاب نہیں۔ سیٹنگز > آواز میں دوسری منتخب کریں۔"
+            "value" : "یہ آواز اب دستیاب نہیں۔ ترتیبات > آواز میں دوسری منتخب کریں۔"
           }
         },
         "gn" : {
@@ -310032,7 +312390,7 @@
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta voz ya no está disponible. Elegí otra en Ajustes > Voz."
+            "value" : "Esta voz ya no está disponible. Elegí otra en Configuración > Voz."
           }
         },
         "de" : {
@@ -310050,7 +312408,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей голос більше недоступний. Виберіть інший у «Параметри > Голос»."
+            "value" : "Цей голос більше недоступний. Виберіть інший в «Налаштування > Голос»."
           }
         }
       }
@@ -329279,626 +331637,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你不是此團隊的成員。"
-          }
-        }
-      }
-    },
-    "Add a working key for this voice in Account > Voice." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agrega una clave válida para esta voz en Cuenta > Voz."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez une clé valide pour cette voix dans Compte > Voix."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tambahkan kunci yang berfungsi untuk suara ini di Akun > Suara."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アカウント > 音声 で、この音声に使える有効なキーを追加してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "계정 > 음성에서 이 음성에 사용할 유효한 키를 추가하세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicione uma chave válida para esta voz em Conta > Voz."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เพิ่มคีย์ที่ใช้งานได้สำหรับเสียงนี้ในบัญชี > เสียง"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在 账号 > 语音 中为此语音添加可用的密钥。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在 帳號 > 語音 中為此語音加入可用的金鑰。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "खाता > आवाज़ में इस आवाज़ के लिए एक कार्यशील कुंजी जोड़ें।"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adiciona uma chave válida para esta voz em Conta > Voz."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi una chiave funzionante per questa voce in Account > Voce."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "অ্যাকাউন্ট > ভয়েস-এ এই ভয়েসের জন্য কার্যকর কী যোগ করুন।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавьте рабочий ключ для этого голоса в «Аккаунт > Голос»."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اکاؤنٹ > آواز میں اس آواز کے لیے کارآمد کی شامل کریں۔"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emoĩ peteĩ llave omba'apóva ko ñe'ẽpe g̃uarã Kuénta > Ñe'ẽ-pe."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agregá una clave válida para esta voz en Cuenta > Voz."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füg einen funktionierenden Schlüssel für diese Stimme unter Konto > Sprache hinzu."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj działający klucz dla tego głosu w Konto > Głos."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додайте робочий ключ для цього голосу в «Обліковий запис > Голос»."
-          }
-        }
-      }
-    },
-    "This call model is no longer available. Pick another one in Account > Voice." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este modelo de llamada ya no está disponible. Elige otro en Cuenta > Voz."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce modèle d’appel n’est plus disponible. Choisissez-en un autre dans Compte > Voix."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Model panggilan ini tidak tersedia lagi. Pilih yang lain di Akun > Suara."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この通話モデルは利用できなくなりました。アカウント > 音声 で別のモデルを選んでください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 통화 모델은 더 이상 사용할 수 없습니다. 계정 > 음성에서 다른 모델을 고르세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este modelo de chamada não está mais disponível. Escolha outro em Conta > Voz."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โมเดลการโทรนี้ใช้ไม่ได้แล้ว เลือกโมเดลอื่นในบัญชี > เสียง"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此通话模型已不可用。请在 账号 > 语音 中选择其他模型。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此通話模型已無法使用。請在 帳號 > 語音 中選擇其他模型。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "यह कॉल मॉडल अब उपलब्ध नहीं है। खाता > आवाज़ में दूसरा चुनें।"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este modelo de chamada já não está disponível. Escolhe outro em Conta > Voz."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo modello di chiamata non è più disponibile. Scegline un altro in Account > Voce."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এই কল মডেল আর উপলব্ধ নয়। অ্যাকাউন্ট > ভয়েস থেকে অন্যটি বেছে নিন।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Эта модель звонков больше недоступна. Выберите другую в «Аккаунт > Голос»."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "یہ کال ماڈل اب دستیاب نہیں۔ اکاؤنٹ > آواز میں دوسرا منتخب کریں۔"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ko ñe'ẽmbyry modelo ndaiporivéima. Eiporavo ambue Kuénta > Ñe'ẽ-pe."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este modelo de llamada ya no está disponible. Elegí otro en Cuenta > Voz."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Anrufmodell ist nicht mehr verfügbar. Wähl ein anderes unter Konto > Sprache."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ten model rozmów nie jest już dostępny. Wybierz inny w Konto > Głos."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ця модель дзвінків більше недоступна. Виберіть іншу в «Обліковий запис > Голос»."
-          }
-        }
-      }
-    },
-    "This voice is no longer available. Pick another one in Account > Voice." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta voz ya no está disponible. Elige otra en Cuenta > Voz."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette voix n’est plus disponible. Choisissez-en une autre dans Compte > Voix."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suara ini tidak tersedia lagi. Pilih yang lain di Akun > Suara."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この音声は利用できなくなりました。アカウント > 音声 で別の音声を選んでください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 음성은 더 이상 사용할 수 없습니다. 계정 > 음성에서 다른 음성을 고르세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta voz não está mais disponível. Escolha outra em Conta > Voz."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เสียงนี้ใช้ไม่ได้แล้ว เลือกเสียงอื่นในบัญชี > เสียง"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此声音已不可用。请在 账号 > 语音 中选择其他声音。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此聲音已無法使用。請在 帳號 > 語音 中選擇其他聲音。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "यह आवाज़ अब उपलब्ध नहीं है। खाता > आवाज़ में दूसरी चुनें।"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta voz já não está disponível. Escolhe outra em Conta > Voz."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questa voce non è più disponibile. Scegline un'altra in Account > Voce."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এই ভয়েস আর উপলব্ধ নয়। অ্যাকাউন্ট > ভয়েস থেকে অন্যটি বেছে নিন।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этот голос больше недоступен. Выберите другой в «Аккаунт > Голос»."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "یہ آواز اب دستیاب نہیں۔ اکاؤنٹ > آواز میں دوسری منتخب کریں۔"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ko ñe'ẽ ndaiporivéima. Eiporavo ambue Kuénta > Ñe'ẽ-pe."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta voz ya no está disponible. Elegí otra en Cuenta > Voz."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Stimme ist nicht mehr verfügbar. Wähl eine andere unter Konto > Sprache."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ten głos nie jest już dostępny. Wybierz inny w Konto > Głos."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цей голос більше недоступний. Виберіть інший в «Обліковий запис > Голос»."
-          }
-        }
-      }
-    },
-    "To talk live, save an OpenAI or Google key in Account > Voice." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para hablar en vivo, guarda una clave de OpenAI o Google en Cuenta > Voz."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour parler en direct, enregistrez une clé OpenAI ou Google dans Compte > Voix."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Untuk berbicara langsung, simpan kunci OpenAI atau Google di Akun > Suara."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブで話すには、アカウント > 音声 で OpenAI または Google のキーを保存してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "실시간으로 대화하려면 계정 > 음성에서 OpenAI 또는 Google 키를 저장하세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para falar ao vivo, salve uma chave OpenAI ou Google em Conta > Voz."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "หากต้องการคุยสด ให้บันทึกคีย์ OpenAI หรือ Google ใน บัญชี > เสียง"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要实时通话，请在 账号 > 语音 中保存 OpenAI 或 Google 密钥。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要即時通話，請在 帳號 > 語音 中儲存 OpenAI 或 Google 金鑰。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लाइव बात करने के लिए खाता > आवाज़ में OpenAI या Google कुंजी सहेजें।"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para falar em direto, guarda uma chave OpenAI ou Google em Conta > Voz."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per parlare dal vivo, salva una chiave OpenAI o Google in Account > Voce."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "লাইভ কথা বলতে অ্যাকাউন্ট > ভয়েস-এ OpenAI বা Google কী সংরক্ষণ করুন।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы говорить вживую, сохраните ключ OpenAI или Google в «Аккаунт > Голос»."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لائیو بات کرنے کے لیے اکاؤنٹ > آواز میں OpenAI یا Google کی محفوظ کریں۔"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eñe'ẽ hag̃ua oikovéva, eñongatu OpenAI térã Google llave Kuénta > Ñe'ẽ-pe."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para hablar en vivo, guardá una clave de OpenAI o Google en Cuenta > Voz."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um live zu sprechen, speicher einen OpenAI- oder Google-Schlüssel unter Konto > Sprache."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aby rozmawiać na żywo, zapisz klucz OpenAI lub Google w Konto > Głos."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Щоб говорити наживо, збережіть ключ OpenAI або Google в «Обліковий запис > Голос»."
-          }
-        }
-      }
-    },
-    "To dictate in a personal chat, use your own voice key in Account > Voice." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para dictar en un chat personal, usa tu propia clave de voz en Cuenta > Voz."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour dicter dans une discussion personnelle, utilisez votre propre clé vocale dans Compte > Voix."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Untuk mendikte di chat pribadi, gunakan kunci suara Anda sendiri di Akun > Suara."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "個人チャットで音声入力するには、アカウント > 音声 でご自身の音声キーを使ってください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "개인 채팅에서 받아쓰기를 하려면 계정 > 음성에서 본인의 음성 키를 사용하세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para ditar numa conversa pessoal, use sua própria chave de voz em Conta > Voz."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "หากต้องการพูดเพื่อพิมพ์ในแชทส่วนตัว ให้ใช้คีย์เสียงของคุณเองใน บัญชี > เสียง"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要在个人聊天中听写，请在 账号 > 语音 中使用你自己的语音密钥。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要在個人聊天中聽寫，請在 帳號 > 語音 中使用你自己的語音金鑰。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "निजी चैट में बोलकर लिखने के लिए खाता > आवाज़ में अपनी आवाज़ कुंजी उपयोग करें।"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para ditar numa conversa pessoal, usa a tua própria chave de voz em Conta > Voz."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per dettare in una chat personale, usa la tua chiave vocale in Account > Voce."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ব্যক্তিগত চ্যাটে বলে লিখতে অ্যাকাউন্ট > ভয়েস-এ নিজের ভয়েস কী ব্যবহার করুন।"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы диктовать в личном чате, используйте свой голосовой ключ в «Аккаунт > Голос»."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ذاتی چیٹ میں بول کر لکھنے کے لیے اکاؤنٹ > آواز میں اپنی وائس کی استعمال کریں۔"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eñe'ẽ ha ejehai hag̃ua chat ñemípe, eiporu ne ñe'ẽ llave teete Kuénta > Ñe'ẽ-pe."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para dictar en un chat personal, usá tu propia clave de voz en Cuenta > Voz."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um in einem persönlichen Chat zu diktieren, nutz deinen eigenen Sprachschlüssel unter Konto > Sprache."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aby dyktować w prywatnym czacie, użyj własnego klucza głosowego w Konto > Głos."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Щоб диктувати в особистому чаті, використайте власний голосовий ключ в «Обліковий запис > Голос»."
           }
         }
       }

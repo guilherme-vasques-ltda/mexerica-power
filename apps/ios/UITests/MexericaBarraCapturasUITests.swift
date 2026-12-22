@@ -21,7 +21,7 @@ final class MexericaBarraCapturasUITests: XCTestCase {
             .appending(path: "tests/fixtures/mexerica-home-responses.json")
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
-                               "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats"]
+                               "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats", "-preview-live-call"]
         let live = URL.temporaryDirectory.appending(path: "barra-\(UUID()).json")
         try team(from: fixture).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
@@ -101,6 +101,69 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         app.buttons["Por status"].tap()
     }
 
+    func testInboxAndSearchFindWhatThePersonNeeds() {
+        XCTAssertTrue(item("inbox").waitForExistence(timeout: 25))
+        item("inbox").tap()
+        XCTAssertTrue(app.staticTexts["Do Berga"].waitForExistence(timeout: 10), "Berga's proposals are not in the inbox")
+        shot("caixa-\(style)")
+        item("search").tap()
+        let field = app.textFields["search.field"].exists ? app.textFields["search.field"] : app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Search has no field")
+        field.tap()
+        field.typeText("loja")
+        XCTAssertTrue(app.staticTexts["Loja virtual"].firstMatch.waitForExistence(timeout: 10), "Search does not find the project")
+        shot("buscar-\(style)")
+    }
+
+    /// The call stays in the chat: its strip shows while the composer still takes text.
+    func testALiveCallStaysInTheChat() {
+        let bot = app.staticTexts["Financeiro"].firstMatch
+        XCTAssertTrue(bot.waitForExistence(timeout: 25))
+        for _ in 0..<4 where !bot.isHittable { app.swipeUp(velocity: .slow) }
+        bot.tap()
+        let call = app.buttons["Ligar para o Bot"]
+        XCTAssertTrue(call.waitForExistence(timeout: 15), "No live voice button")
+        shot("conversa-\(style)")
+        call.tap()
+        let end = app.buttons["call.end"]
+        XCTAssertTrue(end.waitForExistence(timeout: 10), "The call does not show in the chat")
+        let composer = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        XCTAssertTrue(composer.isHittable, "The call covers the composer")
+        shot("voz-\(style)")
+        end.tap()
+        XCTAssertTrue(end.waitForNonExistence(timeout: 5), "Ending the call leaves its strip")
+        XCTAssertTrue(call.waitForExistence(timeout: 5), "The live voice button did not come back")
+    }
+
+    func testSettingsFindAPageAndOpenIt() {
+        app.openSettings()
+        shot("ajustes-\(style)")
+        app.buttons["settings.appearance"].tap()
+        XCTAssertTrue(app.navigationBars["Aparência e idioma"].waitForExistence(timeout: 5))
+        shot("aparencia-\(style)")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let search = app.textFields["settings.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("icone")
+        XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5), "A setting is not found by its name")
+        XCTAssertFalse(app.buttons["settings.connectors"].exists, "The search leaves unrelated pages")
+        app.buttons["Limpar pesquisa"].firstMatch.tap()
+        let connectors = app.buttons["settings.connectors"]
+        XCTAssertTrue(connectors.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !connectors.isHittable { app.swipeUp(velocity: .slow) }
+        connectors.tap()
+        XCTAssertTrue(app.navigationBars["Conectores"].waitForExistence(timeout: 10))
+        shot("conectores-\(style)")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let vault = app.buttons["profile-vault"]
+        XCTAssertTrue(vault.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !vault.isHittable { app.swipeUp(velocity: .slow) }
+        vault.tap()
+        XCTAssertTrue(app.staticTexts["GITHUB_TOKEN"].waitForExistence(timeout: 10), "The Vault does not list its items")
+        shot("cofre-\(style)")
+    }
+
     /// The fixture with a function on each Bot's face, two pins, one Bot at work and one with news.
     private func team(from fixture: URL) throws -> Data {
         var all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
@@ -147,6 +210,14 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         all["GET \(path)/mexerica-projects/capabilities"] = ["status": 200, "body": ["projects": 1, "botProjects": 1]]
         all["GET \(path)/mexerica-projects"] = ["status": 200, "body": ["projects": projects]]
         all["PUT" + favorites.dropFirst(3)] = pinned
+        all["GET \(path)/connectors"] = ["status": 200, "body": ["github": [["id": "gh-1", "installationId": 101, "accountLogin": "loja-da-ana", "accountType": "Organization"]]]]
+        let key = "KfEKSDv4ory6uq1oyRHiabWkgKrj856gju07QfOcJEo="
+        all["GET /vault/devices"] = ["status": 200, "body": ["devices": [
+            ["id": "vault-mac", "name": "Mac da Ana", "publicKey": key, "state": "enrolled", "computer": false, "createdAt": "2026-12-01T12:00:00.000Z"],
+            ["id": "vault-new", "name": "iPad da Ana", "publicKey": key, "state": "pending", "computer": false, "createdAt": "2026-12-20T12:00:00.000Z"]]]]
+        all["GET /vault/items"] = ["status": 200, "body": ["items": ["BLING_API_KEY", "CORREIOS_SENHA", "GITHUB_TOKEN", "LOJA_WEBHOOK", "MARKETPLACE_ID", "NOTA_FISCAL_CERT"].map {
+            ["name": $0, "updatedAt": "2026-12-02T12:00:00.000Z", "deviceIds": ["vault-mac"]] as [String: Any]
+        }]]
         return try JSONSerialization.data(withJSONObject: all)
     }
 

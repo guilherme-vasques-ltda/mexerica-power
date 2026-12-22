@@ -609,9 +609,9 @@ struct HomeView: View {
             }
             .badge(store?.unreadTaskCount ?? 0)
             Tab("Inbox", image: "mx-inbox", value: HomePage.inbox) {
-                withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular)).mexericaTab(usesMexericaBar)
+                withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular, userId: user.id) { openAccount(.vault) }).mexericaTab(usesMexericaBar)
             }
-            .badge(inbox?.waiting.count ?? 0)
+            .badge((inbox?.waiting.count ?? 0) + home.inboxExtras)
             // The iPhone's bar only: wider, the account and computers sit in the toolbar.
             if usesMexericaBar {
                 Tab("Areas", image: "mx-plugins", value: HomePage.areas) {
@@ -620,7 +620,7 @@ struct HomeView: View {
             }
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, page: page, user: user, inbox: inbox,
-                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount))
+                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, askBerga: askBerga))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
@@ -652,6 +652,18 @@ struct HomeView: View {
         } else {
             openChat = .init(session: (store.conversations + store.bots).first { $0.sessionId == hit.sessionId }.map(store.session(for:))
                 ?? store.session(sessionId: hit.sessionId, title: hit.conversationTitle))
+        }
+    }
+
+    /// Opens Berga with `text` in the composer, for the person to send. A failure is said on the Bots page.
+    private func askBerga(_ text: String) {
+        guard let store else { return }
+        show(.chats)
+        Task {
+            guard let sessionId = await home.berga.open(locale: Locale.current.identifier(.bcp47)) else { return }
+            let chat = store.session(sessionId: sessionId, title: bergaName)
+            ComposerDrafts.set(text, team: chat.teamId, session: sessionId, identity: store.token)
+            openChat = .init(session: chat)
         }
     }
 

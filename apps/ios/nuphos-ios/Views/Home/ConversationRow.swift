@@ -66,9 +66,9 @@ struct ConversationRow<Accessory: View>: View {
         case .waiting:
             LucideIcon("circle-help", size: 17).foregroundStyle(Theme.attention).accessibilityLabel("Needs your input")
         case .turn:
-            TypingDots(size: 5, color: Theme.actionPrimary).accessibilityLabel("Running")
+            TypingDots(size: 5, color: Theme.link).accessibilityLabel("Running")
         case .background:
-            TypingDots(size: 5, color: Theme.actionPrimary).accessibilityLabel("Background task running")
+            TypingDots(size: 5, color: Theme.link).accessibilityLabel("Background task running")
         case .unread:
             MexericaIcon("check", size: 18).foregroundStyle(Theme.success).accessibilityLabel("Unread reply")
         case .none:

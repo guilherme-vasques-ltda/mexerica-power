@@ -51,30 +51,20 @@ final class MexericaAvisosCapturasUITests: XCTestCase {
 
     func testSwitchHiddenWithoutServerSupport() throws {
         try launch(supported: false)
-        openAccount()
+        app.openSettings("notifications")
         let notifications = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Notificações", "NOTIFICAÇÕES", "Notifications", "NOTIFICATIONS"])).firstMatch
         for _ in 0..<16 {
             if notifications.exists && notifications.isHittable { break }
             app.swipeUp(velocity: .slow)
         }
-        XCTAssertTrue(notifications.exists, "The Notifications section is on the account sheet")
+        XCTAssertTrue(notifications.exists, "The Notifications section is in Settings")
         XCTAssertTrue(app.buttons["Notificações de computadores"].exists || app.buttons["Computer notifications"].exists,
                       "Computer notifications stays in the section")
         XCTAssertFalse(toggle.exists, "The switch needs the server's support")
     }
 
-    private func openAccount() {
-        let account = app.accountEntry
-        XCTAssertTrue(account.waitForExistence(timeout: 25), "Account is on Home")
-        account.tap()
-        let settings = app.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Ajustes"])).firstMatch
-        if settings.waitForExistence(timeout: 3) { settings.tap() }
-        let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close account", "Fechar conta"])).firstMatch
-        XCTAssertTrue(close.waitForExistence(timeout: 15), "The account sheet did not open")
-    }
-
     private func openNotifications() -> XCUIElement {
-        openAccount()
+        app.openSettings("notifications")
         let control = toggle
         for _ in 0..<24 {
             if control.exists && control.isHittable && helpText.exists && helpText.isHittable { break }

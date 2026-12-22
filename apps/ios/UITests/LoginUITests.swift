@@ -156,7 +156,7 @@ final class LoginUITests: XCTestCase {
         app.sheets.buttons["Sign out"].tap()
         XCTAssertTrue(start.waitForExistence(timeout: 5), "Signing out does not open the welcome")
         let sheetGone = expectation(for: NSPredicate(format: "exists == false"),
-                                    evaluatedWith: app.navigationBars["Account"])
+                                    evaluatedWith: app.navigationBars["Settings"])
         wait(for: [sheetGone], timeout: 10)
         XCTAssertTrue(start.isHittable, "The account sheet stays over the welcome after signing out")
         XCTAssertTrue(language.exists, "Signing out does not offer the language")

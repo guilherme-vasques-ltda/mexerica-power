@@ -10,6 +10,9 @@ struct MexericaSearchPage: View {
     let openTask: (AgentConversation) -> Void
     let openMessage: (MessageHit) -> Void
     let openQuestion: (BotQuestion) -> Void
+    let openProject: (String) -> Void
+    let openArea: (MexericaAccountSheet.Destination) -> Void
+    let askBerga: (String) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @State private var query = ""
@@ -82,7 +85,7 @@ struct MexericaSearchPage: View {
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(HomeSearch.Filter.allCases.filter { $0 != .messages || searchesMessages }) { option in
+                ForEach(HomeSearch.Filter.allCases.filter { ($0 != .messages || searchesMessages) && ($0 != .projects || home.projects.available) }) { option in
                     MexericaChip(title: label(option), selected: filter == option) { filter = option }
                 }
             }
@@ -95,6 +98,7 @@ struct MexericaSearchPage: View {
         case .all: Text("All")
         case .bots: Text("Bots")
         case .tasks: Text("Tasks")
+        case .projects: Text("Projects")
         case .inbox: Text("Inbox")
         case .messages: Text("Messages")
         }
@@ -125,6 +129,31 @@ struct MexericaSearchPage: View {
                 .padding(.horizontal, 20)
             }
         }
+        let latest = store.botsList.prefix(4)
+        if !latest.isEmpty {
+            groupTitle(Text("Recent conversations"), count: nil)
+            ForEach(latest, id: \.sessionId) { row in botRow(row) }
+        }
+    }
+
+    private var projects: [MexericaProject] {
+        guard home.projects.available else { return [] }
+        return home.projects.projects.filter { project in HomeSearch.matches(query, [project.name] + project.repos.map(\.fullName)) }
+    }
+
+    /// The areas of the app, found by the name each shows in Areas.
+    private var areas: [(icon: String, title: String, destination: MexericaAccountSheet.Destination)] {
+        var all: [(icon: String, title: String, destination: MexericaAccountSheet.Destination)] = []
+        if store.selectedTeam != nil {
+            if home.showsMail { all.append(("mail", String(localized: "mail.title"), .mail)) }
+            all += [("notes", String(localized: "Notes"), .notes), ("people", String(localized: "People"), .people),
+                    ("tower", String(localized: "Control Tower"), .tower)]
+            if home.showsAgenda { all.append(("calendar", String(localized: "Automations agenda"), .agenda)) }
+            all += [("plugins", String(localized: "Mexerica Plugins"), .plugins), ("mcp", "MCP", .mcp)]
+        }
+        all += [("computer", String(localized: "Computers & runtimes"), .runtimes), ("vault", String(localized: "Vault"), .vault),
+                ("settings", String(localized: "Settings"), .settings)]
+        return all.filter { HomeSearch.matches(query, [$0.title]) }
     }
 
     private var bots: [AgentConversation] {
@@ -142,6 +171,8 @@ struct MexericaSearchPage: View {
         let bots = filter.shows(.bots) ? bots : []
         let questions = filter.shows(.inbox) ? questions : []
         let tasks = filter.shows(.tasks) ? tasks : []
+        let projects = filter.shows(.projects) ? projects : []
+        let areas = filter == .all ? areas : []
         if !bots.isEmpty {
             groupTitle(Text("Bots"), count: bots.count)
             ForEach(bots, id: \.sessionId) { row in botRow(row) }
@@ -150,12 +181,24 @@ struct MexericaSearchPage: View {
             groupTitle(Text("Tasks"), count: tasks.count)
             ForEach(tasks, id: \.sessionId) { row in taskRow(row) }
         }
+        if !projects.isEmpty {
+            groupTitle(Text("Projects"), count: projects.count)
+            ForEach(projects) { project in
+                plainRow("folder", project.name, detail: project.repos.map(\.fullName).joined(separator: " · ")) { openProject(project.id) }
+            }
+        }
+        if !areas.isEmpty {
+            groupTitle(Text("Areas"), count: nil)
+            ForEach(areas, id: \.destination) { area in
+                plainRow(area.icon, area.title, detail: "") { openArea(area.destination) }
+            }
+        }
         if !questions.isEmpty {
             groupTitle(Text("Inbox"), count: questions.count)
             ForEach(questions) { question in questionRow(question) }
         }
         if showsMessages { messageGroup }
-        if bots.isEmpty, questions.isEmpty, tasks.isEmpty, !showsMessages {
+        if bots.isEmpty, questions.isEmpty, tasks.isEmpty, projects.isEmpty, areas.isEmpty, !showsMessages {
             if tasksLoading, filter.shows(.tasks) {
                 ProgressView().tint(Theme.muted).frame(maxWidth: .infinity).padding(.top, 40)
             } else {
@@ -167,6 +210,15 @@ struct MexericaSearchPage: View {
                         else { Text("No Bot, task or question with “\(HomeSearch.normalized(query))”") }
                     }
                         .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                    if home.berga.enabled {
+                        Button("Ask Berga") {
+                            home.searchOpen = false
+                            askBerga(String(localized: "Find this for me: \(HomeSearch.normalized(query))"))
+                        }
+                        .prominentButton()
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("search.berga")
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 32)
@@ -233,8 +285,7 @@ struct MexericaSearchPage: View {
         var words = AttributedString(hit.snippet)
         for match in hit.matches {
             guard let range = Range(match, in: words) else { continue }
-            words[range].underlineStyle = .single
-            words[range].foregroundColor = Theme.heading
+            words[range].foregroundColor = Theme.link
             words[range].font = .subheadline.weight(.semibold)
         }
         let file = hit.fileName.flatMap { hit.snippet.contains($0) ? nil : "\($0) · " } ?? ""
@@ -304,6 +355,27 @@ struct MexericaSearchPage: View {
         }
     }
 
+    private func plainRow(_ icon: String, _ name: String, detail: String, action: @escaping () -> Void) -> some View {
+        Button { keep(query); action() } label: {
+            HStack(spacing: 14) {
+                Group { if icon == "folder" { LucideIcon("folder", size: 20) } else { MexericaIcon(icon, size: 22) } }
+                    .foregroundStyle(Theme.heading)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.outline, lineWidth: 0.5))
+                VStack(alignment: .leading, spacing: 2) {
+                    highlighted(name).font(.headline.weight(.regular)).foregroundStyle(Theme.heading).lineLimit(1)
+                    if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private func questionRow(_ question: BotQuestion) -> some View {
         let text = HomeSearch.snippet(question.request.question, query: query)
         return resultRow(action: { keep(query); openQuestion(question) }) {
@@ -342,13 +414,12 @@ struct MexericaSearchPage: View {
         .buttonStyle(.plain)
     }
 
-    /// The text with the match underlined and in the heading's colour.
+    /// The text with the match in the link colour.
     private func highlighted(_ text: String) -> Text {
         var attributed = AttributedString(text)
         let needle = HomeSearch.normalized(query)
         if !needle.isEmpty, let range = attributed.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) {
-            attributed[range].underlineStyle = .single
-            attributed[range].foregroundColor = Theme.heading
+            attributed[range].foregroundColor = Theme.link
             attributed[range].font = .body.weight(.semibold)
         }
         return Text(attributed)

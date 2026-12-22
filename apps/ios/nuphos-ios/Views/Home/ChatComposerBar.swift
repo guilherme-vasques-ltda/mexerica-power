@@ -495,7 +495,8 @@ struct ChatComposerBar<Controls: View>: View {
             }
             .buttonStyle(.plain)
             .hoverEffect()
-            .disabled(preparingSubmission)
+            // A live call holds the microphone.
+            .disabled(preparingSubmission || LiveCallCenter.shared.active)
             .accessibilityLabel("Voice input")
             .mexericaVoiceNote($voiceNote)
         }

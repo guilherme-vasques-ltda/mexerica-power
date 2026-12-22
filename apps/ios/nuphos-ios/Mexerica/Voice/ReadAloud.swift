@@ -45,6 +45,7 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
     func toggle(id: String, text: String, session: AuthSession, preview: (provider: String, choice: SpeechChoice)? = nil,
                 bot: BotReadRoute? = nil, onError: @escaping (String) -> Void) {
         if readingID == id { stop(); return }
+        guard !LiveCallCenter.shared.active else { return onError(String(localized: "End the call to hear this.")) }
         reserveNote = nil
         let parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
         // Nothing to hear leaves whatever is playing alone.

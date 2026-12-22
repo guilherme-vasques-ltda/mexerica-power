@@ -11,6 +11,7 @@ struct MexericaHomeShell: ViewModifier {
     let openConversation: (String) -> Bool
     let openMessage: (MessageHit) -> Void
     let account: (MexericaAccountSheet.Destination) -> Void
+    let askBerga: (String) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @Environment(\.scenePhase) private var scenePhase
@@ -59,7 +60,15 @@ struct MexericaHomeShell: ViewModifier {
                             home.searchOpen = false
                             select(.inbox)
                             inbox?.selected = question.id
-                        }
+                        },
+                        openProject: { id in
+                            home.searchOpen = false
+                            home.tasksView = .list
+                            select(.agent)
+                            home.projectsRoute = .project(id)
+                        },
+                        openArea: account,
+                        askBerga: askBerga
                     )
                     .safeAreaPadding(.bottom, MexericaHomeBar.room)
                 }
@@ -71,7 +80,7 @@ struct MexericaHomeShell: ViewModifier {
                             MexericaToastView(toast: toast)
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                        MexericaHomeBar(page: page, inboxCount: inbox?.waiting.count ?? 0, select: select)
+                        MexericaHomeBar(page: page, inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras, select: select)
                     }
                     .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: home.toast)
                 } else if !enabled, let toast = home.toast {
@@ -83,7 +92,7 @@ struct MexericaHomeShell: ViewModifier {
                     MexericaRailDrawer(
                         page: page,
                         user: user,
-                        inboxCount: inbox?.waiting.count ?? 0,
+                        inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras,
                         select: select,
                         account: account,
                         close: {

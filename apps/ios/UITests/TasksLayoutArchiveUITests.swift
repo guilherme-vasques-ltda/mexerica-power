@@ -46,26 +46,16 @@ final class TasksLayoutArchiveUITests: XCTestCase {
         try? FileManager.default.removeItem(at: live)
     }
 
-    func testTasksGroupUnderProjectsAndArchivedIsLast() throws {
+    func testTasksGroupByStatusAndArchivedIsLast() throws {
         launch()
         let web = app.staticTexts["Fix the web build"].firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 10), "Tasks did not load")
-        for project in ["web", "api", "No project"] {
-            XCTAssertTrue(app.staticTexts[project].exists, "No \(project) project row")
-        }
-        // The unread family leads; the rest by their newest activity, threads included.
+        XCTAssertTrue(app.buttons["work.grouping"].exists, "Tasks cannot be grouped")
         let mail = app.staticTexts["Answer the support mail"].firstMatch
         let api = app.staticTexts["Ship the API"].firstMatch
-        XCTAssertLessThan(web.frame.minY, mail.frame.minY)
-        XCTAssertLessThan(mail.frame.minY, api.frame.minY)
-        XCTAssertGreaterThan(web.frame.minX, app.staticTexts["web"].firstMatch.frame.minX, "A Task is not under its project")
+        XCTAssertTrue(mail.exists && api.exists)
         XCTAssertTrue(app.staticTexts["Run the API tests"].exists, "A thread left its parent")
-        shot("1-tasks-projects")
-
-        // A project row folds what it holds.
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'api'")).firstMatch.tap()
-        XCTAssertTrue(api.waitForNonExistence(timeout: 3), "Folding the project kept its Tasks")
-        shot("2-project-folded")
+        shot("1-tasks-status")
 
         let archived = app.buttons["Archived"].firstMatch
         if !archived.isHittable { app.swipeUp() }

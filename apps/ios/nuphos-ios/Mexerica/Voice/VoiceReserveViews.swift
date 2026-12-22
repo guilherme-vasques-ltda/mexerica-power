@@ -84,7 +84,7 @@ final class VoiceReserveStore {
     }
 }
 
-/// Account > Voice, under read aloud or dictation: the backup of the main provider (MEP-1449). Shown only where the
+/// Settings > Voice, under read aloud or dictation: the backup of the main provider (MEP-1449). Shown only where the
 /// server offers it for this operation. Off until the person picks a destination and allows its notice; turning it
 /// off never asks.
 struct VoiceReserveSection: View {

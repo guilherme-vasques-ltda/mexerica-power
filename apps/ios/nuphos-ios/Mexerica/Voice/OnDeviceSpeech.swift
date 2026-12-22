@@ -19,7 +19,7 @@ enum OnDeviceSpeech {
             throw Whisper.Failure(errorDescription: String(localized: "Allow speech recognition for Mexerica in Settings to dictate with this iPhone."))
         }
         guard let recognizer = recognizer(), recognizer.isAvailable else {
-            throw Whisper.Failure(errorDescription: String(localized: "This iPhone cannot recognize your language offline. Pick another option in Account > Voice."))
+            throw Whisper.Failure(errorDescription: String(localized: "This iPhone cannot recognize your language offline. Pick another option in Settings > Voice."))
         }
         let request = SFSpeechURLRecognitionRequest(url: file)
         request.requiresOnDeviceRecognition = true

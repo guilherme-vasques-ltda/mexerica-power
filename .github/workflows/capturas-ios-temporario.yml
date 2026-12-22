@@ -12,7 +12,7 @@ jobs:
   capturas:
     if: contains(github.event.head_commit.message, '[run]')
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 70
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -52,10 +52,11 @@ jobs:
           fail=0
           for style in claro escuro; do
             xcrun simctl uninstall "$id" "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/nuphos-ios.app/Info.plist 2>/dev/null)" 2>/dev/null
+            outros=$([ $style = claro ] && echo "-only-testing:nuphos-iosUITests/ComputerNotificationsUITests -only-testing:nuphos-iosUITests/MexericaAvisosCapturasUITests -only-testing:nuphos-iosUITests/VoicePromptUITests -only-testing:nuphos-iosUITests/VoiceSettingsBlocksUITests -only-testing:nuphos-iosUITests/TwoFactorUITests -only-testing:nuphos-iosUITests/AccountNavigationUITests -only-testing:nuphos-iosUITests/MexericaVaultEntryUITests -only-testing:nuphos-iosUITests/TasksLayoutArchiveUITests -only-testing:nuphos-iosUITests/BotsAndTasksListUITests")
             xcrun simctl ui "$id" appearance $([ $style = claro ] && echo light || echo dark)
             TEST_RUNNER_NUPHOS_SHOTS="$RUNNER_TEMP/shots" TEST_RUNNER_NUPHOS_SHOTS_STYLE=$style \
             xcodebuild -xctestrun "$(ls build/Build/Products/*.xctestrun | head -1)" -destination "id=$id" \
-              -parallel-testing-enabled NO -only-testing:nuphos-iosUITests/MexericaBarraCapturasUITests -only-testing:nuphos-iosUITests/BotPinsUITests/testPinnedRowStaysInTheListAndUnpins -only-testing:nuphos-iosUITests/BotPinsUITests/testPinsSayTheirStateAndNoWords -only-testing:nuphos-iosUITests/BotPinsUITests/testAPinnedBotThatStartsAReplySaysSo -only-testing:nuphos-iosUITests/BergaRowUITests/testTheRowCountsWhatWaitsAndAProposalIsAnsweredFromTheList -only-testing:nuphos-iosUITests/BergaRowUITests/testTheRowOpensThePersonsConversation -only-testing:nuphos-iosTests/HomeListIndexTests -only-testing:nuphos-iosTests/ConversationNestingTests \
+              -parallel-testing-enabled NO -only-testing:nuphos-iosUITests/MexericaBarraCapturasUITests -only-testing:nuphos-iosUITests/BotPinsUITests/testPinnedRowStaysInTheListAndUnpins -only-testing:nuphos-iosUITests/BotPinsUITests/testPinsSayTheirStateAndNoWords -only-testing:nuphos-iosUITests/BotPinsUITests/testAPinnedBotThatStartsAReplySaysSo -only-testing:nuphos-iosUITests/BergaRowUITests/testTheRowCountsWhatWaitsAndAProposalIsAnsweredFromTheList -only-testing:nuphos-iosUITests/BergaRowUITests/testTheRowOpensThePersonsConversation $outros -only-testing:nuphos-iosTests/HomeListIndexTests -only-testing:nuphos-iosTests/ConversationNestingTests \
               test-without-building > "$RUNNER_TEMP/$style.log" 2>&1 || fail=1
             grep -E "Test Case .*(passed|failed|skipped)|error:" "$RUNNER_TEMP/$style.log" | cut -c1-300
             tail -5 "$RUNNER_TEMP/$style.log"

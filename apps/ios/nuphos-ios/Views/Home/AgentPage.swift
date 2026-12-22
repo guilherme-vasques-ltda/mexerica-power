@@ -24,7 +24,9 @@ struct AgentPage: View {
     @State private var showArchived = false
     @State private var showPrivateRoom = false
     @State private var privateRoomEnabled = false
-    @State private var berga = MexericaBergaStore()
+    @State private var ownBerga = MexericaBergaStore()
+    /// The Bots page shares it with the Inbox, which lists its proposals.
+    private var berga: MexericaBergaStore { page == .chats ? home?.berga ?? ownBerga : ownBerga }
     @State private var renamedTitle = ""
     @State private var refreshing = false
     @State private var pulling = false
@@ -725,7 +727,7 @@ struct ChannelRow: View {
                 .overlay(alignment: .topLeading) {
                     if typing {
                         // As iMessage does: the dots stand in for the newest post until the reply lands.
-                        TypingDots(size: 5, color: Theme.actionPrimary)
+                        TypingDots(size: 5, color: Theme.link)
                             .frame(height: 20)
                             .accessibilityLabel("\(title) is thinking")
                     }
@@ -735,7 +737,7 @@ struct ChannelRow: View {
                 MexericaProjectTag(projectId: store.bot(of: channel)?.mexericaProjectId)
                 switch activity {
                 case .working:
-                    if !typing { TypingDots(size: 5, color: Theme.actionPrimary).accessibilityLabel("Running") }
+                    if !typing { TypingDots(size: 5, color: Theme.link).accessibilityLabel("Running") }
                 case .ready:
                     MexericaIcon("check", size: 18).foregroundStyle(Theme.success).accessibilityLabel("Unread posts")
                 case .quiet:
