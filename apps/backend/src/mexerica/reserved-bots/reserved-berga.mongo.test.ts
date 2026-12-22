@@ -171,10 +171,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('agents are not offered it in the catalog; its owner still sees it', async () => {
       const ids = async (forAgent?: boolean) =>
-        (await catalogBerga(scope, { forAgent })).map((bot) => bot.botId).sort()
+        new Set((await catalogBerga(scope, { forAgent })).map((bot) => bot.botId))
 
-      expect(await ids(true)).toEqual([PLAIN, OTHER].sort())
-      expect(await ids()).toEqual([PLAIN, OTHER, RESERVED].sort())
+      expect(await ids(true)).toEqual(new Set([PLAIN, OTHER]))
+      expect(await ids()).toEqual(new Set([PLAIN, OTHER, RESERVED]))
     })
   },
 )

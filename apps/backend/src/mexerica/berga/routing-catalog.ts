@@ -157,7 +157,7 @@ async function machineLabels(scope: BergaScope) {
 async function listBots(scope: BergaScope, forAgent = false) {
   const projection = FIELDS
   // Mexerica (MEP-1574): no other Bot gives a reserved one work, so none is offered it.
-  const open = forAgent ? { reservedFromBots: { $ne: true } } : {}
+  const open = forAgent ? { reservedFromBots: { $ne: true as const } } : {}
   const find = (filter: Record<string, unknown>) =>
     agentConversations()
       .find({ ...LIVE_BOT, ...open, teamId: scope.teamId, ...filter }, { projection })
