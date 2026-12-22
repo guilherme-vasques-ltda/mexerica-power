@@ -2,8 +2,9 @@
 // asks the person, even with Full Access, and is never approved for good. A command is read
 // in every way a shell may read it and from every folder it may run in: a folder nobody
 // confirmed is unknown, and is read as the worst place it could be.
+import { ENDLESS, budgetFor, rereads, spend } from './budget'
 import { fed, scriptsOf } from './interpreters'
-import { launchedScripts, programs, promptScripts } from './launchers'
+import { MAX_STARTS, launchedScripts, programs, promptScripts } from './launchers'
 import { changesInBulk, mutatesCredentials, redirectsToCredentials } from './mutations'
 import { goesOut } from './outward'
 import {
@@ -20,6 +21,7 @@ import { READINGS, shellWords } from './shell-words'
 import { readWrite } from './terminal-write'
 import { joined, program } from './words'
 
+import type { Budget } from './budget'
 import type { Outward } from './outward'
 import type { RuleContext } from './rules'
 import type { ShellCommand } from './shell-words'
@@ -41,8 +43,8 @@ const MAX_FOLDERS = 32
 const UNREADABLE = 'runs a shell command that cannot be read'
 const MOVES = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl'])
 
-/** How a line is reached: how deep, and the input it was handed. */
-type Reach = { depth: number; input?: string[] }
+/** How a line is reached: how deep, the input it was handed, and how much is left to read. */
+type Reach = { depth: number; input?: string[]; budget: Budget }
 
 function verdict(reason: string | null): CommandVerdict {
   return reason ? { catastrophic: true, reason } : SAFE
@@ -74,18 +76,22 @@ function movedTo(words: string[], cwd: string): string {
   return cwd
 }
 
-function commandVerdict(command: ShellCommand, context: RuleContext, { depth }: Reach) {
+function commandVerdict(command: ShellCommand, context: RuleContext, { depth, budget }: Reach) {
   const disk = redirectsToDisk(command.words)
 
   if (disk) return verdict(disk)
   if (redirectsToCredentials(command.words, context.cwd)) return verdict(CREDENTIAL_TARGET)
+  const starts = programs(command.words, context.cwd)
+
+  if (starts.length > MAX_STARTS)
+    return verdict('starts its program through more launchers than can be followed')
   const deferred: { script: string; cwd: string; input?: string[] }[] = promptScripts(
     command.words,
   ).map((script) => ({ script, cwd: context.cwd }))
   const input = fed(command) ? [command.stdin ?? '', ...context.feeding] : undefined
   let result = SAFE
 
-  for (const { at, words, cwd } of programs(command.words, context.cwd)) {
+  for (const { at, words, cwd } of starts) {
     if (unreadable(program(words[at] ?? '')))
       return verdict('runs a program whose name cannot be read before it runs')
     for (const rule of RULES) {
@@ -111,6 +117,7 @@ function commandVerdict(command: ShellCommand, context: RuleContext, { depth }: 
   for (const { script, cwd, input: handed } of depth < MAX_DEPTH ? deferred : []) {
     const inner = lineVerdict(script, [cwd], {
       depth: depth + 1,
+      budget,
       ...(handed ? { input: handed } : {}),
     })
 
@@ -149,6 +156,7 @@ function readingVerdict(
     const command = inherits ? { ...written, piped: true } : written
 
     if (!written.piped) feeding = inherits ? input : []
+    if (!spend(reach.budget, feeding.length + rereads(command.words, here))) return verdict(ENDLESS)
     for (const cwd of here) {
       const context = {
         cwd,
@@ -177,6 +185,7 @@ function readingVerdict(
 
 function lineVerdict(raw: string, folders: string[], reach: Reach): CommandVerdict {
   if (forkBomb(raw)) return verdict('starts processes until the computer stops')
+  if (!spend(reach.budget, raw.length)) return verdict(ENDLESS)
   let result = SAFE
 
   for (const { escapes, comments } of READINGS) {
@@ -191,7 +200,10 @@ function lineVerdict(raw: string, folders: string[], reach: Reach): CommandVerdi
 
 /** A command line, read from the folder it runs in: unknown when nobody confirmed it. */
 export function classifyCommand(raw: string, cwd?: string | null): CommandVerdict {
-  const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], { depth: 0 })
+  const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], {
+    depth: 0,
+    budget: budgetFor(raw),
+  })
 
   if (raw.length <= SHOWN_COMMAND_CHARS) return found
   if (found.catastrophic || found.risk) return { ...found, refusal: TOO_LONG(raw.length) }

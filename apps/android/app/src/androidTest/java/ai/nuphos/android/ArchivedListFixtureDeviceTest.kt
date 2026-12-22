@@ -207,9 +207,9 @@ class ArchivedListFixtureDeviceTest {
 
     @Test fun syntheticEmptyTasksOfferArchivedAndTheRowOpensItsChat() {
         archivedRows = oneArchived
-        render("No tasks yet")
+        render("No jobs yet")
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("tasks-archived").fetchSemanticsNodes().isNotEmpty() }
-        assertTrue(top("No tasks yet") < compose.onNodeWithTag("tasks-archived").fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(top("No jobs yet") < compose.onNodeWithTag("tasks-archived").fetchSemanticsNode().boundsInRoot.top)
         shot("empty-state")
         val before = archivedReads()
         compose.onNodeWithTag("tasks-archived").performClick()
@@ -233,7 +233,7 @@ class ArchivedListFixtureDeviceTest {
         compose.onNodeWithTag("archived-sheet").assertDoesNotExist()
         // Back returns to Tasks, with the sheet still closed.
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        waitText("No tasks yet")
+        waitText("No jobs yet")
         compose.waitForIdle()
         compose.onNodeWithTag("archived-sheet").assertDoesNotExist()
         assertTrue(requests.none { it.method != "GET" })
