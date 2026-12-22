@@ -12,6 +12,7 @@ export async function areaRequest(
   scope: AreaScope,
   path: string,
   body?: unknown,
+  timeoutMs = 20_000,
 ): Promise<AreaReply> {
   if (!scope || !identity.test(scope.teamId) || !identity.test(scope.userId))
     return { ok: false, status: 404 }
@@ -36,7 +37,7 @@ export async function areaRequest(
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: accountSignal(account, 20_000),
+      signal: accountSignal(account, timeoutMs),
       cache: 'no-store',
       redirect: 'error',
     })

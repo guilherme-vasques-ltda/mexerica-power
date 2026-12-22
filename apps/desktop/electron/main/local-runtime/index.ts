@@ -28,6 +28,7 @@ import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
 import { chatImageAccess } from '../mexerica/chat-images/access.ts'
@@ -170,6 +171,10 @@ export const vision = createVisionService({
   root: dataDir(),
   keys: providerKeys,
   session: imageSession,
+})
+export const meetingSummary = createMeetingSummary({
+  session: imageSession,
+  cards: (owner) => visionCards(dataDir(), owner, providerKeys, imageConnections),
 })
 export const metaImages = createMetaImageConnection({
   store: providerKeys,

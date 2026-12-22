@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  addMeetingSummary,
   buildMeetingNote,
   readMeetingPreview,
   formatMeetingDuration,
@@ -181,4 +182,58 @@ test('the note header carries the date as the app writes it', () => {
   })
 
   assert.match(body, /^19 de dez\. de 2026, 13:00\nDuration: 1 min\n/)
+})
+
+const summarized = {
+  title: 'Pedido',
+  startedAt: '2026-12-22T10:00:00',
+  durationMs: 600_000,
+  summaryBullets: ['O pedido foi fechado.'],
+  decisions: ['Pedido fechado\n  “fechamos o pedido”'],
+  actionItems: ['Enviar a planilha'],
+  transcript: [{ speaker: 'Áudio', text: 'fechamos o pedido' }],
+}
+
+test('writes summary, decisions, next steps and transcript in that order, and no empty part', () => {
+  const { body } = buildMeetingNote(summarized)
+  const order = [
+    'Summary\n- O pedido',
+    'Decisions\n- Pedido',
+    'Action items\n- Enviar',
+    'Transcript\n',
+  ]
+
+  assert.deepEqual(
+    order.map((part) => body.indexOf(part)).toSorted((a, b) => a - b),
+    order.map((part) => body.indexOf(part)),
+  )
+  assert.ok(order.every((part) => body.includes(part)))
+  assert.equal(readMeetingPreview(body)?.excerpt, 'O pedido foi fechado.')
+  assert.doesNotMatch(buildMeetingNote({ ...summarized, decisions: [] }).body, /Decisions/u)
+})
+
+test('a very long recording loses transcript, never summary', () => {
+  const { body, truncated } = buildMeetingNote({
+    ...summarized,
+    transcript: [{ speaker: 'Áudio', text: 'a'.repeat(MAX_MEETING_NOTE_BODY) }],
+  })
+
+  assert.equal(truncated, true)
+  assert.match(body, /Enviar a planilha/u)
+})
+
+test('adds the summary to a note the person changed without losing a word of it', () => {
+  const { body } = buildMeetingNote({
+    ...summarized,
+    summaryBullets: [],
+    decisions: [],
+    actionItems: [],
+  })
+  const mine = `${body}\nMinha observação`
+  const added = addMeetingSummary(mine, ['Summary\n- Fechado'])
+
+  assert.equal(added?.replace('\n\nSummary\n- Fechado', ''), mine)
+  assert.equal(readMeetingPreview(added ?? '')?.excerpt, 'Fechado')
+  assert.equal(addMeetingSummary('só texto', ['Summary\n- A']), 'Summary\n- A\n\nsó texto')
+  assert.equal(addMeetingSummary('a'.repeat(MAX_MEETING_NOTE_BODY), ['Summary\n- A']), null)
 })

@@ -56,30 +56,35 @@ async function readReply(response: Response) {
   } | null
 }
 
-export async function requestDescription(
-  card: VisionCard,
-  input: VisionRequest,
+type Ask = { model: string; system?: string; content: unknown; maxTokens: number }
+
+/** One question to a model the person connected with their own key: no tools, and no second try. */
+export async function askCard(
+  card: Pick<VisionCard, 'type' | 'baseUrl'>,
+  { model, system, content, maxTokens }: Ask,
   key: string,
   signal: AbortSignal,
   send: typeof fetch,
 ) {
-  const { model, instruction, image, mime } = input
   const anthropic = card.type === 'anthropic-messages'
   const route = anthropic ? '/messages' : '/chat/completions'
-  const data = Buffer.from(image).toString('base64')
-  const picture = anthropic
-    ? { type: 'image', source: { type: 'base64', media_type: mime, data } }
-    : { type: 'image_url', image_url: { url: `data:${mime};base64,${data}` } }
-  const content = [picture, { type: 'text', text: instruction.trim() }]
-  // Keep the existing limit for compatible endpoints. Never retry a billable image request.
   const limit =
     !anthropic && new URL(card.baseUrl).origin === 'https://api.openai.com'
-      ? { max_completion_tokens: 1024 }
-      : { max_tokens: 1024 }
+      ? { max_completion_tokens: maxTokens }
+      : { max_tokens: maxTokens }
+  const messages = [
+    ...(system && !anthropic ? [{ role: 'system', content: system }] : []),
+    { role: 'user', content },
+  ]
   const response = await send(compatibleBaseUrl(card.baseUrl) + route, {
     method: 'POST',
     headers: { ...compatibleHeaders(card.type, key), 'content-type': 'application/json' },
-    body: JSON.stringify({ model, ...limit, messages: [{ role: 'user', content }] }),
+    body: JSON.stringify({
+      model,
+      ...limit,
+      ...(system && anthropic ? { system } : {}),
+      messages,
+    }),
     redirect: 'error',
     signal,
   })
@@ -97,4 +102,23 @@ export async function requestDescription(
     return null
 
   return text.trim() || null
+}
+
+export function requestDescription(
+  card: VisionCard,
+  input: VisionRequest,
+  key: string,
+  signal: AbortSignal,
+  send: typeof fetch,
+) {
+  const { model, instruction, image, mime } = input
+  const anthropic = card.type === 'anthropic-messages'
+  const data = Buffer.from(image).toString('base64')
+  const picture = anthropic
+    ? { type: 'image', source: { type: 'base64', media_type: mime, data } }
+    : { type: 'image_url', image_url: { url: `data:${mime};base64,${data}` } }
+  const content = [picture, { type: 'text', text: instruction.trim() }]
+
+  // The existing limit for every endpoint.
+  return askCard(card, { model, content, maxTokens: 1024 }, key, signal, send)
 }
