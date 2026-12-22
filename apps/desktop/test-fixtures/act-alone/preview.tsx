@@ -25,7 +25,7 @@ const undone = new Set<string>()
 let settings: AloneSettings = { off: false, ask: ['bot_face'] }
 
 const renamed = [{ field: 'title', from: 'Conversa de terça', to: 'Orçamento da padaria' }]
-const contact = [{ field: 'contact', from: 'ana@trigobom.com.br', to: 'ana@padariatrigo.com.br' }]
+const contact = [{ field: 'contact', from: 'ana@trigobom.example', to: 'ana@padariatrigo.example' }]
 const text = [
   { field: 'body', from: 'Entrega às terças até 7h.', to: 'Entrega às quartas até 8h.' },
 ]
@@ -159,7 +159,7 @@ function Chat() {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-4 p-8 text-[13px]">
       <Me>
-        O e-mail da Ana agora é ana@padariatrigo.com.br e a entrega passou para quarta até 8h. Muda
+        O e-mail da Ana agora é ana@padariatrigo.example e a entrega passou para quarta até 8h. Muda
         também o nome desta conversa para Orçamento da padaria.
       </Me>
       <div className="flex flex-col gap-2">
